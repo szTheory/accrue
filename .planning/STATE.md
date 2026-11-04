@@ -4,17 +4,17 @@ milestone: v1.69
 milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: 255
 current_phase_name: Audience Jobs & Journey Priorities
-status: Roadmap approved — ready to plan Phase 255
-stopped_at: Phase 255 context gathered
-last_updated: "2026-11-04T20:54:04.802Z"
+status: executing
+stopped_at: Completed 255-01-PLAN.md
+last_updated: "2026-11-04T21:32:54.482Z"
 last_activity: 2026-11-04
-last_activity_desc: Owner approved v1.69 roadmap with four phases and full requirement coverage
-state_head: ce7a97e180b78bdc3ecdea02a75ba150f80dc29c
+last_activity_desc: Phase 255 execution started
+state_head: 6118fe7dbd92b64b7e8e61f1d6f9fafbcd30f29e
 progress:
   total_phases: 4
   completed_phases: 0
   total_plans: 1
-  completed_plans: 0
+  completed_plans: 1
   percent: 0
 ---
 
@@ -26,16 +26,16 @@ See: .planning/PROJECT.md (updated 2026-11-04)
 
 **Core value:** A Phoenix developer can install Accrue and its companion admin UI and launch a real SaaS with subscription billing on day one, without avoidable integration or release risk.
 
-**Current focus:** Plan Phase 255 — Audience Jobs & Journey Priorities
+**Current focus:** Phase 255 — Audience Jobs & Journey Priorities
 **Progress:** [░░░░░░░░░░] 0%
 **Completed work:** v1.68 archived with 22/22 requirements, 34/34 plans, and 73 tasks across Phases 252–254. All three phase verifications passed; UAT passed 124/124, 24/24 and 70/70 by phase. The local tag is v1.68; 12 previously acknowledged items remain disclosed as carried-forward closeout overrides. v1.67 shipped and archived with 1.7.0 published. v1.66's earlier local archive and evidence limits remain in milestones/v1.66-*; historical metrics below are retained.
 
 ## Current Position
 
-Phase: 255 (Audience Jobs & Journey Priorities) — READY TO EXECUTE
-Plan: — (not planned)
-Status: Roadmap approved — ready to plan
-Last activity: 2026-11-04 — Owner approved the four-phase v1.69 roadmap
+Phase: 255 (Audience Jobs & Journey Priorities) — EXECUTING
+Plan: 1 of 1
+Status: Executing Phase 255
+Last activity: 2026-11-04 — Phase 255 execution started
 
 
 ## Performance Metrics
@@ -253,6 +253,7 @@ Last activity: 2026-11-04 — Owner approved the four-phase v1.69 roadmap
 | Phase 254 P13 | 30min | 3 tasks | 15 files |
 | Phase 254 P14 | 2h10m | 3 tasks | 14 files |
 | Phase 254 P15 | about 5 days across sessions | 3 tasks | 77 files |
+| Phase 255 P01 | 24min | 3 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -614,6 +615,9 @@ Last activity: 2026-11-04 — Owner approved the four-phase v1.69 roadmap
 - [Phase 254]: 254-13: the correction batch tests run in the Phase 253 aggregate as two appended lanes (phase254-action-copy db-free ExUnit, phase254-design-browser with a playwright-titles reporter and source-bound per-key counts), because the composition browser lane validates an exact cell universe and rejects any extra spec.
 - [Phase 254]: 254-13: design review record stands at stage corrected with fix_commit 88cd27cdc (last correction commit); DR-254-08 re-dispositioned and stays deferred because no accessibility defect was routed on summary.ax-detail-section-head.
 - [Phase 254]: 254-14: A4 story routes render on the legacy server (sourcing.a4 story-routes); mounted cases capture elements (drawer panel, dunning disclosure) to keep seed-time dates out of the frame with an empty mask allowlist
+- [Phase 255]: Use the plan-selected phase-local artifact path as the reversible home for the audience and journey inputs.
+- [Phase 255]: Keep owner direction, repository behavior, synthetic scenarios, inference, and adopter research separate; no adopter research was found in the reviewed source set.
+- [Phase 255]: Keep Portal identity, account selection, authorization policy, and branding host-owned, and make no Portal runtime or presentation change.
 
 ### Pending Todos
 
@@ -715,9 +719,9 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-04T19:38:22.870Z
-Stopped at: Phase 255 context gathered
-Resume file: .planning/phases/255-audience-jobs-journey-priorities/255-CONTEXT.md
+Last session: 2026-11-04T21:32:54.450Z
+Stopped at: Completed 255-01-PLAN.md
+Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
 

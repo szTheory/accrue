@@ -65,10 +65,10 @@ v1.69 is approved with 13 requirements and four phases. No implementation plan o
   2. A maintainer can follow ordered developer/evaluator and Admin investigation maps that name entry points, goals, actors, billed entities, relevant states, decisions, supported actions, outcomes, recovery and return destinations. These maps provide design inputs for later phases without claiming that the redesigned journeys are already delivered.
   3. A maintainer can inspect personal and organization Portal journey maps with separate human and billable identities and explicit host-owned account selection, fresh authorization and branding. Mapping these journeys requires no Portal behavior or presentation change.
   4. A maintainer can trace the selected customer/subscription investigation, its answer order and its bounded content priorities to the available evidence, with missing evidence and later validation triggers visible.
-**Plans**: 1 plan
+**Plans**: 1/1 plans executed
 
 Plans:
-- [ ] 255-01-PLAN.md — Source-linked audience jobs, four ordered journeys, and bounded Admin answer priorities.
+- [x] 255-01-PLAN.md — Source-linked audience jobs, four ordered journeys, and bounded Admin answer priorities.
 
 ### Phase 256: Brand-Aligned Admin Shell & Navigation
 
@@ -116,7 +116,7 @@ Plans:
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 255. Audience Jobs & Journey Priorities | 0/TBD | Not started | — |
+| 255. Audience Jobs & Journey Priorities | 1/1 | In Progress | — |
 | 256. Brand-Aligned Admin Shell & Navigation | 0/TBD | Not started | — |
 | 257. Customer & Subscription Investigation Experience | 0/TBD | Not started | — |
 | 258. Audience-Led Demo & Developer Entry | 0/TBD | Not started | — |

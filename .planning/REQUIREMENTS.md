@@ -10,13 +10,13 @@ Requirements for the v1.69 milestone. Each maps to one roadmap phase.
 
 ### Audience
 
-- [ ] **AUD-01**: A maintainer can inspect a source-linked audience and job map for developers/evaluators, Admin users, and Portal customers, with evidence, confidence, and explicit unknowns; unvalidated personas are labeled as hypotheses.
+- [x] **AUD-01**: A maintainer can inspect a source-linked audience and job map for developers/evaluators, Admin users, and Portal customers, with evidence, confidence, and explicit unknowns; unvalidated personas are labeled as hypotheses.
 
 ### Journeys
 
 - [ ] **JRN-01**: A developer/evaluator can follow the first-hour path from installation to first supported billing/webhook proof and see which responsibilities belong to Accrue versus the host.
 - [ ] **JRN-02**: An Admin user can follow the priority customer/subscription investigation from list through detail, supported action/result, and context-preserving return, with actor, billed entity, scope, and evidence kept explicit.
-- [ ] **JRN-03**: A maintainer can inspect mapped personal and organization Portal journeys, with host-owned account policy and branding and actor/billable distinctions intact; this does not require Portal screen changes.
+- [x] **JRN-03**: A maintainer can inspect mapped personal and organization Portal journeys, with host-owned account policy and branding and actor/billable distinctions intact; this does not require Portal screen changes.
 
 ### Information Architecture
 
@@ -64,10 +64,10 @@ Every active requirement maps to exactly one v1.69 phase.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| AUD-01 | Phase 255 | Pending |
+| AUD-01 | Phase 255 | Complete |
 | JRN-01 | Phase 258 | Pending |
 | JRN-02 | Phase 257 | Pending |
-| JRN-03 | Phase 255 | Pending |
+| JRN-03 | Phase 255 | Complete |
 | IA-01 | Phase 256 | Pending |
 | BRD-01 | Phase 256 | Pending |
 | BRD-02 | Phase 256 | Pending |
