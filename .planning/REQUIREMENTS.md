@@ -1,0 +1,75 @@
+# Requirements: Accrue
+
+**Defined:** 2026-11-04
+**Milestone:** v1.69 — Audience & Brand-Aligned Admin Experience
+**Core Value:** A Phoenix developer can install Accrue + its companion admin UI, and launch a real SaaS with subscription billing on day one, without avoidable integration or release risk.
+
+## v1 Requirements
+
+Requirements for the v1.69 milestone. Each maps to one roadmap phase.
+
+### Audience
+
+- [ ] **AUD-01**: A maintainer can inspect a source-linked audience and job map for developers/evaluators, Admin users, and Portal customers, with evidence, confidence, and explicit unknowns; unvalidated personas are labeled as hypotheses.
+
+### Journeys
+
+- [ ] **JRN-01**: A developer/evaluator can follow the first-hour path from installation to first supported billing/webhook proof and see which responsibilities belong to Accrue versus the host.
+- [ ] **JRN-02**: An Admin user can follow the priority customer/subscription investigation from list through detail, supported action/result, and context-preserving return, with actor, billed entity, scope, and evidence kept explicit.
+- [ ] **JRN-03**: A maintainer can inspect mapped personal and organization Portal journeys, with host-owned account policy and branding and actor/billable distinctions intact; this does not require Portal screen changes.
+
+### Information Architecture
+
+- [ ] **IA-01**: An Admin user can find the priority investigation work through a job-based navigation and content hierarchy that preserves existing routes and scopes.
+
+### Brand and Compatibility
+
+- [ ] **BRD-01**: A maintainer can integrate the Accrue brandbook-v2 profile into `accrue_admin` while preserving font notices, packaged asset correctness, and host overrides.
+- [ ] **BRD-02**: Existing `:admin_branding` fallback and host-override behavior remain compatible; Portal continues to use host-owned branding, and this milestone does not change those defaults.
+
+### Admin Experience and Storybook
+
+- [ ] **UI-01**: An Admin user can complete the priority investigation journey in the redesigned interface without changing supported actions, authority checks, data meaning, or return behavior.
+- [ ] **UI-02**: An Admin user can use redesigned priority screens across narrow/wide layouts, light/dark themes, and keyboard access, with essential information and actions remaining available.
+- [ ] **SBK-01**: A maintainer can inspect production-shared Phoenix Storybook compositions for the redesigned journey in realistic empty, failure, boundary, and long-content states; static stories do not claim mounted effects.
+
+### Language and Demo
+
+- [ ] **COPY-01**: Admin users can understand labels, statuses, actions, and outcomes in the brand voice while provider state, uncertainty, legal text, and exact investigation evidence remain accurate.
+- [ ] **COPY-02**: Developers/evaluators can understand Accrue's audience-specific value and first steps through updated product pitch and onboarding docs, with supported capability and API claims kept accurate.
+- [ ] **DEMO-01**: Evaluators see one clear project/task-tracking demo name applied consistently in the demo UI and documentation.
+
+## Future Requirements
+
+Deferred to a later milestone; not part of the v1.69 roadmap.
+
+- **PORTAL-01**: Redesign customer Portal screens after a separate scope defines how host-owned brands should shape their visual hierarchy and journeys.
+- **DIAG-01**: Add new Admin diagnosis surfaces or core billing diagnosis capabilities, such as a unified "why blocked" view or causal timeline.
+
+## Out of Scope
+
+| Feature | Reason |
+|---------|--------|
+| Portal screen redesign | v1.69 maps Portal jobs and preserves host branding; changing customer surfaces needs a separate, host-brand-aware design scope. |
+| New billing capabilities, diagnosis features, or Admin rooms | These require a separate strategy decision and domain scope; v1.69 refines existing Admin journeys. |
+| Changing Admin branding defaults or package SemVer | Preserve the existing compatibility contract; the brandbook's version does not imply an Accrue package major release. |
+| Replacing Phoenix Storybook with Fablebook | Fablebook is not ready; v1.69 continues with the existing production-backed Storybook workflow. |
+| Retiring `brandbook/` before adoption is confirmed | Keep the old source until the owner confirms the new system is fully adopted. |
+| Blanket copy substitutions or adding Vale before language rules stabilize | Technical terms, provider states, and evidence uncertainty need context-sensitive treatment. |
+| Repository-hygiene campaign from SEED-003 | It is separate operational work; existing unrelated workspace edits and untracked files remain untouched. |
+
+## Traceability
+
+Populated during roadmap creation.
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+
+**Coverage:**
+- v1 requirements: 13 total
+- Mapped to phases: 0
+- Unmapped: 13 ⚠️
+
+---
+*Requirements defined: 2026-11-04*
+*Last updated: 2026-11-04 after v1.69 requirements approval*

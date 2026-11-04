@@ -69,7 +69,7 @@ See [v1.68 archive](milestones/v1.68-ROADMAP.md), [requirements](milestones/v1.6
 
 **Selected seed context:** SEED-004 contributes its bounded Admin information-architecture direction; SEED-009 contributes only still-relevant realistic Storybook and composition guardrails already built on in v1.68. SEED-003 remains a separate repository-hygiene checklist. Seed files remain unchanged.
 
-**Sequence:** Requirements and roadmap are being defined. Continue phase numbering at Phase **255**, after v1.68 Phases 252–254.
+**Sequence:** Requirements approved; roadmap creation is next. Continue phase numbering at Phase **255**, after v1.68 Phases 252–254.
 
 ## Planning Context for v1.69
 
@@ -842,7 +842,7 @@ The v1.50→v1.54 arc (Admin UI Foundation → Depth Pass → Brand System → D
 
 ### Active
 
-v1.69 requirements are being defined from the approved milestone scope and will be recorded in `.planning/REQUIREMENTS.md`.
+v1.69 has 13 approved requirements across audience evidence, journeys, information architecture, brand compatibility, Admin UX, Storybook, language, and demo naming. See [active requirements](REQUIREMENTS.md); roadmap traceability is pending.
 
 Canonical atomic requirements and traceability: [v1.68 requirements archive](milestones/v1.68-REQUIREMENTS.md). Phases 252–254 are complete.
 
@@ -1159,4 +1159,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-04 as v1.69 planning opened. Requirements and roadmap are in progress.*
+*Last updated: 2026-11-04 after v1.69 requirements approval. Roadmap creation is in progress.*
