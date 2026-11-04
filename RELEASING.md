@@ -23,6 +23,8 @@ The `1.0.x` line treats the documented public facade as the SemVer boundary: gen
 9. **Verification lanes.** Fake stays the canonical deterministic gate, while provider parity remains a separate lane for Stripe-specific validation that Fake cannot cover.
 10. **Last verified line.** Update the line below whenever `release-please-config.json`, `.release-please-manifest.json`, or `.github/workflows/release-please.yml` change.
 
+**Pipeline efficiency:** When CI or a release/CD run is active or complete, review measured critical-path time and duplicated setup, waits, dependency work, and reusable artifacts. Preserve required release proofs and gates; make only evidence-backed changes. See the [shift-left verification and CI/CD efficiency policy](.planning/notes/2026-11-04-shift-left-verification-and-ci-efficiency.md).
+
 **Last verified against** `release-please-config.json`, `.release-please-manifest.json`,
 and `.github/workflows/release-please.yml` on **2026-09-16** (UTC), commit `0327347a`. Update
 this line when automation semantics change.
