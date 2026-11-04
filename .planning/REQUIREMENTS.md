@@ -4,7 +4,7 @@
 **Milestone:** v1.68 UI Storybook Stress Testing
 **Core Value:** A Phoenix developer can install Accrue and its companion interfaces and launch a real SaaS with understandable, production-grade subscription billing on day one.
 
-The owner approved the [reviewed subscription-first proposal](research/ui-quality-engine/MILESTONE-PROPOSAL.md) with “what do u rec? do that”. These atomic requirements derive from that scope; routine wording and implementation choices do not reopen its approval. [Owner direction](notes/2026-10-26-ui-storybook-quality-direction.md) and [recommendations](research/ui-quality-engine/RECOMMENDATIONS.md) carry the rationale and evidence limits. v1.68 implementation is underway; SBK-02, SBK-03, SCEN-01, and SCEN-02 have implementation evidence. Prior requirements are preserved in [v1.67's archive](milestones/v1.67-REQUIREMENTS.md).
+The owner approved the [reviewed subscription-first proposal](research/ui-quality-engine/MILESTONE-PROPOSAL.md) with “what do u rec? do that”. These atomic requirements derive from that scope; routine wording and implementation choices do not reopen its approval. [Owner direction](notes/2026-10-26-ui-storybook-quality-direction.md) and [recommendations](research/ui-quality-engine/RECOMMENDATIONS.md) carry the rationale and evidence limits. v1.68 is complete; all requirements have phase-linked implementation evidence. Prior requirements are preserved in [v1.67's archive](milestones/v1.67-REQUIREMENTS.md).
 
 ## v1.68 Requirements
 
@@ -32,21 +32,21 @@ The owner approved the [reviewed subscription-first proposal](research/ui-qualit
 ### Recurring checks and affordable execution
 
 - [x] **CIQ-01**: A change confined to any consumed story, shared scenario, component, registry, generated manifest, token or runner root invokes its named required CI owner, proved by representative positive path/classifier controls and an unrelated-path negative control; in-job selection cannot substitute for workflow admission.
-- [ ] **CIQ-02**: Maintainer can see which changed/affected scenarios and stable sentinels the recurring browser checks ran, with total/selected IDs, explicit exclusions and conservative broad selection when dependency metadata is missing or ambiguous; isolated pure-story cases can be scheduled independently without unsafe parallel resets of shared mounted fixtures.
-- [ ] **CIQ-03**: Maintainer can compare selected subscription states in both themes and meaningful narrow/desktop contexts using the existing Linux visual-baseline owner, deterministic data/fonts/motion and current source/served-asset identity, with deliberate reviewed baseline changes and no masking of essential identity, money, state or actions.
-- [ ] **CIQ-04**: Maintainer can reproduce measured cold startup, warm preview/check and incremental CI costs and use a frozen affordable selection/budget before widening coverage; targets begin at under 10s warm preview where feasible, under 60s focused checks, at most 3min additional warm browser work and 5min incremental CI critical path, with deviations explicitly resolved without weakening existing checks.
+- [x] **CIQ-02**: Maintainer can see which changed/affected scenarios and stable sentinels the recurring browser checks ran, with total/selected IDs, explicit exclusions and conservative broad selection when dependency metadata is missing or ambiguous; isolated pure-story cases can be scheduled independently without unsafe parallel resets of shared mounted fixtures.
+- [x] **CIQ-03**: Maintainer can compare selected subscription states in both themes and meaningful narrow/desktop contexts using the existing Linux visual-baseline owner, deterministic data/fonts/motion and current source/served-asset identity, with deliberate reviewed baseline changes and no masking of essential identity, money, state or actions.
+- [x] **CIQ-04**: Maintainer can reproduce measured cold startup, warm preview/check and incremental CI costs and use a frozen affordable selection/budget before widening coverage; targets begin at under 10s warm preview where feasible, under 60s focused checks, at most 3min additional warm browser work and 5min incremental CI critical path, with deviations explicitly resolved without weakening existing checks.
 
 ### Responsive, accessible and intentionally designed UI
 
 - [x] **UXQ-01**: Operator can read essential identities, exact amounts, state and actions and use the selected subscription compositions at 320 CSS px, representative wider/container widths and affected breakpoint edges in both themes, without page-level horizontal overflow or hiding essential content to pass a check.
-- [ ] **UXQ-02**: Operator can use the selected compositions with keyboard/focus, applicable target-size and contrast rules, meaningful accessible names, supported text enlargement/reflow and normal/reduced-motion behavior, proved through existing browser/axe/component owners; unresolved axe observations and standard exceptions have narrow explicit dispositions rather than silent passes or broad suppressions.
+- [x] **UXQ-02**: Operator can use the selected compositions with keyboard/focus, applicable target-size and contrast rules, meaningful accessible names, supported text enlargement/reflow and normal/reduced-motion behavior, proved through existing browser/axe/component owners; unresolved axe observations and standard exceptions have narrow explicit dispositions rather than silent passes or broad suppressions.
 - [x] **UXQ-03**: Operator can understand consistent subscription labels, destinations, action consequences and recovery messages using existing Copy/voice/domain owners, while engineering investigation retains exact identifiers and technical evidence and locked legal/replay meaning remains unchanged.
-- [ ] **UXQ-04**: Maintainer can inspect one bounded source-bound rendered review/correction/confirmation record for typography, color, hierarchy, redundancy, affordances, microcopy and journey coherence across representative mobile/desktop and both themes, with confirmed defects fixed at their lowest owning tier and mechanically verifiable outcomes tested; no aesthetic score, screenshot stability or owner manual UAT substitutes for evidence.
+- [x] **UXQ-04**: Maintainer can inspect one bounded source-bound rendered review/correction/confirmation record for typography, color, hierarchy, redundancy, affordances, microcopy and journey coherence across representative mobile/desktop and both themes, with confirmed defects fixed at their lowest owning tier and mechanically verifiable outcomes tested; no aesthetic score, screenshot stability or owner manual UAT substitutes for evidence.
 
 ### Curation and continued coverage
 
-- [ ] **CURATE-01**: Maintainer can merge or retire stale, impossible or duplicate subscription stories with recorded reachability/reason and a surviving owner or replacement ID, while preserving meaningful legacy/API/negative regression protection and existing kitchen proof; no deletion follows solely from grep absence or similar screenshots.
-- [ ] **CURATE-02**: Maintainer can choose the next existing UI job from a current actor/job/composition gap map and distinct adopter-profile briefs, with remaining Admin/Portal horizons, uncovered states, review triggers and maintenance cost explicit; raw story counts or decorative industry demos do not drive expansion.
+- [x] **CURATE-01**: Maintainer can merge or retire stale, impossible or duplicate subscription stories with recorded reachability/reason and a surviving owner or replacement ID, while preserving meaningful legacy/API/negative regression protection and existing kitchen proof; no deletion follows solely from grep absence or similar screenshots.
+- [x] **CURATE-02**: Maintainer can choose the next existing UI job from a current actor/job/composition gap map and distinct adopter-profile briefs, with remaining Admin/Portal horizons, uncovered states, review triggers and maintenance cost explicit; raw story counts or decorative industry demos do not drive expansion.
 
 ## Future Requirements
 
@@ -74,7 +74,7 @@ Directional, not committed to this milestone. See the [rolling roadmap](research
 
 ## Traceability
 
-Each requirement is assigned to exactly one of the approved Phases 252–254. All remain Pending; mapping is not implementation evidence.
+Each requirement is assigned to exactly one of the approved Phases 252–254. Phase completion and evidence are recorded in the associated summaries, verification reports and executable UAT.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
@@ -91,23 +91,23 @@ Each requirement is assigned to exactly one of the approved Phases 252–254. Al
 | LAB-01 | Phase 252 | Complete |
 | LAB-02 | Phase 252 | Complete |
 | CIQ-01 | Phase 252 | Complete |
-| CIQ-02 | Phase 254 | Pending |
-| CIQ-03 | Phase 254 | Pending |
-| CIQ-04 | Phase 254 | Pending |
+| CIQ-02 | Phase 254 | Complete |
+| CIQ-03 | Phase 254 | Complete |
+| CIQ-04 | Phase 254 | Complete |
 | UXQ-01 | Phase 253 | Complete |
-| UXQ-02 | Phase 254 | Pending |
+| UXQ-02 | Phase 254 | Complete |
 | UXQ-03 | Phase 253 | Complete |
-| UXQ-04 | Phase 254 | Pending |
-| CURATE-01 | Phase 254 | Pending |
-| CURATE-02 | Phase 254 | Pending |
+| UXQ-04 | Phase 254 | Complete |
+| CURATE-01 | Phase 254 | Complete |
+| CURATE-02 | Phase 254 | Complete |
 
 **Coverage:**
 - v1.68 requirements: 22 total
 - Mapped to phases: 22/22 (Phase 252: 10; Phase 253: 5; Phase 254: 7)
 - Unmapped: 0
 - Duplicate mappings: 0
-- Implementation status: 5 Complete, 5 Gaps Found, 12 Pending
+- Implementation status: 22 Complete, 0 Gaps Found, 0 Pending
 
 ---
 *Requirements defined: 2026-10-26 from the owner-approved reviewed proposal.*
-*Last updated: 2026-10-26 after scope approval; implementation remains pending.*
+*Last updated: 2026-11-04 after Phase 254 completion; v1.68 requirements are complete.*

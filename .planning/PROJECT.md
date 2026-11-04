@@ -70,9 +70,9 @@ v1.49 **Realistic Demo App & Adoption Evidence** shipped on **2026-06-02**. The 
 
 **Selected seed context:** SEED-009 supplies the current proposal; SEED-004 supplies delivered M1 hierarchy/operator-clarity guardrails only, without M2/M3 expansion; SEED-003 supplies bounded prerequisite hygiene only. Seed files remain unchanged.
 
-**Sequence:** Phase 252 production-backed subscription stories → Phase 253 real groups and whole subscription job → Phase 254 recurring quality, reviewed fixes and curation. Start at Phase **252**.
+**Sequence:** Phase 252 production-backed subscription stories → Phase 253 real groups and whole subscription job → Phase 254 recurring quality, reviewed fixes and curation. All three phases are complete as of 2026-11-04; no later milestone has been approved.
 
-**Current progress:** Phases 252 and 253 are complete. Phase 254 is next; its selection, reviewed visual correction, baseline and budget work remains unstarted.
+**Current progress:** v1.68 is complete across all three phases. Phase 254 finished 18/18 plans with all seven requirements accepted, independent verification passed 5/5, and executable UAT passed 70/70. The next lifecycle step is milestone archival.
 
 ## Rolling Roadmap and Deferred Priorities
 
@@ -805,13 +805,15 @@ The v1.50→v1.54 arc (Admin UI Foundation → Depth Pass → Brand System → D
 
 ### Active
 
-- [ ] **CIQ-02..CIQ-04, UXQ-02, UXQ-04, CURATE-01..CURATE-02** — conservative recurring checks, visual evidence and measured budgets, bounded design review, verified fixes and curated next-job coverage (Phase 254).
+No active v1.68 requirements remain.
 
-Canonical atomic requirements and traceability: [REQUIREMENTS.md](REQUIREMENTS.md). Phases 252–253 are complete; Phase 254 remains active.
+Canonical atomic requirements and traceability: [REQUIREMENTS.md](REQUIREMENTS.md). Phases 252–254 are complete.
 
-### Validated v1.68 (Phases 252–253 complete 2026-10-27)
+### Validated v1.68 (Phases 252–254 complete 2026-11-04)
 
 - ✓ **SBK-04..SBK-06, UXQ-01, UXQ-03** — production-shared collection and whole subscription detail, 19 compiled variations, guarded mounted job, responsive/theme evidence and source-owned copy. Phase 253 independently verified 56/56 with zero unverified behavior; focused aggregate 10/10 lanes, 151 browser cells/152 tests, retained Phase252 gate 21/21, automated UAT 24/24. Exact monetary values are shown only when supplied by production; unavailable values remain explicit. Six unclassified assumptions and the source-only UI advisory remain recorded.
+
+- ✓ **CIQ-02..CIQ-04, UXQ-02, UXQ-04, CURATE-01..CURATE-02** — conservative recurring scenario selection, Linux visual and accessibility evidence, reviewed corrections, measured CI/browser costs and curated next-job guidance. Phase 254 completed 18/18 plans; independent verification passed 5/5 and automated UAT passed 70/70. Final required CI and Browser UAT owners passed on source `48500df7`; two non-owner CI reds were classified. Browser cache reuse reduced observed compile time from 165s to 101s and browser-test time from 932s to 635s in one comparison; concurrency remains at one worker until repeated samples support a change. Three accepted UI polish findings remain deferred: activity heading weight/accent, audit caption and disclosure affordance size.
 
 - ✓ **SBK-01..SBK-03, SCEN-01..SCEN-04, LAB-01..LAB-02, CIQ-01** — production-backed subscription areas, deterministic ordinary/held-out facts, isolated lab, package boundaries and required CI. Independent verification 73/73, fresh required lanes 21/21, executable UAT 124/124. Static and synthetic evidence limits stay explicit; mounted journeys and recurring curation remain Phases 253–254.
 
@@ -1059,6 +1061,8 @@ Admin global search — 4/4 satisfied.
 
 Phase 253 decisions: share production collection/page rendering while retaining routed authority and DataTable lifecycle; bind each browser cell to its exact compiled case and executed test; generate review guidance at its existing owner so CI regeneration preserves it. Numeric amount absence remains explicit rather than inferred from a price ID.
 
+Phase 254 decisions: reuse the identity-bound third-party build cache in Browser UAT and prune first-party outputs before compilation; keep browser concurrency at one worker because the observed timing improvement is a single comparison; retain the three owner-accepted UI polish items as follow-ups for a later scoped pass.
+
 Phase 244 decisions: use explicit producer-confirmed labels, keep unknown outcomes neutral, preserve exact evidence and native disclosure intent through patches, and associate bulk outcomes only with already-authorized delivery reads. Reuse existing test owners and bind each result to the revision tested.
 
 | Decision | Outcome |
@@ -1118,4 +1122,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-10-27 after Phase 253 completion; Phase 254 is ready for discussion/planning. v1.67 remains shipped as 1.7.0.*
+*Last updated: 2026-11-04 after Phase 254 completion. v1.68 is complete and ready for milestone archival; v1.67 remains shipped as 1.7.0.*

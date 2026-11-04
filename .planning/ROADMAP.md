@@ -62,7 +62,7 @@ v1.67 Integration & CI Green is complete (Phases 249–251, 12/12 requirements).
 
 - [x] **Phase 252: Production-backed Subscription Stories** - Inspect real subscription areas using validated shared situations in a safe lab whose changes invoke required CI checks. (completed 2026-10-27)
 - [x] **Phase 253: Real Groups and a Whole Subscription Job** - Inspect real collection/full-page compositions and complete the guarded subscription journey with clear, responsive presentation. (completed 2026-10-27)
-- [ ] **Phase 254: Recurring Quality, Reviewed Fixes and Curation** - Run affordable recurring checks, verify reviewed corrections and curate useful coverage before choosing the next job.
+- [x] **Phase 254: Recurring Quality, Reviewed Fixes and Curation** - Run affordable recurring checks, verify reviewed corrections and curate useful coverage before choosing the next job. (completed 2026-11-04)
 
 ## Phase Details
 
@@ -153,7 +153,7 @@ Cross-cutting constraints: preserve production DataTable/LiveView authority, exi
   4. A maintainer can reproduce cold-start, warm-preview/focused-check and incremental CI measurements, including scenario counts, and use a frozen affordable selection/budget before widening coverage; first-slice measurements inform the freeze and deviations are explicitly resolved without weakening existing gates. Initial targets remain provisional: under 10s warm preview where feasible, under 60s focused checks, at most 3min additional warm browser work and 5min incremental CI critical path. (CIQ-04)
   5. A maintainer can inspect retirement/merge records naming reachability, reason and surviving owner/replacement for stale, impossible or duplicate stories while retaining meaningful legacy/API/negative regressions and kitchen proof, then choose the next existing UI job from a refreshed actor/job/composition gap map and distinct adopter briefs showing remaining Admin/Portal horizons, uncovered states, review triggers and maintenance cost. (CURATE-01, CURATE-02)
 
-**Plans**: 17/18 plans executed
+**Plans**: 18/18 plans complete
 **UI hint**: yes
 
 Plans:
@@ -208,7 +208,7 @@ Plans:
 - [x] 254-17-PLAN.md — Required-owner record checks, consumed roots and proved transparency prohibitions
 
 **Wave 17**
-- [ ] 254-18-PLAN.md — Final CI measurement with red escalation, deviation closure and automated acceptance
+- [x] 254-18-PLAN.md — Final CI measurement with red escalation, deviation closure and automated acceptance
 
 ## Progress
 
@@ -218,7 +218,7 @@ Plans:
 |-------|----------------|--------|-----------|
 | 252. Production-backed Subscription Stories | 10/10 | Complete    | 2026-10-27 |
 | 253. Real Groups and a Whole Subscription Job | 6/6 | Complete    | 2026-10-27 |
-| 254. Recurring Quality, Reviewed Fixes and Curation | 16/18 | In Progress | - |
+| 254. Recurring Quality, Reviewed Fixes and Curation | 18/18 | Complete    | 2026-11-04 |
 
 ## Rolling Direction Beyond v1.68
 

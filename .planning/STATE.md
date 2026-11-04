@@ -3,48 +3,47 @@ gsd_state_version: "1.0"
 milestone: v1.68
 milestone_name: UI Storybook Stress Testing
 current_phase: 254
-current_phase_name: Recurring Quality, Reviewed Fixes and Curation
-status: Plan 18 of 18 complete — phase truths verified; owner disposition of three deferred design judgments is required before UAT and phase completion
-stopped_at: Independent verifier confirmed 5/5 phase truths; UAT generation is gated on owner disposition of DR-254-06/07/08
-last_updated: "2026-11-04T04:13:22Z"
+status: completed
+stopped_at: Phase 254 complete — all phases complete
+last_updated: "2026-11-04T12:41:45Z"
 last_activity: 2026-11-04
-last_activity_desc: Final owners and acceptance pass; verification is human_needed for three explicitly deferred design/copy choices
-state_head: 48500df706abda8afbf760c49bf5fb0f18f00625
+last_activity_desc: Phase 254 complete; v1.68 ready for milestone archival
+state_head: 43109541dca1495e83d3198166cec436171a1757
 progress:
   total_phases: 3
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 34
   completed_plans: 34
-  percent: 67
+  percent: 100
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-10-27)
+See: .planning/PROJECT.md (updated 2026-11-04)
 
 **Core value:** A Phoenix developer can install Accrue and its companion admin UI and launch a real SaaS with subscription billing on day one, without avoidable integration or release risk.
 
-**Current focus:** Phase 254 — Recurring Quality, Reviewed Fixes and Curation
-**Progress:** [███████░░░] 67%
-**Completed work:** v1.67 shipped and archived: 12/12 requirements, 3 phases, 32 plans, with 1.7.0 published. v1.66's earlier local archive and evidence limits remain in milestones/v1.66-*; historical metrics below are retained.
+**Current focus:** v1.68 complete — ready for milestone archival
+**Progress:** [██████████] 100%
+**Completed work:** v1.68 complete: 22/22 requirements across Phases 252–254; Phase 254 finished 18/18 plans with 5/5 independent verification and 70/70 automated UAT items. v1.67 shipped and archived with 1.7.0 published. v1.66's earlier local archive and evidence limits remain in milestones/v1.66-*; historical metrics below are retained.
 
 ## Current Position
 
-Phase: 254 (Recurring Quality, Reviewed Fixes and Curation) — EXECUTING
-Plan: 18 of 18
-Status: Plan 18 of 18 complete — independent verification passed 5/5 truths; three design/copy decisions remain for owner UAT
-Last activity: 2026-11-04 — source-bound acceptance, UI audit and independent verification completed
+Phase: 254
+Plan: Not started
+Status: All phases complete
+Last activity: 2026-11-04 — Phase 254 complete
 
-Progress: [███████░░░] 67%
-Current milestone blocker: Phase 254 awaits owner UAT decisions on DR-254-06/07/08; the verification report records all phase truths as satisfied. Phase 253 passed independent verification (56/56, behavior_unverified: 0), the fresh 10-lane aggregate (151 browser cells/152 tests), retained Phase252 gate (21/21), and executable UAT (24/24). CR-01/CR-02 and the guide-regeneration integration defect are fixed. Six current/historical unclassified assumptions, two nonblocking Phase253 summary reference-parser notices, source-only UI recommendations, and the explicit unavailable monetary-source limit remain recorded for Phase254.
+Progress: [██████████] 100%
+Current milestone blocker: None. Phase 254 is complete; the user accepted DR-254-06/07/08 as polish follow-ups. The required CI and Browser UAT owners passed on source `48500df7`; two non-owner CI reds were classified and no CI reruns were made. The independent `accrue_events.inserted_at` session-timezone correctness concern remains recorded for future scoped work.
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 146
+- Total plans completed: 164
 - Average duration: —
 - Total execution time: —
 
@@ -77,6 +76,7 @@ Current milestone blocker: Phase 254 awaits owner UAT decisions on DR-254-06/07/
 | 248 | 2 | - | - |
 | 252 | 10 | - | - |
 | 253 | 6 | - | - |
+| 254 | 18 | - | - |
 **Per-Plan Metrics:**
 
 | Plan | Duration | Tasks | Files |
@@ -258,6 +258,8 @@ Current milestone blocker: Phase 254 awaits owner UAT decisions on DR-254-06/07/
 ## Accumulated Context
 
 ### Decisions
+
+- [Phase 254]: Reuse the identity-bound third-party build cache in Browser UAT and prune first-party outputs before compilation; keep concurrency at one worker pending repeated timing evidence. The observed compile and browser-test improvements come from one comparison. The owner accepted three UI polish findings as follow-ups for a later scoped pass.
 
 - [Work done outside GSD]: Commits 3d7d949d..b4a7eeac (11 commits, 2026-10-12 to 2026-10-19) were owner-feedback work done outside any GSD phase. Receipts are the five `admin-owner-feedback` notes in `.planning/notes/` (2026-10-11, -12, -13, -14, -18). No plan, summary, verification or phase verdict is claimed. Recorded in MILESTONES.md.
 - [Phase 248]: Keep ordinary preview unchanged; isolate held-out 4102 SQL-sandbox scenarios and guard exact five-ID teardown, including partial-seed failure.
@@ -636,6 +638,8 @@ None. The next workflow action is recorded under Operator Next Steps; completed 
 
 ### Blockers/Concerns
 
+- **Phase 254:** No phase blocker remains. Three UI polish follow-ups are deferred by owner disposition; two non-owner CI reds were classified. The independent HIGH event-session-timezone correctness candidate remains unresolved and outside v1.68 scope.
+
 - **Archived v1.65:** Phase 244 has no remaining verification blockers; milestone audit passed and archival is complete. Preserve revision-specific evidence and distinguish local acceptance from remote delivery.
 - **Resolved by v1.62:** the `main`/v1.61 divergence, the stale local `main` ref, the four unpublished audit-closure commits, and the unavailable live-CI monitor. All are reconciled into the integration candidate with committed evidence.
 - **Historical v1.62 candidate:** the frozen candidate SHA is red on `docs-contracts-shift-left`, `release-gate` (Floor, Primary, Primary+OpenTelemetry), and `phase18-tax-gate`. Fixes exist on the milestone line but were deliberately not force-pushed into the frozen ref. Release requires re-gating at the new head.
@@ -711,9 +715,9 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-04T04:13:22Z
-Stopped at: Plan 18 acceptance is complete on measured source head 48500df. The independent verifier confirmed 5/5 truths but returned human_needed for DR-254-06/07/08; the UAT generator correctly refuses until those owner judgments are recorded.
-Resume file: .planning/phases/254-recurring-quality-reviewed-fixes-and-curation/.continue-here.md
+Last session: 2026-11-04T12:41:45Z
+Stopped at: Phase 254 complete; v1.68 is ready for milestone archival
+Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
 
@@ -842,6 +846,6 @@ any published package. Closed -- no decision pending, no remediation warranted.
 
 ## Operator Next Steps
 
-- Discuss Phase 254 with `$gsd-discuss-phase 254`. Phase 253 is complete: 6/6 plans, 56/56 verified must-haves, 10/10 focused lanes, 151 browser cells, and 24/24 automated UAT items. Retained Phase252 regression lanes passed 21/21; historical evidence remains preserved.
-- Carry Phase 252's actual narrow/light/dark render checks, reset-isolation negative control, production package boundaries and required CI path admission into acceptance. The [approved research](research/ui-quality-engine/RECOMMENDATIONS.md) is authoritative; broader horizons remain outside v1.68.
-- Measure first-slice cold/warm costs before freezing budgets. Keep the independent HIGH event-session-timezone correctness candidate visible; fixed story clocks do not resolve it.
+- v1.68 is complete: all 22 requirements are validated, and Phase 254 passed its independent verification and executable UAT gates. Review/archive it with `$gsd-complete-milestone 1.68` when ready; no later milestone has been opened.
+- Keep the three accepted UI polish findings as scoped follow-ups. The Browser UAT cache timing improvement is promising but based on one comparison; retain one worker until repeated measurements justify a change.
+- Keep the independent HIGH event-session-timezone correctness candidate visible; fixed story clocks do not resolve it. Broader horizons remain directional in the rolling roadmap until concrete demand authorizes a new milestone.
