@@ -9,3 +9,10 @@
 - Report concrete blockers and consequential decisions plainly. Avoid turning plan steps, test commands, routine commits, or previously authorized pushes into separate approval requests.
 - When working on browser or CI paths, inspect the measured critical path and duplicated setup, then apply low-risk, evidence-backed optimizations within the authorized scope while preserving coverage and gate strength.
 - Prefer reusing an already available cache or build artifact when measurements show repeated critical-path work; capture before/after timings when a follow-up run can verify the savings.
+
+## Shift-left verification and CI/CD efficiency
+
+- Before UAT, inspect the phase acceptance claims and existing test, integration, E2E, smoke, seam, and CI evidence. Run or reuse the smallest reliable checks first; move stable checks into recurring CI only when they provide repeated value.
+- Use passing automated or repository-verifiable evidence to close matching UAT rows without asking the user to repeat them. Hand off only evidence that requires real adopter input, irreducible human judgment, physical access, live-provider/external state, or another capability the workflow cannot observe. State why that evidence is necessary, and never treat tests or synthetic data as proof of adopter needs or live-provider outcomes.
+- When CI or release/CD is active or complete, inspect its critical path, timings, duplicated setup, dependency work, cache/artifact reuse, and polling or wait steps for low-cost iteration improvements. Preserve coverage and gate strength; apply changes only when evidence supports the improvement, and capture before/after timings when a follow-up run can measure them. Do not add caches, concurrency, or dependencies without measured value.
+- Record completed UAT and verified gap closure in `.planning`; do not reopen covered checks without new evidence or a regression. The durable policy and rationale are in [the shift-left verification and CI/CD efficiency note](.planning/notes/2026-11-04-shift-left-verification-and-ci-efficiency.md).

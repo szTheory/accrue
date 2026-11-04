@@ -33,7 +33,7 @@ v1.49 **Realistic Demo App & Adoption Evidence** shipped on **2026-06-02**. The 
 
 ## Current State
 
-**Latest completed milestone: v1.68 — UI Storybook Stress Testing, completed 2026-11-04.** All 22 requirements are complete across Phases 252–254 (34 plans). The approved planning milestone is **v1.69 — Audience & Brand-Aligned Admin Experience** with 13 requirements and four phases; phase planning has not started. v1.68 established production-backed subscription stories and scenarios, a real collection-to-detail operator journey, and recurring source-bound browser, accessibility, visual, cost and curation checks. What it delivered:
+**Latest completed milestone: v1.68 — UI Storybook Stress Testing, completed 2026-11-04.** All 22 requirements are complete across Phases 252–254 (34 plans). The approved milestone **v1.69 — Audience & Brand-Aligned Admin Experience** is in progress: Phase 255 completed with its source-linked audience and journey design input, AUD-01 and JRN-03 satisfied, canonical verification passed, and all six UAT checks passing. Phase 256 is next and ready to plan. v1.68 established production-backed subscription stories and scenarios, a real collection-to-detail operator journey, and recurring source-bound browser, accessibility, visual, cost and curation checks. What it delivered:
 - Phase 252 added production-backed component/area stories, realistic shared scenario facts, an isolated review lab, production package boundaries and required CI coverage.
 - Phase 253 shared production collection and detail rendering with Storybook and proved the authorized subscription journey, including exact target, fresh authority, inert dismissal and truthful results.
 - Phase 254 added conservative recurring selection, 151 source-bound browser cells, accessibility and deep probes, reviewed corrections, cost budgets and next-job curation.
@@ -69,7 +69,7 @@ See [v1.68 archive](milestones/v1.68-ROADMAP.md), [requirements](milestones/v1.6
 
 **Selected seed context:** SEED-004 contributes its bounded Admin information-architecture direction; SEED-009 contributes only still-relevant realistic Storybook and composition guardrails already built on in v1.68. SEED-003 remains a separate repository-hygiene checklist. Seed files remain unchanged.
 
-**Sequence:** The four-phase roadmap is approved; Phase **255** is next, after v1.68 Phases 252–254.
+**Sequence:** Phase **255** is complete; proceed with Phase **256**, then Phases 257–258. Phase 255's design-input artifact preserves the evidence and ownership boundaries for the later Admin redesign.
 
 ## Planning Context for v1.69
 
@@ -1100,6 +1100,8 @@ Phase 252 decisions: share story and routed rendering through production-owned c
 
 Phase 254 decisions: reuse the identity-bound third-party build cache in Browser UAT and prune first-party outputs before compilation; keep browser concurrency at one worker because the observed timing improvement is a single comparison; retain the three owner-accepted UI polish items as follow-ups for a later scoped pass.
 
+Phase 255 decisions: keep owner direction, repository behavior, synthetic scenarios, inference, and adopter research distinct; claim no validated adopter research; preserve host ownership of Portal identity, account selection, authorization, and branding; and keep the phase limited to design inputs. All six UAT checks passed from the recorded source review and verification evidence; no recurring CI job was added for this one-time Markdown deliverable.
+
 Phase 244 decisions: use explicit producer-confirmed labels, keep unknown outcomes neutral, preserve exact evidence and native disclosure intent through patches, and associate bulk outcomes only with already-authorized delivery reads. Reuse existing test owners and bind each result to the revision tested.
 
 | Decision | Outcome |
@@ -1159,4 +1161,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-04 after v1.69 roadmap approval. Phase planning is next.*
+*Last updated: 2026-11-04 after Phase 255 completion and transition to Phase 256.*
