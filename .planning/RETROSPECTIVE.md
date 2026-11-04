@@ -1928,10 +1928,51 @@ No reliable model-cost or session totals were available. Bounded existing owners
 
 
 
+## Milestone: v1.68 — UI Storybook Stress Testing
+
+**Completed:** 2026-11-04 (local archive; v1.68 tag stays local; no package release)
+**Phases:** 3 (252–254) | **Plans:** 34 | **Tasks:** 73
+**Closeout:** Override closeout. All three phase verifications passed and all 22 requirements are complete. No separate milestone audit was produced; 12 earlier acknowledgements were carried forward, with no new artifact-audit items open.
+
+### What Was Built
+- Production-backed Storybook compositions for subscription collection, detail and supported action states, including deterministic ordinary and held-out data.
+- A guarded lab and mounted list → detail → action → return journey with fresh authority, exact targets, inert dismissal and truthful outcomes.
+- Recurring source-bound case selection across 151 browser cells, plus axe, deep accessibility probes, visual evidence, measured cost and curated coverage.
+
+### What Worked
+- Source, build and served-asset identities tied browser evidence to the implementation under review; stale reports were regenerated against current sources.
+- Negative controls proved that invalid scenarios, resets, unrelated cleanup, unauthorized actions and missing dependencies fail closed.
+- The owner accepted four Phase 252 presentation findings and three Phase 254 polish findings as redesign follow-ups, preserving behavior, accessibility, security and data-correctness checks.
+
+### What Was Inefficient
+- Phase 252 and 253 verification records were stale at closeout, so current owner runs and generated acceptance had to be refreshed before the archive was safe.
+- The first Phase 253 aggregate attempt stopped at sandbox process inspection (`spawnSync ps EPERM`); the authorized rerun passed all 12 commands and 151 browser cells.
+- The archive generator emitted 28 plan-level accomplishment lines; the milestone record needed a concise editorial summary.
+
+### Patterns Established
+- Define explicit scenario and composition levels from primitives through patterns, areas and screens; stories should call production rendering owners.
+- Keep static visual proof separate from mounted authority, persistence and provider-effect proof.
+- Bind each recurring browser case to current compiled inputs and the test that actually ran; select conservatively and disclose exclusions.
+
+### Key Lessons
+1. Start the next UI overhaul with audience jobs, personas, flows and information hierarchy, then use `brandbook-v2` to guide visual design, voice, microcopy and documentation.
+2. Names in test-only fixtures are lower stakes; demo-visible names and documentation examples should make the product domain clear without translation.
+3. Keep Phoenix Storybook as the live tool while borrowing Fablebook's useful process ideas; revisit Vale after the preferred language rules stabilize.
+4. Defer presentation-only checks that a planned redesign will replace, while retaining checks for behavior, accessibility, security and data correctness.
+5. Remove comments that merely narrate self-documenting code; keep intent, invariants, tradeoffs and safety constraints.
+
+### Cost Observations
+- Model mix and session count: not tracked.
+- The final Phase 253 aggregate completed 12 owner commands, including 151 browser cells. Phase 254's recurring browser budget was measured and recorded in its archived evidence.
+- The existing ExMoney automatic exchange-rate service startup deprecation warning remains in Phase 252 deferred items.
+
+Source trail and the owner's direction are recorded in [the brand, language and UI direction note](notes/2026-11-04-brand-language-ui-direction.md).
+
 ### Process Evolution
 
 | Milestone | Sessions | Phases | Key Change |
 |-----------|----------|--------|------------|
+| v1.68 | not measured | 3 | **STORYBOOK/JTBD/BRAND** — production-backed subscription stories and a guarded mounted job; 151 source-bound browser cells with recurring accessibility/cost checks. Closeout carries 12 earlier acknowledgements; next planning direction starts from jobs/flows and the new brand book, while redesign-bound polish is deferred. |
 | v1.65 | not measured | 1 | Existing Admin language and evidence; audit passed 4/4 requirements, 4/4 seams, 4/4 flows; no new acknowledgements, six carried forward. |
 | v1.64 | multi (2026-10-09→10-10) | 4 | **ADMIN/BILLING/INVESTIGATION/EVIDENCE** — completed scoped operator journeys and current served proof across the 21-route inventory; passed current-source Ubuntu comparison and isolated Fake preview acceptance. Audit `tech_debt`: 18/18 requirements, 4/4 phases, 10/10 integration seams, 6/6 flows, 0 blockers. Override closeout: 2 newly acknowledged and 4 carried forward. |
 | v1.63 | multi (2026-10-07→10-09) | 7 | **ADMIN/PORTAL/CHECKOUT** — completed the scoped Admin and customer journeys, revalidated host/provider identity at action time, and shifted acceptance into recurring automated evidence. Audit `tech_debt`: 34/34 requirements, 7/7 phase verifications, 5/5 integration seams, 4/4 E2E flows, 0 blockers; four acknowledged closeout items. |
@@ -1978,6 +2019,7 @@ No reliable model-cost or session totals were available. Bounded existing owners
 
 | Milestone | Tests | Coverage | Zero-Dep Additions |
 |-----------|-------|----------|-------------------|
+| v1.68 | Phase UAT 124/124, 24/24, 70/70; Phase 253 aggregate 12 commands and 151 browser cells. | 22/22 requirements; 3/3 phase verifications passed. No milestone audit; 12 prior acknowledgements carried forward. | No adopter runtime dependency added; Storybook and review tooling remain outside production packages. |
 | v1.65 | Admin 693/693; browser 6/6 at its recorded revision; 13 automated UAT items. | 4/4 requirements; 9/9 phase truths; 4/4 seams and flows. Two unavailable-read states remain unobserved in browser. | No dependency, new feature, or CI-lane addition. |
 | v1.63 | Core 2,078 tests + 70 property checks; Admin 614; Portal 111; host 223; configured Braintree host 8; docs verifier 46. | 34/34 requirements; 7/7 phase verifications; 5/5 integration seams; 4/4 E2E flows; zero audit blockers; four acknowledged closeout items. | No new runtime dependencies or billing capabilities; existing packages and host were refined. |
 | v1.61 | Phase 227 strict verifier 11/11 plus exact-three live reconciliation; Phase 228 runtime/fixture/live-terminal suite 46/46 focused Elixir tests; recurring Stripe provider run 2/2 selected, 0 skipped. | 10/10 requirements; 4/4 phase verifications; Phase 227 UAT 7/7 and Phase 228 UAT 6/6; audit-open 0. | No new runtime dependency; CI evidence scripts and planning artifacts only, plus Stripe adapter/action compatibility fixes against the existing `lattice_stripe` dependency. |
