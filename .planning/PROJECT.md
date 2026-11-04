@@ -33,7 +33,7 @@ v1.49 **Realistic Demo App & Adoption Evidence** shipped on **2026-06-02**. The 
 
 ## Current State
 
-**Latest completed milestone: v1.68 — UI Storybook Stress Testing, completed 2026-11-04.** All 22 requirements are complete across Phases 252–254 (34 plans). It established production-backed subscription stories and scenarios, a real collection-to-detail operator journey, and recurring source-bound browser, accessibility, visual, cost and curation checks. What it delivered:
+**Latest completed milestone: v1.68 — UI Storybook Stress Testing, completed 2026-11-04.** All 22 requirements are complete across Phases 252–254 (34 plans). The new planning milestone is **v1.69 — Audience & Brand-Aligned Admin Experience**; its requirements and roadmap are being defined. v1.68 established production-backed subscription stories and scenarios, a real collection-to-detail operator journey, and recurring source-bound browser, accessibility, visual, cost and curation checks. What it delivered:
 - Phase 252 added production-backed component/area stories, realistic shared scenario facts, an isolated review lab, production package boundaries and required CI coverage.
 - Phase 253 shared production collection and detail rendering with Storybook and proved the authorized subscription journey, including exact target, fresh authority, inert dismissal and truthful results.
 - Phase 254 added conservative recurring selection, 151 source-bound browser cells, accessibility and deep probes, reviewed corrections, cost budgets and next-job curation.
@@ -52,9 +52,28 @@ See [v1.68 archive](milestones/v1.68-ROADMAP.md), [requirements](milestones/v1.6
 
 **Evidence limits:** Two live-Stripe jobs are skipped by the provider-proof path classifier on doc-only pushes. They are recorded, not claimed. No milestone audit was run for v1.67; requirement evidence comes from the per-phase VERIFICATION files, all `passed`. Milestone tags stay local. See [roadmap archive](milestones/v1.67-ROADMAP.md), [requirements](milestones/v1.67-REQUIREMENTS.md) and [phase records](milestones/v1.67-phases/).
 
-## Next Milestone Goals
+## Current Milestone: v1.69 Audience & Brand-Aligned Admin Experience
 
-Planning direction from the owner; the next milestone has not been opened. Use the durable [brand, language and UI direction note](notes/2026-11-04-brand-language-ui-direction.md) as context when starting `$gsd-new-milestone`:
+**Goal:** Define evidence-backed audience jobs and priority journeys, then redesign the Admin experience around `brandbook-v2`.
+
+**Target features:**
+- Map developer/evaluator, Admin-user, and Portal-customer jobs and journeys; label persona claims without adopter evidence as hypotheses.
+- Define the Admin information hierarchy and priority workflows. Map Portal needs while preserving host-owned branding; Portal screen redesign is outside this milestone.
+- Resolve the Admin branding compatibility contract before migration, then apply the new brand's tokens, typography, assets, and voice without assuming an Accrue package major-version change.
+- Redesign a representative Admin investigation journey first, then extend UI, copy, demo, and documentation from the approved journey map.
+- Keep Phoenix Storybook and existing behavior, accessibility, authorization, and data-correctness evidence. Revisit presentation checks where the redesign changes the UI.
+
+**Authority:** The owner approved this direction on 2026-11-04 after a read-only review of audience evidence, UI surfaces, and brand migration constraints.
+
+**Boundaries:** Admin-first; Portal is mapped but stays host-branded and is not visually redesigned in this milestone. No new billing rooms or core billing capabilities. `brandbook-v2` is a design source, not a package SemVer commitment. Preserve current Admin branding behavior unless a later explicit compatibility decision changes it. Keep the prior workspace edits and untracked files intact.
+
+**Selected seed context:** SEED-004 contributes its bounded Admin information-architecture direction; SEED-009 contributes only still-relevant realistic Storybook and composition guardrails already built on in v1.68. SEED-003 remains a separate repository-hygiene checklist. Seed files remain unchanged.
+
+**Sequence:** Requirements and roadmap are being defined. Continue phase numbering at Phase **255**, after v1.68 Phases 252–254.
+
+## Planning Context for v1.69
+
+This direction from the owner is now scoped into v1.69. The durable [brand, language and UI direction note](notes/2026-11-04-brand-language-ui-direction.md) remains the detailed source:
 
 - Map audience jobs, personas, user flows and information hierarchy before a broad UI redesign. Use Phoenix Storybook to inventory controls, patterns, page areas, screens and realistic flow states; apply Fablebook's useful process ideas without depending on its unreleased tooling.
 - Begin moving to `brandbook-v2` at the earliest clean phase boundary. Coordinate new visual identity, domain language, UX microcopy, README/package pitch, docs and demo examples. Keep `brandbook/` until the owner confirms the switch is complete.
@@ -823,7 +842,7 @@ The v1.50→v1.54 arc (Admin UI Foundation → Depth Pass → Brand System → D
 
 ### Active
 
-No active v1.68 requirements remain.
+v1.69 requirements are being defined from the approved milestone scope and will be recorded in `.planning/REQUIREMENTS.md`.
 
 Canonical atomic requirements and traceability: [v1.68 requirements archive](milestones/v1.68-REQUIREMENTS.md). Phases 252–254 are complete.
 
@@ -1140,4 +1159,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-04 after v1.68 milestone archival. v1.68 is complete; planning for the next milestone has not started.*
+*Last updated: 2026-11-04 as v1.69 planning opened. Requirements and roadmap are in progress.*
