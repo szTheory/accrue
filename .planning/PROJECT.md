@@ -33,7 +33,7 @@ v1.49 **Realistic Demo App & Adoption Evidence** shipped on **2026-06-02**. The 
 
 ## Current State
 
-**Latest completed milestone: v1.68 — UI Storybook Stress Testing, completed 2026-11-04.** All 22 requirements are complete across Phases 252–254 (34 plans). The new planning milestone is **v1.69 — Audience & Brand-Aligned Admin Experience**; its requirements and roadmap are being defined. v1.68 established production-backed subscription stories and scenarios, a real collection-to-detail operator journey, and recurring source-bound browser, accessibility, visual, cost and curation checks. What it delivered:
+**Latest completed milestone: v1.68 — UI Storybook Stress Testing, completed 2026-11-04.** All 22 requirements are complete across Phases 252–254 (34 plans). The approved planning milestone is **v1.69 — Audience & Brand-Aligned Admin Experience** with 13 requirements and four phases; phase planning has not started. v1.68 established production-backed subscription stories and scenarios, a real collection-to-detail operator journey, and recurring source-bound browser, accessibility, visual, cost and curation checks. What it delivered:
 - Phase 252 added production-backed component/area stories, realistic shared scenario facts, an isolated review lab, production package boundaries and required CI coverage.
 - Phase 253 shared production collection and detail rendering with Storybook and proved the authorized subscription journey, including exact target, fresh authority, inert dismissal and truthful results.
 - Phase 254 added conservative recurring selection, 151 source-bound browser cells, accessibility and deep probes, reviewed corrections, cost budgets and next-job curation.
@@ -69,7 +69,7 @@ See [v1.68 archive](milestones/v1.68-ROADMAP.md), [requirements](milestones/v1.6
 
 **Selected seed context:** SEED-004 contributes its bounded Admin information-architecture direction; SEED-009 contributes only still-relevant realistic Storybook and composition guardrails already built on in v1.68. SEED-003 remains a separate repository-hygiene checklist. Seed files remain unchanged.
 
-**Sequence:** Requirements approved; roadmap creation is next. Continue phase numbering at Phase **255**, after v1.68 Phases 252–254.
+**Sequence:** The four-phase roadmap is approved; Phase **255** is next, after v1.68 Phases 252–254.
 
 ## Planning Context for v1.69
 
@@ -1159,4 +1159,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-04 after v1.69 requirements approval. Roadmap creation is in progress.*
+*Last updated: 2026-11-04 after v1.69 roadmap approval. Phase planning is next.*

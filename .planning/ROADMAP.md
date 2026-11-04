@@ -24,6 +24,7 @@
 - ✅ **v1.66 Admin Usability and Visual Consistency** — Phases 245–248 (completed 2026-10-12) — [archive](milestones/v1.66-ROADMAP.md)
 - ✅ **v1.67 Integration & CI Green** — Phases 249–251 (shipped 2026-10-26, released 1.7.0) — [archive](milestones/v1.67-ROADMAP.md)
 - ✅ **v1.68 UI Storybook Stress Testing** — Phases 252–254 (completed 2026-11-04) — [archive](milestones/v1.68-ROADMAP.md)
+- 🚧 **v1.69 Audience & Brand-Aligned Admin Experience** — Phases 255–258 (approved 2026-11-04)
 
 ## Planning Doctrine
 
@@ -35,11 +36,91 @@ Deferred StoreKit, Crosswake physical-device, and Admin UI ratchet work must be 
 
 ## Current Position
 
-v1.68 is complete and archived: all 22 requirements, 34 plans and 73 tasks across Phases 252–254 are complete. All phase verifications passed; executable UAT passed 124/124, 24/24 and 70/70 by phase. See the [milestone record](MILESTONES.md), [requirements archive](milestones/v1.68-REQUIREMENTS.md), and [phase archive](milestones/v1.68-phases/).
+v1.69 is approved with 13 requirements and four phases. No implementation plan or phase has started. Phase numbering continues at 255 after the archived v1.68 Phases 252–254.
 
-No v1.68 milestone audit was produced. The closeout artifact scan found no new open items and recorded 12 earlier acknowledgements as carried-forward overrides. Phase 252's 19/24 UI review and four presentation findings, plus three Phase 254 polish findings, are deferred to the next UI redesign direction; they are not blocking behavior, accessibility, security or data-correctness findings.
+## v1.69 — Audience & Brand-Aligned Admin Experience
 
-The next planning direction is to map audience jobs, personas, flows and content hierarchy, then coordinate the new brand, domain language, UI and documentation. See the durable [brand, language and UI direction note](notes/2026-11-04-brand-language-ui-direction.md). This is not an opened milestone; use `$gsd-new-milestone` to define scope and fresh requirements.
+**Milestone goal:** Define evidence-backed audience jobs and priority journeys, then use them to redesign the Admin experience around `brandbook-v2` while preserving the existing host contracts.
+
+**Scope:** Admin-first. Map developer/evaluator, Admin-user and Portal-customer jobs; label unsupported persona claims as hypotheses. Implement the priority existing Admin investigation journey and align the demo and developer entry path. Portal journeys are mapped, with host-owned account policy and branding retained; Portal screen redesign is deferred. The current `:admin_branding` fallback and override behavior is the compatibility baseline. The brandbook version does not imply an Accrue package major release.
+
+**Planning sources:** [approved requirements](REQUIREMENTS.md), [current project direction](PROJECT.md#current-milestone-v169-audience--brand-aligned-admin-experience), and the [Nov 4 brand, language and UI note](notes/2026-11-04-brand-language-ui-direction.md). SEED-004 contributes bounded information-hierarchy principles; SEED-009 contributes the production-shared composition and realistic-state method established by v1.68. The July v1.57 research is historical background; its old palette, typography and page-specific prescriptions do not override the new direction. Broad ecosystem research was explicitly skipped.
+
+## Phases
+
+- [ ] **Phase 255: Audience Jobs & Journey Priorities** — Establish the evidence and ordered journeys that determine the bounded Admin redesign.
+- [ ] **Phase 256: Brand-Aligned Admin Shell & Navigation** — Make priority work discoverable in the new visual system while retaining branding compatibility.
+- [ ] **Phase 257: Customer & Subscription Investigation Experience** — Deliver the redesigned investigation journey, precise copy and production-shared Storybook situations.
+- [ ] **Phase 258: Audience-Led Demo & Developer Entry** — Align the demo identity, product pitch and first-hour path with the audience and implemented experience.
+
+## Phase Details
+
+### Phase 255: Audience Jobs & Journey Priorities
+
+**Goal**: Maintainers can choose the Admin investigation work to redesign from a source-linked understanding of developers, Admin staff and Portal customers.
+**Depends on**: Nothing (first phase of v1.69; builds on the archived v1.68 evidence)
+**Requirements**: AUD-01, JRN-03
+**Success Criteria** (what must be TRUE):
+  1. A maintainer can compare audience and job statements for developers/evaluators, Admin engineers/support/billing staff, and Portal customers/billing managers, with a source, confidence and explicit unknowns for each material claim. Demonstration billing states and inferred personas are distinguishable from validated adopter evidence.
+  2. A maintainer can follow ordered developer/evaluator and Admin investigation maps that name entry points, goals, actors, billed entities, relevant states, decisions, supported actions, outcomes, recovery and return destinations. These maps provide design inputs for later phases without claiming that the redesigned journeys are already delivered.
+  3. A maintainer can inspect personal and organization Portal journey maps with separate human and billable identities and explicit host-owned account selection, fresh authorization and branding. Mapping these journeys requires no Portal behavior or presentation change.
+  4. A maintainer can trace the selected customer/subscription investigation, its answer order and its bounded content priorities to the available evidence, with missing evidence and later validation triggers visible.
+**Plans**: TBD
+
+### Phase 256: Brand-Aligned Admin Shell & Navigation
+
+**Goal**: Admin users can find priority investigation work in a job-based shell that supports the new Accrue identity while hosts retain their existing branding behavior.
+**Depends on**: Phase 255
+**Requirements**: IA-01, BRD-01, BRD-02
+**Success Criteria** (what must be TRUE):
+  1. An Admin user can enter the selected investigation through navigation and content hierarchy derived from the approved job map; existing route, deep-link and scope behavior remains valid.
+  2. A maintainer can explicitly configure the Accrue identity through the supported Admin branding hooks and see `brandbook-v2` typography, palette and marks in the actual served shell and representative entry composition.
+  3. An adopter can retain the current unset-configuration fallback and explicit name/logo/accent/theme overrides, while the customer Portal continues to use host-owned branding. The documented compatibility cases agree with runtime behavior.
+  4. A maintainer can consume the shipped Admin assets without missing fonts, stale copied assets or lost license notices; the asset inventory, package contents and representative light/dark rendering agree with the approved profile and contrast rules.
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 257: Customer & Subscription Investigation Experience
+
+**Goal**: Admin support/billing staff and engineers can investigate a customer or subscription and take the supported next step through the redesigned, truthful interface.
+**Depends on**: Phase 256
+**Requirements**: JRN-02, UI-01, UI-02, SBK-01, COPY-01
+**Success Criteria** (what must be TRUE):
+  1. An Admin user can move from the selected list to customer/subscription detail, inspect the information needed for the job, review a supported action, understand its result and return with the relevant context intact; actor, billed entity, exact target and evidence remain explicit.
+  2. The mounted journey retains current authorization, scope, provider capability, applicable step-up and fresh-target checks. Dismissing review sends no action, and uncertain or failed outcomes offer truthful supported recovery without implying completion.
+  3. Admin labels, statuses, action consequences and recovery copy follow the approved brand voice through the existing copy owners, while exact provider states, uncertainty, legal/replay meaning and technical investigation evidence remain available and accurate.
+  4. An Admin user can read essential identity, amounts, state and actions at 320 CSS px and representative wider/container widths in both themes, navigate by keyboard with visible focus and meaningful names, and use the redesigned compositions without losing essential content or actions.
+  5. A maintainer can inspect the redesigned production-shared compositions in Phoenix Storybook across realistic empty, failure, boundary and long-content situations. Static and mounted proof lanes remain explicit; the existing recurring acceptance owners cover the changed compositions and preserve the independent kitchen and guarded scenario/lab boundaries.
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 258: Audience-Led Demo & Developer Entry
+
+**Goal**: Developers and evaluators can understand Accrue's value, recognize the demo's task-tracking domain and follow an accurate path to their first supported billing result.
+**Depends on**: Phase 257
+**Requirements**: JRN-01, COPY-02, DEMO-01
+**Success Criteria** (what must be TRUE):
+  1. A developer/evaluator can identify the audience-specific value, supported capabilities, host responsibilities and next step from the product pitch and onboarding entry points, with trust and support claims traceable to current evidence.
+  2. A developer can follow the documented first-hour path from package installation and host-owned configuration through the first supported billing/webhook proof and the correct Admin/Portal entry, using the actual public APIs and provider capability boundaries.
+  3. An evaluator sees one selected, plain project/task-tracking name consistently across demo navigation, visible examples and documentation. The name reflects the demo's domain; technical fixture identifiers need not be renamed unless user-visible behavior requires it.
+  4. The demo and onboarding material describe the implemented Admin experience and preserve the Portal's host identity, while distinguishing deterministic demonstration evidence from live-provider outcomes and preserving accurate technical terms.
+**Plans**: TBD
+**UI hint**: yes
+
+## Progress
+
+**Execution order:** 255 → 256 → 257 → 258. Each phase has one owning completion mapping for its requirements; preparatory design inputs do not claim delivery of later user journeys.
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 255. Audience Jobs & Journey Priorities | 0/TBD | Not started | — |
+| 256. Brand-Aligned Admin Shell & Navigation | 0/TBD | Not started | — |
+| 257. Customer & Subscription Investigation Experience | 0/TBD | Not started | — |
+| 258. Audience-Led Demo & Developer Entry | 0/TBD | Not started | — |
+
+**Coverage:** 13/13 active requirements map to exactly one phase; no active requirement is deferred or duplicated.
+
+**Cross-phase delivery boundaries:** Preserve behavior, accessibility, authorization, data correctness, exact evidence and existing public API/configuration semantics. Use the current production-backed Storybook and mounted acceptance owners; revise presentation assertions only for the deliberately changed interface. Keep new billing rooms, core diagnosis capabilities, Portal redesign, Fablebook replacement, default-branding changes, package SemVer decisions and a repository-hygiene campaign outside v1.69. Keep brand source files and pre-existing unrelated workspace edits/untracked captures intact. A named new defect or product decision may reopen planning; routine implementation choices remain within the approved scope.
 
 ## Completed Phases
 
@@ -60,4 +141,4 @@ The next planning direction is to map audience jobs, personas, flows and content
 
 ## Next
 
-No next milestone is open. Start `$gsd-new-milestone` when ready to scope the brand, language and UX work from the owner direction note.
+Start **Phase 255: Audience Jobs & Journey Priorities** with `$gsd-discuss-phase 255`, or plan directly with `$gsd-plan-phase 255`.

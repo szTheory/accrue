@@ -2,11 +2,16 @@
 gsd_state_version: "1.0"
 milestone: v1.69
 milestone_name: Audience & Brand-Aligned Admin Experience
-status: planning
-last_updated: "2026-11-04T18:30:52.854Z"
+current_phase: 255
+current_phase_name: Audience Jobs & Journey Priorities
+status: Roadmap approved — ready to plan Phase 255
+stopped_at: v1.69 roadmap approved; ready to plan Phase 255
+last_updated: "2026-11-04T18:50:37.000Z"
 last_activity: 2026-11-04
+last_activity_desc: Owner approved v1.69 roadmap with four phases and full requirement coverage
+state_head: a03802fc700930fa69cadb3d803f11259f11a36a
 progress:
-  total_phases: 0
+  total_phases: 4
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -21,16 +26,16 @@ See: .planning/PROJECT.md (updated 2026-11-04)
 
 **Core value:** A Phoenix developer can install Accrue and its companion admin UI and launch a real SaaS with subscription billing on day one, without avoidable integration or release risk.
 
-**Current focus:** Plan the next milestone from the recorded owner direction
-**Progress:** [██████████] 100%
+**Current focus:** Plan Phase 255 — Audience Jobs & Journey Priorities
+**Progress:** [░░░░░░░░░░] 0%
 **Completed work:** v1.68 archived with 22/22 requirements, 34/34 plans, and 73 tasks across Phases 252–254. All three phase verifications passed; UAT passed 124/124, 24/24 and 70/70 by phase. The local tag is v1.68; 12 previously acknowledged items remain disclosed as carried-forward closeout overrides. v1.67 shipped and archived with 1.7.0 published. v1.66's earlier local archive and evidence limits remain in milestones/v1.66-*; historical metrics below are retained.
 
 ## Current Position
 
-Phase: Not started (defining requirements)
-Plan: —
-Status: Defining requirements
-Last activity: 2026-11-04 — Milestone v1.69 started
+Phase: 255 (1 of 4) — Audience Jobs & Journey Priorities
+Plan: — (not planned)
+Status: Roadmap approved — ready to plan
+Last activity: 2026-11-04 — Owner approved the four-phase v1.69 roadmap
 
 
 ## Performance Metrics
@@ -710,8 +715,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-04T12:41:45Z
-Stopped at: Phase 253 complete — all phases complete
+Last session: 2026-11-04T18:50:37.000Z
+Stopped at: v1.69 roadmap approved; ready to plan Phase 255
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
@@ -842,4 +847,4 @@ any published package. Closed -- no decision pending, no remediation warranted.
 ## Operator Next Steps
 
 
-- Start the next milestone with $gsd-new-milestone
+- The v1.69 roadmap is approved. Continue with `$gsd-discuss-phase 255` (Audience Jobs & Journey Priorities), or `$gsd-plan-phase 255` to plan directly. No v1.69 phase has started.

@@ -60,16 +60,29 @@ Deferred to a later milestone; not part of the v1.69 roadmap.
 
 ## Traceability
 
-Populated during roadmap creation.
+Every active requirement maps to exactly one v1.69 phase.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
+| AUD-01 | Phase 255 | Pending |
+| JRN-01 | Phase 258 | Pending |
+| JRN-02 | Phase 257 | Pending |
+| JRN-03 | Phase 255 | Pending |
+| IA-01 | Phase 256 | Pending |
+| BRD-01 | Phase 256 | Pending |
+| BRD-02 | Phase 256 | Pending |
+| UI-01 | Phase 257 | Pending |
+| UI-02 | Phase 257 | Pending |
+| SBK-01 | Phase 257 | Pending |
+| COPY-01 | Phase 257 | Pending |
+| COPY-02 | Phase 258 | Pending |
+| DEMO-01 | Phase 258 | Pending |
 
 **Coverage:**
 - v1 requirements: 13 total
-- Mapped to phases: 0
-- Unmapped: 13 ⚠️
+- Mapped to phases: 13
+- Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-11-04*
-*Last updated: 2026-11-04 after v1.69 requirements approval*
+*Last updated: 2026-11-04 after v1.69 roadmap creation*
