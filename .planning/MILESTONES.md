@@ -1,5 +1,36 @@
 # Milestones
 
+## v1.68 UI Storybook Stress Testing (Completed: 2026-11-04)
+
+**Delivered:** Production-backed subscription stories and a guarded operator journey, with a recurring source-bound quality and curation workflow.
+
+**Phases completed:** 252–254 (3 phases, 34 plans, 73 tasks)
+
+**Key accomplishments:**
+- Production collection and detail compositions are shared with Phoenix Storybook; stable variations cover real responsive and theme states.
+- The mounted list → detail → action → return journey proves fresh authority, exact targets, inert dismissal, and truthful results.
+- Deterministic launch/team situations and guarded database lanes establish realistic story inputs without weakening production package boundaries.
+- The recurring owner selects affected cases from the 151-cell browser universe and checks accessibility, deep probes, visual evidence, and measured cost.
+- Duplicate or unreachable stories were curated with evidence; reviewed accessibility defects were fixed at their owning layers.
+
+**Verification:** All three phase verifications passed; requirements 22/22 complete. Phase 252 UAT 124/124, Phase 253 UAT 24/24, Phase 254 UAT 70/70. Phase 252's current UI review scored 19/24 with four presentation-only findings deferred to the planned redesign; three Phase 254 polish findings also remain deferred.
+
+**Closeout type:** `override_closeout` — no separate v1.68 milestone audit was produced.
+
+**Known verification overrides:** 0 newly acknowledged, 12 carried forward from earlier closes (see `STATE.md` Deferred Items). No v1.68 milestone audit was produced; this closeout relies on the completed phase verifications and requirement trace, and does not claim a separate milestone audit.
+
+**Deferred warning:** Phase 252's guarded host integration still emits the existing ExMoney automatic exchange-rate service startup deprecation warning; it remains recorded in that phase's deferred items.
+
+**Stats:** 320 commits since `v1.67`; 366 committed files changed, +112,589/-858 before closeout. Timeline: 2026-10-26 → 2026-11-04. Git range: `v1.67` → `2fd410b` (pre-archive closeout).
+
+**Delivery boundary:** Local archive and tag only. No public tag push or package publication. The 65 quick-task folders remain in `.planning/quick/` because their milestone ownership is unclear.
+
+**Archives:** [roadmap](milestones/v1.68-ROADMAP.md), [requirements](milestones/v1.68-REQUIREMENTS.md), [phase records](milestones/v1.68-phases/).
+
+**Next:** Start `$gsd-new-milestone` from the owner direction in [the durable brand, language and UI note](notes/2026-11-04-brand-language-ui-direction.md).
+
+---
+
 ## v1.67 Integration & CI Green (Shipped: 2026-10-26)
 
 **Phases completed:** 3 phases (249–251), 32 plans

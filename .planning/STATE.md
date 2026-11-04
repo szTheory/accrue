@@ -2,19 +2,19 @@
 gsd_state_version: "1.0"
 milestone: v1.68
 milestone_name: UI Storybook Stress Testing
-current_phase: 254
-status: completed
-stopped_at: Phase 254 complete — all phases complete
-last_updated: "2026-11-04T12:41:45Z"
+status: Awaiting next milestone
+stopped_at: Milestone v1.68 archived; awaiting next milestone planning
+last_updated: "2026-11-04T17:52:49.199Z"
 last_activity: 2026-11-04
-last_activity_desc: Phase 254 complete; v1.68 ready for milestone archival
-state_head: 43109541dca1495e83d3198166cec436171a1757
+last_activity_desc: Milestone v1.68 completed and archived
+state_head: 2fd410b4abe0d906acd70b75afcbb33f9737aebc
 progress:
   total_phases: 3
   completed_phases: 3
   total_plans: 34
   completed_plans: 34
   percent: 100
+current_phase: null
 ---
 
 # Project State
@@ -25,19 +25,16 @@ See: .planning/PROJECT.md (updated 2026-11-04)
 
 **Core value:** A Phoenix developer can install Accrue and its companion admin UI and launch a real SaaS with subscription billing on day one, without avoidable integration or release risk.
 
-**Current focus:** v1.68 complete — ready for milestone archival
+**Current focus:** Plan the next milestone from the recorded owner direction
 **Progress:** [██████████] 100%
-**Completed work:** v1.68 complete: 22/22 requirements across Phases 252–254; Phase 254 finished 18/18 plans with 5/5 independent verification and 70/70 automated UAT items. v1.67 shipped and archived with 1.7.0 published. v1.66's earlier local archive and evidence limits remain in milestones/v1.66-*; historical metrics below are retained.
+**Completed work:** v1.68 archived with 22/22 requirements, 34/34 plans, and 73 tasks across Phases 252–254. All three phase verifications passed; UAT passed 124/124, 24/24 and 70/70 by phase. The local tag is v1.68; 12 previously acknowledged items remain disclosed as carried-forward closeout overrides. v1.67 shipped and archived with 1.7.0 published. v1.66's earlier local archive and evidence limits remain in milestones/v1.66-*; historical metrics below are retained.
 
 ## Current Position
 
-Phase: 254
-Plan: Not started
-Status: All phases complete
-Last activity: 2026-11-04 — Phase 254 complete
-
-Progress: [██████████] 100%
-Current milestone blocker: None. Phase 254 is complete; the user accepted DR-254-06/07/08 as polish follow-ups. The required CI and Browser UAT owners passed on source `48500df7`; two non-owner CI reds were classified and no CI reruns were made. The independent `accrue_events.inserted_at` session-timezone correctness concern remains recorded for future scoped work.
+Phase: Milestone v1.68 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-11-04 — Milestone v1.68 completed and archived
 
 ## Performance Metrics
 
@@ -671,6 +668,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 | Category | Item | Status | Deferred At | Milestone |
 |---|---|---|---|---|
+| deferred_items | 252/deferred-items.md: Deferred Items  - The guarded host integration run still prints the existing ExMoney warning that automatic exchange-rate service startup is deprecated. It originates from the test runtime, is already tracked in `.planning/REQUIREMENTS.md` under preserved prior backlog, and is outside 252-04's source and acceptance scope. | acknowledged | 2026-11-04 | v1.68 |
 | requirement | `accrue_events.inserted_at` session-timezone dependence (`timestamp without time zone` DEFAULT now(); non-UTC adopter DB mislabels local time as UTC) — needs migration or app-side timestamps; found by Phase 250 research, deferred per D2 | deferred (HIGH, v1.68) | 2026-10-25 | v1.67 |
 | deferred_items | 240/deferred-items.md: Admin asset build reports unavailable development Storybook CSS/JS asset paths while completing the package build successfully | acknowledged | 2026-10-10 | v1.64 |
 | deferred_items | 240/deferred-items.md: ExMoney reports deprecated automatic exchange-rate service startup during the Admin ExUnit suite | acknowledged | 2026-10-10 | v1.64 |
@@ -716,7 +714,7 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 ## Session Continuity
 
 Last session: 2026-11-04T12:41:45Z
-Stopped at: Phase 254 complete; v1.68 is ready for milestone archival
+Stopped at: Phase 253 complete — all phases complete
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
@@ -846,6 +844,5 @@ any published package. Closed -- no decision pending, no remediation warranted.
 
 ## Operator Next Steps
 
-- v1.68 is complete: all 22 requirements are validated, and Phase 254 passed its independent verification and executable UAT gates. Review/archive it with `$gsd-complete-milestone 1.68` when ready; no later milestone has been opened.
-- Keep the three accepted UI polish findings as scoped follow-ups. The Browser UAT cache timing improvement is promising but based on one comparison; retain one worker until repeated measurements justify a change.
-- Keep the independent HIGH event-session-timezone correctness candidate visible; fixed story clocks do not resolve it. Broader horizons remain directional in the rolling roadmap until concrete demand authorizes a new milestone.
+
+- Start the next milestone with $gsd-new-milestone
