@@ -5,17 +5,17 @@ milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: 256
 current_phase_name: Brand-Aligned Admin Shell & Navigation
 status: executing
-stopped_at: Phase 256 context gathered
-last_updated: "2026-11-05T00:26:20.630Z"
+stopped_at: Completed 256-01-PLAN.md
+last_updated: "2026-11-05T01:32:42.171Z"
 last_activity: 2026-11-04
-last_activity_desc: Phase 255 complete, transitioned to Phase 256
-state_head: 18c52a5bcbb63590e04db6388795962f6c9aea20
+last_activity_desc: Phase 256 execution started
+state_head: 6b8523263139368b25e1fc3edb08132b82ff83e1
 progress:
   total_phases: 4
   completed_phases: 1
   total_plans: 7
-  completed_plans: 1
-  percent: 14
+  completed_plans: 2
+  percent: 25
 ---
 
 # Project State
@@ -27,15 +27,15 @@ See: .planning/PROJECT.md (updated 2026-11-04)
 **Core value:** A Phoenix developer can install Accrue and its companion admin UI and launch a real SaaS with subscription billing on day one, without avoidable integration or release risk.
 
 **Current focus:** Phase 256 — Brand-Aligned Admin Shell & Navigation
-**Progress:** [█░░░░░░░░░] 14%
+**Progress:** [███░░░░░░░] 25%
 **Completed work:** Phase 255 completed with 1/1 plans, AUD-01 and JRN-03 satisfied, canonical verification passed, and all 6 UAT checks passing. v1.68 is archived with 22/22 requirements, 34/34 plans, and 73 tasks across Phases 252–254; all three phase verifications passed and UAT passed 124/124, 24/24 and 70/70 by phase. The local tag is v1.68; 12 previously acknowledged items remain disclosed as carried-forward closeout overrides. v1.67 shipped and archived with 1.7.0 published. v1.66's earlier local archive and evidence limits remain in milestones/v1.66-*; historical metrics below are retained.
 
 ## Current Position
 
-Phase: 256 (Brand-Aligned Admin Shell & Navigation) — READY TO EXECUTE
-Plan: Not started
+Phase: 256 (Brand-Aligned Admin Shell & Navigation) — EXECUTING
+Plan: 2 of 6
 Status: Ready to execute
-Last activity: 2026-11-04 — Phase 255 complete, transitioned to Phase 256
+Last activity: 2026-11-04 — Phase 256 execution started
 
 
 ## Performance Metrics
@@ -255,6 +255,7 @@ Last activity: 2026-11-04 — Phase 255 complete, transitioned to Phase 256
 | Phase 254 P14 | 2h10m | 3 tasks | 14 files |
 | Phase 254 P15 | about 5 days across sessions | 3 tasks | 77 files |
 | Phase 255 P01 | 24min | 3 tasks | 1 files |
+| Phase 256 P01 | 35m | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -620,6 +621,8 @@ Last activity: 2026-11-04 — Phase 255 complete, transitioned to Phase 256
 - [Phase 255]: Use the plan-selected phase-local artifact path as the reversible home for the audience and journey inputs.
 - [Phase 255]: Keep owner direction, repository behavior, synthetic scenarios, inference, and adopter research separate; no adopter research was found in the reviewed source set.
 - [Phase 255]: Keep Portal identity, account selection, authorization policy, and branding host-owned, and make no Portal runtime or presentation change.
+- [Phase 256]: The :accrue Admin profile remains explicitly opt-in; unset and empty configuration retain host-derived defaults.
+- [Phase 256]: Profile identity and theme policy remain independent, and Portal identity remains host-owned.
 
 ### Pending Todos
 
@@ -721,9 +724,9 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-04T22:52:11.627Z
-Stopped at: Phase 256 context gathered
-Resume file: .planning/phases/256-brand-aligned-admin-shell-navigation/256-CONTEXT.md
+Last session: 2026-11-05T01:32:42.119Z
+Stopped at: Completed 256-01-PLAN.md
+Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
 

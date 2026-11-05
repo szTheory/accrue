@@ -24,8 +24,8 @@ Requirements for the v1.69 milestone. Each maps to one roadmap phase.
 
 ### Brand and Compatibility
 
-- [ ] **BRD-01**: A maintainer can integrate the Accrue brandbook-v2 profile into `accrue_admin` while preserving font notices, packaged asset correctness, and host overrides.
-- [ ] **BRD-02**: Existing `:admin_branding` fallback and host-override behavior remain compatible; Portal continues to use host-owned branding, and this milestone does not change those defaults.
+- [x] **BRD-01**: A maintainer can integrate the Accrue brandbook-v2 profile into `accrue_admin` while preserving font notices, packaged asset correctness, and host overrides.
+- [x] **BRD-02**: Existing `:admin_branding` fallback and host-override behavior remain compatible; Portal continues to use host-owned branding, and this milestone does not change those defaults.
 
 ### Admin Experience and Storybook
 
@@ -69,8 +69,8 @@ Every active requirement maps to exactly one v1.69 phase.
 | JRN-02 | Phase 257 | Pending |
 | JRN-03 | Phase 255 | Complete |
 | IA-01 | Phase 256 | Pending |
-| BRD-01 | Phase 256 | Pending |
-| BRD-02 | Phase 256 | Pending |
+| BRD-01 | Phase 256 | Complete |
+| BRD-02 | Phase 256 | Complete |
 | UI-01 | Phase 257 | Pending |
 | UI-02 | Phase 257 | Pending |
 | SBK-01 | Phase 257 | Pending |
