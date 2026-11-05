@@ -51,6 +51,12 @@ defmodule AccrueAdmin.Assets do
       filename: "accrue-symbol-32-dark.svg",
       package_path: "priv/static/brand/accrue-symbol-32-dark.svg",
       content_type: "image/svg+xml"
+    },
+    %{
+      kind: :profile_font_public_sans,
+      filename: "PublicSans-normal-400-700.woff2",
+      package_path: "priv/static/fonts/PublicSans-normal-400-700.woff2",
+      content_type: "font/woff2"
     }
   ]
 
@@ -95,6 +101,7 @@ defmodule AccrueAdmin.Assets do
           | :storybook_js
           | :profile_symbol_32_light
           | :profile_symbol_32_dark
+          | :profile_font_public_sans
 
   @spec init(kind()) :: kind()
   def init(kind) when kind in @asset_kinds, do: kind

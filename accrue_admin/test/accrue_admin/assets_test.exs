@@ -15,7 +15,12 @@ defmodule AccrueAdmin.AssetsTest do
 
   test "registers exact package profile mark routes" do
     paths = AccrueAdmin.TestRouter.__routes__() |> Enum.map(& &1.path)
-    expected_filenames = ["accrue-symbol-32-light.svg", "accrue-symbol-32-dark.svg"]
+
+    expected_filenames = [
+      "accrue-symbol-32-light.svg",
+      "accrue-symbol-32-dark.svg",
+      "PublicSans-normal-400-700.woff2"
+    ]
 
     for filename <- expected_filenames do
       assert "/billing/assets/#{filename}" in paths
@@ -60,6 +65,21 @@ defmodule AccrueAdmin.AssetsTest do
         ] do
       assert :error == Phoenix.Router.route_info(AccrueAdmin.TestRouter, "GET", path, "localhost")
     end
+  end
+
+  test "serves the selected profile font with its retained OFL notice" do
+    assets = AccrueAdmin.Assets.profile_assets()
+    public_sans = Enum.find(assets, &(&1.filename == "PublicSans-normal-400-700.woff2"))
+    assert public_sans
+
+    css = File.read!(Application.app_dir(:accrue_admin, "priv/static/accrue_admin.css"))
+    assert css =~ "Public Sans"
+    assert css =~ "PublicSans-normal-400-700.woff2?v=#{public_sans.hash}"
+
+    notice =
+      File.read!(Application.app_dir(:accrue_admin, "priv/static/fonts/OFL-PublicSans.txt"))
+
+    assert notice =~ "SIL Open Font License, Version 1.1"
   end
 
   test "serves css from the mounted package route" do
