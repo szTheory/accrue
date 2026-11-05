@@ -12,6 +12,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
     Detail,
     DetailDrawer,
     FlashGroup,
+    IdBadge,
     JsonViewer,
     MoneyFormatter,
     RelatedResources,
@@ -174,8 +175,38 @@ defmodule AccrueAdmin.Live.ChargeLive do
   end
 
   @impl true
-  def render(assigns) do
-    assigns = assign(assigns, :breakdown, fee_breakdown(assigns.charge))
+  def render(assigns), do: payment_page(assigns)
+
+  attr(:brand, :map, required: true)
+  attr(:current_path, :string, required: true)
+  attr(:admin_mount_path, :string, required: true)
+  attr(:page_title, :string, required: true)
+  attr(:theme, :string, default: "system")
+  attr(:active_organization_name, :string, default: nil)
+  attr(:current_owner_scope, :any, default: nil)
+  attr(:charge, :any, required: true)
+  attr(:customer, :any, required: true)
+  attr(:return_path, :string, required: true)
+  attr(:return_label, :string, required: true)
+  attr(:related_items, :list, default: [])
+  attr(:flashes, :list, default: [])
+  attr(:refunds, :list, required: true)
+  attr(:timeline_events, :list, default: [])
+  attr(:timeline_events_loaded?, :boolean, default: false)
+  attr(:raw_json_loaded?, :boolean, default: false)
+  attr(:pending_refund, :any, default: nil)
+  attr(:refund_drawer_open?, :boolean, default: false)
+  attr(:step_up_pending, :boolean, default: false)
+  attr(:step_up_challenge, :map, default: nil)
+  attr(:step_up_error, :any, default: nil)
+
+  def payment_page(assigns) do
+    assigns =
+      assigns
+      |> assign_new(:step_up_pending, fn -> false end)
+      |> assign_new(:step_up_challenge, fn -> nil end)
+      |> assign_new(:step_up_error, fn -> nil end)
+      |> assign(:breakdown, fee_breakdown(assigns.charge))
 
     ~H"""
     <AppShell.app_shell
@@ -206,7 +237,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
           <a class="ax-link" href={@return_path}><%= @return_label %></a>
         </p>
 
-        <Detail.summary_card title={@charge.processor_id || @charge.id}>
+        <Detail.summary_card eyebrow="Payment detail" title={@charge.processor_id || @charge.id}>
           <:status><StatusBadge.status_badge status={status_badge(@charge.status)} label={humanize(@charge.status)} /></:status>
           <:facts>
             <span><%= money_text(@charge.amount_cents, @charge.currency) %></span>
@@ -214,7 +245,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
           </:facts>
         </Detail.summary_card>
 
-        <Detail.summary_list rows={summary_rows(@charge, @customer, @breakdown)} />
+        <Detail.summary_list rows={summary_rows(@charge, @customer, @breakdown, @current_owner_scope)} />
 
         <FlashGroup.flash_group flashes={@flashes} />
 
@@ -286,6 +317,20 @@ defmodule AccrueAdmin.Live.ChargeLive do
             </div>
           </details>
         </section>
+
+        <details class="ax-detail-section" data-ax-drill-section="related-references">
+          <summary class="ax-detail-section-head">
+            <span class="ax-detail-section-title">Related billing references</span>
+          </summary>
+          <Detail.detail_field_list fields={related_reference_fields(@charge)} />
+        </details>
+
+        <details class="ax-detail-section" data-ax-drill-section="stored-provider-evidence">
+          <summary class="ax-detail-section-head">
+            <span class="ax-detail-section-title">Stored provider evidence</span>
+          </summary>
+          <Detail.detail_field_list fields={provider_evidence_fields(@charge)} />
+        </details>
 
         <div data-ax-related-resources>
           <RelatedResources.related_resources items={@related_items} />
@@ -810,18 +855,87 @@ defmodule AccrueAdmin.Live.ChargeLive do
     end
   end
 
-  defp summary_rows(charge, customer, _breakdown) do
+  defp summary_rows(charge, customer, _breakdown, scope) do
     [
-      %{label: "Status", value: humanize(charge.status)},
-      %{label: "Customer", value: customer_label(customer)},
-      %{label: "Amount", value: money_text(charge.amount_cents, charge.currency)},
-      %{label: "Processor", value: humanize(charge.processor)},
-      %{label: "Recorded", value: recorded_timestamp(charge.inserted_at)}
-    ] ++
-      if(charge.data && charge.data["created"],
-        do: [%{label: "Created at processor", value: processor_created(charge.data["created"])}],
-        else: []
-      )
+      %{label: "Active authorization scope", value: charge_scope_summary(scope)},
+      %{label: "Billed customer", value: customer_label(customer)},
+      %{label: "Billed owner", value: charge_owner_summary(customer)},
+      %{
+        label: "Charge record ID",
+        value:
+          id_badge_value(
+            charge.id,
+            "charge-record-id",
+            "Copy charge record ID",
+            "charge record ID"
+          )
+      },
+      %{
+        label: "Provider charge ID",
+        value:
+          id_badge_value(
+            charge.processor_id,
+            "charge-provider-id",
+            "Copy provider charge ID",
+            "provider charge ID"
+          )
+      },
+      %{label: "Provider", value: charge.processor || unknown_evidence()},
+      %{label: "Provider status", value: stored_charge_status(charge.status)},
+      %{
+        label: "Charge amount",
+        value: qualified_money_text(charge.amount_cents, charge.currency)
+      },
+      %{
+        label: "Refund rows total",
+        value: refund_rows_total(charge.refunds || [], charge.currency)
+      },
+      %{
+        label: "Refundable balance",
+        value:
+          qualified_money_text(refundable_minor(charge, charge.refunds || []), charge.currency)
+      },
+      %{
+        label: "Provider-created time",
+        value: processor_created(charge.data && charge.data["created"])
+      },
+      %{label: "Recorded in Accrue", value: recorded_timestamp(charge.inserted_at)}
+    ]
+  end
+
+  defp related_reference_fields(charge) do
+    [
+      %{
+        label: "Subscription context",
+        value:
+          id_badge_value(
+            charge.subscription_id,
+            "charge-subscription-id",
+            "Copy subscription record ID",
+            "subscription record ID"
+          )
+      },
+      %{label: "Invoice context", value: invoice_context(charge)}
+    ]
+  end
+
+  defp provider_evidence_fields(charge) do
+    [
+      %{
+        label: "Stored provider event ID",
+        value:
+          id_badge_value(
+            charge.last_stripe_event_id,
+            "charge-provider-event-id",
+            "Copy stored provider event ID",
+            "stored provider event ID"
+          )
+      },
+      %{
+        label: "Stored provider event time",
+        value: stored_provider_event_time(charge.last_stripe_event_ts)
+      }
+    ]
   end
 
   defp fee_breakdown_fields(charge, customer, breakdown) do
@@ -837,21 +951,85 @@ defmodule AccrueAdmin.Live.ChargeLive do
     ]
   end
 
+  defp processor_created(%DateTime{} = value),
+    do: timestamp_field(value, "payment-processor-created-at")
+
   defp processor_created(value) when is_integer(value) do
     case DateTime.from_unix(value) do
       {:ok, instant} -> timestamp_field(instant, "payment-processor-created-at")
-      _ -> to_string(value)
+      _ -> unknown_evidence()
     end
   end
 
   defp processor_created(value) when is_binary(value) do
     case DateTime.from_iso8601(value) do
       {:ok, instant, _} -> timestamp_field(instant, "payment-processor-created-at")
-      _ -> value
+      _ -> unknown_evidence()
     end
   end
 
-  defp processor_created(value), do: inspect(value)
+  defp processor_created(_value), do: unknown_evidence()
+
+  defp stored_provider_event_time(%DateTime{} = value),
+    do: timestamp_field(value, "payment-provider-event-at")
+
+  defp stored_provider_event_time(_value), do: unknown_evidence()
+
+  defp invoice_context(%{data: data}) when is_map(data) do
+    invoice_id =
+      case Map.get(data, "invoice") do
+        value when is_binary(value) and value != "" -> value
+        %{"id" => value} when is_binary(value) and value != "" -> value
+        _ -> nil
+      end
+
+    id_badge_value(invoice_id, "charge-invoice-id", "Copy invoice ID", "invoice ID")
+  end
+
+  defp invoice_context(_charge), do: unknown_evidence()
+
+  defp id_badge_value(value, id, label, copy_label) when is_binary(value) and value != "" do
+    assigns = %{id: id, value: value, label: label, copy_label: copy_label}
+
+    ~H"""
+    <IdBadge.id_badge
+      id={@id}
+      id_value={@value}
+      label={@label}
+      copy_label={@copy_label}
+      variant="plain"
+    />
+    """
+  end
+
+  defp id_badge_value(_value, _id, _label, _copy_label), do: unknown_evidence()
+
+  defp charge_scope_summary(%OwnerScope{mode: :organization} = scope) do
+    organization =
+      scope.organization_display_name || scope.organization_slug || "selected organization"
+
+    "Organization #{organization}"
+  end
+
+  defp charge_scope_summary(%OwnerScope{mode: :global}), do: "Global owner scope"
+  defp charge_scope_summary(_scope), do: "Active owner scope"
+
+  defp stored_charge_status(status) when is_binary(status) and status != "", do: status
+  defp stored_charge_status(_status), do: unknown_evidence()
+
+  defp refund_rows_total(refunds, currency) do
+    case refunded_amount(refunds, supported_currency_code(currency)) do
+      {:ok, amount} -> qualified_money_text(amount, currency)
+      _ -> unknown_evidence()
+    end
+  end
+
+  defp qualified_money_text(amount, currency) when is_integer(amount) and is_binary(currency),
+    do: "#{money_text(amount, currency)} (#{String.upcase(currency)})"
+
+  defp qualified_money_text(_amount, _currency), do: unknown_evidence()
+
+  defp unknown_evidence, do: "Unavailable in stored charge evidence"
 
   defp recorded_timestamp(value), do: timestamp_field(value, "payment-recorded-at")
 
@@ -866,7 +1044,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
   defp charge_owner_summary(nil), do: "Unknown"
 
   defp charge_owner_summary(customer) do
-    customer.owner_type || "Unavailable"
+    "#{customer.owner_type || "Owner"} #{customer.owner_id || "Unavailable"}"
   end
 
   defp refund_drawer_open?(open?, pending_refund), do: open? || not is_nil(pending_refund)

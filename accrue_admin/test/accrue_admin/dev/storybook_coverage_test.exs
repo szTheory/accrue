@@ -184,4 +184,57 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       CustomerPageScenarios.assigns!(Map.put(attributes, :actor, "real customer"))
     end
   end
+
+  test "payment page story uses the production payment composition with bounded static facts" do
+    alias AccrueAdmin.Live.ChargeLive
+    alias AccrueAdmin.Storybook.Pages.Payment
+    alias AccrueAdmin.Storybook.PaymentPageScenarios
+
+    assert Code.ensure_loaded?(PaymentPageScenarios)
+    assert Code.ensure_loaded?(ChargeLive)
+    assert function_exported?(PaymentPageScenarios, :list, 0)
+    assert function_exported?(PaymentPageScenarios, :attributes, 1)
+    assert function_exported?(PaymentPageScenarios, :assigns!, 1)
+    assert function_exported?(ChargeLive, :payment_page, 1)
+
+    attributes = PaymentPageScenarios.attributes(:questioned_payment)
+    assigns = PaymentPageScenarios.assigns!(attributes)
+
+    story_html =
+      Payment.render(%{tab: :questioned_payment})
+      |> Phoenix.HTML.safe_to_string()
+
+    production_page_html =
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &ChargeLive.payment_page/1,
+        assigns,
+        []
+      )
+
+    routed_page_html =
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &ChargeLive.render/1,
+        assigns,
+        []
+      )
+
+    assert PaymentPageScenarios.list() == [:questioned_payment]
+    assert production_page_html == routed_page_html
+    assert story_html =~ production_page_html
+    assert story_html =~ "Active authorization scope"
+    assert story_html =~ "Billed owner"
+    assert story_html =~ "Charge record ID"
+    assert story_html =~ "Provider charge ID"
+    assert story_html =~ ~s(id="ax-overlay-root")
+
+    assert_raise ArgumentError, ~r/unsupported fields/, fn ->
+      PaymentPageScenarios.assigns!(Map.put(attributes, :processor_id, "foreign-charge"))
+    end
+
+    assert_raise ArgumentError, ~r/attribution does not match/, fn ->
+      PaymentPageScenarios.assigns!(Map.put(attributes, :actor, "a real provider"))
+    end
+  end
 end

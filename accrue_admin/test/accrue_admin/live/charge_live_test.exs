@@ -88,7 +88,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
   end
 
   test "D-09 D-13 D-14 D-15 D-16 D-17 renders charge summary and refund drawer contract",
-       %{conn: conn, charge: charge} do
+       %{conn: conn, charge: charge, customer: customer} do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
 
     assert {:ok, view, html} = live(conn, "/billing/payments/#{charge.id}")
@@ -104,10 +104,57 @@ defmodule AccrueAdmin.ChargeLiveTest do
     assert has_element?(view, "[data-ax-primary-action]", "Refund charge")
     assert html =~ "Recorded"
     assert html =~ "Fee breakdown"
+    assert html =~ "Active authorization scope"
+    assert html =~ "Billed owner"
+    assert html =~ "Charge record ID"
+    assert html =~ "Provider charge ID"
+    assert html =~ "Provider status"
+    assert html =~ "Charge amount"
+    assert html =~ "Refund rows total"
+    assert html =~ "Refundable balance"
+    assert html =~ "Invoice context"
+    assert html =~ "Provider-created time"
+    assert html =~ "Unavailable in stored charge evidence"
+    assert html =~ ~s(data-ax-drill-section="related-references")
+    assert html =~ ~s(data-ax-drill-section="stored-provider-evidence")
+    assert html =~ "Global owner scope"
+    assert html =~ "succeeded"
+    assert html =~ "USD"
+    assert html =~ ~s(data-clipboard-text="#{charge.id}")
+    assert html =~ ~s(data-clipboard-text="ch_detail")
+    assert html =~ customer.owner_id
 
     refute has_element?(view, "[data-role='refund-form']")
     refute has_element?(view, "[data-role='confirm-panel']")
     refute html =~ ~s(class="ax-kpi-grid")
+  end
+
+  test "provider-created time is shown only for supported stored timestamps", %{
+    conn: conn,
+    charge: charge
+  } do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+
+    charge
+    |> Charge.changeset(%{data: Map.put(charge.data || %{}, "created", "not-a-time")})
+    |> TestRepo.update!()
+
+    assert {:ok, _view, unknown_html} = live(conn, "/billing/payments/#{charge.id}")
+    assert unknown_html =~ "Provider-created time"
+    assert unknown_html =~ "Unavailable in stored charge evidence"
+    refute unknown_html =~ "not-a-time"
+
+    created_at = DateTime.from_unix!(1_704_067_200)
+
+    TestRepo.get!(Charge, charge.id)
+    |> Charge.changeset(%{
+      data: Map.put(charge.data || %{}, "created", DateTime.to_unix(created_at))
+    })
+    |> TestRepo.update!()
+
+    assert {:ok, _view, supported_html} = live(conn, "/billing/payments/#{charge.id}")
+    assert supported_html =~ ~s(id="payment-processor-created-at")
+    assert supported_html =~ "2024"
   end
 
   test "refund action fixture retains the scoped target and raw money contract", %{
