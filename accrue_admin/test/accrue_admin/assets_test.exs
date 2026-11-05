@@ -13,6 +13,14 @@ defmodule AccrueAdmin.AssetsTest do
     assert AccrueAdmin.Assets.js_hash() == md5(js)
   end
 
+  test "registers exact package profile mark routes" do
+    paths = AccrueAdmin.TestRouter.__routes__() |> Enum.map(& &1.path)
+
+    for filename <- ["accrue-symbol-32-light.svg", "accrue-symbol-32-dark.svg"] do
+      assert "/billing/assets/#{filename}" in paths
+    end
+  end
+
   test "serves css from the mounted package route" do
     conn =
       :get
