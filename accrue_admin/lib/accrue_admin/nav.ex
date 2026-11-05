@@ -107,8 +107,16 @@ defmodule AccrueAdmin.Nav do
   end
 
   defp nav_href(mount_path, suffix, slug) when is_binary(slug) and slug != "" do
-    mount_path <> suffix <> "?org=" <> URI.encode_www_form(slug)
+    nav_path(mount_path, suffix) <> "?org=" <> URI.encode_www_form(slug)
   end
 
-  defp nav_href(mount_path, suffix, _slug), do: mount_path <> suffix
+  defp nav_href(mount_path, suffix, _slug), do: nav_path(mount_path, suffix)
+
+  defp nav_path(mount_path, suffix) do
+    normalized_mount = AccrueAdmin.Assets.normalize_mount_path(mount_path)
+    prefix = if normalized_mount == "/", do: "", else: normalized_mount
+    path = prefix <> suffix
+
+    if path == "", do: "/", else: path
+  end
 end
