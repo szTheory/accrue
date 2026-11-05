@@ -254,21 +254,38 @@ test("served Accrue profile keeps its navigation and readable type in every them
 
   await page.setViewportSize({ width: 390, height: 844 });
   const sidebar = page.locator(".ax-sidebar");
-  const menuToggle = page.locator('[data-sidebar-toggle="true"]');
+  const menuToggle = page.locator("#admin-navigation-toggle");
   await expect(menuToggle).toBeVisible();
+  await expect(menuToggle).toHaveAttribute("aria-expanded", "false");
+  await expect(menuToggle).toHaveAttribute("aria-controls", "admin-navigation");
   await expect(sidebar).not.toBeVisible();
   responsive.closed = await page.evaluate(() => ({
     viewportWidth: window.innerWidth,
     documentWidth: document.documentElement.scrollWidth,
-    topbarWidth: document.querySelector(".ax-topbar").getBoundingClientRect().width
+    topbarWidth: document.querySelector(".ax-topbar").getBoundingClientRect().width,
+    topbarPaddingLeft: getComputedStyle(document.querySelector(".ax-topbar")).paddingLeft
   }));
   expect(responsive.closed.documentWidth).toBeLessThanOrEqual(responsive.closed.viewportWidth);
+  expect(responsive.closed.topbarPaddingLeft).toBe("8px");
   screenshots.mobileClosed = testInfo.outputPath("phase256-mobile-menu-closed.png");
   await page.screenshot({ path: screenshots.mobileClosed, fullPage: true });
 
   await menuToggle.click();
   await expect(page.locator("html")).toHaveClass(/ax-shell-nav-open/);
+  await expect(menuToggle).toHaveAttribute("aria-expanded", "true");
   await expect(sidebar).toBeVisible();
+  const closeMenu = page.locator("#admin-navigation .ax-sidebar-mobile-close");
+  await expect(closeMenu).toBeVisible();
+  await expect(closeMenu).toBeFocused();
+  const firstGroup = page.locator("#sidebar-group-section-customer-billing .ax-sidebar-group-label");
+  await expect(firstGroup).toBeVisible();
+  expect(
+    await firstGroup.evaluate((heading) => {
+      const rect = heading.getBoundingClientRect();
+      return document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)
+        ?.closest("#admin-navigation") != null;
+    })
+  ).toBe(true);
   responsive.open = await page.evaluate(() => {
     const sidebar = document.querySelector(".ax-sidebar").getBoundingClientRect();
     return {
@@ -283,8 +300,32 @@ test("served Accrue profile keeps its navigation and readable type in every them
   screenshots.mobileMenuOpen = testInfo.outputPath("phase256-mobile-menu-open.png");
   await page.screenshot({ path: screenshots.mobileMenuOpen, fullPage: true });
 
-  await menuToggle.click();
+  await closeMenu.click();
   await expect(page.locator("html")).not.toHaveClass(/ax-shell-nav-open/);
+  await expect(menuToggle).toHaveAttribute("aria-expanded", "false");
+  await expect(menuToggle).toBeFocused();
+
+  await menuToggle.click();
+  await expect(closeMenu).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("html")).not.toHaveClass(/ax-shell-nav-open/);
+  await expect(menuToggle).toBeFocused();
+
+  await menuToggle.click();
+  await expect(closeMenu).toBeFocused();
+  await sidebar.getByRole("link", { name: "Customers" }).click();
+  await expect(page).toHaveURL(/\/billing\/customers$/);
+  await expect(menuToggle).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator("#main-content")).toBeFocused();
+  responsive.destination = await page.evaluate(() => ({
+    path: window.location.pathname,
+    mainContentFocused: document.activeElement === document.getElementById("main-content")
+  }));
+  expect(responsive.destination).toEqual({
+    path: "/billing/customers",
+    mainContentFocused: true
+  });
+
   await page.setViewportSize({ width: 1280, height: 900 });
 
   await login(page, "/billing/invoices");

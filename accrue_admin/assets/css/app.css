@@ -776,6 +776,23 @@ button {
   margin-bottom: var(--ax-space-xl);
 }
 
+.ax-sidebar-mobile-close {
+  display: none;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid var(--ax-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ax-primary);
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
 .ax-sidebar-mark {
   border-radius: 999px;
   background: var(--ax-accent);
@@ -1063,7 +1080,7 @@ html.accrue-admin[data-theme="dark"] .ax-sidebar-link.ax-sidebar-link-active {
   align-items: center;
   flex-wrap: wrap;
   justify-content: flex-end;
-  padding: 0.25rem 0.625rem;
+  padding: var(--ax-space-xs) var(--ax-space-sm);
   min-height: 2.5rem;
   border-bottom: 1px solid var(--ax-border);
   background: var(--ax-base);
@@ -4944,10 +4961,14 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
     width: min(18rem, 85vw);
     height: 100vh;
     max-height: 100dvh;
-    z-index: var(--ax-z-sticky);
+    z-index: var(--ax-z-drawer);
     overflow-y: auto;
     margin: 0;
     box-sizing: border-box;
+  }
+
+  html.accrue-admin.ax-shell-nav-open .ax-sidebar-mobile-close {
+    display: inline-flex;
   }
 }
 

@@ -362,7 +362,7 @@ defmodule AccrueAdmin.NavigationComponentsTest do
       })
     end
 
-    test "no group renders a collapse toggle (no aria-expanded, no toggle button)" do
+    test "groups stay static and the mobile drawer has its own close control" do
       html =
         render_component(&Sidebar.sidebar/1, %{
           brand: %{logo_url: nil, app_name: "Test"},
@@ -370,8 +370,15 @@ defmodule AccrueAdmin.NavigationComponentsTest do
           items: make_items()
         })
 
-      # Collapse removed: Recovery (and every group) renders a static label only.
-      refute html =~ "aria-expanded"
+      # Collapse removed: group headings stay static. The separate drawer close
+      # control is global navigation chrome, not a group toggle.
+      document = Floki.parse_document!(html)
+      [sidebar] = Floki.find(document, "aside[aria-label='Admin navigation']")
+      assert Floki.find(sidebar, ".ax-sidebar-nav-group [aria-expanded]") == []
+
+      assert Floki.find(sidebar, ".ax-sidebar-mobile-close[aria-controls='admin-navigation']") !=
+               []
+
       refute html =~ ~s(data-collapse-toggle)
       # Recovery still appears as a static group label.
       assert html =~ "Recovery"

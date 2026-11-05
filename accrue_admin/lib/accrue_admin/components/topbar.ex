@@ -40,7 +40,15 @@ defmodule AccrueAdmin.Components.Topbar do
           <kbd class="ax-kbd">⌘K</kbd>
         </button>
 
-        <button type="button" class="ax-icon-button" data-sidebar-toggle="true">
+        <button
+          id="admin-navigation-toggle"
+          type="button"
+          class="ax-icon-button"
+          data-sidebar-toggle="true"
+          aria-label="Open navigation menu"
+          aria-controls="admin-navigation"
+          aria-expanded="false"
+        >
           <Icon.icon name={:events} size="md" />
           <span class="ax-icon-label">Menu</span>
         </button>

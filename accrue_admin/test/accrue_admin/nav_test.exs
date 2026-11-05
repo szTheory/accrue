@@ -136,7 +136,7 @@ defmodule AccrueAdmin.NavTest do
     assert html =~ ~s(class="ax-badge ax-badge-warning")
     assert html =~ ~s(aria-label="4 webhooks need attention")
     assert html =~ ~s(class="ax-badge ax-badge-danger")
-    refute html =~ "aria-expanded"
+    refute Floki.find(sidebar, ".ax-sidebar-nav-group [aria-expanded]") != []
 
     customer_detail = sidebar_html("/billing/customers/cus_123?org=home-org")
     assert active_link?(customer_detail, "/billing/customers?org=home-org")

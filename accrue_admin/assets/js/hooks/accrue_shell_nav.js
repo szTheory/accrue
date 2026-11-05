@@ -20,8 +20,16 @@ function focusLastToggle() {
   }
 }
 
+function setExpanded(expanded) {
+  document.querySelectorAll("[data-sidebar-toggle='true']").forEach((toggle) => {
+    toggle.setAttribute("aria-expanded", String(expanded));
+    toggle.setAttribute("aria-label", expanded ? "Close navigation menu" : "Open navigation menu");
+  });
+}
+
 function closeNav({ restoreFocus = false } = {}) {
   document.documentElement.classList.remove("ax-shell-nav-open");
+  setExpanded(false);
 
   if (restoreFocus) {
     focusLastToggle();
@@ -31,6 +39,8 @@ function closeNav({ restoreFocus = false } = {}) {
 function openNav(toggle) {
   lastToggle = toggle;
   document.documentElement.classList.add("ax-shell-nav-open");
+  setExpanded(true);
+  document.querySelector("#admin-navigation .ax-sidebar-mobile-close")?.focus({ preventScroll: true });
 }
 
 function onDocumentClick(event) {

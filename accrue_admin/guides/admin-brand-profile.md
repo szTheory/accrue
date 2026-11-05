@@ -139,7 +139,7 @@ actual mount. Font and mark routes are registered from the finite inventory in
 [`AccrueAdmin.Assets`](../lib/accrue_admin/assets.ex) and return the package
 bytes with immutable caching.
 The profile stylesheet itself is served at `/billing/assets/css-<md5>` (for
-this build, `css-5aaac40ae266138aa754b50b9b4725b4`); its hash changes when the
+this build, `css-33786889fe2047df9fc3636de809d73e`); its hash changes when the
 committed CSS bundle changes.
 
 | Asset / role | Supplied source | Shipped package path | Weight / format | SHA-256 | Example mounted route hash |

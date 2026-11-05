@@ -7,6 +7,7 @@ defmodule AccrueAdmin.AttentionCounts do
   alias Accrue.Repo
   alias Accrue.Webhook.WebhookEvent
   alias AccrueAdmin.OwnerScope
+  alias AccrueAdmin.Queries.Webhooks
 
   @open_invoice_statuses [:draft, :open]
 
@@ -15,7 +16,7 @@ defmodule AccrueAdmin.AttentionCounts do
           recovery: non_neg_integer(),
           developer: non_neg_integer()
         }
-  def compute(%OwnerScope{mode: :organization, organization_id: org_id}) do
+  def compute(%OwnerScope{mode: :organization, organization_id: org_id} = owner_scope) do
     %{
       invoices:
         Invoice
@@ -35,10 +36,7 @@ defmodule AccrueAdmin.AttentionCounts do
         )
         |> Query.past_due()
         |> Repo.aggregate(:count, :id),
-      developer:
-        WebhookEvent
-        |> where([e], e.status in [:failed, :dead])
-        |> Repo.aggregate(:count, :id)
+      developer: Webhooks.bulk_replay_count(owner_scope, %{})
     }
   end
 

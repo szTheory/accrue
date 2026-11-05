@@ -24,7 +24,7 @@ defmodule AccrueAdmin.Components.Sidebar do
 
   def sidebar(assigns) do
     ~H"""
-    <aside class="ax-sidebar" aria-label="Admin navigation">
+    <aside id="admin-navigation" class="ax-sidebar" aria-label="Admin navigation">
       <div class="ax-sidebar-brand">
         <%= if @brand.logo_url do %>
           <img src={@brand.logo_url} alt={@brand.app_name} class="ax-sidebar-logo" />
@@ -55,6 +55,16 @@ defmodule AccrueAdmin.Components.Sidebar do
             </svg>
           <% end %>
         <% end %>
+        <button
+          type="button"
+          class="ax-sidebar-mobile-close"
+          data-sidebar-toggle="true"
+          aria-label="Close navigation menu"
+          aria-controls="admin-navigation"
+          aria-expanded="false"
+        >
+          <span aria-hidden="true">×</span>
+        </button>
       </div>
 
       <nav class="ax-sidebar-nav ax-primary-nav">
