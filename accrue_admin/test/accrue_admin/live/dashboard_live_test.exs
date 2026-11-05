@@ -172,6 +172,75 @@ defmodule AccrueAdmin.DashboardLiveTest do
              ~r/href="\/billing\?org=home-org"[^>]*class="ax-sidebar-link ax-sidebar-link-active"/
   end
 
+  test "organization Home renders ordered Customer billing links with scoped invoice attention",
+       %{conn: conn} do
+    org_id = Ecto.UUID.generate()
+    customer = customer_for_org(org_id)
+
+    TestRepo.insert!(
+      Invoice.changeset(%Invoice{}, %{
+        customer_id: customer.id,
+        processor: "fake",
+        processor_id: "in_nav_#{Ecto.UUID.generate()}",
+        status: :open,
+        currency: "usd",
+        amount_remaining_minor: 2_500
+      })
+    )
+
+    conn =
+      Phoenix.ConnTest.init_test_session(conn,
+        admin_token: "admin",
+        active_organization_id: org_id,
+        active_organization_slug: "home-org",
+        admin_organization_ids: [org_id]
+      )
+
+    assert {:ok, _view, html} = live(conn, "/billing?org=home-org")
+    document = Floki.parse_document!(html)
+    sidebar = Floki.find(document, "aside[aria-label='Admin navigation']")
+    [billing_group | _] = Floki.find(sidebar, ".ax-sidebar-nav-group")
+
+    labels =
+      billing_group
+      |> Floki.find("a .ax-sidebar-link-label")
+      |> Enum.map(&Floki.text/1)
+
+    assert labels == [
+             "Customers",
+             "Subscriptions",
+             "Invoices queue",
+             "Payments",
+             "Recent activity"
+           ]
+
+    hrefs =
+      billing_group
+      |> Floki.find("a")
+      |> Enum.map(fn link -> link |> Floki.attribute("href") |> hd() end)
+
+    assert hrefs == [
+             "/billing/customers?org=home-org",
+             "/billing/subscriptions?org=home-org",
+             "/billing/invoices?org=home-org",
+             "/billing/payments?org=home-org",
+             "/billing?org=home-org"
+           ]
+
+    assert Floki.text(Floki.find(billing_group, ".ax-sidebar-group-label")) ==
+             "Customer billing1 open invoices"
+
+    [invoice_badge] = Floki.find(billing_group, "[aria-label='1 open invoices']")
+    assert Floki.attribute(invoice_badge, "class") == ["ax-badge ax-badge-warning"]
+
+    assert Floki.find(
+             billing_group,
+             "a[href='/billing?org=home-org'].ax-sidebar-link-active"
+           ) != []
+
+    assert length(Floki.find(sidebar, ".ax-sidebar-nav-group")) == 6
+  end
+
   test "organization Home keeps the activity empty state distinct from scoped destinations", %{
     conn: conn
   } do

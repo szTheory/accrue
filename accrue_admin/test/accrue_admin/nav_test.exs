@@ -3,12 +3,28 @@ defmodule AccrueAdmin.NavTest do
 
   alias AccrueAdmin.Nav
 
-  test "Home is first and journey groups preserve operations order" do
+  test "Customer billing follows the approved investigation order" do
     items = Nav.items("/billing", "/billing")
     labels = Enum.map(items, & &1.label)
 
-    assert hd(labels) == "Recent activity"
-    assert "Payments" in labels
+    customer_billing = Enum.filter(items, &(&1.group == "Customer billing"))
+
+    assert Enum.map(customer_billing, & &1.label) == [
+             "Customers",
+             "Subscriptions",
+             "Invoices queue",
+             "Payments",
+             "Recent activity"
+           ]
+
+    assert Enum.map(customer_billing, & &1.href) == [
+             "/billing/customers",
+             "/billing/subscriptions",
+             "/billing/invoices",
+             "/billing/payments",
+             "/billing"
+           ]
+
     assert "Payment recovery" in labels
 
     events_idx = Enum.find_index(labels, &(&1 == "Events"))
@@ -19,23 +35,27 @@ defmodule AccrueAdmin.NavTest do
   end
 
   test "items include label, href, icon, and group keys expected by Sidebar" do
-    [first | _] = Nav.items("/billing", "/billing")
+    items = Nav.items("/billing", "/billing")
+    first = hd(items)
+    activity = Enum.find(items, &(&1.label == "Recent activity"))
 
     assert Map.has_key?(first, :label)
     assert Map.has_key?(first, :href)
     assert Map.has_key?(first, :icon)
     assert Map.has_key?(first, :group)
-    assert first.href == "/billing"
-    # Activity is a billing destination, matching only the mount root.
-    assert first.group == "Billing"
-    assert first.exact == true
+    assert first.label == "Customers"
+    assert first.group == "Customer billing"
+    assert activity.href == "/billing"
+    assert activity.group == "Customer billing"
+    assert activity.exact == true
   end
 
   test "groups follow the operator's mental model (Phase 169 regroup)" do
     items = Nav.items("/billing", "/billing")
 
-    assert Enum.find(items, &(&1.label == "Customers")).group == "Billing"
-    assert Enum.find(items, &(&1.label == "Invoices queue")).group == "Billing"
+    assert Enum.find(items, &(&1.label == "Customers")).group == "Customer billing"
+    assert Enum.find(items, &(&1.label == "Recent activity")).group == "Customer billing"
+    assert Enum.find(items, &(&1.label == "Invoices queue")).group == "Customer billing"
     assert Enum.find(items, &(&1.label == "Payment recovery")).group == "Recovery"
     assert Enum.find(items, &(&1.label == "Webhooks")).group == "Developer"
     assert Enum.find(items, &(&1.label == "Events")).group == "Audit"
