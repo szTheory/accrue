@@ -91,7 +91,7 @@ if Mix.env() != :prod do
     # Phase 253 compiled composition keys (`<story path>||<variation>`) the corrected gap rows cite;
     # subscription_manifest_test asserts every key exists in the compiled Phase 253 manifest.
     @phase253_page_keys Enum.map(
-                          ~w(active awaiting_step_up dispatching incomplete_evidence result_confirmed result_failed result_pending review_cancel_now scheduled_cancellation),
+                          ~w(active awaiting_step_up dispatching incomplete_evidence result_confirmed result_failed result_pending result_unconfirmed review_cancel_now scheduled_cancellation),
                           &"/pages/subscription||#{&1}"
                         )
     @phase253_journey_page_keys Enum.map(

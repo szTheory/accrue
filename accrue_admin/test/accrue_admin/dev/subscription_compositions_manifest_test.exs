@@ -187,6 +187,7 @@ if Code.ensure_loaded?(AccrueAdmin.Storybook.SubscriptionCompositionsManifest) d
                "result_confirmed",
                "result_failed",
                "result_pending",
+               "result_unconfirmed",
                "review_cancel_now",
                "scheduled_cancellation"
              ]
@@ -230,7 +231,7 @@ if Code.ensure_loaded?(AccrueAdmin.Storybook.SubscriptionCompositionsManifest) d
       assert manifest["human_judgment"] == false
       assert length(manifest["collection_variations"]) == 10
       assert manifest["transport"]["transport_kind"] == "live_component"
-      assert length(manifest["page_entries"]) == 9
+      assert length(manifest["page_entries"]) == 10
       assert Enum.any?(manifest["page_entries"], &(&1["variation_id"] == "result_pending"))
 
       assert Enum.all?(manifest["collection_variations"], fn entry ->
@@ -306,7 +307,7 @@ if Code.ensure_loaded?(AccrueAdmin.Storybook.SubscriptionCompositionsManifest) d
       digests = Manifest.source_digests()
       collection = Manifest.entries() ++ Manifest.collection_variation_entries()
       pages = Manifest.page_entries()
-      assert length(collection) == 11 and length(pages) == 9
+      assert length(collection) == 11 and length(pages) == 10
 
       for entry <- collection ++ pages do
         assert is_list(entry.depends_on) and entry.depends_on != [],

@@ -668,7 +668,7 @@ if Code.ensure_loaded?(AccrueAdmin.Storybook.SubscriptionManifest) do
       entries = SubscriptionManifest.entries()
 
       assert length(collection_entries) == 10
-      assert length(page_entries) == 9
+      assert length(page_entries) == 10
       # AMD-254-01: the live entry count derives from the ledger (frozen baseline minus retired);
       # the frozen 6 stays alive as the baseline fixture positive control.
       ledger = SubscriptionManifest.curation_ledger()
