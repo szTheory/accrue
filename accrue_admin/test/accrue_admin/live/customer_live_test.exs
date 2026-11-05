@@ -270,6 +270,213 @@ defmodule AccrueAdmin.CustomerLiveTest do
     assert return_query["tab"] == "subscriptions"
   end
 
+  test "single peer links select the exact scoped record and return to the filtered customer list",
+       %{
+         conn: conn,
+         customer: customer
+       } do
+    org_id = "org_allowed"
+
+    customer =
+      customer
+      |> Customer.changeset(%{owner_type: "Organization", owner_id: org_id})
+      |> TestRepo.update!()
+
+    conn =
+      Phoenix.ConnTest.init_test_session(conn,
+        admin_token: "admin",
+        active_organization_id: org_id,
+        active_organization_slug: "allowed-org",
+        active_organization_name: "Allowed Org",
+        admin_organization_ids: [org_id]
+      )
+
+    list_path =
+      "/billing/customers?" <>
+        URI.encode_query(%{
+          "org" => "allowed-org",
+          "q" => "Detail",
+          "owner_type" => "Organization",
+          "has_default_payment_method" => "true"
+        })
+
+    assert {:ok, _list_view, list_html} = live(conn, list_path)
+
+    customer_href =
+      list_html
+      |> Floki.parse_document!()
+      |> Floki.find("a.ax-link")
+      |> Enum.find_value(fn node ->
+        href = Floki.attribute(node, "href") |> List.first()
+        if URI.parse(href || "").path == "/billing/customers/#{customer.id}", do: href
+      end)
+
+    assert customer_href
+    customer_params = customer_href |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+    customer_list_return = URI.decode_www_form(customer_params["return_to"])
+
+    list_return_params =
+      customer_list_return |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+
+    assert URI.parse(customer_list_return).path == "/billing/customers"
+    assert list_return_params["org"] == "allowed-org"
+    assert list_return_params["q"] == "Detail"
+    assert list_return_params["owner_type"] == "Organization"
+    assert list_return_params["has_default_payment_method"] == "true"
+
+    subscription =
+      TestRepo.one!(from(record in Subscription, where: record.customer_id == ^customer.id))
+
+    invoice = TestRepo.one!(from(record in Invoice, where: record.customer_id == ^customer.id))
+    charge = TestRepo.one!(from(record in Charge, where: record.customer_id == ^customer.id))
+
+    for {tab, tab_label, target_path, record_label} <- [
+          {"subscriptions", "Subscriptions", "/billing/subscriptions/#{subscription.id}",
+           subscription.processor_id},
+          {"invoices", "Invoices", "/billing/invoices/#{invoice.id}", invoice.number},
+          {"payments", "Payments", "/billing/payments/#{charge.id}", charge.processor_id}
+        ] do
+      assert {:ok, _customer_view, customer_html} = live(conn, customer_href)
+
+      tab_href =
+        customer_html
+        |> Floki.parse_document!()
+        |> Floki.find("a.ax-tab")
+        |> Enum.find_value(fn node ->
+          if Floki.text(node) =~ tab_label, do: Floki.attribute(node, "href") |> List.first()
+        end)
+
+      assert tab_href
+      tab_params = tab_href |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+      assert tab_params["org"] == "allowed-org"
+      assert tab_params["tab"] == tab
+      assert URI.decode_www_form(tab_params["return_to"]) == customer_list_return
+
+      assert {:ok, _tab_view, tab_html} = live(conn, tab_href)
+
+      peer_href =
+        tab_html
+        |> Floki.parse_document!()
+        |> Floki.find("a.ax-link")
+        |> Enum.find_value(fn node ->
+          href = Floki.attribute(node, "href") |> List.first()
+          if URI.parse(href || "").path == target_path, do: href
+        end)
+
+      assert peer_href
+      peer_params = peer_href |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+      assert peer_params["org"] == "allowed-org"
+      assert URI.decode_www_form(peer_params["return_to"]) == customer_list_return
+
+      assert {:ok, detail_view, detail_html} = live(conn, peer_href)
+      assert detail_html =~ record_label
+
+      return_href =
+        detail_view
+        |> element(".ax-detail-back-link a")
+        |> render()
+        |> Floki.parse_document!()
+        |> Floki.find("a")
+        |> Floki.attribute("href")
+        |> hd()
+
+      assert return_href == customer_list_return
+      assert {:ok, returned_list, _returned_list_html} = live(conn, return_href)
+      assert has_element?(returned_list, "[name='q'][value='Detail']")
+      assert has_element?(returned_list, "[data-row-id='#{customer.id}']")
+    end
+  end
+
+  test "empty peer collections keep the scoped customer and selected tab", %{conn: conn} do
+    %{customer: customer} =
+      Factory.customer(%{owner_id: "org_allowed", owner_type: "Organization"})
+
+    conn =
+      Phoenix.ConnTest.init_test_session(conn,
+        admin_token: "admin",
+        active_organization_id: "org_allowed",
+        active_organization_slug: "allowed-org",
+        active_organization_name: "Allowed Org",
+        admin_organization_ids: ["org_allowed"]
+      )
+
+    for {tab, label, resource, opts} <- [
+          {"subscriptions", "Subscriptions", :subscriptions, [surface: :customer_detail]},
+          {"invoices", "Invoices", :invoices, [surface: :customer_detail]},
+          {"payments", "Payments", :payments, []}
+        ] do
+      assert {:ok, view, html} =
+               live(conn, "/billing/customers/#{customer.id}?org=allowed-org&tab=#{tab}")
+
+      assert html =~ customer.id
+      assert html =~ "Active authorization scope"
+      assert has_element?(view, "[aria-label='Customer peer record sets'] .ax-tab-active", label)
+      assert html =~ Copy.resource_state_copy(resource, :first_run_empty, opts).body
+      refute has_element?(view, "[aria-label='Customer peer record sets'] .ax-list-row")
+    end
+  end
+
+  test "equal-label peer rows retain exact IDs and incumbent timestamp then ID order", %{
+    conn: conn,
+    customer: customer
+  } do
+    org_id = "org_allowed"
+
+    customer =
+      customer
+      |> Customer.changeset(%{owner_type: "Organization", owner_id: org_id})
+      |> TestRepo.update!()
+
+    inserted_at = ~U[2025-01-01 00:00:00.000000Z]
+    duplicate_records = insert_duplicate_peer_records(customer, inserted_at)
+
+    conn =
+      Phoenix.ConnTest.init_test_session(conn,
+        admin_token: "admin",
+        active_organization_id: org_id,
+        active_organization_slug: "allowed-org",
+        active_organization_name: "Allowed Org",
+        admin_organization_ids: [org_id]
+      )
+
+    for {tab, visible_label, expected_ids} <- [
+          {"subscriptions", "sub_duplicate_label", duplicate_records.subscriptions},
+          {"invoices", "in_duplicate_label", duplicate_records.invoices},
+          {"payments", "ch_duplicate_label", duplicate_records.charges}
+        ] do
+      assert {:ok, _view, html} =
+               live(conn, "/billing/customers/#{customer.id}?org=allowed-org&tab=#{tab}")
+
+      customer_tab_href =
+        html
+        |> Floki.parse_document!()
+        |> Floki.find("a.ax-tab-active")
+        |> Floki.attribute("href")
+        |> hd()
+
+      duplicate_hrefs =
+        html
+        |> Floki.parse_document!()
+        |> Floki.find("a.ax-link")
+        |> Enum.filter(fn node -> String.trim(Floki.text(node)) == visible_label end)
+        |> Enum.map(&(Floki.attribute(&1, "href") |> hd()))
+
+      assert length(duplicate_hrefs) == 2
+      assert Enum.map(duplicate_hrefs, &(URI.parse(&1).path |> Path.basename())) == expected_ids
+
+      for href <- duplicate_hrefs do
+        params = href |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+        return_to = URI.decode_www_form(params["return_to"])
+        return_uri = URI.parse(return_to)
+        tab_uri = URI.parse(customer_tab_href)
+
+        assert params["org"] == "allowed-org"
+        assert return_uri.path == tab_uri.path
+        assert URI.decode_query(return_uri.query) == URI.decode_query(tab_uri.query)
+      end
+    end
+  end
+
   test "direct customer links have scoped customer-list fallback and hostile origins are ignored",
        %{
          conn: conn,
@@ -612,11 +819,15 @@ defmodule AccrueAdmin.CustomerLiveTest do
     assert {:ok, _view, html} = live(conn, "/billing/customers/#{customer.id}")
 
     {identity, _} = :binary.match(html, "Customer detail")
-    {owner, _} = :binary.match(html, "Owner")
+    {scope, _} = :binary.match(html, "Active authorization scope")
+    {admin, _} = :binary.match(html, "Current Admin")
+    {billed_owner, _} = :binary.match(html, "Billed owner")
     {tabs, _} = :binary.match(html, "Customer peer record sets")
     {secondary, _} = :binary.match(html, "Payment methods")
-    assert identity < owner
-    assert owner < tabs
+    assert identity < scope
+    assert scope < admin
+    assert admin < billed_owner
+    assert billed_owner < tabs
     assert tabs < secondary
     assert html =~ "Subscriptions"
     assert html =~ "Invoices"
@@ -714,6 +925,72 @@ defmodule AccrueAdmin.CustomerLiveTest do
 
     assert html =~ "No invoices for this customer yet."
     assert html =~ Copy.customer_detail_no_invoices()
+  end
+
+  defp insert_duplicate_peer_records(customer, inserted_at) do
+    subscription_ids = [
+      "00000000-0000-0000-0000-0000000000a2",
+      "00000000-0000-0000-0000-0000000000a1"
+    ]
+
+    invoice_ids = [
+      "00000000-0000-0000-0000-0000000000b2",
+      "00000000-0000-0000-0000-0000000000b1"
+    ]
+
+    charge_ids = [
+      "00000000-0000-0000-0000-0000000000c2",
+      "00000000-0000-0000-0000-0000000000c1"
+    ]
+
+    for id <- Enum.reverse(subscription_ids) do
+      TestRepo.insert!(
+        Subscription.changeset(
+          %Subscription{id: id, inserted_at: inserted_at, updated_at: inserted_at},
+          %{
+            customer_id: customer.id,
+            processor: if(String.ends_with?(id, "a1"), do: "fake", else: "stripe"),
+            processor_id: "sub_duplicate_label",
+            status: :active
+          }
+        )
+      )
+    end
+
+    for id <- Enum.reverse(invoice_ids) do
+      TestRepo.insert!(
+        Invoice.changeset(
+          %Invoice{id: id, inserted_at: inserted_at, updated_at: inserted_at},
+          %{
+            customer_id: customer.id,
+            processor: if(String.ends_with?(id, "b1"), do: "fake", else: "stripe"),
+            processor_id: "in_duplicate_label",
+            status: :open,
+            currency: "usd",
+            number: nil,
+            amount_remaining_minor: 10
+          }
+        )
+      )
+    end
+
+    for id <- Enum.reverse(charge_ids) do
+      TestRepo.insert!(
+        Charge.changeset(
+          %Charge{id: id, inserted_at: inserted_at, updated_at: inserted_at},
+          %{
+            customer_id: customer.id,
+            processor: if(String.ends_with?(id, "c1"), do: "fake", else: "stripe"),
+            processor_id: "ch_duplicate_label",
+            amount_cents: 10,
+            currency: "usd",
+            status: "succeeded"
+          }
+        )
+      )
+    end
+
+    %{subscriptions: subscription_ids, invoices: invoice_ids, charges: charge_ids}
   end
 
   defp insert_customer(attrs) do

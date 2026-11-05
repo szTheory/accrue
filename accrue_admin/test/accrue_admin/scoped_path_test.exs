@@ -293,6 +293,25 @@ defmodule AccrueAdmin.ScopedPathTest do
            ) == "/admin/invoices?org=acme"
   end
 
+  test "customer peer return keeps only the matching tab and reapplies current owner" do
+    scope = organization_scope()
+    customer_id = Ecto.UUID.generate()
+
+    destination =
+      ScopedPath.return_destination(
+        "/billing",
+        "/billing/customers/#{customer_id}?tab=payments&org=foreign&owner_id=caller&return_to=https%3A%2F%2Fevil.example&sort=unsupported",
+        scope,
+        customer_id,
+        "/invoices"
+      )
+
+    assert destination == %{
+             path: "/billing/customers/#{customer_id}?org=acme&tab=payments",
+             label: "Back to customer payments"
+           }
+  end
+
   defp organization_scope do
     %OwnerScope{
       mode: :organization,
