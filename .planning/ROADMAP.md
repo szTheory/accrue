@@ -80,7 +80,26 @@ Plans:
   2. A maintainer can explicitly configure the Accrue identity through the supported Admin branding hooks and see `brandbook-v2` typography, palette and marks in the actual served shell and representative entry composition.
   3. An adopter can retain the current unset-configuration fallback and explicit name/logo/accent/theme overrides, while the customer Portal continues to use host-owned branding. The documented compatibility cases agree with runtime behavior.
   4. A maintainer can consume the shipped Admin assets without missing fonts, stale copied assets or lost license notices; the asset inventory, package contents and representative light/dark rendering agree with the approved profile and contrast rules.
-**Plans**: TBD
+**Plans**: 6 plans
+
+Plans:
+**Wave 1**
+- [ ] 256-01-PLAN.md — Add the opt-in Admin profile and preserve host compatibility through the mounted root.
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 256-02-PLAN.md — Reorder the existing Customer billing navigation while preserving route and scope behavior.
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 256-03-PLAN.md — Package and render the selected Admin sidebar and favicon marks.
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 256-04-PLAN.md — Package the approved Public Sans, Besley, and IBM Plex Mono faces with notices.
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 256-05-PLAN.md — Apply the scoped light/dark profile palette and document compatibility.
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 256-06-PLAN.md — Verify the served shell, package archive, and final compatibility evidence.
 **UI hint**: yes
 
 ### Phase 257: Customer & Subscription Investigation Experience
