@@ -33,19 +33,35 @@
   font-display: swap;
   src: url("Besley-normal-400-900.woff2?v=1bfcd48a3387bd13ad0ccc0ee1ef3407") format("woff2");
 }
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("IBMPlexMono-normal-400.woff2?v=814fe1615d4dbc7bbd92d26a6bda0905") format("woff2");
+}
 
 html.accrue-admin[data-admin-profile="accrue"] {
   --ax-font-sans: "Public Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --ax-font-display: "Besley", Georgia, "Times New Roman", serif;
+  --ax-font-mono: "IBM Plex Mono", "SFMono-Regular", "SF Mono", Consolas, "Liberation Mono", monospace;
   --ax-type-title-font: 600 var(--ax-type-lg)/var(--ax-leading-tight) var(--ax-font-display);
   --ax-type-title-lg-font: 600 var(--ax-type-xl)/var(--ax-leading-tight) var(--ax-font-display);
   --ax-type-heading-font: 600 var(--ax-type-2xl)/var(--ax-leading-tight) var(--ax-font-display);
   --ax-type-display-font: 600 var(--ax-type-3xl)/var(--ax-leading-tight) var(--ax-font-display);
+  --ax-type-metric-font: 400 var(--ax-type-2xl)/var(--ax-leading-tight) var(--ax-font-mono);
 }
 
 html.accrue-admin[data-admin-profile="accrue"] .ax-display,
 html.accrue-admin[data-admin-profile="accrue"] .ax-heading {
   font-family: var(--ax-font-display);
+}
+
+html.accrue-admin[data-admin-profile="accrue"] .ax-money,
+html.accrue-admin[data-admin-profile="accrue"] [data-ax-zone="kpi-cluster"] .ax-kpi-value,
+html.accrue-admin[data-admin-profile="accrue"] [data-ax-currency-pair] .ax-kpi-value {
+  font-family: var(--ax-font-mono);
+  font-weight: 400;
 }
 
 /* === AX BREAKPOINT REGISTRY ===

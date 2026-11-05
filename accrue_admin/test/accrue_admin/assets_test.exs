@@ -20,7 +20,8 @@ defmodule AccrueAdmin.AssetsTest do
       "accrue-symbol-32-light.svg",
       "accrue-symbol-32-dark.svg",
       "PublicSans-normal-400-700.woff2",
-      "Besley-normal-400-900.woff2"
+      "Besley-normal-400-900.woff2",
+      "IBMPlexMono-normal-400.woff2"
     ]
 
     for filename <- expected_filenames do
@@ -74,7 +75,8 @@ defmodule AccrueAdmin.AssetsTest do
 
     for {family, filename, notice_filename} <- [
           {"Public Sans", "PublicSans-normal-400-700.woff2", "OFL-PublicSans.txt"},
-          {"Besley", "Besley-normal-400-900.woff2", "OFL-Besley.txt"}
+          {"Besley", "Besley-normal-400-900.woff2", "OFL-Besley.txt"},
+          {"IBM Plex Mono", "IBMPlexMono-normal-400.woff2", "OFL-IBMPlexMono.txt"}
         ] do
       font = Enum.find(assets, &(&1.filename == filename))
       assert font
@@ -86,6 +88,10 @@ defmodule AccrueAdmin.AssetsTest do
 
       assert notice =~ "SIL Open Font License, Version 1.1"
     end
+
+    assert css =~ "--ax-font-mono:\"IBM Plex Mono\""
+    assert css =~ "--ax-type-metric-font:400"
+    assert css =~ "data-admin-profile=accrue"
   end
 
   test "serves css from the mounted package route" do

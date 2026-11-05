@@ -63,6 +63,12 @@ defmodule AccrueAdmin.Assets do
       filename: "Besley-normal-400-900.woff2",
       package_path: "priv/static/fonts/Besley-normal-400-900.woff2",
       content_type: "font/woff2"
+    },
+    %{
+      kind: :profile_font_plex_mono,
+      filename: "IBMPlexMono-normal-400.woff2",
+      package_path: "priv/static/fonts/IBMPlexMono-normal-400.woff2",
+      content_type: "font/woff2"
     }
   ]
 
@@ -109,6 +115,7 @@ defmodule AccrueAdmin.Assets do
           | :profile_symbol_32_dark
           | :profile_font_public_sans
           | :profile_font_besley
+          | :profile_font_plex_mono
 
   @spec init(kind()) :: kind()
   def init(kind) when kind in @asset_kinds, do: kind
