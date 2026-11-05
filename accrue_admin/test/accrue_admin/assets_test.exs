@@ -15,9 +15,50 @@ defmodule AccrueAdmin.AssetsTest do
 
   test "registers exact package profile mark routes" do
     paths = AccrueAdmin.TestRouter.__routes__() |> Enum.map(& &1.path)
+    expected_filenames = ["accrue-symbol-32-light.svg", "accrue-symbol-32-dark.svg"]
 
-    for filename <- ["accrue-symbol-32-light.svg", "accrue-symbol-32-dark.svg"] do
+    for filename <- expected_filenames do
       assert "/billing/assets/#{filename}" in paths
+    end
+
+    assets = AccrueAdmin.Assets.profile_assets()
+    assert Enum.map(assets, & &1.filename) |> Enum.sort() == Enum.sort(expected_filenames)
+
+    for %{
+          kind: kind,
+          filename: filename,
+          package_path: package_path,
+          content_type: content_type,
+          hash: hash
+        } <- assets do
+      assert MapSet.new(Map.keys(assets |> hd())) ==
+               MapSet.new([:kind, :filename, :package_path, :content_type, :hash])
+
+      expected_body = File.read!(Application.app_dir(:accrue_admin, package_path))
+      assert md5(expected_body) == hash
+
+      assert AccrueAdmin.Assets.hashed_path(kind, "/billing") ==
+               "/billing/assets/#{filename}?v=#{hash}"
+
+      conn =
+        :get
+        |> build_conn(AccrueAdmin.Assets.hashed_path(kind, "/billing"))
+        |> Plug.Test.init_test_session(%{})
+        |> AccrueAdmin.TestRouter.call([])
+
+      assert conn.status == 200
+      assert get_resp_header(conn, "cache-control") == ["public, max-age=31536000, immutable"]
+      assert get_resp_header(conn, "etag") == [~s("#{hash}")]
+      assert [response_type] = get_resp_header(conn, "content-type")
+      assert String.starts_with?(response_type, content_type)
+      assert conn.resp_body == expected_body
+    end
+
+    for path <- [
+          "/billing/assets/accrue-symbol-32-unknown.svg",
+          "/billing/assets/../config/test.exs"
+        ] do
+      assert :error == Phoenix.Router.route_info(AccrueAdmin.TestRouter, "GET", path, "localhost")
     end
   end
 

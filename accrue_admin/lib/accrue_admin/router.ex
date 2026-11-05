@@ -32,12 +32,14 @@ defmodule AccrueAdmin.Router do
     on_mount = validated[:on_mount]
     dev_routes? = validated[:allow_live_reload]
 
-    quote bind_quoted: [
-            mount_path: mount_path,
-            session_keys: session_keys,
-            on_mount: on_mount,
-            dev_routes?: dev_routes?
-          ] do
+    profile_asset_routes =
+      for %{filename: filename, kind: kind} <- AccrueAdmin.Assets.profile_assets() do
+        quote do
+          get(unquote("/assets/" <> filename), AccrueAdmin.Assets, unquote(kind))
+        end
+      end
+
+    quote do
       import Phoenix.LiveView.Router, only: [fetch_live_flash: 2]
 
       pipeline :accrue_admin_browser do
@@ -48,7 +50,7 @@ defmodule AccrueAdmin.Router do
         plug(AccrueAdmin.BrandPlug)
       end
 
-      scope mount_path, as: :accrue_admin do
+      scope unquote(mount_path), as: :accrue_admin do
         get("/assets/brand-#{AccrueAdmin.Assets.brand_hash()}", AccrueAdmin.Assets, :brand)
         get("/assets/css-#{AccrueAdmin.Assets.css_hash()}", AccrueAdmin.Assets, :css)
         get("/assets/js-#{AccrueAdmin.Assets.js_hash()}", AccrueAdmin.Assets, :js)
@@ -57,6 +59,7 @@ defmodule AccrueAdmin.Router do
         # `<mount>/assets/geist-*.woff2` under any host mount path.
         get("/assets/geist-sans-vf.woff2", AccrueAdmin.Assets, :font_sans)
         get("/assets/geist-mono-vf.woff2", AccrueAdmin.Assets, :font_mono)
+        unquote_splicing(profile_asset_routes)
 
         pipe_through(:accrue_admin_browser)
 
@@ -67,8 +70,9 @@ defmodule AccrueAdmin.Router do
 
         live_session :accrue_admin,
           root_layout: {AccrueAdmin.Layouts, :root},
-          on_mount: on_mount,
-          session: {AccrueAdmin.Router, :__session__, [session_keys, mount_path]} do
+          on_mount: unquote(on_mount),
+          session:
+            {AccrueAdmin.Router, :__session__, [unquote(session_keys), unquote(mount_path)]} do
           live("/", AccrueAdmin.Live.DashboardLive, :index)
           live("/customers", AccrueAdmin.Live.CustomersLive, :index)
           live("/customers/:id", AccrueAdmin.Live.CustomerLive, :show)
@@ -94,7 +98,7 @@ defmodule AccrueAdmin.Router do
             live("/recovery/subscriptions/:id", CampaignLive, :show)
           end
 
-          if dev_routes? do
+          if unquote(dev_routes?) do
             live("/dev/clock", AccrueAdmin.Dev.ClockLive, :index)
             live("/dev/email-preview", AccrueAdmin.Dev.EmailPreviewLive, :index)
             live("/dev/webhook-fixtures", AccrueAdmin.Dev.WebhookFixtureLive, :index)
@@ -204,6 +208,7 @@ defmodule AccrueAdmin.Router do
   def __session__(conn, session_keys, mount_path)
       when is_list(session_keys) and is_binary(mount_path) do
     threaded_keys = Enum.uniq(session_keys ++ @owner_scope_session_keys)
+    brand = profile_brand_paths(conn.assigns[:accrue_admin_brand], mount_path)
 
     host_session =
       Map.new(threaded_keys, fn key ->
@@ -217,12 +222,22 @@ defmodule AccrueAdmin.Router do
         "assets_css_path" => AccrueAdmin.Assets.hashed_path(:css, mount_path),
         "assets_js_path" => AccrueAdmin.Assets.hashed_path(:js, mount_path),
         "mount_path" => AccrueAdmin.Assets.normalize_mount_path(mount_path),
-        "brand" => conn.assigns[:accrue_admin_brand],
+        "brand" => brand,
         "theme" => conn.assigns[:accrue_admin_theme] || "system",
         "csp_nonce" => conn.assigns[:accrue_admin_csp_nonce]
       }
     })
   end
+
+  defp profile_brand_paths(%{profile: :accrue} = brand, mount_path) do
+    Map.merge(brand, %{
+      profile_mark_light_path:
+        AccrueAdmin.Assets.hashed_path(:profile_symbol_32_light, mount_path),
+      profile_mark_dark_path: AccrueAdmin.Assets.hashed_path(:profile_symbol_32_dark, mount_path)
+    })
+  end
+
+  defp profile_brand_paths(brand, _mount_path), do: brand
 
   @spec assets_path(:css | :js, String.t()) :: String.t()
   def assets_path(kind, mount_path) when kind in [:css, :js] and is_binary(mount_path) do
