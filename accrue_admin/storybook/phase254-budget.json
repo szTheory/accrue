@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "source_revision": "428511d06b64317758a19561e028b7ab75382a52",
-  "manifest_sha256": "8f6e9ed5c8c7c35a4a87a6abeb0fb34995ada25c082a10661691772706cf28fa",
+  "manifest_sha256": "771bb49813df1e3017250c3a33d43c67f8e309e1e1e29d96d82cf5c349e9ee2f",
   "selection": {
     "total": 165,
     "selected": 165,
@@ -17216,6 +17216,30 @@
       },
       "decision": "The final attempt-1 run sets the provisional a11y cell budget at p90 1888 ms, warn_at 2360 ms and ceiling 4720 ms; added time -408.245 s is within the 180 s allowance, with all 151 cases retained.",
       "status": "accepted",
+      "before": {
+        "cells": 165,
+        "owners": 2
+      },
+      "after": {
+        "cells": 165,
+        "owners": 2
+      }
+    },
+    {
+      "id": "DEV-254-26",
+      "kind": "manifest-restamp",
+      "target": {
+        "name": "manifest_sha256",
+        "source": "B-1: the budget digest follows a regenerated manifest only through restamp-manifest"
+      },
+      "measurement": {
+        "manifest_path": "storybook/phase252-manifest.json"
+      },
+      "from": "8f6e9ed5c8c7c35a4a87a6abeb0fb34995ada25c082a10661691772706cf28fa",
+      "to": "771bb49813df1e3017250c3a33d43c67f8e309e1e1e29d96d82cf5c349e9ee2f",
+      "cause": "257-06",
+      "decision": "re-stamped to the committed manifest bytes after its owner regenerated them",
+      "status": "resolved",
       "before": {
         "cells": 165,
         "owners": 2

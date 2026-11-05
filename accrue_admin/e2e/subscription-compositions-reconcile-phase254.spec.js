@@ -16,7 +16,7 @@ const {
 // duplicate and unexpected keys, non-passed rows, manifest and run identity, source and
 // served-asset identity. Phase 254 D-11/D-14: the expected keys are the selected case ids
 // from PHASE254_SELECTION (the full compiled universe when it is unset, so full mode still
-// means every cell, 151 today), never a count read back from the files merged; a result row
+// means every cell, 161 today), never a count read back from the files merged; a result row
 // for an excluded case or a missing selected row fails.
 // An unowned load (a dependency load from another lane's run) registers no tests; the
 // aggregate's exact identity inventory fails a real run that is missing this one.
@@ -64,11 +64,11 @@ if (isOwnedPhase253Run()) {
         ["breakpoint", 8],
         ["container", 4],
         ["synthetic_text_stress", 2],
-        ["page_composition", 90],
+        ["page_composition", 100],
         ["page_synthetic_text_stress", 6],
         ["geometry_negative_controls", 1],
       ]) {
-        // The compiled universe is always the full 151; the rows are the selected subset of it.
+        // The compiled universe is always the full 161; the rows are the selected subset of it.
         expect(definedCountOf(kind), `${kind} compiled definitions`).toBe(count);
         expect(countOf(kind), `${kind} rows`).toBe(selectedCountOf(kind));
         if (selection.mode === "full") expect(countOf(kind), `${kind} rows in full mode`).toBe(count);

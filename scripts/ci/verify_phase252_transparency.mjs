@@ -48,7 +48,7 @@ const PHASE253_COLLECTION_IDS = Object.freeze([
 ]);
 const PHASE253_PAGE_IDS = Object.freeze([
   "active", "awaiting_step_up", "dispatching", "incomplete_evidence", "result_confirmed",
-  "result_failed", "result_pending", "review_cancel_now", "scheduled_cancellation",
+  "result_failed", "result_pending", "result_unconfirmed", "review_cancel_now", "scheduled_cancellation",
 ]);
 
 function fail(message) {
@@ -121,7 +121,7 @@ function phase253CurrentManifest(root, manifest, manifestBytes) {
     fail("Phase253 subject collection: compiled collection inventory differs from the bounded ten-state contract");
   }
   if (JSON.stringify([...pages.map(({ variation_id }) => variation_id)].sort()) !== JSON.stringify([...PHASE253_PAGE_IDS].sort())) {
-    fail("Phase253 subject collection: compiled page inventory differs from the bounded nine-state contract");
+    fail("Phase253 subject collection: compiled page inventory differs from the bounded ten-state contract");
   }
 
   const sourceDigests = manifest.source_digests;

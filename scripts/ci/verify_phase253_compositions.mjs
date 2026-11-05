@@ -17,6 +17,7 @@ import {
   expectedNodeTestIdentities,
   parseTap13Report,
 } from "./phase252_reporters.mjs";
+import { repositoryRelativePhaseEvidencePath } from "./phase_evidence_path.mjs";
 
 const require = createRequire(import.meta.url);
 const browserHelpers = require("../../accrue_admin/e2e/phase253-composition-helpers.js");
@@ -26,15 +27,18 @@ const MANIFEST_PATH = "accrue_admin/tmp/phase253/manifest.json";
 const TRACKED_PHASE252_MANIFEST = "storybook/phase252-manifest.json";
 const BROWSER_RESULT_ROOT = "accrue_admin/tmp/phase253";
 const PHASE_SLUG = "253-real-groups-and-a-whole-subscription-job";
+const HISTORICAL_PHASE252_SUMMARY = repositoryRelativePhaseEvidencePath(
+  "252-production-backed-subscription-stories",
+  "252-08-SUMMARY.md",
+  { root: ROOT },
+);
+const phase253ArtifactSource = (name) => repositoryRelativePhaseEvidencePath(PHASE_SLUG, name, { root: ROOT });
 const ADMIN = "accrue_admin/test/accrue_admin/";
 const PHASE_METADATA = Object.freeze([
-  ...Array.from({ length: 6 }, (_, index) => ".planning/phases/" + PHASE_SLUG + "/253-" + String(index + 1).padStart(2, "0") + "-PLAN.md"),
-  ...Array.from({ length: 5 }, (_, index) => ".planning/phases/" + PHASE_SLUG + "/253-" + String(index + 1).padStart(2, "0") + "-SUMMARY.md"),
-  ".planning/phases/" + PHASE_SLUG + "/253-CONTEXT.md",
-  ".planning/phases/" + PHASE_SLUG + "/253-RESEARCH.md",
-  ".planning/phases/" + PHASE_SLUG + "/253-PATTERNS.md",
-  ".planning/phases/" + PHASE_SLUG + "/253-UI-SPEC.md",
-  ".planning/phases/" + PHASE_SLUG + "/253-VALIDATION.md",
+  ...Array.from({ length: 6 }, (_, index) => phase253ArtifactSource("253-" + String(index + 1).padStart(2, "0") + "-PLAN.md")),
+  ...Array.from({ length: 6 }, (_, index) => phase253ArtifactSource("253-" + String(index + 1).padStart(2, "0") + "-SUMMARY.md")),
+  ...["253-CONTEXT.md", "253-RESEARCH.md", "253-PATTERNS.md", "253-UI-SPEC.md", "253-VALIDATION.md", "253-EDGE-PROBE.json", "253-UI-PROBE.json"]
+    .map(phase253ArtifactSource),
   ".planning/REQUIREMENTS.md",
 ]);
 const COMMON_SOURCES = Object.freeze([
@@ -54,7 +58,7 @@ const COMMON_SOURCES = Object.freeze([
   "scripts/ci/verify_phase253_presentation.test.mjs",
   "scripts/ci/generate_phase253_acceptance.mjs",
   "scripts/ci/generate_phase253_acceptance.test.mjs",
-  ".planning/phases/252-production-backed-subscription-stories/252-08-SUMMARY.md",
+  HISTORICAL_PHASE252_SUMMARY,
   "scripts/ci/verify_phase200_admin_guardrails.sh",
   "scripts/ci/verify_phase200_guardrail_contract.sh",
   "scripts/dev/phase252_lab.mjs",
@@ -70,6 +74,33 @@ const COMMON_SOURCES = Object.freeze([
   "accrue_admin/priv/static/accrue_admin.css",
   "accrue_admin/priv/static/storybook.css",
   "accrue_admin/priv/static/storybook.js",
+]);
+
+const WHOLE_PAGE_PROOF_SOURCES = Object.freeze([
+  "accrue_admin/lib/accrue_admin/billing_presentation.ex",
+  "accrue_admin/lib/accrue_admin/components/app_shell.ex",
+  "accrue_admin/lib/accrue_admin/components/breadcrumbs.ex",
+  "accrue_admin/lib/accrue_admin/components/detail.ex",
+  "accrue_admin/lib/accrue_admin/components/detail_drawer.ex",
+  "accrue_admin/lib/accrue_admin/components/dropdown_menu.ex",
+  "accrue_admin/lib/accrue_admin/components/flash_group.ex",
+  "accrue_admin/lib/accrue_admin/components/id_badge.ex",
+  "accrue_admin/lib/accrue_admin/components/json_viewer.ex",
+  "accrue_admin/lib/accrue_admin/components/related_resources.ex",
+  "accrue_admin/lib/accrue_admin/components/status_badge.ex",
+  "accrue_admin/lib/accrue_admin/components/step_up_auth_modal.ex",
+  "accrue_admin/lib/accrue_admin/components/timeline.ex",
+  "accrue_admin/lib/accrue_admin/components/timestamp.ex",
+  "accrue_admin/lib/accrue_admin/copy.ex",
+  "accrue_admin/lib/accrue_admin/copy/locked.ex",
+  "accrue_admin/lib/accrue_admin/copy/subscription.ex",
+  "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
+  "accrue_admin/lib/accrue_admin/owner_scope.ex",
+  "accrue_admin/lib/accrue_admin/scoped_path.ex",
+  "accrue_admin/lib/accrue_admin/step_up.ex",
+  "accrue_admin/lib/accrue_admin/tax_ownership_row.ex",
+  "accrue_admin/storybook/_support/subscription_page_scenarios.ex",
+  "storybook/pages/subscription.story.exs",
 ]);
 
 const COLLECTION_ASSERTIONS = Object.freeze([
@@ -374,17 +405,16 @@ export function buildCommandPlan({ id, adminBuildPath, outputDirectory, browserW
     "accrue_admin/e2e/phase254-selection-invariants.js",
     "accrue_admin/playwright.phase252.config.js",
     "accrue_admin/lib/accrue_admin/dev/storybook.ex",
-    "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
     "accrue_admin/lib/accrue_admin/live/subscriptions_live.ex",
     "accrue_admin/lib/accrue_admin/queries/subscriptions.ex",
     "accrue_admin/lib/accrue_admin/router.ex",
     "accrue_admin/storybook/_support/subscription_collection.ex",
     "accrue_admin/storybook/_support/subscription_compositions_manifest.ex",
-    "accrue_admin/storybook/_support/subscription_page_scenarios.ex",
     "dev_support/ui_scenarios/cadence_subscriptions.exs",
     "storybook/groups/subscriptions_collection.story.exs",
-    "storybook/pages/subscription.story.exs",
+    ...WHOLE_PAGE_PROOF_SOURCES,
     "accrue_admin/assets/css/app.css",
+    "accrue_admin/assets/css/theme.css",
     "accrue_admin/priv/static/accrue_admin.css",
     "accrue_admin/priv/static/storybook.css",
     "accrue_admin/priv/static/storybook.js",
@@ -414,6 +444,7 @@ export function buildCommandPlan({ id, adminBuildPath, outputDirectory, browserW
       ADMIN + "dev/subscription_page_slice_test.exs",
       "test/accrue_admin/dev/subscription_page_slice_test.exs",
       ASSERTION_BINDINGS["phase253-page-slice"],
+      WHOLE_PAGE_PROOF_SOURCES,
     ),
     exunitNoStart(
       "phase253-story-slice",
@@ -625,6 +656,12 @@ export function assertRequiredCommandPlan(commands) {
   const ids = commands.map((row) => row?.id);
   if (JSON.stringify(ids) !== JSON.stringify(REQUIRED_COMMAND_IDS)) {
     fail("required command plan does not exactly match the finite Phase 253 lane inventory");
+  }
+  for (const commandId of ["phase253-page-slice", "phase253-compositions-browser"]) {
+    const row = commands.find(({ id }) => id === commandId);
+    for (const source of WHOLE_PAGE_PROOF_SOURCES) {
+      if (!row?.sources?.includes(source)) fail(commandId + " source inventory is missing " + source);
+    }
   }
   const partitions = commands.filter((row) => row.lane === "admin-test" || row.lane === "admin-review-browser").map((row) => row.partition);
   if (partitions.some((value) => !/^\d{8,16}$/.test(String(value))) || new Set(partitions).size !== partitions.length) {

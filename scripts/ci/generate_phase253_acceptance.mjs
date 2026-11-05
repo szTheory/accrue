@@ -231,6 +231,12 @@ function readPhaseArtifact(root, artifactPath) {
   return { absolute, source: fs.readFileSync(absolute, "utf8") };
 }
 
+function readPhaseJson(root, artifactPath, label) {
+  const { absolute } = readPhaseArtifact(root, artifactPath);
+  try { return JSON.parse(fs.readFileSync(absolute, "utf8")); }
+  catch { fail(`${label} is malformed JSON: ${artifactPath}`); }
+}
+
 function extractFrontmatter(source, file) {
   const match = source.match(/^---\s*\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
   if (!match) fail(`${file} is missing YAML frontmatter`);
@@ -359,7 +365,7 @@ export function inspectPhase253Metadata({ root = ROOT } = {}) {
   exactSet(tasks.map(({ id }) => id), TASK_IDS, "Phase 253 task IDs");
   exactSet(Object.keys(TASK_BINDINGS), TASK_IDS, "task-to-evidence mapping IDs");
 
-  const edgeProbe = readJson(root, `.planning/phases/${PHASE_SLUG}/253-EDGE-PROBE.json`, "Phase 253 edge probe");
+  const edgeProbe = readPhaseJson(root, "253-EDGE-PROBE.json", "Phase 253 edge probe");
   if (!Array.isArray(edgeProbe.items)) fail("Phase 253 edge probe has no item inventory");
   const edgeId = ({ requirement_id: requirement, category }) => `EDGE-${requirement}-${category}`;
   const resolvedEdges = edgeProbe.items.filter((item) => item.status === "resolved" && item.verification === "explicit").map(edgeId);
@@ -369,7 +375,7 @@ export function inspectPhase253Metadata({ root = ROOT } = {}) {
   exactSet(Object.keys(EDGE_BINDINGS), EDGE_IDS, "edge-to-evidence mapping IDs");
   for (const id of CURRENT_UNCLASSIFIED_IDS) assertUnresolvedAssumption(planSources, id);
 
-  const uiProbe = readJson(root, `.planning/phases/${PHASE_SLUG}/253-UI-PROBE.json`, "Phase 253 UI probe");
+  const uiProbe = readPhaseJson(root, "253-UI-PROBE.json", "Phase 253 UI probe");
   if (!Array.isArray(uiProbe.items)) fail("Phase 253 UI probe has no item inventory");
   const probedUi = uiProbe.items.filter((item) => item.status === "resolved" && item.verification === "explicit")
     .map(({ requirement_id: requirement, category }) => `UI-${requirement}-${category}`);

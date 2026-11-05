@@ -69,6 +69,42 @@ const TRANSPARENCY_SOURCE_PATHS = Object.freeze([
   ...ACCEPTANCE_METADATA_PATHS,
 ]);
 
+const STORY_COVERAGE_SOURCE_PATHS = Object.freeze([
+  "accrue_admin/lib/accrue_admin/live/customer_live.ex",
+  "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
+  "accrue_admin/lib/accrue_admin/live/charge_live.ex",
+  "accrue_admin/lib/accrue_admin/billing_presentation.ex",
+  "accrue_admin/lib/accrue_admin/tax_ownership_row.ex",
+  "accrue_admin/lib/accrue_admin/copy.ex",
+  "accrue_admin/lib/accrue_admin/copy/locked.ex",
+  "accrue_admin/lib/accrue_admin/copy/subscription.ex",
+  "accrue_admin/lib/accrue_admin/components/app_shell.ex",
+  "accrue_admin/lib/accrue_admin/components/breadcrumbs.ex",
+  "accrue_admin/lib/accrue_admin/components/detail.ex",
+  "accrue_admin/lib/accrue_admin/components/detail_drawer.ex",
+  "accrue_admin/lib/accrue_admin/components/dropdown_menu.ex",
+  "accrue_admin/lib/accrue_admin/components/flash_group.ex",
+  "accrue_admin/lib/accrue_admin/components/id_badge.ex",
+  "accrue_admin/lib/accrue_admin/components/json_viewer.ex",
+  "accrue_admin/lib/accrue_admin/components/money_formatter.ex",
+  "accrue_admin/lib/accrue_admin/components/related_resources.ex",
+  "accrue_admin/lib/accrue_admin/components/status_badge.ex",
+  "accrue_admin/lib/accrue_admin/components/step_up_auth_modal.ex",
+  "accrue_admin/lib/accrue_admin/components/timeline.ex",
+  "accrue_admin/lib/accrue_admin/components/timestamp.ex",
+  "accrue_admin/storybook/_support/customer_page_scenarios.ex",
+  "accrue_admin/storybook/_support/payment_page_scenarios.ex",
+  "accrue_admin/storybook/_support/subscription_page_scenarios.ex",
+  "storybook/pages/customer.story.exs",
+  "storybook/pages/payment.story.exs",
+  "storybook/pages/subscription.story.exs",
+  "accrue_admin/assets/css/app.css",
+  "accrue_admin/assets/css/theme.css",
+  "accrue_admin/priv/static/accrue_admin.css",
+  "accrue_admin/priv/static/storybook.css",
+  "accrue_admin/priv/static/storybook.js",
+]);
+
 const SOURCE_AND_ASSET_PATHS = Object.freeze([
   ".github/workflows/ci.yml",
   ".github/workflows/accrue_admin_browser.yml",
@@ -116,7 +152,9 @@ const SOURCE_AND_ASSET_PATHS = Object.freeze([
   "dev_support/phase252_tap_formatter.ex",
   "accrue_admin/test/accrue_admin/dev/subscription_story_slice_test.exs",
   "storybook/components/subscription_detail.story.exs",
+  ...STORY_COVERAGE_SOURCE_PATHS,
 ]);
+
 
 function sha256(value) {
   return createHash("sha256").update(value).digest("hex");
@@ -146,6 +184,15 @@ export function sourceSnapshot(root, manifest, extraPaths = []) {
   ])].sort();
   const digests = Object.fromEntries(paths.map((relativePath) => [relativePath, fileDigest(root, relativePath)]));
   return { paths, digests, fingerprint: sha256(JSON.stringify(digests)) };
+}
+
+export function assertSourceSnapshotFresh(before, current) {
+  if (!before || !current || before.fingerprint !== current.fingerprint ||
+      JSON.stringify(before.paths) !== JSON.stringify(current.paths) ||
+      JSON.stringify(before.digests) !== JSON.stringify(current.digests)) {
+    throw new Error("source or asset bytes changed during the focused run");
+  }
+  return true;
 }
 
 function makeRunId() {
@@ -216,7 +263,7 @@ function command(id, display, executable, args, options = {}) {
 export function buildCommandPlan({ id, adminBuildPath, hostBuildPath, outputDirectory }) {
   const usedPartitions = new Set();
   const tap = (file) => ["--test", "--test-reporter=tap", file];
-  const phase252LabExec = (testId, files, assertions = [], lane = "admin-test") => {
+  const phase252LabExec = (testId, files, assertions = [], lane = "admin-test", additionalSources = []) => {
     const partition = freshPartition(usedPartitions);
     const shell = "cd accrue_admin && MIX_ENV=test mix test " + files.join(" ");
     return command(
@@ -224,7 +271,7 @@ export function buildCommandPlan({ id, adminBuildPath, hostBuildPath, outputDire
       "node ../scripts/dev/phase252_lab.mjs exec",
       process.execPath,
       ["scripts/dev/phase252_lab.mjs", "exec", "--lane", lane, "--partition", partition, "--", "sh", "-c", shell],
-      { lane, partition, warmth: lane === "admin-test" && testId === "scenario-repo" ? "cold-database-startup" : "warm", env: { MIX_ENV: "test", MIX_BUILD_PATH: lane === "host-heldout" ? hostBuildPath : adminBuildPath, PHASE252_TAP_REPORT: "1" }, sources: files.map((file) => lane === "host-heldout" ? "examples/accrue_host/" + file : "accrue_admin/" + file), assertions },
+      { lane, partition, warmth: lane === "admin-test" && testId === "scenario-repo" ? "cold-database-startup" : "warm", env: { MIX_ENV: "test", MIX_BUILD_PATH: lane === "host-heldout" ? hostBuildPath : adminBuildPath, PHASE252_TAP_REPORT: "1" }, sources: [...files.map((file) => lane === "host-heldout" ? "examples/accrue_host/" + file : "accrue_admin/" + file), ...additionalSources], assertions },
     );
   };
   const dbFree = (testId, file, assertions = []) => command(
@@ -261,7 +308,7 @@ export function buildCommandPlan({ id, adminBuildPath, hostBuildPath, outputDire
       "test/accrue_admin/dev/storybook_asset_test.exs",
       "test/accrue_admin/dev/subscription_production_boundary_test.exs",
       "test/accrue_admin/scoped_path_test.exs",
-    ], ["registry_variant_and_token_reconciliation", "group_contract_and_mounted_kitchen", "production_caller_map_reconciliation", "served_storybook_assets", "development_and_production_route_boundaries", "scoped_return_path_safety"]),
+    ], ["registry_variant_and_token_reconciliation", "group_contract_and_mounted_kitchen", "production_caller_map_reconciliation", "served_storybook_assets", "development_and_production_route_boundaries", "scoped_return_path_safety"], "admin-test", STORY_COVERAGE_SOURCE_PATHS),
     phase252LabExec("mounted-subscription-regressions", ["test/accrue_admin/live/subscription_live_test.exs"], ["mounted_subscription_structure", "organization_scope_enforcement", "lifecycle_distinctions", "action_review_and_confirmation", "provider_action_boundaries", "authority_regression", "scoped_not_found_regression"]),
     (() => {
       const partition = freshPartition(usedPartitions);
@@ -356,6 +403,12 @@ export function assertRequiredCommandPlan(commands) {
   }
   for (const id of REQUIRED_COMMAND_IDS) {
     if (!PHASE252_REPORTER_SPECS[id]) throw new Error("Phase 252 required command has no reporter specification: " + id);
+  }
+  const storyCoverage = commands.find(({ id }) => id === "registry-kitchen-mount-scoped-path");
+  for (const source of STORY_COVERAGE_SOURCE_PATHS) {
+    if (!storyCoverage?.sources?.includes(source)) {
+      throw new Error("Phase 252 registry/kitchen story source inventory is missing " + source);
+    }
   }
   return true;
 }
@@ -634,9 +687,11 @@ async function main() {
   }
 
   const current = sourceSnapshot(ROOT, parsedManifest, runSourcePaths);
-  if (current.fingerprint !== before.fingerprint) {
+  try {
+    assertSourceSnapshotFresh(before, current);
+  } catch (error) {
     bundle.status = "failed";
-    bundle.validation_error = "source or asset bytes changed during the focused run";
+    bundle.validation_error = error.message;
     bundle.run_completed_at = new Date().toISOString();
     await writeJson(resultPath, bundle);
     process.stderr.write("Phase 252 focused gate failed: source or asset bytes changed during the run.\n");

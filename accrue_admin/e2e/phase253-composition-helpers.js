@@ -1158,7 +1158,7 @@ async function assertPageContent(page, story, entry) {
   expect(factRows["Plan / price"], `${entry.variation_id}: exact plan identifier or unavailable caveat`).toBe(
     facts.plan_price_id || "Price unavailable",
   );
-  expect(factRows["Amount (MRR)"], `${entry.variation_id}: no invented price or amount`).toBe("Unavailable");
+  expect(factRows["Subscription recurring amount (MRR)"], `${entry.variation_id}: no invented price or amount`).toBe("Unavailable");
   if (facts.plan_quantity != null) {
     expect(factRows["Seats / quantity"]).toBe(String(facts.plan_quantity));
   }
@@ -1262,10 +1262,14 @@ async function assertPageSnapshot(page, story, entry) {
     await expect(result).toHaveAttribute("aria-live", "polite");
     const expectedMessage = {
       result_confirmed: "Subscription action recorded.",
-      result_pending: "A completed subscription change is not confirmed",
+      result_pending: "The provider requires another action. The subscription change remains pending; check scoped subscription activity for the next supported step.",
       result_failed: "The provider rejected the action. No change was accepted.",
+      result_unconfirmed: "Outcome not confirmed. The request may have reached the provider. Check scoped subscription activity before deciding whether another action is needed; Accrue will not retry automatically.",
     }[variationId];
     await expect(result).toContainText(expectedMessage);
+    if (variationId === "result_unconfirmed") {
+      await expect(result).toContainText("Accrue will not retry automatically.");
+    }
     const activity = result.getByRole("link", { name: "Open scoped subscription activity" });
     await expect(activity).toBeVisible();
     const destination = new URL(await activity.getAttribute("href"), page.url());

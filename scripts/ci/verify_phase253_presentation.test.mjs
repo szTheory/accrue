@@ -32,7 +32,7 @@ test("Phase253 current source and manifest identity is exact", () => {
   assert.ok(Object.hasOwn(manifest.source_digests, PAGE_RENDERER_SOURCE), "compiled manifest hashes the production whole-page renderer");
   assert.ok(Object.hasOwn(subject.source_identity.files, PAGE_RENDERER_SOURCE), "transparency evidence hashes the production whole-page renderer");
   assert.equal(manifest.collection_variations.length, 10);
-  assert.equal(manifest.page_entries.length, 9);
+  assert.equal(manifest.page_entries.length, 10);
   assert.deepEqual(subject.manifest.collection_variations.map((entry) => entry.variation_id).sort(),
     manifest.collection_variations.map((entry) => entry.variation_id).sort());
   assert.deepEqual(subject.manifest.page_entries.map((entry) => entry.variation_id).sort(),

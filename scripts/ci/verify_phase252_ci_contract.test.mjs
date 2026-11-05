@@ -51,6 +51,42 @@ const positivePaths = [
   "scripts/ci/verify_phase200_guardrail_contract.sh",
 ];
 
+const storyCoverageSources = [
+  "accrue_admin/lib/accrue_admin/live/customer_live.ex",
+  "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
+  "accrue_admin/lib/accrue_admin/live/charge_live.ex",
+  "accrue_admin/lib/accrue_admin/billing_presentation.ex",
+  "accrue_admin/lib/accrue_admin/tax_ownership_row.ex",
+  "accrue_admin/lib/accrue_admin/copy.ex",
+  "accrue_admin/lib/accrue_admin/copy/locked.ex",
+  "accrue_admin/lib/accrue_admin/copy/subscription.ex",
+  "accrue_admin/lib/accrue_admin/components/app_shell.ex",
+  "accrue_admin/lib/accrue_admin/components/breadcrumbs.ex",
+  "accrue_admin/lib/accrue_admin/components/detail.ex",
+  "accrue_admin/lib/accrue_admin/components/detail_drawer.ex",
+  "accrue_admin/lib/accrue_admin/components/dropdown_menu.ex",
+  "accrue_admin/lib/accrue_admin/components/flash_group.ex",
+  "accrue_admin/lib/accrue_admin/components/id_badge.ex",
+  "accrue_admin/lib/accrue_admin/components/json_viewer.ex",
+  "accrue_admin/lib/accrue_admin/components/money_formatter.ex",
+  "accrue_admin/lib/accrue_admin/components/related_resources.ex",
+  "accrue_admin/lib/accrue_admin/components/status_badge.ex",
+  "accrue_admin/lib/accrue_admin/components/step_up_auth_modal.ex",
+  "accrue_admin/lib/accrue_admin/components/timeline.ex",
+  "accrue_admin/lib/accrue_admin/components/timestamp.ex",
+  "accrue_admin/storybook/_support/customer_page_scenarios.ex",
+  "accrue_admin/storybook/_support/payment_page_scenarios.ex",
+  "accrue_admin/storybook/_support/subscription_page_scenarios.ex",
+  "storybook/pages/customer.story.exs",
+  "storybook/pages/payment.story.exs",
+  "storybook/pages/subscription.story.exs",
+  "accrue_admin/assets/css/app.css",
+  "accrue_admin/assets/css/theme.css",
+  "accrue_admin/priv/static/accrue_admin.css",
+  "accrue_admin/priv/static/storybook.css",
+  "accrue_admin/priv/static/storybook.js",
+];
+
 test("every consumed source root maps to the named required CI owner", () => {
   assertOwnerMap(CONSUMED_ROOTS, manifest);
   for (const rule of CONSUMED_ROOTS) {
@@ -127,7 +163,7 @@ test("every newly consumed Phase 253 source class maps to the named required CI 
     ["phase253-focused-runner-tests", "scripts/ci/verify_phase253_compositions.test.mjs"],
     ["phase253-acceptance-generator", "scripts/ci/generate_phase253_acceptance.mjs"],
     ["phase253-ci-imported-module", "scripts/ci/main_module.mjs"],
-    ["phase253-historical-unclassified-summary", ".planning/phases/252-production-backed-subscription-stories/252-08-SUMMARY.md"],
+    ["phase253-historical-unclassified-summary", ".planning/milestones/v1.68-phases/252-production-backed-subscription-stories/252-08-SUMMARY.md"],
     ["phase253-transparency-fixtures", "scripts/ci/fixtures/phase253-transparency/presentation-violation.json"],
     ["phase253-prohibition-plan", ".planning/phases/253-real-groups-and-a-whole-subscription-job/253-05-PLAN.md"],
     ["phase253-validation", ".planning/phases/253-real-groups-and-a-whole-subscription-job/253-VALIDATION.md"],
@@ -453,6 +489,57 @@ test("required phase owner admits both transparency checks and their controls be
 
   for (const id of ["lab-presentation", "heldout-attribution", "transparency-controls"]) {
     assert.throws(() => runner.assertRequiredCommandPlan(plan.filter((row) => row.id !== id)), /required command|lane/i, `removing ${id} must fail closed`);
+  }
+});
+
+test("registry and Storybook coverage bind current customer/payment renderer dependencies", () => {
+  const plan = runner.buildCommandPlan({
+    id: "25210-story-source-contract",
+    adminBuildPath: "/tmp/phase252-story-source/admin",
+    hostBuildPath: "/tmp/phase252-story-source/host",
+    outputDirectory: "/tmp/phase252-story-source/output",
+  });
+  const registry = plan.find(({ id }) => id === "registry-kitchen-mount-scoped-path");
+  assert.ok(registry, "the existing registry/kitchen owner remains present");
+  for (const source of storyCoverageSources) {
+    assert.ok(registry.sources.includes(source), `registry/kitchen source binding includes ${source}`);
+  }
+
+  const snapshot = runner.sourceSnapshot(root, manifest, registry.sources);
+  for (const source of storyCoverageSources) {
+    assert.ok(snapshot.paths.includes(source), `the run-wide snapshot includes ${source}`);
+    assert.match(snapshot.digests[source], /^[a-f0-9]{64}$/, `source digest is current for ${source}`);
+  }
+
+  for (const source of storyCoverageSources) {
+    const withoutSource = plan.map((row) => row.id !== registry.id
+      ? row
+      : { ...row, sources: row.sources.filter((entry) => entry !== source) });
+    assert.throws(
+      () => runner.assertRequiredCommandPlan(withoutSource),
+      new RegExp(source.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
+      `removing ${source} from its consuming owner must fail closed`,
+    );
+
+    const stale = {
+      ...snapshot,
+      digests: { ...snapshot.digests, [source]: "0".repeat(64) },
+    };
+    assert.throws(
+      () => runner.assertSourceSnapshotFresh(snapshot, stale),
+      /source or asset bytes changed/,
+      `stale digest for ${source} must fail the aggregate freshness check`,
+    );
+  }
+
+  for (const source of storyCoverageSources.filter((entry) =>
+    entry.startsWith("accrue_admin/storybook/_support/") ||
+    entry.startsWith("accrue_admin/lib/accrue_admin/components/") ||
+    entry.startsWith("accrue_admin/lib/accrue_admin/copy/") ||
+    entry.startsWith("storybook/pages/") ||
+    entry.startsWith("accrue_admin/assets/css/") ||
+    (entry.startsWith("accrue_admin/priv/static/") && entry.endsWith(".css")))) {
+    assert.equal(classifyPath(source, { manifest }), REQUIRED_OWNER, `${source} remains assigned to the required owner`);
   }
 });
 

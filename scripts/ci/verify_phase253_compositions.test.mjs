@@ -5,13 +5,52 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { expectedNodeTestIdentities } from "./phase252_reporters.mjs";
+import { repositoryRelativePhaseEvidencePath } from "./phase_evidence_path.mjs";
 import { readChangedPathsFile, readProjection, selectCases } from "./phase254_selection.mjs";
 
 const root = path.resolve(process.env.PHASE253_REPO_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.."));
 const runnerPath = path.join(root, "scripts/ci/verify_phase253_compositions.mjs");
 const testSource = "scripts/ci/verify_phase253_compositions.test.mjs";
+const historicalSummarySource = repositoryRelativePhaseEvidencePath(
+  "252-production-backed-subscription-stories",
+  "252-08-SUMMARY.md",
+  { root },
+);
+const phase253MetadataSources = [
+  ...Array.from({ length: 6 }, (_, index) => `253-${String(index + 1).padStart(2, "0")}-PLAN.md`),
+  ...Array.from({ length: 6 }, (_, index) => `253-${String(index + 1).padStart(2, "0")}-SUMMARY.md`),
+  "253-CONTEXT.md", "253-RESEARCH.md", "253-PATTERNS.md", "253-UI-SPEC.md", "253-VALIDATION.md",
+  "253-EDGE-PROBE.json", "253-UI-PROBE.json",
+].map((name) => repositoryRelativePhaseEvidencePath("253-real-groups-and-a-whole-subscription-job", name, { root }));
 const require = createRequire(import.meta.url);
 const browserHelpers = require("../../accrue_admin/e2e/phase253-composition-helpers.js");
+
+const wholePageSources = [
+  "accrue_admin/lib/accrue_admin/billing_presentation.ex",
+  "accrue_admin/lib/accrue_admin/components/app_shell.ex",
+  "accrue_admin/lib/accrue_admin/components/breadcrumbs.ex",
+  "accrue_admin/lib/accrue_admin/components/detail.ex",
+  "accrue_admin/lib/accrue_admin/components/detail_drawer.ex",
+  "accrue_admin/lib/accrue_admin/components/dropdown_menu.ex",
+  "accrue_admin/lib/accrue_admin/components/flash_group.ex",
+  "accrue_admin/lib/accrue_admin/components/id_badge.ex",
+  "accrue_admin/lib/accrue_admin/components/json_viewer.ex",
+  "accrue_admin/lib/accrue_admin/components/related_resources.ex",
+  "accrue_admin/lib/accrue_admin/components/status_badge.ex",
+  "accrue_admin/lib/accrue_admin/components/step_up_auth_modal.ex",
+  "accrue_admin/lib/accrue_admin/components/timeline.ex",
+  "accrue_admin/lib/accrue_admin/components/timestamp.ex",
+  "accrue_admin/lib/accrue_admin/copy.ex",
+  "accrue_admin/lib/accrue_admin/copy/locked.ex",
+  "accrue_admin/lib/accrue_admin/copy/subscription.ex",
+  "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
+  "accrue_admin/lib/accrue_admin/owner_scope.ex",
+  "accrue_admin/lib/accrue_admin/scoped_path.ex",
+  "accrue_admin/lib/accrue_admin/step_up.ex",
+  "accrue_admin/lib/accrue_admin/tax_ownership_row.ex",
+  "accrue_admin/storybook/_support/subscription_page_scenarios.ex",
+  "storybook/pages/subscription.story.exs",
+];
 const runId = "b".repeat(32);
 const manifestDigest = "c".repeat(64);
 
@@ -233,6 +272,24 @@ test("TAP evidence rejects wrong-run and stale-source results", async () => {
   assert.throws(() => runner.validateLaneEvidence(spec, tapExecution(runner, spec, {
     source_digests: { [testSource]: "e".repeat(64) },
   }), { root, expectedRunId: runId, expectedSourceDigests }), /source digest is missing or stale/);
+});
+
+test("TAP freshness rejects stale production copy and component digests", async () => {
+  const runner = await loadRunner();
+  for (const source of wholePageSources) {
+    const spec = tapSpec(runner, { sources: [testSource, source] });
+    const expectedSourceDigests = Object.fromEntries(
+      spec.sources.map((entry) => [entry, runner.fileDigest(root, entry)]),
+    );
+    const execution = tapExecution(runner, spec, {
+      source_digests: { ...expectedSourceDigests, [source]: "e".repeat(64) },
+    });
+    assert.throws(
+      () => runner.validateLaneEvidence(spec, execution, { root, expectedRunId: runId, expectedSourceDigests }),
+      /source digest is missing or stale/,
+      `stale digest for ${source} must be rejected`,
+    );
+  }
 });
 
 function playwrightReport(identities, reconcileTitle = null) {
@@ -502,7 +559,7 @@ test("browser evidence accepts the complete cell control and rejects duplicates,
   }
 });
 
-test("browser helper binds all 151 full cell keys to their exact test and source attribution", () => {
+test("browser helper binds all 161 full cell keys to their exact test and source attribution", () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(root, "accrue_admin/tmp/phase253/manifest.json"), "utf8"));
   const definitions = browserHelpers.createExpectedBrowserCellDefinitions(manifest);
   const results = {
@@ -572,13 +629,13 @@ function withReportFile(report, fn) {
 
 test("with no selection file the lane expects every compiled cell in full mode", () => {
   const { definitions } = compiledDefinitions();
-  assert.equal(definitions.length, 151);
+  assert.equal(definitions.length, 161);
   for (const env of [{}, { PHASE254_SELECTION: "" }]) {
     const selection = browserHelpers.resolveSelection(definitions, { env });
     assert.equal(selection.mode, "full");
-    assert.equal(selection.selected_keys.length, 151);
+    assert.equal(selection.selected_keys.length, 161);
     assert.deepEqual(selection.excluded_keys, []);
-    assert.deepEqual(selection.block, { report_sha256: null, mode: "full", selected_count: 151, total_count: 151, reason: "no-selection-file" });
+    assert.deepEqual(selection.block, { report_sha256: null, mode: "full", selected_count: 161, total_count: 161, reason: "no-selection-file" });
   }
 });
 
@@ -591,12 +648,12 @@ test("the lane registers exactly the selected case ids from a collection-only se
     const selection = browserHelpers.resolveSelection(definitions, { env: { PHASE254_SELECTION: reportPath } });
     assert.equal(selection.mode, "affected");
     assert.equal(selection.block.selected_count, report.selected.length);
-    assert.ok(selection.block.selected_count < 151);
-    assert.equal(selection.block.total_count, 151);
+    assert.ok(selection.block.selected_count < 161);
+    assert.equal(selection.block.total_count, 161);
     assert.match(selection.block.report_sha256, /^[a-f0-9]{64}$/);
     assert.deepEqual([...selection.selected_keys].sort(), report.selected.map((item) => item.id).sort());
     assert.deepEqual([...selection.excluded_keys].sort(), report.excluded.map((item) => item.id).sort());
-    assert.equal(selection.selected_keys.length + selection.excluded_keys.length, 151);
+    assert.equal(selection.selected_keys.length + selection.excluded_keys.length, 161);
     assert.ok(selection.excluded_keys.every((key) => !selection.selected_keys.includes(key)));
   });
 });
@@ -727,11 +784,13 @@ test("aggregate browser evidence accepts exactly the selection and rejects exclu
 
 test("browser assertion inventories include breakpoint and page stress controls", async () => {
   const runner = await loadRunner();
-  const browser = runner.buildCommandPlan({
+  const plan = runner.buildCommandPlan({
     id: runId,
     adminBuildPath: "/tmp/phase253-contract/admin",
     outputDirectory: "/tmp/phase253-contract/output",
-  }).find(({ id }) => id === "phase253-compositions-browser");
+  });
+  const browser = plan.find(({ id }) => id === "phase253-compositions-browser");
+  const pageSlice = plan.find(({ id }) => id === "phase253-page-slice");
   const manifestSourcePaths = [
     "accrue_admin/lib/accrue_admin/dev/storybook.ex",
     "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
@@ -746,6 +805,22 @@ test("browser assertion inventories include breakpoint and page stress controls"
     "storybook/pages/subscription.story.exs",
   ];
   assert.ok(manifestSourcePaths.every((source) => browser.sources.includes(source)));
+  for (const source of wholePageSources) {
+    assert.ok(pageSlice.sources.includes(source), `page-slice source identity includes ${source}`);
+    assert.ok(browser.sources.includes(source), `browser source identity includes ${source}`);
+  }
+  for (const commandId of ["phase253-page-slice", "phase253-compositions-browser"]) {
+    for (const source of wholePageSources) {
+      const withoutSource = plan.map((row) => row.id !== commandId
+        ? row
+        : { ...row, sources: row.sources.filter((entry) => entry !== source) });
+      assert.throws(
+        () => runner.assertRequiredCommandPlan(withoutSource),
+        new RegExp(source.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
+        `${commandId} must reject removal of ${source}`,
+      );
+    }
+  }
   assert.ok(runner.sourceInventory([browser]).includes("accrue_admin/lib/accrue_admin/live/subscription_live.ex"),
     "common aggregate source inventory includes the production whole-page renderer");
   for (const source of [
@@ -755,11 +830,15 @@ test("browser assertion inventories include breakpoint and page stress controls"
   ]) {
     assert.ok(runner.sourceInventory([browser]).includes(source), `aggregate source identity includes generated guide dependency ${source}`);
   }
+  for (const source of [historicalSummarySource, ...phase253MetadataSources]) {
+    assert.ok(runner.sourceInventory([browser]).includes(source),
+      `aggregate source identity includes currently resolved phase evidence ${source}`);
+  }
   const manifest = JSON.parse(fs.readFileSync(path.join(root, "accrue_admin/tmp/phase253/manifest.json"), "utf8"));
   const definitions = browser.browser_contract.expected_cell_definitions(manifest);
-  assert.equal(definitions.length, 151, "finite browser inventory retains every one of the 151 cells");
-  assert.equal(new Set(definitions.map(({ key }) => key)).size, 151);
-  assert.equal(new Set(definitions.map(({ executed_test }) => executed_test)).size, 151);
+  assert.equal(definitions.length, 161, "finite browser inventory retains every one of the 161 cells");
+  assert.equal(new Set(definitions.map(({ key }) => key)).size, 161);
+  assert.equal(new Set(definitions.map(({ executed_test }) => executed_test)).size, 161);
   assert.ok(definitions.every((definition) => definition.executed_test && definition.variation_id && definition.scenario_id &&
     definition.url && definition.source_identity?.renderer && definition.source_identity?.fact_source &&
     definition.source_identity?.proof_lane && definition.source_identity?.expected_facts),

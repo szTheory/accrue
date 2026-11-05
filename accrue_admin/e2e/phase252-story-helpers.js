@@ -506,7 +506,7 @@ async function assertHeldOutLongText(page, ordinaryStory, theme) {
     const longId = `sub_${"held_out_identifier_segment_".repeat(4)}end`;
     clone.querySelector("h1").textContent = longName;
     const customerRow = [...clone.querySelectorAll(".ax-summary-list-row")].find((row) =>
-      row.querySelector("dt")?.textContent.trim() === "Customer"
+      row.querySelector("dt")?.textContent.trim() === "Billed customer"
     );
     customerRow.querySelector("dd.ax-summary-list-value").textContent = longName;
     const idButton = clone.querySelector('button[aria-label="Copy subscription ID"]');
@@ -520,7 +520,7 @@ async function assertHeldOutLongText(page, ordinaryStory, theme) {
   const clone = page.locator('[data-phase252-held-out="long-text"]');
   await expect(clone.locator("h1")).toHaveText(heldOut.longName);
   await expect(clone.locator(".ax-summary-list-row").first().locator("dt")).toBeVisible();
-  const customer = clone.locator(".ax-summary-list-row").filter({ hasText: "Customer" }).locator("dd.ax-summary-list-value");
+  const customer = clone.locator(".ax-summary-list-row").filter({ hasText: "Billed customer" }).locator("dd.ax-summary-list-value");
   await expect(customer).toContainText(heldOut.longName);
   const copyButton = clone.locator('button[aria-label="Copy subscription ID"]');
   await expect(copyButton.locator(".ax-id-badge-text")).toHaveText(heldOut.longId);
@@ -530,7 +530,7 @@ async function assertHeldOutLongText(page, ordinaryStory, theme) {
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(heldOut.longId);
   const metrics = await clone.evaluate((element) => {
     const title = element.querySelector("h1");
-    const customerValue = [...element.querySelectorAll(".ax-summary-list-row")].find((row) => row.querySelector("dt")?.textContent.trim() === "Customer").querySelector("dd.ax-summary-list-value");
+    const customerValue = [...element.querySelectorAll(".ax-summary-list-row")].find((row) => row.querySelector("dt")?.textContent.trim() === "Billed customer").querySelector("dd.ax-summary-list-value");
     const id = element.querySelector(".ax-id-badge-text");
     return [title, customerValue, id].map((node, index) => {
       const rect = node.getBoundingClientRect();
@@ -669,7 +669,7 @@ async function assertStoryFacts(story, entry) {
   expect(await copyButton.getAttribute("data-clipboard-text")).toBe(displayedSubscriptionId);
   await expect(copyButton).toContainText(displayedSubscriptionId);
 
-  const customer = fact("Customer");
+  const customer = fact("Billed customer");
   expect(customer?.value).toBe(identity.customer_name);
   expect(customer?.actions.some((action) => action.href?.includes(`/customers/${identity.customer_id}`))).toBe(true);
 
@@ -708,7 +708,7 @@ async function assertStoryFacts(story, entry) {
     expect(renewal.value).toBe("Renewal date unavailable");
   }
 
-  expect(fact("Amount (MRR)")?.value).toBe("Unavailable");
+  expect(fact("Subscription recurring amount (MRR)")?.value).toBe("Unavailable");
   const caveats = expectedCaveats(entry);
   const evidence = fact("Billing evidence");
   if (caveats.length) expect(evidence?.value).toBe(caveats.join(", "));

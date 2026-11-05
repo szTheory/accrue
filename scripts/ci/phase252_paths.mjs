@@ -108,7 +108,7 @@ export const CONSUMED_ROOTS = Object.freeze([
   { id: "phase253-focused-runner-tests", path: "scripts/ci/verify_phase253_compositions.test.mjs", mode: "exact", owner: REQUIRED_OWNER },
   { id: "phase253-acceptance-generator", path: "scripts/ci/generate_phase253_acceptance.mjs", mode: "exact", owner: REQUIRED_OWNER },
   { id: "phase253-ci-imported-module", path: "scripts/ci/main_module.mjs", mode: "exact", owner: REQUIRED_OWNER },
-  { id: "phase253-historical-unclassified-summary", path: ".planning/phases/252-production-backed-subscription-stories/252-08-SUMMARY.md", mode: "exact", owner: REQUIRED_OWNER },
+  { id: "phase253-historical-unclassified-summary", path: ".planning/milestones/v1.68-phases/252-production-backed-subscription-stories/252-08-SUMMARY.md", mode: "exact", owner: REQUIRED_OWNER },
   { id: "phase253-transparency-fixtures", path: "scripts/ci/fixtures/phase253-transparency/", mode: "prefix", owner: REQUIRED_OWNER },
   { id: "phase253-prohibition-plan", path: ".planning/phases/253-real-groups-and-a-whole-subscription-job/253-05-PLAN.md", mode: "exact", owner: REQUIRED_OWNER },
   { id: "phase253-validation", path: ".planning/phases/253-real-groups-and-a-whole-subscription-job/253-VALIDATION.md", mode: "exact", owner: REQUIRED_OWNER },

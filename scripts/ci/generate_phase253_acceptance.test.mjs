@@ -5,6 +5,7 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import * as generator from "./generate_phase253_acceptance.mjs";
+import { resolvePhaseEvidencePath } from "./phase_evidence_path.mjs";
 import { renderAutomatedUat } from "./verify_executable_uat_contract.mjs";
 
 const root = path.resolve(process.env.PHASE253_REPO_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.."));
@@ -57,7 +58,7 @@ test("acceptance UAT generation requires every completed summary", () => {
   try {
     for (const plan of ["01", "02", "03", "04", "05"]) {
       const name = `253-${plan}-SUMMARY.md`;
-      fs.copyFileSync(path.join(root, ".planning", "phases", generator.PHASE_SLUG, name), path.join(phaseDir, name));
+      fs.copyFileSync(resolvePhaseEvidencePath(generator.PHASE_SLUG, name, { root }), path.join(phaseDir, name));
     }
     assert.throws(() => generator.validateCompletedSummaries({ root: tempRoot }), /253-06-SUMMARY|summary|complete/i);
   } finally {
@@ -71,13 +72,12 @@ test("completed-summary dates accept the existing nested metrics completed_date 
 });
 
 test("generated Phase 253 UAT matches the project contract renderer once verification exists", () => {
-  const sourcePhase = path.join(root, ".planning", "phases", generator.PHASE_SLUG);
   const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), "phase253-uat-contract-render-"));
   const temporaryPhase = path.join(temporaryRoot, "253-contract-fixture");
   fs.mkdirSync(temporaryPhase, { recursive: true });
   try {
     for (const { name } of generator.validateCompletedSummaries({ root }).summaries) {
-      fs.copyFileSync(path.join(sourcePhase, name), path.join(temporaryPhase, name));
+      fs.copyFileSync(resolvePhaseEvidencePath(generator.PHASE_SLUG, name, { root }), path.join(temporaryPhase, name));
     }
     fs.writeFileSync(path.join(temporaryPhase, "253-VERIFICATION.md"), "---\nstatus: passed\nbehavior_unverified: 0\n---\n");
     const summarySet = generator.validateCompletedSummaries({ root });

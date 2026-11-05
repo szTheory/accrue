@@ -472,7 +472,10 @@ defmodule AccrueAdmin.CustomerLiveTest do
 
         assert params["org"] == "allowed-org"
         assert return_uri.path == tab_uri.path
-        assert URI.decode_query(return_uri.query) == URI.decode_query(tab_uri.query)
+        return_params = URI.decode_query(return_uri.query)
+        tab_params = URI.decode_query(tab_uri.query)
+        assert return_params == Map.delete(tab_params, "return_to")
+        refute Map.has_key?(return_params, "return_to")
       end
     end
   end

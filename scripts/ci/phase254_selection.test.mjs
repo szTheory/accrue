@@ -161,13 +161,24 @@ test("the shared cell universe imports with no side effects and the helpers cons
   for (const moved of ["function createCollectionCases", "function createExpectedBrowserCellDefinitions", "function cellKey"]) assert.ok(shared.includes(moved), moved);
 });
 
-test("the shared universe produces the identical 151 keys as before the extraction", () => {
-  const keys = universe.createExpectedBrowserCellDefinitions(fixtureManifest()).map((definition) => definition.key);
+test("the extracted universe retains the frozen pre-extraction 151-key baseline", () => {
+  const keys = universe.createExpectedBrowserCellDefinitions(fixtureManifest())
+    .map((definition) => definition.key)
+    .filter((key) => !key.startsWith("page::result_unconfirmed::"));
   assert.equal(keys.length, 151);
   assert.equal(new Set(keys).size, 151);
   assert.equal(selection.sha256(JSON.stringify([...keys].sort())), PINNED_CELL_KEYS_SHA256);
   assert.equal(universe.cellKey({ story_path: "/pages/subscription", variation_id: "active" }, 320, "dark"), "page::active::viewport::320::dark");
   assert.equal(universe.cellKey({ story_path: "/groups/subscriptions_collection", variation_id: "one_row" }, 320, "dark"), "one_row::viewport::320::dark");
+});
+
+test("the current complete universe includes every unconfirmed outcome cell", () => {
+  const definitions = universe.createExpectedBrowserCellDefinitions(fixtureManifest());
+  const unconfirmed = definitions.filter(({ variation_id }) => variation_id === "result_unconfirmed");
+  assert.equal(definitions.length, 161);
+  assert.equal(new Set(definitions.map(({ key }) => key)).size, 161);
+  assert.equal(unconfirmed.length, 10);
+  assert.ok(unconfirmed.some(({ key }) => key === "page::result_unconfirmed::viewport::320::light"));
 });
 
 test("the committed projection equals the shared cell universe and the ledger-derived Phase 252 total (derived, no literal)", () => {
