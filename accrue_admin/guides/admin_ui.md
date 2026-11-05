@@ -91,6 +91,13 @@ config :accrue,
   ]
 ```
 
+That example is the legacy host-branded Admin configuration. To opt into the
+package-owned Accrue Admin identity and its theme-aware palette and type roles,
+set `admin_branding: [profile: :accrue]`; add `app_name`, `logo_url`,
+`accent_color`, or `theme` only when the host intends to override that profile.
+The full fallback, logo, theme, asset, and contrast contract is in
+[`admin-brand-profile.md`](admin-brand-profile.md).
+
 When the customer-facing billing brand should differ from the operator surface,
 configure `:admin_branding` as a small override. This preserves `:branding` for
 emails, PDFs, and the customer portal while keeping the mounted admin chrome under
