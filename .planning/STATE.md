@@ -5,16 +5,16 @@ milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: 256
 current_phase_name: Brand-Aligned Admin Shell & Navigation
 status: executing
-stopped_at: Completed 256-03-PLAN.md
-last_updated: "2026-11-05T03:14:34.082Z"
+stopped_at: Completed 256-04-PLAN.md
+last_updated: "2026-11-05T03:35:22.603Z"
 last_activity: 2026-11-04
 last_activity_desc: Phase 256 execution started
-state_head: 8859d4912a0f0b8aaedffa6b99b9437812573978
+state_head: ace0057abaa7a9e17632f3f8d1ff46dc652124f7
 progress:
   total_phases: 4
   completed_phases: 1
   total_plans: 7
-  completed_plans: 4
+  completed_plans: 5
   percent: 25
 ---
 
@@ -33,7 +33,7 @@ See: .planning/PROJECT.md (updated 2026-11-04)
 ## Current Position
 
 Phase: 256 (Brand-Aligned Admin Shell & Navigation) — EXECUTING
-Plan: 4 of 6
+Plan: 5 of 6
 Status: Ready to execute
 Last activity: 2026-11-04 — Phase 256 execution started
 
@@ -258,6 +258,7 @@ Last activity: 2026-11-04 — Phase 256 execution started
 | Phase 256 P01 | 35m | 2 tasks | 7 files |
 | Phase 256 P02 | 51min | 2 tasks | 6 files |
 | Phase 256 P03 | 35min | 2 tasks | 13 files |
+| Phase 256 P04 | 12min | 3 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -630,6 +631,9 @@ Last activity: 2026-11-04 — Phase 256 execution started
 - [Phase 256]: Serve only registered package-owned mark files through the mounted asset handler.
 - [Phase 256]: Preserve a configured host logo before profile marks, with the legacy mark for unselected profiles.
 - [Phase 256]: Use existing theme state and prefers-color-scheme media handling for favicon selection.
+- [Phase 256]: Extend the finite mounted asset flow for fonts and preserve no-profile Geist plus Portal font ownership.
+- [Phase 256]: Use only the required normal face files and retain every matching SIL OFL notice.
+- [Phase 256]: Use Besley 600 for titles and IBM Plex Mono 400 for money, IDs, and numeric roles.
 
 ### Pending Todos
 
@@ -731,8 +735,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-05T03:14:34.051Z
-Stopped at: Completed 256-03-PLAN.md
+Last session: 2026-11-05T03:35:22.570Z
+Stopped at: Completed 256-04-PLAN.md
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
