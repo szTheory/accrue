@@ -421,7 +421,10 @@ defmodule Accrue.Config do
         logo_url: [type: {:or, [:string, nil]}, default: nil],
         accent_color: [
           type: {:custom, __MODULE__, :validate_hex, []},
-          default: "#5D79F6"
+          default: "#5D79F6",
+          doc:
+            "Admin accent override. `profile: :accrue` requires an opaque `#rgb` or `#rrggbb`; " <>
+              "when the profile is omitted, the legacy Admin path continues to accept `#rrggbbaa`."
         ],
         theme: [
           type: {:in, [:system, :light, :dark]},
@@ -636,7 +639,35 @@ defmodule Accrue.Config do
   @spec validate!(keyword()) :: keyword()
   def validate!(opts) when is_list(opts) do
     normalized = NimbleOptions.validate!(opts, @schema)
+    validate_accrue_admin_accent!(opts)
     preserve_admin_profile_keys(opts, normalized)
+  end
+
+  # The selected Accrue profile computes foreground contrast against an
+  # opaque accent. Keep alpha colors valid for shared and legacy branding,
+  # whose existing behavior and CSS surfaces are host-owned.
+  defp validate_accrue_admin_accent!(opts) do
+    case Keyword.get(opts, :admin_branding, []) do
+      branding when is_list(branding) ->
+        if Keyword.get(branding, :profile) == :accrue do
+          case Keyword.fetch(branding, :accent_color) do
+            {:ok, "#" <> alpha_hex = accent_color} when byte_size(alpha_hex) == 8 ->
+              raise NimbleOptions.ValidationError,
+                message:
+                  "expected an opaque hex color (#rgb or #rrggbb) for " <>
+                    ":admin_branding[:accent_color], got: #{inspect(accent_color)}",
+                key: :accent_color,
+                keys_path: [:admin_branding],
+                value: accent_color
+
+            _ ->
+              :ok
+          end
+        end
+
+      _ ->
+        :ok
+    end
   end
 
   # NimbleOptions fills in every nested Admin legacy default. Keep the raw
@@ -733,6 +764,7 @@ defmodule Accrue.Config do
       |> Keyword.take(known_keys)
 
     normalized_opts = NimbleOptions.validate!(opts, @schema)
+    validate_accrue_admin_accent!(opts)
     _ = maybe_validate_boot_setup!(normalized_opts)
     :ok
   end

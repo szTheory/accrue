@@ -287,6 +287,47 @@ defmodule Accrue.ConfigBrandingTest do
         Config.validate!(admin_branding: :accrue)
       end
     end
+
+    test "rejects alpha accent overrides for the selected Accrue profile" do
+      accent_color = "#17392D80"
+
+      error =
+        assert_raise NimbleOptions.ValidationError, ~r/opaque hex color/, fn ->
+          Config.validate!(
+            repo: Accrue.TestRepo,
+            admin_branding: [profile: :accrue, accent_color: accent_color]
+          )
+        end
+
+      assert error.key == :accent_color
+      assert error.keys_path == [:admin_branding]
+      assert error.value == accent_color
+
+      Application.put_env(:accrue, :admin_branding,
+        profile: :accrue,
+        accent_color: accent_color
+      )
+
+      assert_raise NimbleOptions.ValidationError, ~r/opaque hex color/, fn ->
+        Config.validate_at_boot!()
+      end
+
+      shared_branding =
+        Config.validate!(repo: Accrue.TestRepo, branding: [accent_color: accent_color])
+        |> Keyword.fetch!(:branding)
+
+      legacy_admin_branding =
+        Config.validate!(repo: Accrue.TestRepo, admin_branding: [accent_color: accent_color])
+        |> Keyword.fetch!(:admin_branding)
+
+      assert shared_branding[:accent_color] == accent_color
+      assert legacy_admin_branding[:accent_color] == accent_color
+
+      Application.put_env(:accrue, :branding, accent_color: accent_color)
+      Application.put_env(:accrue, :admin_branding, accent_color: accent_color)
+
+      assert :ok = Config.validate_at_boot!()
+    end
   end
 
   describe "validate_hex/1" do

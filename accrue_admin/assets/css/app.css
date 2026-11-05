@@ -789,7 +789,7 @@ button {
   border-radius: 999px;
   background: transparent;
   color: var(--ax-primary);
-  font-size: 1.5rem;
+  font-size: 1.5rem; /* ax-type-exception: the close glyph uses an icon scale rather than a text role. */
   cursor: pointer;
 }
 

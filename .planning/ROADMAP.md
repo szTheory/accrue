@@ -49,7 +49,7 @@ v1.69 is approved with 13 requirements and four phases. Phase 255 is complete; P
 ## Phases
 
 - [x] **Phase 255: Audience Jobs & Journey Priorities** — Establish the evidence and ordered journeys that determine the bounded Admin redesign. (completed 2026-11-04)
-- [ ] **Phase 256: Brand-Aligned Admin Shell & Navigation** — Make priority work discoverable in the new visual system while retaining branding compatibility.
+- [x] **Phase 256: Brand-Aligned Admin Shell & Navigation** — Make priority work discoverable in the new visual system while retaining branding compatibility. (completed 2026-11-05)
 - [ ] **Phase 257: Customer & Subscription Investigation Experience** — Deliver the redesigned investigation journey, precise copy and production-shared Storybook situations.
 - [ ] **Phase 258: Audience-Led Demo & Developer Entry** — Align the demo identity, product pitch and first-hour path with the audience and implemented experience.
 
@@ -80,7 +80,7 @@ Plans:
   2. A maintainer can explicitly configure the Accrue identity through the supported Admin branding hooks and see `brandbook-v2` typography, palette and marks in the actual served shell and representative entry composition.
   3. An adopter can retain the current unset-configuration fallback and explicit name/logo/accent/theme overrides, while the customer Portal continues to use host-owned branding. The documented compatibility cases agree with runtime behavior.
   4. A maintainer can consume the shipped Admin assets without missing fonts, stale copied assets or lost license notices; the asset inventory, package contents and representative light/dark rendering agree with the approved profile and contrast rules.
-**Plans**: 6/6 plans executed
+**Plans**: 6/6 plans complete
 
 Plans:
 **Wave 1**
@@ -136,7 +136,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 255. Audience Jobs & Journey Priorities | 1/1 | Complete    | 2026-11-04 |
-| 256. Brand-Aligned Admin Shell & Navigation | 6/6 | In Progress | — |
+| 256. Brand-Aligned Admin Shell & Navigation | 6/6 | Complete    | 2026-11-05 |
 | 257. Customer & Subscription Investigation Experience | 0/TBD | Not started | — |
 | 258. Audience-Led Demo & Developer Entry | 0/TBD | Not started | — |
 

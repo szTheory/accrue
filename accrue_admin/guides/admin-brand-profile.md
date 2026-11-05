@@ -19,10 +19,12 @@ overrides stay inside that Admin root. Source paths below identify the approved
 
 For opaque Admin accent colors, filled controls choose the higher-contrast
 foreground between white and `#111418` using WCAG relative luminance. The
-shared branding schema also accepts eight-digit alpha colors, but the current
-Admin contrast calculation does not composite them against every possible
-surface; use opaque colors for Admin accents until that case has a defined
-theme/surface policy. Customer branding and Portal behavior are unchanged.
+selected `profile: :accrue` accepts explicit opaque `#rgb` and `#rrggbb` accent
+overrides. It rejects eight-digit alpha overrides because the contrast
+calculation does not composite them against every possible theme surface. The
+shared `:branding` schema and no-profile legacy Admin configuration continue to
+accept alpha colors for compatibility. Customer branding and Portal behavior
+are unchanged.
 
 ## Compatibility and precedence
 
@@ -36,7 +38,8 @@ theme/surface policy. Customer branding and Portal behavior are unchanged.
 | Explicit `app_name` with the profile | Replaces only the displayed Admin name; the profile palette and theme remain selected. | The label is used as the profile mark's accessible name. [Explicit identity test](../../accrue/test/accrue/config_branding_test.exs) and [mounted shell test](../test/accrue_admin/live/dashboard_live_test.exs). |
 | Explicit `logo_url` string with the profile | The host logo takes precedence over profile sidebar marks. | The configured URL is rendered with the resolved Admin name as its alternative text. [Logo override test](../test/accrue_admin/theme_test.exs). |
 | Explicit `logo_url: nil` or `logo_url: ""` with the profile | Both values resolve to no external host logo. The profile marks remain the fallback; key presence is retained in resolver provenance. | The logo behavior is the same visually as profile default, while the resolved `logo_url_explicit?` flag records the host's supplied key. [Nil and empty logo cases](../../accrue/test/accrue/config_branding_test.exs) and [profile theme/identity test](../test/accrue_admin/theme_test.exs). |
-| Explicit `accent_color` with the profile | The validated host accent and its computed contrast value win by supplied-key provenance. | Runtime declarations are scoped to the selected Admin root. The default profile path uses theme-aware CSS and does not infer explicitness by comparing hex strings. [Accent precedence test](../test/accrue_admin/theme_test.exs) and [mounted shell test](../test/accrue_admin/live/dashboard_live_test.exs). |
+| Explicit opaque `accent_color` with the profile | Opaque `#rgb` and `#rrggbb` host values and their computed contrast value win by supplied-key provenance. Eight-digit alpha values fail config validation. | Runtime declarations are scoped to the selected Admin root. [Accent precedence test](../test/accrue_admin/theme_test.exs), [config validation test](../../accrue/test/accrue/config_branding_test.exs), and [mounted shell test](../test/accrue_admin/live/dashboard_live_test.exs). |
+| Alpha accent without the profile | Shared `:branding` and no-profile legacy Admin configuration continue accepting `#rrggbbaa`. | Compatibility is covered by config validation tests; the opt-in profile's opacity rule does not narrow shared or legacy inputs. |
 | Explicit `theme: :system` with the profile | Follows the saved operator preference or OS preference and leaves the theme picker available. | System-dark selects the same token map as explicit dark. [Theme resolver and CSS tests](../test/accrue_admin/theme_test.exs). |
 | Explicit `theme: :light` or `:dark` with the profile | Forces the selected mode regardless of the preference cookie and hides the picker. | Identity/profile selection remains independent from theme selection. [Forced theme tests](../../accrue/test/accrue/config_branding_test.exs) and [Admin theme tests](../test/accrue_admin/theme_test.exs). |
 | Combined profile overrides | Supplied name, logo, accent, and theme values each override their profile default; omitted values keep profile behavior. Explicit `nil` and empty logo values remain distinguishable as supplied keys. | [Normalized and combined override cases](../../accrue/test/accrue/config_branding_test.exs), [request/root tests](../test/accrue_admin/theme_test.exs), and [mounted Dashboard test](../test/accrue_admin/live/dashboard_live_test.exs). |
