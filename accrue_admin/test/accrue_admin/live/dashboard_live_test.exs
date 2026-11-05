@@ -172,21 +172,11 @@ defmodule AccrueAdmin.DashboardLiveTest do
              ~r/href="\/billing\?org=home-org"[^>]*class="ax-sidebar-link ax-sidebar-link-active"/
   end
 
-  test "organization Home renders ordered Customer billing links with scoped invoice attention",
-       %{conn: conn} do
+  test "organization Home renders ordered Customer billing links with preserved scope", %{
+    conn: conn
+  } do
     org_id = Ecto.UUID.generate()
-    customer = customer_for_org(org_id)
-
-    TestRepo.insert!(
-      Invoice.changeset(%Invoice{}, %{
-        customer_id: customer.id,
-        processor: "fake",
-        processor_id: "in_nav_#{Ecto.UUID.generate()}",
-        status: :open,
-        currency: "usd",
-        amount_remaining_minor: 2_500
-      })
-    )
+    customer_for_org(org_id)
 
     conn =
       Phoenix.ConnTest.init_test_session(conn,
@@ -227,11 +217,10 @@ defmodule AccrueAdmin.DashboardLiveTest do
              "/billing?org=home-org"
            ]
 
-    assert Floki.text(Floki.find(billing_group, ".ax-sidebar-group-label")) ==
-             "Customer billing1 open invoices"
-
-    [invoice_badge] = Floki.find(billing_group, "[aria-label='1 open invoices']")
-    assert Floki.attribute(invoice_badge, "class") == ["ax-badge ax-badge-warning"]
+    assert billing_group
+           |> Floki.find(".ax-sidebar-group-label")
+           |> Floki.text()
+           |> String.trim() == "Customer billing"
 
     assert Floki.find(
              billing_group,

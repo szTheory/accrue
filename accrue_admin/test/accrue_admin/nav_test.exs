@@ -1,7 +1,9 @@
 defmodule AccrueAdmin.NavTest do
   use ExUnit.Case, async: true
+  require Phoenix.LiveViewTest
 
   alias AccrueAdmin.Nav
+  alias AccrueAdmin.Components.Sidebar
 
   test "Customer billing follows the approved investigation order" do
     items = Nav.items("/billing", "/billing")
@@ -67,6 +69,18 @@ defmodule AccrueAdmin.NavTest do
 
     assert Enum.find(items, &(&1.label == "Payment recovery")).href ==
              "/billing/analytics/recovery"
+  end
+
+  test "Customer billing invoice attention keeps its accessible warning meaning" do
+    html =
+      Phoenix.LiveViewTest.render_component(&Sidebar.sidebar/1, %{
+        brand: %{logo_url: nil, app_name: "Test"},
+        current_path: "/billing",
+        items: Nav.items("/billing", "/billing", %{invoices: 3})
+      })
+
+    assert html =~ ~s(aria-label="3 open invoices")
+    assert html =~ ~s(class="ax-badge ax-badge-warning")
   end
 
   # --- Phase 175-02: badge contract (collapsible removed 260621-nr8) ---

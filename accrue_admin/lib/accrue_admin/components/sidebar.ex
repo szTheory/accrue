@@ -2,8 +2,8 @@ defmodule AccrueAdmin.Components.Sidebar do
   @moduledoc """
   Sidebar navigation for the admin shell.
 
-  Renders static, always-visible nav groups (Billing, Recovery, Developer,
-  Catalog, Connect) with status-toned attention-count badges on group headers.
+  Renders static, always-visible nav groups (Customer billing, Recovery,
+  Developer, Catalog, Connect) with status-toned attention-count badges on group headers.
   There are no collapse toggles or chevrons — every group's link list is always
   shown, and navigation is client-side live navigation via `<.link navigate>`.
 
@@ -105,13 +105,13 @@ defmodule AccrueAdmin.Components.Sidebar do
   defp badge_class(_), do: "ax-badge"
 
   # Returns an accessible aria-label string for a group badge.
-  defp badge_aria_label("Billing", n), do: "#{n} open invoices"
+  defp badge_aria_label("Customer billing", n), do: "#{n} open invoices"
   defp badge_aria_label("Recovery", n), do: "#{n} at-risk subscriptions"
   defp badge_aria_label("Developer", n), do: "#{n} webhooks need attention"
   defp badge_aria_label(group, n), do: "#{n} #{group} items need attention"
 
   # Maps group name to status tone for badge coloring.
-  defp badge_tone("Billing"), do: :warning
+  defp badge_tone("Customer billing"), do: :warning
   defp badge_tone("Recovery"), do: :warning
   defp badge_tone("Developer"), do: :danger
   defp badge_tone(_), do: :neutral

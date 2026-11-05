@@ -8,47 +8,47 @@ defmodule AccrueAdmin.Nav do
     recovery_badge = Map.get(attention_counts, :recovery, 0)
     developer_badge = Map.get(attention_counts, :developer, 0)
 
-    # Grouped by the operator's mental model, not by internal module. Activity belongs
-    # with the billing records it describes. Eyebrow sublabels dropped (Phase 169): they
+    # Grouped by the operator's mental model, not by internal module. Activity stays
+    # with the customer billing records it describes. Eyebrow sublabels dropped (Phase 169): they
     # added jargon without prediction value. Icons via AccrueAdmin.Components.Icon.
     # Phase 175-02 added :badge for sidebar attention counts. The :collapsible
     # field was removed (260621-nr8): all groups now render static, always-visible
     # link lists — no collapse toggles.
     [
       %{
-        label: "Recent activity",
-        href: nav_href(mount_path, "", org),
-        icon: :events,
-        group: "Billing",
-        exact: true,
-        badge: nil
-      },
-      %{
         label: "Customers",
         href: nav_href(mount_path, "/customers", org),
         icon: :users,
-        group: "Billing",
+        group: "Customer billing",
         badge: nil
       },
       %{
         label: "Subscriptions",
         href: nav_href(mount_path, "/subscriptions", org),
         icon: :subscriptions,
-        group: "Billing",
+        group: "Customer billing",
         badge: nil
       },
       %{
         label: "Invoices queue",
         href: nav_href(mount_path, "/invoices", org),
         icon: :invoices,
-        group: "Billing",
+        group: "Customer billing",
         badge: if(invoice_badge > 0, do: invoice_badge, else: nil)
       },
       %{
         label: "Payments",
         href: nav_href(mount_path, "/payments", org),
         icon: :payments,
-        group: "Billing",
+        group: "Customer billing",
+        badge: nil
+      },
+      %{
+        label: "Recent activity",
+        href: nav_href(mount_path, "", org),
+        icon: :events,
+        group: "Customer billing",
+        exact: true,
         badge: nil
       },
       %{
