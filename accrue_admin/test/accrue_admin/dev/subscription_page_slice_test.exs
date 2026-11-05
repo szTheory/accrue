@@ -181,7 +181,8 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
              :dispatching,
              :result_confirmed,
              :result_pending,
-             :result_failed
+             :result_failed,
+             :result_unconfirmed
            ]
   end
 
@@ -199,6 +200,7 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
     confirmed = Floki.parse_document!(html_by_id.result_confirmed)
     pending = Floki.parse_document!(html_by_id.result_pending)
     failed = Floki.parse_document!(html_by_id.result_failed)
+    unconfirmed = Floki.parse_document!(html_by_id.result_unconfirmed)
 
     expected_review_copy =
       AccrueAdmin.Copy.subscription_confirm_workflow_message("cancel_now",
@@ -238,7 +240,8 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
     for {document, kind} <- [
           {confirmed, :confirmed},
           {pending, :pending},
-          {failed, :failed}
+          {failed, :failed},
+          {unconfirmed, :unconfirmed}
         ] do
       [result] = Floki.find(document, "[data-role='subscription-action-result']")
       assert Floki.attribute(result, "role") == ["status"]
@@ -258,6 +261,45 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
              ]
 
     refute Floki.text(failed) =~ "completed"
+
+    unconfirmed_attributes = SubscriptionPageScenarios.attributes(:active, :result_unconfirmed)
+    unconfirmed_assigns = SubscriptionPageScenarios.assigns!(unconfirmed_attributes)
+    canonical_assigns = SubscriptionPageScenarios.assigns!(:active)
+    [unconfirmed_result] = Floki.find(unconfirmed, "[data-role='subscription-action-result']")
+
+    assert unconfirmed_assigns.action_result.kind == :unconfirmed
+    assert unconfirmed_assigns.subscription.id == canonical_assigns.subscription.id
+    assert unconfirmed_assigns.current_owner_scope == canonical_assigns.current_owner_scope
+    assert unconfirmed_assigns.customer.owner_type == canonical_assigns.customer.owner_type
+    assert unconfirmed_assigns.customer.owner_id == canonical_assigns.customer.owner_id
+    assert unconfirmed_assigns.return_path == canonical_assigns.return_path
+
+    assert unconfirmed_assigns.action_result.href ==
+             SubscriptionLive.action_activity_path(
+               unconfirmed_assigns.admin_mount_path,
+               unconfirmed_assigns.current_owner_scope,
+               unconfirmed_assigns.subscription.id
+             )
+
+    assert Floki.text(unconfirmed_result) =~ "Outcome not confirmed"
+    assert Floki.text(unconfirmed_result) =~ "may have reached the provider"
+    assert Floki.text(unconfirmed_result) =~ "will not retry automatically"
+    assert Floki.find(unconfirmed_result, "button") == []
+
+    assert Floki.attribute(Floki.find(unconfirmed_result, "a"), "href") == [
+             unconfirmed_assigns.action_result.href
+           ]
+
+    assert SubscriptionPageScenarios.attributes(:active, :result_unconfirmed) == %{
+             actor: "vendor billing support operator",
+             job: "understand subscription state and choose a supported next action",
+             input_source: "deterministic Cadence scenario facts",
+             production_renderer: "AccrueAdmin.Live.SubscriptionLive.subscription_page/1",
+             proof_lane: "static whole-page render",
+             scenario: :active,
+             snapshot: :result_unconfirmed
+           }
+
     assert Process.whereis(AccrueAdmin.TestRepo) == nil
   end
 

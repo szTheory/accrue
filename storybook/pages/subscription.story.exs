@@ -21,7 +21,8 @@ defmodule AccrueAdmin.Storybook.Pages.Subscription do
     dispatching: {:active, :dispatching},
     result_confirmed: {:active, :result_confirmed},
     result_pending: {:active, :result_pending},
-    result_failed: {:active, :result_failed}
+    result_failed: {:active, :result_failed},
+    result_unconfirmed: {:active, :result_unconfirmed}
   }
 
   def doc do
@@ -41,7 +42,8 @@ defmodule AccrueAdmin.Storybook.Pages.Subscription do
       {:dispatching, "Dispatching"},
       {:result_confirmed, "Confirmed result"},
       {:result_pending, "Pending result"},
-      {:result_failed, "Failed result"}
+      {:result_failed, "Failed result"},
+      {:result_unconfirmed, "Outcome not confirmed"}
     ]
   end
 
@@ -75,7 +77,13 @@ defmodule AccrueAdmin.Storybook.Pages.Subscription do
       variation(:dispatching, :active, :dispatching, "Cancel-now confirmation while dispatching"),
       variation(:result_confirmed, :active, :result_confirmed, "Confirmed action result state"),
       variation(:result_pending, :active, :result_pending, "Pending result remains unconfirmed"),
-      variation(:result_failed, :active, :result_failed, "Definitive provider rejection result")
+      variation(:result_failed, :active, :result_failed, "Definitive provider rejection result"),
+      variation(
+        :result_unconfirmed,
+        :active,
+        :result_unconfirmed,
+        "Outcome may have reached the provider; check scoped activity before deciding whether another action is needed. Accrue will not retry automatically."
+      )
     ]
   end
 

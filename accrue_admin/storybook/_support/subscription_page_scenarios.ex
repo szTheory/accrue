@@ -23,7 +23,8 @@ defmodule AccrueAdmin.Storybook.SubscriptionPageScenarios do
     :dispatching,
     :result_confirmed,
     :result_pending,
-    :result_failed
+    :result_failed,
+    :result_unconfirmed
   ]
   @attribution %{
     actor: "vendor billing support operator",
@@ -153,6 +154,7 @@ defmodule AccrueAdmin.Storybook.SubscriptionPageScenarios do
   defp apply_snapshot(page, :result_confirmed), do: put_result(page, :confirmed)
   defp apply_snapshot(page, :result_pending), do: put_result(page, :pending)
   defp apply_snapshot(page, :result_failed), do: put_result(page, :failed)
+  defp apply_snapshot(page, :result_unconfirmed), do: put_result(page, :unconfirmed)
 
   defp put_review(page, state) do
     subscription = page.subscription

@@ -15,7 +15,7 @@ if Mix.env() != :prod do
     @required_variation "one_row"
     @required_variation_id :one_row
     @collection_states ~w(new_host_empty filtered_empty queue_empty one_row multiple_rows page_boundary loading unavailable partial_cursor_error incomplete_projection)
-    @required_page_variations ~w(active scheduled_cancellation incomplete_evidence review_cancel_now awaiting_step_up dispatching result_confirmed result_pending result_failed)
+    @required_page_variations ~w(active scheduled_cancellation incomplete_evidence review_cancel_now awaiting_step_up dispatching result_confirmed result_pending result_failed result_unconfirmed)
     @renderer "AccrueAdmin.Live.SubscriptionsLive.subscriptions_collection/1"
     @query_module "AccrueAdmin.Storybook.SubscriptionCollectionQuery"
     @source_paths [
@@ -420,6 +420,7 @@ if Mix.env() != :prod do
     def validate_depends_on!(entries, digests) when is_list(entries) and is_map(digests) do
       Enum.each(entries, fn entry ->
         label = "#{Map.get(entry, :key) || Map.get(entry, "story_path")}/#{Map.get(entry, :variation_id) || Map.get(entry, "variation_id")}"
+
         depends_on = Map.get(entry, :depends_on) || Map.get(entry, "depends_on")
 
         unless is_list(depends_on) and depends_on != [] do

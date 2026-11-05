@@ -27,6 +27,7 @@ const PAGE_OVERLAY_VARIATIONS = Object.freeze([
   "result_confirmed",
   "result_pending",
   "result_failed",
+  "result_unconfirmed",
 ]);
 const PAGE_VARIATIONS = Object.freeze([...PAGE_DETAIL_VARIATIONS, ...PAGE_OVERLAY_VARIATIONS]);
 const PAGE_WIDTHS = Object.freeze([
