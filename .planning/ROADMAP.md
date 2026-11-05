@@ -80,7 +80,7 @@ Plans:
   2. A maintainer can explicitly configure the Accrue identity through the supported Admin branding hooks and see `brandbook-v2` typography, palette and marks in the actual served shell and representative entry composition.
   3. An adopter can retain the current unset-configuration fallback and explicit name/logo/accent/theme overrides, while the customer Portal continues to use host-owned branding. The documented compatibility cases agree with runtime behavior.
   4. A maintainer can consume the shipped Admin assets without missing fonts, stale copied assets or lost license notices; the asset inventory, package contents and representative light/dark rendering agree with the approved profile and contrast rules.
-**Plans**: 2/6 plans executed
+**Plans**: 3/6 plans executed
 
 Plans:
 **Wave 1**
@@ -90,7 +90,7 @@ Plans:
 - [x] 256-02-PLAN.md — Reorder the existing Customer billing navigation while preserving route and scope behavior.
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 256-03-PLAN.md — Package and render the selected Admin sidebar and favicon marks.
+- [x] 256-03-PLAN.md — Package and render the selected Admin sidebar and favicon marks.
 
 **Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 256-04-PLAN.md — Package the approved Public Sans, Besley, and IBM Plex Mono faces with notices.
@@ -136,7 +136,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 255. Audience Jobs & Journey Priorities | 1/1 | Complete    | 2026-11-04 |
-| 256. Brand-Aligned Admin Shell & Navigation | 2/6 | In Progress | — |
+| 256. Brand-Aligned Admin Shell & Navigation | 3/6 | In Progress | — |
 | 257. Customer & Subscription Investigation Experience | 0/TBD | Not started | — |
 | 258. Audience-Led Demo & Developer Entry | 0/TBD | Not started | — |
 

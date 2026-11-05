@@ -5,16 +5,16 @@ milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: 256
 current_phase_name: Brand-Aligned Admin Shell & Navigation
 status: executing
-stopped_at: Completed 256-02-PLAN.md
-last_updated: "2026-11-05T02:31:37.633Z"
+stopped_at: Completed 256-03-PLAN.md
+last_updated: "2026-11-05T03:14:34.082Z"
 last_activity: 2026-11-04
 last_activity_desc: Phase 256 execution started
-state_head: 2e556c698d9f0738454757136b96773a8f68d00a
+state_head: 8859d4912a0f0b8aaedffa6b99b9437812573978
 progress:
   total_phases: 4
   completed_phases: 1
   total_plans: 7
-  completed_plans: 3
+  completed_plans: 4
   percent: 25
 ---
 
@@ -33,7 +33,7 @@ See: .planning/PROJECT.md (updated 2026-11-04)
 ## Current Position
 
 Phase: 256 (Brand-Aligned Admin Shell & Navigation) — EXECUTING
-Plan: 3 of 6
+Plan: 4 of 6
 Status: Ready to execute
 Last activity: 2026-11-04 — Phase 256 execution started
 
@@ -257,6 +257,7 @@ Last activity: 2026-11-04 — Phase 256 execution started
 | Phase 255 P01 | 24min | 3 tasks | 1 files |
 | Phase 256 P01 | 35m | 2 tasks | 7 files |
 | Phase 256 P02 | 51min | 2 tasks | 6 files |
+| Phase 256 P03 | 35min | 2 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -626,6 +627,9 @@ Last activity: 2026-11-04 — Phase 256 execution started
 - [Phase 256]: Profile identity and theme policy remain independent, and Portal identity remains host-owned.
 - [Phase 256]: Apply the owner-approved questioned-charge navigation order without describing it as measured adopter frequency.
 - [Phase 256]: Pass scope-aware NavBadgeHook counts through DashboardLive and verify positive/zero invoice badges in the mounted Recent Activity shell.
+- [Phase 256]: Serve only registered package-owned mark files through the mounted asset handler.
+- [Phase 256]: Preserve a configured host logo before profile marks, with the legacy mark for unselected profiles.
+- [Phase 256]: Use existing theme state and prefers-color-scheme media handling for favicon selection.
 
 ### Pending Todos
 
@@ -727,8 +731,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-05T02:31:37.588Z
-Stopped at: Completed 256-02-PLAN.md
+Last session: 2026-11-05T03:14:34.051Z
+Stopped at: Completed 256-03-PLAN.md
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
