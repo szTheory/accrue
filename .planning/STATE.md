@@ -5,16 +5,16 @@ milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: 257
 current_phase_name: Customer & Subscription Investigation Experience
 status: executing
-stopped_at: Phase 257 context gathered
-last_updated: "2026-11-05T16:39:22.738Z"
+stopped_at: Completed 257-01-PLAN.md
+last_updated: "2026-11-05T17:11:55.945Z"
 last_activity: 2026-11-05
-last_activity_desc: Phase 256 complete, transitioned to Phase 257
-state_head: 9a55c10a85e5e57fe3a4059b8efa148bac7d4bc9
+last_activity_desc: Phase 257 execution started
+state_head: 537235613ffe331110543781d38d6f39e522eb48
 progress:
   total_phases: 4
   completed_phases: 2
   total_plans: 14
-  completed_plans: 7
+  completed_plans: 8
   percent: 50
 ---
 
@@ -32,10 +32,10 @@ See: .planning/PROJECT.md (updated 2026-11-04)
 
 ## Current Position
 
-Phase: 257 (Customer & Subscription Investigation Experience) — READY TO EXECUTE
-Plan: Not started
+Phase: 257 (Customer & Subscription Investigation Experience) — EXECUTING
+Plan: 2 of 7
 Status: Ready to execute
-Last activity: 2026-11-05 — Phase 256 complete, transitioned to Phase 257
+Last activity: 2026-11-05 — Phase 257 execution started
 
 
 ## Performance Metrics
@@ -262,6 +262,7 @@ Last activity: 2026-11-05 — Phase 256 complete, transitioned to Phase 257
 | Phase 256 P04 | 12min | 3 tasks | 11 files |
 | Phase 256 P05 | 26min | 2 tasks | 11 files |
 | Phase 256 P06 | 253min | 2 tasks | 14 files |
+| Phase 257 P01 | 25min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -643,6 +644,9 @@ Last activity: 2026-11-05 — Phase 256 complete, transitioned to Phase 257
 - [Phase 256]: Serve the E2E profile only through the explicit test environment selector, so host branding remains the default.
 - [Phase 256]: Use a profile-scoped solid body canvas in all themes to measure text against the selected palette base.
 - [Phase 256]: Build the package with ACCRUE_ADMIN_HEX_RELEASE=1 to replace the local Core path dependency without downloads.
+- [Phase 257]: Preserve the ScopedPath return allowlist and pass validated list context to peer records — This retains allowed filters without expanding authorization policy.
+- [Phase 257]: Display active scope, current Admin, billed owner, local customer ID, and processor customer ID separately — These facts describe different identities and authorization roles.
+- [Phase 257]: Keep tax and entitlement facts unavailable in deterministic story data when source evidence is absent — Static examples should not imply unsupported customer outcomes.
 
 ### Pending Todos
 
@@ -744,9 +748,9 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-05T14:28:58.017Z
-Stopped at: Phase 257 context gathered
-Resume file: .planning/phases/257-customer-subscription-investigation-experience/257-CONTEXT.md
+Last session: 2026-11-05T17:11:55.422Z
+Stopped at: Completed 257-01-PLAN.md
+Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
 
