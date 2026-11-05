@@ -44,10 +44,13 @@ defmodule AccrueAdmin.BrandPlug do
     accent_hex = branding[:accent_color] || "#5D79F6"
 
     %{
+      profile: Keyword.get(branding, :profile),
       app_name: present_or(branding[:app_name], "Billing"),
       logo_url: present_or_nil(branding[:logo_url]),
       accent_hex: accent_hex,
       accent_contrast_hex: pick_contrast(accent_hex),
+      accent_color_explicit?: Keyword.get(branding, :accent_color_explicit?, false),
+      logo_url_explicit?: Keyword.get(branding, :logo_url_explicit?, false),
       theme_forced?: theme_forced?
     }
   end

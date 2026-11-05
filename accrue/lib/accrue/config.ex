@@ -413,6 +413,10 @@ defmodule Accrue.Config do
       required: false,
       default: [],
       keys: [
+        profile: [
+          type: {:in, [:accrue]},
+          doc: "Admin identity profile. Omit to preserve the host-derived legacy identity."
+        ],
         app_name: [type: :string, default: "Billing"],
         logo_url: [type: {:or, [:string, nil]}, default: nil],
         accent_color: [
@@ -431,7 +435,8 @@ defmodule Accrue.Config do
         "Optional Accrue Admin chrome branding. When unset, admin chrome keeps the " <>
           "legacy behavior and derives its app name, logo, and accent from " <>
           "`:branding`. Set this when customer-facing billing should use one brand " <>
-          "while the mounted operator UI keeps an Accrue/admin identity. Set `theme: :light` " <>
+          "while the mounted operator UI keeps an Accrue/admin identity. `profile: :accrue` " <>
+          "opts into the package's Accrue Admin identity. Set `theme: :light` " <>
           "or `:dark` to lock the Admin theme for this host."
     ],
 
@@ -630,7 +635,33 @@ defmodule Accrue.Config do
   """
   @spec validate!(keyword()) :: keyword()
   def validate!(opts) when is_list(opts) do
-    NimbleOptions.validate!(opts, @schema)
+    normalized = NimbleOptions.validate!(opts, @schema)
+    preserve_admin_profile_keys(opts, normalized)
+  end
+
+  # NimbleOptions fills in every nested Admin legacy default. Keep the raw
+  # profile selection's supplied keys after validation so those injected
+  # values cannot mask profile bases or explicit values equal to a default.
+  # The no-profile normalized shape remains unchanged for compatibility.
+  defp preserve_admin_profile_keys(opts, normalized) do
+    case Keyword.fetch(opts, :admin_branding) do
+      {:ok, supplied} when is_list(supplied) ->
+        if Keyword.has_key?(supplied, :profile) do
+          validated_branding = Keyword.fetch!(normalized, :admin_branding)
+          explicit_keys = Keyword.keys(supplied)
+
+          Keyword.put(
+            normalized,
+            :admin_branding,
+            Keyword.take(validated_branding, explicit_keys)
+          )
+        else
+          normalized
+        end
+
+      _ ->
+        normalized
+    end
   end
 
   @doc """
@@ -1103,7 +1134,18 @@ defmodule Accrue.Config do
         ]
 
       raw when is_list(raw) ->
-        merge_admin_branding_defaults(raw)
+        case Keyword.fetch(raw, :profile) do
+          :error ->
+            merge_admin_branding_defaults(raw)
+
+          {:ok, :accrue} ->
+            resolve_admin_profile(raw, :accrue)
+
+          {:ok, profile} ->
+            raise Accrue.ConfigError,
+              key: :admin_branding,
+              message: "unsupported :admin_branding profile: #{inspect(profile)}"
+        end
 
       other ->
         raise Accrue.ConfigError,
@@ -1137,10 +1179,30 @@ defmodule Accrue.Config do
     end)
   end
 
+  defp resolve_admin_profile(user_kw, :accrue) do
+    accent_color_explicit? = Keyword.has_key?(user_kw, :accent_color)
+    logo_url_explicit? = Keyword.has_key?(user_kw, :logo_url)
+
+    profile_defaults = [
+      profile: :accrue,
+      app_name: "Accrue Admin",
+      logo_url: nil,
+      accent_color: "#17392D"
+    ]
+
+    profile_defaults
+    |> Keyword.merge(Keyword.delete(user_kw, :profile))
+    |> merge_admin_branding_defaults()
+    |> Keyword.put(:profile, :accrue)
+    |> Keyword.put(:accent_color_explicit?, accent_color_explicit?)
+    |> Keyword.put(:logo_url_explicit?, logo_url_explicit?)
+  end
+
   defp admin_branding_defaults do
     @schema
     |> Keyword.fetch!(:admin_branding)
     |> Keyword.fetch!(:keys)
+    |> Enum.filter(fn {_key, spec} -> Keyword.has_key?(spec, :default) end)
     |> Enum.map(fn {k, spec} -> {k, Keyword.get(spec, :default)} end)
   end
 

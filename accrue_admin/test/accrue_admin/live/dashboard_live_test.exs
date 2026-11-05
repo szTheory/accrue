@@ -243,7 +243,14 @@ defmodule AccrueAdmin.DashboardLiveTest do
       assert html =~ expected_name
       assert html =~ "--ax-accent: #{expected_accent};"
       assert html =~ "Recent activity"
-      assert html =~ ~s(href="/billing/events/#{event.id}?org=profile-home-org")
+
+      live_conn =
+        build_conn()
+        |> Phoenix.ConnTest.init_test_session(session)
+        |> Plug.Conn.put_req_header("cookie", "accrue_theme=dark")
+
+      assert {:ok, _view, live_html} = live(live_conn, "/billing?org=profile-home-org")
+      assert live_html =~ ~s(href="/billing/events/#{event.id}?org=profile-home-org")
     end
   end
 

@@ -36,7 +36,12 @@ defmodule AccrueAdmin.Layouts do
 
     ~H"""
     <!DOCTYPE html>
-    <html lang="en" class="accrue-admin" data-theme={@theme}>
+    <html
+      lang="en"
+      class="accrue-admin"
+      data-theme={@theme}
+      data-admin-profile={@brand[:profile]}
+    >
       <head>
         <meta charset="utf-8" />
         <meta name="csrf-token" content={Plug.CSRFProtection.get_csrf_token()} />
@@ -99,7 +104,7 @@ defmodule AccrueAdmin.Layouts do
 
   defp runtime_theme_style(brand) do
     """
-    :root {
+    html.accrue-admin {
       --ax-accent: #{brand[:accent_hex] || "#5D79F6"};
       --ax-accent-contrast: #{brand[:accent_contrast_hex] || "#FFFFFF"};
     }
