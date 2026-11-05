@@ -5,16 +5,16 @@ milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: 257
 current_phase_name: Customer & Subscription Investigation Experience
 status: executing
-stopped_at: Completed 257-02-PLAN.md
-last_updated: "2026-11-05T17:40:24.243Z"
+stopped_at: Completed 257-03-PLAN.md
+last_updated: "2026-11-05T18:08:34.729Z"
 last_activity: 2026-11-05
 last_activity_desc: Phase 257 execution started
-state_head: 9d23be7b738b3a3f529f3585cde13cb4e4aeaa97
+state_head: ec21d10bd4a6e5fdef6a9569fbacb8a687a55d17
 progress:
   total_phases: 4
   completed_phases: 2
   total_plans: 14
-  completed_plans: 9
+  completed_plans: 10
   percent: 50
 ---
 
@@ -33,7 +33,7 @@ See: .planning/PROJECT.md (updated 2026-11-04)
 ## Current Position
 
 Phase: 257 (Customer & Subscription Investigation Experience) — EXECUTING
-Plan: 3 of 7
+Plan: 4 of 7
 Status: Ready to execute
 Last activity: 2026-11-05 — Phase 257 execution started
 
@@ -264,6 +264,7 @@ Last activity: 2026-11-05 — Phase 257 execution started
 | Phase 256 P06 | 253min | 2 tasks | 14 files |
 | Phase 257 P01 | 25min | 2 tasks | 7 files |
 | Phase 257 P02 | 24min | 2 tasks | 8 files |
+| Phase 257 P03 | 22min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -651,6 +652,7 @@ Last activity: 2026-11-05 — Phase 257 execution started
 - [Phase 257]: Keep exact stored provider status and provider-created versus Accrue-recorded times separate; show unavailable evidence explicitly.
 - [Phase 257]: Route four action result states through Copy.Subscription while preserving SubscriptionLive.action_result_message/1.
 - [Phase 257]: Direct customer detail peer returns preserve the selected tab without nesting the default customer-list path.
+- [Phase 257]: Use the production payment renderer for the static story, and bind refund continuation to the reviewed provider/customer/owner identity. — Static page reuse keeps the story aligned with the routed composition while preserving its explicit non-mounted proof boundary. Provider IDs and billed ownership may change after review, so current actor/scope and exact target identity must be checked again before dispatch.
 
 ### Pending Todos
 
@@ -752,8 +754,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-05T17:40:16.272Z
-Stopped at: Completed 257-02-PLAN.md
+Last session: 2026-11-05T18:07:56.950Z
+Stopped at: Completed 257-03-PLAN.md
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):

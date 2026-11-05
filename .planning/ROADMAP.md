@@ -113,7 +113,7 @@ Plans:
   3. Admin labels, statuses, action consequences and recovery copy follow the approved brand voice through the existing copy owners, while exact provider states, uncertainty, legal/replay meaning and technical investigation evidence remain available and accurate.
   4. An Admin user can read essential identity, amounts, state and actions at 320 CSS px and representative wider/container widths in both themes, navigate by keyboard with visible focus and meaningful names, and use the redesigned compositions without losing essential content or actions.
   5. A maintainer can inspect the redesigned production-shared compositions in Phoenix Storybook across realistic empty, failure, boundary and long-content situations. Static and mounted proof lanes remain explicit; the existing recurring acceptance owners cover the changed compositions and preserve the independent kitchen and guarded scenario/lab boundaries.
-**Plans**: 2/7 plans executed
+**Plans**: 3/7 plans executed
 
 Plans:
 **Wave 1**
@@ -121,7 +121,7 @@ Plans:
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [x] 257-02-PLAN.md — Make subscription facts, review and outcomes exact and answer-first.
-- [ ] 257-03-PLAN.md — Expose payment evidence while preserving refund checks and recovery.
+- [x] 257-03-PLAN.md — Expose payment evidence while preserving refund checks and recovery.
 
 **Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 257-04-PLAN.md — Complete realistic shared story states and exact compiled inventories.
@@ -161,7 +161,7 @@ Plans:
 |-------|----------------|--------|-----------|
 | 255. Audience Jobs & Journey Priorities | 1/1 | Complete    | 2026-11-04 |
 | 256. Brand-Aligned Admin Shell & Navigation | 6/6 | Complete    | 2026-11-05 |
-| 257. Customer & Subscription Investigation Experience | 2/7 | In Progress | — |
+| 257. Customer & Subscription Investigation Experience | 3/7 | In Progress | — |
 | 258. Audience-Led Demo & Developer Entry | 0/TBD | Not started | — |
 
 **Coverage:** 13/13 active requirements map to exactly one phase; no active requirement is deferred or duplicated.
