@@ -247,7 +247,7 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
       assert Floki.find(result, "a") != []
     end
 
-    assert Floki.text(pending) =~ "A completed subscription change is not confirmed"
+    assert Floki.text(pending) =~ "The subscription change remains pending"
 
     assert Floki.attribute(
              Floki.find(pending, "[data-role='subscription-action-result'] a"),
