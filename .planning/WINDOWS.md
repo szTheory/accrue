@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 1
+open_count: 0
 waived_count: 12
-fixed_count: 31
+fixed_count: 32
 total_count: 44
-last_updated: 2026-11-05T02:08:01.669Z
+last_updated: 2026-11-05T02:25:43.890Z
 ---
 
 # Broken Windows Ledger
@@ -58,7 +58,7 @@ last_updated: 2026-11-05T02:08:01.669Z
 | 41 | 252 | deviation | accrue_admin/test/accrue_admin/dev/subscription_scenarios_test.exs |  | Standalone DB-free tests start the installed Localize application and restore the Fake clock so Money.new/2 can run without Repo bootstrap. | fixed |  | 2026-10-26T23:26:11.679Z | 2026-10-28T19:31:59.030Z |
 | 42 | 253 | deviation | accrue_admin/lib/accrue_admin/live/subscription_live.ex | 2430 | Preserve authorized active organization scope on initial missing-detail denial. | fixed |  | 2026-10-27T18:50:44.929Z | 2026-10-28T19:31:59.142Z |
 | 43 | 256 | deviation | accrue_admin/lib/accrue_admin/nav.ex |  | Root-mounted navigation href composition duplicated the slash before existing route suffixes; fixed by normalizing the mount prefix. | fixed |  | 2026-11-05T02:07:42.414Z | 2026-11-05T02:08:01.669Z |
-| 44 | 256 | deviation | accrue_admin/lib/accrue_admin/live/dashboard_live.ex |  | Mounted DashboardLive shell does not pass nav_attention_counts to AppShell, so dynamic badges are not rendered. | open |  | 2026-11-05T02:07:42.489Z |  |
+| 44 | 256 | deviation | accrue_admin/lib/accrue_admin/live/dashboard_live.ex |  | Mounted DashboardLive shell does not pass nav_attention_counts to AppShell, so dynamic badges are not rendered. | fixed |  | 2026-11-05T02:07:42.489Z | 2026-11-05T02:25:43.890Z |
 
 ````json
 [
@@ -618,10 +618,10 @@ last_updated: 2026-11-05T02:08:01.669Z
     "file": "accrue_admin/lib/accrue_admin/live/dashboard_live.ex",
     "line": null,
     "description": "Mounted DashboardLive shell does not pass nav_attention_counts to AppShell, so dynamic badges are not rendered.",
-    "status": "open",
+    "status": "fixed",
     "reason": "",
     "recorded_at": "2026-11-05T02:07:42.489Z",
-    "resolved_at": null,
+    "resolved_at": "2026-11-05T02:25:43.890Z",
     "milestone": "v1.69"
   }
 ]
