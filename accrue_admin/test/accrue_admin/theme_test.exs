@@ -49,6 +49,47 @@ defmodule AccrueAdmin.ThemeTest do
     refute conn.assigns.accrue_admin_brand.theme_forced?
   end
 
+  test "profile identity remains independent from a system theme preference" do
+    Application.put_env(:accrue, :admin_branding,
+      profile: :accrue,
+      app_name: "Operator Desk",
+      logo_url: "",
+      accent_color: "#5D79F6",
+      theme: :system
+    )
+
+    conn =
+      build_conn()
+      |> Plug.Conn.put_req_header("cookie", "accrue_theme=dark")
+      |> AccrueAdmin.BrandPlug.call([])
+
+    brand = conn.assigns.accrue_admin_brand
+
+    assert conn.assigns.accrue_admin_theme == "dark"
+    assert brand.profile == :accrue
+    assert brand.app_name == "Operator Desk"
+    assert brand.logo_url == nil
+    assert brand.logo_url_explicit?
+    assert brand.accent_hex == "#5D79F6"
+    assert brand.accent_color_explicit?
+    refute brand.theme_forced?
+  end
+
+  test "selected profile keeps light and dark host theme policies forced" do
+    for theme <- [:light, :dark] do
+      Application.put_env(:accrue, :admin_branding, profile: :accrue, theme: theme)
+
+      conn =
+        build_conn()
+        |> Plug.Conn.put_req_header("cookie", "accrue_theme=system")
+        |> AccrueAdmin.BrandPlug.call([])
+
+      assert conn.assigns.accrue_admin_theme == Atom.to_string(theme)
+      assert conn.assigns.accrue_admin_brand.profile == :accrue
+      assert conn.assigns.accrue_admin_brand.theme_forced?
+    end
+  end
+
   test "host-forced admin theme overrides the preference cookie and locks the picker" do
     Application.put_env(:accrue, :admin_branding,
       app_name: "Accrue Admin",
@@ -148,6 +189,10 @@ defmodule AccrueAdmin.ThemeTest do
     js_index = find_index(html, ~s(src="/billing/assets/app.js"))
 
     assert html =~ ~s(data-theme="system")
+    refute html =~ "data-admin-profile=\"accrue\""
+    assert html =~ "html.accrue-admin {"
+    assert html =~ ~s(<script nonce="nonce-123">)
+    assert html =~ ~s(<style nonce="nonce-123">)
     assert anti_fouc_index
     assert brand_css_index
     assert app_css_index
@@ -157,6 +202,21 @@ defmodule AccrueAdmin.ThemeTest do
     assert brand_css_index < app_css_index
     assert app_css_index < runtime_style_index
     assert runtime_style_index < js_index
+  end
+
+  test "sidebar escapes a host-provided Admin identity" do
+    html =
+      render_component(&AccrueAdmin.Components.Sidebar.sidebar/1, %{
+        brand: %{
+          app_name: "<Host & Billing>",
+          logo_url: nil
+        },
+        current_path: "/billing",
+        items: []
+      })
+
+    assert html =~ "&lt;Host &amp; Billing&gt;"
+    refute html =~ "<Host & Billing>"
   end
 
   test "host-forced anti-fouc theme wins without overwriting the saved preference" do

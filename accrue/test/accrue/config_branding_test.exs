@@ -111,6 +111,29 @@ defmodule Accrue.ConfigBrandingTest do
       assert Config.admin_branding(:theme) == :system
     end
 
+    test "unset and empty Admin branding keep the host-derived fallback" do
+      Application.put_env(:accrue, :branding,
+        business_name: "Host Billing",
+        from_email: "billing@host.test",
+        support_email: "support@host.test",
+        logo_url: "https://host.test/logo.svg",
+        accent_color: "#397A64",
+        theme: :system
+      )
+
+      for admin_branding <- [:unset, []] do
+        case admin_branding do
+          :unset -> Application.delete_env(:accrue, :admin_branding)
+          [] -> Application.put_env(:accrue, :admin_branding, [])
+        end
+
+        assert Config.admin_branding(:app_name) == "Host Billing"
+        assert Config.admin_branding(:logo_url) == "https://host.test/logo.svg"
+        assert Config.admin_branding(:accent_color) == "#397A64"
+        assert Config.admin_branding(:theme) == :system
+      end
+    end
+
     test "uses explicit admin branding without changing customer billing branding" do
       Application.put_env(:accrue, :branding,
         business_name: "CohortFlow",
@@ -129,6 +152,31 @@ defmodule Accrue.ConfigBrandingTest do
       assert Config.admin_branding(:logo_url) == nil
       assert Config.admin_branding(:accent_color) == "#5D79F6"
       assert Config.admin_branding(:theme) == :system
+    end
+
+    test "partial and full legacy overrides retain their existing defaults" do
+      Application.delete_env(:accrue, :admin_branding)
+
+      Application.put_env(:accrue, :admin_branding, app_name: "Operations")
+
+      assert Config.admin_branding(:app_name) == "Operations"
+      assert Config.admin_branding(:logo_url) == nil
+      assert Config.admin_branding(:accent_color) == "#5D79F6"
+      assert Config.admin_branding(:theme) == :system
+
+      Application.put_env(:accrue, :admin_branding,
+        app_name: "Complete Operations",
+        logo_url: "https://host.test/admin.svg",
+        accent_color: "#335544",
+        theme: :dark
+      )
+
+      assert Config.admin_branding() == [
+               app_name: "Complete Operations",
+               logo_url: "https://host.test/admin.svg",
+               accent_color: "#335544",
+               theme: :dark
+             ]
     end
 
     test "accepts a host-forced admin theme" do
@@ -159,6 +207,28 @@ defmodule Accrue.ConfigBrandingTest do
       assert Config.admin_branding(:accent_color) == "#274D3A"
     end
 
+    test "profile overrides win by key presence including nil and empty logos" do
+      for logo_url <- [nil, "", "https://host.test/mark.svg"] do
+        Application.put_env(:accrue, :admin_branding,
+          profile: :accrue,
+          app_name: "Operator Desk",
+          logo_url: logo_url,
+          accent_color: "#5D79F6",
+          theme: :light
+        )
+
+        branding = Config.admin_branding()
+
+        assert branding[:profile] == :accrue
+        assert branding[:app_name] == "Operator Desk"
+        assert branding[:logo_url] == logo_url
+        assert branding[:accent_color] == "#5D79F6"
+        assert branding[:accent_color_explicit?]
+        assert branding[:logo_url_explicit?]
+        assert branding[:theme] == :light
+      end
+    end
+
     test "profile selection preserves the supplied keys through validation" do
       normalized =
         Config.validate!(repo: Accrue.TestRepo, admin_branding: [profile: :accrue])
@@ -173,9 +243,48 @@ defmodule Accrue.ConfigBrandingTest do
       assert Config.admin_branding(:accent_color) == "#17392D"
     end
 
+    test "normalized profile config keeps every explicitly supplied key" do
+      normalized =
+        Config.validate!(
+          repo: Accrue.TestRepo,
+          admin_branding: [
+            profile: :accrue,
+            app_name: "Normalized Desk",
+            logo_url: nil,
+            theme: :dark
+          ]
+        )
+
+      normalized_admin_branding = Keyword.fetch!(normalized, :admin_branding)
+
+      assert Keyword.keys(normalized_admin_branding) == [:profile, :app_name, :logo_url, :theme]
+
+      Application.put_env(:accrue, :admin_branding, normalized_admin_branding)
+      resolved = Config.admin_branding()
+
+      assert resolved[:app_name] == "Normalized Desk"
+      assert resolved[:logo_url] == nil
+      assert resolved[:logo_url_explicit?]
+      assert resolved[:theme] == :dark
+      assert resolved[:accent_color] == "#17392D"
+      refute resolved[:accent_color_explicit?]
+    end
+
     test "rejects an unsupported Admin profile" do
       assert_raise NimbleOptions.ValidationError, fn ->
         Config.validate!(admin_branding: [profile: :unsupported])
+      end
+    end
+
+    test "rejects malformed Admin profile values and non-keyword config" do
+      for invalid <- ["accrue", :unsupported] do
+        assert_raise NimbleOptions.ValidationError, fn ->
+          Config.validate!(admin_branding: [profile: invalid])
+        end
+      end
+
+      assert_raise NimbleOptions.ValidationError, fn ->
+        Config.validate!(admin_branding: :accrue)
       end
     end
   end
