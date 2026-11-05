@@ -176,7 +176,21 @@ defmodule AccrueAdmin.DashboardLiveTest do
     conn: conn
   } do
     org_id = Ecto.UUID.generate()
-    customer_for_org(org_id)
+
+    %{customer: invoice_customer, subscription: subscription} =
+      Factory.active_subscription(%{owner_type: "Organization", owner_id: org_id})
+
+    TestRepo.insert!(
+      Invoice.changeset(%Invoice{}, %{
+        customer_id: invoice_customer.id,
+        subscription_id: subscription.id,
+        processor: "fake",
+        processor_id: "in_home_org_badge",
+        status: :open,
+        currency: "usd",
+        amount_remaining_minor: 4_250
+      })
+    )
 
     conn =
       Phoenix.ConnTest.init_test_session(conn,
@@ -222,12 +236,47 @@ defmodule AccrueAdmin.DashboardLiveTest do
            |> Floki.text()
            |> String.trim() == "Customer billing"
 
+    [invoice_badge] = Floki.find(billing_group, ".ax-badge")
+    assert Floki.attribute(invoice_badge, "aria-label") == ["1 open invoices"]
+    assert Floki.attribute(invoice_badge, "class") == ["ax-badge ax-badge-warning"]
+    assert Floki.text(invoice_badge) == "1"
+
     assert Floki.find(
              billing_group,
              "a[href='/billing?org=home-org'].ax-sidebar-link-active"
            ) != []
 
     assert length(Floki.find(sidebar, ".ax-sidebar-nav-group")) == 6
+    assert html =~ "Recent activity"
+    assert html =~ "No recent billing activity in this scope."
+  end
+
+  test "organization Home hides the Customer billing badge when its invoice count is zero", %{
+    conn: conn
+  } do
+    org_id = Ecto.UUID.generate()
+
+    conn =
+      Phoenix.ConnTest.init_test_session(conn,
+        admin_token: "admin",
+        active_organization_id: org_id,
+        active_organization_slug: "zero-invoice-home-org",
+        admin_organization_ids: [org_id]
+      )
+
+    assert {:ok, _view, html} = live(conn, "/billing?org=zero-invoice-home-org")
+    document = Floki.parse_document!(html)
+    [billing_group] = Floki.find(document, "#sidebar-group-section-customer-billing")
+
+    assert Floki.find(billing_group, ".ax-badge") == []
+    assert html =~ "Recent activity"
+    assert html =~ "No recent billing activity in this scope."
+    assert html =~ ~s(href="/billing?org=zero-invoice-home-org")
+
+    assert Floki.find(
+             billing_group,
+             "a[href='/billing?org=zero-invoice-home-org'].ax-sidebar-link-active"
+           ) != []
   end
 
   test "organization Home keeps the activity empty state distinct from scoped destinations", %{
