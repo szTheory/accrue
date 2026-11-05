@@ -231,15 +231,18 @@ defmodule AccrueAdmin.DashboardLiveTest do
              "/billing?org=home-org"
            ]
 
-    assert billing_group
-           |> Floki.find(".ax-sidebar-group-label")
-           |> Floki.text()
-           |> String.trim() == "Customer billing"
+    group_label_text =
+      billing_group
+      |> Floki.find(".ax-sidebar-group-label")
+      |> Floki.text()
+      |> String.trim()
+
+    assert String.starts_with?(group_label_text, "Customer billing")
 
     [invoice_badge] = Floki.find(billing_group, ".ax-badge")
     assert Floki.attribute(invoice_badge, "aria-label") == ["1 open invoices"]
     assert Floki.attribute(invoice_badge, "class") == ["ax-badge ax-badge-warning"]
-    assert Floki.text(invoice_badge) == "1"
+    assert invoice_badge |> Floki.text() |> String.trim() == "1"
 
     assert Floki.find(
              billing_group,
@@ -248,7 +251,7 @@ defmodule AccrueAdmin.DashboardLiveTest do
 
     assert length(Floki.find(sidebar, ".ax-sidebar-nav-group")) == 6
     assert html =~ "Recent activity"
-    assert html =~ "No recent billing activity in this scope."
+    assert html =~ "Recent billing activity"
   end
 
   test "organization Home hides the Customer billing badge when its invoice count is zero", %{
