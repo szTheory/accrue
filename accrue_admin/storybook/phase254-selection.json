@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "manifest_sha256": "de8efbd504df95d6768757540041e847b60ebf96ad462d5d32da9ee3768bdae4",
+  "manifest_sha256": "c5ef73f7ccd994f19afca0fc53433b3d77e12807763a6207fb85ed446c40dcc6",
   "source_digests": {
     "accrue_admin/lib/accrue_admin/dev/storybook.ex": "2cea8b08edad6d18383220b23c020e0fbbf7ca7c2c8a884729270779ecfa983d",
-    "accrue_admin/lib/accrue_admin/live/subscription_live.ex": "abe92812f70ca735eb2cf26694deed70d55330bb391b1f89e5d2b378c62dcbe9",
+    "accrue_admin/lib/accrue_admin/live/subscription_live.ex": "874ef2cda14f7112f54f26cff7dc81348777200a732f81b4138e3b21e3dce973",
     "accrue_admin/lib/accrue_admin/live/subscriptions_live.ex": "15035a6b232e3c4d4b5d4ea251064d0f739cd0a63a08a081f59b20d9f2fa0efb",
     "accrue_admin/lib/accrue_admin/queries/subscriptions.ex": "152c94ad8fd577c358f974bdf35c2e48fa8ca421ca9e3dda284e771e4b348807",
     "accrue_admin/lib/accrue_admin/router.ex": "092ad9d31da289f0d6829c93923c61ce6a5c58cc1faacab9d02fa676aa4a066a",
@@ -14,11 +14,11 @@
     "storybook/groups/subscriptions_collection.story.exs": "76c10b9c7985e9c8066d44da433c4c6d65128e3d42fcfeb9f952a4374eac9880",
     "storybook/pages/subscription.story.exs": "741df1e135d2e9bf5d189f1cccf0aabb749ee4dadeb0756a8c05070cce2e17ce"
   },
-  "phase252_manifest_sha256": "ed54216938c929584f9cccb54d51a03fb0746bab7444fa79f473a46912ad5844",
+  "phase252_manifest_sha256": "c6153dc7278718b558b7750f1b38cbfe1e5346f5960dde14bca335b427803209",
   "phase252_source_digests": {
     "accrue_admin/lib/accrue_admin/dev/component_registry.ex": "a5a84b1f9e00e0742bb4e1eace7cc974c60f73426c1caa8000fca2105d9cc31c",
     "accrue_admin/lib/accrue_admin/dev/storybook.ex": "2cea8b08edad6d18383220b23c020e0fbbf7ca7c2c8a884729270779ecfa983d",
-    "accrue_admin/lib/accrue_admin/live/subscription_live.ex": "abe92812f70ca735eb2cf26694deed70d55330bb391b1f89e5d2b378c62dcbe9",
+    "accrue_admin/lib/accrue_admin/live/subscription_live.ex": "874ef2cda14f7112f54f26cff7dc81348777200a732f81b4138e3b21e3dce973",
     "accrue_admin/lib/accrue_admin/live/subscriptions_live.ex": "15035a6b232e3c4d4b5d4ea251064d0f739cd0a63a08a081f59b20d9f2fa0efb",
     "accrue_admin/lib/accrue_admin/router.ex": "092ad9d31da289f0d6829c93923c61ce6a5c58cc1faacab9d02fa676aa4a066a",
     "accrue_admin/storybook/_support/subscription_manifest.ex": "ea6c26218b23cf6195dfa2ecd82498f73e870a212df444f37f2bfdc094ae4898",
@@ -29,7 +29,7 @@
     "dev_support/ui_scenarios/cadence_subscriptions.exs": "12c5709b01d5781a73c693c8a3f6f932ce0042c4531c623ef6657623fcbcc7ad",
     "storybook/components/subscription_detail.story.exs": "4f66a42497af73af84b6f456354f0aa886bf3b51df79ed096623740d301d5f03"
   },
-  "curation_ledger_sha256": "f9abec2bf32ee0bff05f0f031e9481e4ee3384afdc1567879a85002646c26221",
+  "curation_ledger_sha256": "5ee49b6611bcfb6ff349610f7c885e055d6aba42bf6c443f71afd22edab14968",
   "expected_case_count": 161,
   "cases": [
     {

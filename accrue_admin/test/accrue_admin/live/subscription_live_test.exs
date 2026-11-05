@@ -499,6 +499,7 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
 
     subscription
     |> Subscription.changeset(%{
+      processor_id: nil,
       current_period_start: nil,
       current_period_end: nil,
       cancel_at_period_end: false
@@ -514,6 +515,27 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
     assert html =~ "Charge amount unavailable"
     assert html =~ "Billing evidence"
     assert html =~ "View events"
+    refute has_element?(view, "#subscription-summary-id")
+
+    provider_facts =
+      html
+      |> Floki.parse_document!()
+      |> Floki.find(".ax-summary-facts")
+      |> Floki.text()
+
+    assert provider_facts =~ "Provider subscription ID"
+    assert provider_facts =~ "Unavailable"
+    refute provider_facts =~ to_string(subscription.id)
+
+    record_id_row =
+      html
+      |> Floki.parse_document!()
+      |> Floki.find(".ax-summary-list-row")
+      |> Enum.find(&(Floki.text(&1) =~ "Subscription record ID"))
+
+    assert record_id_row
+    assert Floki.text(record_id_row) =~ to_string(subscription.id)
+
     refute html =~ "Billing setup gaps"
     refute html =~ "Price not shown"
 

@@ -268,13 +268,17 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
         </:status>
         <:facts>
           <span><strong><%= Copy.Subscription.subscription_provider_id_label() %></strong></span>
-          <IdBadge.id_badge
-            id="subscription-summary-id"
-            id_value={@subscription.processor_id || @subscription.id}
-            label="Copy subscription ID"
-            copy_label="subscription ID"
-            variant="plain"
-          />
+          <%= if @subscription.processor_id do %>
+            <IdBadge.id_badge
+              id="subscription-summary-id"
+              id_value={@subscription.processor_id}
+              label="Copy provider subscription ID"
+              copy_label="provider subscription ID"
+              variant="plain"
+            />
+          <% else %>
+            <span class="ax-body">Unavailable</span>
+          <% end %>
         </:facts>
       </Detail.summary_card>
 

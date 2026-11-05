@@ -861,7 +861,7 @@
       "contract": null,
       "covering_keys": [],
       "entry_trigger": "retry/campaign-history integrity",
-      "evidence": "accrue_admin/lib/accrue_admin/live/subscription_live.ex:396: <.subscription_area",
+      "evidence": "accrue_admin/lib/accrue_admin/live/subscription_live.ex:400: <.subscription_area",
       "job": "inspect past-due subscription recovery",
       "key": "AccrueAdmin.Live.SubscriptionLive.render/1|accrue_admin/lib/accrue_admin/live/subscription_live.ex|page|gated|Admin%20subscription%20page%20past-due%20recovery%20state",
       "label": "Admin subscription page past-due recovery state",
@@ -900,7 +900,7 @@
         "/pages/subscription||scheduled_cancellation"
       ],
       "entry_trigger": "Select the mapped route or Storybook case.",
-      "evidence": "accrue_admin/lib/accrue_admin/live/subscription_live.ex:396: <.subscription_area",
+      "evidence": "accrue_admin/lib/accrue_admin/live/subscription_live.ex:400: <.subscription_area",
       "job": "inspect subscription detail and review an action",
       "key": "AccrueAdmin.Live.SubscriptionLive.render/1|accrue_admin/lib/accrue_admin/live/subscription_live.ex|page|reachable|Admin%20subscription%20detail%20page",
       "label": "Admin subscription detail page",
@@ -937,7 +937,7 @@
       "contract": null,
       "covering_keys": [],
       "entry_trigger": "A supported trialing or canceled state is selected for page coverage.",
-      "evidence": "accrue_admin/lib/accrue_admin/live/subscription_live.ex:396: <.subscription_area",
+      "evidence": "accrue_admin/lib/accrue_admin/live/subscription_live.ex:400: <.subscription_area",
       "job": "inspect subscription lifecycle states",
       "key": "AccrueAdmin.Live.SubscriptionLive.render/1|accrue_admin/lib/accrue_admin/live/subscription_live.ex|page|uncovered|Admin%20subscription%20page%20trialing%20and%20canceled%20states",
       "label": "Admin subscription page trialing and canceled states",
@@ -1010,7 +1010,7 @@
         "/components/subscription_detail||scheduled_cancellation"
       ],
       "entry_trigger": "Select the mapped route or Storybook case.",
-      "evidence": "accrue_admin/lib/accrue_admin/live/subscription_live.ex:297: class=\"ax-button ax-button-primary\"",
+      "evidence": "accrue_admin/lib/accrue_admin/live/subscription_live.ex:301: class=\"ax-button ax-button-primary\"",
       "job": "Action band buttons",
       "key": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1|accrue_admin/lib/accrue_admin/live/subscription_live.ex|component|reachable|Action%20band%20buttons",
       "label": "Action band buttons",
@@ -1093,7 +1093,7 @@
         "/components/subscription_detail||scheduled_cancellation"
       ],
       "entry_trigger": "Select the mapped route or Storybook case.",
-      "evidence": "accrue_admin/lib/accrue_admin/live/subscription_live.ex:281: <Detail.summary_list",
+      "evidence": "accrue_admin/lib/accrue_admin/live/subscription_live.ex:285: <Detail.summary_list",
       "job": "Detail.summary_list/1",
       "key": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1|accrue_admin/lib/accrue_admin/live/subscription_live.ex|component|reachable|Detail.summary_list/1",
       "label": "Detail.summary_list/1",
@@ -1131,7 +1131,7 @@
         "/components/subscription_detail||scheduled_cancellation"
       ],
       "entry_trigger": "Select the mapped route or Storybook case.",
-      "evidence": "accrue_admin/lib/accrue_admin/live/subscription_live.ex:316: <DropdownMenu.action_menu",
+      "evidence": "accrue_admin/lib/accrue_admin/live/subscription_live.ex:320: <DropdownMenu.action_menu",
       "job": "DropdownMenu.action_menu/1",
       "key": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1|accrue_admin/lib/accrue_admin/live/subscription_live.ex|component|reachable|DropdownMenu.action_menu/1",
       "label": "DropdownMenu.action_menu/1",
@@ -1169,7 +1169,7 @@
         "/components/subscription_detail||scheduled_cancellation"
       ],
       "entry_trigger": "Select the mapped route or Storybook case.",
-      "evidence": "accrue_admin/lib/accrue_admin/live/subscription_live.ex:271: <IdBadge.id_badge",
+      "evidence": "accrue_admin/lib/accrue_admin/live/subscription_live.ex:272: <IdBadge.id_badge",
       "job": "IdBadge.id_badge/1",
       "key": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1|accrue_admin/lib/accrue_admin/live/subscription_live.ex|component|reachable|IdBadge.id_badge/1",
       "label": "IdBadge.id_badge/1",
@@ -1257,7 +1257,7 @@
         "/components/subscription_detail||scheduled_cancellation"
       ],
       "entry_trigger": "Select the mapped route or Storybook case.",
-      "evidence": "accrue_admin/lib/accrue_admin/live/subscription_live.ex:288: <section class=\"ax-card ax-detail-action-band\" data-ax-action-band>",
+      "evidence": "accrue_admin/lib/accrue_admin/live/subscription_live.ex:292: <section class=\"ax-card ax-detail-action-band\" data-ax-action-band>",
       "job": "Subscription actions section",
       "key": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1|accrue_admin/lib/accrue_admin/live/subscription_live.ex|section|reachable|Subscription%20actions%20section",
       "label": "Subscription actions section",
@@ -1971,7 +1971,7 @@
     ],
     "subjects_sha256": "1082c32dfd875980f87ca450f77bbe70c26c039d6c61c429a60aaa6ac2a80905"
   },
-  "gap_map_digest": "33e1ab29e4fa7c2cdeb9d09836a7327f41d9897dcb18a4245ce314be77ae5d9d",
+  "gap_map_digest": "f5e138cb5693276cd1bbbc15167aabd1d3f6f1c8ea4252964549fb08f4cad6f7",
   "next_job": {
     "candidates": [
       {
@@ -2821,7 +2821,7 @@
   "source_digests": {
     "accrue_admin/lib/accrue_admin/dev/component_registry.ex": "a5a84b1f9e00e0742bb4e1eace7cc974c60f73426c1caa8000fca2105d9cc31c",
     "accrue_admin/lib/accrue_admin/dev/storybook.ex": "2cea8b08edad6d18383220b23c020e0fbbf7ca7c2c8a884729270779ecfa983d",
-    "accrue_admin/lib/accrue_admin/live/subscription_live.ex": "abe92812f70ca735eb2cf26694deed70d55330bb391b1f89e5d2b378c62dcbe9",
+    "accrue_admin/lib/accrue_admin/live/subscription_live.ex": "874ef2cda14f7112f54f26cff7dc81348777200a732f81b4138e3b21e3dce973",
     "accrue_admin/lib/accrue_admin/live/subscriptions_live.ex": "15035a6b232e3c4d4b5d4ea251064d0f739cd0a63a08a081f59b20d9f2fa0efb",
     "accrue_admin/lib/accrue_admin/router.ex": "092ad9d31da289f0d6829c93923c61ce6a5c58cc1faacab9d02fa676aa4a066a",
     "accrue_admin/storybook/_support/subscription_manifest.ex": "ea6c26218b23cf6195dfa2ecd82498f73e870a212df444f37f2bfdc094ae4898",

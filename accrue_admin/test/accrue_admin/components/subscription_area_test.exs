@@ -189,7 +189,7 @@ defmodule AccrueAdmin.SubscriptionAreaTest do
     assert Floki.attribute(Floki.find(document, "#subscription-summary-id"), "type") == ["button"]
 
     assert Floki.attribute(Floki.find(document, "#subscription-summary-id"), "aria-label") == [
-             "Copy subscription ID"
+             "Copy provider subscription ID"
            ]
 
     assert Floki.attribute(
@@ -249,7 +249,7 @@ defmodule AccrueAdmin.SubscriptionAreaTest do
     assert Floki.text(document) =~ "Provider subscription ID"
 
     assert Floki.attribute(Floki.find(document, "#subscription-summary-id"), "aria-label") == [
-             "Copy subscription ID"
+             "Copy provider subscription ID"
            ]
 
     refute Floki.text(document) =~ "paid charge"

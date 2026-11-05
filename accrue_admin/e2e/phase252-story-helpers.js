@@ -238,7 +238,7 @@ async function assertUiPredicateContract(page, preview, story, entry, testCase) 
     };
     const summaryRows = [...element.querySelectorAll(".ax-summary-list-row")];
     const summary = element.querySelector(".ax-summary-card");
-    const idButton = element.querySelector('button[aria-label="Copy subscription ID"]');
+    const idButton = element.querySelector('button[aria-label="Copy provider subscription ID"]');
     const menu = element.querySelector("#subscription-action-menu");
     const menuTrigger = menu?.querySelector("summary");
     const menuPanel = menu?.querySelector('[role="menu"]');
@@ -431,7 +431,7 @@ async function assertUiPredicateContract(page, preview, story, entry, testCase) 
   expect(ui.definitions).toBeGreaterThanOrEqual(ui.terms);
   expect(ui.loadingArtifacts, "settled stories do not fabricate loading state").toBe(0);
   expect(ui.statusDotHidden).toBe(true);
-  expect(ui.copyButton).toMatchObject({ type: "button", name: "Copy subscription ID" });
+  expect(ui.copyButton).toMatchObject({ type: "button", name: "Copy provider subscription ID" });
   expect(ui.copyButton.visible).toBe(entry.expected.identity.subscription_processor_id || entry.expected.identity.subscription_id);
   expect(ui.copyButton.value).toBe(entry.expected.identity.subscription_processor_id || entry.expected.identity.subscription_id);
   expect(ui.menu).toMatchObject({ triggerName: "More actions ▾", haspopup: "menu", role: "menu", label: "More actions" });
@@ -461,7 +461,7 @@ async function assertUiPredicateContract(page, preview, story, entry, testCase) 
     expect(ui.hostAccentMutation.rowChangeColor).not.toBe(ui.actionPaint?.rowChangeColor);
   }
 
-  const copyButton = story.locator('button[aria-label="Copy subscription ID"]');
+  const copyButton = story.locator('button[aria-label="Copy provider subscription ID"]');
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   const copyValue = await copyButton.getAttribute("data-clipboard-text");
   await copyButton.click();
@@ -509,7 +509,7 @@ async function assertHeldOutLongText(page, ordinaryStory, theme) {
       row.querySelector("dt")?.textContent.trim() === "Billed customer"
     );
     customerRow.querySelector("dd.ax-summary-list-value").textContent = longName;
-    const idButton = clone.querySelector('button[aria-label="Copy subscription ID"]');
+    const idButton = clone.querySelector('button[aria-label="Copy provider subscription ID"]');
     idButton.id = "subscription-summary-id-phase252-held-out";
     idButton.dataset.clipboardText = longId;
     idButton.title = longId;
@@ -522,7 +522,7 @@ async function assertHeldOutLongText(page, ordinaryStory, theme) {
   await expect(clone.locator(".ax-summary-list-row").first().locator("dt")).toBeVisible();
   const customer = clone.locator(".ax-summary-list-row").filter({ hasText: "Billed customer" }).locator("dd.ax-summary-list-value");
   await expect(customer).toContainText(heldOut.longName);
-  const copyButton = clone.locator('button[aria-label="Copy subscription ID"]');
+  const copyButton = clone.locator('button[aria-label="Copy provider subscription ID"]');
   await expect(copyButton.locator(".ax-id-badge-text")).toHaveText(heldOut.longId);
   expect(await copyButton.getAttribute("data-clipboard-text")).toBe(heldOut.longId);
   await copyButton.evaluate((button) => window.storybook.Hooks.Clipboard.mounted.call({ el: button }));
@@ -663,7 +663,7 @@ async function assertStoryFacts(story, entry) {
   await expect(story.locator("h1").first()).toContainText(identity.customer_name);
   await expect(story.locator(".ax-status-badge").first()).toContainText(statusLabel(expected.lifecycle.status));
 
-  const copyButton = story.locator('button[aria-label="Copy subscription ID"]');
+  const copyButton = story.locator('button[aria-label="Copy provider subscription ID"]');
   await expect(copyButton).toBeVisible();
   const displayedSubscriptionId = identity.subscription_processor_id || identity.subscription_id;
   expect(await copyButton.getAttribute("data-clipboard-text")).toBe(displayedSubscriptionId);

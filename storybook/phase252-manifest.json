@@ -5,13 +5,17 @@
       "url": "/dev/storybook/components/subscription_detail?variation_id=active",
       "expected": {
         "identity": {
-          "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457",
-          "customer_name": "Acme Research",
-          "owner_slug": "cadence-demo",
           "actor": "vendor billing support operator",
           "customer_id": "3a632d30-37d1-4c08-a5bf-2b14f2862520",
+          "customer_name": "Acme Research",
           "customer_processor_id": "cus_cadence_active",
+          "owner_slug": "cadence-demo",
+          "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457",
           "subscription_processor_id": "sub_cadence_active"
+        },
+        "actions": {
+          "owner": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
+          "proof": "rendered by production eligibility; no action dispatch claim"
         },
         "facts": {
           "currency": "usd",
@@ -23,20 +27,23 @@
             12
           ]
         },
-        "actions": {
-          "owner": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
-          "proof": "rendered by production eligibility; no action dispatch claim"
-        },
         "lifecycle": {
           "status": "active",
           "cancel_at_period_end": false,
-          "current_period_end": "2026-11-24T12:00:00Z",
-          "current_period_start": "2026-10-24T12:00:00Z"
+          "current_period_start": "2026-10-24T12:00:00Z",
+          "current_period_end": "2026-11-24T12:00:00Z"
         }
       },
+      "actor": "vendor billing support operator",
+      "job": "understand subscription state and choose a supported next action",
       "story_path": "/components/subscription_detail",
-      "group_id": null,
       "variation_id": "active",
+      "input_source": "deterministic Cadence scenario facts",
+      "production_renderer": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
+      "proof_lane": "static render",
+      "composition_tier": "component",
+      "curation_classification": null,
+      "curation_record": null,
       "depends_on": [
         "accrue_admin/lib/accrue_admin/dev/storybook.ex",
         "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
@@ -45,29 +52,26 @@
         "dev_support/ui_scenarios/cadence_subscriptions.exs",
         "storybook/components/subscription_detail.story.exs"
       ],
+      "group_id": null,
       "route_variation_id": "active",
-      "production_renderer": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
-      "proof_lane": "static render",
-      "scenario_id": "active",
-      "job": "understand subscription state and choose a supported next action",
-      "actor": "vendor billing support operator",
-      "composition_tier": "component",
-      "input_source": "deterministic Cadence scenario facts",
-      "curation_record": null,
-      "curation_classification": null
+      "scenario_id": "active"
     },
     {
       "key": "/components/subscription_detail||braintree_pruned",
       "url": "/dev/storybook/components/subscription_detail?variation_id=braintree_pruned",
       "expected": {
         "identity": {
-          "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457",
-          "customer_name": "Acme Research",
-          "owner_slug": "cadence-demo",
           "actor": "vendor billing support operator",
           "customer_id": "3a632d30-37d1-4c08-a5bf-2b14f2862520",
+          "customer_name": "Acme Research",
           "customer_processor_id": "cus_cadence_active",
+          "owner_slug": "cadence-demo",
+          "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457",
           "subscription_processor_id": "sub_cadence_active"
+        },
+        "actions": {
+          "owner": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
+          "proof": "rendered by production eligibility; no action dispatch claim"
         },
         "facts": {
           "currency": "usd",
@@ -79,20 +83,23 @@
             12
           ]
         },
-        "actions": {
-          "owner": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
-          "proof": "rendered by production eligibility; no action dispatch claim"
-        },
         "lifecycle": {
           "status": "active",
           "cancel_at_period_end": false,
-          "current_period_end": "2026-11-24T12:00:00Z",
-          "current_period_start": "2026-10-24T12:00:00Z"
+          "current_period_start": "2026-10-24T12:00:00Z",
+          "current_period_end": "2026-11-24T12:00:00Z"
         }
       },
+      "actor": "vendor billing support operator",
+      "job": "understand subscription state and choose a supported next action",
       "story_path": "/components/subscription_detail",
-      "group_id": null,
       "variation_id": "braintree_pruned",
+      "input_source": "deterministic Cadence scenario facts",
+      "production_renderer": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
+      "proof_lane": "static render",
+      "composition_tier": "component",
+      "curation_classification": "provider-boundary negative",
+      "curation_record": "CUR-254-04",
       "depends_on": [
         "accrue_admin/lib/accrue_admin/dev/storybook.ex",
         "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
@@ -101,29 +108,26 @@
         "dev_support/ui_scenarios/cadence_subscriptions.exs",
         "storybook/components/subscription_detail.story.exs"
       ],
+      "group_id": null,
       "route_variation_id": "braintree_pruned",
-      "production_renderer": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
-      "proof_lane": "static render",
-      "scenario_id": "braintree_pruned",
-      "job": "understand subscription state and choose a supported next action",
-      "actor": "vendor billing support operator",
-      "composition_tier": "component",
-      "input_source": "deterministic Cadence scenario facts",
-      "curation_record": "CUR-254-04",
-      "curation_classification": "provider-boundary negative"
+      "scenario_id": "braintree_pruned"
     },
     {
       "key": "/components/subscription_detail||dunning_active",
       "url": "/dev/storybook/components/subscription_detail?variation_id=dunning_active",
       "expected": {
         "identity": {
-          "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457",
-          "customer_name": "Acme Research",
-          "owner_slug": "cadence-demo",
           "actor": "vendor billing support operator",
           "customer_id": "3a632d30-37d1-4c08-a5bf-2b14f2862520",
+          "customer_name": "Acme Research",
           "customer_processor_id": "cus_cadence_active",
+          "owner_slug": "cadence-demo",
+          "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457",
           "subscription_processor_id": "sub_cadence_active"
+        },
+        "actions": {
+          "owner": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
+          "proof": "rendered by production eligibility; no action dispatch claim"
         },
         "facts": {
           "currency": "usd",
@@ -135,20 +139,23 @@
             12
           ]
         },
-        "actions": {
-          "owner": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
-          "proof": "rendered by production eligibility; no action dispatch claim"
-        },
         "lifecycle": {
           "status": "past_due",
           "cancel_at_period_end": false,
-          "current_period_end": "2026-11-24T12:00:00Z",
-          "current_period_start": "2026-10-24T12:00:00Z"
+          "current_period_start": "2026-10-24T12:00:00Z",
+          "current_period_end": "2026-11-24T12:00:00Z"
         }
       },
+      "actor": "vendor billing support operator",
+      "job": "understand subscription state and choose a supported next action",
       "story_path": "/components/subscription_detail",
-      "group_id": null,
       "variation_id": "dunning_active",
+      "input_source": "deterministic Cadence scenario facts",
+      "production_renderer": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
+      "proof_lane": "static render",
+      "composition_tier": "component",
+      "curation_classification": "recovery-claim drift",
+      "curation_record": "CUR-254-05",
       "depends_on": [
         "accrue_admin/lib/accrue_admin/dev/storybook.ex",
         "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
@@ -157,29 +164,26 @@
         "dev_support/ui_scenarios/cadence_subscriptions.exs",
         "storybook/components/subscription_detail.story.exs"
       ],
+      "group_id": null,
       "route_variation_id": "dunning_active",
-      "production_renderer": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
-      "proof_lane": "static render",
-      "scenario_id": "dunning_active",
-      "job": "understand subscription state and choose a supported next action",
-      "actor": "vendor billing support operator",
-      "composition_tier": "component",
-      "input_source": "deterministic Cadence scenario facts",
-      "curation_record": "CUR-254-05",
-      "curation_classification": "recovery-claim drift"
+      "scenario_id": "dunning_active"
     },
     {
       "key": "/components/subscription_detail||incomplete_evidence",
       "url": "/dev/storybook/components/subscription_detail?variation_id=incomplete_evidence",
       "expected": {
         "identity": {
-          "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457",
-          "customer_name": "Acme Research",
-          "owner_slug": "cadence-demo",
           "actor": "vendor billing support operator",
           "customer_id": "3a632d30-37d1-4c08-a5bf-2b14f2862520",
+          "customer_name": "Acme Research",
           "customer_processor_id": "cus_cadence_active",
+          "owner_slug": "cadence-demo",
+          "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457",
           "subscription_processor_id": "sub_cadence_active"
+        },
+        "actions": {
+          "owner": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
+          "proof": "rendered by production eligibility; no action dispatch claim"
         },
         "facts": {
           "currency": "usd",
@@ -191,20 +195,23 @@
             12
           ]
         },
-        "actions": {
-          "owner": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
-          "proof": "rendered by production eligibility; no action dispatch claim"
-        },
         "lifecycle": {
           "status": "active",
           "cancel_at_period_end": false,
-          "current_period_end": null,
-          "current_period_start": null
+          "current_period_start": null,
+          "current_period_end": null
         }
       },
+      "actor": "vendor billing support operator",
+      "job": "understand subscription state and choose a supported next action",
       "story_path": "/components/subscription_detail",
-      "group_id": null,
       "variation_id": "incomplete_evidence",
+      "input_source": "deterministic Cadence scenario facts",
+      "production_renderer": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
+      "proof_lane": "static render",
+      "composition_tier": "component",
+      "curation_classification": null,
+      "curation_record": null,
       "depends_on": [
         "accrue_admin/lib/accrue_admin/dev/storybook.ex",
         "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
@@ -213,29 +220,26 @@
         "dev_support/ui_scenarios/cadence_subscriptions.exs",
         "storybook/components/subscription_detail.story.exs"
       ],
+      "group_id": null,
       "route_variation_id": "incomplete_evidence",
-      "production_renderer": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
-      "proof_lane": "static render",
-      "scenario_id": "incomplete_evidence",
-      "job": "understand subscription state and choose a supported next action",
-      "actor": "vendor billing support operator",
-      "composition_tier": "component",
-      "input_source": "deterministic Cadence scenario facts",
-      "curation_record": null,
-      "curation_classification": null
+      "scenario_id": "incomplete_evidence"
     },
     {
       "key": "/components/subscription_detail||scheduled_cancellation",
       "url": "/dev/storybook/components/subscription_detail?variation_id=scheduled_cancellation",
       "expected": {
         "identity": {
-          "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457",
-          "customer_name": "Acme Research",
-          "owner_slug": "cadence-demo",
           "actor": "vendor billing support operator",
           "customer_id": "3a632d30-37d1-4c08-a5bf-2b14f2862520",
+          "customer_name": "Acme Research",
           "customer_processor_id": "cus_cadence_active",
+          "owner_slug": "cadence-demo",
+          "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457",
           "subscription_processor_id": "sub_cadence_active"
+        },
+        "actions": {
+          "owner": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
+          "proof": "rendered by production eligibility; no action dispatch claim"
         },
         "facts": {
           "currency": "usd",
@@ -247,20 +251,23 @@
             12
           ]
         },
-        "actions": {
-          "owner": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
-          "proof": "rendered by production eligibility; no action dispatch claim"
-        },
         "lifecycle": {
           "status": "active",
           "cancel_at_period_end": true,
-          "current_period_end": "2026-11-24T12:00:00Z",
-          "current_period_start": "2026-10-24T12:00:00Z"
+          "current_period_start": "2026-10-24T12:00:00Z",
+          "current_period_end": "2026-11-24T12:00:00Z"
         }
       },
+      "actor": "vendor billing support operator",
+      "job": "understand subscription state and choose a supported next action",
       "story_path": "/components/subscription_detail",
-      "group_id": null,
       "variation_id": "scheduled_cancellation",
+      "input_source": "deterministic Cadence scenario facts",
+      "production_renderer": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
+      "proof_lane": "static render",
+      "composition_tier": "component",
+      "curation_classification": null,
+      "curation_record": null,
       "depends_on": [
         "accrue_admin/lib/accrue_admin/dev/storybook.ex",
         "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
@@ -269,22 +276,16 @@
         "dev_support/ui_scenarios/cadence_subscriptions.exs",
         "storybook/components/subscription_detail.story.exs"
       ],
+      "group_id": null,
       "route_variation_id": "scheduled_cancellation",
-      "production_renderer": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
-      "proof_lane": "static render",
-      "scenario_id": "scheduled_cancellation",
-      "job": "understand subscription state and choose a supported next action",
-      "actor": "vendor billing support operator",
-      "composition_tier": "component",
-      "input_source": "deterministic Cadence scenario facts",
-      "curation_record": null,
-      "curation_classification": null
+      "scenario_id": "scheduled_cancellation"
     }
   ],
+  "schema_version": 1,
   "source_digests": {
     "accrue_admin/lib/accrue_admin/dev/component_registry.ex": "a5a84b1f9e00e0742bb4e1eace7cc974c60f73426c1caa8000fca2105d9cc31c",
     "accrue_admin/lib/accrue_admin/dev/storybook.ex": "2cea8b08edad6d18383220b23c020e0fbbf7ca7c2c8a884729270779ecfa983d",
-    "accrue_admin/lib/accrue_admin/live/subscription_live.ex": "abe92812f70ca735eb2cf26694deed70d55330bb391b1f89e5d2b378c62dcbe9",
+    "accrue_admin/lib/accrue_admin/live/subscription_live.ex": "874ef2cda14f7112f54f26cff7dc81348777200a732f81b4138e3b21e3dce973",
     "accrue_admin/lib/accrue_admin/live/subscriptions_live.ex": "15035a6b232e3c4d4b5d4ea251064d0f739cd0a63a08a081f59b20d9f2fa0efb",
     "accrue_admin/lib/accrue_admin/router.ex": "092ad9d31da289f0d6829c93923c61ce6a5c58cc1faacab9d02fa676aa4a066a",
     "accrue_admin/storybook/_support/subscription_manifest.ex": "ea6c26218b23cf6195dfa2ecd82498f73e870a212df444f37f2bfdc094ae4898",
@@ -294,6 +295,5 @@
     "accrue_portal/lib/accrue_portal/router.ex": "1877e2be0cf5c1fbc6f88ac3b6865995c7121f9a11680a5223b1966d3ef5f039",
     "dev_support/ui_scenarios/cadence_subscriptions.exs": "12c5709b01d5781a73c693c8a3f6f932ce0042c4531c623ef6657623fcbcc7ad",
     "storybook/components/subscription_detail.story.exs": "4f66a42497af73af84b6f456354f0aa886bf3b51df79ed096623740d301d5f03"
-  },
-  "schema_version": 1
+  }
 }
