@@ -26,9 +26,26 @@
   font-display: swap;
   src: url("PublicSans-normal-400-700.woff2?v=45ac3f4b61c187a0e3d9e6ba1198df6a") format("woff2");
 }
+@font-face {
+  font-family: "Besley";
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url("Besley-normal-400-900.woff2?v=1bfcd48a3387bd13ad0ccc0ee1ef3407") format("woff2");
+}
 
 html.accrue-admin[data-admin-profile="accrue"] {
   --ax-font-sans: "Public Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ax-font-display: "Besley", Georgia, "Times New Roman", serif;
+  --ax-type-title-font: 600 var(--ax-type-lg)/var(--ax-leading-tight) var(--ax-font-display);
+  --ax-type-title-lg-font: 600 var(--ax-type-xl)/var(--ax-leading-tight) var(--ax-font-display);
+  --ax-type-heading-font: 600 var(--ax-type-2xl)/var(--ax-leading-tight) var(--ax-font-display);
+  --ax-type-display-font: 600 var(--ax-type-3xl)/var(--ax-leading-tight) var(--ax-font-display);
+}
+
+html.accrue-admin[data-admin-profile="accrue"] .ax-display,
+html.accrue-admin[data-admin-profile="accrue"] .ax-heading {
+  font-family: var(--ax-font-display);
 }
 
 /* === AX BREAKPOINT REGISTRY ===

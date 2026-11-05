@@ -19,7 +19,8 @@ defmodule AccrueAdmin.AssetsTest do
     expected_filenames = [
       "accrue-symbol-32-light.svg",
       "accrue-symbol-32-dark.svg",
-      "PublicSans-normal-400-700.woff2"
+      "PublicSans-normal-400-700.woff2",
+      "Besley-normal-400-900.woff2"
     ]
 
     for filename <- expected_filenames do
@@ -67,19 +68,24 @@ defmodule AccrueAdmin.AssetsTest do
     end
   end
 
-  test "serves the selected profile font with its retained OFL notice" do
+  test "serves the selected profile fonts with their retained OFL notices" do
     assets = AccrueAdmin.Assets.profile_assets()
-    public_sans = Enum.find(assets, &(&1.filename == "PublicSans-normal-400-700.woff2"))
-    assert public_sans
-
     css = File.read!(Application.app_dir(:accrue_admin, "priv/static/accrue_admin.css"))
-    assert css =~ "Public Sans"
-    assert css =~ "PublicSans-normal-400-700.woff2?v=#{public_sans.hash}"
 
-    notice =
-      File.read!(Application.app_dir(:accrue_admin, "priv/static/fonts/OFL-PublicSans.txt"))
+    for {family, filename, notice_filename} <- [
+          {"Public Sans", "PublicSans-normal-400-700.woff2", "OFL-PublicSans.txt"},
+          {"Besley", "Besley-normal-400-900.woff2", "OFL-Besley.txt"}
+        ] do
+      font = Enum.find(assets, &(&1.filename == filename))
+      assert font
+      assert css =~ family
+      assert css =~ "#{filename}?v=#{font.hash}"
 
-    assert notice =~ "SIL Open Font License, Version 1.1"
+      notice =
+        File.read!(Application.app_dir(:accrue_admin, "priv/static/fonts/#{notice_filename}"))
+
+      assert notice =~ "SIL Open Font License, Version 1.1"
+    end
   end
 
   test "serves css from the mounted package route" do
