@@ -55,20 +55,27 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
 
     assert Floki.find(document, "[data-ax-summary-list] dt")
            |> Enum.map(&Floki.text/1) == [
+             "Active authorization scope",
+             "Billed customer",
+             "Billed owner",
+             "Subscription record ID",
+             "Provider status",
+             "Provider",
+             "Provider-created time",
+             "Recorded in Accrue",
+             "Subscription recurring amount (MRR)",
              "Lifecycle state",
              "Billing evidence",
-             "Customer",
              "Plan / price",
              "Current period",
              "Cancellation",
              "Renews / ends",
-             "Amount (MRR)",
              "Seats / quantity"
            ]
 
     assert Floki.attribute(Floki.find(document, "dl a"), "href") == [
-             "/billing/events?org=cadence-demo&subject_id=ea26f232-b276-42bb-b862-d5c1b7d9d457&subject_type=Subscription",
-             "/billing/customers/3a632d30-37d1-4c08-a5bf-2b14f2862520?org=cadence-demo"
+             "/billing/customers/3a632d30-37d1-4c08-a5bf-2b14f2862520?org=cadence-demo",
+             "/billing/events?org=cadence-demo&subject_id=ea26f232-b276-42bb-b862-d5c1b7d9d457&subject_type=Subscription"
            ]
 
     assert Floki.attribute(Floki.find(document, "button[data-ax-primary-action]"), "phx-click") ==

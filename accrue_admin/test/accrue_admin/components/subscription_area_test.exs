@@ -53,6 +53,7 @@ defmodule AccrueAdmin.SubscriptionAreaTest do
   alias Accrue.Processor.Fake
   alias AccrueAdmin.Components.Detail
   alias AccrueAdmin.Copy
+  alias AccrueAdmin.Copy.Subscription, as: SubscriptionCopy
   alias AccrueAdmin.Live.SubscriptionLive
   alias AccrueAdmin.Storybook.SubscriptionScenarios
 
@@ -200,6 +201,91 @@ defmodule AccrueAdmin.SubscriptionAreaTest do
     assert length(Floki.find(document, "[data-ax-action-band]")) == 1
   end
 
+  test "answer-first facts distinguish scope, billed owner, subscription amount and stored evidence" do
+    assigns = SubscriptionScenarios.assigns!(:active)
+
+    document =
+      render_component(&SubscriptionLive.subscription_area/1, assigns)
+      |> Floki.parse_document!()
+
+    labels =
+      Floki.find(document, "[data-ax-summary-list] dt")
+      |> Enum.map(fn label -> label |> Floki.text() |> String.trim() end)
+
+    assert Enum.take(labels, 11) == [
+             "Active authorization scope",
+             "Billed customer",
+             "Billed owner",
+             "Subscription record ID",
+             "Provider status",
+             "Provider",
+             "Provider-created time",
+             "Recorded in Accrue",
+             "Subscription recurring amount (MRR)",
+             "Lifecycle state",
+             "Billing evidence"
+           ]
+
+    assert summary_value(document, "Active authorization scope") == "organization cadence-demo"
+    assert summary_value(document, "Billed customer") == "Acme Research"
+
+    assert summary_value(document, "Billed owner") ==
+             "Organization b7c77d8c-c167-4eac-b977-4f835a5947bd"
+
+    assert summary_value(document, "Subscription record ID") ==
+             "ea26f232-b276-42bb-b862-d5c1b7d9d457"
+
+    assert summary_value(document, "Provider status") == "active"
+    assert summary_value(document, "Provider") == "stripe"
+    assert summary_value(document, "Provider-created time") == "Unavailable"
+    assert summary_value(document, "Recorded in Accrue") == "Unavailable"
+    assert summary_value(document, "Subscription recurring amount (MRR)") == "Unavailable"
+
+    assert summary_value(document, "Billing evidence") ==
+             SubscriptionCopy.subscription_evidence_unknown()
+
+    assert Floki.text(Floki.find(document, "#subscription-summary-id")) == "sub_cadence_active"
+
+    assert Floki.text(document) =~ "Provider subscription ID"
+
+    assert Floki.attribute(Floki.find(document, "#subscription-summary-id"), "aria-label") == [
+             "Copy subscription ID"
+           ]
+
+    refute Floki.text(document) =~ "paid charge"
+  end
+
+  test "provider-created and Accrue-recorded timestamps use only their stored sources" do
+    provider_created = ~U[2026-10-01 12:00:00Z]
+    recorded_at = ~U[2026-10-02 13:30:00Z]
+
+    assigns = SubscriptionScenarios.assigns!(:active)
+
+    subscription = %{
+      assigns.subscription
+      | data: %{"created" => DateTime.to_iso8601(provider_created)},
+        inserted_at: recorded_at
+    }
+
+    assigns = Map.put(assigns, :subscription, subscription)
+
+    document =
+      render_component(&SubscriptionLive.subscription_area/1, assigns) |> Floki.parse_document!()
+
+    provider_time = summary_row(document, "Provider-created time")
+    recorded_time = summary_row(document, "Recorded in Accrue")
+    assert provider_time
+    assert recorded_time
+
+    assert Floki.attribute(Floki.find(provider_time, "time"), "datetime") ==
+             [DateTime.to_iso8601(provider_created)]
+
+    assert Floki.attribute(Floki.find(recorded_time, "time"), "datetime") ==
+             [DateTime.to_iso8601(recorded_at)]
+
+    assert summary_value(document, "Subscription recurring amount (MRR)") == "Unavailable"
+  end
+
   test "scheduled cancellation renders its effective timestamp and only eligible renewal actions" do
     facts = CadenceSubscriptionFacts.fetch!(:scheduled_cancellation)
     assigns = SubscriptionScenarios.assigns!(facts)
@@ -265,7 +351,7 @@ defmodule AccrueAdmin.SubscriptionAreaTest do
     assert summary_value(document, "Plan / price") == "Price unavailable"
     assert summary_value(document, "Current period") == "Current period unavailable"
     assert summary_value(document, "Renews / ends") == "Renewal date unavailable"
-    assert summary_value(document, "Amount (MRR)") == "Unavailable"
+    assert summary_value(document, "Subscription recurring amount (MRR)") == "Unavailable"
     assert summary_value(document, "Seats / quantity") == "12"
     assert summary_row(document, "Dunning") == nil
   end

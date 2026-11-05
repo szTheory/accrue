@@ -267,6 +267,7 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
           />
         </:status>
         <:facts>
+          <span><strong><%= Copy.Subscription.subscription_provider_id_label() %></strong></span>
           <IdBadge.id_badge
             id="subscription-summary-id"
             id_value={@subscription.processor_id || @subscription.id}
@@ -909,23 +910,37 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
     base_rows =
       [
         %{
+          label: Copy.Subscription.subscription_scope_label(),
+          value: owner_scope_copy(scope)
+        },
+        %{
+          label: "Billed customer",
+          value: customer_label(customer),
+          action_label: "View",
+          action_context:
+            Copy.action_hidden_context("View",
+              resource: "customer",
+              object: "subscription #{subscription_label}"
+            ),
+          action_href: ScopedPath.build(mount_path, "/customers/#{customer.id}", scope)
+        },
+        %{label: "Billed owner", value: billed_owner_summary(customer)},
+        %{label: "Subscription record ID", value: subscription.id},
+        %{label: "Provider status", value: stored_provider_status(subscription)},
+        %{label: "Provider", value: subscription.processor || "Unavailable"},
+        %{label: "Provider-created time", value: provider_created_time(subscription)},
+        %{label: "Recorded in Accrue", value: recorded_time(subscription)},
+        %{
+          label: "Subscription recurring amount (MRR)",
+          value: mrr_summary(subscription)
+        },
+        %{
           label: "Lifecycle state",
           value: lifecycle_health_label(subscription)
         }
       ] ++
         setup_gap_summary_rows(subscription, mount_path, scope) ++
         [
-          %{
-            label: "Customer",
-            value: customer_label(customer),
-            action_label: "View",
-            action_context:
-              Copy.action_hidden_context("View",
-                resource: "customer",
-                object: "subscription #{subscription_label}"
-              ),
-            action_href: ScopedPath.build(mount_path, "/customers/#{customer.id}", scope)
-          },
           %{
             label: "Plan / price",
             value: current_price_id(subscription) || not_projected_copy(:price)
@@ -942,8 +957,7 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
           }),
           %{label: "Current period", value: current_period_summary(subscription, :summary)},
           %{label: "Cancellation", value: cancellation_summary(subscription)},
-          renews_or_ends_row(subscription),
-          %{label: "Amount (MRR)", value: mrr_summary(subscription)}
+          renews_or_ends_row(subscription)
         ]
 
     base_rows
@@ -1011,6 +1025,59 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
         ]
     end
   end
+
+  defp billed_owner_summary(customer) do
+    owner_type = customer.owner_type || "Owner"
+    owner_id = customer.owner_id || "Unavailable"
+    "#{owner_type} #{owner_id}"
+  end
+
+  defp stored_provider_status(%Subscription{status: status}) when is_atom(status),
+    do: Atom.to_string(status)
+
+  defp stored_provider_status(%Subscription{status: status}) when is_binary(status), do: status
+  defp stored_provider_status(_subscription), do: "Unavailable"
+
+  defp provider_created_time(%Subscription{data: data}) when is_map(data) do
+    data
+    |> Map.get("created", Map.get(data, :created))
+    |> parse_provider_datetime()
+    |> evidence_timestamp("subscription-provider-created-at")
+  end
+
+  defp provider_created_time(_subscription), do: "Unavailable"
+
+  defp recorded_time(%Subscription{inserted_at: %DateTime{} = value}),
+    do: evidence_timestamp(value, "subscription-recorded-at")
+
+  defp recorded_time(_subscription), do: "Unavailable"
+
+  defp parse_provider_datetime(%DateTime{} = value), do: {:ok, value}
+
+  defp parse_provider_datetime(value) when is_integer(value),
+    do: DateTime.from_unix(value)
+
+  defp parse_provider_datetime(value) when is_binary(value) do
+    case DateTime.from_iso8601(value) do
+      {:ok, date_time, _offset} -> {:ok, date_time}
+      _ -> :error
+    end
+  end
+
+  defp parse_provider_datetime(_value), do: :error
+
+  defp evidence_timestamp({:ok, %DateTime{} = value}, id),
+    do: evidence_timestamp(value, id)
+
+  defp evidence_timestamp(%DateTime{} = value, id) do
+    assigns = %{value: value, id: id}
+
+    ~H"""
+    <Timestamp.timestamp value={@value} id={@id} />
+    """
+  end
+
+  defp evidence_timestamp(_value, _id), do: "Unavailable"
 
   defp maybe_add_dunning_row(rows, subscription, subscription_label) do
     if subscription.dunning_campaign_started_at do
@@ -1119,7 +1186,7 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
         do: "Renewal date unavailable"
       ),
       unless(present?(current_price_id(subscription)), do: "Price unavailable"),
-      "Charge amount unavailable"
+      Copy.Subscription.subscription_evidence_unknown()
     ]
     |> Enum.reject(&is_nil/1)
   end

@@ -7,6 +7,10 @@ defmodule AccrueAdmin.Copy.Subscription do
 
   def subscription_detail_eyebrow, do: "Subscription detail"
 
+  def subscription_scope_label, do: "Active authorization scope"
+  def subscription_provider_id_label, do: "Provider subscription ID"
+  def subscription_evidence_unknown, do: "Charge amount unavailable"
+
   def subscription_kpi_section_aria_label, do: "Subscription lifecycle summary"
 
   def subscription_proration_create, do: "Create prorations"
