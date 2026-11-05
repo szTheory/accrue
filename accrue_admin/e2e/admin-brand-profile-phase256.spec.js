@@ -142,6 +142,7 @@ test("served Accrue profile keeps its navigation and readable type in every them
   const root = page.locator("html.accrue-admin");
   await expect(root).toHaveAttribute("data-admin-profile", "accrue");
   await expect(page.getByRole("heading", { name: "Recent activity" })).toBeVisible();
+  await expect(page.locator(".ax-breadcrumbs-group")).toHaveText("Customer billing");
 
   const navigation = page.locator(".ax-primary-nav");
   const expectedBillingLinks = ["Customers", "Subscriptions", "Invoices queue", "Payments", "Recent activity"];
@@ -159,6 +160,32 @@ test("served Accrue profile keeps its navigation and readable type in every them
   await expect(navigation.locator(".ax-sidebar-nav-group")).toHaveCount(6);
   await expect(navigation.locator(".ax-sidebar-link-active .ax-sidebar-link-label")).toHaveText("Recent activity");
   await expect(navigation.locator(".ax-sidebar-link").first()).toHaveAttribute("href", "/billing/customers");
+  await expect(navigation.locator(".ax-sidebar-link").first()).toHaveCSS("padding-left", "8px");
+  const selectedLinkPaddingLeft = await navigation
+    .locator(".ax-sidebar-link")
+    .first()
+    .evaluate((link) => getComputedStyle(link).paddingLeft);
+
+  const billingHeadingLayout = await page
+    .locator("#sidebar-group-section-customer-billing .ax-sidebar-group-label")
+    .evaluate((label) => {
+      const text = Array.from(label.childNodes).find(
+        (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim()
+      );
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      const lines = Array.from(range.getClientRects());
+      const badge = label.querySelector(".ax-badge").getBoundingClientRect();
+      const heading = label.getBoundingClientRect();
+      return {
+        textLineCount: lines.length,
+        height: heading.height,
+        badgeTop: badge.top,
+        headingTop: heading.top
+      };
+    });
+  expect(billingHeadingLayout.textLineCount).toBe(1);
+  expect(Math.abs(billingHeadingLayout.badgeTop - billingHeadingLayout.headingTop)).toBeLessThan(2);
 
   const markPaths = await page.locator("img[data-admin-profile-mark]").evaluateAll((images) =>
     Object.fromEntries(images.map((image) => [image.dataset.adminProfileMark, new URL(image.src).pathname]))
@@ -170,6 +197,7 @@ test("served Accrue profile keeps its navigation and readable type in every them
 
   const measurements = [];
   const screenshots = {};
+  const responsive = {};
   const outputDir = path.dirname(testInfo.outputPath("phase256-rendered-evidence.json"));
   fs.mkdirSync(outputDir, { recursive: true });
 
@@ -223,6 +251,41 @@ test("served Accrue profile keeps its navigation and readable type in every them
   const systemShot = testInfo.outputPath("phase256-system-dark.png");
   await page.screenshot({ path: systemShot, fullPage: true });
   screenshots.systemDark = systemShot;
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const sidebar = page.locator(".ax-sidebar");
+  const menuToggle = page.locator('[data-sidebar-toggle="true"]');
+  await expect(menuToggle).toBeVisible();
+  await expect(sidebar).not.toBeVisible();
+  responsive.closed = await page.evaluate(() => ({
+    viewportWidth: window.innerWidth,
+    documentWidth: document.documentElement.scrollWidth,
+    topbarWidth: document.querySelector(".ax-topbar").getBoundingClientRect().width
+  }));
+  expect(responsive.closed.documentWidth).toBeLessThanOrEqual(responsive.closed.viewportWidth);
+  screenshots.mobileClosed = testInfo.outputPath("phase256-mobile-menu-closed.png");
+  await page.screenshot({ path: screenshots.mobileClosed, fullPage: true });
+
+  await menuToggle.click();
+  await expect(page.locator("html")).toHaveClass(/ax-shell-nav-open/);
+  await expect(sidebar).toBeVisible();
+  responsive.open = await page.evaluate(() => {
+    const sidebar = document.querySelector(".ax-sidebar").getBoundingClientRect();
+    return {
+      viewportWidth: window.innerWidth,
+      documentWidth: document.documentElement.scrollWidth,
+      sidebarWidth: sidebar.width,
+      sidebarRight: sidebar.right
+    };
+  });
+  expect(responsive.open.documentWidth).toBeLessThanOrEqual(responsive.open.viewportWidth);
+  expect(responsive.open.sidebarRight).toBeLessThanOrEqual(responsive.open.viewportWidth);
+  screenshots.mobileMenuOpen = testInfo.outputPath("phase256-mobile-menu-open.png");
+  await page.screenshot({ path: screenshots.mobileMenuOpen, fullPage: true });
+
+  await menuToggle.click();
+  await expect(page.locator("html")).not.toHaveClass(/ax-shell-nav-open/);
+  await page.setViewportSize({ width: 1280, height: 900 });
 
   await login(page, "/billing/invoices");
   await expect(page.locator(".ax-id-badge-text").first()).toBeVisible();
@@ -301,9 +364,13 @@ test("served Accrue profile keeps its navigation and readable type in every them
       links: expectedLinks,
       alwaysVisibleGroupCount: 6,
       activeLink: "Recent activity",
+      breadcrumbGroup: "Customer billing",
+      selectedLinkPaddingLeft,
+      billingHeadingLayout,
       mountedHref: "/billing/customers",
       organizationScopedHref: "covered by the focused Nav/ScopedPath ExUnit contracts; browser login fixture represents platform admin"
     },
+    responsive,
     fontRoles,
     status: statusResult,
     contrastMeasurements: measurements,

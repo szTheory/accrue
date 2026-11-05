@@ -52,11 +52,13 @@ html.accrue-admin[data-admin-profile="accrue"] {
   --ax-type-metric-font: 400 var(--ax-type-2xl)/var(--ax-leading-tight) var(--ax-font-mono);
 }
 
+/* ax-type-exception: bind the selected brand's display face to semantic heading roles. */
 html.accrue-admin[data-admin-profile="accrue"] .ax-display,
 html.accrue-admin[data-admin-profile="accrue"] .ax-heading {
   font-family: var(--ax-font-display);
 }
 
+/* ax-type-exception: bind identifier and currency roles to the selected brand's mono face. */
 html.accrue-admin[data-admin-profile="accrue"] .ax-money,
 html.accrue-admin[data-admin-profile="accrue"] [data-ax-zone="kpi-cluster"] .ax-kpi-value,
 html.accrue-admin[data-admin-profile="accrue"] [data-ax-currency-pair] .ax-kpi-value {
@@ -904,6 +906,13 @@ html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] .ax-sidebar-lo
   text-transform: uppercase;
 }
 
+/* ax-type-exception: align profile group labels with the shared semibold interface-label tier. */
+html.accrue-admin[data-admin-profile="accrue"] .ax-sidebar-group-label {
+  padding-inline: var(--ax-space-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .ax-sidebar-link,
 .ax-card,
 .ax-icon-button {
@@ -921,6 +930,10 @@ html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] .ax-sidebar-lo
   background: transparent;
   color: var(--ax-primary);
   text-decoration: none;
+}
+
+html.accrue-admin[data-admin-profile="accrue"] .ax-sidebar-link {
+  padding-inline: var(--ax-space-sm);
 }
 
 .ax-sidebar-link-icon {

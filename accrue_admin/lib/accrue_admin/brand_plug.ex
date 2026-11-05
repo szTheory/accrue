@@ -62,7 +62,16 @@ defmodule AccrueAdmin.BrandPlug do
   defp present_or(value, _fallback), do: value
 
   defp pick_contrast(hex) do
-    if relative_luminance(hex) > 0.45, do: "#111418", else: "#FFFFFF"
+    dark_ratio = contrast_ratio("#111418", hex)
+    light_ratio = contrast_ratio("#FFFFFF", hex)
+
+    if dark_ratio >= light_ratio, do: "#111418", else: "#FFFFFF"
+  end
+
+  defp contrast_ratio(foreground, background) do
+    lighter = max(relative_luminance(foreground), relative_luminance(background))
+    darker = min(relative_luminance(foreground), relative_luminance(background))
+    (lighter + 0.05) / (darker + 0.05)
   end
 
   defp relative_luminance("#" <> hex) do

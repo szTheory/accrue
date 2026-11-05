@@ -17,6 +17,13 @@ The schema accepts `profile: :accrue` plus `app_name`, `logo_url`,
 overrides stay inside that Admin root. Source paths below identify the approved
 `brandbook-v2` provenance. Runtime requests use only package-owned files.
 
+For opaque Admin accent colors, filled controls choose the higher-contrast
+foreground between white and `#111418` using WCAG relative luminance. The
+shared branding schema also accepts eight-digit alpha colors, but the current
+Admin contrast calculation does not composite them against every possible
+surface; use opaque colors for Admin accents until that case has a defined
+theme/surface policy. Customer branding and Portal behavior are unchanged.
+
 ## Compatibility and precedence
 
 | Configuration | Resolved Admin behavior | Runtime result and test seam |
@@ -108,9 +115,9 @@ large-text threshold.
 | Body copy | 4.93:1 | 6.30:1 | 6.30:1 | 4.5:1 |
 | Page heading | 10.91:1 | 10.91:1 | — | 3:1 |
 | Active navigation | 9.60:1 | 7.25:1 | — | 4.5:1 |
-| Selected theme action | 4.93:1 | 9.93:1 | — | 4.5:1 |
+| Selected theme action | 11.74:1 | 9.93:1 | — | 4.5:1 |
 | Action link | 10.91:1 | 8.06:1 | — | 4.5:1 |
-| Hovered navigation | — | 9.34:1 | — | 4.5:1 |
+| Hovered navigation | — | 8.31:1 | — | 4.5:1 |
 | Invoice ID | — | — | 5.31:1 | 4.5:1 |
 | Invoice status “Open” | — | — | 9.21:1 | 4.5:1 |
 | Invoice amount | — | — | 10.91:1 | 4.5:1 |
@@ -132,7 +139,7 @@ actual mount. Font and mark routes are registered from the finite inventory in
 [`AccrueAdmin.Assets`](../lib/accrue_admin/assets.ex) and return the package
 bytes with immutable caching.
 The profile stylesheet itself is served at `/billing/assets/css-<md5>` (for
-this build, `css-3c4005cbdabaf3663960645aeb9ca09b`); its hash changes when the
+this build, `css-5aaac40ae266138aa754b50b9b4725b4`); its hash changes when the
 committed CSS bundle changes.
 
 | Asset / role | Supplied source | Shipped package path | Weight / format | SHA-256 | Example mounted route hash |

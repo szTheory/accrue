@@ -45,7 +45,7 @@ defmodule AccrueAdmin.ThemeTest do
     assert conn.assigns.accrue_admin_brand.app_name == "Accrue Ops"
     assert conn.assigns.accrue_admin_brand.logo_url == "https://example.test/logo.svg"
     assert conn.assigns.accrue_admin_brand.accent_hex == "#5D79F6"
-    assert conn.assigns.accrue_admin_brand.accent_contrast_hex == "#FFFFFF"
+    assert conn.assigns.accrue_admin_brand.accent_contrast_hex == "#111418"
     refute conn.assigns.accrue_admin_brand.theme_forced?
   end
 
@@ -134,6 +134,20 @@ defmodule AccrueAdmin.ThemeTest do
     assert conn.assigns.accrue_admin_brand.app_name == "Accrue Admin"
     assert conn.assigns.accrue_admin_brand.logo_url == nil
     assert conn.assigns.accrue_admin_brand.accent_hex == "#5D79F6"
+  end
+
+  test "accent foreground uses the higher contrast candidate for opaque host colors" do
+    Application.put_env(:accrue, :admin_branding, accent_color: "#808080")
+
+    conn =
+      build_conn()
+      |> AccrueAdmin.BrandPlug.call([])
+
+    brand = conn.assigns.accrue_admin_brand
+
+    assert brand.accent_contrast_hex == "#111418"
+    assert contrast_ratio(brand.accent_contrast_hex, brand.accent_hex) >= 4.5
+    assert contrast_ratio("#FFFFFF", brand.accent_hex) < 4.5
   end
 
   test "router session includes theme, brand, nonce, and brand stylesheet path" do
@@ -327,7 +341,7 @@ defmodule AccrueAdmin.ThemeTest do
 
     assert explicit_html =~ ~s(html.accrue-admin[data-admin-profile="accrue"] {)
     assert explicit_html =~ "--ax-accent: #5D79F6;"
-    assert explicit_html =~ "--ax-accent-contrast: #FFFFFF;"
+    assert explicit_html =~ "--ax-accent-contrast: #111418;"
   end
 
   test "host logo overrides profile sidebar marks and unselected identity keeps legacy marks" do

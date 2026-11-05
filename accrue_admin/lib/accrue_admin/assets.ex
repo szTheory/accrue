@@ -20,6 +20,18 @@ defmodule AccrueAdmin.Assets do
                                  :accrue_admin,
                                  "priv/static/brand/accrue-symbol-32-dark.svg"
                                )
+  @profile_font_public_sans_file Application.app_dir(
+                                   :accrue_admin,
+                                   "priv/static/fonts/PublicSans-normal-400-700.woff2"
+                                 )
+  @profile_font_besley_file Application.app_dir(
+                              :accrue_admin,
+                              "priv/static/fonts/Besley-normal-400-900.woff2"
+                            )
+  @profile_font_plex_mono_file Application.app_dir(
+                                 :accrue_admin,
+                                 "priv/static/fonts/IBMPlexMono-normal-400.woff2"
+                               )
 
   @storybook_css_file Application.app_dir(:accrue_admin, "priv/static/storybook.css")
   @storybook_js_file Application.app_dir(:accrue_admin, "priv/static/storybook.js")
@@ -31,6 +43,9 @@ defmodule AccrueAdmin.Assets do
   @external_resource @font_mono_file
   @external_resource @profile_symbol_32_light_file
   @external_resource @profile_symbol_32_dark_file
+  @external_resource @profile_font_public_sans_file
+  @external_resource @profile_font_besley_file
+  @external_resource @profile_font_plex_mono_file
   @external_resource @storybook_css_file
   @external_resource @storybook_js_file
 
@@ -152,6 +167,7 @@ defmodule AccrueAdmin.Assets do
   @spec hashed_path(kind(), String.t()) :: String.t()
   def hashed_path(kind, mount_path) when kind in [:brand, :css, :js] and is_binary(mount_path) do
     normalized_mount = normalize_mount_path(mount_path)
+    mount_prefix = if normalized_mount == "/", do: "", else: normalized_mount
 
     suffix =
       case kind do
@@ -160,7 +176,7 @@ defmodule AccrueAdmin.Assets do
         :js -> "js-#{@js_hash}"
       end
 
-    normalized_mount <> "/assets/" <> suffix
+    mount_prefix <> "/assets/" <> suffix
   end
 
   def hashed_path(kind, mount_path) when kind in @profile_asset_kinds and is_binary(mount_path) do
@@ -174,6 +190,7 @@ defmodule AccrueAdmin.Assets do
   def hashed_path(kind, mount_path)
       when kind in [:storybook_css, :storybook_js] and is_binary(mount_path) do
     normalized = normalize_mount_path(mount_path)
+    mount_prefix = if normalized == "/", do: "", else: normalized
 
     suffix =
       case kind do
@@ -181,7 +198,7 @@ defmodule AccrueAdmin.Assets do
         :storybook_js -> "storybook-js-#{@storybook_js_hash}"
       end
 
-    normalized <> "/assets/" <> suffix
+    mount_prefix <> "/assets/" <> suffix
   end
 
   @spec normalize_mount_path(String.t()) :: String.t()

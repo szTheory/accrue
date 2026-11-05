@@ -89,6 +89,26 @@ defmodule AccrueAdmin.RouterTest do
     assert session["accrue_admin"]["theme"] == "system"
   end
 
+  test "root-mounted session asset URLs use one leading slash" do
+    conn =
+      build_conn()
+      |> Plug.Test.init_test_session(%{})
+      |> AccrueAdmin.CSPPlug.call([])
+      |> AccrueAdmin.BrandPlug.call([])
+
+    session = AccrueAdmin.Router.__session__(conn, [], "/")
+    admin_session = session["accrue_admin"]
+
+    assert admin_session["brand_css_path"] == AccrueAdmin.Assets.hashed_path(:brand, "/")
+    assert admin_session["assets_css_path"] == AccrueAdmin.Assets.hashed_path(:css, "/")
+    assert admin_session["assets_js_path"] == AccrueAdmin.Assets.hashed_path(:js, "/")
+    refute admin_session["brand_css_path"] =~ "//assets/"
+    refute admin_session["assets_css_path"] =~ "//assets/"
+    refute admin_session["assets_js_path"] =~ "//assets/"
+    assert AccrueAdmin.Assets.hashed_path(:storybook_css, "/") =~ ~r{^/assets/}
+    assert AccrueAdmin.Assets.hashed_path(:storybook_js, "/") =~ ~r{^/assets/}
+  end
+
   test "prod-like compilation omits dev routes" do
     prod_paths = Enum.map(ProdLikeRouter.__routes__(), & &1.path)
     refute "/ops/dev/clock" in prod_paths

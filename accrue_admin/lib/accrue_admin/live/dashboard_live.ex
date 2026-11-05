@@ -33,7 +33,7 @@ defmodule AccrueAdmin.Live.DashboardLive do
     >
       <section class="ax-page ax-home">
         <PageHeader.page_header
-          breadcrumb_group="Billing"
+          breadcrumb_group={breadcrumb_group(@brand)}
           breadcrumbs={[%{label: Copy.home_intro_headline()}]}
           title={Copy.home_intro_headline()}
         >
@@ -117,4 +117,7 @@ defmodule AccrueAdmin.Live.DashboardLive do
       "accent_color" => "#12b76a"
     }
   end
+
+  defp breadcrumb_group(%{profile: :accrue}), do: "Customer billing"
+  defp breadcrumb_group(_brand), do: "Billing"
 end
