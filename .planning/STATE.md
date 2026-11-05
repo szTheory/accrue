@@ -5,16 +5,16 @@ milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: 257
 current_phase_name: Customer & Subscription Investigation Experience
 status: executing
-stopped_at: Completed 257-03-PLAN.md
-last_updated: "2026-11-05T18:08:34.729Z"
+stopped_at: Completed 257-04-PLAN.md
+last_updated: "2026-11-05T18:23:22.302Z"
 last_activity: 2026-11-05
 last_activity_desc: Phase 257 execution started
-state_head: ec21d10bd4a6e5fdef6a9569fbacb8a687a55d17
+state_head: 6e3cfd1cd7e5c8c5c19dacab03f6ad9e5cc52237
 progress:
   total_phases: 4
   completed_phases: 2
   total_plans: 14
-  completed_plans: 10
+  completed_plans: 11
   percent: 50
 ---
 
@@ -33,7 +33,7 @@ See: .planning/PROJECT.md (updated 2026-11-04)
 ## Current Position
 
 Phase: 257 (Customer & Subscription Investigation Experience) — EXECUTING
-Plan: 4 of 7
+Plan: 5 of 7
 Status: Ready to execute
 Last activity: 2026-11-05 — Phase 257 execution started
 
@@ -265,6 +265,7 @@ Last activity: 2026-11-05 — Phase 257 execution started
 | Phase 257 P01 | 25min | 2 tasks | 7 files |
 | Phase 257 P02 | 24min | 2 tasks | 8 files |
 | Phase 257 P03 | 22min | 2 tasks | 6 files |
+| Phase 257 P04 | 12min | 2 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -653,6 +654,9 @@ Last activity: 2026-11-05 — Phase 257 execution started
 - [Phase 257]: Route four action result states through Copy.Subscription while preserving SubscriptionLive.action_result_message/1.
 - [Phase 257]: Direct customer detail peer returns preserve the selected tab without nesting the default customer-list path.
 - [Phase 257]: Use the production payment renderer for the static story, and bind refund continuation to the reviewed provider/customer/owner identity. — Static page reuse keeps the story aligned with the routed composition while preserving its explicit non-mounted proof boundary. Provider IDs and billed ownership may change after review, so current actor/scope and exact target identity must be checked again before dispatch.
+- [Phase 257]: Represent the unconfirmed subscription state through the existing runtime result owner. — Mapping the static snapshot to put_result(:unconfirmed) preserves the production result message and scoped activity recovery without adding a new action result policy.
+- [Phase 257]: Keep the new subscription result story explicitly static and attribution-validated. — The story exercises SubscriptionLive.subscription_page/1, while its attribution and verification preserve the boundary that static facts do not prove mounted authorization, dispatch, provider completion, or adopter fit.
+- [Phase 257]: Refresh exact inventories from compiled stories and current-run transport evidence while preserving frozen curation history. — The exact whole-page key list and generated source digests must match current compiled output; the pinned frozen baseline and kitchen evidence remain unchanged as derived curation data is regenerated.
 
 ### Pending Todos
 
@@ -754,8 +758,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-05T18:07:56.950Z
-Stopped at: Completed 257-03-PLAN.md
+Last session: 2026-11-05T18:23:22.255Z
+Stopped at: Completed 257-04-PLAN.md
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
