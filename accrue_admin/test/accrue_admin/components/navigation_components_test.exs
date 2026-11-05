@@ -389,7 +389,7 @@ defmodule AccrueAdmin.NavigationComponentsTest do
       assert html =~ ~s(<p :if class="ax-sidebar-group-label">) or
                html =~ ~s(<p class="ax-sidebar-group-label">)
 
-      assert html =~ "Billing"
+      assert html =~ "Customer billing"
     end
 
     test "badge renders only when group_meta.badge is a positive integer" do

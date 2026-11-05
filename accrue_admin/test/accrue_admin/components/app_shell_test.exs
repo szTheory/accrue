@@ -125,7 +125,7 @@ defmodule AccrueAdmin.Components.AppShellTest do
         %{}
       )
 
-    assert html =~ "Billing"
+    assert html =~ "Customer billing"
     assert html =~ "Recovery"
     assert html =~ "Audit"
     assert html =~ "Developer"

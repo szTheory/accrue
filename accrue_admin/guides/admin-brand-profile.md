@@ -69,9 +69,8 @@ collection and detail content remains in place.
 
 The following source-token pairs are calculated with WCAG relative luminance
 and the contrast-ratio formula. Each text pair is checked against **4.5:1 for
-normal text**. These are deterministic token calculations; they are not a claim
-that every rendered control or composited browser color has passed contrast
-review. Plan 256-06 owns the served-browser/composited contrast measurements.
+normal text**. These are deterministic token calculations; they are separate
+from the served-browser measurements below.
 
 | Foreground / background role | Light ratio | Dark ratio | Threshold | Evidence |
 | --- | ---: | ---: | ---: | --- |
@@ -95,6 +94,34 @@ checks every pair above against the WCAG calculation, compares explicit dark
 with system-dark, and verifies the exact served CSS contains the profile scope
 while the shared core stylesheet remains byte-identical.
 
+### Served-browser contrast
+
+Playwright measured actual computed foreground colors against the resolved
+background colors on the served Admin shell at `/billing` in installed Google
+Chrome. The body gradient is disabled inside the opted-in Accrue profile so
+body text is rendered on the selected palette base in light, explicit dark, and
+system-dark modes. Each listed pair passed its 4.5:1 normal-text or 3:1
+large-text threshold.
+
+| Rendered role | Light | Dark | System-dark | Threshold |
+| --- | ---: | ---: | ---: | ---: |
+| Body copy | 4.93:1 | 6.30:1 | 6.30:1 | 4.5:1 |
+| Page heading | 10.91:1 | 10.91:1 | — | 3:1 |
+| Active navigation | 9.60:1 | 7.25:1 | — | 4.5:1 |
+| Selected theme action | 4.93:1 | 9.93:1 | — | 4.5:1 |
+| Action link | 10.91:1 | 8.06:1 | — | 4.5:1 |
+| Hovered navigation | — | 9.34:1 | — | 4.5:1 |
+| Invoice ID | — | — | 5.31:1 | 4.5:1 |
+| Invoice status “Open” | — | — | 9.21:1 | 4.5:1 |
+| Invoice amount | — | — | 10.91:1 | 4.5:1 |
+
+Keyboard focus on the dark theme action was visible with a 2 px solid outline
+and a 4 px outer shadow. The light, dark, and system-dark screenshots, detailed
+computed pairs, font checks, and served resource responses are recorded in the
+[Plan 256-06 rendered evidence](../../.planning/phases/256-brand-aligned-admin-shell-navigation/256-RENDERED-EVIDENCE.md).
+The browser used synthetic E2E fixtures; these results do not establish adopter
+preferences or live-provider outcomes.
+
 ## Source-to-package asset inventory
 
 The source files are provenance only; consumers load the copies shipped by
@@ -105,7 +132,7 @@ actual mount. Font and mark routes are registered from the finite inventory in
 [`AccrueAdmin.Assets`](../lib/accrue_admin/assets.ex) and return the package
 bytes with immutable caching.
 The profile stylesheet itself is served at `/billing/assets/css-<md5>` (for
-this build, `css-a4ac68a262620e61fad2f55d01ed2f75`); its hash changes when the
+this build, `css-3c4005cbdabaf3663960645aeb9ca09b`); its hash changes when the
 committed CSS bundle changes.
 
 | Asset / role | Supplied source | Shipped package path | Weight / format | SHA-256 | Example mounted route hash |
