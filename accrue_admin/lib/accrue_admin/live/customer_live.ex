@@ -97,26 +97,22 @@ defmodule AccrueAdmin.Live.CustomerLive do
   def handle_params(params, _uri, socket) do
     return_destination = customer_return_destination(params, socket.assigns)
 
-    journey_path =
+    customer_tab_path =
       ScopedPath.build(
         socket.assigns.admin_mount_path,
         "/customers/#{socket.assigns.customer.id}",
         socket.assigns.current_owner_scope,
-        %{
-          "tab" => peer_record_set_param(active_peer_record_set(params)),
-          "return_to" => return_destination.path
-        }
+        %{"tab" => peer_record_set_param(active_peer_record_set(params))}
       )
 
     peer_return_path =
-      if Map.has_key?(params, "return_to"), do: return_destination.path, else: journey_path
+      if Map.has_key?(params, "return_to"), do: return_destination.path, else: customer_tab_path
 
     {:noreply,
      socket
      |> assign(:params, params)
      |> assign(:return_path, return_destination.path)
      |> assign(:return_label, return_destination.label)
-     |> assign(:journey_path, journey_path)
      |> assign(:peer_return_path, peer_return_path)
      |> assign_peer_record_set(params)}
   end
