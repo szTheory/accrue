@@ -370,6 +370,201 @@ html.accrue-admin [data-theme="dark"],
   }
 }
 
+/* The opted-in Accrue Admin profile maps the approved brand palette into the
+   existing semantic roles. This remains package-local: the shared core sheet is
+   also consumed by the Portal and host pages. */
+html.accrue-admin[data-admin-profile="accrue"][data-theme="light"],
+html.accrue-admin[data-admin-profile="accrue"][data-theme="system"] {
+  --ax-base: #F3EEDF;
+  --ax-elevated: #FBF8F0;
+  --ax-sunken: #F3EEDF;
+  --ax-primary: #17392D;
+  --ax-muted: #5B6A60;
+  --ax-subtle: #17392D;
+  --ax-border: rgba(23, 57, 45, 0.18);
+  --ax-border-strong: rgba(23, 57, 45, 0.30);
+  --ax-success: #2E6B4E;
+  --ax-success-readable: #2E6B4E;
+  --ax-warning: #7D5A1F;
+  --ax-warning-readable: #7D5A1F;
+  --ax-danger: #A33A2C;
+  --ax-danger-readable: #A33A2C;
+  --ax-info: #3878A6;
+  --ax-info-readable: #1C5277;
+  --ax-accent: #17392D;
+  --ax-accent-readable: color-mix(in srgb, var(--ax-accent) 62%, #17392D);
+  --ax-accent-contrast: #F3EEDF;
+  --ax-accent-strong: var(--ax-accent);
+  --ax-focus-ring: var(--ax-accent-readable);
+  --ax-focus-ring-offset: var(--ax-base);
+  --ax-scrollbar-thumb: #5B6A60;
+  --ax-scrollbar-track: #FBF8F0;
+  --ax-scrollbar-thumb-hover: #17392D;
+  --ax-disabled-bg: #FBF8F0;
+  --ax-disabled-border: var(--ax-border);
+  --ax-disabled-text: #5B6A60;
+  --ax-readonly-bg: #FBF8F0;
+  --ax-readonly-border: var(--ax-border);
+  --ax-readonly-text: #5B6A60;
+  --ax-interactive-hover: color-mix(in srgb, #17392D 8%, #FBF8F0);
+  --ax-interactive-active: color-mix(in srgb, #17392D 14%, #FBF8F0);
+  --ax-interactive-selected: color-mix(in srgb, #17392D 12%, #FBF8F0);
+  --ax-status-success-bg: #FBF8F0;
+  --ax-status-success-border: #8FCBAA;
+  --ax-status-success-text: #2E6B4E;
+  --ax-status-success-solid: #2E6B4E;
+  --ax-status-success-on-solid: #F3EEDF;
+  --ax-status-warning-bg: #FBF8F0;
+  --ax-status-warning-border: #D1A24E;
+  --ax-status-warning-text: #7D5A1F;
+  --ax-status-warning-solid: #7D5A1F;
+  --ax-status-warning-on-solid: #FBF8F0;
+  --ax-status-danger-bg: #FBF8F0;
+  --ax-status-danger-border: #A33A2C;
+  --ax-status-danger-text: #A33A2C;
+  --ax-status-danger-solid: #A33A2C;
+  --ax-status-danger-on-solid: #FBF8F0;
+  --ax-status-info-bg: #FBF8F0;
+  --ax-status-info-border: #8BBBD5;
+  --ax-status-info-text: #1C5277;
+  --ax-status-info-solid: #1C5277;
+  --ax-status-info-on-solid: #FBF8F0;
+  --ax-status-neutral-bg: #FBF8F0;
+  --ax-status-neutral-border: #D8D0BC;
+  --ax-status-neutral-text: #5B6A60;
+  --ax-status-neutral-solid: #17392D;
+  --ax-status-neutral-on-solid: #F3EEDF;
+  color-scheme: light;
+}
+
+html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] {
+  --ax-base: #17392D;
+  --ax-elevated: #1F4538;
+  --ax-sunken: #17392D;
+  --ax-primary: #F3EEDF;
+  --ax-muted: #A7BCAE;
+  --ax-subtle: #F3EEDF;
+  --ax-border: rgba(243, 238, 223, 0.16);
+  --ax-border-strong: rgba(243, 238, 223, 0.28);
+  --ax-success: #8FCBAA;
+  --ax-success-readable: #8FCBAA;
+  --ax-warning: #D1A24E;
+  --ax-warning-readable: #D1A24E;
+  --ax-danger: #F0937F;
+  --ax-danger-readable: #F0937F;
+  --ax-info: #9FCBE6;
+  --ax-info-readable: #9FCBE6;
+  --ax-accent: #8FCBAA;
+  --ax-accent-readable: color-mix(in srgb, var(--ax-accent) 65%, #F3EEDF);
+  --ax-accent-contrast: #17392D;
+  --ax-accent-strong: var(--ax-accent);
+  --ax-focus-ring: var(--ax-accent-readable);
+  --ax-focus-ring-offset: var(--ax-base);
+  --ax-scrollbar-thumb: #A7BCAE;
+  --ax-scrollbar-track: #1F4538;
+  --ax-scrollbar-thumb-hover: #F3EEDF;
+  --ax-disabled-bg: #1F4538;
+  --ax-disabled-border: var(--ax-border);
+  --ax-disabled-text: #A7BCAE;
+  --ax-readonly-bg: #1F4538;
+  --ax-readonly-border: var(--ax-border);
+  --ax-readonly-text: #F3EEDF;
+  --ax-interactive-hover: color-mix(in srgb, #8FCBAA 12%, #1F4538);
+  --ax-interactive-active: color-mix(in srgb, #8FCBAA 18%, #1F4538);
+  --ax-interactive-selected: color-mix(in srgb, #8FCBAA 15%, #1F4538);
+  --ax-status-success-bg: #1F4538;
+  --ax-status-success-border: #8FCBAA;
+  --ax-status-success-text: #8FCBAA;
+  --ax-status-success-solid: #8FCBAA;
+  --ax-status-success-on-solid: #17392D;
+  --ax-status-warning-bg: #1F4538;
+  --ax-status-warning-border: #D1A24E;
+  --ax-status-warning-text: #D1A24E;
+  --ax-status-warning-solid: #D1A24E;
+  --ax-status-warning-on-solid: #17392D;
+  --ax-status-danger-bg: #1F4538;
+  --ax-status-danger-border: #F0937F;
+  --ax-status-danger-text: #F0937F;
+  --ax-status-danger-solid: #F0937F;
+  --ax-status-danger-on-solid: #17392D;
+  --ax-status-info-bg: #1F4538;
+  --ax-status-info-border: #426F8D;
+  --ax-status-info-text: #9FCBE6;
+  --ax-status-info-solid: #9FCBE6;
+  --ax-status-info-on-solid: #17392D;
+  --ax-status-neutral-bg: #1F4538;
+  --ax-status-neutral-border: #A7BCAE;
+  --ax-status-neutral-text: #A7BCAE;
+  --ax-status-neutral-solid: #A7BCAE;
+  --ax-status-neutral-on-solid: #17392D;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  html.accrue-admin[data-admin-profile="accrue"][data-theme="system"] {
+    --ax-base: #17392D;
+    --ax-elevated: #1F4538;
+    --ax-sunken: #17392D;
+    --ax-primary: #F3EEDF;
+    --ax-muted: #A7BCAE;
+    --ax-subtle: #F3EEDF;
+    --ax-border: rgba(243, 238, 223, 0.16);
+    --ax-border-strong: rgba(243, 238, 223, 0.28);
+    --ax-success: #8FCBAA;
+    --ax-success-readable: #8FCBAA;
+    --ax-warning: #D1A24E;
+    --ax-warning-readable: #D1A24E;
+    --ax-danger: #F0937F;
+    --ax-danger-readable: #F0937F;
+    --ax-info: #9FCBE6;
+    --ax-info-readable: #9FCBE6;
+    --ax-accent: #8FCBAA;
+    --ax-accent-readable: color-mix(in srgb, var(--ax-accent) 65%, #F3EEDF);
+    --ax-accent-contrast: #17392D;
+    --ax-accent-strong: var(--ax-accent);
+    --ax-focus-ring: var(--ax-accent-readable);
+    --ax-focus-ring-offset: var(--ax-base);
+    --ax-scrollbar-thumb: #A7BCAE;
+    --ax-scrollbar-track: #1F4538;
+    --ax-scrollbar-thumb-hover: #F3EEDF;
+    --ax-disabled-bg: #1F4538;
+    --ax-disabled-border: var(--ax-border);
+    --ax-disabled-text: #A7BCAE;
+    --ax-readonly-bg: #1F4538;
+    --ax-readonly-border: var(--ax-border);
+    --ax-readonly-text: #F3EEDF;
+    --ax-interactive-hover: color-mix(in srgb, #8FCBAA 12%, #1F4538);
+    --ax-interactive-active: color-mix(in srgb, #8FCBAA 18%, #1F4538);
+    --ax-interactive-selected: color-mix(in srgb, #8FCBAA 15%, #1F4538);
+    --ax-status-success-bg: #1F4538;
+    --ax-status-success-border: #8FCBAA;
+    --ax-status-success-text: #8FCBAA;
+    --ax-status-success-solid: #8FCBAA;
+    --ax-status-success-on-solid: #17392D;
+    --ax-status-warning-bg: #1F4538;
+    --ax-status-warning-border: #D1A24E;
+    --ax-status-warning-text: #D1A24E;
+    --ax-status-warning-solid: #D1A24E;
+    --ax-status-warning-on-solid: #17392D;
+    --ax-status-danger-bg: #1F4538;
+    --ax-status-danger-border: #F0937F;
+    --ax-status-danger-text: #F0937F;
+    --ax-status-danger-solid: #F0937F;
+    --ax-status-danger-on-solid: #17392D;
+    --ax-status-info-bg: #1F4538;
+    --ax-status-info-border: #426F8D;
+    --ax-status-info-text: #9FCBE6;
+    --ax-status-info-solid: #9FCBE6;
+    --ax-status-info-on-solid: #17392D;
+    --ax-status-neutral-bg: #1F4538;
+    --ax-status-neutral-border: #A7BCAE;
+    --ax-status-neutral-text: #A7BCAE;
+    --ax-status-neutral-solid: #A7BCAE;
+    --ax-status-neutral-on-solid: #17392D;
+    color-scheme: dark;
+  }
+}
+
 /* Reduced motion — tiered: remove travel + overshoot, keep opacity crossfades perceptible.
    This is more correct than blanket 0ms (the vestibular issue is movement, not opacity). */
 @media (prefers-reduced-motion: reduce) {

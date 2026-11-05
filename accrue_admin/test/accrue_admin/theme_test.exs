@@ -246,16 +246,20 @@ defmodule AccrueAdmin.ThemeTest do
   end
 
   test "selected profile palette is served with scoped light, dark, and system tokens" do
-    css = served_admin_css() |> String.replace("\"", "") |> then(&Regex.replace(~r/\s+/, &1, ""))
+    css =
+      served_admin_css()
+      |> String.replace("\"", "")
+      |> then(&Regex.replace(~r/\s+/, &1, ""))
+      |> String.downcase()
 
     assert css =~ "html.accrue-admin[data-admin-profile=accrue][data-theme=light]"
     assert css =~ "html.accrue-admin[data-admin-profile=accrue][data-theme=dark]"
     assert css =~ "html.accrue-admin[data-admin-profile=accrue][data-theme=system]"
-    assert css =~ "#F3EEDF"
-    assert css =~ "#FBF8F0"
-    assert css =~ "#17392D"
-    assert css =~ "#1F4538"
-    assert css =~ "#8FCBAA"
+    assert css =~ "#f3eedf"
+    assert css =~ "#fbf8f0"
+    assert css =~ "#17392d"
+    assert css =~ "#1f4538"
+    assert css =~ "#8fcbaa"
 
     core_css = File.read!(Application.app_dir(:accrue, "priv/static/brand.css"))
 
@@ -281,8 +285,7 @@ defmodule AccrueAdmin.ThemeTest do
         {"primary on base", tokens["--ax-primary"], tokens["--ax-base"], 4.5},
         {"primary on elevated", tokens["--ax-primary"], tokens["--ax-elevated"], 4.5},
         {"muted on base", tokens["--ax-muted"], tokens["--ax-base"], 4.5},
-        {"accent text on action", tokens["--ax-accent-contrast"], tokens["--ax-accent-strong"],
-         4.5},
+        {"accent text on action", tokens["--ax-accent-contrast"], tokens["--ax-accent"], 4.5},
         {"success text", tokens["--ax-status-success-text"], tokens["--ax-status-success-bg"],
          4.5},
         {"warning text", tokens["--ax-status-warning-text"], tokens["--ax-status-warning-bg"],

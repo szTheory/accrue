@@ -152,11 +152,25 @@ defmodule AccrueAdmin.Layouts do
   defp profile_favicon_media(:dark, _theme), do: "(prefers-color-scheme: dark)"
 
   defp runtime_theme_style(brand) do
-    """
-    html.accrue-admin {
-      --ax-accent: #{brand[:accent_hex] || "#5D79F6"};
-      --ax-accent-contrast: #{brand[:accent_contrast_hex] || "#FFFFFF"};
-    }
-    """
+    profile_selected? = brand[:profile] == :accrue
+    accent_color_explicit? = brand[:accent_color_explicit?] == true
+
+    if profile_selected? and not accent_color_explicit? do
+      ""
+    else
+      selector =
+        if profile_selected? do
+          ~s(html.accrue-admin[data-admin-profile="accrue"])
+        else
+          "html.accrue-admin"
+        end
+
+      """
+      #{selector} {
+        --ax-accent: #{brand[:accent_hex] || "#5D79F6"};
+        --ax-accent-contrast: #{brand[:accent_contrast_hex] || "#FFFFFF"};
+      }
+      """
+    end
   end
 end

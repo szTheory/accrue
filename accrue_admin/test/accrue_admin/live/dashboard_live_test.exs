@@ -334,7 +334,7 @@ defmodule AccrueAdmin.DashboardLiveTest do
     ]
 
     for {branding, expected_name, expected_accent} <- [
-          {[profile: :accrue], "Accrue Admin", "#17392D"},
+          {[profile: :accrue], "Accrue Admin", nil},
           {[profile: :accrue, app_name: "Operator Desk", accent_color: "#274D3A"],
            "Operator Desk", "#274D3A"}
         ] do
@@ -351,7 +351,13 @@ defmodule AccrueAdmin.DashboardLiveTest do
       assert html =~ ~s(data-admin-profile="accrue")
       assert html =~ ~s(data-theme="dark")
       assert html =~ expected_name
-      assert html =~ "--ax-accent: #{expected_accent};"
+
+      if expected_accent do
+        assert html =~ "--ax-accent: #{expected_accent};"
+      else
+        refute html =~ "--ax-accent:"
+      end
+
       assert html =~ "Recent activity"
 
       live_conn =
