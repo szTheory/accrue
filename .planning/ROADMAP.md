@@ -116,13 +116,27 @@ Plans:
 **Plans**: 7 plans
 
 Plans:
+**Wave 1**
 - [ ] 257-01-PLAN.md — Prove customer-first investigation through a shared production page.
+
+**Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 257-02-PLAN.md — Make subscription facts, review and outcomes exact and answer-first.
 - [ ] 257-03-PLAN.md — Expose payment evidence while preserving refund checks and recovery.
+
+**Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 257-04-PLAN.md — Complete realistic shared story states and exact compiled inventories.
-- [ ] 257-05-PLAN.md — Preserve 320px reflow, themes, keyboard, focus and recurring browser coverage.
-- [ ] 257-06-PLAN.md — Reconcile recurring source bindings, projections and phase evidence.
 - [ ] 257-07-PLAN.md — Complete customer/payment boundary stories with realistic empty, failure, evidence, review/result and long-content states.
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 257-05-PLAN.md — Preserve 320px reflow, themes, keyboard, focus and recurring browser coverage.
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 257-06-PLAN.md — Reconcile recurring source bindings, projections and phase evidence.
+
+**Cross-cutting constraints:** <!-- gsd:generated -->
+- FLAGGED ASSUMPTION SBK-01/boundary (probe unresolved): display fixtures must exercise 320 and adjacent widths, existing zero/full/one-minor-unit money boundaries and missing/stale evidence without inventing new domain thresholds.
+- FLAGGED ASSUMPTION SBK-01/precision (probe unresolved): use existing integer-minor-unit MoneyFormatter semantics and fixed clocks; static stories introduce no rounding, overflow or freshness policy.
+
 
 **UI hint**: yes
 
