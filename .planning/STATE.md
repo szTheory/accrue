@@ -5,16 +5,16 @@ milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: 256
 current_phase_name: Brand-Aligned Admin Shell & Navigation
 status: executing
-stopped_at: Completed 256-01-PLAN.md
-last_updated: "2026-11-05T01:32:42.171Z"
+stopped_at: Completed 256-02-PLAN.md
+last_updated: "2026-11-05T02:07:33.066Z"
 last_activity: 2026-11-04
 last_activity_desc: Phase 256 execution started
-state_head: 6b8523263139368b25e1fc3edb08132b82ff83e1
+state_head: 0e24e8cf09ff57685550f08c746183a3b821b76c
 progress:
   total_phases: 4
   completed_phases: 1
   total_plans: 7
-  completed_plans: 2
+  completed_plans: 3
   percent: 25
 ---
 
@@ -33,7 +33,7 @@ See: .planning/PROJECT.md (updated 2026-11-04)
 ## Current Position
 
 Phase: 256 (Brand-Aligned Admin Shell & Navigation) — EXECUTING
-Plan: 2 of 6
+Plan: 3 of 6
 Status: Ready to execute
 Last activity: 2026-11-04 — Phase 256 execution started
 
@@ -256,6 +256,7 @@ Last activity: 2026-11-04 — Phase 256 execution started
 | Phase 254 P15 | about 5 days across sessions | 3 tasks | 77 files |
 | Phase 255 P01 | 24min | 3 tasks | 1 files |
 | Phase 256 P01 | 35m | 2 tasks | 7 files |
+| Phase 256 P02 | 23min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -623,6 +624,8 @@ Last activity: 2026-11-04 — Phase 256 execution started
 - [Phase 255]: Keep Portal identity, account selection, authorization policy, and branding host-owned, and make no Portal runtime or presentation change.
 - [Phase 256]: The :accrue Admin profile remains explicitly opt-in; unset and empty configuration retain host-derived defaults.
 - [Phase 256]: Profile identity and theme policy remain independent, and Portal identity remains host-owned.
+- [Phase 256]: Apply the owner-approved questioned-charge navigation order without describing it as measured adopter frequency.
+- [Phase 256]: Verify invoice badge semantics at the Sidebar seam because the mounted caller does not pass attention counts.
 
 ### Pending Todos
 
@@ -724,8 +727,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-05T01:32:42.119Z
-Stopped at: Completed 256-01-PLAN.md
+Last session: 2026-11-05T02:07:33.036Z
+Stopped at: Completed 256-02-PLAN.md
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):

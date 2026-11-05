@@ -20,7 +20,7 @@ Requirements for the v1.69 milestone. Each maps to one roadmap phase.
 
 ### Information Architecture
 
-- [ ] **IA-01**: An Admin user can find the priority investigation work through a job-based navigation and content hierarchy that preserves existing routes and scopes.
+- [x] **IA-01**: An Admin user can find the priority investigation work through a job-based navigation and content hierarchy that preserves existing routes and scopes.
 
 ### Brand and Compatibility
 
@@ -68,7 +68,7 @@ Every active requirement maps to exactly one v1.69 phase.
 | JRN-01 | Phase 258 | Pending |
 | JRN-02 | Phase 257 | Pending |
 | JRN-03 | Phase 255 | Complete |
-| IA-01 | Phase 256 | Pending |
+| IA-01 | Phase 256 | Complete |
 | BRD-01 | Phase 256 | Complete |
 | BRD-02 | Phase 256 | Complete |
 | UI-01 | Phase 257 | Pending |
