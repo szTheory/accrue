@@ -164,6 +164,52 @@ defmodule AccrueAdmin.ThemeTest do
     assert session["accrue_admin"]["brand"].app_name == "Accrue Ops"
   end
 
+  test "selected profile carries its dark marks from the mounted session into the shell" do
+    Application.put_env(:accrue, :admin_branding,
+      profile: :accrue,
+      app_name: "Operator Desk",
+      logo_url: nil,
+      theme: :system
+    )
+
+    conn =
+      build_conn()
+      |> Plug.Test.init_test_session(%{})
+      |> put_req_header("cookie", "accrue_theme=dark")
+      |> AccrueAdmin.CSPPlug.call([])
+      |> AccrueAdmin.BrandPlug.call([])
+
+    session = AccrueAdmin.Router.__session__(conn, [], "/billing")
+    admin_session = session["accrue_admin"]
+    brand = admin_session["brand"]
+
+    sidebar_html =
+      render_component(&AccrueAdmin.Components.Sidebar.sidebar/1, %{
+        brand: brand,
+        current_path: "/billing",
+        items: []
+      })
+
+    html =
+      render_component(&AccrueAdmin.Layouts.root/1, %{
+        page_title: "Billing",
+        theme: admin_session["theme"],
+        csp_nonce: admin_session["csp_nonce"],
+        brand: brand,
+        brand_css_path: admin_session["brand_css_path"],
+        assets_css_path: admin_session["assets_css_path"],
+        assets_js_path: admin_session["assets_js_path"],
+        inner_content: Phoenix.HTML.raw(sidebar_html)
+      })
+
+    dark_mark_path = AccrueAdmin.Assets.hashed_path(:profile_symbol_32_dark, "/billing")
+
+    assert sidebar_html =~ ~s(src="#{dark_mark_path}")
+    assert html =~ ~s(href="#{dark_mark_path}")
+    assert html =~ ~s(data-theme="dark")
+    assert html =~ ~s(alt="Operator Desk")
+  end
+
   test "root layout keeps anti-fouc ordering ahead of stylesheet loading" do
     html =
       render_component(&AccrueAdmin.Layouts.root/1, %{
