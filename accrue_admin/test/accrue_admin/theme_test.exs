@@ -245,6 +245,88 @@ defmodule AccrueAdmin.ThemeTest do
     assert css =~ "@media (prefers-color-scheme: dark)"
   end
 
+  test "selected profile palette is served with scoped light, dark, and system tokens" do
+    css = served_admin_css() |> String.replace("\"", "") |> then(&Regex.replace(~r/\s+/, &1, ""))
+
+    assert css =~ "html.accrue-admin[data-admin-profile=accrue][data-theme=light]"
+    assert css =~ "html.accrue-admin[data-admin-profile=accrue][data-theme=dark]"
+    assert css =~ "html.accrue-admin[data-admin-profile=accrue][data-theme=system]"
+    assert css =~ "#F3EEDF"
+    assert css =~ "#FBF8F0"
+    assert css =~ "#17392D"
+    assert css =~ "#1F4538"
+    assert css =~ "#8FCBAA"
+
+    core_css = File.read!(Application.app_dir(:accrue, "priv/static/brand.css"))
+
+    core_conn =
+      :get
+      |> build_conn(AccrueAdmin.Assets.hashed_path(:brand, "/billing"))
+      |> Plug.Test.init_test_session(%{})
+      |> AccrueAdmin.TestRouter.call([])
+
+    assert core_conn.status == 200
+    assert core_conn.resp_body == core_css
+    refute core_css =~ "data-admin-profile"
+  end
+
+  test "profile palette foreground and action pairs meet the text contrast thresholds" do
+    css = File.read!(theme_css_path())
+
+    for {theme, tokens} <- [
+          {"light", profile_theme_tokens(css, :light)},
+          {"dark", profile_theme_tokens(css, :dark)}
+        ] do
+      pairs = [
+        {"primary on base", tokens["--ax-primary"], tokens["--ax-base"], 4.5},
+        {"primary on elevated", tokens["--ax-primary"], tokens["--ax-elevated"], 4.5},
+        {"muted on base", tokens["--ax-muted"], tokens["--ax-base"], 4.5},
+        {"accent text on action", tokens["--ax-accent-contrast"], tokens["--ax-accent-strong"],
+         4.5},
+        {"success text", tokens["--ax-status-success-text"], tokens["--ax-status-success-bg"],
+         4.5},
+        {"warning text", tokens["--ax-status-warning-text"], tokens["--ax-status-warning-bg"],
+         4.5},
+        {"danger text", tokens["--ax-status-danger-text"], tokens["--ax-status-danger-bg"], 4.5},
+        {"info text", tokens["--ax-status-info-text"], tokens["--ax-status-info-bg"], 4.5},
+        {"neutral text", tokens["--ax-status-neutral-text"], tokens["--ax-status-neutral-bg"],
+         4.5},
+        {"success solid", tokens["--ax-status-success-on-solid"],
+         tokens["--ax-status-success-solid"], 4.5},
+        {"warning solid", tokens["--ax-status-warning-on-solid"],
+         tokens["--ax-status-warning-solid"], 4.5},
+        {"danger solid", tokens["--ax-status-danger-on-solid"],
+         tokens["--ax-status-danger-solid"], 4.5},
+        {"info solid", tokens["--ax-status-info-on-solid"], tokens["--ax-status-info-solid"],
+         4.5},
+        {"neutral solid", tokens["--ax-status-neutral-on-solid"],
+         tokens["--ax-status-neutral-solid"], 4.5}
+      ]
+
+      for {role, foreground, background, threshold} <- pairs do
+        assert contrast_ratio(foreground, background) >= threshold,
+               "#{theme} #{role} contrast was #{contrast_ratio(foreground, background)}:1"
+      end
+    end
+
+    assert profile_theme_tokens(css, :dark) == profile_theme_tokens(css, :system_dark)
+  end
+
+  test "profile-only actions use theme defaults and explicit host accent keeps precedence" do
+    {admin_session, _sidebar_html, profile_html} = render_profile_shell("system")
+
+    assert admin_session["brand"].profile == :accrue
+    assert profile_html =~ ~s(data-admin-profile="accrue")
+    refute profile_html =~ "--ax-accent: #17392D;"
+
+    {_admin_session, _sidebar_html, explicit_html} =
+      render_profile_shell("dark", accent_color: "#5D79F6")
+
+    assert explicit_html =~ ~s(html.accrue-admin[data-admin-profile="accrue"] {)
+    assert explicit_html =~ "--ax-accent: #5D79F6;"
+    assert explicit_html =~ "--ax-accent-contrast: #FFFFFF;"
+  end
+
   test "host logo overrides profile sidebar marks and unselected identity keeps legacy marks" do
     light_path = AccrueAdmin.Assets.hashed_path(:profile_symbol_32_light, "/billing")
     dark_path = AccrueAdmin.Assets.hashed_path(:profile_symbol_32_dark, "/billing")
@@ -575,13 +657,15 @@ defmodule AccrueAdmin.ThemeTest do
     Jason.decode!(output)
   end
 
-  defp render_profile_shell(theme_cookie) do
-    Application.put_env(:accrue, :admin_branding,
+  defp render_profile_shell(theme_cookie, overrides \\ []) do
+    defaults = [
       profile: :accrue,
       app_name: "Operator Desk",
       logo_url: nil,
       theme: :system
-    )
+    ]
+
+    Application.put_env(:accrue, :admin_branding, Keyword.merge(defaults, overrides))
 
     conn =
       build_conn()
@@ -614,6 +698,67 @@ defmodule AccrueAdmin.ThemeTest do
       })
 
     {admin_session, sidebar_html, html}
+  end
+
+  defp served_admin_css do
+    conn =
+      :get
+      |> build_conn(AccrueAdmin.Assets.hashed_path(:css, "/billing"))
+      |> Plug.Test.init_test_session(%{})
+      |> AccrueAdmin.TestRouter.call([])
+
+    assert conn.status == 200
+
+    package_css = File.read!(Application.app_dir(:accrue_admin, "priv/static/accrue_admin.css"))
+    assert conn.resp_body == package_css
+    conn.resp_body
+  end
+
+  defp profile_theme_tokens(css, :light) do
+    css
+    |> css_block(
+      ~r/html\.accrue-admin\[data-admin-profile="accrue"\]\[data-theme="light"\][^{]*\{(?<body>.*?)\}/s
+    )
+    |> ax_token_declarations()
+  end
+
+  defp profile_theme_tokens(css, :dark) do
+    css
+    |> css_block(
+      ~r/html\.accrue-admin\[data-admin-profile="accrue"\]\[data-theme="dark"\]\s*\{(?<body>.*?)\}/s
+    )
+    |> ax_token_declarations()
+  end
+
+  defp profile_theme_tokens(css, :system_dark) do
+    css
+    |> css_block(
+      ~r/@media\s*\(prefers-color-scheme:\s*dark\)\s*\{\s*html\.accrue-admin\[data-admin-profile="accrue"\]\[data-theme="system"\]\s*\{(?<body>.*?)\}/s
+    )
+    |> ax_token_declarations()
+  end
+
+  defp contrast_ratio(foreground, background) do
+    lighter = max(relative_luminance(foreground), relative_luminance(background))
+    darker = min(relative_luminance(foreground), relative_luminance(background))
+    (lighter + 0.05) / (darker + 0.05)
+  end
+
+  defp relative_luminance("#" <> hex) do
+    [red, green, blue] =
+      hex
+      |> String.codepoints()
+      |> Enum.chunk_every(2)
+      |> Enum.map(fn [high, low] ->
+        {value, ""} = Integer.parse(high <> low, 16)
+        channel = value / 255
+
+        if channel <= 0.04045,
+          do: channel / 12.92,
+          else: :math.pow((channel + 0.055) / 1.055, 2.4)
+      end)
+
+    0.2126 * red + 0.7152 * green + 0.0722 * blue
   end
 
   defp app_css_path do
