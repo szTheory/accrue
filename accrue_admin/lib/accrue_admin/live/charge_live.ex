@@ -184,6 +184,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
   attr(:theme, :string, default: "system")
   attr(:active_organization_name, :string, default: nil)
   attr(:current_owner_scope, :any, default: nil)
+  attr(:current_admin, :any, default: nil)
   attr(:charge, :any, required: true)
   attr(:customer, :any, required: true)
   attr(:return_path, :string, required: true)
@@ -374,6 +375,8 @@ defmodule AccrueAdmin.Live.ChargeLive do
               pending_refund={@pending_refund}
               charge={@charge}
               customer={@customer}
+              current_admin={@current_admin}
+              current_owner_scope={@current_owner_scope}
             />
           <% else %>
             <.refund_form
@@ -412,6 +415,8 @@ defmodule AccrueAdmin.Live.ChargeLive do
                 pending_refund={@pending_refund}
                 charge={@charge}
                 customer={@customer}
+                current_admin={@current_admin}
+                current_owner_scope={@current_owner_scope}
               />
               <button
                 phx-click="confirm_refund"
@@ -478,6 +483,8 @@ defmodule AccrueAdmin.Live.ChargeLive do
   attr(:pending_refund, :map, required: true)
   attr(:charge, :map, required: true)
   attr(:customer, :map, required: true)
+  attr(:current_admin, :any, default: nil)
+  attr(:current_owner_scope, :any, default: nil)
 
   defp refund_confirm_panel(assigns) do
     ~H"""
@@ -485,7 +492,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
       <p class="ax-label">Confirm refund</p>
       <p class="ax-body ax-measure"><%= refund_copy(@pending_refund, @charge) %></p>
       <Detail.detail_field_list
-        fields={refund_review_fields(@pending_refund, @charge, @customer)}
+        fields={refund_review_fields(@pending_refund, @charge, @customer, @current_admin, @current_owner_scope)}
       />
       <p class="ax-body ax-measure">
         This creates a refund request in Accrue. Provider acceptance or a new refund record does not confirm settlement; check charge activity for the observed result.
@@ -613,6 +620,11 @@ defmodule AccrueAdmin.Live.ChargeLive do
          type: "refund",
          charge_id: charge.id,
          charge_identity: charge.processor_id || charge.id,
+         reviewed_processor: charge.processor,
+         reviewed_processor_id: charge.processor_id,
+         reviewed_customer_id: charge.customer_id,
+         reviewed_owner_type: charge.customer && charge.customer.owner_type,
+         reviewed_owner_id: charge.customer && charge.customer.owner_id,
          currency: charge.currency,
          reviewed_amount_minor: charge.amount_cents,
          reviewed_status: charge.status,
@@ -752,6 +764,11 @@ defmodule AccrueAdmin.Live.ChargeLive do
 
       if refund_eligible?(charge, charge.refunds || []) and
            charge.id == action.charge_id and
+           charge.processor == action.reviewed_processor and
+           charge.processor_id == action.reviewed_processor_id and
+           charge.customer_id == action.reviewed_customer_id and
+           charge.customer.owner_type == action.reviewed_owner_type and
+           charge.customer.owner_id == action.reviewed_owner_id and
            charge.amount_cents == action.reviewed_amount_minor and
            charge.status == action.reviewed_status and
            charge.currency == action.currency and
@@ -857,7 +874,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
 
   defp summary_rows(charge, customer, _breakdown, scope) do
     [
-      %{label: "Active authorization scope", value: charge_scope_summary(scope)},
+      %{label: Copy.charge_scope_label(), value: charge_scope_summary(scope)},
       %{label: "Billed customer", value: customer_label(customer)},
       %{label: "Billed owner", value: charge_owner_summary(customer)},
       %{
@@ -871,7 +888,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
           )
       },
       %{
-        label: "Provider charge ID",
+        label: Copy.charge_provider_id_label(),
         value:
           id_badge_value(
             charge.processor_id,
@@ -1018,8 +1035,10 @@ defmodule AccrueAdmin.Live.ChargeLive do
   defp stored_charge_status(_status), do: unknown_evidence()
 
   defp refund_rows_total(refunds, currency) do
-    case refunded_amount(refunds, supported_currency_code(currency)) do
-      {:ok, amount} -> qualified_money_text(amount, currency)
+    with code when is_binary(code) <- supported_currency_code(currency),
+         {:ok, amount} <- refunded_amount(refunds, code) do
+      qualified_money_text(amount, currency)
+    else
       _ -> unknown_evidence()
     end
   end
@@ -1029,7 +1048,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
 
   defp qualified_money_text(_amount, _currency), do: unknown_evidence()
 
-  defp unknown_evidence, do: "Unavailable in stored charge evidence"
+  defp unknown_evidence, do: Copy.charge_evidence_unknown()
 
   defp recorded_timestamp(value), do: timestamp_field(value, "payment-recorded-at")
 
@@ -1194,13 +1213,15 @@ defmodule AccrueAdmin.Live.ChargeLive do
     )
   end
 
-  defp refund_review_fields(action, charge, customer) do
+  defp refund_review_fields(action, charge, customer, current_admin, owner_scope) do
     [
       %{label: "Payment", value: charge.processor_id || charge.id},
       %{label: "Payment record ID", value: charge.id},
-      %{label: "Customer", value: customer_label(customer)},
+      %{label: Copy.charge_scope_label(), value: charge_scope_summary(owner_scope)},
+      %{label: "Billed customer", value: customer_label(customer)},
       %{label: "Customer ID", value: customer.id},
-      %{label: "Owner", value: charge_owner_summary(customer)},
+      %{label: "Billed owner", value: charge_owner_summary(customer)},
+      %{label: "Acting Admin", value: current_admin_summary(current_admin)},
       %{label: "Current payment state", value: humanize(charge.status)},
       %{label: "Refund amount", value: money_text(action.amount_minor, action.currency)},
       %{
@@ -1210,6 +1231,15 @@ defmodule AccrueAdmin.Live.ChargeLive do
       %{label: "Requested amount in minor units", value: Integer.to_string(action.amount_minor)},
       %{label: "Currency", value: String.upcase(action.currency)}
     ]
+  end
+
+  defp current_admin_summary(nil), do: "Signed-in Admin"
+
+  defp current_admin_summary(admin) do
+    case Auth.actor_id(admin) do
+      id when is_binary(id) and id != "" -> "Admin user #{id}"
+      _ -> "Signed-in Admin"
+    end
   end
 
   defp charge_refund_error_copy(socket) do

@@ -1032,6 +1032,10 @@ defmodule AccrueAdmin.Copy do
   def charge_not_found,
     do: "Charge not found. Open the payments list and confirm owner scope before retrying."
 
+  def charge_scope_label, do: "Active authorization scope"
+  def charge_provider_id_label, do: "Provider charge ID"
+  def charge_evidence_unknown, do: "Unavailable in stored charge evidence"
+
   def charge_prepare_refund_warning, do: "Prepare a refund before confirming."
 
   def charge_refund_confirm_message(opts) do

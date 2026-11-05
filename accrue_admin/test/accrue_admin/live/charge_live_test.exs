@@ -37,6 +37,33 @@ defmodule AccrueAdmin.ChargeLiveTest do
     def verify_step_up(_user, _params, _action), do: {:error, :invalid_code}
   end
 
+  defmodule ChangedActorAuthAdapter do
+    @behaviour Accrue.Auth
+
+    @impl Accrue.Auth
+    def current_user(%{"admin_token" => "admin"}), do: %{id: "admin_2", role: :admin}
+    def current_user(_session), do: nil
+
+    @impl Accrue.Auth
+    def require_admin_plug, do: fn conn, _opts -> conn end
+
+    @impl Accrue.Auth
+    def user_schema, do: nil
+
+    @impl Accrue.Auth
+    def log_audit(_user, _event), do: :ok
+
+    @impl Accrue.Auth
+    def actor_id(user), do: user[:id]
+
+    @impl Accrue.Auth
+    def step_up_challenge(_user, _action), do: %{kind: :totp, message: "Verify refund"}
+
+    @impl Accrue.Auth
+    def verify_step_up(_user, %{"code" => "123456"}, _action), do: :ok
+    def verify_step_up(_user, _params, _action), do: {:error, :invalid_code}
+  end
+
   setup do
     prior = Application.get_env(:accrue, :auth_adapter)
     Application.put_env(:accrue, :auth_adapter, AuthAdapter)
@@ -127,6 +154,12 @@ defmodule AccrueAdmin.ChargeLiveTest do
     refute has_element?(view, "[data-role='refund-form']")
     refute has_element?(view, "[data-role='confirm-panel']")
     refute html =~ ~s(class="ax-kpi-grid")
+  end
+
+  test "charge investigation copy names scope, provider identity, and unknown evidence explicitly" do
+    assert Copy.charge_scope_label() == "Active authorization scope"
+    assert Copy.charge_provider_id_label() == "Provider charge ID"
+    assert Copy.charge_evidence_unknown() == "Unavailable in stored charge evidence"
   end
 
   test "provider-created time is shown only for supported stored timestamps", %{
@@ -382,6 +415,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
     html = render_click(view, "step_up_dismiss")
     refute html =~ ~s(id="accrue-admin-step-up-dialog")
     refute html =~ ~s(id="step-up-title")
+    assert Accrue.Processor.Fake.call_count(:create_refund) == 0
   end
 
   test "step-up Escape clears pending challenge", %{
@@ -409,6 +443,44 @@ defmodule AccrueAdmin.ChargeLiveTest do
 
     html = view |> element("section.ax-page") |> render_keydown(%{"key" => "Escape"})
     refute html =~ ~s(id="accrue-admin-step-up-dialog")
+    assert Accrue.Processor.Fake.call_count(:create_refund) == 0
+  end
+
+  test "invalid step-up verification leaves the refund unsubmitted", %{
+    conn: conn,
+    charge: charge
+  } do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    {:ok, view, _html} = live(conn, "/billing/payments/#{charge.id}")
+    open_refund_drawer(view)
+
+    render_submit(
+      element(view, "[data-ax-action-drawer-form][data-role='refund-form']"),
+      %{"amount_minor" => "4000", "reason" => "requested_by_customer"}
+    )
+
+    assert render(view) =~ ~s(data-focus-trap-close-event="cancel_pending_refund")
+    html = render_click(view, "cancel_pending_refund", %{})
+    refute html =~ ~s(data-role="confirm-panel")
+    assert Accrue.Processor.Fake.call_count(:create_refund) == 0
+
+    open_refund_drawer(view)
+
+    render_submit(
+      element(view, "[data-ax-action-drawer-form][data-role='refund-form']"),
+      %{"amount_minor" => "4000", "reason" => "requested_by_customer"}
+    )
+
+    render_click(element(view, "[data-ax-action-drawer-confirm]"))
+    html = render_submit(view, "step_up_submit", %{"code" => "wrong"})
+
+    assert html =~ "invalid_code"
+    assert Accrue.Processor.Fake.call_count(:create_refund) == 0
+
+    assert TestRepo.aggregate(
+             from(refund in Refund, where: refund.charge_id == ^charge.id),
+             :count
+           ) == 1
   end
 
   test "braintree charge displays explicit eligibility and void copy, calls refund/2, and renders rollups",
@@ -572,7 +644,11 @@ defmodule AccrueAdmin.ChargeLiveTest do
     assert html =~ charge.processor_id
     assert html =~ customer.id
     assert html =~ customer.name
-    assert html =~ "Owner"
+    assert html =~ "Billed owner"
+    assert html =~ "Acting Admin"
+    assert html =~ "Admin user admin_1"
+    assert html =~ customer.owner_id
+    assert html =~ "Global owner scope"
     assert html =~ "succeeded"
     assert html =~ "Refund amount"
     assert html =~ "43.21"
@@ -591,7 +667,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
     {:ok, view, _html} = live(conn, "/billing/payments/#{charge.id}")
 
-    for amount <- ["", "0", "-1", "7501"] do
+    for amount <- ["", "1", "0", "-1", "7500", "7501"] do
       open_refund_drawer(view)
 
       html =
@@ -600,8 +676,9 @@ defmodule AccrueAdmin.ChargeLiveTest do
           %{"amount_minor" => amount, "reason" => "requested_by_customer"}
         )
 
-      if amount == "" do
-        assert html =~ "$75.00"
+      if amount in ["", "1", "7500"] do
+        expected_amount = if amount == "1", do: "$0.01", else: "$75.00"
+        assert html =~ expected_amount
         assert has_element?(view, "[data-role='confirm-refund']")
         render_click(view, "cancel_pending_refund", %{})
       else
@@ -614,6 +691,62 @@ defmodule AccrueAdmin.ChargeLiveTest do
         refute has_element?(view, "[data-role='confirm-refund']")
       end
     end
+  end
+
+  test "missing customer and provider identifiers stay explicit", %{
+    conn: conn,
+    charge: charge,
+    customer: customer
+  } do
+    customer
+    |> Customer.changeset(%{name: nil, email: nil, processor_id: nil})
+    |> TestRepo.update!()
+
+    charge
+    |> Charge.changeset(%{processor_id: nil, data: %{}})
+    |> TestRepo.update!()
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    assert {:ok, _view, html} = live(conn, "/billing/payments/#{charge.id}")
+
+    assert html =~ "Billed customer"
+    assert html =~ customer.id
+    assert html =~ Copy.charge_provider_id_label()
+    assert html =~ Copy.charge_evidence_unknown()
+    refute html =~ ~s(data-clipboard-text="ch_detail")
+  end
+
+  test "long Unicode labels render as text and provider IDs copy byte-for-byte", %{
+    conn: conn,
+    charge: charge,
+    customer: customer
+  } do
+    display_name = "<phase257-label> " <> String.duplicate("顧客🧾", 36)
+    provider_id = "ch_" <> String.duplicate("顧客-🧾", 14)
+
+    customer
+    |> Customer.changeset(%{name: display_name, owner_id: "tenant-顧客-🧾"})
+    |> TestRepo.update!()
+
+    charge
+    |> Charge.changeset(%{processor_id: provider_id})
+    |> TestRepo.update!()
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    assert {:ok, _view, html} = live(conn, "/billing/payments/#{charge.id}")
+
+    assert html =~ "&lt;phase257-label&gt;"
+    refute html =~ "<phase257-label>"
+    assert html =~ "顧客🧾"
+
+    copied_provider_id =
+      html
+      |> Floki.parse_document!()
+      |> Floki.find("#charge-provider-id")
+      |> Floki.attribute("data-clipboard-text")
+      |> hd()
+
+    assert copied_provider_id == provider_id
   end
 
   test "Back to payment dismisses a staged refund and its step-up continuation", %{
@@ -641,6 +774,8 @@ defmodule AccrueAdmin.ChargeLiveTest do
              from(refund in Refund, where: refund.charge_id == ^charge.id),
              :count
            ) == 1
+
+    assert Accrue.Processor.Fake.call_count(:create_refund) == 0
   end
 
   test "refund review keeps large and zero-decimal minor units exact", %{conn: conn} do
@@ -702,6 +837,145 @@ defmodule AccrueAdmin.ChargeLiveTest do
              from(refund in Refund, where: refund.charge_id == ^charge.id),
              :count
            ) == 1
+  end
+
+  test "refund revalidation rejects changed money, payment identity, owner, status, and refund rows",
+       %{
+         conn: conn
+       } do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+
+    for mutation <- [:currency, :status, :refund_rows, :processor_id, :owner] do
+      customer = insert_customer(%{name: "Changed #{mutation}"})
+      subscription = insert_subscription(customer)
+
+      charge =
+        insert_charge(customer, subscription, %{
+          processor: "fake",
+          processor_id: "ch_changed_#{mutation}",
+          status: "succeeded",
+          amount_cents: 10_000,
+          currency: "usd"
+        })
+
+      insert_refund(charge, %{
+        stripe_id: "re_changed_seed_#{mutation}",
+        amount_minor: 2_500,
+        currency: "usd",
+        status: :succeeded
+      })
+
+      {:ok, view, _html} = live(conn, "/billing/payments/#{charge.id}")
+      open_refund_drawer(view)
+
+      render_submit(
+        element(view, "[data-ax-action-drawer-form][data-role='refund-form']"),
+        %{"amount_minor" => "4000", "reason" => "requested_by_customer"}
+      )
+
+      render_click(element(view, "[data-ax-action-drawer-confirm]"))
+
+      case mutation do
+        :currency ->
+          charge |> Charge.changeset(%{currency: "eur"}) |> TestRepo.update!()
+
+        :status ->
+          charge |> Charge.changeset(%{status: "processing"}) |> TestRepo.update!()
+
+        :refund_rows ->
+          insert_refund(charge, %{
+            stripe_id: "re_changed_extra_#{mutation}",
+            amount_minor: 1,
+            currency: "usd",
+            status: :succeeded
+          })
+
+        :processor_id ->
+          charge
+          |> Charge.changeset(%{processor_id: "ch_new_target_after_review"})
+          |> TestRepo.update!()
+
+        :owner ->
+          customer
+          |> Customer.changeset(%{owner_id: "owner_changed_after_review"})
+          |> TestRepo.update!()
+      end
+
+      html = render_submit(view, "step_up_submit", %{"code" => "123456"})
+      assert html =~ "Charge details changed after review. No refund was submitted."
+      assert Accrue.Processor.Fake.call_count(:create_refund) == 0
+    end
+  end
+
+  test "refund confirmation rejects an actor that changed after review", %{
+    conn: conn,
+    charge: charge
+  } do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    {:ok, view, _html} = live(conn, "/billing/payments/#{charge.id}")
+    open_refund_drawer(view)
+
+    render_submit(
+      element(view, "[data-ax-action-drawer-form][data-role='refund-form']"),
+      %{"amount_minor" => "4000", "reason" => "requested_by_customer"}
+    )
+
+    render_click(element(view, "[data-ax-action-drawer-confirm]"))
+    Application.put_env(:accrue, :auth_adapter, ChangedActorAuthAdapter)
+
+    try do
+      render_submit(view, "step_up_submit", %{"code" => "123456"})
+      assert Accrue.Processor.Fake.call_count(:create_refund) == 0
+    after
+      Application.put_env(:accrue, :auth_adapter, AuthAdapter)
+    end
+  end
+
+  test "refund confirmation rejects a payment whose owner leaves active scope", %{conn: conn} do
+    customer =
+      insert_customer(%{owner_type: "Organization", owner_id: "org_refund_allowed"})
+
+    subscription = insert_subscription(customer)
+
+    charge =
+      insert_charge(customer, subscription, %{
+        processor: "fake",
+        processor_id: "ch_scope_changed",
+        status: "succeeded",
+        amount_cents: 10_000
+      })
+
+    insert_refund(charge, %{
+      stripe_id: "re_scope_changed_seed",
+      amount_minor: 2_500,
+      currency: "usd",
+      status: :succeeded
+    })
+
+    conn =
+      Phoenix.ConnTest.init_test_session(conn,
+        admin_token: "admin",
+        active_organization_id: "org_refund_allowed",
+        active_organization_slug: "refund-allowed",
+        admin_organization_ids: ["org_refund_allowed"]
+      )
+
+    {:ok, view, _html} = live(conn, "/billing/payments/#{charge.id}?org=refund-allowed")
+    open_refund_drawer(view)
+
+    render_submit(
+      element(view, "[data-ax-action-drawer-form][data-role='refund-form']"),
+      %{"amount_minor" => "4000", "reason" => "requested_by_customer"}
+    )
+
+    render_click(element(view, "[data-ax-action-drawer-confirm]"))
+
+    customer
+    |> Customer.changeset(%{owner_id: "org_refund_elsewhere"})
+    |> TestRepo.update!()
+
+    render_submit(view, "step_up_submit", %{"code" => "123456"})
+    assert Accrue.Processor.Fake.call_count(:create_refund) == 0
   end
 
   test "refund timeout is counted at the provider boundary and cannot be blindly retried", %{
@@ -802,6 +1076,26 @@ defmodule AccrueAdmin.ChargeLiveTest do
     assert {:ok, view, _html} = live(conn, "/billing/payments/#{charge.id}")
     refute has_element?(view, "[data-ax-primary-action]")
     refute has_element?(view, "[data-role='confirm-refund']")
+  end
+
+  test "a processor without the refund capability exposes no refund action", %{conn: conn} do
+    customer = insert_customer(%{name: "Unsupported refund provider"})
+    subscription = insert_subscription(customer)
+
+    charge =
+      insert_charge(customer, subscription, %{
+        processor: "unsupported",
+        processor_id: "ch_unsupported_refund",
+        status: "succeeded",
+        amount_cents: 10_000
+      })
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    {:ok, view, _html} = live(conn, "/billing/payments/#{charge.id}")
+
+    refute has_element?(view, "[data-ax-primary-action]")
+    refute has_element?(view, "[data-role='confirm-refund']")
+    assert Accrue.Processor.Fake.call_count(:create_refund) == 0
   end
 
   test "out-of-scope charge route redirects with denial flash before rendering detail", %{
