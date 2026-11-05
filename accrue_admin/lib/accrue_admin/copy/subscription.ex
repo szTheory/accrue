@@ -11,6 +11,21 @@ defmodule AccrueAdmin.Copy.Subscription do
   def subscription_provider_id_label, do: "Provider subscription ID"
   def subscription_evidence_unknown, do: "Charge amount unavailable"
 
+  def subscription_action_result_message(:confirmed),
+    do: "Subscription action recorded. The provider confirmed the subscription change."
+
+  def subscription_action_result_message(:pending),
+    do:
+      "The provider requires another action. The subscription change remains pending; check scoped subscription activity for the next supported step."
+
+  def subscription_action_result_message(:failed),
+    do:
+      "The provider rejected the action. No change was accepted. Review scoped subscription activity before preparing a new action."
+
+  def subscription_action_result_message(:unconfirmed),
+    do:
+      "Outcome not confirmed. The request may have reached the provider. Check scoped subscription activity before deciding whether another action is needed; Accrue will not retry automatically."
+
   def subscription_kpi_section_aria_label, do: "Subscription lifecycle summary"
 
   def subscription_proration_create, do: "Create prorations"

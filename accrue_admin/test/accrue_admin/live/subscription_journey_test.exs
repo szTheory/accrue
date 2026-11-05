@@ -395,6 +395,75 @@ defmodule AccrueAdmin.SubscriptionJourneyTest do
     assert has_element?(list_view, "[data-row-id='#{customer.id}']")
   end
 
+  test "provider timeout stays unconfirmed and scoped activity is the only recovery path", %{
+    conn: conn
+  } do
+    owner_id = Ecto.UUID.generate()
+    org_slug = "phase257-timeout-#{System.unique_integer([:positive])}"
+
+    %{subscription: subscription} =
+      Factory.active_subscription(%{
+        owner_type: "Organization",
+        owner_id: owner_id,
+        email: "#{org_slug}@example.test"
+      })
+
+    Fake.scripted_response(:cancel_subscription, {:error, :timeout})
+
+    conn =
+      Phoenix.ConnTest.init_test_session(conn,
+        admin_token: "admin",
+        active_organization_id: owner_id,
+        active_organization_slug: org_slug,
+        admin_organization_ids: [owner_id]
+      )
+
+    assert {:ok, view, _html} =
+             live(conn, "/billing/subscriptions/#{subscription.id}?org=#{org_slug}")
+
+    render_click(element(view, "button[role='menuitem']", Copy.subscription_action_cancel_now()))
+
+    render_submit(
+      element(
+        view,
+        "[data-ax-overlay-panel][data-presentation='drawer'] form[phx-submit='prepare_action']"
+      ),
+      %{"action_type" => "cancel_now"}
+    )
+
+    assert render_click(element(view, "[data-role='confirm-action']")) =~ "Step-up required"
+    html = render_submit(view, "step_up_submit", %{"code" => "123456"})
+
+    assert html =~ Copy.Subscription.subscription_action_result_message(:unconfirmed)
+    assert html =~ "role=\"status\""
+    assert html =~ "aria-live=\"polite\""
+    assert has_element?(view, "[data-role='subscription-action-result'] a")
+
+    [activity_link] =
+      view
+      |> element("[data-role='subscription-action-result'] a")
+      |> render()
+      |> Floki.parse_document!()
+      |> Floki.find("a")
+
+    activity_href = activity_link |> Floki.attribute("href") |> hd()
+    activity_query = URI.decode_query(URI.parse(activity_href).query)
+    assert URI.parse(activity_href).path == "/billing/events"
+    assert activity_query["org"] == org_slug
+    assert activity_query["subject_type"] == "Subscription"
+    assert activity_query["subject_id"] == to_string(subscription.id)
+
+    assert Fake.call_count(:cancel_subscription) == 1
+    refute Accrue.Billing.Subscription.canceled?(TestRepo.get!(Subscription, subscription.id))
+
+    calls_after_timeout = Fake.calls()
+    blocked = render_click(view, "open_action_drawer", %{"action_type" => "cancel_now"})
+    assert blocked =~ "Check scoped subscription activity before starting another action"
+    refute has_element?(view, "[data-role='confirm-action']")
+    assert Fake.calls() == calls_after_timeout
+    assert_no_cancellation_effects(subscription.id, calls_after_timeout)
+  end
+
   defp assert_no_cancellation_effects(subscription_id, original_fake_calls) do
     assert Fake.calls() == original_fake_calls
     refute TestRepo.get_by(Event, type: "subscription.canceled", subject_id: subscription_id)

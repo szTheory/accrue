@@ -1720,7 +1720,7 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
             socket
             |> put_action_result(
               :unconfirmed,
-              "The provider returned a change, but the subscription is no longer available in this owner scope. Check scoped activity before taking another action."
+              action_result_message(:unconfirmed)
             )
             |> finish_action_submission(:submitted, true)
         end
@@ -2138,7 +2138,7 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
       |> record_admin_audit(action, original.id, scoped_replacement.id)
       |> put_action_result(
         :confirmed,
-        "Compensation created a replacement subscription.",
+        "Compensation created a replacement subscription. " <> action_result_message(:confirmed),
         replacement_path,
         "Open replacement subscription"
       )
@@ -2148,7 +2148,7 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
         socket
         |> put_action_result(
           :unconfirmed,
-          "The compensation request returned, but its replacement is not available in this owner scope. Check scoped subscription activity before taking another action."
+          action_result_message(:unconfirmed)
         )
         |> finish_action_submission(:submitted, true)
     end
@@ -2192,14 +2192,7 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
   end
 
   @doc false
-  def action_result_message(:confirmed), do: Copy.subscription_action_recorded_info()
-
-  def action_result_message(:pending),
-    do:
-      "The provider requires another action. A completed subscription change is not confirmed; check scoped activity before deciding what to do next."
-
-  def action_result_message(:failed),
-    do: "The provider rejected the action. No change was accepted."
+  def action_result_message(kind), do: Copy.Subscription.subscription_action_result_message(kind)
 
   defp outcome_requires_reconciliation?(socket) do
     match?(%{kind: :unconfirmed}, socket.assigns[:action_result])
@@ -2214,7 +2207,7 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
   end
 
   defp unconfirmed_action_copy(_socket, _action) do
-    "Outcome not confirmed. The request may have reached the provider. Check scoped subscription activity before deciding whether another action is needed; Accrue will not retry automatically."
+    action_result_message(:unconfirmed)
   end
 
   defp handle_action_error(socket, action, reason) do

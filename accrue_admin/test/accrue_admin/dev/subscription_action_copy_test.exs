@@ -29,6 +29,7 @@ defmodule AccrueAdmin.SubscriptionActionCopyTest do
   import Phoenix.LiveViewTest
 
   alias AccrueAdmin.Copy
+  alias AccrueAdmin.Copy.Subscription, as: SubscriptionCopy
   alias AccrueAdmin.Live.SubscriptionLive
   alias AccrueAdmin.Storybook.SubscriptionPageScenarios
 
@@ -41,6 +42,43 @@ defmodule AccrueAdmin.SubscriptionActionCopyTest do
     {:ok, _started} = Application.ensure_all_started(:localize)
     Application.put_env(:localize, :default_locale, :en)
     :ok
+  end
+
+  test "phase 257 result copy distinguishes confirmed, pending, failed and unconfirmed actions" do
+    assert owner_exported?(SubscriptionCopy, :subscription_action_result_message, 1)
+
+    messages =
+      Map.new([:confirmed, :pending, :failed, :unconfirmed], fn state ->
+        message = apply(SubscriptionCopy, :subscription_action_result_message, [state])
+        assert is_binary(message)
+        {state, message}
+      end)
+
+    assert MapSet.size(MapSet.new(Map.values(messages))) == 4
+    assert messages.confirmed =~ "Subscription action recorded"
+    assert messages.confirmed =~ "confirmed the subscription change"
+    assert messages.pending =~ "requires another action"
+    assert messages.pending =~ "scoped subscription activity"
+    assert messages.pending =~ "next supported step"
+    assert messages.failed =~ "The provider rejected the action. No change was accepted."
+    assert messages.failed =~ "scoped subscription activity"
+    assert messages.unconfirmed =~ "Outcome not confirmed"
+    assert messages.unconfirmed =~ "may have reached the provider"
+    assert messages.unconfirmed =~ "scoped subscription activity"
+    assert messages.unconfirmed =~ "will not retry automatically"
+
+    for state <- [:confirmed, :pending, :failed, :unconfirmed] do
+      assert SubscriptionLive.action_result_message(state) == messages[state]
+    end
+  end
+
+  test "phase 257 production result wrapper delegates to the subscription copy owner" do
+    live = repo_file!("accrue_admin/lib/accrue_admin/live/subscription_live.ex")
+
+    assert String.contains?(
+             live,
+             "def action_result_message(kind), do: Copy.Subscription.subscription_action_result_message(kind)"
+           )
   end
 
   test "DR-254-05 label owner: Copy owns the result link label and the story result uses it" do
