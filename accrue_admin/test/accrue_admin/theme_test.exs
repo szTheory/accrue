@@ -210,6 +210,89 @@ defmodule AccrueAdmin.ThemeTest do
     assert html =~ ~s(alt="Operator Desk")
   end
 
+  test "profile marks and favicons follow light, dark, and system theme policies" do
+    light_path = AccrueAdmin.Assets.hashed_path(:profile_symbol_32_light, "/billing")
+    dark_path = AccrueAdmin.Assets.hashed_path(:profile_symbol_32_dark, "/billing")
+
+    for {theme, light_media, dark_media} <- [
+          {"light", "all", "not all"},
+          {"dark", "not all", "all"},
+          {"system", "(prefers-color-scheme: light)", "(prefers-color-scheme: dark)"}
+        ] do
+      {admin_session, sidebar_html, html} = render_profile_shell(theme)
+
+      assert admin_session["theme"] == theme
+      assert html =~ ~s(data-theme="#{theme}")
+      assert sidebar_html =~ ~s(src="#{light_path}")
+      assert sidebar_html =~ ~s(src="#{dark_path}")
+      assert sidebar_html =~ ~s(alt="Operator Desk")
+      assert html =~ ~s(href="#{light_path}" media="#{light_media}")
+      assert html =~ ~s(href="#{dark_path}" media="#{dark_media}")
+      refute html =~ "data:image/svg+xml;base64,"
+    end
+
+    css = File.read!(app_css_path())
+
+    for selector <- [
+          "html.accrue-admin[data-admin-profile=\"accrue\"] .ax-sidebar-logo-profile",
+          "html.accrue-admin[data-admin-profile=\"accrue\"][data-theme=\"light\"] .ax-sidebar-logo-profile-dark",
+          "html.accrue-admin[data-admin-profile=\"accrue\"][data-theme=\"dark\"] .ax-sidebar-logo-profile-light",
+          "html.accrue-admin[data-admin-profile=\"accrue\"][data-theme=\"system\"] .ax-sidebar-logo-profile-dark"
+        ] do
+      assert css =~ selector
+    end
+
+    assert css =~ "@media (prefers-color-scheme: dark)"
+  end
+
+  test "host logo overrides profile sidebar marks and unselected identity keeps legacy marks" do
+    light_path = AccrueAdmin.Assets.hashed_path(:profile_symbol_32_light, "/billing")
+    dark_path = AccrueAdmin.Assets.hashed_path(:profile_symbol_32_dark, "/billing")
+
+    profile_brand = %{
+      profile: :accrue,
+      app_name: "Host Admin",
+      logo_url: "https://example.test/host-logo.svg",
+      profile_mark_light_path: light_path,
+      profile_mark_dark_path: dark_path
+    }
+
+    profile_sidebar =
+      render_component(&AccrueAdmin.Components.Sidebar.sidebar/1, %{
+        brand: profile_brand,
+        current_path: "/billing",
+        items: []
+      })
+
+    assert profile_sidebar =~ ~s(src="https://example.test/host-logo.svg")
+    assert profile_sidebar =~ ~s(alt="Host Admin")
+    refute profile_sidebar =~ light_path
+    refute profile_sidebar =~ dark_path
+
+    legacy_brand = %{app_name: "Host Admin", logo_url: nil}
+
+    legacy_sidebar =
+      render_component(&AccrueAdmin.Components.Sidebar.sidebar/1, %{
+        brand: legacy_brand,
+        current_path: "/billing",
+        items: []
+      })
+
+    legacy_root =
+      render_component(&AccrueAdmin.Layouts.root/1, %{
+        page_title: "Billing",
+        theme: "system",
+        brand: legacy_brand,
+        inner_content: Phoenix.HTML.raw(legacy_sidebar)
+      })
+
+    assert legacy_sidebar =~ ~s(class="ax-sidebar-logo-mark")
+    assert legacy_sidebar =~ ~s(aria-label="Host Admin")
+    assert legacy_root =~ ~s(href="#{AccrueAdmin.Layouts.favicon_data_uri()}")
+    refute legacy_root =~ ~s(id="accrue-admin-profile-favicon-light")
+    refute legacy_root =~ ~s(id="accrue-admin-profile-favicon-dark")
+  end
+
   test "root layout keeps anti-fouc ordering ahead of stylesheet loading" do
     html =
       render_component(&AccrueAdmin.Layouts.root/1, %{
@@ -274,6 +357,17 @@ defmodule AccrueAdmin.ThemeTest do
 
     assert %{"stored" => "light", "theme" => "dark"} =
              run_anti_fouc_script("accrue_theme=dark", "light", "dark")
+  end
+
+  test "profile favicon switches immediately when the effective theme changes" do
+    result = run_profile_favicon_script("accrue_theme=system", "system", "dark")
+
+    assert result["initial"] == [
+             "(prefers-color-scheme: light)",
+             "(prefers-color-scheme: dark)"
+           ]
+
+    assert result["after"] == ["not all", "all"]
   end
 
   test "Phase 199 anti-fouc script resolves cookie before localStorage using production key" do
@@ -406,7 +500,8 @@ defmodule AccrueAdmin.ThemeTest do
     const sandbox = {
       document: {
         cookie: input.cookie,
-        documentElement: { dataset: {} }
+        documentElement: { dataset: {} },
+        querySelectorAll() { return []; }
       },
       window: {
         localStorage: {
@@ -428,6 +523,97 @@ defmodule AccrueAdmin.ThemeTest do
 
     {output, 0} = System.cmd("node", ["-e", node])
     Jason.decode!(output)
+  end
+
+  defp run_profile_favicon_script(cookie, stored_value, next_theme) do
+    payload =
+      Jason.encode!(%{
+        cookie: cookie,
+        script: AccrueAdmin.Layouts.anti_fouc_script(),
+        stored: stored_value
+      })
+      |> Base.encode64()
+
+    node = """
+    const vm = require("node:vm");
+    const input = JSON.parse(Buffer.from("#{payload}", "base64").toString("utf8"));
+    const store = new Map([["accrue_theme", input.stored]]);
+    const favicons = [
+      { dataset: { adminProfileFavicon: "light", systemMedia: "(prefers-color-scheme: light)" }, media: "" },
+      { dataset: { adminProfileFavicon: "dark", systemMedia: "(prefers-color-scheme: dark)" }, media: "" }
+    ];
+    let onThemeChange;
+    class MutationObserver {
+      constructor(callback) { onThemeChange = callback; }
+      observe() {}
+    }
+    const sandbox = {
+      document: {
+        cookie: input.cookie,
+        documentElement: { dataset: {} },
+        querySelectorAll() { return favicons; }
+      },
+      window: {
+        localStorage: {
+          getItem(key) { return store.get(key) ?? null; },
+          setItem(key, value) { store.set(key, value); }
+        }
+      },
+      MutationObserver
+    };
+    vm.runInNewContext(input.script, sandbox);
+    const initial = favicons.map((favicon) => favicon.media);
+    sandbox.document.documentElement.dataset.theme = "#{next_theme}";
+    onThemeChange();
+    process.stdout.write(JSON.stringify({
+      initial,
+      after: favicons.map((favicon) => favicon.media)
+    }));
+    """
+
+    {output, 0} = System.cmd("node", ["-e", node])
+    Jason.decode!(output)
+  end
+
+  defp render_profile_shell(theme_cookie) do
+    Application.put_env(:accrue, :admin_branding,
+      profile: :accrue,
+      app_name: "Operator Desk",
+      logo_url: nil,
+      theme: :system
+    )
+
+    conn =
+      build_conn()
+      |> Plug.Test.init_test_session(%{})
+      |> put_req_header("cookie", "accrue_theme=#{theme_cookie}")
+      |> AccrueAdmin.CSPPlug.call([])
+      |> AccrueAdmin.BrandPlug.call([])
+
+    session = AccrueAdmin.Router.__session__(conn, [], "/billing")
+    admin_session = session["accrue_admin"]
+    brand = admin_session["brand"]
+
+    sidebar_html =
+      render_component(&AccrueAdmin.Components.Sidebar.sidebar/1, %{
+        brand: brand,
+        current_path: "/billing",
+        items: []
+      })
+
+    html =
+      render_component(&AccrueAdmin.Layouts.root/1, %{
+        page_title: "Billing",
+        theme: admin_session["theme"],
+        csp_nonce: admin_session["csp_nonce"],
+        brand: brand,
+        brand_css_path: admin_session["brand_css_path"],
+        assets_css_path: admin_session["assets_css_path"],
+        assets_js_path: admin_session["assets_js_path"],
+        inner_content: Phoenix.HTML.raw(sidebar_html)
+      })
+
+    {admin_session, sidebar_html, html}
   end
 
   defp app_css_path do

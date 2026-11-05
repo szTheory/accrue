@@ -758,6 +758,45 @@ button {
   display: block;
 }
 
+/* The opt-in profile uses exact 32 px symbol assets in its sidebar slot. */
+html.accrue-admin[data-admin-profile="accrue"] .ax-sidebar-logo-profile {
+  display: block;
+  width: 2rem;
+  height: 2rem;
+  object-fit: contain;
+}
+
+html.accrue-admin[data-admin-profile="accrue"] .ax-sidebar-logo-profile-dark {
+  display: none;
+}
+
+html.accrue-admin[data-admin-profile="accrue"][data-theme="light"] .ax-sidebar-logo-profile-light,
+html.accrue-admin[data-admin-profile="accrue"][data-theme="system"] .ax-sidebar-logo-profile-light {
+  display: block;
+}
+
+html.accrue-admin[data-admin-profile="accrue"][data-theme="light"] .ax-sidebar-logo-profile-dark {
+  display: none;
+}
+
+html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] .ax-sidebar-logo-profile-light {
+  display: none;
+}
+
+html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] .ax-sidebar-logo-profile-dark {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  html.accrue-admin[data-admin-profile="accrue"][data-theme="system"] .ax-sidebar-logo-profile-light {
+    display: none;
+  }
+
+  html.accrue-admin[data-admin-profile="accrue"][data-theme="system"] .ax-sidebar-logo-profile-dark {
+    display: block;
+  }
+}
+
 .ax-sidebar-name,
 .ax-heading,
 .ax-display,
