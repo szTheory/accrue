@@ -9,6 +9,14 @@ defmodule AccrueAdmin.RouterTest do
     accrue_admin("/ops", session_keys: [:admin_token], allow_live_reload: false)
   end
 
+  defmodule RootMountRouter do
+    use Phoenix.Router
+
+    import AccrueAdmin.Router
+
+    accrue_admin("/", session_keys: [:admin_token], allow_live_reload: false)
+  end
+
   test "mount macro emits isolated asset routes and live session routes" do
     paths =
       AccrueAdmin.TestRouter.__routes__()
@@ -23,6 +31,32 @@ defmodule AccrueAdmin.RouterTest do
     assert "/billing/dev/webhook-fixtures" in paths
     assert "/billing/dev/components" in paths
     assert "/billing/dev/fake-inspect" in paths
+  end
+
+  test "root mount keeps the existing customer billing route suffixes registered" do
+    root_paths = RootMountRouter.__routes__() |> Enum.map(& &1.path)
+    billing_paths = AccrueAdmin.TestRouter.__routes__() |> Enum.map(& &1.path)
+
+    for {root_path, billing_path} <- [
+          {"/", "/billing"},
+          {"/customers", "/billing/customers"},
+          {"/customers/:id", "/billing/customers/:id"},
+          {"/subscriptions", "/billing/subscriptions"},
+          {"/subscriptions/:id", "/billing/subscriptions/:id"},
+          {"/invoices", "/billing/invoices"},
+          {"/invoices/:id", "/billing/invoices/:id"},
+          {"/payments", "/billing/payments"},
+          {"/payments/:id", "/billing/payments/:id"},
+          {"/analytics/recovery", "/billing/analytics/recovery"},
+          {"/events", "/billing/events"},
+          {"/webhooks", "/billing/webhooks"},
+          {"/coupons", "/billing/coupons"},
+          {"/promotion-codes", "/billing/promotion-codes"},
+          {"/connect", "/billing/connect"}
+        ] do
+      assert root_path in root_paths
+      assert billing_path in billing_paths
+    end
   end
 
   test "session callback only forwards explicit host session keys" do

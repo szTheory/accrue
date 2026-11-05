@@ -5,6 +5,20 @@ defmodule AccrueAdmin.NavTest do
   alias AccrueAdmin.Nav
   alias AccrueAdmin.Components.Sidebar
 
+  @destinations [
+    {"Customers", "/customers"},
+    {"Subscriptions", "/subscriptions"},
+    {"Invoices queue", "/invoices"},
+    {"Payments", "/payments"},
+    {"Recent activity", ""},
+    {"Payment recovery", "/analytics/recovery"},
+    {"Events", "/events"},
+    {"Webhooks", "/webhooks"},
+    {"Coupons", "/coupons"},
+    {"Promotion codes", "/promotion-codes"},
+    {"Connect", "/connect"}
+  ]
+
   test "Customer billing follows the approved investigation order" do
     items = Nav.items("/billing", "/billing")
     labels = Enum.map(items, & &1.label)
@@ -72,15 +86,69 @@ defmodule AccrueAdmin.NavTest do
   end
 
   test "Customer billing invoice attention keeps its accessible warning meaning" do
-    html =
-      Phoenix.LiveViewTest.render_component(&Sidebar.sidebar/1, %{
-        brand: %{logo_url: nil, app_name: "Test"},
-        current_path: "/billing",
-        items: Nav.items("/billing", "/billing", %{invoices: 3})
-      })
+    html = sidebar_html("/billing", "/billing", %{invoices: 3})
 
     assert html =~ ~s(aria-label="3 open invoices")
     assert html =~ ~s(class="ax-badge ax-badge-warning")
+  end
+
+  test "root and billing mounts preserve the complete existing destination set" do
+    billing_items = Nav.items("/billing", "/billing")
+    root_items = Nav.items("/", "/")
+
+    assert Enum.map(billing_items, &{&1.label, &1.href}) == expected_hrefs("/billing")
+    assert Enum.map(root_items, &{&1.label, &1.href}) == expected_hrefs("/")
+  end
+
+  test "organization query encoding and unscoped navigation remain compatible" do
+    organization = "North + East"
+    encoded = URI.encode_www_form(organization)
+
+    for mount_path <- ["/", "/billing"] do
+      current_path = mount_path <> "?org=" <> encoded
+
+      assert Nav.items(mount_path, current_path)
+             |> Enum.map(&{&1.label, &1.href}) == expected_hrefs(mount_path, "?org=" <> encoded)
+    end
+
+    assert Nav.items("/billing", "/billing")
+           |> Enum.map(&{&1.label, &1.href}) == expected_hrefs("/billing")
+  end
+
+  test "Sidebar keeps every static group visible and preserves active parent and exact-root rules" do
+    html = sidebar_html("/billing", "/billing", %{invoices: 0, recovery: 2, developer: 4})
+    document = Floki.parse_document!(html)
+    [sidebar] = Floki.find(document, "aside[aria-label='Admin navigation']")
+    groups = Floki.find(sidebar, ".ax-sidebar-nav-group")
+
+    assert Enum.map(groups, &(Floki.attribute(&1, "id") |> hd())) == [
+             "sidebar-group-section-customer-billing",
+             "sidebar-group-section-recovery",
+             "sidebar-group-section-audit",
+             "sidebar-group-section-developer",
+             "sidebar-group-section-catalog",
+             "sidebar-group-section-connect"
+           ]
+
+    assert Enum.all?(groups, &(Floki.find(&1, "a") != []))
+    refute html =~ ~s(aria-label="0 open invoices")
+    assert html =~ ~s(aria-label="2 at-risk subscriptions")
+    assert html =~ ~s(class="ax-badge ax-badge-warning")
+    assert html =~ ~s(aria-label="4 webhooks need attention")
+    assert html =~ ~s(class="ax-badge ax-badge-danger")
+    refute html =~ "aria-expanded"
+
+    customer_detail = sidebar_html("/billing/customers/cus_123?org=home-org")
+    assert active_link?(customer_detail, "/billing/customers?org=home-org")
+    refute active_link?(customer_detail, "/billing?org=home-org")
+
+    subscription_detail = sidebar_html("/billing/subscriptions/sub_123?org=home-org")
+    assert active_link?(subscription_detail, "/billing/subscriptions?org=home-org")
+    refute active_link?(subscription_detail, "/billing?org=home-org")
+
+    activity_root = sidebar_html("/billing?org=home-org")
+    assert active_link?(activity_root, "/billing?org=home-org")
+    refute active_link?(activity_root, "/billing/customers?org=home-org")
   end
 
   # --- Phase 175-02: badge contract (collapsible removed 260621-nr8) ---
@@ -118,5 +186,29 @@ defmodule AccrueAdmin.NavTest do
     payments = Enum.find(items, &(&1.label == "Payments"))
     assert String.contains?(payments.href, "/payments")
     refute String.contains?(payments.href, "/charges")
+  end
+
+  defp expected_hrefs(mount_path, query_suffix \\ "") do
+    prefix = if mount_path == "/", do: "", else: mount_path
+
+    Enum.map(@destinations, fn {label, suffix} ->
+      path = prefix <> suffix
+      {label, if(path == "", do: "/", else: path) <> query_suffix}
+    end)
+  end
+
+  defp sidebar_html(current_path, mount_path \\ "/billing", attention_counts \\ %{}) do
+    Phoenix.LiveViewTest.render_component(&Sidebar.sidebar/1, %{
+      brand: %{logo_url: nil, app_name: "Test"},
+      current_path: current_path,
+      items: Nav.items(mount_path, current_path, attention_counts)
+    })
+  end
+
+  defp active_link?(html, href) do
+    html
+    |> Floki.parse_document!()
+    |> Floki.find("a[href='#{href}'].ax-sidebar-link-active")
+    |> Enum.any?()
   end
 end
