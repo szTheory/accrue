@@ -193,6 +193,60 @@ defmodule AccrueAdmin.DashboardLiveTest do
     refute html =~ "Customer updated"
   end
 
+  test "selected Admin profile reaches the mounted scoped Recent Activity root" do
+    previous_admin_branding = Application.get_env(:accrue, :admin_branding)
+
+    on_exit(fn ->
+      if is_nil(previous_admin_branding) do
+        Application.delete_env(:accrue, :admin_branding)
+      else
+        Application.put_env(:accrue, :admin_branding, previous_admin_branding)
+      end
+    end)
+
+    org_id = Ecto.UUID.generate()
+    customer = customer_for_org(org_id)
+
+    {:ok, event} =
+      Events.record(%{
+        type: "customer.updated",
+        subject_type: "Customer",
+        subject_id: customer.id,
+        actor_type: "admin",
+        actor_id: "admin_1"
+      })
+
+    session = [
+      admin_token: "admin",
+      active_organization_id: org_id,
+      active_organization_slug: "profile-home-org",
+      admin_organization_ids: [org_id]
+    ]
+
+    for {branding, expected_name, expected_accent} <- [
+          {[profile: :accrue], "Accrue Admin", "#17392D"},
+          {[profile: :accrue, app_name: "Operator Desk", accent_color: "#274D3A"],
+           "Operator Desk", "#274D3A"}
+        ] do
+      Application.put_env(:accrue, :admin_branding, branding)
+
+      response =
+        build_conn()
+        |> Phoenix.ConnTest.init_test_session(session)
+        |> Plug.Conn.put_req_header("cookie", "accrue_theme=dark")
+        |> get("/billing?org=profile-home-org")
+
+      html = html_response(response, 200)
+
+      assert html =~ ~s(data-admin-profile="accrue")
+      assert html =~ ~s(data-theme="dark")
+      assert html =~ expected_name
+      assert html =~ "--ax-accent: #{expected_accent};"
+      assert html =~ "Recent activity"
+      assert html =~ ~s(href="/billing/events/#{event.id}?org=profile-home-org")
+    end
+  end
+
   test "organization Home keeps multiple activity rows attached to their scoped event records", %{
     conn: conn
   } do

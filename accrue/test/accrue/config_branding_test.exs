@@ -139,6 +139,43 @@ defmodule Accrue.ConfigBrandingTest do
 
       assert Config.admin_branding(:theme) == :dark
     end
+
+    test "selected Accrue profile supplies identity before legacy defaults" do
+      Application.put_env(:accrue, :admin_branding, profile: :accrue)
+
+      assert Config.admin_branding(:profile) == :accrue
+      assert Config.admin_branding(:app_name) == "Accrue Admin"
+      assert Config.admin_branding(:accent_color) == "#17392D"
+    end
+
+    test "explicit Admin identity values override the selected profile" do
+      Application.put_env(:accrue, :admin_branding,
+        profile: :accrue,
+        app_name: "Operator Desk",
+        accent_color: "#274D3A"
+      )
+
+      assert Config.admin_branding(:app_name) == "Operator Desk"
+      assert Config.admin_branding(:accent_color) == "#274D3A"
+    end
+
+    test "profile selection preserves the supplied keys through validation" do
+      normalized = Config.validate!(admin_branding: [profile: :accrue])
+      normalized_admin_branding = Keyword.fetch!(normalized, :admin_branding)
+
+      assert normalized_admin_branding == [profile: :accrue]
+
+      Application.put_env(:accrue, :admin_branding, normalized_admin_branding)
+
+      assert Config.admin_branding(:app_name) == "Accrue Admin"
+      assert Config.admin_branding(:accent_color) == "#17392D"
+    end
+
+    test "rejects an unsupported Admin profile" do
+      assert_raise NimbleOptions.ValidationError, fn ->
+        Config.validate!(admin_branding: [profile: :unsupported])
+      end
+    end
   end
 
   describe "validate_hex/1" do
