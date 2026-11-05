@@ -113,7 +113,7 @@ Plans:
   3. Admin labels, statuses, action consequences and recovery copy follow the approved brand voice through the existing copy owners, while exact provider states, uncertainty, legal/replay meaning and technical investigation evidence remain available and accurate.
   4. An Admin user can read essential identity, amounts, state and actions at 320 CSS px and representative wider/container widths in both themes, navigate by keyboard with visible focus and meaningful names, and use the redesigned compositions without losing essential content or actions.
   5. A maintainer can inspect the redesigned production-shared compositions in Phoenix Storybook across realistic empty, failure, boundary and long-content situations. Static and mounted proof lanes remain explicit; the existing recurring acceptance owners cover the changed compositions and preserve the independent kitchen and guarded scenario/lab boundaries.
-**Plans**: 6 plans
+**Plans**: 7 plans
 
 Plans:
 - [ ] 257-01-PLAN.md — Prove customer-first investigation through a shared production page.
@@ -122,6 +122,7 @@ Plans:
 - [ ] 257-04-PLAN.md — Complete realistic shared story states and exact compiled inventories.
 - [ ] 257-05-PLAN.md — Preserve 320px reflow, themes, keyboard, focus and recurring browser coverage.
 - [ ] 257-06-PLAN.md — Reconcile recurring source bindings, projections and phase evidence.
+- [ ] 257-07-PLAN.md — Complete customer/payment boundary stories with realistic empty, failure, evidence, review/result and long-content states.
 
 **UI hint**: yes
 
