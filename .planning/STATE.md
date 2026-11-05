@@ -5,16 +5,16 @@ milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: 257
 current_phase_name: Customer & Subscription Investigation Experience
 status: executing
-stopped_at: Completed 257-01-PLAN.md
-last_updated: "2026-11-05T17:11:55.945Z"
+stopped_at: Completed 257-02-PLAN.md
+last_updated: "2026-11-05T17:40:24.243Z"
 last_activity: 2026-11-05
 last_activity_desc: Phase 257 execution started
-state_head: 537235613ffe331110543781d38d6f39e522eb48
+state_head: 9d23be7b738b3a3f529f3585cde13cb4e4aeaa97
 progress:
   total_phases: 4
   completed_phases: 2
   total_plans: 14
-  completed_plans: 8
+  completed_plans: 9
   percent: 50
 ---
 
@@ -33,7 +33,7 @@ See: .planning/PROJECT.md (updated 2026-11-04)
 ## Current Position
 
 Phase: 257 (Customer & Subscription Investigation Experience) — EXECUTING
-Plan: 2 of 7
+Plan: 3 of 7
 Status: Ready to execute
 Last activity: 2026-11-05 — Phase 257 execution started
 
@@ -263,6 +263,7 @@ Last activity: 2026-11-05 — Phase 257 execution started
 | Phase 256 P05 | 26min | 2 tasks | 11 files |
 | Phase 256 P06 | 253min | 2 tasks | 14 files |
 | Phase 257 P01 | 25min | 2 tasks | 7 files |
+| Phase 257 P02 | 24min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -647,6 +648,9 @@ Last activity: 2026-11-05 — Phase 257 execution started
 - [Phase 257]: Preserve the ScopedPath return allowlist and pass validated list context to peer records — This retains allowed filters without expanding authorization policy.
 - [Phase 257]: Display active scope, current Admin, billed owner, local customer ID, and processor customer ID separately — These facts describe different identities and authorization roles.
 - [Phase 257]: Keep tax and entitlement facts unavailable in deterministic story data when source evidence is absent — Static examples should not imply unsupported customer outcomes.
+- [Phase 257]: Keep exact stored provider status and provider-created versus Accrue-recorded times separate; show unavailable evidence explicitly.
+- [Phase 257]: Route four action result states through Copy.Subscription while preserving SubscriptionLive.action_result_message/1.
+- [Phase 257]: Direct customer detail peer returns preserve the selected tab without nesting the default customer-list path.
 
 ### Pending Todos
 
@@ -748,8 +752,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-05T17:11:55.422Z
-Stopped at: Completed 257-01-PLAN.md
+Last session: 2026-11-05T17:40:16.272Z
+Stopped at: Completed 257-02-PLAN.md
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
