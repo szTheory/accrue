@@ -4,17 +4,17 @@ milestone: v1.69
 milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: 256
 current_phase_name: Brand-Aligned Admin Shell & Navigation
-status: executing
-stopped_at: Completed 256-05-PLAN.md
-last_updated: "2026-11-05T04:14:01.678Z"
+status: verifying
+stopped_at: Completed 256-06-PLAN.md
+last_updated: "2026-11-05T08:05:41.266Z"
 last_activity: 2026-11-04
 last_activity_desc: Phase 256 execution started
-state_head: 3cb36211b869a6eb9fe8da680d8f1dddfa852cf4
+state_head: fe7a46672697a1355e70fde2078c10504d40f339
 progress:
   total_phases: 4
   completed_phases: 1
   total_plans: 7
-  completed_plans: 6
+  completed_plans: 7
   percent: 25
 ---
 
@@ -34,7 +34,7 @@ See: .planning/PROJECT.md (updated 2026-11-04)
 
 Phase: 256 (Brand-Aligned Admin Shell & Navigation) — EXECUTING
 Plan: 6 of 6
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-11-04 — Phase 256 execution started
 
 
@@ -260,6 +260,7 @@ Last activity: 2026-11-04 — Phase 256 execution started
 | Phase 256 P03 | 35min | 2 tasks | 13 files |
 | Phase 256 P04 | 12min | 3 tasks | 11 files |
 | Phase 256 P05 | 26min | 2 tasks | 11 files |
+| Phase 256 P06 | 165min | 2 tasks | 14 files |
 
 ## Accumulated Context
 
@@ -638,6 +639,9 @@ Last activity: 2026-11-04 — Phase 256 execution started
 - [Phase 256]: Keep profile colors and type roles within html.accrue-admin[data-admin-profile=accrue].
 - [Phase 256]: Use supplied-key provenance for explicit accents; do not infer overrides by comparing color strings.
 - [Phase 256]: Keep browser-composited contrast and rendered appearance evidence in Plan 256-06.
+- [Phase 256]: Serve the E2E profile only through the explicit test environment selector, so host branding remains the default.
+- [Phase 256]: Use a profile-scoped solid body canvas in all themes to measure text against the selected palette base.
+- [Phase 256]: Build the package with ACCRUE_ADMIN_HEX_RELEASE=1 to replace the local Core path dependency without downloads.
 
 ### Pending Todos
 
@@ -739,8 +743,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-05T04:14:01.649Z
-Stopped at: Completed 256-05-PLAN.md
+Last session: 2026-11-05T07:01:18.042Z
+Stopped at: Completed 256-06-PLAN.md
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
