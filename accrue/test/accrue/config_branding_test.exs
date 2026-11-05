@@ -160,7 +160,8 @@ defmodule Accrue.ConfigBrandingTest do
     end
 
     test "profile selection preserves the supplied keys through validation" do
-      normalized = Config.validate!(admin_branding: [profile: :accrue])
+      normalized =
+        Config.validate!(repo: Accrue.TestRepo, admin_branding: [profile: :accrue])
       normalized_admin_branding = Keyword.fetch!(normalized, :admin_branding)
 
       assert normalized_admin_branding == [profile: :accrue]
