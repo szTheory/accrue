@@ -144,44 +144,185 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     alias AccrueAdmin.Live.CustomerLive
     alias AccrueAdmin.Storybook.Pages.Customer
 
-    attributes = CustomerPageScenarios.attributes(:launch)
-    assigns = CustomerPageScenarios.assigns!(attributes)
+    expected_scenarios = [
+      :launch,
+      :empty_records,
+      :incomplete_evidence,
+      :evidence_unavailable,
+      :action_failed,
+      :long_content
+    ]
 
-    story_html =
-      Customer.render(%{tab: :launch})
+    variations = Customer.variations()
+    assert CustomerPageScenarios.list() == expected_scenarios
+    assert Enum.map(variations, & &1.id) == expected_scenarios
+    assert Enum.map(Customer.navigation(), &elem(&1, 0)) == expected_scenarios
+
+    for scenario <- expected_scenarios do
+      attributes = CustomerPageScenarios.attributes(scenario)
+      assigns = CustomerPageScenarios.assigns!(attributes)
+      variation = Enum.find(variations, &(&1.id == scenario))
+
+      story_html =
+        Customer.render(%{tab: scenario})
+        |> Phoenix.HTML.safe_to_string()
+
+      production_page_html =
+        Phoenix.LiveViewTest.__render_component__(
+          AccrueAdmin.Endpoint,
+          &CustomerLive.customer_page/1,
+          assigns,
+          []
+        )
+
+      routed_page_html =
+        Phoenix.LiveViewTest.__render_component__(
+          AccrueAdmin.Endpoint,
+          &CustomerLive.render/1,
+          assigns,
+          []
+        )
+
+      assert production_page_html == routed_page_html
+      assert story_html =~ production_page_html
+
+      assert story_html ==
+               Customer.render(%{tab: scenario}) |> Phoenix.HTML.safe_to_string()
+
+      assert variation.attributes == attributes
+      assert variation.note =~ attributes.proof_lane
+      assert story_html =~ "Active authorization scope"
+      assert story_html =~ "Billed owner"
+      assert story_html =~ "Customer record ID"
+      assert story_html =~ ~s(id="ax-overlay-root")
+    end
+
+    canonical = CustomerPageScenarios.assigns!(CustomerPageScenarios.attributes(:launch))
+    empty = CustomerPageScenarios.assigns!(CustomerPageScenarios.attributes(:empty_records))
+
+    assert empty.customer.id == canonical.customer.id
+    assert empty.current_owner_scope == canonical.current_owner_scope
+    assert empty.return_path == canonical.return_path
+    assert empty.peer_records == []
+    assert empty.tab_counts == %{subscriptions: 0, invoices: 0, charges: 0}
+
+    empty_html =
+      Customer.render(%{tab: :empty_records})
+      |> Phoenix.HTML.safe_to_string()
+      |> Floki.parse_document!()
+
+    assert Floki.text(empty_html) =~
+             AccrueAdmin.Copy.resource_state_copy(:subscriptions, :first_run_empty,
+               surface: :customer_detail
+             ).body
+
+    assert Floki.find(empty_html, "section[aria-label='Customer record sets'] .ax-list-row") == []
+
+    incomplete =
+      CustomerPageScenarios.assigns!(CustomerPageScenarios.attributes(:incomplete_evidence))
+
+    advisory = incomplete.entitlements_view.stripe_advisory
+    assert advisory.state == :incomplete
+    assert advisory.source == :webhook
+    assert advisory.completeness == :incomplete
+    assert advisory.observed_at == ~U[2025-03-08 12:00:00Z]
+
+    incomplete_html =
+      Customer.render(%{tab: :incomplete_evidence})
       |> Phoenix.HTML.safe_to_string()
 
-    production_page_html =
-      Phoenix.LiveViewTest.__render_component__(
-        AccrueAdmin.Endpoint,
-        &CustomerLive.customer_page/1,
-        assigns,
-        []
-      )
+    assert incomplete_html =~ AccrueAdmin.Copy.entitlements_advisory_incomplete_title()
+    assert incomplete_html =~ AccrueAdmin.Copy.entitlements_advisory_incomplete()
+    assert incomplete_html =~ AccrueAdmin.Copy.entitlements_advisory_source_webhook()
+    refute incomplete_html =~ "payment failed"
 
-    routed_page_html =
-      Phoenix.LiveViewTest.__render_component__(
-        AccrueAdmin.Endpoint,
-        &CustomerLive.render/1,
-        assigns,
-        []
-      )
+    unavailable =
+      CustomerPageScenarios.assigns!(CustomerPageScenarios.attributes(:evidence_unavailable))
 
-    assert CustomerPageScenarios.list() == [:launch]
-    assert production_page_html == routed_page_html
-    assert story_html =~ production_page_html
-    assert story_html =~ "Active authorization scope"
-    assert story_html =~ "Billed owner"
-    assert story_html =~ "Customer record ID"
-    assert story_html =~ "Copy processor customer ID"
-    assert story_html =~ ~s(id="ax-overlay-root")
+    assert unavailable.entitlements_view.stripe_advisory.state == :unavailable
+    assert unavailable.entitlements_view.stripe_advisory.observed_at == nil
+    assert unavailable.entitlements_view.stripe_advisory.source == nil
+
+    unavailable_html =
+      Customer.render(%{tab: :evidence_unavailable})
+      |> Phoenix.HTML.safe_to_string()
+      |> Floki.parse_document!()
+
+    assert Floki.text(unavailable_html) =~
+             AccrueAdmin.Copy.entitlements_advisory_unavailable_title()
+
+    assert Floki.text(unavailable_html) =~
+             AccrueAdmin.Copy.entitlements_advisory_unavailable_copy()
+
+    failed = CustomerPageScenarios.assigns!(CustomerPageScenarios.attributes(:action_failed))
+    assert [%{kind: :error, message: "Payment method not found."}] = failed.flashes
+
+    failed_html =
+      Customer.render(%{tab: :action_failed})
+      |> Phoenix.HTML.safe_to_string()
+      |> Floki.parse_document!()
+
+    assert Floki.text(Floki.find(failed_html, ".ax-flash-error")) =~ "Payment method not found."
+    assert Floki.attribute(Floki.find(failed_html, ".ax-flash-error"), "role") == ["status"]
+    assert Floki.find(failed_html, "[data-role='confirm-payment-method-action']") == []
+
+    long = CustomerPageScenarios.assigns!(CustomerPageScenarios.attributes(:long_content))
+
+    assert long.customer.id == canonical.customer.id
+    assert long.current_owner_scope == canonical.current_owner_scope
+    assert long.return_path == canonical.return_path
+    assert length(long.peer_records) == 2
+    assert length(Enum.uniq(Enum.map(long.peer_records, & &1.id))) == 2
+    assert Enum.map(long.peer_records, & &1.processor_id) |> Enum.uniq() |> length() == 1
+
+    long_html =
+      Customer.render(%{tab: :long_content})
+      |> Phoenix.HTML.safe_to_string()
+      |> Floki.parse_document!()
+
+    long_name = long.customer.name
+    long_processor_id = long.customer.processor_id
+
+    assert Phoenix.HTML.raw(Phoenix.HTML.html_escape(long_name)) |> Phoenix.HTML.safe_to_string() =~
+             "&lt;phase257-customer&gt;"
+
+    assert Floki.find(long_html, "phase257-customer") == []
+
+    assert Floki.attribute(Floki.find(long_html, "#customer-processor-id"), "data-clipboard-text") ==
+             [long_processor_id]
+
+    peer_rows = Floki.find(long_html, "section[aria-label='Customer record sets'] .ax-list-row")
+    assert length(peer_rows) == 2
+    assert Enum.map(peer_rows, &Floki.text/1) |> Enum.uniq() |> length() == 1
+
+    peer_hrefs = Enum.map(peer_rows, fn row -> Floki.attribute(row, "a", "href") |> hd() end)
+    assert Enum.any?(peer_hrefs, &String.contains?(&1, Enum.at(long.peer_records, 0).id))
+    assert Enum.any?(peer_hrefs, &String.contains?(&1, Enum.at(long.peer_records, 1).id))
+    assert Floki.find(long_html, "details[data-ax-lazy-json][open]") == []
+
+    long_event_title = Enum.at(long.timeline_events, 0).type
+
+    assert Floki.text(Floki.find(long_html, "[aria-label='Customer activity']")) =~
+             long_event_title
 
     assert_raise ArgumentError, ~r/unsupported fields/, fn ->
-      CustomerPageScenarios.assigns!(Map.put(attributes, :customer_id, "foreign-customer"))
+      CustomerPageScenarios.assigns!(
+        Map.put(CustomerPageScenarios.attributes(:launch), :customer_id, "foreign-customer")
+      )
     end
 
     assert_raise ArgumentError, ~r/attribution does not match/, fn ->
-      CustomerPageScenarios.assigns!(Map.put(attributes, :actor, "real customer"))
+      CustomerPageScenarios.assigns!(
+        Map.put(CustomerPageScenarios.attributes(:launch), :actor, "real customer")
+      )
+    end
+
+    assert_raise ArgumentError, ~r/incomplete/, fn ->
+      CustomerPageScenarios.assigns!(Map.delete(CustomerPageScenarios.attributes(:launch), :job))
+    end
+
+    assert_raise ArgumentError, ~r/unsupported whole customer page scenario/, fn ->
+      CustomerPageScenarios.attributes(:foreign_customer)
     end
   end
 
@@ -197,44 +338,271 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert function_exported?(PaymentPageScenarios, :assigns!, 1)
     assert function_exported?(ChargeLive, :payment_page, 1)
 
-    attributes = PaymentPageScenarios.attributes(:questioned_payment)
-    assigns = PaymentPageScenarios.assigns!(attributes)
+    expected_scenarios = [
+      :questioned_payment,
+      :missing_evidence,
+      :zero_refundable,
+      :fully_refunded,
+      :review_refund,
+      :awaiting_step_up,
+      :dispatching,
+      :result_confirmed,
+      :result_pending,
+      :result_failed,
+      :result_unconfirmed,
+      :long_content
+    ]
 
-    story_html =
-      Payment.render(%{tab: :questioned_payment})
+    variations = Payment.variations()
+    assert PaymentPageScenarios.list() == expected_scenarios
+    assert Enum.map(variations, & &1.id) == expected_scenarios
+    assert Enum.map(Payment.navigation(), &elem(&1, 0)) == expected_scenarios
+
+    for scenario <- expected_scenarios do
+      attributes = PaymentPageScenarios.attributes(scenario)
+      assigns = PaymentPageScenarios.assigns!(attributes)
+      variation = Enum.find(variations, &(&1.id == scenario))
+
+      story_html =
+        Payment.render(%{tab: scenario})
+        |> Phoenix.HTML.safe_to_string()
+
+      normalize_generated_ids = fn html ->
+        Regex.replace(~r/charge-source-event-\d+/, html, "charge-source-event-id")
+      end
+
+      production_page_html =
+        Phoenix.LiveViewTest.__render_component__(
+          AccrueAdmin.Endpoint,
+          &ChargeLive.payment_page/1,
+          assigns,
+          []
+        )
+
+      routed_page_html =
+        Phoenix.LiveViewTest.__render_component__(
+          AccrueAdmin.Endpoint,
+          &ChargeLive.render/1,
+          assigns,
+          []
+        )
+
+      assert normalize_generated_ids.(production_page_html) ==
+               normalize_generated_ids.(routed_page_html)
+
+      assert normalize_generated_ids.(story_html) =~
+               normalize_generated_ids.(production_page_html)
+
+      rerendered_story_html =
+        Payment.render(%{tab: scenario})
+        |> Phoenix.HTML.safe_to_string()
+        |> normalize_generated_ids.()
+
+      assert normalize_generated_ids.(story_html) == rerendered_story_html
+      assert variation.attributes == attributes
+      assert variation.note =~ attributes.proof_lane
+      assert story_html =~ "Active authorization scope"
+      assert story_html =~ "Billed owner"
+      assert story_html =~ "Charge record ID"
+      assert story_html =~ "Provider charge ID"
+      assert story_html =~ ~s(id="ax-overlay-root")
+    end
+
+    canonical =
+      PaymentPageScenarios.assigns!(PaymentPageScenarios.attributes(:questioned_payment))
+
+    missing = PaymentPageScenarios.assigns!(PaymentPageScenarios.attributes(:missing_evidence))
+    assert missing.charge.id == canonical.charge.id
+    assert missing.customer.id == canonical.customer.id
+    assert missing.current_owner_scope == canonical.current_owner_scope
+    assert missing.return_path == canonical.return_path
+    assert missing.charge.processor_id == nil
+    assert missing.charge.last_stripe_event_id == nil
+    assert missing.charge.last_stripe_event_ts == nil
+    assert missing.charge.data == %{}
+    assert missing.refunds == []
+
+    missing_html =
+      Payment.render(%{tab: :missing_evidence})
       |> Phoenix.HTML.safe_to_string()
 
-    production_page_html =
-      Phoenix.LiveViewTest.__render_component__(
-        AccrueAdmin.Endpoint,
-        &ChargeLive.payment_page/1,
-        assigns,
-        []
-      )
+    assert missing_html =~ AccrueAdmin.Copy.charge_evidence_unknown()
+    assert missing_html =~ "$125.00 (USD)"
 
-    routed_page_html =
-      Phoenix.LiveViewTest.__render_component__(
-        AccrueAdmin.Endpoint,
-        &ChargeLive.render/1,
-        assigns,
-        []
-      )
+    zero = PaymentPageScenarios.assigns!(PaymentPageScenarios.attributes(:zero_refundable))
+    assert zero.charge.amount_cents == 0
+    assert zero.charge.currency == "usd"
+    assert zero.refunds == []
 
-    assert PaymentPageScenarios.list() == [:questioned_payment]
-    assert production_page_html == routed_page_html
-    assert story_html =~ production_page_html
-    assert story_html =~ "Active authorization scope"
-    assert story_html =~ "Billed owner"
-    assert story_html =~ "Charge record ID"
-    assert story_html =~ "Provider charge ID"
-    assert story_html =~ ~s(id="ax-overlay-root")
+    zero_html =
+      Payment.render(%{tab: :zero_refundable})
+      |> Phoenix.HTML.safe_to_string()
+      |> Floki.parse_document!()
+
+    assert Floki.text(zero_html) =~ "$0.00 (USD)"
+
+    assert Enum.all?(
+             Floki.find(zero_html, "[data-role='refund-form'] input[name='amount_minor']"),
+             &(Floki.attribute(&1, "disabled") != [])
+           )
+
+    fully_refunded =
+      PaymentPageScenarios.assigns!(PaymentPageScenarios.attributes(:fully_refunded))
+
+    assert Enum.sum(Enum.map(fully_refunded.refunds, & &1.amount_minor)) ==
+             fully_refunded.charge.amount_cents
+
+    full_html =
+      Payment.render(%{tab: :fully_refunded})
+      |> Phoenix.HTML.safe_to_string()
+      |> Floki.parse_document!()
+
+    assert Floki.text(full_html) =~ "$125.00 (USD)"
+
+    assert Enum.all?(
+             Floki.find(full_html, "[data-role='refund-form'] input[name='amount_minor']"),
+             &(Floki.attribute(&1, "disabled") != [])
+           )
+
+    review = PaymentPageScenarios.assigns!(PaymentPageScenarios.attributes(:review_refund))
+    assert review.pending_refund.type == "refund"
+    assert review.pending_refund.charge_id == review.charge.id
+    assert review.pending_refund.reviewed_processor == review.charge.processor
+    assert review.pending_refund.reviewed_processor_id == review.charge.processor_id
+    assert review.pending_refund.reviewed_customer_id == review.customer.id
+    assert review.pending_refund.reviewed_owner_type == review.customer.owner_type
+    assert review.pending_refund.reviewed_owner_id == review.customer.owner_id
+    assert review.pending_refund.amount_minor == 4_000
+
+    review_html =
+      Payment.render(%{tab: :review_refund})
+      |> Phoenix.HTML.safe_to_string()
+      |> Floki.parse_document!()
+
+    assert Floki.find(review_html, "[data-role='confirm-panel']") != []
+
+    assert Floki.text(Floki.find(review_html, "[data-role='confirm-panel']")) =~
+             review.charge.processor_id
+
+    awaiting = PaymentPageScenarios.assigns!(PaymentPageScenarios.attributes(:awaiting_step_up))
+    assert awaiting.step_up_pending
+    assert awaiting.pending_refund.charge_id == awaiting.charge.id
+
+    awaiting_html =
+      Payment.render(%{tab: :awaiting_step_up})
+      |> Phoenix.HTML.safe_to_string()
+      |> Floki.parse_document!()
+
+    assert Floki.find(awaiting_html, "#accrue-admin-step-up-dialog") != []
+
+    assert Floki.attribute(Floki.find(awaiting_html, "[data-role='confirm-refund']"), "disabled") !=
+             []
+
+    dispatching = PaymentPageScenarios.assigns!(PaymentPageScenarios.attributes(:dispatching))
+    assert dispatching.pending_refund.amount_minor == 1
+
+    dispatching_html =
+      Payment.render(%{tab: :dispatching})
+      |> Phoenix.HTML.safe_to_string()
+      |> Floki.parse_document!()
+
+    assert Floki.text(Floki.find(dispatching_html, "[data-role='confirm-panel']")) =~ "$0.01"
+    dispatching_variation = Enum.find(variations, &(&1.id == :dispatching))
+    assert dispatching_variation.description =~ "before mounted dispatch"
+
+    result_expectations = [
+      {:result_confirmed, :info, AccrueAdmin.Copy.charge_refund_created_info(), :succeeded},
+      {:result_pending, :info, AccrueAdmin.Copy.charge_refund_created_info(), :pending},
+      {:result_failed, :error, "The provider declined the refund. No refund was accepted.", nil},
+      {:result_unconfirmed, :warning,
+       "Outcome not confirmed. Check scoped charge activity before deciding whether another action is needed; Accrue will not retry automatically.",
+       nil}
+    ]
+
+    for {scenario, kind, message, refund_status} <- result_expectations do
+      result = PaymentPageScenarios.assigns!(PaymentPageScenarios.attributes(scenario))
+      assert [%{kind: ^kind, message: ^message}] = result.flashes
+
+      if refund_status do
+        assert Enum.any?(result.refunds, &(&1.status == refund_status))
+      else
+        assert result.refunds == []
+      end
+
+      document =
+        Payment.render(%{tab: scenario})
+        |> Phoenix.HTML.safe_to_string()
+        |> Floki.parse_document!()
+
+      [flash] = Floki.find(document, ".ax-flash")
+      assert Floki.attribute(flash, "role") == ["status"]
+      assert Floki.text(flash) =~ message
+    end
+
+    unconfirmed_html =
+      Payment.render(%{tab: :result_unconfirmed})
+      |> Phoenix.HTML.safe_to_string()
+
+    assert unconfirmed_html =~ "Outcome not confirmed"
+    assert unconfirmed_html =~ "will not retry automatically"
+
+    long = PaymentPageScenarios.assigns!(PaymentPageScenarios.attributes(:long_content))
+    assert long.charge.id == canonical.charge.id
+    assert long.charge.customer_id == canonical.charge.customer_id
+    assert long.current_owner_scope == canonical.current_owner_scope
+    assert long.return_path == canonical.return_path
+    assert length(long.refunds) == 2
+    assert length(Enum.uniq(Enum.map(long.refunds, & &1.id))) == 2
+
+    long_html =
+      Payment.render(%{tab: :long_content})
+      |> Phoenix.HTML.safe_to_string()
+      |> Floki.parse_document!()
+
+    long_processor_id = long.charge.processor_id
+    long_customer_name = long.customer.name
+
+    assert Floki.attribute(Floki.find(long_html, "#charge-provider-id"), "data-clipboard-text") ==
+             [long_processor_id]
+
+    assert Floki.text(long_html) =~ long_customer_name
+    assert Floki.find(long_html, "phase257-payment") == []
+    event_title = Enum.at(long.timeline_events, 0).type
+    assert Floki.text(Floki.find(long_html, "[aria-label='Charge events']")) =~ event_title
+
+    refund_rows = Floki.find(long_html, "[data-ax-drill-section='refunds'] .ax-list-row")
+    assert length(refund_rows) == 2
+
+    assert Enum.map(refund_rows, fn row -> Floki.text(row) |> String.trim() end)
+           |> Enum.uniq()
+           |> length() == 2
+
+    assert Floki.find(long_html, "details[data-ax-lazy-json][open]") == []
 
     assert_raise ArgumentError, ~r/unsupported fields/, fn ->
-      PaymentPageScenarios.assigns!(Map.put(attributes, :processor_id, "foreign-charge"))
+      PaymentPageScenarios.assigns!(
+        Map.put(
+          PaymentPageScenarios.attributes(:questioned_payment),
+          :processor_id,
+          "foreign-charge"
+        )
+      )
     end
 
     assert_raise ArgumentError, ~r/attribution does not match/, fn ->
-      PaymentPageScenarios.assigns!(Map.put(attributes, :actor, "a real provider"))
+      PaymentPageScenarios.assigns!(
+        Map.put(PaymentPageScenarios.attributes(:questioned_payment), :actor, "a real provider")
+      )
+    end
+
+    assert_raise ArgumentError, ~r/incomplete/, fn ->
+      PaymentPageScenarios.assigns!(
+        Map.delete(PaymentPageScenarios.attributes(:questioned_payment), :job)
+      )
+    end
+
+    assert_raise ArgumentError, ~r/unsupported whole payment page scenario/, fn ->
+      PaymentPageScenarios.attributes(:foreign_payment)
     end
   end
 end

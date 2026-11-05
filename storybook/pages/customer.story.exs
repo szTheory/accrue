@@ -12,19 +12,37 @@ defmodule AccrueAdmin.Storybook.Pages.Customer do
   alias AccrueAdmin.Storybook.CustomerPageScenarios
   alias PhoenixStorybook.Stories.Variation
 
+  @labels %{
+    launch: "Customer investigation",
+    empty_records: "No related records",
+    incomplete_evidence: "Incomplete evidence",
+    evidence_unavailable: "Evidence unavailable",
+    action_failed: "Action failed",
+    long_content: "Long customer content"
+  }
+
+  @descriptions %{
+    launch: "Customer-first investigation using deterministic Cadence facts",
+    empty_records: "Customer identity and scope remain while related record sets are empty",
+    incomplete_evidence:
+      "Partial advisory evidence retains its recorded source and observation time",
+    evidence_unavailable:
+      "Unavailable evidence is named without inferring a customer or payment failure",
+    action_failed: "Existing payment-method failure presentation with no action in progress",
+    long_content:
+      "Long Unicode names, provider IDs, same-label records and activity remain inspectable"
+  }
+
   def doc do
     "Complete customer detail page rendered through its production LiveView owner."
   end
 
-  def navigation, do: [{:launch, "Customer investigation"}]
+  def navigation do
+    Enum.map(CustomerPageScenarios.list(), &{&1, Map.fetch!(@labels, &1)})
+  end
 
   def variations do
-    [
-      variation(
-        :launch,
-        "Customer-first investigation using deterministic Cadence facts"
-      )
-    ]
+    Enum.map(CustomerPageScenarios.list(), &variation/1)
   end
 
   def render(assigns) do
@@ -59,12 +77,12 @@ defmodule AccrueAdmin.Storybook.Pages.Customer do
     end) || raise ArgumentError, "unsupported customer page navigation tab: #{inspect(tab)}"
   end
 
-  defp variation(id, description) do
+  defp variation(id) do
     attributes = CustomerPageScenarios.attributes(id)
 
     %Variation{
       id: id,
-      description: description,
+      description: Map.fetch!(@descriptions, id),
       attributes: attributes,
       note:
         [:actor, :job, :input_source, :production_renderer, :proof_lane]

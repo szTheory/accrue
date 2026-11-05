@@ -12,19 +12,50 @@ defmodule AccrueAdmin.Storybook.Pages.Payment do
   alias AccrueAdmin.Storybook.PaymentPageScenarios
   alias PhoenixStorybook.Stories.Variation
 
+  @labels %{
+    questioned_payment: "Payment investigation",
+    missing_evidence: "Missing evidence",
+    zero_refundable: "Zero refundable",
+    fully_refunded: "Fully refunded",
+    review_refund: "Refund review",
+    awaiting_step_up: "Awaiting step-up",
+    dispatching: "Dispatch boundary",
+    result_confirmed: "Confirmed refund",
+    result_pending: "Pending refund",
+    result_failed: "Failed refund",
+    result_unconfirmed: "Outcome not confirmed",
+    long_content: "Long payment content"
+  }
+
+  @descriptions %{
+    questioned_payment: "Stored payment evidence with a related partial refund",
+    missing_evidence:
+      "Stored payment status remains visible while provider source and event time are unavailable",
+    zero_refundable: "Zero charge amount keeps its currency and disables refund amount entry",
+    fully_refunded: "A stored full refund leaves no refundable amount",
+    review_refund: "Exact charge, customer, owner, actor and amount remain in the staged review",
+    awaiting_step_up: "The staged refund waits for the existing step-up challenge",
+    dispatching:
+      "One-minor-unit refund review at the dispatch boundary before mounted dispatch; static and does not send a provider request",
+    result_confirmed: "A stored succeeded refund remains distinct from the charge state",
+    result_pending: "A pending refund row does not claim settlement",
+    result_failed: "The existing provider-decline copy says no refund was accepted",
+    result_unconfirmed:
+      "Outcome may have reached the provider; check scoped activity before deciding; no automatic retry",
+    long_content:
+      "Long Unicode names, provider IDs, refund rows, activity and payload remain inspectable"
+  }
+
   def doc do
     "Complete payment detail page rendered through its production LiveView owner."
   end
 
-  def navigation, do: [{:questioned_payment, "Payment investigation"}]
+  def navigation do
+    Enum.map(PaymentPageScenarios.list(), &{&1, Map.fetch!(@labels, &1)})
+  end
 
   def variations do
-    [
-      variation(
-        :questioned_payment,
-        "Stored payment evidence with a related partial refund"
-      )
-    ]
+    Enum.map(PaymentPageScenarios.list(), &variation/1)
   end
 
   def render(assigns) do
@@ -59,12 +90,12 @@ defmodule AccrueAdmin.Storybook.Pages.Payment do
     end) || raise ArgumentError, "unsupported payment page navigation tab: #{inspect(tab)}"
   end
 
-  defp variation(id, description) do
+  defp variation(id) do
     attributes = PaymentPageScenarios.attributes(id)
 
     %Variation{
       id: id,
-      description: description,
+      description: Map.fetch!(@descriptions, id),
       attributes: attributes,
       note:
         [:actor, :job, :input_source, :production_renderer, :proof_lane]
