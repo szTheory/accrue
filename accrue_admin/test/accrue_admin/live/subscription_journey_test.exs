@@ -464,6 +464,84 @@ defmodule AccrueAdmin.SubscriptionJourneyTest do
     assert_no_cancellation_effects(subscription.id, calls_after_timeout)
   end
 
+  test "provider-required action remains pending with its scoped activity link", %{conn: conn} do
+    owner_id = Ecto.UUID.generate()
+    org_slug = "phase257-pending-#{System.unique_integer([:positive])}"
+
+    %{subscription: subscription} =
+      Factory.active_subscription(%{
+        owner_type: "Organization",
+        owner_id: owner_id,
+        email: "#{org_slug}@example.test"
+      })
+
+    subscription =
+      subscription
+      |> Subscription.changeset(%{status: :active})
+      |> TestRepo.update!()
+
+    pending_intent = %{
+      "id" => "pi_phase257_#{System.unique_integer([:positive])}",
+      "object" => "payment_intent",
+      "status" => "requires_action"
+    }
+
+    provider_response =
+      Map.merge(subscription.data, %{
+        "status" => :active,
+        "latest_invoice" => %{"payment_intent" => pending_intent}
+      })
+
+    Fake.scripted_response(:update_subscription, {:ok, provider_response})
+
+    conn =
+      Phoenix.ConnTest.init_test_session(conn,
+        admin_token: "admin",
+        active_organization_id: owner_id,
+        active_organization_slug: org_slug,
+        admin_organization_ids: [owner_id]
+      )
+
+    assert {:ok, view, _html} =
+             live(conn, "/billing/subscriptions/#{subscription.id}?org=#{org_slug}")
+
+    render_click(view, "open_action_drawer", %{"action_type" => "swap_plan"})
+
+    render_submit(
+      element(
+        view,
+        "[data-ax-overlay-panel][data-presentation='drawer'] form[phx-submit='prepare_action']"
+      ),
+      %{
+        "action_type" => "swap_plan",
+        "new_price_id" => "price_phase257_pending",
+        "proration" => "create_prorations"
+      }
+    )
+
+    html = render_click(element(view, "[data-role='confirm-action']"))
+
+    assert html =~ Copy.Subscription.subscription_action_result_message(:pending)
+    assert has_element?(view, "[data-role='subscription-action-result'][role='status']")
+
+    activity_href =
+      view
+      |> element("[data-role='subscription-action-result'] a")
+      |> render()
+      |> Floki.parse_document!()
+      |> Floki.find("a")
+      |> hd()
+      |> Floki.attribute("href")
+      |> hd()
+
+    activity_query = URI.decode_query(URI.parse(activity_href).query)
+    assert activity_query["org"] == org_slug
+    assert activity_query["subject_type"] == "Subscription"
+    assert activity_query["subject_id"] == to_string(subscription.id)
+    assert Fake.call_count(:update_subscription) == 1
+    assert TestRepo.get!(Subscription, subscription.id).status == :active
+  end
+
   defp assert_no_cancellation_effects(subscription_id, original_fake_calls) do
     assert Fake.calls() == original_fake_calls
     refute TestRepo.get_by(Event, type: "subscription.canceled", subject_id: subscription_id)
