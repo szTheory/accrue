@@ -6,6 +6,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
   alias AccrueAdmin.Dev.ComponentRegistry
   alias AccrueAdmin.Storybook.Components.ComponentRegistry, as: ComponentRegistryStory
   alias AccrueAdmin.Storybook.Groups.ComponentGroups, as: ComponentGroupsStory
+  alias AccrueAdmin.Storybook.CustomerPageScenarios
   alias AccrueAdmin.Storybook.RegistryStory
 
   setup_all do
@@ -136,6 +137,51 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
         refute Regex.match?(~r/\b#{Regex.escape(count)}\b/, source),
                "#{path} hardcodes registry count #{count}; derive coverage from ComponentRegistry"
       end
+    end
+  end
+
+  test "customer page story renders the production customer composition with bounded static facts" do
+    alias AccrueAdmin.Live.CustomerLive
+    alias AccrueAdmin.Storybook.Pages.Customer
+
+    attributes = CustomerPageScenarios.attributes(:launch)
+    assigns = CustomerPageScenarios.assigns!(attributes)
+
+    story_html =
+      Customer.render(%{tab: :launch})
+      |> Phoenix.HTML.safe_to_string()
+
+    production_page_html =
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &CustomerLive.customer_page/1,
+        assigns,
+        []
+      )
+
+    routed_page_html =
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &CustomerLive.render/1,
+        assigns,
+        []
+      )
+
+    assert CustomerPageScenarios.list() == [:launch]
+    assert production_page_html == routed_page_html
+    assert story_html =~ production_page_html
+    assert story_html =~ "Active authorization scope"
+    assert story_html =~ "Billed owner"
+    assert story_html =~ "Customer record ID"
+    assert story_html =~ "Copy processor customer ID"
+    assert story_html =~ ~s(id="ax-overlay-root")
+
+    assert_raise ArgumentError, ~r/unsupported fields/, fn ->
+      CustomerPageScenarios.assigns!(Map.put(attributes, :customer_id, "foreign-customer"))
+    end
+
+    assert_raise ArgumentError, ~r/attribution does not match/, fn ->
+      CustomerPageScenarios.assigns!(Map.put(attributes, :actor, "real customer"))
     end
   end
 end

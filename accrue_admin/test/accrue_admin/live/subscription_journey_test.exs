@@ -264,6 +264,137 @@ defmodule AccrueAdmin.SubscriptionJourneyTest do
     assert returned_ids == [to_string(neighbor.id)]
   end
 
+  test "customer-first investigation returns through the exact customer and filtered list", %{
+    conn: conn
+  } do
+    owner_id = Ecto.UUID.generate()
+    org_slug = "phase257-customer-#{System.unique_integer([:positive])}"
+    token = "phase257-customer-#{System.unique_integer([:positive])}"
+    target_email = "#{token}@example.test"
+
+    %{subscription: subscription, customer: customer} =
+      Factory.active_subscription(%{
+        owner_type: "Organization",
+        owner_id: owner_id,
+        email: target_email
+      })
+
+    conn =
+      Phoenix.ConnTest.init_test_session(conn,
+        admin_token: "admin",
+        active_organization_id: owner_id,
+        active_organization_slug: org_slug,
+        active_organization_name: "Phase 257 Organization",
+        admin_organization_ids: [owner_id]
+      )
+
+    list_path =
+      "/billing/customers?" <>
+        URI.encode_query(%{"org" => org_slug, "q" => token, "owner_type" => "Organization"})
+
+    assert {:ok, _customers_view, customers_html} = live(conn, list_path)
+
+    customer_href =
+      customers_html
+      |> Floki.parse_document!()
+      |> Floki.find("a.ax-link")
+      |> Enum.find_value(fn node ->
+        href = Floki.attribute(node, "href") |> List.first()
+
+        if String.starts_with?(href || "", "/billing/customers/#{customer.id}"), do: href
+      end)
+
+    assert customer_href
+    assert URI.parse(customer_href).path == "/billing/customers/#{customer.id}"
+    customer_query = URI.decode_query(URI.parse(customer_href).query)
+    assert customer_query["org"] == org_slug
+
+    customer_list_return = URI.decode_www_form(customer_query["return_to"])
+    assert URI.parse(customer_list_return).path == "/billing/customers"
+    assert URI.decode_query(URI.parse(customer_list_return).query)["q"] == token
+
+    assert {:ok, _customer_view, customer_html} = live(conn, customer_href)
+    assert customer_html =~ customer.id
+    assert customer_html =~ customer.processor_id
+    assert customer_html =~ "Active authorization scope"
+    assert customer_html =~ "Current Admin"
+    assert customer_html =~ "Billed owner"
+
+    subscription_href =
+      customer_html
+      |> Floki.parse_document!()
+      |> Floki.find("a.ax-link")
+      |> Enum.find_value(fn node ->
+        href = Floki.attribute(node, "href") |> List.first()
+
+        if Floki.text(node) =~ subscription.processor_id, do: href
+      end)
+
+    assert subscription_href
+    subscription_query = URI.decode_query(URI.parse(subscription_href).query)
+    assert subscription_query["org"] == org_slug
+
+    assert URI.decode_www_form(subscription_query["return_to"]) == customer_list_return
+
+    assert {:ok, view, detail_html} = live(conn, subscription_href)
+    assert detail_html =~ subscription.processor_id
+
+    render_click(element(view, "button[role='menuitem']", Copy.subscription_action_cancel_now()))
+
+    review =
+      render_submit(
+        element(
+          view,
+          "[data-ax-overlay-panel][data-presentation='drawer'] form[phx-submit='prepare_action']"
+        ),
+        %{"action_type" => "cancel_now"}
+      )
+
+    assert review =~ "Subscription ID: #{subscription.id}"
+    assert review =~ "Customer ID: #{customer.id}"
+    assert review =~ "Customer owner: Organization #{owner_id}"
+    assert review =~ org_slug
+    assert Fake.call_count(:cancel_subscription) == 0
+
+    calls_before_dismissal = Fake.calls()
+    render_click(view, "cancel_pending_action", %{})
+    refute has_element?(view, "[data-role='confirm-panel']")
+    assert_no_cancellation_effects(subscription.id, calls_before_dismissal)
+
+    Application.put_env(:accrue_admin, :expected_step_up_subject_id, subscription.id)
+    render_click(element(view, "button[role='menuitem']", Copy.subscription_action_cancel_now()))
+
+    render_submit(
+      element(
+        view,
+        "[data-ax-overlay-panel][data-presentation='drawer'] form[phx-submit='prepare_action']"
+      ),
+      %{"action_type" => "cancel_now"}
+    )
+
+    assert render_click(element(view, "[data-role='confirm-action']")) =~ "Step-up required"
+
+    assert render_submit(view, "step_up_submit", %{"code" => "123456"}) =~
+             Copy.subscription_action_recorded_info()
+
+    assert Fake.call_count(:cancel_subscription) == 1
+    assert Accrue.Billing.Subscription.canceled?(TestRepo.get!(Subscription, subscription.id))
+
+    customer_list_href =
+      view
+      |> element(".ax-detail-back-link a")
+      |> render()
+      |> Floki.parse_document!()
+      |> Floki.find("a")
+      |> Floki.attribute("href")
+      |> hd()
+
+    assert customer_list_href == customer_list_return
+    assert {:ok, list_view, _returned_list_html} = live(conn, customer_list_href)
+    assert has_element?(list_view, "[name='q'][value='#{token}']")
+    assert has_element?(list_view, "[data-row-id='#{customer.id}']")
+  end
+
   defp assert_no_cancellation_effects(subscription_id, original_fake_calls) do
     assert Fake.calls() == original_fake_calls
     refute TestRepo.get_by(Event, type: "subscription.canceled", subject_id: subscription_id)
