@@ -48,6 +48,22 @@ defmodule AccrueAdmin.E2E.Server do
   end
 
   @doc false
+  def brand_profile_from_env! do
+    case System.get_env("ACCRUE_ADMIN_E2E_BRAND_PROFILE") do
+      value when value in [nil, ""] ->
+        nil
+
+      "accrue" ->
+        :accrue
+
+      _unsupported ->
+        Mix.raise(
+          "ACCRUE_ADMIN_E2E_BRAND_PROFILE must be unset or set to `accrue`; refusing E2E startup"
+        )
+    end
+  end
+
+  @doc false
   def phase252_identity_from_env! do
     env = %{
       nonce: System.get_env("PHASE252_E2E_NONCE"),
@@ -88,6 +104,8 @@ defmodule AccrueAdmin.E2E.Server do
   end
 
   defp configure_runtime! do
+    profile = brand_profile_from_env!()
+
     Application.put_env(:accrue, :env, :test)
     Application.put_env(:accrue, :auth_adapter, AccrueAdmin.E2E.AuthAdapter)
     Application.put_env(:accrue, :repo, TestRepo)
@@ -101,6 +119,8 @@ defmodule AccrueAdmin.E2E.Server do
       logo_url: "https://example.test/logo.svg",
       accent_color: "#5D79F6"
     )
+
+    Application.put_env(:accrue, :admin_branding, if(profile, do: [profile: profile], else: []))
 
     endpoint_config =
       :accrue_admin

@@ -63,4 +63,36 @@ defmodule AccrueAdmin.E2E.BrandProfileTest do
     assert Exception.message(error) =~ @profile_env
     assert Exception.message(error) =~ "accrue"
   end
+
+  test "an absent profile preserves the existing E2E branding" do
+    error = assert_raise Mix.Error, ~r/Phase 252 E2E identity is incomplete/, fn -> Server.start!() end
+
+    assert Exception.message(error) =~ "endpoint startup"
+
+    brand = Accrue.Config.admin_branding()
+    assert brand[:app_name] == "Accrue Ops"
+    assert brand[:logo_url] == "https://example.test/logo.svg"
+    assert brand[:accent_color] == "#5D79F6"
+    refute Keyword.has_key?(Application.get_env(:accrue, :admin_branding), :profile)
+  end
+
+  test "empty profile selection preserves the existing E2E branding" do
+    System.put_env(@profile_env, "")
+
+    assert Server.brand_profile_from_env!() == nil
+  end
+
+  test "the accrue profile selector resolves to the supported profile" do
+    System.put_env(@profile_env, "accrue")
+
+    assert Server.brand_profile_from_env!() == :accrue
+  end
+
+  test "the selected profile is applied before existing startup guards run" do
+    System.put_env(@profile_env, "accrue")
+
+    assert_raise Mix.Error, ~r/Phase 252 E2E identity is incomplete/, fn -> Server.start!() end
+
+    assert Accrue.Config.admin_branding(:profile) == :accrue
+  end
 end
