@@ -5,6 +5,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
   alias Accrue.Events
   alias Accrue.Events.Event
   alias AccrueAdmin.Copy
+  alias AccrueAdmin.Live.ChargeLive
   alias AccrueAdmin.TestRepo
 
   import Ecto.Query
@@ -129,6 +130,19 @@ defmodule AccrueAdmin.ChargeLiveTest do
     assert data_attr_count(html, "data-ax-lazy-json") == 1
 
     assert has_element?(view, "[data-ax-primary-action]", "Refund charge")
+
+    assert has_element?(
+             view,
+             "[data-component-group='detail-header-metadata-actions']",
+             "Charge amount"
+           )
+
+    assert has_element?(
+             view,
+             "[data-component-group='detail-header-metadata-actions']",
+             "Billed customer"
+           )
+
     assert html =~ "Recorded"
     assert html =~ "Fee breakdown"
     assert html =~ "Active authorization scope"
@@ -160,6 +174,106 @@ defmodule AccrueAdmin.ChargeLiveTest do
     assert Copy.charge_scope_label() == "Active authorization scope"
     assert Copy.charge_provider_id_label() == "Provider charge ID"
     assert Copy.charge_evidence_unknown() == "Unavailable in stored charge evidence"
+  end
+
+  test "charge activity shows accessible progress while events load", %{
+    conn: conn,
+    charge: charge
+  } do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    assert {:ok, view, _html} = live(conn, "/billing/payments/#{charge.id}")
+
+    loading_html = render_click(view, "load_activity", %{})
+    loading_doc = Floki.parse_document!(loading_html)
+    assert Floki.find(loading_doc, ~s([data-ax-lazy-activity][aria-busy="true"])) != []
+    assert loading_html =~ "Loading charge activity"
+
+    loaded_html = render_async(view)
+    loaded_doc = Floki.parse_document!(loaded_html)
+    assert Floki.find(loaded_doc, ~s([data-ax-lazy-activity][aria-busy="false"])) != []
+    assert loaded_html =~ "charge.succeeded"
+  end
+
+  test "charge payload shows accessible progress while it is prepared", %{
+    conn: conn,
+    charge: charge
+  } do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    assert {:ok, view, _html} = live(conn, "/billing/payments/#{charge.id}")
+
+    loading_html = render_click(view, "load_raw_json", %{})
+    loading_doc = Floki.parse_document!(loading_html)
+    assert Floki.find(loading_doc, ~s([data-ax-lazy-json][aria-busy="true"])) != []
+    assert loading_html =~ "Loading charge payload"
+
+    loaded_html = render_async(view)
+    assert loaded_html =~ ~s(id="charge-data")
+  end
+
+  test "charge payload ignores completion from a superseded evidence request" do
+    charge_id = Ecto.UUID.generate()
+    current_request_ref = make_ref()
+    stale_request_ref = make_ref()
+
+    socket = %Phoenix.LiveView.Socket{
+      assigns: %{
+        charge: %{id: charge_id},
+        raw_json_loading_id: {charge_id, current_request_ref}
+      }
+    }
+
+    assert {:noreply, ^socket} =
+             ChargeLive.handle_async(
+               :load_raw_json,
+               {:ok, {charge_id, stale_request_ref, %{"amount" => 100}}},
+               socket
+             )
+  end
+
+  test "charge lazy-load failures leave disclosures open with an announced error" do
+    charge_id = Ecto.UUID.generate()
+    request_ref = make_ref()
+
+    payload_socket =
+      %Phoenix.LiveView.Socket{}
+      |> Phoenix.Component.assign(:charge, %{id: charge_id})
+      |> Phoenix.Component.assign(:raw_json_loading_id, {charge_id, request_ref})
+      |> Phoenix.Component.assign(:raw_json_loading?, true)
+      |> Phoenix.Component.assign(:raw_json_error?, false)
+
+    assert {:noreply, payload_error_socket} =
+             ChargeLive.handle_async(:load_raw_json, {:exit, :simulated}, payload_socket)
+
+    assert payload_error_socket.assigns.raw_json_error?
+    refute payload_error_socket.assigns.raw_json_loading?
+
+    activity_socket =
+      %Phoenix.LiveView.Socket{}
+      |> Phoenix.Component.assign(:charge, %{id: charge_id})
+      |> Phoenix.Component.assign(:timeline_events_loading_id, {charge_id, request_ref})
+      |> Phoenix.Component.assign(:timeline_events_loading?, true)
+      |> Phoenix.Component.assign(:timeline_events_error?, false)
+
+    assert {:noreply, activity_error_socket} =
+             ChargeLive.handle_async(:load_activity, {:exit, :simulated}, activity_socket)
+
+    assert activity_error_socket.assigns.timeline_events_error?
+    refute activity_error_socket.assigns.timeline_events_loading?
+
+    source = File.read!("lib/accrue_admin/live/charge_live.ex")
+
+    assert Regex.match?(
+             ~r/open=\{@raw_json_loaded\?\s*\|\|\s*@raw_json_loading\?\s*\|\|\s*@raw_json_error\?\}/,
+             source
+           )
+
+    assert Regex.match?(
+             ~r/open=\{@timeline_events_loaded\?\s*\|\|\s*@timeline_events_loading\?\s*\|\|\s*@timeline_events_error\?\}/,
+             source
+           )
+
+    assert source =~ "role=\"alert\">Charge payload could not be loaded"
+    assert source =~ "role=\"alert\">Charge activity could not be loaded"
   end
 
   test "provider-created time is shown only for supported stored timestamps", %{
@@ -342,6 +456,9 @@ defmodule AccrueAdmin.ChargeLiveTest do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
 
     {:ok, view, _html} = live(conn, "/billing/payments/#{charge.id}")
+    render_click(view, "load_raw_json", %{})
+    assert render_async(view) =~ ~s(id="charge-data")
+
     open_refund_drawer(view)
 
     html =
@@ -362,6 +479,8 @@ defmodule AccrueAdmin.ChargeLiveTest do
     html = render_submit(view, "step_up_submit", %{"code" => "123456"})
 
     assert html =~ Copy.charge_refund_created_info()
+    refute html =~ ~s(id="charge-data")
+    assert html =~ "Open this section to load the escaped charge payload."
 
     audit_event =
       TestRepo.one!(

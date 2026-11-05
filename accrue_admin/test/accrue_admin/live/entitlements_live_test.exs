@@ -335,7 +335,8 @@ defmodule AccrueAdmin.EntitlementsLiveTest do
     refute html =~ Enum.at(lookup_keys, 9)
     refute html =~ "customer-raw-data"
 
-    raw_html = render_click(element(view, "[data-ax-lazy-json]"))
+    _loading_html = render_click(element(view, "[data-ax-lazy-json]"))
+    raw_html = render_async(view)
 
     assert raw_html =~ "customer-raw-data"
     for key <- lookup_keys, do: assert(raw_html =~ key)

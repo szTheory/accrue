@@ -133,11 +133,40 @@ defmodule AccrueAdmin.Live.ChargeLive do
   end
 
   def handle_event("load_activity", _params, socket) do
-    {:noreply, ensure_timeline_events(socket)}
+    if socket.assigns.timeline_events_loaded? or socket.assigns.timeline_events_loading? do
+      {:noreply, socket}
+    else
+      charge_id = socket.assigns.charge.id
+      request_ref = make_ref()
+
+      {:noreply,
+       socket
+       |> assign(:timeline_events_loading?, true)
+       |> assign(:timeline_events_error?, false)
+       |> assign(:timeline_events_loading_id, {charge_id, request_ref})
+       |> start_async(:load_activity, fn ->
+         {charge_id, request_ref, timeline_events(charge_id)}
+       end)}
+    end
   end
 
   def handle_event("load_raw_json", _params, socket) do
-    {:noreply, assign(socket, :raw_json_loaded?, true)}
+    if socket.assigns.raw_json_loaded? or socket.assigns.raw_json_loading? do
+      {:noreply, socket}
+    else
+      charge = socket.assigns.charge
+      refunds = socket.assigns.refunds
+      request_ref = make_ref()
+
+      {:noreply,
+       socket
+       |> assign(:raw_json_loading?, true)
+       |> assign(:raw_json_error?, false)
+       |> assign(:raw_json_loading_id, {charge.id, request_ref})
+       |> start_async(:load_raw_json, fn ->
+         {charge.id, request_ref, raw_payload(charge, refunds)}
+       end)}
+    end
   end
 
   def handle_event("confirm_refund", _params, socket) do
@@ -175,6 +204,67 @@ defmodule AccrueAdmin.Live.ChargeLive do
   end
 
   @impl true
+  def handle_async(:load_activity, {:ok, {charge_id, request_ref, events}}, socket) do
+    if socket.assigns.charge.id == charge_id and
+         socket.assigns.timeline_events_loading_id == {charge_id, request_ref} do
+      {:noreply,
+       socket
+       |> assign(:timeline_events, events)
+       |> assign(:timeline_events_loaded?, true)
+       |> assign(:timeline_events_loading?, false)
+       |> assign(:timeline_events_error?, false)
+       |> assign(:timeline_events_loading_id, nil)}
+    else
+      {:noreply, socket}
+    end
+  end
+
+  def handle_async(:load_activity, {:exit, _reason}, socket) do
+    if current_loading_request?(
+         socket.assigns.timeline_events_loading_id,
+         socket.assigns.charge.id
+       ) do
+      {:noreply,
+       socket
+       |> assign(:timeline_events_loading?, false)
+       |> assign(:timeline_events_error?, true)
+       |> assign(:timeline_events_loading_id, nil)}
+    else
+      {:noreply, socket}
+    end
+  end
+
+  def handle_async(:load_raw_json, {:ok, {charge_id, request_ref, payload}}, socket) do
+    if socket.assigns.charge.id == charge_id and
+         socket.assigns.raw_json_loading_id == {charge_id, request_ref} do
+      {:noreply,
+       socket
+       |> assign(:raw_json_payload, payload)
+       |> assign(:raw_json_loaded?, true)
+       |> assign(:raw_json_loading?, false)
+       |> assign(:raw_json_error?, false)
+       |> assign(:raw_json_loading_id, nil)}
+    else
+      {:noreply, socket}
+    end
+  end
+
+  def handle_async(:load_raw_json, {:exit, _reason}, socket) do
+    if current_loading_request?(socket.assigns.raw_json_loading_id, socket.assigns.charge.id) do
+      {:noreply,
+       socket
+       |> assign(:raw_json_loading?, false)
+       |> assign(:raw_json_error?, true)
+       |> assign(:raw_json_loading_id, nil)}
+    else
+      {:noreply, socket}
+    end
+  end
+
+  defp current_loading_request?({record_id, _request_ref}, record_id), do: true
+  defp current_loading_request?(_loading_request, _record_id), do: false
+
+  @impl true
   def render(assigns), do: payment_page(assigns)
 
   attr(:brand, :map, required: true)
@@ -194,7 +284,12 @@ defmodule AccrueAdmin.Live.ChargeLive do
   attr(:refunds, :list, required: true)
   attr(:timeline_events, :list, default: [])
   attr(:timeline_events_loaded?, :boolean, default: false)
+  attr(:timeline_events_loading?, :boolean, default: false)
+  attr(:timeline_events_error?, :boolean, default: false)
   attr(:raw_json_loaded?, :boolean, default: false)
+  attr(:raw_json_loading?, :boolean, default: false)
+  attr(:raw_json_error?, :boolean, default: false)
+  attr(:raw_json_payload, :map, default: nil)
   attr(:pending_refund, :any, default: nil)
   attr(:refund_drawer_open?, :boolean, default: false)
   attr(:step_up_pending, :boolean, default: false)
@@ -241,8 +336,8 @@ defmodule AccrueAdmin.Live.ChargeLive do
         <Detail.summary_card eyebrow="Payment detail" title={@charge.processor_id || @charge.id}>
           <:status><StatusBadge.status_badge status={status_badge(@charge.status)} label={humanize(@charge.status)} /></:status>
           <:facts>
-            <span><%= money_text(@charge.amount_cents, @charge.currency) %></span>
-            <span><%= customer_label(@customer) %></span>
+            <span><strong>Charge amount</strong> <%= money_text(@charge.amount_cents, @charge.currency) %></span>
+            <span><strong>Billed customer</strong> <%= customer_label(@customer) %></span>
           </:facts>
         </Detail.summary_card>
 
@@ -337,7 +432,13 @@ defmodule AccrueAdmin.Live.ChargeLive do
           <RelatedResources.related_resources items={@related_items} />
         </div>
 
-        <details class="ax-detail-section" data-ax-lazy-activity phx-click="load_activity">
+        <details
+          class="ax-detail-section"
+          data-ax-lazy-activity
+          aria-busy={if(@timeline_events_loading?, do: "true", else: "false")}
+          phx-click="load_activity"
+          open={@timeline_events_loaded? || @timeline_events_loading? || @timeline_events_error?}
+        >
           <summary class="ax-detail-section-head">
             <span class="ax-detail-section-title">Activity</span>
           </summary>
@@ -348,18 +449,28 @@ defmodule AccrueAdmin.Live.ChargeLive do
               items={timeline_items(@timeline_events)}
             />
           <% else %>
-            <p class="ax-body">Open this section to load charge activity.</p>
+            <p :if={@timeline_events_loading?} class="ax-body" role="status" aria-live="polite">Loading charge activity…</p>
+            <p :if={!@timeline_events_loading? && !@timeline_events_error?} class="ax-body">Open this section to load charge activity.</p>
+            <p :if={@timeline_events_error?} class="ax-body" role="alert">Charge activity could not be loaded. Open the section to try again.</p>
           <% end %>
         </details>
 
-        <details class="ax-detail-section" data-ax-lazy-json phx-click="load_raw_json">
+        <details
+          class="ax-detail-section"
+          data-ax-lazy-json
+          aria-busy={if(@raw_json_loading?, do: "true", else: "false")}
+          phx-click="load_raw_json"
+          open={@raw_json_loaded? || @raw_json_loading? || @raw_json_error?}
+        >
           <summary class="ax-detail-section-head">
             <span class="ax-detail-section-title">Raw JSON</span>
           </summary>
           <%= if @raw_json_loaded? do %>
-            <JsonViewer.json_viewer id="charge-data" label="Charge payload" payload={raw_payload(@charge, @refunds)} />
+            <JsonViewer.json_viewer id="charge-data" label="Charge payload" payload={@raw_json_payload} />
           <% else %>
-            <p class="ax-body">Open this section to load the escaped charge payload.</p>
+            <p :if={@raw_json_loading?} class="ax-body" role="status" aria-live="polite">Loading charge payload…</p>
+            <p :if={!@raw_json_loading? && !@raw_json_error?} class="ax-body">Open this section to load the escaped charge payload.</p>
+            <p :if={@raw_json_error?} class="ax-body" role="alert">Charge payload could not be loaded. Open the section to try again.</p>
           <% end %>
         </details>
 
@@ -582,7 +693,14 @@ defmodule AccrueAdmin.Live.ChargeLive do
     |> assign(:refunds, charge.refunds || [])
     |> assign(:timeline_events, [])
     |> assign(:timeline_events_loaded?, false)
+    |> assign(:timeline_events_loading?, false)
+    |> assign(:timeline_events_error?, false)
+    |> assign(:timeline_events_loading_id, nil)
     |> assign(:raw_json_loaded?, false)
+    |> assign(:raw_json_loading?, false)
+    |> assign(:raw_json_error?, false)
+    |> assign(:raw_json_loading_id, nil)
+    |> assign(:raw_json_payload, nil)
     |> assign(
       :related_items,
       related_items(
@@ -607,6 +725,9 @@ defmodule AccrueAdmin.Live.ChargeLive do
     socket
     |> assign(:timeline_events, timeline_events(socket.assigns.charge.id))
     |> assign(:timeline_events_loaded?, true)
+    |> assign(:timeline_events_loading?, false)
+    |> assign(:timeline_events_error?, false)
+    |> assign(:timeline_events_loading_id, nil)
   end
 
   defp build_refund_action(params, charge, refunds, events) do

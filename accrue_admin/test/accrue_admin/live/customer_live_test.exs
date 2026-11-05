@@ -7,6 +7,7 @@ defmodule AccrueAdmin.CustomerLiveTest do
   alias Accrue.Processor.Fake
   alias Accrue.Test.Factory
   alias AccrueAdmin.Copy
+  alias AccrueAdmin.Live.CustomerLive
   alias AccrueAdmin.OwnerScope
   alias AccrueAdmin.Queries.Customers
   alias AccrueAdmin.TestRepo
@@ -174,7 +175,8 @@ defmodule AccrueAdmin.CustomerLiveTest do
     for label <- [
           "Owner",
           "Processor customer ID",
-          "Locale / timezone",
+          "Preferred locale",
+          "Timezone",
           "Default payment method",
           "Billing health",
           "Tax risk",
@@ -184,6 +186,34 @@ defmodule AccrueAdmin.CustomerLiveTest do
     end
 
     assert peer_nav_labels(html) == ["Subscriptions", "Invoices", "Payments"]
+
+    {record_sets_index, _length} = :binary.match(html, ~s(aria-label="Customer record sets"))
+
+    {payment_methods_index, _length} =
+      :binary.match(html, ~s(data-ax-drill-section="payment-methods"))
+
+    assert record_sets_index < payment_methods_index
+
+    document = Floki.parse_document!(html)
+
+    summary_labels =
+      document |> Floki.find("[data-ax-summary-list] dt") |> Enum.map(&Floki.text/1)
+
+    refute "Owner" in summary_labels
+    refute "Processor customer ID" in summary_labels
+    refute "Locale / timezone" in summary_labels
+
+    hero_facts =
+      document
+      |> Floki.find(".ax-summary-card .ax-summary-facts")
+      |> Enum.map(&Floki.text/1)
+      |> Enum.join(" ")
+
+    assert hero_facts =~ "Preferred locale"
+    assert hero_facts =~ "Timezone"
+
+    payment_methods = Floki.find(document, ~s(details[data-ax-drill-section="payment-methods"]))
+    refute Floki.attribute(List.first(payment_methods), "open") == ["open"]
 
     refute html =~ ~s(aria-haspopup="menu")
     refute html =~ "More"
@@ -206,6 +236,121 @@ defmodule AccrueAdmin.CustomerLiveTest do
       assert html =~ ~r/class="[^"]*ax-tab[^"]*ax-tab-active[^"]*"[^>]*>\s*<span>Payments<\/span>/
       refute html =~ ~r/class="[^"]*ax-tab[^"]*"[^>]*>\s*<span>More<\/span>/
     end
+  end
+
+  test "customer activity shows accessible progress while its event loads", %{
+    conn: conn,
+    customer: customer
+  } do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    assert {:ok, view, initial_html} = live(conn, "/billing/customers/#{customer.id}")
+    assert initial_html =~ ~s(aria-busy="false")
+
+    loading_html = render_click(view, "load_activity", %{})
+    assert loading_html =~ ~s(aria-busy="true")
+    assert loading_html =~ "Loading customer activity"
+
+    loaded_html = render_async(view)
+    assert loaded_html =~ ~s(aria-busy="false")
+    assert loaded_html =~ "customer.updated"
+  end
+
+  test "customer payload shows accessible progress while it is prepared", %{
+    conn: conn,
+    customer: customer
+  } do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    assert {:ok, view, _html} = live(conn, "/billing/customers/#{customer.id}")
+
+    loading_html = render_click(view, "load_raw_json", %{})
+    loading_doc = Floki.parse_document!(loading_html)
+    assert Floki.find(loading_doc, ~s([data-ax-lazy-json][aria-busy="true"])) != []
+    assert loading_html =~ "Loading customer payload"
+
+    loaded_html = render_async(view)
+    assert loaded_html =~ ~s(id="customer-raw-data")
+  end
+
+  test "customer payload ignores completion from a superseded evidence request" do
+    customer_id = Ecto.UUID.generate()
+    current_request_ref = make_ref()
+    stale_request_ref = make_ref()
+
+    socket = %Phoenix.LiveView.Socket{
+      assigns: %{
+        customer: %{id: customer_id},
+        raw_json_loading_id: {customer_id, current_request_ref}
+      }
+    }
+
+    assert {:noreply, ^socket} =
+             CustomerLive.handle_async(
+               :load_raw_json,
+               {:ok, {customer_id, stale_request_ref, %{"email" => "old@example.test"}}},
+               socket
+             )
+  end
+
+  test "customer lazy-load failures leave disclosures open with an announced error" do
+    customer_id = Ecto.UUID.generate()
+    request_ref = make_ref()
+
+    payload_socket =
+      %Phoenix.LiveView.Socket{}
+      |> Phoenix.Component.assign(:customer, %{id: customer_id})
+      |> Phoenix.Component.assign(:raw_json_loading_id, {customer_id, request_ref})
+      |> Phoenix.Component.assign(:raw_json_loading?, true)
+      |> Phoenix.Component.assign(:raw_json_error?, false)
+
+    assert {:noreply, payload_error_socket} =
+             CustomerLive.handle_async(:load_raw_json, {:exit, :simulated}, payload_socket)
+
+    assert payload_error_socket.assigns.raw_json_error?
+    refute payload_error_socket.assigns.raw_json_loading?
+
+    activity_socket =
+      %Phoenix.LiveView.Socket{}
+      |> Phoenix.Component.assign(:customer, %{id: customer_id})
+      |> Phoenix.Component.assign(:timeline_events_loading_id, {customer_id, request_ref})
+      |> Phoenix.Component.assign(:timeline_events_loading?, true)
+      |> Phoenix.Component.assign(:timeline_events_error?, false)
+
+    assert {:noreply, activity_error_socket} =
+             CustomerLive.handle_async(:load_activity, {:exit, :simulated}, activity_socket)
+
+    assert activity_error_socket.assigns.timeline_events_error?
+    refute activity_error_socket.assigns.timeline_events_loading?
+
+    source = File.read!("lib/accrue_admin/live/customer_live.ex")
+
+    assert Regex.match?(
+             ~r/open=\{@raw_json_loaded\?\s*\|\|\s*@raw_json_loading\?\s*\|\|\s*@raw_json_error\?\}/,
+             source
+           )
+
+    assert Regex.match?(
+             ~r/open=\{@timeline_events_loaded\?\s*\|\|\s*@timeline_events_loading\?\s*\|\|\s*@timeline_events_error\?\}/,
+             source
+           )
+
+    assert source =~ "role=\"alert\">Customer payload could not be loaded"
+    assert source =~ "role=\"alert\">Customer activity could not be loaded"
+  end
+
+  test "refreshing customer details invalidates the cached lazy payload", %{
+    conn: conn,
+    customer: customer
+  } do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    assert {:ok, view, _html} = live(conn, "/billing/customers/#{customer.id}")
+
+    render_click(view, "load_raw_json", %{})
+    assert render_async(view) =~ ~s(id="customer-raw-data")
+
+    refreshed_html = render_click(view, "sync_payment_methods", %{})
+
+    refute refreshed_html =~ ~s(id="customer-raw-data")
+    assert refreshed_html =~ "Open this section to load the escaped customer payload."
   end
 
   test "D-05 D-06 D-08 source keeps Customer peer nav to record-set loads only" do
@@ -807,7 +952,13 @@ defmodule AccrueAdmin.CustomerLiveTest do
     assert html =~ "Detail Customer"
     assert html =~ "Tax and ownership"
     assert html =~ "Subscriptions"
-    assert html =~ "locale en"
+    document = Floki.parse_document!(html)
+
+    assert Enum.any?(Floki.find(document, ".ax-summary-card .ax-summary-facts span"), fn fact ->
+             text = Floki.text(fact)
+             String.contains?(text, "Preferred locale") and String.contains?(text, "en")
+           end)
+
     assert html =~ "Tax risk"
     assert html =~ "Tax risk detected"
     assert html =~ "1 subscription needs attention"
