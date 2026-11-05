@@ -2977,7 +2977,7 @@ a.ax-kpi-card--linked:focus-visible {
    (text stays crisp); the focus ring is owned by the shared :focus-visible block. */
 .ax-button-primary {
   background: var(--ax-accent-strong);
-  color: var(--ax-accent-contrast);
+  color: var(--ax-accent-strong-contrast, var(--ax-accent-contrast));
   border-color: transparent;
 }
 
@@ -2999,11 +2999,13 @@ a.ax-kpi-card--linked:focus-visible {
 html.accrue-admin[data-theme="dark"] .ax-button-primary,
 .psb-sandbox.accrue-admin.ax-theme-dark-shim .ax-button-primary {
   background: color-mix(in srgb, var(--ax-accent) 62%, var(--ax-elevated));
+  color: var(--ax-accent-contrast);
 }
 
 @media (prefers-color-scheme: dark) {
   html.accrue-admin[data-theme="system"] .ax-button-primary {
     background: color-mix(in srgb, var(--ax-accent) 62%, var(--ax-elevated));
+    color: var(--ax-accent-contrast);
   }
 }
 
@@ -7769,3 +7771,62 @@ html.accrue-admin::-webkit-scrollbar-thumb:hover,
 .ax-data-table-grid col[data-width="27"] { width: 27%; }
 .ax-data-table-grid col[data-width="32"] { width: 32%; }
 .ax-data-table-grid col[data-width="34"] { width: 34%; }
+
+/* Customer, subscription and payment details can be embedded in a narrow host column even when
+   the viewport is wide. Use the rendered page width for the same stacking rule as a phone. */
+.ax-customer-detail-page,
+.ax-subscription-detail-page,
+.ax-page:has(> section[aria-label="Charge details"]) {
+  container-name: billing-detail;
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+}
+
+.ax-customer-detail-page :where(div, section, details, summary, ol, li, header, p, h1, h2, h3, button, a, span, dt, dd, strong),
+.ax-subscription-detail-page :where(div, section, details, summary, ol, li, header, p, h1, h2, h3, button, a, span, dt, dd, strong),
+.ax-page:has(> section[aria-label="Charge details"]) :where(div, section, details, summary, ol, li, header, p, h1, h2, h3, button, a, span, dt, dd, strong) {
+  min-inline-size: 0;
+}
+
+.ax-customer-detail-page .ax-summary-card,
+.ax-subscription-detail-page .ax-summary-card,
+.ax-page:has(> section[aria-label="Charge details"]) .ax-summary-card,
+.ax-customer-detail-page .ax-summary-list,
+.ax-subscription-detail-page .ax-summary-list,
+.ax-page:has(> section[aria-label="Charge details"]) .ax-summary-list,
+.ax-customer-detail-page .ax-field-list,
+.ax-subscription-detail-page .ax-field-list,
+.ax-page:has(> section[aria-label="Charge details"]) .ax-field-list,
+.ax-customer-detail-page .ax-list-row,
+.ax-subscription-detail-page .ax-list-row,
+.ax-page:has(> section[aria-label="Charge details"]) .ax-list-row {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.ax-customer-detail-page .ax-detail-action-band .ax-page-actions,
+.ax-subscription-detail-page .ax-detail-action-band .ax-page-actions,
+.ax-page:has(> section[aria-label="Charge details"]) .ax-detail-action-band .ax-page-actions {
+  flex-wrap: wrap;
+}
+
+@container billing-detail (max-width: 40rem) {
+  .ax-customer-detail-page .ax-summary-list-row,
+  .ax-subscription-detail-page .ax-summary-list-row,
+  .ax-page:has(> section[aria-label="Charge details"]) .ax-summary-list-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ax-customer-detail-page .ax-summary-list-actions,
+  .ax-subscription-detail-page .ax-summary-list-actions,
+  .ax-page:has(> section[aria-label="Charge details"]) .ax-summary-list-actions {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .ax-customer-detail-page .ax-detail-action-band .ax-page-actions,
+  .ax-subscription-detail-page .ax-detail-action-band .ax-page-actions,
+  .ax-page:has(> section[aria-label="Charge details"]) .ax-detail-action-band .ax-page-actions {
+    justify-content: flex-start;
+  }
+}

@@ -38,7 +38,7 @@ defmodule AccrueAdmin.Storybook.Pages.Customer do
   end
 
   def navigation do
-    Enum.map(CustomerPageScenarios.list(), &{&1, Map.fetch!(@labels, &1)})
+    Enum.map(CustomerPageScenarios.list(), &{&1, Map.fetch!(@labels, &1), nil})
   end
 
   def variations do

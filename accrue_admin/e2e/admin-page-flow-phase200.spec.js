@@ -6,6 +6,7 @@ const AxeBuilder = require("@axe-core/playwright").default;
 const {
   PHASE191_VIEWPORTS,
   assertNoStaleOverlayState,
+  assertNoHorizontalClip,
   assertRouteFocusAndScroll,
   phase191PageFlows,
   resolvePhase191Route,
@@ -26,6 +27,27 @@ const PAGE_FLOW_BASELINE_PATH = path.join(
 );
 const ADMIN_E2E_ORIGIN = `http://127.0.0.1:${process.env.ACCRUE_ADMIN_E2E_PORT || "4017"}`;
 const PHASE200_THEMES = Object.freeze(["light", "dark"]);
+const PHASE257_DETAIL_WIDTHS = Object.freeze([320, 321, 768, 1280]);
+const PHASE257_DETAIL_SURFACES = Object.freeze({
+  "customer-detail": {
+    identity: "#customer-record-id",
+    copyControls: ["#customer-record-id", "#customer-processor-id"],
+    action: "section[aria-label='Customer record sets'] a.ax-link",
+    evidence: "[data-ax-drill-section='access-entitlements'] > summary",
+  },
+  "subscription-detail": {
+    identity: "#subscription-summary-id",
+    copyControls: ["#subscription-summary-id"],
+    action: "[data-ax-action-band] button[data-ax-primary-action]",
+    evidence: "[data-ax-lazy-json] > summary",
+  },
+  "charge-detail": {
+    identity: "#charge-record-id",
+    copyControls: ["#charge-record-id", "#charge-provider-id"],
+    action: "[data-ax-primary-action]",
+    evidence: "[data-ax-drill-section='stored-provider-evidence'] > summary",
+  },
+});
 const PHASE200_THEME_CASES = Object.freeze([
   {
     name: "cookie wins over localStorage",
@@ -128,6 +150,115 @@ test.describe("Phase 200 page-flow final evidence", () => {
     expect(rows.every((row) => row.coverage_status === "covered")).toBe(true);
     expect(rows.every((row) => row.score >= 2)).toBe(true);
     expect(rows.every((row) => row.evidence_refs.length > 0)).toBe(true);
+  });
+
+  test("keeps customer, subscription, and payment detail facts inside narrow and embedded widths", async ({
+    page,
+    request,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "chromium-desktop", "bounded detail reflow scan runs once");
+    testInfo.setTimeout(180_000);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+
+    const fixtures = await seedPhase200Fixtures(request);
+    const routes = resolvePhase200PageFlowRoutes(fixtures);
+    const detailRoutes = routes.filter((route) => PHASE257_DETAIL_SURFACES[route.surface]);
+    expect(detailRoutes.map((route) => route.surface)).toEqual([
+      "customer-detail",
+      "subscription-detail",
+      "charge-detail",
+    ]);
+
+    for (const route of detailRoutes) {
+      const surface = PHASE257_DETAIL_SURFACES[route.surface];
+
+      for (const width of PHASE257_DETAIL_WIDTHS) {
+        await page.setViewportSize({ width, height: 900 });
+        await openPhase200Route(page, route.path);
+
+        for (const theme of PHASE200_THEMES) {
+          await setPhase191Theme(page, theme);
+          await assertNoHorizontalClip(page, "#main-content, main, .ax-page", `${route.surface} ${width}px ${theme}`);
+          await assertDetailContentFits(page, route.surface, surface, `${width}px ${theme}`);
+        }
+      }
+
+      for (const theme of PHASE200_THEMES) {
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await openPhase200Route(page, route.path);
+        await setPhase191Theme(page, theme);
+        await constrainDetailContent(page, 320);
+        await assertNoHorizontalClip(page, "#main-content, main, .ax-page", `${route.surface} embedded 320px ${theme}`);
+        await assertDetailContentFits(page, route.surface, surface, `embedded 320px ${theme}`);
+      }
+    }
+  });
+
+  test("preserves keyboard disclosure access and refund review dismissal focus", async ({ page, request }, testInfo) => {
+    test.skip(testInfo.project.name !== "chromium-desktop", "mounted review focus proof runs once");
+    testInfo.setTimeout(90_000);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+
+    const fixtures = await seedPhase200Fixtures(request);
+    const routes = resolvePhase200PageFlowRoutes(fixtures);
+    const customerRoute = routes.find((route) => route.surface === "customer-detail");
+    const paymentRoute = routes.find((route) => route.surface === "charge-detail");
+    expect(customerRoute).toBeDefined();
+    expect(paymentRoute).toBeDefined();
+
+    await openPhase200Route(page, customerRoute.path);
+    const recordId = page.locator("#customer-record-id");
+    const processorId = page.locator("#customer-processor-id");
+    await expect(recordId).toBeVisible();
+    await expect(processorId).toBeVisible();
+    await recordId.focus();
+    await page.keyboard.press("Tab");
+    await expect(processorId, "copy controls follow the record ID in reading order").toBeFocused();
+    await expectVisibleKeyboardFocus(page, processorId, "customer processor ID");
+
+    const customerEvidence = page.locator(PHASE257_DETAIL_SURFACES["customer-detail"].evidence);
+    await customerEvidence.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("[data-ax-drill-section='access-entitlements']")).toHaveAttribute("open", "");
+    await expectVisibleKeyboardFocus(page, customerEvidence, "customer evidence disclosure");
+
+    await openPhase200Route(page, paymentRoute.path);
+    const refundTrigger = page.locator("[data-ax-primary-action]").first();
+    await expect(refundTrigger).toBeVisible();
+    await refundTrigger.focus();
+    await expectVisibleKeyboardFocus(page, refundTrigger, "refund review trigger");
+    await page.keyboard.press("Enter");
+
+    const refundDrawer = page.locator("#charge-refund-drawer [data-ax-overlay-panel]");
+    await expect(refundDrawer).toBeVisible();
+    const refundForm = refundDrawer.locator("[data-role='refund-form']");
+    const amountField = refundForm.locator("[name='amount_minor']");
+    const reasonField = refundForm.locator("[name='reason']");
+    const sourceEventField = refundForm.locator("[name='source_event_id']");
+    const prepareButton = refundForm.locator("[data-role='prepare-refund']");
+    await expect(amountField).toBeVisible();
+    await amountField.focus();
+    await page.keyboard.press("Tab");
+    await expect(reasonField, "refund fields follow amount in keyboard order").toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(sourceEventField, "source event follows refund reason").toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(prepareButton, "review action follows refund fields").toBeFocused();
+    await expectVisibleKeyboardFocus(page, prepareButton, "refund review preparation");
+    await page.keyboard.press("Enter");
+
+    const confirmPanel = refundDrawer.locator("[data-role='confirm-panel']");
+    const confirmButton = refundDrawer.locator("[data-role='confirm-refund']");
+    await expect(confirmPanel).toBeVisible();
+    await expect(confirmPanel).toContainText(fixtures.phase191.charge_id);
+    await expect(confirmButton).toBeVisible();
+    await confirmButton.focus();
+    await expectVisibleKeyboardFocus(page, confirmButton, "refund review confirmation");
+
+    await page.keyboard.press("Escape");
+    await expect(refundDrawer).toBeHidden();
+    await expect(refundTrigger, "dismissal returns focus to the refund review trigger").toBeFocused();
+    await expect(page.locator("[data-ax-lazy-json]")).toHaveCount(1);
   });
 
   test("proves production accrue_theme boot without direct data-theme mutation", async ({ browser }, testInfo) => {
@@ -265,6 +396,97 @@ function baselineEvidenceRows(baselineRows, routes, scanRows) {
 async function openPhase200Route(page, target = "/billing") {
   await page.goto(`/__e2e__/login?to=${encodeURIComponent(target)}`);
   await expect(page.locator("#main-content, main").first(), `${target}: main content`).toBeVisible();
+}
+
+async function assertDetailContentFits(page, surfaceName, surface, label) {
+  const rootSelector = {
+    "customer-detail": ".ax-customer-detail-page",
+    "subscription-detail": ".ax-subscription-detail-page",
+    "charge-detail": '.ax-page:has(> section[aria-label="Charge details"])',
+  }[surfaceName];
+  const root = page.locator(rootSelector);
+  await expect(root, `${label}: ${surfaceName} root`).toBeVisible();
+  await expect(root.locator(surface.identity), `${label}: copyable record identity`).toBeVisible();
+  await expect(root.locator(surface.action).first(), `${label}: primary investigation action`).toBeVisible();
+  await expect(root.locator(surface.evidence), `${label}: named evidence disclosure`).toBeVisible();
+
+  const facts = await root.evaluate((element, copySelectors) => {
+    const rootRect = element.getBoundingClientRect();
+    const essential = [
+      ...element.querySelectorAll(
+        ".ax-summary-card, .ax-summary-list, .ax-detail-action-band, [data-ax-drill-section] > summary, [data-ax-lazy-json] > summary"
+      ),
+    ];
+    const outside = essential
+      .filter((node) => {
+        const rect = node.getBoundingClientRect();
+        return rect.left < rootRect.left - 1 || rect.right > rootRect.right + 1;
+      })
+      .map((node) => ({ selector: node.className || node.tagName, left: node.getBoundingClientRect().left, right: node.getBoundingClientRect().right }));
+    const copyControls = copySelectors.map((selector) => element.querySelector(selector)).map((button) => ({
+      value: button?.getAttribute("data-clipboard-text"),
+      text: button?.querySelector(".ax-id-badge-text")?.textContent?.trim(),
+      visible: Boolean(button && button.getBoundingClientRect().width > 0),
+      scrollWidth: button?.scrollWidth || 0,
+      clientWidth: button?.clientWidth || 0,
+    }));
+    const wrapping = [...element.querySelectorAll(".ax-summary-title, .ax-summary-list-value, .ax-field-list, .ax-id-badge-text")]
+      .filter((node) => node.getBoundingClientRect().width > 0)
+      .map((node) => ({
+        selector: node.className || node.tagName,
+        whiteSpace: getComputedStyle(node).whiteSpace,
+        overflowWrap: getComputedStyle(node).overflowWrap,
+        scrollWidth: node.scrollWidth,
+        clientWidth: node.clientWidth,
+      }));
+
+    return { width: rootRect.width, outside, copyControls, wrapping };
+  }, surface.copyControls);
+
+  expect(facts.width, `${label}: detail area has available width`).toBeGreaterThan(0);
+  expect(facts.outside, `${label}: summary, actions, and disclosures stay in the detail area`).toEqual([]);
+  expect(facts.copyControls.length, `${label}: expected copyable IDs are present`).toBeGreaterThan(0);
+  for (const control of facts.copyControls) {
+    expect(control.value, `${label}: copyable ID control exists`).toBeTruthy();
+    expect(control.visible, `${label}: copyable ID remains visible`).toBe(true);
+    expect(control.text, `${label}: displayed ID remains exact`).toBe(control.value);
+    expect(control.scrollWidth, `${label}: copy button does not clip its ID`).toBeLessThanOrEqual(control.clientWidth + 1);
+  }
+
+  if (facts.width <= 400) {
+    expect(facts.wrapping.length, `${label}: text-bearing detail fields remain available`).toBeGreaterThan(0);
+    expect(
+      facts.wrapping.every((item) => item.whiteSpace !== "nowrap"),
+      `${label}: long facts and identifiers can wrap at narrow widths`
+    ).toBe(true);
+  }
+}
+
+async function constrainDetailContent(page, width) {
+  await page.locator("#main-content .ax-page").first().evaluate((element, inlineSize) => {
+    element.style.inlineSize = `${inlineSize}px`;
+    element.style.maxInlineSize = `${inlineSize}px`;
+    element.style.marginInlineStart = "0";
+  }, width);
+}
+
+async function expectVisibleKeyboardFocus(page, locator, label) {
+  const focus = await locator.evaluate((element) => {
+    const style = getComputedStyle(element);
+    const rect = element.getBoundingClientRect();
+    const outline = style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0;
+    const shadow = style.boxShadow !== "none";
+    const withinViewport =
+      rect.width > 0 &&
+      rect.height > 0 &&
+      rect.left >= -1 &&
+      rect.top >= -1 &&
+      rect.right <= window.innerWidth + 1 &&
+      rect.bottom <= window.innerHeight + 1;
+    return { outline, shadow, withinViewport };
+  });
+  expect(focus.outline || focus.shadow, `${label}: keyboard focus has a visible outline or ring`).toBe(true);
+  expect(focus.withinViewport, `${label}: focused control stays inside the viewport`).toBe(true);
 }
 
 async function assertProductionThemeBoot(context, themeCase) {

@@ -49,6 +49,7 @@ defmodule AccrueAdmin.BrandPlug do
       logo_url: present_or_nil(branding[:logo_url]),
       accent_hex: accent_hex,
       accent_contrast_hex: pick_contrast(accent_hex),
+      accent_strong_contrast_hex: pick_contrast(accent_strong_hex(accent_hex)),
       accent_color_explicit?: Keyword.get(branding, :accent_color_explicit?, false),
       logo_url_explicit?: Keyword.get(branding, :logo_url_explicit?, false),
       theme_forced?: theme_forced?
@@ -66,6 +67,32 @@ defmodule AccrueAdmin.BrandPlug do
     light_ratio = contrast_ratio("#FFFFFF", hex)
 
     if dark_ratio >= light_ratio, do: "#111418", else: "#FFFFFF"
+  end
+
+  defp accent_strong_hex(hex) do
+    [red, green, blue] =
+      hex
+      |> String.trim_leading("#")
+      |> expand_hex()
+      |> String.codepoints()
+      |> Enum.chunk_every(2)
+      |> Enum.map(fn [high, low] ->
+        <<value::8>> = Base.decode16!(high <> low, case: :mixed)
+        value
+      end)
+
+    [red, green, blue]
+    |> Enum.zip([10, 22, 64])
+    |> Enum.map_join(fn {channel, navy_channel} ->
+      channel
+      |> Kernel.*(0.7)
+      |> Kernel.+(navy_channel * 0.3)
+      |> round()
+      |> Integer.to_string(16)
+      |> String.pad_leading(2, "0")
+    end)
+    |> String.upcase()
+    |> then(&("#" <> &1))
   end
 
   defp contrast_ratio(foreground, background) do

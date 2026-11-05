@@ -155,6 +155,11 @@ defmodule AccrueAdmin.Layouts do
     profile_selected? = brand[:profile] == :accrue
     accent_color_explicit? = brand[:accent_color_explicit?] == true
 
+    accent_strong_contrast_hex =
+      if profile_selected?,
+        do: brand[:accent_contrast_hex],
+        else: brand[:accent_strong_contrast_hex] || brand[:accent_contrast_hex] || "#FFFFFF"
+
     if profile_selected? and not accent_color_explicit? do
       ""
     else
@@ -169,6 +174,7 @@ defmodule AccrueAdmin.Layouts do
       #{selector} {
         --ax-accent: #{brand[:accent_hex] || "#5D79F6"};
         --ax-accent-contrast: #{brand[:accent_contrast_hex] || "#FFFFFF"};
+        --ax-accent-strong-contrast: #{accent_strong_contrast_hex};
       }
       """
     end

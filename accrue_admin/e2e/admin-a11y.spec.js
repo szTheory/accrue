@@ -73,10 +73,35 @@ test.describe("Admin accessibility (axe)", () => {
     ];
 
     const failures = [];
+    const detailCopyControls = {
+      "customer-detail": ["#customer-record-id", "#customer-processor-id"],
+      "subscription-detail": ["#subscription-summary-id"],
+      "charge-detail": ["#charge-record-id", "#charge-provider-id"],
+    };
 
     for (const [name, path] of surfaces) {
       await login(page, path);
       await expect(page.locator("#main-content")).toBeVisible();
+
+      for (const selector of detailCopyControls[name] || []) {
+        const control = page.locator(selector);
+        await expect(control, `${name}: copy control ${selector} is visible`).toBeVisible();
+        await expect(control).toHaveAttribute("data-clipboard-text", /.+/);
+        await expect(control).toHaveAccessibleName(/copy/i);
+        const displayed = await control.locator(".ax-id-badge-text").innerText();
+        const copied = await control.getAttribute("data-clipboard-text");
+        expect(displayed, `${name}: the visible ID matches the copied value`).toBe(copied);
+      }
+
+      if (name === "customer-detail") {
+        await expect(page.locator("[data-ax-drill-section='access-entitlements'] > summary"))
+          .toHaveAccessibleName(/access|entitlement/i);
+      } else if (name === "subscription-detail") {
+        await expect(page.locator("[data-ax-lazy-json] > summary")).toHaveAccessibleName(/json/i);
+      } else if (name === "charge-detail") {
+        await expect(page.locator("[data-ax-drill-section='stored-provider-evidence'] > summary"))
+          .toHaveAccessibleName(/evidence|provider/i);
+      }
 
       for (const theme of ["light", "dark"]) {
         const violations = await scan(page, theme);

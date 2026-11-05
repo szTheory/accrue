@@ -46,6 +46,11 @@ defmodule AccrueAdmin.ThemeTest do
     assert conn.assigns.accrue_admin_brand.logo_url == "https://example.test/logo.svg"
     assert conn.assigns.accrue_admin_brand.accent_hex == "#5D79F6"
     assert conn.assigns.accrue_admin_brand.accent_contrast_hex == "#111418"
+    assert conn.assigns.accrue_admin_brand.accent_strong_contrast_hex == "#FFFFFF"
+
+    assert contrast_ratio(conn.assigns.accrue_admin_brand.accent_strong_contrast_hex, "#445BBF") >=
+             4.5
+
     refute conn.assigns.accrue_admin_brand.theme_forced?
   end
 
