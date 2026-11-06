@@ -3,7 +3,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
   use ExUnit.Case, async: false
 
-  alias Accrue.Billing.{Customer, Subscription}
+  alias Accrue.Billing.{Customer, Invoice, Subscription}
   alias AccrueAdmin.TestRepo
   alias AccrueAdmin.Dev.ComponentRegistry
   alias AccrueAdmin.Storybook.Components.ComponentRegistry, as: ComponentRegistryStory
@@ -47,6 +47,30 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
           current_period_start: ~U[2025-01-01 00:00:00Z],
           current_period_end: ~U[2025-02-01 00:00:00Z]
         })
+      )
+
+    {:ok, _invoice} =
+      TestRepo.insert(
+        Invoice.force_status_changeset(
+          %Invoice{id: AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios.invoice_id()},
+          %{
+            customer_id: customer_id,
+            subscription_id: subscription_id,
+            processor: "stripe",
+            processor_id: "in_storybook_invoice_2561",
+            number: "INV-2561-0001",
+            status: :open,
+            currency: "usd",
+            collection_method: "charge_automatically",
+            amount_due_minor: 12_500,
+            amount_paid_minor: 0,
+            amount_remaining_minor: 12_500,
+            total_minor: 12_500,
+            metadata: %{},
+            data: %{},
+            lock_version: 1
+          }
+        )
       )
 
     duplicate_customer_id = "00000000-0000-0000-0000-000000002563"
@@ -416,7 +440,12 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert invoice_detail.route_keys == ["/invoices/:id"]
     assert invoice_collection.production_renderer == "AccrueAdmin.Live.InvoicesLive.render/1"
     assert invoice_detail.production_renderer == "AccrueAdmin.Live.InvoiceLive.render/1"
-    assert Enum.any?(invoice_detail.source_refs, &(&1.path == "accrue_admin/lib/accrue_admin/router.ex"))
+
+    assert Enum.any?(
+             invoice_detail.source_refs,
+             &(&1.path == "accrue_admin/lib/accrue_admin/router.ex")
+           )
+
     assert flow.flow_contract.return_context.entry_id == invoice_collection.id
 
     collection_html = render_catalog(invoice_collection.id, "default")

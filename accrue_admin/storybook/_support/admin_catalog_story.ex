@@ -158,6 +158,22 @@ if Mix.env() != :prod do
 
     defp render_story(
            %{
+             tier: "Area",
+             id: "area.billing-records",
+             story_refs: ["storybook/areas/billing_records.story.exs"]
+           },
+           _state
+         ) do
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        fn assigns -> apply(AccrueAdmin.Storybook.Areas.BillingRecords, :render, [assigns]) end,
+        %{},
+        []
+      )
+    end
+
+    defp render_story(
+           %{
              tier: "Flow",
              id: "flow.customer-subscription-investigation",
              story_refs: ["storybook/flows/customer_billing.story.exs"]
@@ -167,6 +183,22 @@ if Mix.env() != :prod do
       Phoenix.LiveViewTest.__render_component__(
         AccrueAdmin.Endpoint,
         fn assigns -> apply(AccrueAdmin.Storybook.Flows.CustomerBilling, :render, [assigns]) end,
+        %{},
+        []
+      )
+    end
+
+    defp render_story(
+           %{
+             tier: "Flow",
+             id: "flow.invoice-investigation",
+             story_refs: ["storybook/flows/billing_records.story.exs"]
+           },
+           _state
+         ) do
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        fn assigns -> apply(AccrueAdmin.Storybook.Flows.BillingRecords, :render, [assigns]) end,
         %{},
         []
       )
@@ -254,6 +286,44 @@ if Mix.env() != :prod do
       Phoenix.LiveViewTest.__render_component__(
         AccrueAdmin.Endpoint,
         &AccrueAdmin.Live.SubscriptionsLive.render/1,
+        assigns,
+        []
+      )
+    end
+
+    defp render_screen(
+           %{
+             id: "screen.invoice.collection",
+             story_refs: ["storybook/pages/billing_records.story.exs"],
+             scenario_provider: "AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios"
+           } = entry,
+           state
+         ) do
+      assigns =
+        AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios.assigns!(entry.id, state)
+
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AccrueAdmin.Live.InvoicesLive.render/1,
+        assigns,
+        []
+      )
+    end
+
+    defp render_screen(
+           %{
+             id: "screen.invoice.detail",
+             story_refs: ["storybook/pages/billing_records.story.exs"],
+             scenario_provider: "AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios"
+           } = entry,
+           state
+         ) do
+      assigns =
+        AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios.assigns!(entry.id, state)
+
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AccrueAdmin.Live.InvoiceLive.render/1,
         assigns,
         []
       )
