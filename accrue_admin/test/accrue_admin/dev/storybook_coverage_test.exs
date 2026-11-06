@@ -397,6 +397,39 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert List.last(subscription.workflow) =~ "Return"
   end
 
+  test "invoice investigation catalog links source routes to production page stories" do
+    alias AccrueAdmin.Dev.AdminCatalog
+
+    entries = AdminCatalog.entries()
+    invoice_detail = Enum.find(entries, &(&1.id == "screen.invoice.detail"))
+
+    assert invoice_detail,
+           "invoice detail must have a source-linked catalog record before it can be rendered"
+
+    invoice_collection = AdminCatalog.entry!("screen.invoice.collection")
+    area = AdminCatalog.entry!("area.billing-records")
+    flow = AdminCatalog.entry!("flow.invoice-investigation")
+
+    assert invoice_collection.parent_id == area.id
+    assert invoice_detail.parent_id == area.id
+    assert invoice_collection.route_keys == ["/invoices"]
+    assert invoice_detail.route_keys == ["/invoices/:id"]
+    assert invoice_collection.production_renderer == "AccrueAdmin.Live.InvoicesLive.render/1"
+    assert invoice_detail.production_renderer == "AccrueAdmin.Live.InvoiceLive.render/1"
+    assert Enum.any?(invoice_detail.source_refs, &(&1.path == "accrue_admin/lib/accrue_admin/router.ex"))
+    assert flow.flow_contract.return_context.entry_id == invoice_collection.id
+
+    collection_html = render_catalog(invoice_collection.id, "default")
+    detail_html = render_catalog(invoice_detail.id, "default")
+    flow_html = render_catalog(flow.id, "journey")
+
+    assert collection_html =~ "INV-2561-0001"
+    assert detail_html =~ "INV-2561-0001"
+    assert flow_html =~ ~s(data-flow-step="invoice-entry")
+    assert flow_html =~ ~s(data-catalog-return="screen.invoice.collection")
+    assert flow_html =~ "These are static production renderings"
+  end
+
   test "customer billing catalog links the customer detail route to a production story" do
     alias AccrueAdmin.Dev.AdminCatalog
 
