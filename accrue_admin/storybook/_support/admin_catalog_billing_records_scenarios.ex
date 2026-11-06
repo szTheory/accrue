@@ -11,26 +11,48 @@ if Mix.env() != :prod do
     alias Accrue.Billing.Invoice
     alias AccrueAdmin.ScopedPath
     alias AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios
+    alias AccrueAdmin.Storybook.PaymentPageScenarios
     alias AccrueAdmin.TestRepo
 
     @invoice_id "00000000-0000-0000-0000-000000002567"
     @invoice_collection "screen.invoice.collection"
     @invoice_detail "screen.invoice.detail"
     @invoice_flow "flow.invoice-investigation"
+    @payment_collection "screen.payment.collection"
+    @payment_detail "screen.payment.detail"
+    @payment_flow "flow.payment-investigation"
+
+    @invoice_collection_states ~w(default filtered_empty loading long_content duplicate_labels)
+    @invoice_detail_states ~w(default action_review tax_failure missing_evidence boundary success long_content step_up)
+    @payment_collection_states ~w(default filtered_empty loading long_content duplicate_labels)
+    @payment_detail_states ~w(questioned_payment missing_evidence zero_refundable fully_refunded braintree_capability review_refund awaiting_step_up dispatching result_confirmed result_pending result_failed result_unconfirmed long_content)
 
     @doc "Validates a supported catalog record and state."
     def attributes(entry_id, state) when is_binary(entry_id) do
       state = to_string(state)
 
       case {entry_id, state} do
-        {@invoice_collection, "default"} ->
+        {@invoice_collection, state} when state in @invoice_collection_states ->
           %{entry_id: entry_id, state: state, proof_lane: "TestRepo-backed InvoicesLive.render/1"}
 
-        {@invoice_detail, "default"} ->
+        {@invoice_detail, state} when state in @invoice_detail_states ->
           %{entry_id: entry_id, state: state, proof_lane: "InvoiceLive.render/1 static fixture"}
 
         {@invoice_flow, "journey"} ->
           %{entry_id: entry_id, state: state, proof_lane: "static ordered invoice compositions"}
+
+        {@payment_collection, state} when state in @payment_collection_states ->
+          %{entry_id: entry_id, state: state, proof_lane: "TestRepo-backed ChargesLive.render/1"}
+
+        {@payment_detail, state} when state in @payment_detail_states ->
+          PaymentPageScenarios.attributes(payment_scenario(state))
+
+        {@payment_flow, "journey"} ->
+          %{
+            entry_id: entry_id,
+            state: state,
+            proof_lane: "static ordered payment/refund compositions"
+          }
 
         _ ->
           raise ArgumentError, "unsupported billing catalog state #{inspect({entry_id, state})}"
@@ -44,8 +66,9 @@ if Mix.env() != :prod do
       mount_path = "/billing"
 
       case {entry_id, to_string(state)} do
-        {@invoice_collection, "default"} ->
+        {@invoice_collection, state} when state in @invoice_collection_states ->
           path = ScopedPath.build(mount_path, "/invoices", scope)
+          params = collection_params(state, "invoices")
 
           %{
             brand: default_brand(),
@@ -55,14 +78,17 @@ if Mix.env() != :prod do
             theme: "system",
             active_organization_name: scope.organization_display_name,
             current_owner_scope: scope,
-            params: %{"status" => "open,uncollectible"},
+            params: params,
             table_path: path,
-            summary: %{open_count: 1, paid_count: 0, uncollectible_count: 0, total_count: 1},
+            summary: %{open_count: 3, paid_count: 0, uncollectible_count: 0, total_count: 3},
             flash: %{}
           }
 
-        {@invoice_detail, "default"} ->
-          invoice = TestRepo.get!(Invoice, @invoice_id) |> TestRepo.preload([:customer, :items])
+        {@invoice_detail, state} when state in @invoice_detail_states ->
+          invoice =
+            TestRepo.get!(Invoice, @invoice_id)
+            |> TestRepo.preload([:customer, :items])
+            |> detail_invoice(state)
 
           return =
             ScopedPath.return_destination(
@@ -95,16 +121,20 @@ if Mix.env() != :prod do
             events: [],
             generated_pdf_filename: nil,
             generated_pdf_href: nil,
-            drawer_action_type: nil,
-            pending_action: nil,
+            drawer_action_type: if(state == "action_review", do: "void", else: nil),
+            pending_action: invoice_pending_action(invoice, state),
             pending_remove_item: nil,
             raw_json_loaded?: false,
             related_items: related_items(invoice, mount_path, scope, return.path),
             return_label: return.label,
             return_path: return.path,
-            step_up_challenge: nil,
+            step_up_challenge:
+              if(state == "step_up",
+                do: %{kind: :totp, message: "Verify invoice action"},
+                else: nil
+              ),
             step_up_error: nil,
-            step_up_pending: false,
+            step_up_pending: state == "step_up",
             flashes: [],
             timeline_events: [],
             timeline_events_loaded?: false
@@ -112,10 +142,125 @@ if Mix.env() != :prod do
 
         {@invoice_flow, "journey"} ->
           %{}
+
+        {@payment_collection, state} when state in @payment_collection_states ->
+          path = ScopedPath.build(mount_path, "/payments", scope)
+
+          %{
+            brand: default_brand(),
+            current_path: path,
+            admin_mount_path: mount_path,
+            page_title: "Payments",
+            theme: "system",
+            active_organization_name: scope.organization_display_name,
+            current_owner_scope: scope,
+            params: collection_params(state, "payments"),
+            table_path: path,
+            summary: %{
+              succeeded_count: 3,
+              fees_settled_count: 1,
+              refunded_count: 0,
+              total_count: 3
+            },
+            flash: %{}
+          }
+
+        {@payment_detail, state} when state in @payment_detail_states ->
+          scenario = PaymentPageScenarios.assigns!(payment_scenario(state))
+
+          if state == "braintree_capability" do
+            Map.update!(scenario, :charge, &Map.put(&1, :processor, "braintree"))
+          else
+            scenario
+          end
+
+        {@payment_flow, "journey"} ->
+          %{}
       end
     end
 
     def invoice_id, do: @invoice_id
+
+    defp collection_params("filtered_empty", _resource),
+      do: %{"view" => "all", "q" => "catalog-no-match-顧客"}
+
+    defp collection_params("loading", resource),
+      do: %{"view" => "all", "phase197_state" => "loading-skeleton", "resource" => resource}
+
+    defp collection_params("long_content", _resource), do: %{"view" => "all"}
+
+    defp collection_params("duplicate_labels", _resource),
+      do: %{"view" => "all", "q" => "Storybook Customer Billing"}
+
+    defp collection_params("default", "invoices"), do: %{"q" => "INV-2561-0001"}
+    defp collection_params("default", _resource), do: %{"view" => "all"}
+
+    defp detail_invoice(invoice, "tax_failure") do
+      Map.merge(invoice, %{
+        automatic_tax: true,
+        automatic_tax_disabled_reason: "finalization_requires_location_inputs",
+        last_finalization_error_code: "customer_tax_location_invalid"
+      })
+    end
+
+    defp detail_invoice(invoice, "missing_evidence"),
+      do:
+        Map.merge(invoice, %{
+          processor_id: nil,
+          last_stripe_event_ts: nil,
+          last_stripe_event_id: nil,
+          data: %{}
+        })
+
+    defp detail_invoice(invoice, "boundary"),
+      do:
+        Map.merge(invoice, %{
+          amount_due_minor: 1,
+          amount_remaining_minor: 1,
+          amount_paid_minor: 0,
+          total_minor: 1
+        })
+
+    defp detail_invoice(invoice, "success"),
+      do:
+        Map.merge(invoice, %{
+          status: :paid,
+          amount_due_minor: 12_500,
+          amount_remaining_minor: 0,
+          amount_paid_minor: 12_500,
+          total_minor: 12_500,
+          paid_at: ~U[2025-03-08 12:00:00Z]
+        })
+
+    defp detail_invoice(invoice, "long_content") do
+      customer =
+        Map.put(
+          invoice.customer,
+          :name,
+          "<script>phase257-invoice 顧客🧾" <> String.duplicate("契約🧾", 18) <> "</script>"
+        )
+
+      Map.merge(invoice, %{
+        number: "INV-" <> String.duplicate("顧客🧾-", 18),
+        processor_id: "in_" <> String.duplicate("顧客🧾-", 18),
+        customer: customer
+      })
+    end
+
+    defp detail_invoice(invoice, _state), do: invoice
+
+    defp invoice_pending_action(invoice, "action_review"),
+      do: %{
+        type: "void",
+        source_event_id: nil,
+        reviewed_amount_minor: invoice.amount_due_minor,
+        reviewed_currency: invoice.currency
+      }
+
+    defp invoice_pending_action(_invoice, _state), do: nil
+
+    defp payment_scenario("braintree_capability"), do: :questioned_payment
+    defp payment_scenario(state), do: String.to_existing_atom(state)
 
     defp related_items(invoice, mount_path, scope, return_path) do
       [

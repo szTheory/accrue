@@ -7,9 +7,17 @@ if Mix.env() != :prod do
     @invoice_collection_id "screen.invoice.collection"
     @invoice_detail_id "screen.invoice.detail"
     @invoice_flow_id "flow.invoice-investigation"
+    @payment_collection_id "screen.payment.collection"
+    @payment_detail_id "screen.payment.detail"
+    @payment_flow_id "flow.payment-investigation"
     @area_story "storybook/areas/billing_records.story.exs"
     @page_story "storybook/pages/billing_records.story.exs"
     @flow_story "storybook/flows/billing_records.story.exs"
+    @payment_scenario_states ~w(
+      questioned_payment missing_evidence zero_refundable fully_refunded braintree_capability
+      review_refund awaiting_step_up dispatching result_confirmed result_pending result_failed
+      result_unconfirmed long_content
+    )
 
     @area_sections [
       "section.billing-records.invoice-work-queue",
@@ -17,12 +25,27 @@ if Mix.env() != :prod do
       "section.billing-records.invoice-identity",
       "section.billing-records.invoice-actions",
       "section.billing-records.invoice-evidence",
-      "section.billing-records.invoice-return"
+      "section.billing-records.invoice-return",
+      "section.billing-records.payment-work-queue",
+      "section.billing-records.payment-filters",
+      "section.billing-records.payment-identity",
+      "section.billing-records.payment-refunds",
+      "section.billing-records.payment-evidence",
+      "section.billing-records.payment-compatibility",
+      "section.billing-records.payment-return"
     ]
 
-    @doc "Returns source-linked invoice records as a fragment of the shared AdminCatalog."
+    @doc "Returns source-linked billing records as a fragment of the shared AdminCatalog."
     def catalog_entries do
-      [area_entry(), invoice_collection_entry(), invoice_detail_entry(), invoice_flow_entry()]
+      [
+        area_entry(),
+        invoice_collection_entry(),
+        invoice_detail_entry(),
+        invoice_flow_entry(),
+        payment_collection_entry(),
+        payment_detail_entry(),
+        payment_flow_entry()
+      ]
     end
 
     defp area_entry do
@@ -55,14 +78,14 @@ if Mix.env() != :prod do
         ],
         audience: "Vendor billing support operator and Admin maintainer",
         job:
-          "investigate invoice evidence and find the supported next step for a billing question",
+          "investigate invoice and payment evidence and find the supported next step for a billing question",
         workflow: [
-          "Open the scoped invoice work queue",
-          "Review invoice identity, balance, due date, collection method, and available evidence",
-          "Use only a supported action after reviewing its target and effect",
-          "Check the recorded outcome and return to the scoped invoice queue"
+          "Open the scoped invoice or payment work queue",
+          "Review record identity, balance, status, owner scope, and available evidence",
+          "Use only a supported action after reviewing its fresh target and effect",
+          "Check the recorded outcome and return to the same scoped queue"
         ],
-        domain_language: ["invoice", "balance", "due date", "collection method", "billed owner"],
+        domain_language: ["invoice", "payment", "refund", "balance", "due date", "billed owner"],
         ownership:
           ownership(
             "invoice and customer facts come from the static scenario",
@@ -84,7 +107,7 @@ if Mix.env() != :prod do
           ),
           evidence(
             "Current repository behavior",
-            "The router and navigation expose invoice collection and detail screens.",
+            "The router and navigation expose invoice and payment collection/detail screens, with legacy charges redirects.",
             "high",
             [nav, router],
             "Source inspection establishes mounted routes and navigation data, not access to a particular record."
@@ -105,56 +128,57 @@ if Mix.env() != :prod do
             @area_story
           )
         ],
-        section_records: [
-          section(
-            "section.billing-records.invoice-work-queue",
-            @area_id,
-            "Invoice work queue",
-            "Find an invoice from its stored billing facts.",
-            "accrue_admin/lib/accrue_admin/live/invoices_live.ex",
-            @area_story
-          ),
-          section(
-            "section.billing-records.invoice-filters",
-            @area_id,
-            "Invoice filters",
-            "Narrow by supported status and invoice fields.",
-            "accrue_admin/lib/accrue_admin/live/invoices_live.ex",
-            @area_story
-          ),
-          section(
-            "section.billing-records.invoice-identity",
-            @area_id,
-            "Invoice identity",
-            "Separate invoice number, customer and processor identity.",
-            "accrue_admin/lib/accrue_admin/live/invoice_live.ex",
-            @area_story
-          ),
-          section(
-            "section.billing-records.invoice-actions",
-            @area_id,
-            "Invoice actions",
-            "Review the exact supported action before confirmation.",
-            "accrue_admin/lib/accrue_admin/live/invoice_live.ex",
-            @area_story
-          ),
-          section(
-            "section.billing-records.invoice-evidence",
-            @area_id,
-            "Invoice evidence",
-            "Inspect tax, documents, related records and activity with source limits.",
-            "accrue_admin/lib/accrue_admin/live/invoice_live.ex",
-            @area_story
-          ),
-          section(
-            "section.billing-records.invoice-return",
-            @area_id,
-            "Invoice return",
-            "Return to the same scoped invoice queue.",
-            "accrue_admin/lib/accrue_admin/live/invoice_live.ex",
-            @area_story
-          )
-        ],
+        section_records:
+          [
+            section(
+              "section.billing-records.invoice-work-queue",
+              @area_id,
+              "Invoice work queue",
+              "Find an invoice from its stored billing facts.",
+              "accrue_admin/lib/accrue_admin/live/invoices_live.ex",
+              @area_story
+            ),
+            section(
+              "section.billing-records.invoice-filters",
+              @area_id,
+              "Invoice filters",
+              "Narrow by supported status and invoice fields.",
+              "accrue_admin/lib/accrue_admin/live/invoices_live.ex",
+              @area_story
+            ),
+            section(
+              "section.billing-records.invoice-identity",
+              @area_id,
+              "Invoice identity",
+              "Separate invoice number, customer and processor identity.",
+              "accrue_admin/lib/accrue_admin/live/invoice_live.ex",
+              @area_story
+            ),
+            section(
+              "section.billing-records.invoice-actions",
+              @area_id,
+              "Invoice actions",
+              "Review the exact supported action before confirmation.",
+              "accrue_admin/lib/accrue_admin/live/invoice_live.ex",
+              @area_story
+            ),
+            section(
+              "section.billing-records.invoice-evidence",
+              @area_id,
+              "Invoice evidence",
+              "Inspect tax, documents, related records and activity with source limits.",
+              "accrue_admin/lib/accrue_admin/live/invoice_live.ex",
+              @area_story
+            ),
+            section(
+              "section.billing-records.invoice-return",
+              @area_id,
+              "Invoice return",
+              "Return to the same scoped invoice queue.",
+              "accrue_admin/lib/accrue_admin/live/invoice_live.ex",
+              @area_story
+            )
+          ] ++ payment_section_records(),
         compatibility_records: [
           %{
             id: "compat.billing-records.legacy-charges",
@@ -170,6 +194,7 @@ if Mix.env() != :prod do
                 "GET /charges/:id redirects to /payments/:id"
               )
             ],
+            route_keys: ["/charges", "/charges/:id"],
             destination_entry_id: "screen.payment.collection",
             destination_route: "/payments",
             reason: "Bookmark compatibility routes; payment UI is the current destination."
@@ -266,8 +291,50 @@ if Mix.env() != :prod do
           state(
             "default",
             true,
-            "The default queue uses the production invoice collection renderer and a deterministic open invoice row.",
+            "A query-targeted open invoice row is rendered through the production list component.",
             renderer.path,
+            @page_story
+          ),
+          state(
+            "filtered_empty",
+            true,
+            "A query with no invoice matches keeps its search context and clear destination.",
+            renderer.path,
+            @page_story
+          ),
+          state(
+            "loading",
+            true,
+            "The existing loading fixture renders the production table skeleton.",
+            renderer.path,
+            @page_story
+          ),
+          state(
+            "long_content",
+            true,
+            "The hostile Unicode customer and long invoice values render as escaped text.",
+            renderer.path,
+            @page_story
+          ),
+          state(
+            "duplicate_labels",
+            true,
+            "Two distinct invoice records share the same customer display name.",
+            renderer.path,
+            @page_story
+          ),
+          state(
+            "permission",
+            false,
+            "Mounted authorization is enforced outside render/1 and is not simulated by static Storybook assigns.",
+            "accrue_admin/lib/accrue_admin/live/invoices_live.ex",
+            @page_story
+          ),
+          state(
+            "failure",
+            false,
+            "The list renderer has no source-backed database failure assign; no failure markup is invented.",
+            "accrue_admin/lib/accrue_admin/live/invoices_live.ex",
             @page_story
           )
         ],
@@ -277,10 +344,13 @@ if Mix.env() != :prod do
         scenario_provider: "AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios",
         state_dimensions: %{
           "loading" => "loading",
-          "empty" => "empty",
-          "permission" => "non-applicable to a static page render",
-          "failure" => "non-applicable to the static list projection",
-          "success" => "default"
+          "empty" => "filtered_empty",
+          "permission" => "non-applicable to render/1",
+          "failure" => "non-applicable without a renderer-owned failure assign",
+          "success" => "default",
+          "unknown" => "record source identity remains distinct from display labels",
+          "long_content" => "long_content",
+          "duplicate_labels" => "duplicate_labels"
         },
         supported_controls: [
           control(
@@ -304,8 +374,8 @@ if Mix.env() != :prod do
           )
         ],
         adversarial_fixtures: %{
-          owner_identity: "unknown outside the explicit fixture owner ID",
-          text: "Unicode and hostile-looking labels are added in the extended state pass"
+          owner_identity: "unknown beyond customer.owner_id=storybook-customer-billing-org",
+          text: "<script>phase257-customer 顧客🧾</script> and two matching customer labels"
         },
         responsive_boundaries: %{
           widths_css_px: [320, 321],
@@ -436,6 +506,69 @@ if Mix.env() != :prod do
             "The selected open invoice is rendered through InvoiceLive.render/1 with a deterministic customer and source evidence.",
             renderer.path,
             @page_story
+          ),
+          state(
+            "action_review",
+            true,
+            "The production invoice action drawer displays the exact staged target and amount without confirmation.",
+            renderer.path,
+            @page_story
+          ),
+          state(
+            "tax_failure",
+            true,
+            "Stored tax and finalization error fields render the production recovery guidance.",
+            renderer.path,
+            @page_story
+          ),
+          state(
+            "missing_evidence",
+            true,
+            "Missing processor and event identities remain unknown while local invoice identity is retained.",
+            renderer.path,
+            @page_story
+          ),
+          state(
+            "boundary",
+            true,
+            "The invoice balance uses one integer minor unit at the supported review boundary.",
+            renderer.path,
+            @page_story
+          ),
+          state(
+            "success",
+            true,
+            "A source-shaped paid invoice remains distinct from its former due balance.",
+            renderer.path,
+            @page_story
+          ),
+          state(
+            "long_content",
+            true,
+            "Unicode and hostile-looking invoice/customer values are escaped in the production renderer.",
+            renderer.path,
+            @page_story
+          ),
+          state(
+            "step_up",
+            true,
+            "The existing step-up modal is rendered as a static challenge state only.",
+            renderer.path,
+            @page_story
+          ),
+          state(
+            "loading",
+            false,
+            "Invoice detail render/1 has no loading state; loading belongs to route/data loading.",
+            renderer.path,
+            @page_story
+          ),
+          state(
+            "permission",
+            false,
+            "Mounted authorization is not represented by a static detail assign.",
+            renderer.path,
+            @page_story
           )
         ],
         story_refs: [@page_story],
@@ -446,14 +579,46 @@ if Mix.env() != :prod do
           "loading" => "non-applicable to render/1",
           "empty" => "line-item empty group is explicit",
           "permission" => "non-applicable to static render",
-          "failure" => "invoice tax evidence has a source-backed failure state",
-          "success" => "default",
-          "unknown" => "missing source fields remain unknown"
+          "failure" => "tax_failure",
+          "success" => "success",
+          "unknown" => "missing_evidence",
+          "boundary" => "boundary",
+          "long_content" => "long_content"
         },
         supported_controls: [
           control(
             "open_action_drawer",
             "Review an action for this invoice",
+            "accrue_admin/lib/accrue_admin/live/invoice_live.ex",
+            "handle_event/3"
+          ),
+          control(
+            "prepare_action",
+            "Stage an invoice action for review",
+            "accrue_admin/lib/accrue_admin/live/invoice_live.ex",
+            "handle_event/3"
+          ),
+          control(
+            "cancel_pending_action",
+            "Close or cancel the staged invoice action",
+            "accrue_admin/lib/accrue_admin/live/invoice_live.ex",
+            "handle_event/3"
+          ),
+          control(
+            "confirm_action",
+            "Confirm after the fresh-target check",
+            "accrue_admin/lib/accrue_admin/live/invoice_live.ex",
+            "handle_event/3"
+          ),
+          control(
+            "step_up_submit",
+            "Submit the host-owned step-up challenge",
+            "accrue_admin/lib/accrue_admin/live/invoice_live.ex",
+            "handle_event/3"
+          ),
+          control(
+            "step_up_dismiss",
+            "Dismiss the step-up challenge",
             "accrue_admin/lib/accrue_admin/live/invoice_live.ex",
             "handle_event/3"
           ),
@@ -480,24 +645,53 @@ if Mix.env() != :prod do
             "Dismiss the step-up overlay with Escape",
             "accrue_admin/lib/accrue_admin/live/invoice_live.ex",
             "handle_event/3"
+          ),
+          control(
+            "add_manual_item_change",
+            "Validate a draft line item",
+            "accrue_admin/lib/accrue_admin/live/invoice_live.ex",
+            "handle_event/3"
+          ),
+          control(
+            "add_manual_item",
+            "Add a draft manual line item",
+            "accrue_admin/lib/accrue_admin/live/invoice_live.ex",
+            "handle_event/3"
+          ),
+          control(
+            "stage_remove_item",
+            "Stage removal of a manual line item",
+            "accrue_admin/lib/accrue_admin/live/invoice_live.ex",
+            "handle_event/3"
+          ),
+          control(
+            "cancel_remove_item",
+            "Cancel staged line-item removal",
+            "accrue_admin/lib/accrue_admin/live/invoice_live.ex",
+            "handle_event/3"
+          ),
+          control(
+            "confirm_remove_item",
+            "Confirm staged line-item removal",
+            "accrue_admin/lib/accrue_admin/live/invoice_live.ex",
+            "handle_event/3"
           )
         ],
         excluded_controls: [
           exclusion(
-            "confirm_action",
-            "Only appears in the staged action review state; the static default story does not dispatch it.",
+            "mounted action dispatch",
+            "Story output never invokes a handler or causes an invoice write.",
             "accrue_admin/lib/accrue_admin/live/invoice_live.ex"
           ),
           exclusion(
-            "step_up_submit",
-            "Only appears after a mounted action requests the host-owned step-up challenge.",
+            "mounted authorization",
+            "Host authorization and fresh-target checks remain server-owned.",
             "accrue_admin/lib/accrue_admin/live/invoice_live.ex"
           )
         ],
         adversarial_fixtures: %{
           owner_identity: "unknown outside customer.owner_id",
-          text:
-            "Unicode and hostile-looking invoice/customer fields are included in the extended state pass"
+          text: "<script>phase257-invoice 顧客🧾</script> and a long Unicode invoice number"
         },
         responsive_boundaries: %{
           widths_css_px: [320, 321],
@@ -660,6 +854,745 @@ if Mix.env() != :prod do
         }
       }
     end
+
+    defp payment_section_records do
+      [
+        section(
+          "section.billing-records.payment-work-queue",
+          @area_id,
+          "Payment work queue",
+          "Find a payment from stored status, amount and customer identity.",
+          "accrue_admin/lib/accrue_admin/live/charges_live.ex",
+          @area_story
+        ),
+        section(
+          "section.billing-records.payment-filters",
+          @area_id,
+          "Payment filters",
+          "Narrow by status, customer identity and fee settlement.",
+          "accrue_admin/lib/accrue_admin/live/charges_live.ex",
+          @area_story
+        ),
+        section(
+          "section.billing-records.payment-identity",
+          @area_id,
+          "Payment identity",
+          "Keep local charge ID and provider ID as separate source identities.",
+          "accrue_admin/lib/accrue_admin/live/charge_live.ex",
+          @area_story
+        ),
+        section(
+          "section.billing-records.payment-refunds",
+          @area_id,
+          "Refund review",
+          "Review the fresh charge target, exact minor-unit amount and processor capability.",
+          "accrue_admin/lib/accrue_admin/live/charge_live.ex",
+          @area_story
+        ),
+        section(
+          "section.billing-records.payment-evidence",
+          @area_id,
+          "Payment evidence",
+          "Inspect stored provider fields, refund rows and scoped activity without treating stale projections as current provider truth.",
+          "accrue_admin/lib/accrue_admin/live/charge_live.ex",
+          @area_story
+        ),
+        section(
+          "section.billing-records.payment-compatibility",
+          @area_id,
+          "Legacy charges compatibility",
+          "Follow old /charges bookmarks to the current /payments destination.",
+          "accrue_admin/lib/accrue_admin/router.ex",
+          @area_story
+        ),
+        section(
+          "section.billing-records.payment-return",
+          @area_id,
+          "Payment return",
+          "Return to payments with the organization scope and list context intact.",
+          "accrue_admin/lib/accrue_admin/live/charge_live.ex",
+          @area_story
+        )
+      ]
+    end
+
+    defp payment_collection_entry do
+      route =
+        source_ref(
+          "Current repository behavior",
+          "accrue_admin/lib/accrue_admin/router.ex",
+          "GET /payments is mounted by ChargesLive.index"
+        )
+
+      nav =
+        source_ref(
+          "Current repository behavior",
+          "accrue_admin/lib/accrue_admin/nav.ex",
+          "items/3: /payments destination"
+        )
+
+      renderer =
+        source_ref(
+          "Current repository behavior",
+          "accrue_admin/lib/accrue_admin/live/charges_live.ex",
+          "ChargesLive.render/1"
+        )
+
+      filters =
+        source_ref(
+          "Current repository behavior",
+          "accrue_admin/lib/accrue_admin/live/charges_live.ex",
+          "payment_filter_fields/0 and handle_event/3"
+        )
+
+      scenario =
+        source_ref(
+          "Synthetic demo scenario",
+          "accrue_admin/storybook/_support/admin_catalog_billing_records_scenarios.ex",
+          "assigns!/2: screen.payment.collection"
+        )
+
+      %{
+        id: @payment_collection_id,
+        tier: "Screen",
+        parent_id: @area_id,
+        source_refs: [route, nav, renderer, filters, scenario],
+        route_keys: ["/payments"],
+        nav_keys: ["/payments"],
+        section_anchors: [
+          "section.billing-records.payment-work-queue",
+          "section.billing-records.payment-filters",
+          "section.billing-records.payment-identity"
+        ],
+        registry_refs: [
+          "group:table-empty-loading-error-pagination",
+          "group:toolbar-search-filter-sort"
+        ],
+        audience: "Vendor billing support operator",
+        job: "find a stored payment record that can explain a billing question",
+        workflow: [
+          "Open the payments list",
+          "Filter by stored payment or customer facts",
+          "Open the matching payment detail while preserving owner scope"
+        ],
+        domain_language: [
+          "payment",
+          "charge status",
+          "amount",
+          "provider ID",
+          "fee settlement",
+          "billed customer"
+        ],
+        ownership:
+          ownership(
+            "customer associated with the charge",
+            "customer owner_type and owner_id; host identity mapping is unknown"
+          ),
+        evidence: [
+          evidence(
+            "Current repository behavior",
+            "The routed payment list exposes status, amount, fee and customer search fields.",
+            "high",
+            [route, nav, renderer, filters],
+            "The stored charge projection can lag provider state."
+          ),
+          evidence(
+            "Synthetic demo scenario",
+            "The test-backed list renders a deterministic local charge through ChargesLive.render/1.",
+            "high for the static renderer",
+            [scenario, renderer],
+            "The row is fixture data and does not establish provider or account state."
+          )
+        ],
+        confidence:
+          "high for current route, list and handler; stored-state freshness and operator comprehension unmeasured",
+        unknowns: [
+          "Provider events can be delayed or absent from the local projection.",
+          "Host identity for a billed-owner ID and the event actor may be unknown.",
+          "Operator comprehension and adopter preference are unmeasured."
+        ],
+        state_matrix: [
+          state(
+            "default",
+            true,
+            "The all-payment story view provides a deterministic succeeded payment row through the production table.",
+            renderer.path,
+            @page_story
+          ),
+          state(
+            "filtered_empty",
+            true,
+            "A no-match search preserves its query and reset destination.",
+            renderer.path,
+            @page_story
+          ),
+          state(
+            "loading",
+            true,
+            "The existing loading fixture renders the production payments table skeleton.",
+            renderer.path,
+            @page_story
+          ),
+          state(
+            "long_content",
+            true,
+            "The table includes a long Unicode customer/provider identity that remains escaped.",
+            renderer.path,
+            @page_story
+          ),
+          state(
+            "duplicate_labels",
+            true,
+            "Distinct payment records with the same customer display name remain separate rows.",
+            renderer.path,
+            @page_story
+          ),
+          state(
+            "permission",
+            false,
+            "Mounted authorization remains outside the static render/1 contract.",
+            renderer.path,
+            @page_story
+          ),
+          state(
+            "failure",
+            false,
+            "ChargesLive has no source-backed static database-failure assign.",
+            renderer.path,
+            @page_story
+          )
+        ],
+        story_refs: [@page_story],
+        audit_refs: [@audit_path],
+        production_renderer: "AccrueAdmin.Live.ChargesLive.render/1",
+        scenario_provider: "AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios",
+        state_dimensions: %{
+          "loading" => "loading",
+          "empty" => "filtered_empty",
+          "permission" => "non-applicable to render/1",
+          "failure" => "non-applicable without a renderer-owned failure assign",
+          "success" => "default",
+          "unknown" => "local projection identity can be absent",
+          "long_content" => "long_content",
+          "duplicate_labels" => "duplicate_labels"
+        },
+        supported_controls: [
+          control(
+            "data_table_filter",
+            "Filter payment records",
+            "accrue_admin/lib/accrue_admin/live/charges_live.ex",
+            "handle_event/3"
+          ),
+          control(
+            "payment_detail_link",
+            "Open a payment by local charge ID",
+            "accrue_admin/lib/accrue_admin/live/charges_live.ex",
+            "payment_identity_cell/4"
+          ),
+          control(
+            "copy_payment_id",
+            "Copy the exact provider payment ID",
+            "accrue_admin/lib/accrue_admin/live/charges_live.ex",
+            "payment_identity_cell/4"
+          )
+        ],
+        excluded_controls: [
+          exclusion(
+            "mounted authorization",
+            "Storybook renders a component without mounting the authenticated LiveView.",
+            "accrue_admin/lib/accrue_admin/live/charges_live.ex"
+          )
+        ],
+        adversarial_fixtures: %{
+          owner_identity: "unknown outside the explicit customer owner ID",
+          text:
+            "<script>phase257-customer 顧客🧾</script> and repeated Storybook Customer Billing labels"
+        },
+        responsive_boundaries: %{
+          widths_css_px: [320, 321],
+          evidence: "static render only; viewport behavior requires browser evidence"
+        }
+      }
+    end
+
+    defp payment_detail_entry do
+      route =
+        source_ref(
+          "Current repository behavior",
+          "accrue_admin/lib/accrue_admin/router.ex",
+          "GET /payments/:id is mounted by ChargeLive.show"
+        )
+
+      renderer =
+        source_ref(
+          "Current repository behavior",
+          "accrue_admin/lib/accrue_admin/live/charge_live.ex",
+          "ChargeLive.payment_page/1"
+        )
+
+      handlers =
+        source_ref(
+          "Current repository behavior",
+          "accrue_admin/lib/accrue_admin/live/charge_live.ex",
+          "handle_event/3: refund review, fresh-target confirmation, activity and evidence"
+        )
+
+      existing_story =
+        source_ref(
+          "Synthetic demo scenario",
+          "storybook/pages/payment.story.exs",
+          "Pages.Payment and PaymentPageScenarios"
+        )
+
+      scenario =
+        source_ref(
+          "Synthetic demo scenario",
+          "accrue_admin/storybook/_support/admin_catalog_billing_records_scenarios.ex",
+          "attributes/2 and assigns!/2: screen.payment.detail"
+        )
+
+      %{
+        id: @payment_detail_id,
+        tier: "Screen",
+        parent_id: @area_id,
+        source_refs: [route, renderer, handlers, existing_story, scenario],
+        route_keys: ["/payments/:id"],
+        nav_keys: ["/payments"],
+        section_anchors: [
+          "section.billing-records.payment-identity",
+          "section.billing-records.payment-refunds",
+          "section.billing-records.payment-evidence",
+          "section.billing-records.payment-return"
+        ],
+        registry_refs: [
+          "group:detail-header-metadata-actions",
+          "group:tabs-subviews",
+          "group:modal-confirm",
+          "group:drawer-form"
+        ],
+        audience: "Vendor billing support operator",
+        job: "explain stored payment and refund evidence before offering a supported next step",
+        workflow: [
+          "Open the scoped payment record",
+          "Confirm local charge and provider identity",
+          "Review amount, processor capability and existing refunds",
+          "Stage an exact minor-unit refund and revalidate the fresh target before confirmation",
+          "Classify confirmed, pending, failed or uncertain result",
+          "Return with payment scope intact"
+        ],
+        domain_language: [
+          "payment",
+          "charge",
+          "refund",
+          "refundable balance",
+          "provider capability",
+          "billed owner",
+          "event actor"
+        ],
+        ownership:
+          ownership(
+            "customer represented by the charge",
+            "customer owner_type and owner_id; host identity mapping is unknown",
+            "synthetic Admin actor; mounted authorization is unverified",
+            "unknown unless a source event identifies an actor"
+          ),
+        evidence: [
+          evidence(
+            "Current repository behavior",
+            "ChargeLive renders stored payment, fee, refund, activity and provider evidence, with staged refund controls.",
+            "high",
+            [route, renderer, handlers],
+            "Static output does not prove mounted authorization, fresh-target dispatch, provider completion or settlement."
+          ),
+          evidence(
+            "Synthetic demo scenario",
+            "The existing PaymentPageScenarios cover refund review, step-up, dispatch boundary and distinct outcomes.",
+            "high for the static page output",
+            [existing_story, scenario],
+            "Scenario states are not live provider outcomes."
+          ),
+          evidence(
+            "Owner / brand direction",
+            "The Phase 255 question-charge journey keeps scope, stored facts, source event, reviewed action and truthful result in order.",
+            "high for selected direction; case frequency is unknown",
+            [
+              source_ref(
+                "Owner / brand direction",
+                ".planning/phases/255-audience-jobs-journey-priorities/255-AUDIENCE-JOBS-JOURNEYS.md",
+                "questioned charge support steps 1–5"
+              )
+            ],
+            "The journey is not a measure of operator comprehension or adopter preference."
+          )
+        ],
+        confidence:
+          "high for source renderer and action boundaries; provider freshness and operator comprehension unmeasured",
+        unknowns: [
+          "The event actor may not be present in source events.",
+          "A pending or uncertain provider response is not a settled outcome.",
+          "Operator comprehension and adopter preference are unmeasured."
+        ],
+        state_matrix:
+          Enum.map(@payment_scenario_states, fn name ->
+            state(name, true, payment_state_reason(name), renderer.path, @page_story)
+          end) ++
+            [
+              state(
+                "loading",
+                false,
+                "ChargeLive.detail has no source-backed loading render state.",
+                renderer.path,
+                @page_story
+              ),
+              state(
+                "permission",
+                false,
+                "Mounted authorization remains server-owned and is not fabricated as a page state.",
+                renderer.path,
+                @page_story
+              )
+            ],
+        story_refs: ["storybook/pages/payment.story.exs", @page_story],
+        audit_refs: [@audit_path],
+        production_renderer: "AccrueAdmin.Live.ChargeLive.payment_page/1",
+        scenario_provider: "AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios",
+        state_dimensions: %{
+          "loading" => "non-applicable to payment_page/1",
+          "empty" => "refunds empty or populated by scenario",
+          "permission" => "non-applicable to static render",
+          "failure" => "result_failed",
+          "success" => "result_confirmed",
+          "unknown" => "missing_evidence",
+          "boundary" => "dispatching: one minor unit",
+          "long_content" => "long_content",
+          "uncertain" => "result_unconfirmed"
+        },
+        supported_controls: [
+          control(
+            "open_refund_drawer",
+            "Open refund review",
+            "accrue_admin/lib/accrue_admin/live/charge_live.ex",
+            "handle_event/3"
+          ),
+          control(
+            "prepare_refund",
+            "Stage an exact minor-unit refund for review",
+            "accrue_admin/lib/accrue_admin/live/charge_live.ex",
+            "handle_event/3"
+          ),
+          control(
+            "confirm_refund",
+            "Confirm after the fresh charge and balance check",
+            "accrue_admin/lib/accrue_admin/live/charge_live.ex",
+            "handle_event/3"
+          ),
+          control(
+            "cancel_pending_refund",
+            "Cancel staged refund review",
+            "accrue_admin/lib/accrue_admin/live/charge_live.ex",
+            "handle_event/3"
+          ),
+          control(
+            "step_up_submit",
+            "Submit host-owned step-up challenge",
+            "accrue_admin/lib/accrue_admin/live/charge_live.ex",
+            "handle_event/3"
+          ),
+          control(
+            "step_up_escape",
+            "Dismiss step-up challenge with Escape",
+            "accrue_admin/lib/accrue_admin/live/charge_live.ex",
+            "handle_event/3"
+          ),
+          control(
+            "step_up_dismiss",
+            "Dismiss step-up challenge",
+            "accrue_admin/lib/accrue_admin/live/charge_live.ex",
+            "handle_event/3"
+          ),
+          control(
+            "load_activity",
+            "Load scoped charge activity",
+            "accrue_admin/lib/accrue_admin/live/charge_live.ex",
+            "handle_event/3"
+          ),
+          control(
+            "load_raw_json",
+            "Load stored charge projection",
+            "accrue_admin/lib/accrue_admin/live/charge_live.ex",
+            "handle_event/3"
+          )
+        ],
+        excluded_controls: [
+          exclusion(
+            "provider refund dispatch",
+            "Provider calls are server-owned and are never invoked by Storybook rendering.",
+            "accrue_admin/lib/accrue_admin/live/charge_live.ex"
+          ),
+          exclusion(
+            "mounted authorization",
+            "Static review does not bypass host authorization or fresh-target validation.",
+            "accrue_admin/lib/accrue_admin/live/charge_live.ex"
+          )
+        ],
+        adversarial_fixtures: %{
+          owner_identity: "unknown beyond customer.owner_id",
+          text: "Long Unicode provider IDs and <script>payload</script> remain escaped"
+        },
+        responsive_boundaries: %{
+          widths_css_px: [320, 321],
+          evidence: "static render only; viewport behavior requires browser evidence"
+        }
+      }
+    end
+
+    defp payment_flow_entry do
+      %{
+        id: @payment_flow_id,
+        tier: "Flow",
+        parent_id: @area_id,
+        source_refs: [
+          source_ref(
+            "Owner / brand direction",
+            ".planning/phases/255-audience-jobs-journey-priorities/255-AUDIENCE-JOBS-JOURNEYS.md",
+            "questioned charge support steps 1–5"
+          ),
+          source_ref(
+            "Current repository behavior",
+            "accrue_admin/lib/accrue_admin/router.ex",
+            "payment and legacy charges routes"
+          ),
+          source_ref(
+            "Current repository behavior",
+            "accrue_admin/lib/accrue_admin/live/charge_live.ex",
+            "payment_page/1 and refund handlers"
+          )
+        ],
+        route_keys: [],
+        nav_keys: ["/payments"],
+        section_anchors: [
+          "section.billing-records.payment-refunds",
+          "section.billing-records.payment-evidence",
+          "section.billing-records.payment-return"
+        ],
+        registry_refs: [],
+        audience: "Vendor billing support operator",
+        job: "answer a payment question with source-linked facts and a truthful refund outcome",
+        workflow: [
+          "Enter from payments or a legacy charges bookmark",
+          "Confirm owner scope and local/provider target",
+          "Review current stored payment evidence and provider capability",
+          "Stage exact minor-unit refund and inspect the review target",
+          "Revalidate the fresh charge and balance before a mounted confirmation",
+          "Classify result, recover from uncertainty, and return to the scoped list"
+        ],
+        domain_language: [
+          "payment",
+          "refund",
+          "minor unit",
+          "processor capability",
+          "current Admin",
+          "billed owner",
+          "event actor"
+        ],
+        ownership:
+          ownership(
+            "customer represented by the charge",
+            "customer owner_type and owner_id; host identity mapping is unknown",
+            "synthetic Admin actor; mounted authorization is unverified",
+            "unknown unless a source event identifies one"
+          ),
+        evidence: [
+          evidence(
+            "Owner / brand direction",
+            "The support map places target/scope and stored facts before a reviewed action and bounded result/recovery.",
+            "high for selected direction; operator comprehension unmeasured",
+            [
+              source_ref(
+                "Owner / brand direction",
+                ".planning/phases/255-audience-jobs-journey-priorities/255-AUDIENCE-JOBS-JOURNEYS.md",
+                "questioned charge support steps 1–5"
+              )
+            ],
+            "No adopter or operator comprehension evidence is claimed."
+          ),
+          evidence(
+            "Synthetic demo scenario",
+            "Flow steps reuse whole payment production compositions for collection, review, dispatch boundary and uncertain result.",
+            "high for static composition",
+            [
+              source_ref(
+                "Synthetic demo scenario",
+                "storybook/pages/payment.story.exs",
+                "PaymentPageScenarios"
+              )
+            ],
+            "No event is submitted and no provider outcome is produced."
+          )
+        ],
+        confidence:
+          "high for route and staged-action source boundaries; live authorization, provider response and comprehension remain unmeasured",
+        unknowns: [
+          "A static step cannot verify a fresh payment or refundable balance.",
+          "An unconfirmed provider result requires scoped activity review before another action.",
+          "Host owner identity and event actor can remain unknown."
+        ],
+        state_matrix: [
+          state(
+            "journey",
+            true,
+            "The flow shows production list and payment pages for entry, review, boundary and result states.",
+            "accrue_admin/lib/accrue_admin/live/charge_live.ex",
+            @flow_story
+          )
+        ],
+        story_refs: [@flow_story],
+        audit_refs: [@audit_path],
+        production_renderer: "AccrueAdmin.Storybook.Flows.BillingRecords.render/1",
+        scenario_provider: "AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios",
+        flow_contract: %{
+          steps: [
+            %{
+              id: "payment-entry",
+              order: 1,
+              entry_id: @payment_collection_id,
+              state: "default",
+              decision: "Open the scoped payments list or follow a legacy charges redirect"
+            },
+            %{
+              id: "payment-review",
+              order: 2,
+              entry_id: @payment_detail_id,
+              state: "questioned_payment",
+              decision: "Confirm local charge identity, provider ID, amount and owner scope"
+            },
+            %{
+              id: "refund-review",
+              order: 3,
+              entry_id: @payment_detail_id,
+              state: "review_refund",
+              decision:
+                "Review the refund target, processor capability and exact minor-unit amount"
+            },
+            %{
+              id: "dispatch-boundary",
+              order: 4,
+              entry_id: @payment_detail_id,
+              state: "dispatching",
+              decision:
+                "Revalidate the fresh target and one-minor-unit amount before mounted dispatch"
+            },
+            %{
+              id: "uncertain-result",
+              order: 5,
+              entry_id: @payment_detail_id,
+              state: "result_unconfirmed",
+              decision:
+                "Treat the outcome as uncertain and inspect scoped activity before another action"
+            },
+            %{
+              id: "payment-return",
+              order: 6,
+              entry_id: @payment_collection_id,
+              state: "default",
+              decision: "Return to payments with owner scope intact"
+            }
+          ],
+          actor_roles: %{
+            actor: "vendor billing support operator",
+            billed_customer: "customer represented by the charge",
+            billed_owner: "customer owner_type and owner_id; host identity unknown",
+            current_admin: "synthetic actor; mounted authorization unverified",
+            event_actor: "unknown unless source evidence identifies one"
+          },
+          scope:
+            "Carry organization scope and return context across the payment list and detail; only mounted Admin code can authorize an action.",
+          evidence:
+            "Compare local charge identity, provider ID, integer minor-unit amount, fee/event timestamps, refund rows and scoped activity; each source can be missing or stale.",
+          decisions: [
+            "Verify processor-specific refund capability and existing refundable balance",
+            "Review the exact amount and target",
+            "Revalidate fresh charge and balance immediately before confirmation",
+            "Keep uncertain results separate from confirmed, pending and failed outcomes"
+          ],
+          outcomes: [
+            "Refund confirmed",
+            "Refund pending",
+            "Provider declined the refund",
+            "Outcome not confirmed; no automatic retry"
+          ],
+          recovery:
+            "For uncertain outcomes, inspect charge-scoped activity and provider evidence before deciding whether another action is needed.",
+          return_context: %{
+            entry_id: @payment_collection_id,
+            href: "/pages/billing-records?tab=payment_collection_default"
+          },
+          controls: [
+            %{
+              screen_id: @payment_collection_id,
+              event: "data_table_filter",
+              source: "accrue_admin/lib/accrue_admin/live/charges_live.ex"
+            },
+            %{
+              screen_id: @payment_detail_id,
+              event: "open_refund_drawer",
+              source: "accrue_admin/lib/accrue_admin/live/charge_live.ex"
+            },
+            %{
+              screen_id: @payment_detail_id,
+              event: "prepare_refund",
+              source: "accrue_admin/lib/accrue_admin/live/charge_live.ex"
+            },
+            %{
+              screen_id: @payment_detail_id,
+              event: "confirm_refund",
+              source: "accrue_admin/lib/accrue_admin/live/charge_live.ex"
+            }
+          ]
+        }
+      }
+    end
+
+    defp payment_state_reason("questioned_payment"),
+      do: "Stored succeeded charge with a partial refund row; no provider freshness claim."
+
+    defp payment_state_reason("missing_evidence"),
+      do:
+        "Stored payment remains visible while provider identity and event timestamps are absent."
+
+    defp payment_state_reason("zero_refundable"),
+      do: "Zero charge amount disables refund amount entry."
+
+    defp payment_state_reason("fully_refunded"),
+      do: "Stored refund amount equals the charge amount; refundable balance is zero."
+
+    defp payment_state_reason("braintree_capability"),
+      do:
+        "Braintree-specific eligibility copy remains visible and is not treated as final processor truth."
+
+    defp payment_state_reason("review_refund"),
+      do: "Staged refund review shows target, customer, owner, actor and exact integer amount."
+
+    defp payment_state_reason("awaiting_step_up"),
+      do: "Existing host-owned step-up challenge is shown without submitting it."
+
+    defp payment_state_reason("dispatching"),
+      do: "One-minor-unit refund at the dispatch boundary; no provider request is sent."
+
+    defp payment_state_reason("result_confirmed"),
+      do: "Stored succeeded refund outcome remains distinct from the charge status."
+
+    defp payment_state_reason("result_pending"),
+      do: "Pending refund row does not claim settlement."
+
+    defp payment_state_reason("result_failed"),
+      do: "Provider-decline copy says no refund was accepted."
+
+    defp payment_state_reason("result_unconfirmed"),
+      do: "Uncertain outcome directs scoped activity review and prohibits automatic retry."
+
+    defp payment_state_reason("long_content"),
+      do: "Long Unicode names, provider IDs, refund rows and payload render as escaped text."
 
     defp ownership(
            customer,

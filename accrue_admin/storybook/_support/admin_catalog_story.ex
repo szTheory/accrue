@@ -199,7 +199,23 @@ if Mix.env() != :prod do
       Phoenix.LiveViewTest.__render_component__(
         AccrueAdmin.Endpoint,
         fn assigns -> apply(AccrueAdmin.Storybook.Flows.BillingRecords, :render, [assigns]) end,
-        %{},
+        %{entry_id: "flow.invoice-investigation"},
+        []
+      )
+    end
+
+    defp render_story(
+           %{
+             tier: "Flow",
+             id: "flow.payment-investigation",
+             story_refs: ["storybook/flows/billing_records.story.exs"]
+           },
+           _state
+         ) do
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        fn assigns -> apply(AccrueAdmin.Storybook.Flows.BillingRecords, :render, [assigns]) end,
+        %{entry_id: "flow.payment-investigation"},
         []
       )
     end
@@ -324,6 +340,47 @@ if Mix.env() != :prod do
       Phoenix.LiveViewTest.__render_component__(
         AccrueAdmin.Endpoint,
         &AccrueAdmin.Live.InvoiceLive.render/1,
+        assigns,
+        []
+      )
+    end
+
+    defp render_screen(
+           %{
+             id: "screen.payment.collection",
+             story_refs: ["storybook/pages/billing_records.story.exs"],
+             scenario_provider: "AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios"
+           } = entry,
+           state
+         ) do
+      assigns =
+        AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios.assigns!(entry.id, state)
+
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AccrueAdmin.Live.ChargesLive.render/1,
+        assigns,
+        []
+      )
+    end
+
+    defp render_screen(
+           %{
+             id: "screen.payment.detail",
+             story_refs: [
+               "storybook/pages/payment.story.exs",
+               "storybook/pages/billing_records.story.exs"
+             ],
+             scenario_provider: "AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios"
+           } = entry,
+           state
+         ) do
+      assigns =
+        AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios.assigns!(entry.id, state)
+
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AccrueAdmin.Live.ChargeLive.payment_page/1,
         assigns,
         []
       )

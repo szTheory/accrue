@@ -3,7 +3,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
   use ExUnit.Case, async: false
 
-  alias Accrue.Billing.{Customer, Invoice, Subscription}
+  alias Accrue.Billing.{Charge, Customer, Invoice, Subscription}
   alias AccrueAdmin.TestRepo
   alias AccrueAdmin.Dev.ComponentRegistry
   alias AccrueAdmin.Storybook.Components.ComponentRegistry, as: ComponentRegistryStory
@@ -113,6 +113,66 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
             processor: processor,
             processor_id: processor_id,
             status: status
+          })
+        )
+    end
+
+    for {id, invoice_customer_id, invoice_subscription_id, number, processor_id} <- [
+          {"00000000-0000-0000-0000-000000002568", duplicate_customer_id,
+           "00000000-0000-0000-0000-000000002565", "INV-2561-DUPLICATE", "in_duplicate_2561"},
+          {"00000000-0000-0000-0000-000000002569", hostile_customer_id,
+           "00000000-0000-0000-0000-000000002566", "INV-2561-LONG", "in_phase257-customer"}
+        ] do
+      {:ok, _invoice} =
+        TestRepo.insert(
+          Invoice.force_status_changeset(%Invoice{id: id}, %{
+            customer_id: invoice_customer_id,
+            subscription_id: invoice_subscription_id,
+            processor: "stripe",
+            processor_id: processor_id,
+            number: number,
+            status: :open,
+            currency: "usd",
+            collection_method: "charge_automatically",
+            amount_due_minor: 5_000,
+            amount_paid_minor: 0,
+            amount_remaining_minor: 5_000,
+            total_minor: 5_000,
+            metadata: %{},
+            data: %{},
+            lock_version: 1
+          })
+        )
+    end
+
+    for {id, charge_customer_id, charge_subscription_id, processor_id, amount, processor} <- [
+          {"00000000-0000-0000-0000-000000002570", customer_id, subscription_id,
+           "ch_2561_questioned_payment", 12_500, "stripe"},
+          {"00000000-0000-0000-0000-000000002571", duplicate_customer_id,
+           "00000000-0000-0000-0000-000000002565", "ch_duplicate_customer_label", 5_000,
+           "stripe"},
+          {"00000000-0000-0000-0000-000000002572", hostile_customer_id,
+           "00000000-0000-0000-0000-000000002566",
+           "ch_phase257-payment_" <> String.duplicate("顧客🧾-", 12), 3_000, "fixture"}
+        ] do
+      {:ok, _charge} =
+        TestRepo.insert(
+          Charge.changeset(%Charge{id: id}, %{
+            customer_id: charge_customer_id,
+            subscription_id: charge_subscription_id,
+            processor: processor,
+            processor_id: processor_id,
+            amount_cents: amount,
+            currency: "usd",
+            status: "succeeded",
+            stripe_fee_amount_minor: 375,
+            stripe_fee_currency: "usd",
+            fees_settled_at: ~U[2025-03-08 12:00:00Z],
+            last_stripe_event_ts: ~U[2025-03-08 12:00:00Z],
+            last_stripe_event_id: "evt_2561_payment",
+            metadata: %{},
+            data: %{"created" => 1_741_440_000},
+            lock_version: 1
           })
         )
     end
@@ -409,7 +469,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
           assert html =~ ~s(data-catalog-state="#{state.name}")
           assert html =~ ~s(data-catalog-tier="#{entry.tier}")
           assert html =~ entry.production_renderer
-          assert String.replace(html, ~r/\s+/, " ") == String.replace(render.(), ~r/\s+/, " ")
+          assert stable_story_html(html) == stable_story_html(render.())
         else
           assert String.trim(state.reason) != ""
         end
@@ -478,7 +538,9 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert payment_detail.route_keys == ["/payments/:id"]
     assert payment_detail.production_renderer == "AccrueAdmin.Live.ChargeLive.payment_page/1"
 
-    legacy = Enum.find(area.compatibility_records, &(&1.id == "compat.billing-records.legacy-charges"))
+    legacy =
+      Enum.find(area.compatibility_records, &(&1.id == "compat.billing-records.legacy-charges"))
+
     assert legacy.destination_entry_id == payment_collection.id
     assert Enum.all?(legacy.source_refs, &(&1.path == "accrue_admin/lib/accrue_admin/router.ex"))
 
@@ -489,20 +551,28 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     detail_html = render_catalog(payment_detail.id, "questioned_payment")
     flow_html = render_catalog(flow.id, "journey")
 
-    assert collection_html =~ "CH-2561-0001"
+    assert collection_html =~ "ch_2561_questioned_payment"
     assert detail_html =~ "$125.00"
     assert detail_html =~ "Refund"
     assert flow_html =~ ~s(data-flow-step="refund-review")
     assert flow_html =~ ~s(data-catalog-return="screen.payment.collection")
     assert flow_html =~ "These are static production renderings"
 
-    for entry_id <- ["screen.invoice.collection", "screen.invoice.detail", payment_collection.id, payment_detail.id] do
+    for entry_id <- [
+          "screen.invoice.collection",
+          "screen.invoice.detail",
+          payment_collection.id,
+          payment_detail.id
+        ] do
       entry = AdminCatalog.entry!(entry_id)
       assert entry.state_matrix != []
       assert entry.state_dimensions != %{}
       assert entry.responsive_boundaries.widths_css_px == [320, 321]
       assert entry.adversarial_fixtures.owner_identity =~ "unknown"
-      assert Enum.all?(entry.state_matrix, fn row -> row.applicable or String.trim(row.reason) != "" end)
+
+      assert Enum.all?(entry.state_matrix, fn row ->
+               row.applicable or String.trim(row.reason) != ""
+             end)
     end
   end
 
@@ -856,6 +926,12 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       %{entry_id: entry_id, state: state},
       []
     )
+  end
+
+  defp stable_story_html(html) do
+    html
+    |> String.replace(~r/\s+/, " ")
+    |> String.replace(~r/charge-source-event-\d+/, "charge-source-event-ID")
   end
 
   defp rendered_events(html) do

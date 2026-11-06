@@ -41,6 +41,20 @@ defmodule AccrueAdmin.Storybook.Areas.BillingRecords do
         </section>
       </section>
 
+      <section class="ax-card ax-stack-sm" aria-label="Payment investigation">
+        <h2 class="ax-heading-md">Payment and refund investigation</h2>
+        <p>Keep the local charge, provider identity, billed customer and unknown event actor distinct. Review processor-specific capability and the exact refundable balance before any mounted action.</p>
+        <a href="/pages/billing-records?tab=payment_collection_default" data-catalog-child="screen.payment.collection">Open the payment work queue</a>
+        <a href="/pages/billing-records?tab=payment_detail_questioned_payment" data-catalog-child="screen.payment.detail">Open the payment detail states</a>
+        <a href="/pages/payment" data-catalog-reference="storybook/pages/payment.story.exs">Open the existing whole-payment story</a>
+        <a href="/flows/billing-records?tab=payment_journey" data-catalog-child="flow.payment-investigation">Inspect the ordered refund investigation flow</a>
+        <section :for={section <- Enum.filter(@sections, &String.starts_with?(&1.id, "section.billing-records.payment-"))} id={section.id} class="ax-stack-sm" data-catalog-section={section.id} data-source-path={section.source_ref.path} aria-label={section.label}>
+          <h3 class="ax-heading">{section.label}</h3>
+          <p>{section.job}</p>
+          <code>{section.source_ref.path} · {section.source_ref.locator}</code>
+        </section>
+      </section>
+
       <p class="ax-body-sm">Static scenario facts do not establish mounted authorization, live host identity, action dispatch, persistence, provider completion, or operator comprehension.</p>
     </section>
     """
