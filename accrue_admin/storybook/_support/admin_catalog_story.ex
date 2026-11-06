@@ -1,0 +1,159 @@
+if Mix.env() != :prod do
+  defmodule AccrueAdmin.Storybook.AdminCatalogStory do
+    @moduledoc """
+    Renders catalog metadata around existing Storybook components and production page output.
+
+    Catalog prose is rendered as escaped HEEx text. The page body comes from its named
+    production renderer, and its markers identify the selected catalog record and state.
+    """
+
+    use Phoenix.Component
+
+    alias AccrueAdmin.Dev.AdminCatalog
+
+    @doc "Returns the catalog metadata for an ID or `{id, state}` map."
+    def metadata(input), do: input |> resolve_entry() |> elem(0)
+
+    @doc "Renders the production-backed story with stable catalog and state markers."
+    def render(input) do
+      {entry, requested_state} = resolve_entry(input)
+      state = requested_state || default_state(entry)
+      state_row = state_row!(entry, state)
+
+      story_output =
+        if state_row.applicable do
+          Phoenix.HTML.raw(render_story(entry, state))
+        else
+          Phoenix.HTML.raw("")
+        end
+
+      assigns = %{
+        entry: entry,
+        state: state,
+        state_row: state_row,
+        story_output: story_output
+      }
+
+      ~H"""
+      <article
+        class="ax-stack-lg"
+        data-catalog-entry={@entry.id}
+        data-catalog-state={@state}
+        data-catalog-tier={@entry.tier}
+      >
+        <header class="ax-stack-sm">
+          <p class="ax-eyebrow">{@entry.tier} · {@entry.audience}</p>
+          <h1 class="ax-heading-xl">{@entry.job}</h1>
+          <p class="ax-body-sm">State: {@state_row.reason}</p>
+        </header>
+
+        <section class="ax-card ax-stack-sm" aria-label="Ownership and evidence limits">
+          <h2 class="ax-heading-md">Ownership and evidence</h2>
+          <dl class="ax-description-list">
+            <div><dt>Billed customer</dt><dd>{@entry.ownership.billed_customer}</dd></div>
+            <div><dt>Billed owner</dt><dd>{@entry.ownership.billed_owner}</dd></div>
+            <div><dt>Current Admin</dt><dd>{@entry.ownership.current_admin}</dd></div>
+            <div><dt>Event actor</dt><dd>{@entry.ownership.event_actor}</dd></div>
+          </dl>
+          <ul class="ax-stack-xs">
+            <li :for={evidence <- @entry.evidence}>
+              <strong>{evidence.type}</strong>: {evidence.claim} Limit: {evidence.limit}
+            </li>
+          </ul>
+        </section>
+
+        <section class="ax-card" aria-label="Production story output" data-catalog-production-renderer={@entry.production_renderer}>
+          {@story_output}
+        </section>
+      </article>
+      """
+    end
+
+    @doc "Returns state coverage rows for one catalog entry or all discovered entries."
+    def coverage_rows(:all) do
+      AdminCatalog.entries()
+      |> Enum.flat_map(&coverage_rows/1)
+    end
+
+    def coverage_rows(id) when is_binary(id) do
+      id
+      |> AdminCatalog.entry!()
+      |> coverage_rows()
+    end
+
+    def coverage_rows(entry) when is_map(entry) do
+      Enum.map(entry.state_matrix, fn state ->
+        %{
+          entry_id: entry.id,
+          tier: entry.tier,
+          state: state.name,
+          applicable: state.applicable,
+          reason: state.reason,
+          source: state.source,
+          story: state.story,
+          story_refs: entry.story_refs,
+          renderer: entry.production_renderer
+        }
+      end)
+    end
+
+    defp resolve_entry(%{id: _id} = entry), do: {entry, nil}
+
+    defp resolve_entry(%{entry_id: id} = input),
+      do: {AdminCatalog.entry!(id), Map.get(input, :state)}
+
+    defp resolve_entry({id, state}) when is_binary(id), do: {AdminCatalog.entry!(id), to_string(state)}
+    defp resolve_entry(id) when is_binary(id), do: {AdminCatalog.entry!(id), nil}
+
+    defp default_state(entry) do
+      case Enum.find(entry.state_matrix, & &1.applicable) do
+        %{name: state} -> state
+        nil -> raise ArgumentError, "catalog entry #{entry.id} has no applicable story state"
+      end
+    end
+
+    defp state_row!(entry, state) do
+      case Enum.find(entry.state_matrix, &(&1.name == state)) do
+        nil ->
+          available = Enum.map_join(entry.state_matrix, ", ", & &1.name)
+          raise ArgumentError, "unsupported state #{inspect(state)} for #{entry.id}; available states: #{available}"
+
+        row ->
+          row
+      end
+    end
+
+    defp render_story(%{tier: "Screen"}, state) do
+      story = AccrueAdmin.Storybook.Pages.Subscription
+      variation = Enum.find(apply(story, :variations, []), &(to_string(&1.id) == state))
+      apply(story, :render, [%{tab: variation.id}]) |> Phoenix.HTML.safe_to_string()
+    end
+
+    defp render_story(%{tier: "Area"}, _state) do
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        fn assigns -> apply(AccrueAdmin.Storybook.Areas.Investigation, :render, [assigns]) end,
+        %{},
+        []
+      )
+    end
+
+    defp render_story(%{tier: "Primitive"}, _state) do
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        fn assigns -> apply(AccrueAdmin.Storybook.Components.ComponentRegistry, :render, [assigns]) end,
+        %{},
+        []
+      )
+    end
+
+    defp render_story(%{tier: "Pattern"}, _state) do
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        fn assigns -> apply(AccrueAdmin.Storybook.Groups.ComponentGroups, :render, [assigns]) end,
+        %{},
+        []
+      )
+    end
+  end
+end

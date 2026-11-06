@@ -140,6 +140,175 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     end
   end
 
+  test "subscription investigation story traces a catalog entry to the production page and bounded evidence" do
+    alias AccrueAdmin.Dev.AdminCatalog
+    alias AccrueAdmin.Storybook.AdminCatalogStory
+    alias AccrueAdmin.Storybook.Pages.Subscription
+    alias AccrueAdmin.Storybook.Areas.Investigation
+
+    entry = AdminCatalog.entry!("screen.subscription.detail")
+    route = Enum.find(AccrueAdmin.TestRouter.__routes__(), &String.ends_with?(&1.path, "/subscriptions/:id"))
+
+    assert String.replace_prefix(route.path, "/billing", "") in entry.route_keys
+    assert entry.tier == "Screen"
+    assert entry.route_keys == ["/subscriptions/:id"]
+    assert entry.story_refs == ["storybook/pages/subscription.story.exs"]
+    assert entry.production_renderer == "AccrueAdmin.Live.SubscriptionLive.subscription_page/1"
+    assert entry.scenario_provider == "AccrueAdmin.Storybook.SubscriptionPageScenarios"
+
+    assert entry.ownership == %{
+             billed_customer: "customer represented by the subscription fixture",
+             billed_owner: "owner scope represented by the subscription fixture",
+             current_admin: "fixture actor; mounted authorization is unverified",
+             event_actor: "unknown unless a source event identifies one"
+           }
+
+    assert Enum.any?(entry.evidence, fn evidence ->
+             evidence.type == "Synthetic demo scenario" and
+               evidence.limit =~ "does not establish mounted authorization"
+           end)
+
+    active_html =
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AdminCatalogStory.render/1,
+        %{entry_id: entry.id, state: "active"},
+        []
+      )
+
+    production_html =
+      Subscription.render(%{tab: :active})
+      |> Phoenix.HTML.safe_to_string()
+
+    assert active_html =~ ~s(data-catalog-entry="screen.subscription.detail")
+    assert active_html =~ ~s(data-catalog-state="active")
+    assert active_html =~ ~s(data-catalog-tier="Screen")
+    assert active_html =~ production_html
+    assert active_html =~ "Billed owner"
+    assert active_html =~ "Active authorization scope"
+    assert active_html =~ "static whole-page render"
+    assert AdminCatalog.validate!() == :ok
+
+    area_html =
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &Investigation.render/1,
+        %{},
+        []
+      )
+
+    assert area_html =~ ~s(data-catalog-entry="area.subscription-investigation")
+    assert area_html =~ ~s(data-catalog-child="screen.subscription.detail")
+    assert area_html =~ "/pages/subscription"
+    assert area_html =~ List.first(entry.audit_refs)
+    assert area_html =~ "Static scenario facts do not establish mounted authorization"
+
+    hostile_entry = Map.put(entry, :job, "<script>unsafe</script>")
+    hostile_html =
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AdminCatalogStory.render/1,
+        hostile_entry,
+        []
+      )
+    assert hostile_html =~ "&lt;script&gt;unsafe&lt;/script&gt;"
+    refute hostile_html =~ "<script>unsafe</script>"
+  end
+
+  test "catalog reconciliation reports source and story gaps without claiming completeness" do
+    alias AccrueAdmin.Dev.AdminCatalog
+
+    root = Path.expand("../../../../", __DIR__)
+
+    source_input = %{
+      router:
+        AccrueAdmin.TestRouter.__routes__()
+        |> Enum.map(&String.replace_prefix(&1.path, "/billing", "")),
+      nav:
+        AccrueAdmin.Nav.items("/", "/", %{})
+        |> Enum.map(fn item -> URI.parse(item.href).path end),
+      registry: %{entries: ComponentRegistry.entries(), groups: ComponentRegistry.group_contracts()},
+      stories:
+        Path.wildcard(Path.join(root, "storybook/**/*.story.exs"))
+        |> Enum.map(&Path.relative_to(&1, root))
+    }
+
+    rows = AdminCatalog.source_rows(source_input)
+    reconciliation = AdminCatalog.reconciliation(source_input)
+
+    assert Enum.any?(rows, &(&1.source == :router and &1.key == "/subscriptions/:id"))
+    assert Enum.any?(rows, &(&1.source == :nav and &1.key == "/subscriptions"))
+    assert reconciliation.complete? == false
+    assert Enum.any?(reconciliation.missing, &(&1.source == :router))
+    assert Enum.any?(reconciliation.covered, &("screen.subscription.detail" in &1.entry_ids))
+  end
+
+  test "native Storybook indexes label Area and Screen folders with their reserved positions" do
+    root = Path.expand("../../../../", __DIR__)
+
+    [storybook_root] =
+      PhoenixStorybook.Entries.content_tree(content_path: Path.join(root, "storybook"))
+
+    folders = Enum.filter(storybook_root.entries, &is_struct(&1, PhoenixStorybook.FolderEntry))
+    area = Enum.find(folders, &(&1.path == "/areas"))
+    pages = Enum.find(folders, &(&1.path == "/pages"))
+
+    assert area.name == "Area"
+    assert area.index == 3
+    assert pages.name == "Screen"
+    assert pages.index == 4
+    Code.require_file(Path.join(root, "storybook/flows/flows.index.exs"))
+    flow_index = AccrueAdmin.Storybook.Flows.Index
+    assert apply(flow_index, :folder_name, []) == "Flow"
+    assert apply(flow_index, :folder_index, []) == 5
+  end
+
+  test "available catalog fragments expose source-linked states through the shared renderer" do
+    alias AccrueAdmin.Dev.AdminCatalog
+    alias AccrueAdmin.Storybook.AdminCatalogStory
+
+    root = Path.expand("../../../../", __DIR__)
+    entries = AdminCatalog.entries()
+    coverage_rows = AdminCatalogStory.coverage_rows(:all)
+
+    assert entries != []
+    assert length(coverage_rows) == Enum.sum(Enum.map(entries, &length(&1.state_matrix)))
+
+    for entry <- entries do
+      assert AdminCatalogStory.metadata(entry.id) == entry
+      assert entry.state_matrix != []
+      for path <- entry.story_refs ++ entry.audit_refs do
+        assert File.regular?(Path.join(root, path)), "missing linked story or audit: #{path}"
+      end
+
+      for state <- entry.state_matrix do
+        if state.applicable do
+          render = fn ->
+            Phoenix.LiveViewTest.__render_component__(
+              AccrueAdmin.Endpoint,
+              &AdminCatalogStory.render/1,
+              %{entry_id: entry.id, state: state.name},
+              []
+            )
+          end
+
+          html = render.()
+          assert html =~ ~s(data-catalog-entry="#{entry.id}")
+          assert html =~ ~s(data-catalog-state="#{state.name}")
+          assert html =~ ~s(data-catalog-tier="#{entry.tier}")
+          assert html =~ entry.production_renderer
+          assert String.replace(html, ~r/\s+/, " ") == String.replace(render.(), ~r/\s+/, " ")
+        else
+          assert String.trim(state.reason) != ""
+        end
+      end
+    end
+
+    subscription = AdminCatalog.entry!("screen.subscription.detail")
+    assert Enum.at(subscription.workflow, 0) =~ "Enter"
+    assert List.last(subscription.workflow) =~ "Return"
+  end
+
   test "customer page story renders the production customer composition with bounded static facts" do
     alias AccrueAdmin.Live.CustomerLive
     alias AccrueAdmin.Storybook.Pages.Customer
