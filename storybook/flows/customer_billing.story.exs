@@ -3,47 +3,9 @@ defmodule AccrueAdmin.Storybook.Flows.CustomerBilling do
 
   use PhoenixStorybook.Story, :page
 
+  alias AccrueAdmin.Dev.AdminCatalog
   alias AccrueAdmin.Storybook.AdminCatalogStory
   alias PhoenixStorybook.Stories.Variation
-
-  @steps [
-    %{
-      id: "customer-entry",
-      entry_id: "screen.customer.collection",
-      state: "default",
-      title: "1. Find the customer"
-    },
-    %{
-      id: "customer-review",
-      entry_id: "screen.customer.detail",
-      state: "launch",
-      title: "2. Review customer records and scope"
-    },
-    %{
-      id: "subscription-queue",
-      entry_id: "screen.subscription.collection",
-      state: "all",
-      title: "3. Follow the subscription link"
-    },
-    %{
-      id: "action-review",
-      entry_id: "screen.subscription.detail",
-      state: "review_cancel_now",
-      title: "4. Review a supported action"
-    },
-    %{
-      id: "uncertain-result",
-      entry_id: "screen.subscription.detail",
-      state: "result_unconfirmed",
-      title: "5. Recover from an unconfirmed result"
-    },
-    %{
-      id: "context-return",
-      entry_id: "screen.subscription.collection",
-      state: "all",
-      title: "6. Return to the same scoped queue"
-    }
-  ]
 
   def doc,
     do:
@@ -59,9 +21,12 @@ defmodule AccrueAdmin.Storybook.Flows.CustomerBilling do
     do: AdminCatalogStory.coverage_rows("flow.customer-subscription-investigation")
 
   def render(assigns) do
+    contract = AdminCatalog.entry!("flow.customer-subscription-investigation").flow_contract
+
     assigns =
       Phoenix.Component.assign(assigns,
-        steps: Enum.map(@steps, &Map.put(&1, :html, render_step(&1)))
+        steps: Enum.map(contract.steps, &Map.put(&1, :html, render_step(&1))),
+        return_href: contract.return_context.href
       )
 
     ~H"""
@@ -74,7 +39,7 @@ defmodule AccrueAdmin.Storybook.Flows.CustomerBilling do
 
       <ol class="ax-stack-lg">
         <li :for={step <- @steps} id={step.id} class="ax-card ax-stack-sm" data-flow-step={step.id} data-catalog-child={step.entry_id}>
-          <h2 class="ax-heading-md">{step.title}</h2>
+          <h2 class="ax-heading-md">{step.decision}</h2>
           <p class="ax-body-sm">Catalog record: <code>{step.entry_id}</code> · state: <code>{step.state}</code></p>
           {Phoenix.HTML.raw(step.html)}
         </li>
@@ -83,7 +48,7 @@ defmodule AccrueAdmin.Storybook.Flows.CustomerBilling do
       <section id="flow-customer-subscription-return" class="ax-card ax-stack-sm" aria-label="Recovery and return">
         <h2 class="ax-heading-md">Recovery and return</h2>
         <p>For an unconfirmed outcome, inspect scoped activity before deciding whether another action is needed. Return through the subscription link with the active organization and queue filters intact.</p>
-        <a href="/pages/customer-billing?tab=subscriptions_all" data-catalog-return="screen.subscription.collection">Return to all subscriptions in the same scope</a>
+        <a href={@return_href} data-catalog-return="screen.subscription.collection">Return to all subscriptions in the same scope</a>
       </section>
 
       <p class="ax-body-sm">These are static production renderings. They do not submit events, perform step-up, dispatch actions, persist changes, establish mounted authorization, or prove provider outcomes.</p>

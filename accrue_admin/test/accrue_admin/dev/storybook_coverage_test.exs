@@ -49,6 +49,50 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
         })
       )
 
+    duplicate_customer_id = "00000000-0000-0000-0000-000000002563"
+    hostile_customer_id = "00000000-0000-0000-0000-000000002564"
+
+    {:ok, _duplicate_customer} =
+      TestRepo.insert(
+        Customer.changeset(%Customer{id: duplicate_customer_id}, %{
+          owner_type: "Organization",
+          owner_id: owner_id,
+          processor: "braintree",
+          processor_id: "cus_storybook_duplicate_label",
+          name: "Storybook Customer Billing",
+          email: "duplicate-label@example.test"
+        })
+      )
+
+    {:ok, _hostile_customer} =
+      TestRepo.insert(
+        Customer.changeset(%Customer{id: hostile_customer_id}, %{
+          owner_type: "Organization",
+          owner_id: owner_id,
+          processor: "fixture",
+          processor_id: "cus_phase257_customer_顧客🧾_" <> String.duplicate("long-id-", 12),
+          name: "<script>phase257-customer 顧客🧾" <> String.duplicate("契約🧾", 20) <> "</script>",
+          email: "hostile-text@example.test"
+        })
+      )
+
+    for {id, customer_id, processor, processor_id, status} <- [
+          {"00000000-0000-0000-0000-000000002565", duplicate_customer_id, "braintree",
+           "sub_storybook_duplicate_label", :active},
+          {"00000000-0000-0000-0000-000000002566", hostile_customer_id, "fixture",
+           "sub_phase257-subscription_" <> String.duplicate("long-id-", 12), :active}
+        ] do
+      {:ok, _subscription} =
+        TestRepo.insert(
+          Subscription.changeset(%Subscription{id: id}, %{
+            customer_id: customer_id,
+            processor: processor,
+            processor_id: processor_id,
+            status: status
+          })
+        )
+    end
+
     on_exit(fn ->
       case previous_accrue_env do
         :unset -> Application.delete_env(:accrue, :env)
@@ -408,7 +452,106 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert "long_content" in Enum.map(customers.state_matrix, & &1.name)
 
     flow = AdminCatalog.entry!("flow.customer-subscription-investigation")
-    assert Map.has_key?(flow, :flow_contract)
+
+    assert Enum.map(flow.flow_contract.steps, & &1.order) ==
+             Enum.to_list(1..length(flow.flow_contract.steps))
+
+    assert List.last(flow.flow_contract.steps).entry_id ==
+             flow.flow_contract.return_context.entry_id
+
+    assert flow.flow_contract.return_context.href =~ "org=storybook-customer-billing"
+    assert flow.flow_contract.actor_roles.event_actor =~ "unknown"
+
+    for id <- [
+          "screen.customer.collection",
+          "screen.customer.detail",
+          "screen.subscription.collection"
+        ] do
+      entry = AdminCatalog.entry!(id)
+      names = Enum.map(entry.state_matrix, & &1.name)
+      assert length(names) == length(Enum.uniq(names))
+      assert entry.state_dimensions != %{}
+      assert entry.responsive_boundaries.widths_css_px == [320, 321]
+      assert entry.adversarial_fixtures.owner_identity =~ "unknown"
+      assert entry.excluded_controls != []
+
+      for source_ref <- entry.source_refs do
+        assert File.regular?(Path.join(Path.expand("../../../../", __DIR__), source_ref.path))
+      end
+
+      for state <- Enum.reject(entry.state_matrix, & &1.applicable) do
+        assert String.trim(state.reason) != ""
+        assert File.regular?(Path.join(Path.expand("../../../../", __DIR__), state.source))
+      end
+    end
+
+    customer_loading = render_catalog("screen.customer.collection", "loading")
+    assert customer_loading =~ ~s(data-role="loading-skeleton")
+    subscription_loading = render_catalog("screen.subscription.collection", "loading")
+    assert subscription_loading =~ ~s(data-role="loading-skeleton")
+
+    customer_long = render_catalog("screen.customer.collection", "long_content")
+    assert customer_long =~ "&lt;script&gt;phase257-customer"
+    refute customer_long =~ "<script>phase257-customer"
+
+    customer_duplicates =
+      render_catalog("screen.customer.collection", "duplicate_labels")
+      |> Floki.parse_document!()
+      |> Floki.find("table tbody tr")
+      |> Enum.map(fn row -> row |> Floki.find("td a") |> hd() |> Floki.text() end)
+
+    assert length(customer_duplicates) >= 2
+    assert length(Enum.uniq(customer_duplicates)) == 1
+
+    subscription_duplicates =
+      render_catalog("screen.subscription.collection", "duplicate_labels")
+      |> Floki.parse_document!()
+      |> Floki.find("table tbody tr")
+      |> Enum.map(fn row -> row |> Floki.find("td a") |> hd() |> Floki.text() end)
+
+    assert length(subscription_duplicates) >= 2
+    assert length(Enum.uniq(subscription_duplicates)) == 1
+
+    customer = AdminCatalog.entry!("screen.customer.detail")
+    customer_events = rendered_events(render_catalog(customer.id, "launch"))
+    customer_supported = MapSet.new(Enum.map(customer.supported_controls, & &1.event))
+    assert MapSet.subset?(customer_events, customer_supported)
+
+    subscription = AdminCatalog.entry!("screen.subscription.detail")
+    subscription_events = rendered_events(render_catalog(subscription.id, "awaiting_step_up"))
+
+    subscription_supported =
+      flow.flow_contract.controls
+      |> Enum.filter(&(&1.screen_id == subscription.id))
+      |> Enum.map(& &1.event)
+      |> MapSet.new()
+
+    assert MapSet.subset?(subscription_events, subscription_supported)
+
+    area_story =
+      File.read!(Path.expand("../../../../storybook/areas/customer_billing.story.exs", __DIR__))
+
+    area_html = render_catalog("area.customer-billing", "catalog") |> Floki.parse_document!()
+    area_root = Floki.find(area_html, ~s([data-catalog-entry="area.customer-billing"]))
+    assert Floki.attribute(area_root, "id") == ["area.customer-billing"]
+
+    for id <-
+          flow.section_anchors ++
+            AdminCatalog.entry!("area.customer-billing").section_anchors ++
+            Enum.flat_map(
+              [
+                customers,
+                AdminCatalog.entry!("screen.customer.detail"),
+                AdminCatalog.entry!("screen.subscription.collection")
+              ],
+              & &1.section_anchors
+            ) do
+      assert area_story =~ ~s(id="#{id}")
+    end
+
+    flow_html = render_catalog(flow.id, "journey") |> Floki.parse_document!()
+    return_href = Floki.attribute(Floki.find(flow_html, "[data-catalog-return]"), "href") |> hd()
+    assert URI.decode(return_href) == flow.flow_contract.return_context.href
   end
 
   test "customer page story renders the production customer composition with bounded static facts" do
@@ -604,6 +747,18 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       %{entry_id: entry_id, state: state},
       []
     )
+  end
+
+  defp rendered_events(html) do
+    html
+    |> Floki.parse_document!()
+    |> Floki.find("[phx-click], [phx-change], [phx-submit], [phx-window-keydown]")
+    |> Enum.flat_map(fn node ->
+      Enum.flat_map(["phx-click", "phx-change", "phx-submit", "phx-window-keydown"], fn key ->
+        Floki.attribute(node, key)
+      end)
+    end)
+    |> MapSet.new()
   end
 
   test "payment page story uses the production payment composition with bounded static facts" do

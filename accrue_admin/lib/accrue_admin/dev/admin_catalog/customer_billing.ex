@@ -19,7 +19,68 @@ if Mix.env() != :prod do
           "AccrueAdmin.Live.CustomersLive.render/1",
           "find a customer by name, contact, owner, or processor ID",
           "AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios",
-          ["default", "filtered_empty"],
+          [
+            state(
+              "default",
+              true,
+              "The production list renders rows in the organization scope represented by the fixture.",
+              "accrue_admin/lib/accrue_admin/live/customers_live.ex",
+              @page_story
+            ),
+            state(
+              "filtered_empty",
+              true,
+              "A real search query finds no matching customer rows while the list shell and reset control remain visible.",
+              "accrue_admin/lib/accrue_admin/live/customers_live.ex",
+              @page_story
+            ),
+            state(
+              "loading",
+              true,
+              "The existing test-only loading fixture selects the production DataTable skeleton.",
+              "accrue_admin/lib/accrue_admin/live/customers_live.ex",
+              @page_story
+            ),
+            state(
+              "long_content",
+              true,
+              "The production list renders a long Unicode name and hostile-looking display text as escaped text.",
+              "accrue_admin/lib/accrue_admin/live/customers_live.ex",
+              @page_story
+            ),
+            state(
+              "duplicate_labels",
+              true,
+              "Distinct fixture records intentionally share the same customer display label.",
+              "accrue_admin/lib/accrue_admin/live/customers_live.ex",
+              @page_story
+            ),
+            not_applicable_state(
+              "permission_disabled",
+              "Authorization is resolved by the mounted host/session boundary and this static render does not mount or impersonate it.",
+              "accrue_admin/lib/accrue_admin/router.ex"
+            ),
+            not_applicable_state(
+              "read_failure",
+              "The DataTable has retry UI for Repo read failures, but inducing a Repo outage is outside deterministic static rendering.",
+              "accrue_admin/lib/accrue_admin/components/data_table.ex"
+            ),
+            not_applicable_state(
+              "stale_evidence",
+              "The collection lists local records; evidence freshness belongs to the customer or subscription detail state and remains source-limited.",
+              "accrue_admin/lib/accrue_admin/queries/customers.ex"
+            ),
+            not_applicable_state(
+              "viewport_320",
+              "This renderer does not control CSS viewport width; the adjacent 320/321 px boundary remains unmeasured here.",
+              "accrue_admin/lib/accrue_admin/live/customers_live.ex"
+            ),
+            not_applicable_state(
+              "viewport_321",
+              "This renderer does not control CSS viewport width; the adjacent 320/321 px boundary remains unmeasured here.",
+              "accrue_admin/lib/accrue_admin/live/customers_live.ex"
+            )
+          ],
           [
             ref(
               "Current repository behavior",
@@ -33,10 +94,9 @@ if Mix.env() != :prod do
             )
           ],
           [
-            "section.customer.collection.summary",
-            "section.customer.collection.filters",
-            "section.customer.collection.results",
-            "section.customer.collection.empty"
+            "section.customer-billing.customer-search",
+            "section.customer-billing.customer-results",
+            "section.customer-billing.customer-empty"
           ],
           ["toolbar-search-filter-sort", "table-empty-loading-error-pagination"],
           "Customers"
@@ -53,7 +113,27 @@ if Mix.env() != :prod do
             "incomplete_evidence",
             "evidence_unavailable",
             "action_failed",
-            "long_content"
+            "long_content",
+            not_applicable_state(
+              "loading",
+              "The whole-page fixture renders settled production output; mount/async loading requires a mounted LiveView.",
+              "accrue_admin/lib/accrue_admin/live/customer_live.ex"
+            ),
+            not_applicable_state(
+              "permission_disabled",
+              "The page renderer receives fixture assigns after host/session authorization; it cannot prove a denied mounted session.",
+              "accrue_admin/lib/accrue_admin/router.ex"
+            ),
+            not_applicable_state(
+              "viewport_320",
+              "Static page rendering cannot set or measure a browser viewport; 320 px remains unverified.",
+              "accrue_admin/lib/accrue_admin/live/customer_live.ex"
+            ),
+            not_applicable_state(
+              "viewport_321",
+              "Static page rendering cannot set or measure a browser viewport; 321 px remains unverified.",
+              "accrue_admin/lib/accrue_admin/live/customer_live.ex"
+            )
           ],
           [
             ref(
@@ -68,11 +148,10 @@ if Mix.env() != :prod do
             )
           ],
           [
-            "section.customer.detail.identity",
-            "section.customer.detail.record-sets",
-            "section.customer.detail.activity",
-            "section.customer.detail.raw-data",
-            "section.customer.detail.payment-method-actions"
+            "section.customer-billing.customer-identity",
+            "section.customer-billing.customer-record-sets",
+            "section.customer-billing.customer-evidence",
+            "section.customer-billing.customer-actions"
           ],
           ["detail-header-metadata-actions", "tabs-subviews", "drawer-form", "modal-confirm"],
           "Customer detail"
@@ -83,7 +162,75 @@ if Mix.env() != :prod do
           "AccrueAdmin.Live.SubscriptionsLive.render/1",
           "review past-due or ending subscriptions and narrow the queue by status or customer",
           "AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios",
-          ["default", "all", "filtered_empty"],
+          [
+            state(
+              "default",
+              true,
+              "The default past-due or ending queue renders a source-backed row in the selected organization scope.",
+              "accrue_admin/lib/accrue_admin/live/subscriptions_live.ex",
+              @page_story
+            ),
+            state(
+              "all",
+              true,
+              "The existing all-view query renders rows without the default queue status restriction.",
+              "accrue_admin/lib/accrue_admin/live/subscriptions_live.ex",
+              @page_story
+            ),
+            state(
+              "filtered_empty",
+              true,
+              "A real customer search finds no matching subscriptions while preserving the filter and reset affordance.",
+              "accrue_admin/lib/accrue_admin/live/subscriptions_live.ex",
+              @page_story
+            ),
+            state(
+              "loading",
+              true,
+              "The existing test-only loading fixture selects the production DataTable skeleton.",
+              "accrue_admin/lib/accrue_admin/live/subscriptions_live.ex",
+              @page_story
+            ),
+            state(
+              "long_content",
+              true,
+              "The production list renders a long customer label and processor identity as escaped row text.",
+              "accrue_admin/lib/accrue_admin/live/subscriptions_live.ex",
+              @page_story
+            ),
+            state(
+              "duplicate_labels",
+              true,
+              "Distinct subscription records intentionally share a customer display label.",
+              "accrue_admin/lib/accrue_admin/live/subscriptions_live.ex",
+              @page_story
+            ),
+            not_applicable_state(
+              "permission_disabled",
+              "Authorization is resolved by the mounted host/session boundary and this static render does not mount or impersonate it.",
+              "accrue_admin/lib/accrue_admin/router.ex"
+            ),
+            not_applicable_state(
+              "read_failure",
+              "The DataTable has retry UI for Repo read failures, but inducing a Repo outage is outside deterministic static rendering.",
+              "accrue_admin/lib/accrue_admin/components/data_table.ex"
+            ),
+            not_applicable_state(
+              "stale_evidence",
+              "The queue displays the local subscription projection; event freshness and provider state are represented on the detail screen.",
+              "accrue_admin/lib/accrue_admin/queries/subscriptions.ex"
+            ),
+            not_applicable_state(
+              "viewport_320",
+              "This renderer does not control CSS viewport width; the adjacent 320/321 px boundary remains unmeasured here.",
+              "accrue_admin/lib/accrue_admin/live/subscriptions_live.ex"
+            ),
+            not_applicable_state(
+              "viewport_321",
+              "This renderer does not control CSS viewport width; the adjacent 320/321 px boundary remains unmeasured here.",
+              "accrue_admin/lib/accrue_admin/live/subscriptions_live.ex"
+            )
+          ],
           [
             ref(
               "Current repository behavior",
@@ -97,10 +244,9 @@ if Mix.env() != :prod do
             )
           ],
           [
-            "section.subscription.collection.summary",
-            "section.subscription.collection.filters",
-            "section.subscription.collection.queue",
-            "section.subscription.collection.empty"
+            "section.customer-billing.subscription-filters",
+            "section.customer-billing.subscription-queue",
+            "section.customer-billing.subscription-empty"
           ],
           ["toolbar-search-filter-sort", "table-empty-loading-error-pagination"],
           "Subscriptions"
@@ -224,15 +370,38 @@ if Mix.env() != :prod do
           "Mounted authorization, live-provider outcomes and operator comprehension are unmeasured."
         ],
         state_matrix:
-          Enum.map(states, fn name ->
-            state(
-              name,
-              true,
-              "#{label} uses this state in its production-backed Storybook renderer.",
-              hd(sources).path,
-              @page_story
-            )
+          Enum.map(states, fn
+            %{name: _name} = state_row ->
+              state_row
+
+            name ->
+              state(
+                name,
+                true,
+                "#{label} uses this state in its production-backed Storybook renderer.",
+                hd(sources).path,
+                @page_story
+              )
           end),
+        state_dimensions: state_dimensions(id),
+        supported_controls: supported_controls(id),
+        excluded_controls: excluded_controls(id),
+        responsive_boundaries: %{
+          widths_css_px: [320, 321],
+          result: "not measured by static rendering",
+          reason:
+            "The story can preserve long content and structure; it cannot establish viewport fit or operator comprehension."
+        },
+        adversarial_fixtures: %{
+          owner_identity:
+            "Synthetic organization scope is explicit; mapping the raw billed-owner UUID to a host identity remains unknown.",
+          unicode: "Japanese and emoji text are rendered in deterministic fixture names and IDs.",
+          hostile_text:
+            "A display name resembles executable HTML and must render as escaped text.",
+          duplicate_labels: "Different persisted records intentionally share a display label.",
+          empty_groups:
+            "Customer detail has an empty-record state that keeps the record-set group visible."
+        },
         story_refs: [@page_story],
         audit_refs: [@audit],
         production_renderer: renderer,
@@ -265,10 +434,11 @@ if Mix.env() != :prod do
         route_keys: ["/customers", "/customers/:id", "/subscriptions", "/subscriptions/:id"],
         nav_keys: ["/customers", "/subscriptions"],
         section_anchors: [
-          "section.flow.customer-subscription.entry",
-          "section.flow.customer-subscription.review",
-          "section.flow.customer-subscription.action",
-          "section.flow.customer-subscription.return"
+          "section.customer-billing.flow-entry",
+          "section.customer-billing.flow-review",
+          "section.customer-billing.flow-action",
+          "section.customer-billing.flow-recovery",
+          "section.customer-billing.flow-return"
         ],
         registry_refs: [
           "group:detail-header-metadata-actions",
@@ -329,7 +499,575 @@ if Mix.env() != :prod do
         story_refs: [@flow_story],
         audit_refs: [@audit],
         production_renderer: "AccrueAdmin.Storybook.Flows.CustomerBilling.render/1",
-        scenario_provider: "AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios"
+        scenario_provider: "AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios",
+        flow_contract: flow_contract()
+      }
+    end
+
+    defp state_dimensions("screen.customer.collection") do
+      %{
+        success: %{
+          states: ["default", "long_content", "duplicate_labels"],
+          source: "accrue_admin/lib/accrue_admin/live/customers_live.ex"
+        },
+        empty: %{
+          states: ["filtered_empty"],
+          source: "accrue_admin/lib/accrue_admin/live/customers_live.ex"
+        },
+        loading: %{
+          states: ["loading"],
+          source:
+            "accrue_admin/lib/accrue_admin/live/customers_live.ex:phase197_loading_fixture?/1"
+        },
+        permission_disabled: %{
+          applicable: false,
+          reason:
+            "Mounted authorization is owned by the host session and is not fabricated in a static renderer."
+        },
+        failure: %{
+          applicable: false,
+          reason:
+            "Retry UI is source-backed, but a Repo read outage is not induced by the deterministic fixture."
+        },
+        unknown_stale_evidence: %{
+          applicable: false,
+          reason:
+            "Collections show local rows; detail stories own evidence completeness and freshness caveats."
+        },
+        boundary: %{
+          states: ["viewport_320", "viewport_321"],
+          applicable: false,
+          reason: "Viewport behavior is not measurable through static rendering."
+        },
+        long_content: %{
+          states: ["long_content"],
+          source: "accrue_admin/lib/accrue_admin/live/customers_live.ex"
+        }
+      }
+    end
+
+    defp state_dimensions("screen.subscription.collection") do
+      %{
+        success: %{
+          states: ["default", "all", "long_content", "duplicate_labels"],
+          source: "accrue_admin/lib/accrue_admin/live/subscriptions_live.ex"
+        },
+        empty: %{
+          states: ["filtered_empty"],
+          source: "accrue_admin/lib/accrue_admin/live/subscriptions_live.ex"
+        },
+        loading: %{
+          states: ["loading"],
+          source:
+            "accrue_admin/lib/accrue_admin/live/subscriptions_live.ex:phase196_loading_fixture?/1"
+        },
+        permission_disabled: %{
+          applicable: false,
+          reason:
+            "Mounted authorization is owned by the host session and is not fabricated in a static renderer."
+        },
+        failure: %{
+          applicable: false,
+          reason:
+            "Retry UI is source-backed, but a Repo read outage is not induced by the deterministic fixture."
+        },
+        unknown_stale_evidence: %{
+          applicable: false,
+          reason:
+            "The list shows local projection rows; detail stories own evidence completeness and freshness caveats."
+        },
+        boundary: %{
+          states: ["viewport_320", "viewport_321"],
+          applicable: false,
+          reason: "Viewport behavior is not measurable through static rendering."
+        },
+        long_content: %{
+          states: ["long_content"],
+          source: "accrue_admin/lib/accrue_admin/live/subscriptions_live.ex"
+        }
+      }
+    end
+
+    defp state_dimensions("screen.customer.detail") do
+      %{
+        success: %{
+          states: ["launch"],
+          source: "accrue_admin/lib/accrue_admin/live/customer_live.ex"
+        },
+        empty: %{
+          states: ["empty_records"],
+          source: "accrue_admin/storybook/_support/customer_page_scenarios.ex"
+        },
+        failure: %{
+          states: ["action_failed"],
+          source: "accrue_admin/storybook/_support/customer_page_scenarios.ex"
+        },
+        unknown_stale_evidence: %{
+          states: ["incomplete_evidence", "evidence_unavailable"],
+          source: "accrue_admin/storybook/_support/customer_page_scenarios.ex"
+        },
+        loading: %{
+          applicable: false,
+          reason:
+            "The whole-page fixture renders settled output; mounted async loading is not fabricated."
+        },
+        permission_disabled: %{
+          applicable: false,
+          reason:
+            "Mounted authorization belongs to the host/session boundary and is not represented by static assigns."
+        },
+        boundary: %{
+          states: ["viewport_320", "viewport_321"],
+          applicable: false,
+          reason: "The browser viewport is not available to static page rendering."
+        },
+        long_content: %{
+          states: ["long_content"],
+          source: "accrue_admin/storybook/_support/customer_page_scenarios.ex"
+        }
+      }
+    end
+
+    defp state_dimensions(_id), do: %{}
+
+    defp supported_controls("screen.customer.collection"),
+      do:
+        collection_controls(
+          "CustomersLive",
+          "accrue_admin/lib/accrue_admin/live/customers_live.ex"
+        )
+
+    defp supported_controls("screen.subscription.collection"),
+      do:
+        collection_controls(
+          "SubscriptionsLive",
+          "accrue_admin/lib/accrue_admin/live/subscriptions_live.ex"
+        )
+
+    defp supported_controls("screen.customer.detail") do
+      live_controls("accrue_admin/lib/accrue_admin/live/customer_live.ex", "CustomerLive", [
+        {"load_activity", "Load scoped customer activity"},
+        {"load_raw_json", "Load customer raw JSON"}
+      ])
+    end
+
+    defp supported_controls("screen.subscription.detail") do
+      live_controls(
+        "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
+        "SubscriptionLive",
+        [
+          {"open_action_drawer", "Open supported subscription action review"},
+          {"prepare_action", "Prepare reviewed subscription action"},
+          {"confirm_action", "Confirm the staged action"},
+          {"cancel_pending_action", "Cancel action review"},
+          {"step_up_submit", "Submit the step-up challenge"},
+          {"step_up_dismiss", "Dismiss the step-up challenge"},
+          {"step_up_escape", "Dismiss step-up challenge with Escape"},
+          {"load_activity", "Load scoped subscription activity"},
+          {"load_raw_json", "Load subscription raw JSON"}
+        ]
+      )
+    end
+
+    defp supported_controls(_id), do: []
+
+    defp collection_controls(owner, path) do
+      [
+        %{
+          control: "search and filter fields",
+          event: "data_table_filter",
+          handler: "#{owner}.handle_event/3",
+          source: "accrue_admin/lib/accrue_admin/components/data_table.ex:filter_toolbar/1",
+          event_kind: ["phx-change", "phx-submit"]
+        },
+        %{
+          control: "load another page",
+          event: "load-more",
+          handler: "AccrueAdmin.Components.DataTable.handle_event/3",
+          source: "accrue_admin/lib/accrue_admin/components/data_table.ex:handle_event/3",
+          event_kind: ["phx-click"]
+        },
+        %{
+          control: "retry a failed row read",
+          event: "retry-read",
+          handler: "AccrueAdmin.Components.DataTable.handle_event/3",
+          source: "accrue_admin/lib/accrue_admin/components/data_table.ex:handle_event/3",
+          event_kind: ["phx-click"],
+          condition: "only present when the corresponding read fails"
+        },
+        %{
+          control: "pagination viewport observer",
+          event: nil,
+          handler: "Pagination JavaScript hook",
+          source: "accrue_admin/lib/accrue_admin/components/data_table.ex:Pagination hook",
+          event_kind: ["phx-hook"],
+          reason:
+            "Internal viewport observer; it requests a page but is not a direct operator command."
+        }
+      ]
+      |> Enum.map(&Map.put(&1, :screen_source, path))
+    end
+
+    defp live_controls(path, owner, events) do
+      Enum.map(events, fn {event, control} ->
+        %{
+          control: control,
+          event: event,
+          handler: "#{owner}.handle_event/3",
+          source: path,
+          event_kind: event_kind(event)
+        }
+      end)
+    end
+
+    defp event_kind("step_up_escape"), do: ["phx-window-keydown"]
+    defp event_kind("step_up_submit"), do: ["phx-submit"]
+    defp event_kind("prepare_action"), do: ["phx-submit"]
+    defp event_kind(_event), do: ["phx-click"]
+
+    defp excluded_controls("screen.customer.collection") do
+      [
+        %{
+          control: "user sorting",
+          reason:
+            "Customers are ordered by inserted_at and id in the query; the screen exposes no sort selection.",
+          source: "accrue_admin/lib/accrue_admin/queries/customers.ex:list/1"
+        },
+        %{
+          control: "row selection",
+          reason: "CustomersLive does not enable DataTable selection for this collection.",
+          source: "accrue_admin/lib/accrue_admin/live/customers_live.ex:DataTable invocation"
+        }
+      ]
+    end
+
+    defp excluded_controls("screen.subscription.collection") do
+      [
+        %{
+          control: "user sorting",
+          reason:
+            "Subscriptions are ordered by inserted_at and id in the query; the screen exposes no sort selection.",
+          source: "accrue_admin/lib/accrue_admin/queries/subscriptions.ex:list/1"
+        },
+        %{
+          control: "row selection",
+          reason: "SubscriptionsLive does not enable DataTable selection for this collection.",
+          source: "accrue_admin/lib/accrue_admin/live/subscriptions_live.ex:DataTable invocation"
+        }
+      ]
+    end
+
+    defp excluded_controls("screen.customer.detail") do
+      [
+        %{
+          control: "payment-method action buttons",
+          event: "open_payment_method_action",
+          reason:
+            "The existing CustomerPageScenarios keep payment_methods empty, so conditional action buttons do not appear in these catalog variations.",
+          source:
+            "accrue_admin/lib/accrue_admin/live/customer_live.ex:payment_method_action_rows/2"
+        },
+        %{
+          control: "payment-method synchronization event",
+          event: "sync_payment_methods",
+          reason:
+            "A server handler exists, but the reviewed detail template has no bound user-facing phx event for it.",
+          source: "accrue_admin/lib/accrue_admin/live/customer_live.ex:handle_event/3"
+        }
+      ]
+    end
+
+    defp excluded_controls("screen.subscription.detail"), do: []
+
+    defp excluded_controls(_id), do: []
+
+    defp flow_contract do
+      %{
+        actor_roles: %{
+          current_admin: "synthetic support operator; live role and authorization are unverified",
+          event_actor: "unknown until a source event records one",
+          billed_customer: "the customer record represented in the fixture",
+          billed_owner:
+            "the organization owner ID is shown as raw data; host identity mapping is unknown"
+        },
+        scope: %{
+          mode: "organization",
+          source: "OwnerScope fixture representing selected organization",
+          preserved_context: ["org", "view", "status", "q", "customer_id"]
+        },
+        evidence_limit:
+          "Screen compositions are static. No event, authorization decision, persistence or provider outcome is performed.",
+        steps: [
+          flow_step(
+            1,
+            "customer-entry",
+            "screen.customer.collection",
+            "default",
+            "Find the customer",
+            "data_table_filter",
+            "CustomersLive.handle_event/3",
+            "accrue_admin/lib/accrue_admin/live/customers_live.ex"
+          ),
+          flow_step(
+            2,
+            "customer-review",
+            "screen.customer.detail",
+            "launch",
+            "Review related records and owner scope",
+            nil,
+            nil,
+            "accrue_admin/lib/accrue_admin/live/customer_live.ex"
+          ),
+          flow_step(
+            3,
+            "subscription-queue",
+            "screen.subscription.collection",
+            "all",
+            "Open the scoped subscription queue",
+            "data_table_filter",
+            "SubscriptionsLive.handle_event/3",
+            "accrue_admin/lib/accrue_admin/live/subscriptions_live.ex"
+          ),
+          flow_step(
+            4,
+            "action-review",
+            "screen.subscription.detail",
+            "review_cancel_now",
+            "Review the action and target facts",
+            "prepare_action",
+            "SubscriptionLive.handle_event/3",
+            "accrue_admin/lib/accrue_admin/live/subscription_live.ex"
+          ),
+          flow_step(
+            5,
+            "step-up",
+            "screen.subscription.detail",
+            "awaiting_step_up",
+            "Complete the source-supported step-up challenge",
+            "step_up_submit",
+            "SubscriptionLive.handle_event/3",
+            "accrue_admin/lib/accrue_admin/live/subscription_live.ex"
+          ),
+          flow_step(
+            6,
+            "dispatch",
+            "screen.subscription.detail",
+            "dispatching",
+            "Observe the dispatching presentation without dispatching",
+            "confirm_action",
+            "SubscriptionLive.handle_event/3",
+            "accrue_admin/lib/accrue_admin/live/subscription_live.ex"
+          ),
+          flow_step(
+            7,
+            "confirmed-result",
+            "screen.subscription.detail",
+            "result_confirmed",
+            "Inspect a confirmed result presentation",
+            nil,
+            nil,
+            "accrue_admin/lib/accrue_admin/live/subscription_live.ex"
+          ),
+          flow_step(
+            8,
+            "pending-result",
+            "screen.subscription.detail",
+            "result_pending",
+            "Inspect a pending result that is not yet confirmed",
+            nil,
+            nil,
+            "accrue_admin/lib/accrue_admin/live/subscription_live.ex"
+          ),
+          flow_step(
+            9,
+            "failed-result",
+            "screen.subscription.detail",
+            "result_failed",
+            "Inspect a definitive failure presentation",
+            nil,
+            nil,
+            "accrue_admin/lib/accrue_admin/live/subscription_live.ex"
+          ),
+          flow_step(
+            10,
+            "uncertain-result",
+            "screen.subscription.detail",
+            "result_unconfirmed",
+            "Inspect an unconfirmed result and avoid assuming retry is safe",
+            nil,
+            nil,
+            "accrue_admin/lib/accrue_admin/live/subscription_live.ex"
+          ),
+          flow_step(
+            11,
+            "recovery-activity",
+            "screen.subscription.detail",
+            "result_unconfirmed",
+            "Inspect scoped activity before deciding whether another action is needed",
+            "load_activity",
+            "SubscriptionLive.handle_event/3",
+            "accrue_admin/lib/accrue_admin/live/subscription_live.ex"
+          ),
+          flow_step(
+            12,
+            "context-return",
+            "screen.subscription.collection",
+            "all",
+            "Return to the same organization scope and all-subscriptions view",
+            nil,
+            nil,
+            "accrue_admin/lib/accrue_admin/live/subscriptions_live.ex"
+          )
+        ],
+        controls: [
+          %{
+            screen_id: "screen.customer.collection",
+            control: "search and filter fields",
+            event: "data_table_filter",
+            handler: "CustomersLive.handle_event/3",
+            source: "accrue_admin/lib/accrue_admin/components/data_table.ex:filter_toolbar/1",
+            event_kind: ["phx-change", "phx-submit"]
+          },
+          %{
+            screen_id: "screen.customer.detail",
+            control: "Load customer activity",
+            event: "load_activity",
+            handler: "CustomerLive.handle_event/3",
+            source: "accrue_admin/lib/accrue_admin/live/customer_live.ex",
+            event_kind: ["phx-click"]
+          },
+          %{
+            screen_id: "screen.customer.detail",
+            control: "Load customer raw JSON",
+            event: "load_raw_json",
+            handler: "CustomerLive.handle_event/3",
+            source: "accrue_admin/lib/accrue_admin/live/customer_live.ex",
+            event_kind: ["phx-click"]
+          },
+          %{
+            screen_id: "screen.subscription.collection",
+            control: "Search and filter fields",
+            event: "data_table_filter",
+            handler: "SubscriptionsLive.handle_event/3",
+            source: "accrue_admin/lib/accrue_admin/components/data_table.ex:filter_toolbar/1",
+            event_kind: ["phx-change", "phx-submit"]
+          },
+          %{
+            screen_id: "screen.subscription.detail",
+            control: "Open supported action review",
+            event: "open_action_drawer",
+            handler: "SubscriptionLive.handle_event/3",
+            source: "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
+            event_kind: ["phx-click"]
+          },
+          %{
+            screen_id: "screen.subscription.detail",
+            control: "Prepare action review",
+            event: "prepare_action",
+            handler: "SubscriptionLive.handle_event/3",
+            source: "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
+            event_kind: ["phx-submit"]
+          },
+          %{
+            screen_id: "screen.subscription.detail",
+            control: "Confirm staged action",
+            event: "confirm_action",
+            handler: "SubscriptionLive.handle_event/3",
+            source: "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
+            event_kind: ["phx-click"]
+          },
+          %{
+            screen_id: "screen.subscription.detail",
+            control: "Cancel action review",
+            event: "cancel_pending_action",
+            handler: "SubscriptionLive.handle_event/3",
+            source: "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
+            event_kind: ["phx-click"]
+          },
+          %{
+            screen_id: "screen.subscription.detail",
+            control: "Submit step-up challenge",
+            event: "step_up_submit",
+            handler: "SubscriptionLive.handle_event/3",
+            source: "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
+            event_kind: ["phx-submit"]
+          },
+          %{
+            screen_id: "screen.subscription.detail",
+            control: "Dismiss the step-up challenge",
+            event: "step_up_dismiss",
+            handler: "SubscriptionLive.handle_event/3",
+            source: "accrue_admin/lib/accrue_admin/components/step_up_auth_modal.ex",
+            event_kind: ["phx-click"]
+          },
+          %{
+            screen_id: "screen.subscription.detail",
+            control: "Escape from step-up",
+            event: "step_up_escape",
+            handler: "SubscriptionLive.handle_event/3",
+            source: "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
+            event_kind: ["phx-window-keydown"]
+          },
+          %{
+            screen_id: "screen.subscription.detail",
+            control: "Load subscription activity",
+            event: "load_activity",
+            handler: "SubscriptionLive.handle_event/3",
+            source: "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
+            event_kind: ["phx-click"]
+          },
+          %{
+            screen_id: "screen.subscription.detail",
+            control: "Load subscription raw JSON",
+            event: "load_raw_json",
+            handler: "SubscriptionLive.handle_event/3",
+            source: "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
+            event_kind: ["phx-click"]
+          }
+        ],
+        internal_or_excluded_controls: [
+          %{
+            screen_id: "screen.customer.detail",
+            event: "sync_payment_methods",
+            reason:
+              "A server handler exists but is not bound to a visible phx event in the reviewed template.",
+            source: "accrue_admin/lib/accrue_admin/live/customer_live.ex"
+          },
+          %{
+            screen_id: "screen.customer.collection",
+            event: "Pagination",
+            reason:
+              "The hook observes the viewport and requests more rows; it is an internal browser mechanism rather than a direct user action.",
+            source: "accrue_admin/lib/accrue_admin/components/data_table.ex"
+          }
+        ],
+        outcomes: ["confirmed", "pending", "failed", "unconfirmed"],
+        recovery: %{
+          event: "load_activity",
+          handler: "SubscriptionLive.handle_event/3",
+          source: "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
+          rule:
+            "Inspect scoped activity before deciding whether another action is needed; no automatic retry."
+        },
+        return_context: %{
+          entry_id: "screen.subscription.collection",
+          state: "all",
+          preserves: ["organization scope", "view", "filters"],
+          href: "/billing/subscriptions?org=storybook-customer-billing&view=all"
+        }
+      }
+    end
+
+    defp flow_step(order, id, entry_id, state_name, decision, event, handler, source) do
+      %{
+        order: order,
+        id: id,
+        entry_id: entry_id,
+        state: state_name,
+        decision: decision,
+        event: event,
+        handler: handler,
+        source: source
       }
     end
 
@@ -356,6 +1094,9 @@ if Mix.env() != :prod do
 
     defp state(name, applicable, reason, source, story),
       do: %{name: name, applicable: applicable, reason: reason, source: source, story: story}
+
+    defp not_applicable_state(name, reason, source),
+      do: state(name, false, reason, source, @page_story)
 
     defp ref(type, path, locator), do: %{type: type, path: path, locator: locator}
   end

@@ -25,6 +25,24 @@ defmodule AccrueAdmin.Storybook.Pages.CustomerBilling do
       description: "A customer search with no matching records"
     },
     %{
+      id: :customers_loading,
+      entry_id: "screen.customer.collection",
+      state: "loading",
+      description: "Customer list loading skeleton"
+    },
+    %{
+      id: :customers_long_content,
+      entry_id: "screen.customer.collection",
+      state: "long_content",
+      description: "Long Unicode and hostile-looking customer text"
+    },
+    %{
+      id: :customers_duplicate_labels,
+      entry_id: "screen.customer.collection",
+      state: "duplicate_labels",
+      description: "Distinct customers with the same display label"
+    },
+    %{
       id: :subscriptions_default,
       entry_id: "screen.subscription.collection",
       state: "default",
@@ -41,6 +59,24 @@ defmodule AccrueAdmin.Storybook.Pages.CustomerBilling do
       entry_id: "screen.subscription.collection",
       state: "filtered_empty",
       description: "A subscription search with no matching records"
+    },
+    %{
+      id: :subscriptions_loading,
+      entry_id: "screen.subscription.collection",
+      state: "loading",
+      description: "Subscription list loading skeleton"
+    },
+    %{
+      id: :subscriptions_long_content,
+      entry_id: "screen.subscription.collection",
+      state: "long_content",
+      description: "Long Unicode and hostile-looking subscription text"
+    },
+    %{
+      id: :subscriptions_duplicate_labels,
+      entry_id: "screen.subscription.collection",
+      state: "duplicate_labels",
+      description: "Distinct subscriptions with the same customer label"
     }
   ]
 

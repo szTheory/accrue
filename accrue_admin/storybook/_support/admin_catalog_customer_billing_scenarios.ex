@@ -14,8 +14,21 @@ if Mix.env() != :prod do
     alias AccrueAdmin.Storybook.SubscriptionPageScenarios
 
     @org_id "storybook-customer-billing-org"
-    @customer_collection_states ["default", "filtered_empty"]
-    @subscription_collection_states ["default", "all", "filtered_empty"]
+    @customer_collection_states [
+      "default",
+      "filtered_empty",
+      "loading",
+      "long_content",
+      "duplicate_labels"
+    ]
+    @subscription_collection_states [
+      "default",
+      "all",
+      "filtered_empty",
+      "loading",
+      "long_content",
+      "duplicate_labels"
+    ]
     @customer_states ~w(launch empty_records incomplete_evidence evidence_unavailable action_failed long_content)
     @subscription_states ~w(active scheduled_cancellation incomplete_evidence review_cancel_now awaiting_step_up dispatching result_confirmed result_pending result_failed result_unconfirmed)
 
@@ -65,12 +78,19 @@ if Mix.env() != :prod do
 
       case {entry_id, state} do
         {"screen.customer.collection", state} ->
-          params = if state == "filtered_empty", do: %{"q" => "catalog-no-match-顧客"}, else: %{}
+          params =
+            case state do
+              "filtered_empty" -> %{"q" => "catalog-no-match-顧客"}
+              "loading" -> %{"phase197_state" => "loading-skeleton"}
+              "long_content" -> %{"q" => "phase257-customer"}
+              "duplicate_labels" -> %{"q" => "Storybook Customer Billing"}
+              _ -> %{}
+            end
 
           base_assigns("Customers", "/customers", scope, params)
           |> Map.merge(%{
             table_path: ScopedPath.build("/billing", "/customers", scope),
-            summary: %{customer_count: 1, with_default_payment_method_count: 0},
+            summary: %{customer_count: 3, with_default_payment_method_count: 0},
             owner_type_options: [{"", "All"}, {"Organization", "Organization"}],
             owner_type_type: :segmented
           })
@@ -80,6 +100,9 @@ if Mix.env() != :prod do
             case state do
               "all" -> %{"view" => "all"}
               "filtered_empty" -> %{"view" => "all", "q" => "catalog-no-match-顧客"}
+              "loading" -> %{"view" => "all", "phase196_state" => "loading-skeleton"}
+              "long_content" -> %{"view" => "all", "q" => "phase257-subscription"}
+              "duplicate_labels" -> %{"view" => "all", "q" => "Storybook Customer Billing"}
               _ -> %{"status" => "past_due,canceling"}
             end
 
@@ -87,11 +110,11 @@ if Mix.env() != :prod do
           |> Map.merge(%{
             table_path: ScopedPath.build("/billing", "/subscriptions", scope),
             summary: %{
-              active_count: 0,
+              active_count: 2,
               canceling_count: 0,
               paused_count: 0,
               past_due_count: 1,
-              total_count: 1
+              total_count: 3
             }
           })
 
