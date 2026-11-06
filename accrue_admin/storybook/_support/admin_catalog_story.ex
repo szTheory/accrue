@@ -102,7 +102,9 @@ if Mix.env() != :prod do
     defp resolve_entry(%{entry_id: id} = input),
       do: {AdminCatalog.entry!(id), Map.get(input, :state)}
 
-    defp resolve_entry({id, state}) when is_binary(id), do: {AdminCatalog.entry!(id), to_string(state)}
+    defp resolve_entry({id, state}) when is_binary(id),
+      do: {AdminCatalog.entry!(id), to_string(state)}
+
     defp resolve_entry(id) when is_binary(id), do: {AdminCatalog.entry!(id), nil}
 
     defp default_state(entry) do
@@ -116,7 +118,9 @@ if Mix.env() != :prod do
       case Enum.find(entry.state_matrix, &(&1.name == state)) do
         nil ->
           available = Enum.map_join(entry.state_matrix, ", ", & &1.name)
-          raise ArgumentError, "unsupported state #{inspect(state)} for #{entry.id}; available states: #{available}"
+
+          raise ArgumentError,
+                "unsupported state #{inspect(state)} for #{entry.id}; available states: #{available}"
 
         row ->
           row
@@ -141,7 +145,9 @@ if Mix.env() != :prod do
     defp render_story(%{tier: "Primitive"}, _state) do
       Phoenix.LiveViewTest.__render_component__(
         AccrueAdmin.Endpoint,
-        fn assigns -> apply(AccrueAdmin.Storybook.Components.ComponentRegistry, :render, [assigns]) end,
+        fn assigns ->
+          apply(AccrueAdmin.Storybook.Components.ComponentRegistry, :render, [assigns])
+        end,
         %{},
         []
       )

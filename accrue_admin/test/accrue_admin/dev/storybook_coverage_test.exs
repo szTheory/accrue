@@ -147,7 +147,12 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     alias AccrueAdmin.Storybook.Areas.Investigation
 
     entry = AdminCatalog.entry!("screen.subscription.detail")
-    route = Enum.find(AccrueAdmin.TestRouter.__routes__(), &String.ends_with?(&1.path, "/subscriptions/:id"))
+
+    route =
+      Enum.find(
+        AccrueAdmin.TestRouter.__routes__(),
+        &String.ends_with?(&1.path, "/subscriptions/:id")
+      )
 
     assert String.replace_prefix(route.path, "/billing", "") in entry.route_keys
     assert entry.tier == "Screen"
@@ -204,6 +209,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert area_html =~ "Static scenario facts do not establish mounted authorization"
 
     hostile_entry = Map.put(entry, :job, "<script>unsafe</script>")
+
     hostile_html =
       Phoenix.LiveViewTest.__render_component__(
         AccrueAdmin.Endpoint,
@@ -211,6 +217,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
         hostile_entry,
         []
       )
+
     assert hostile_html =~ "&lt;script&gt;unsafe&lt;/script&gt;"
     refute hostile_html =~ "<script>unsafe</script>"
   end
@@ -227,7 +234,10 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       nav:
         AccrueAdmin.Nav.items("/", "/", %{})
         |> Enum.map(fn item -> URI.parse(item.href).path end),
-      registry: %{entries: ComponentRegistry.entries(), groups: ComponentRegistry.group_contracts()},
+      registry: %{
+        entries: ComponentRegistry.entries(),
+        groups: ComponentRegistry.group_contracts()
+      },
       stories:
         Path.wildcard(Path.join(root, "storybook/**/*.story.exs"))
         |> Enum.map(&Path.relative_to(&1, root))
@@ -277,6 +287,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     for entry <- entries do
       assert AdminCatalogStory.metadata(entry.id) == entry
       assert entry.state_matrix != []
+
       for path <- entry.story_refs ++ entry.audit_refs do
         assert File.regular?(Path.join(root, path)), "missing linked story or audit: #{path}"
       end
