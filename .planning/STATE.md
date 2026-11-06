@@ -5,16 +5,16 @@ milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "256.1"
 current_phase_name: Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map (INSERTED)
 status: executing
-stopped_at: Completed 256.1-01-PLAN.md
-last_updated: "2026-11-06T13:45:31.779Z"
+stopped_at: Completed 256.1-02-PLAN.md
+last_updated: "2026-11-06T15:09:13.026Z"
 last_activity: 2026-11-06
 last_activity_desc: Phase 256.1 execution started
-state_head: b79a482dde14266ab62047054118fea31f3b00ea
+state_head: 783d0f1f62302cef84bcb780fd4d8a473351a9da
 progress:
   total_phases: 5
   completed_phases: 2
   total_plans: 26
-  completed_plans: 15
+  completed_plans: 16
   percent: 40
 ---
 
@@ -33,7 +33,7 @@ See: .planning/PROJECT.md (updated 2026-11-04)
 ## Current Position
 
 Phase: 256.1 (Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map (INSERTED)) — EXECUTING
-Plan: 2 of 12
+Plan: 3 of 12
 Status: Ready to execute
 Last activity: 2026-11-06 — Phase 256.1 execution started
 
@@ -270,6 +270,7 @@ Last activity: 2026-11-06 — Phase 256.1 execution started
 | Phase 257 P05 | 35min | 2 tasks | 11 files |
 | Phase 257 P06 | 269min | 3 tasks | 28 files |
 | Phase 256.1 P01 | 38min | 2 tasks | 11 files |
+| Phase 256.1 P02 | 46m | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -672,6 +673,8 @@ Last activity: 2026-11-06 — Phase 256.1 execution started
 - [Phase 256.1]: AdminCatalog adds JTBD and evidence crosswalks while ComponentRegistry remains the owner of primitive and group records.
 - [Phase 256.1]: Phoenix Storybook 1.2 requires *.index.exs entry points; preserve the planned index.exs modules and connect them through recognized symlinks.
 - [Phase 256.1]: Static story evidence keeps billed customer, billed owner, current Admin, and event actor distinct; comprehension and adopter preference remain unmeasured.
+- [Phase 256.1]: Keep customer billing entries as a fragment of the canonical shared catalog; dispatch through explicit story references.
+- [Phase 256.1]: Represent unsupported states and internal events with source-backed reasons; catalog visible controls separately.
 
 ### Pending Todos
 
@@ -777,8 +780,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-06T13:45:31.360Z
-Stopped at: Completed 256.1-01-PLAN.md
+Last session: 2026-11-06T15:09:12.612Z
+Stopped at: Completed 256.1-02-PLAN.md
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
