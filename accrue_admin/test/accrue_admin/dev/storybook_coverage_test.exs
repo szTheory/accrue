@@ -587,6 +587,36 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     end
   end
 
+  test "coupon collection and detail catalog entries link their production renderers" do
+    alias AccrueAdmin.Dev.AdminCatalog
+
+    entries = AdminCatalog.entries()
+    collection = Enum.find(entries, &(&1.id == "screen.coupon.collection"))
+
+    assert collection,
+           "coupon collection must have a source-linked catalog record before it can be rendered"
+
+    detail = AdminCatalog.entry!("screen.coupon.detail")
+    area = AdminCatalog.entry!("area.commercial")
+
+    assert collection.parent_id == area.id
+    assert collection.route_keys == ["/coupons"]
+    assert detail.parent_id == area.id
+    assert detail.route_keys == ["/coupons/:id"]
+    assert collection.production_renderer == "AccrueAdmin.Live.CouponsLive.render/1"
+    assert detail.production_renderer == "AccrueAdmin.Live.CouponLive.render/1"
+
+    assert Enum.any?(collection.source_refs, &(&1.path == "accrue_admin/lib/accrue_admin/router.ex"))
+
+    collection_html = render_catalog(collection.id, "default")
+    detail_html = render_catalog(detail.id, "default")
+
+    assert collection_html =~ "screen.coupon.collection"
+    assert collection_html =~ "Spring 25"
+    assert detail_html =~ "Annual discount"
+    assert detail_html =~ "ANNUAL15"
+  end
+
   test "customer billing catalog links the customer detail route to a production story" do
     alias AccrueAdmin.Dev.AdminCatalog
 
