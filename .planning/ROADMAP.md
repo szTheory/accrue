@@ -114,11 +114,11 @@ Plans:
   3. Phoenix Storybook presents a discoverable Primitive → Pattern → Area → Screen → Flow hierarchy with production-shared examples and realistic applicable loading, empty, permission, failure, success, unknown/stale-evidence, boundary and long-content states.
   4. Individual primitives/patterns, full screens and end-to-end flows have traceable audits for job fit, answer-first information hierarchy, operator-understandable ownership, domain language, accessibility and `brandbook-v2`; findings are prioritized without inventing adopter evidence.
   5. The Phase 257 issue G-257-1 is assessed against this inventory, and an evidence-bounded gap-closure plan is ready in Phase 257 before Phase 258 begins; no isolated layout or fixture change is treated as a resolution.
-**Plans:** 12 plans
+**Plans:** 1/12 plans executed
 
 Plans:
 **Wave 1**
-- [ ] 256.1-01-PLAN.md — Prove the subscription catalog path and native hierarchy.
+- [x] 256.1-01-PLAN.md — Prove the subscription catalog path and native hierarchy.
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 256.1-02-PLAN.md — Customer and subscription investigation.
@@ -206,7 +206,7 @@ Plans:
 |-------|----------------|--------|-----------|
 | 255. Audience Jobs & Journey Priorities | 1/1 | Complete    | 2026-11-04 |
 | 256. Brand-Aligned Admin Shell & Navigation | 6/6 | Complete    | 2026-11-05 |
-| 256.1 Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map | 0/12 | Planned | — |
+| 256.1 Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map | 1/12 | In Progress | — |
 | 257. Customer & Subscription Investigation Experience | 7/7 | In Progress | — |
 | 258. Audience-Led Demo & Developer Entry | 0/TBD | Not started | — |
 

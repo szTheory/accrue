@@ -32,7 +32,7 @@ Requirements for the v1.69 milestone. Each maps to one roadmap phase.
 - [ ] **UI-01**: An Admin user can complete the priority investigation journey in the redesigned interface with a task-clear hierarchy, without changing supported actions, authority checks, data meaning, or return behavior.
 - [x] **UI-02**: An Admin user can use redesigned priority screens across narrow/wide layouts, light/dark themes, and keyboard access, with essential information and actions remaining available.
 - [x] **SBK-01**: A maintainer can inspect production-shared Phoenix Storybook compositions for the redesigned journey in realistic empty, failure, boundary, and long-content states; static stories do not claim mounted effects.
-- [ ] **SBK-02**: A maintainer can navigate a comprehensive JTBD-led Phoenix Storybook catalog of every Admin area, section/subsection/group, pattern, screen, meaningful state, and full user flow, and inspect traceable job-fit, hierarchy, domain-language, ownership, accessibility and `brandbook-v2` audits.
+- [x] **SBK-02**: A maintainer can navigate a comprehensive JTBD-led Phoenix Storybook catalog of every Admin area, section/subsection/group, pattern, screen, meaningful state, and full user flow, and inspect traceable job-fit, hierarchy, domain-language, ownership, accessibility and `brandbook-v2` audits.
 
 ### Language and Demo
 
@@ -72,7 +72,7 @@ Every active requirement maps to exactly one v1.69 phase.
 | IA-01 | Phase 256 | Complete |
 | BRD-01 | Phase 256 | Complete |
 | BRD-02 | Phase 256 | Complete |
-| SBK-02 | Phase 256.1 | Pending |
+| SBK-02 | Phase 256.1 | Complete |
 | UI-01 | Phase 257 | In progress — UAT hierarchy gap |
 | UI-02 | Phase 257 | Complete |
 | SBK-01 | Phase 257 | Complete |

@@ -3,18 +3,18 @@ gsd_state_version: "1.0"
 milestone: v1.69
 milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "256.1"
-current_phase_name: Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map
+current_phase_name: Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map (INSERTED)
 status: executing
-stopped_at: Phase 256.1 is planned and ready to execute
-last_updated: "2026-11-06T04:46:03.186Z"
+stopped_at: Completed 256.1-01-PLAN.md
+last_updated: "2026-11-06T13:45:31.779Z"
 last_activity: 2026-11-06
-last_activity_desc: Phase 256.1 planning complete
-state_head: e07ee213ea58f255c3eb84c390a500d657b2034d
+last_activity_desc: Phase 256.1 execution started
+state_head: b79a482dde14266ab62047054118fea31f3b00ea
 progress:
   total_phases: 5
   completed_phases: 2
   total_plans: 26
-  completed_plans: 14
+  completed_plans: 15
   percent: 40
 ---
 
@@ -26,16 +26,16 @@ See: .planning/PROJECT.md (updated 2026-11-04)
 
 **Core value:** A Phoenix developer can install Accrue and its companion admin UI and launch a real SaaS with subscription billing on day one, without avoidable integration or release risk.
 
-**Current focus:** Phase 256.1 — Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map
+**Current focus:** Phase 256.1 — Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map (INSERTED)
 **Progress:** [████░░░░░░] 40%
 **Completed work:** Phase 255 completed with 1/1 plans, AUD-01 and JRN-03 satisfied, canonical verification passed, and all 6 UAT checks passing. v1.68 is archived with 22/22 requirements, 34/34 plans, and 73 tasks across Phases 252–254; all three phase verifications passed and UAT passed 124/124, 24/24 and 70/70 by phase. The local tag is v1.68; 12 previously acknowledged items remain disclosed as carried-forward closeout overrides. v1.67 shipped and archived with 1.7.0 published. v1.66's earlier local archive and evidence limits remain in milestones/v1.66-*; historical metrics below are retained.
 
 ## Current Position
 
-Phase: 256.1 (Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map) — READY TO EXECUTE
-Plan: Not started
+Phase: 256.1 (Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map (INSERTED)) — EXECUTING
+Plan: 2 of 12
 Status: Ready to execute
-Last activity: 2026-11-06 — Phase 256.1 planning complete
+Last activity: 2026-11-06 — Phase 256.1 execution started
 
 
 ## Performance Metrics
@@ -269,6 +269,7 @@ Last activity: 2026-11-06 — Phase 256.1 planning complete
 | Phase 257 P07 | 5min | 2 tasks | 5 files |
 | Phase 257 P05 | 35min | 2 tasks | 11 files |
 | Phase 257 P06 | 269min | 3 tasks | 28 files |
+| Phase 256.1 P01 | 38min | 2 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -668,6 +669,9 @@ Last activity: 2026-11-06 — Phase 256.1 planning complete
 - [Phase 257]: Use the canonical archive resolver for historical Phase 252/253 inputs so recurring verification remains valid after milestone archival.
 - [Phase 257]: Restamp only the generated manifest digest after the current case universe changed; preserve existing thresholds, limits and frozen history.
 - [Phase 257]: Keep all nine source-probe assumptions and four descriptor-less intent constraints explicitly unresolved.
+- [Phase 256.1]: AdminCatalog adds JTBD and evidence crosswalks while ComponentRegistry remains the owner of primitive and group records.
+- [Phase 256.1]: Phoenix Storybook 1.2 requires *.index.exs entry points; preserve the planned index.exs modules and connect them through recognized symlinks.
+- [Phase 256.1]: Static story evidence keeps billed customer, billed owner, current Admin, and event actor distinct; comprehension and adopter preference remain unmeasured.
 
 ### Pending Todos
 
@@ -773,8 +777,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-06T00:28:23.575Z
-Stopped at: Phase 256.1 is planned and ready to execute
+Last session: 2026-11-06T13:45:31.360Z
+Stopped at: Completed 256.1-01-PLAN.md
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
