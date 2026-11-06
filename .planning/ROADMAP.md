@@ -113,7 +113,7 @@ Plans:
   3. Admin labels, statuses, action consequences and recovery copy follow the approved brand voice through the existing copy owners, while exact provider states, uncertainty, legal/replay meaning and technical investigation evidence remain available and accurate.
   4. An Admin user can read essential identity, amounts, state and actions at 320 CSS px and representative wider/container widths in both themes, navigate by keyboard with visible focus and meaningful names, and use the redesigned compositions without losing essential content or actions.
   5. A maintainer can inspect the redesigned production-shared compositions in Phoenix Storybook across realistic empty, failure, boundary and long-content situations. Static and mounted proof lanes remain explicit; the existing recurring acceptance owners cover the changed compositions and preserve the independent kitchen and guarded scenario/lab boundaries.
-**Plans**: 5/7 plans executed
+**Plans**: 7/7 plans executed
 
 Plans:
 **Wave 1**
@@ -128,10 +128,10 @@ Plans:
 - [x] 257-07-PLAN.md — Complete customer/payment boundary stories with realistic empty, failure, evidence, review/result and long-content states.
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 257-05-PLAN.md — Preserve 320px reflow, themes, keyboard, focus and recurring browser coverage.
+- [x] 257-05-PLAN.md — Preserve 320px reflow, themes, keyboard, focus and recurring browser coverage.
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 257-06-PLAN.md — Reconcile recurring source bindings, projections and phase evidence.
+- [x] 257-06-PLAN.md — Reconcile recurring source bindings, projections and phase evidence.
 
 **Cross-cutting constraints:** <!-- gsd:generated -->
 - FLAGGED ASSUMPTION SBK-01/boundary (probe unresolved): display fixtures must exercise 320 and adjacent widths, existing zero/full/one-minor-unit money boundaries and missing/stale evidence without inventing new domain thresholds.
@@ -161,7 +161,7 @@ Plans:
 |-------|----------------|--------|-----------|
 | 255. Audience Jobs & Journey Priorities | 1/1 | Complete    | 2026-11-04 |
 | 256. Brand-Aligned Admin Shell & Navigation | 6/6 | Complete    | 2026-11-05 |
-| 257. Customer & Subscription Investigation Experience | 5/7 | In Progress | — |
+| 257. Customer & Subscription Investigation Experience | 7/7 | In Progress | — |
 | 258. Audience-Led Demo & Developer Entry | 0/TBD | Not started | — |
 
 **Coverage:** 13/13 active requirements map to exactly one phase; no active requirement is deferred or duplicated.

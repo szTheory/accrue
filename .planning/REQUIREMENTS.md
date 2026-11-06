@@ -15,7 +15,7 @@ Requirements for the v1.69 milestone. Each maps to one roadmap phase.
 ### Journeys
 
 - [ ] **JRN-01**: A developer/evaluator can follow the first-hour path from installation to first supported billing/webhook proof and see which responsibilities belong to Accrue versus the host.
-- [ ] **JRN-02**: An Admin user can follow the priority customer/subscription investigation from list through detail, supported action/result, and context-preserving return, with actor, billed entity, scope, and evidence kept explicit.
+- [x] **JRN-02**: An Admin user can follow the priority customer/subscription investigation from list through detail, supported action/result, and context-preserving return, with actor, billed entity, scope, and evidence kept explicit.
 - [x] **JRN-03**: A maintainer can inspect mapped personal and organization Portal journeys, with host-owned account policy and branding and actor/billable distinctions intact; this does not require Portal screen changes.
 
 ### Information Architecture
@@ -29,13 +29,13 @@ Requirements for the v1.69 milestone. Each maps to one roadmap phase.
 
 ### Admin Experience and Storybook
 
-- [ ] **UI-01**: An Admin user can complete the priority investigation journey in the redesigned interface without changing supported actions, authority checks, data meaning, or return behavior.
-- [ ] **UI-02**: An Admin user can use redesigned priority screens across narrow/wide layouts, light/dark themes, and keyboard access, with essential information and actions remaining available.
-- [ ] **SBK-01**: A maintainer can inspect production-shared Phoenix Storybook compositions for the redesigned journey in realistic empty, failure, boundary, and long-content states; static stories do not claim mounted effects.
+- [x] **UI-01**: An Admin user can complete the priority investigation journey in the redesigned interface without changing supported actions, authority checks, data meaning, or return behavior.
+- [x] **UI-02**: An Admin user can use redesigned priority screens across narrow/wide layouts, light/dark themes, and keyboard access, with essential information and actions remaining available.
+- [x] **SBK-01**: A maintainer can inspect production-shared Phoenix Storybook compositions for the redesigned journey in realistic empty, failure, boundary, and long-content states; static stories do not claim mounted effects.
 
 ### Language and Demo
 
-- [ ] **COPY-01**: Admin users can understand labels, statuses, actions, and outcomes in the brand voice while provider state, uncertainty, legal text, and exact investigation evidence remain accurate.
+- [x] **COPY-01**: Admin users can understand labels, statuses, actions, and outcomes in the brand voice while provider state, uncertainty, legal text, and exact investigation evidence remain accurate.
 - [ ] **COPY-02**: Developers/evaluators can understand Accrue's audience-specific value and first steps through updated product pitch and onboarding docs, with supported capability and API claims kept accurate.
 - [ ] **DEMO-01**: Evaluators see one clear project/task-tracking demo name applied consistently in the demo UI and documentation.
 
@@ -66,15 +66,15 @@ Every active requirement maps to exactly one v1.69 phase.
 |-------------|-------|--------|
 | AUD-01 | Phase 255 | Complete |
 | JRN-01 | Phase 258 | Pending |
-| JRN-02 | Phase 257 | Pending |
+| JRN-02 | Phase 257 | Complete |
 | JRN-03 | Phase 255 | Complete |
 | IA-01 | Phase 256 | Complete |
 | BRD-01 | Phase 256 | Complete |
 | BRD-02 | Phase 256 | Complete |
-| UI-01 | Phase 257 | Pending |
-| UI-02 | Phase 257 | Pending |
-| SBK-01 | Phase 257 | Pending |
-| COPY-01 | Phase 257 | Pending |
+| UI-01 | Phase 257 | Complete |
+| UI-02 | Phase 257 | Complete |
+| SBK-01 | Phase 257 | Complete |
+| COPY-01 | Phase 257 | Complete |
 | COPY-02 | Phase 258 | Pending |
 | DEMO-01 | Phase 258 | Pending |
 

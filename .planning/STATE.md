@@ -4,17 +4,17 @@ milestone: v1.69
 milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: 257
 current_phase_name: Customer & Subscription Investigation Experience
-status: executing
-stopped_at: Completed 257-07-PLAN.md; continuing with 257-05-PLAN.md
-last_updated: "2026-11-05T18:48:09.123Z"
+status: verifying
+stopped_at: Completed Phase 257 plans; waiting for human verification
+last_updated: "2026-11-06T00:29:06.927Z"
 last_activity: 2026-11-05
-last_activity_desc: Completed 257-07-PLAN.md; plan 257-05 ready
-state_head: e4174c96efbc8c2dfe7cfa365c273b802a47b579
+last_activity_desc: Phase 257 plans complete; human UAT pending
+state_head: 244500b946f6e32844b0e3541db022b44931ea86
 progress:
   total_phases: 4
   completed_phases: 2
   total_plans: 14
-  completed_plans: 12
+  completed_plans: 14
   percent: 50
 ---
 
@@ -33,9 +33,9 @@ See: .planning/PROJECT.md (updated 2026-11-04)
 ## Current Position
 
 Phase: 257 (Customer & Subscription Investigation Experience) — EXECUTING
-Plan: 6 of 7
-Status: Ready to execute
-Last activity: 2026-11-05 — Phase 257 execution started
+Plan: 7 of 7
+Status: Phase complete — ready for verification
+Last activity: 2026-11-05 — Phase 257 plans complete; human UAT pending
 
 
 ## Performance Metrics
@@ -267,6 +267,8 @@ Last activity: 2026-11-05 — Phase 257 execution started
 | Phase 257 P03 | 22min | 2 tasks | 6 files |
 | Phase 257 P04 | 12min | 2 tasks | 11 files |
 | Phase 257 P07 | 5min | 2 tasks | 5 files |
+| Phase 257 P05 | 35min | 2 tasks | 11 files |
+| Phase 257 P06 | 269min | 3 tasks | 28 files |
 
 ## Accumulated Context
 
@@ -658,6 +660,14 @@ Last activity: 2026-11-05 — Phase 257 execution started
 - [Phase 257]: Represent the unconfirmed subscription state through the existing runtime result owner. — Mapping the static snapshot to put_result(:unconfirmed) preserves the production result message and scoped activity recovery without adding a new action result policy.
 - [Phase 257]: Keep the new subscription result story explicitly static and attribution-validated. — The story exercises SubscriptionLive.subscription_page/1, while its attribution and verification preserve the boundary that static facts do not prove mounted authorization, dispatch, provider completion, or adopter fit.
 - [Phase 257]: Refresh exact inventories from compiled stories and current-run transport evidence while preserving frozen curation history. — The exact whole-page key list and generated source digests must match current compiled output; the pinned frozen baseline and kitchen evidence remain unchanged as derived curation data is regenerated.
+- [Phase 257]: Use scoped inline-size containers and existing theme tokens for customer, subscription, and payment detail reflow. — Inline-size containment lets the production detail layouts adapt to both phone viewports and embedded content widths without changing the shared shell.
+- [Phase 257]: Keep raw JSON evidence as an explicitly named technical disclosure and preserve exact IDs in copy controls. — Support staff can read structured evidence without presenting it as user-facing diagnosis, and exact provider/customer identifiers remain available for investigation.
+- [Phase 257]: Discover every customer and payment page-story tab from rendered navigation and test at phone, wide, and embedded widths in both themes. — Dynamic discovery keeps responsive accessibility coverage aligned with the actual Storybook composition and retains the existing kitchen scan.
+- [Phase 257]: Calculate primary-button text contrast against the actual derived light-theme fill while retaining dark and profile contrast behavior. — The rendered CTA uses a blended fill that differs from the host accent, so contrast must be computed from the effective color.
+- [Phase 257]: Bind production renderers, their shared copy/components, scenarios and page stories into both Phase 253 consumers and the Phase 252 story owner.
+- [Phase 257]: Use the canonical archive resolver for historical Phase 252/253 inputs so recurring verification remains valid after milestone archival.
+- [Phase 257]: Restamp only the generated manifest digest after the current case universe changed; preserve existing thresholds, limits and frozen history.
+- [Phase 257]: Keep all nine source-probe assumptions and four descriptor-less intent constraints explicitly unresolved.
 
 ### Pending Todos
 
@@ -759,8 +769,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-05T18:46:37.215Z
-Stopped at: Completed 257-07-PLAN.md; continuing with 257-05-PLAN.md
+Last session: 2026-11-06T00:28:23.575Z
+Stopped at: Completed Phase 257 plans; waiting for human verification
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
