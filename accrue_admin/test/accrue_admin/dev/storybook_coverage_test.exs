@@ -3,7 +3,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
   use ExUnit.Case, async: false
 
-  alias Accrue.Billing.{Charge, Customer, Invoice, Subscription}
+  alias Accrue.Billing.{Charge, Coupon, Customer, Invoice, PromotionCode, Subscription}
   alias AccrueAdmin.TestRepo
   alias AccrueAdmin.Dev.ComponentRegistry
   alias AccrueAdmin.Storybook.Components.ComponentRegistry, as: ComponentRegistryStory
@@ -176,6 +176,8 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
           })
         )
     end
+
+    insert_commercial_fixtures()
 
     on_exit(fn ->
       case previous_accrue_env do
@@ -589,6 +591,11 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
   test "coupon collection and detail catalog entries link their production renderers" do
     alias AccrueAdmin.Dev.AdminCatalog
+    alias AccrueAdmin.Live.{CouponLive, CouponsLive}
+    alias AccrueAdmin.Storybook.AdminCatalogCommercialScenarios
+    alias AccrueAdmin.Storybook.AdminCatalogStory
+    alias AccrueAdmin.Storybook.Areas.Commercial
+    alias AccrueAdmin.Storybook.Flows.Commercial, as: CommercialFlow
 
     entries = AdminCatalog.entries()
     collection = Enum.find(entries, &(&1.id == "screen.coupon.collection"))
@@ -606,15 +613,165 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert collection.production_renderer == "AccrueAdmin.Live.CouponsLive.render/1"
     assert detail.production_renderer == "AccrueAdmin.Live.CouponLive.render/1"
 
-    assert Enum.any?(collection.source_refs, &(&1.path == "accrue_admin/lib/accrue_admin/router.ex"))
+    assert Enum.any?(
+             collection.source_refs,
+             &(&1.path == "accrue_admin/lib/accrue_admin/router.ex")
+           )
+
+    assert Enum.any?(
+             detail.source_refs,
+             &(&1.path == "accrue_admin/lib/accrue_admin/live/coupon_live.ex")
+           )
+
+    assert collection.nav_keys == ["/coupons"]
+    assert collection.ownership.billed_owner =~ "no owner_type/owner_id"
+
+    assert Enum.any?(
+             collection.evidence,
+             &(&1.type == "Phase 255 journey evidence" and &1.confidence =~ "low")
+           )
+
+    assert AdminCatalogCommercialScenarios.attributes(collection.id, "default").entry_id ==
+             collection.id
+
+    assert AdminCatalog.validate!() == :ok
+
+    collection_route =
+      Enum.find(AccrueAdmin.TestRouter.__routes__(), &String.ends_with?(&1.path, "/coupons"))
+
+    detail_route =
+      Enum.find(AccrueAdmin.TestRouter.__routes__(), &String.ends_with?(&1.path, "/coupons/:id"))
+
+    assert String.replace_prefix(collection_route.path, "/billing", "") in collection.route_keys
+    assert String.replace_prefix(detail_route.path, "/billing", "") in detail.route_keys
+
+    assert Enum.any?(
+             AccrueAdmin.Nav.items("/billing", "/billing/coupons", %{}),
+             &(&1.label == "Coupons" and URI.parse(&1.href).path == "/billing/coupons")
+           )
 
     collection_html = render_catalog(collection.id, "default")
     detail_html = render_catalog(detail.id, "default")
 
+    collection_assigns = AdminCatalogCommercialScenarios.assigns!(collection.id, "default")
+    detail_assigns = AdminCatalogCommercialScenarios.assigns!(detail.id, "default")
+
+    collection_production_html =
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &CouponsLive.render/1,
+        collection_assigns,
+        []
+      )
+
+    detail_production_html =
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &CouponLive.render/1,
+        detail_assigns,
+        []
+      )
+
+    assert collection_html =~ collection_production_html
+    assert detail_html =~ detail_production_html
+
     assert collection_html =~ "screen.coupon.collection"
-    assert collection_html =~ "Spring 25"
+    assert collection_html =~ "Annual discount"
     assert detail_html =~ "Annual discount"
     assert detail_html =~ "ANNUAL15"
+
+    states = Map.new(collection.state_matrix, &{&1.name, &1})
+
+    assert MapSet.new(Map.keys(states)) ==
+             MapSet.new(
+               ~w(boundary default duplicate_labels failure filtered_empty long_content loading permission queue_empty stale_evidence)
+             )
+
+    assert states["failure"].applicable == false
+    assert states["permission"].reason =~ "host mount"
+    assert states["stale_evidence"].reason =~ "freshness"
+    assert AdminCatalogStory.metadata(collection.id).id == collection.id
+
+    queue_empty = render_catalog(collection.id, "queue_empty")
+    filtered_empty = render_catalog(collection.id, "filtered_empty")
+    loading = render_catalog(collection.id, "loading") |> Floki.parse_document!()
+    boundary = render_catalog(collection.id, "boundary")
+    long_list = render_catalog(collection.id, "long_content")
+    duplicate_list = render_catalog(collection.id, "duplicate_labels") |> Floki.parse_document!()
+
+    queue_text = queue_empty |> Floki.parse_document!() |> Floki.text()
+    filtered_text = filtered_empty |> Floki.parse_document!() |> Floki.text()
+    assert queue_text =~ AccrueAdmin.Copy.coupons_list_queue_empty_title()
+    assert filtered_text =~ AccrueAdmin.Copy.coupons_list_filtered_empty_title()
+    assert Floki.find(loading, "[data-role='loading-skeleton']") != []
+    assert boundary =~ "One minor unit"
+    assert long_list =~ "&lt;script&gt;phase256-commercial-coupon"
+    refute long_list =~ "<script>phase256-commercial-coupon"
+
+    duplicate_links =
+      Floki.find(duplicate_list, "a")
+      |> Enum.filter(&(Floki.text(&1) == "Duplicate display label"))
+
+    duplicate_destinations =
+      duplicate_links
+      |> Enum.map(&(Floki.attribute(&1, "href") |> hd()))
+      |> Enum.uniq()
+
+    assert length(duplicate_destinations) == 2
+
+    no_codes = render_catalog(detail.id, "no_promotion_codes")
+    unavailable = render_catalog(detail.id, "read_unavailable")
+    missing = render_catalog(detail.id, "missing_evidence")
+    detail_boundary = render_catalog(detail.id, "boundary")
+    detail_long = render_catalog(detail.id, "long_content")
+
+    assert no_codes =~ AccrueAdmin.Copy.coupon_detail_promotion_codes_empty()
+    assert unavailable =~ "Coupon record unavailable"
+    assert unavailable =~ ~s(phx-click="retry_read")
+    assert missing =~ AccrueAdmin.Copy.Coupon.coupon_unknown_value()
+    assert detail_boundary =~ "One minor unit"
+    assert detail_long =~ "&lt;script&gt;phase256-commercial-coupon"
+    refute detail_long =~ "<script>phase256-commercial-coupon"
+
+    assert MapSet.new(rendered_events(collection_html)) == MapSet.new(["data_table_filter"])
+
+    assert MapSet.new(rendered_events(detail_html)) ==
+             MapSet.new(["load_activity", "load_raw_json"])
+
+    assert rendered_events(unavailable) == MapSet.new(["retry_read"])
+    assert Enum.all?(collection.supported_controls, &Map.has_key?(&1, :source_refs))
+    assert Enum.any?(detail.excluded_controls, &(&1.event == "edit_coupon"))
+
+    area_html = render_catalog(area.id, "catalog") |> Floki.parse_document!()
+
+    for anchor <- area.section_anchors do
+      assert Floki.find(area_html, "[data-catalog-section='#{anchor}']") != []
+    end
+
+    assert Floki.find(area_html, "[data-catalog-child='#{collection.id}']") != []
+    assert Floki.find(area_html, "[data-catalog-child='#{detail.id}']") != []
+    assert Floki.find(area_html, "[data-catalog-child='flow.coupon-review']") != []
+    assert Floki.text(area_html) =~ "navigation context only"
+
+    flow = AdminCatalog.entry!("flow.coupon-review")
+    assert flow.flow_contract.return_context.entry_id == collection.id
+    assert Enum.map(flow.flow_contract.steps, & &1.order) == [1, 2, 3]
+
+    assert Enum.map(flow.flow_contract.steps, & &1.entry_id) == [
+             collection.id,
+             detail.id,
+             collection.id
+           ]
+
+    flow_html = render_catalog(flow.id, "journey")
+    assert flow_html =~ ~s(data-flow-step="coupon-entry")
+    assert flow_html =~ ~s(data-flow-step="coupon-review")
+    assert flow_html =~ ~s(data-flow-step="coupon-return")
+    assert flow_html =~ ~s(data-catalog-return="#{collection.id}")
+    assert flow_html =~ "These are static production renderings"
+
+    assert Enum.map(Commercial.variations(), & &1.id) != []
+    assert Enum.map(CommercialFlow.variations(), & &1.id) == [:coupon_review]
   end
 
   test "customer billing catalog links the customer detail route to a production story" do
@@ -958,6 +1115,62 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert_raise ArgumentError, ~r/unsupported whole customer page scenario/, fn ->
       CustomerPageScenarios.attributes(:foreign_customer)
     end
+  end
+
+  defp insert_commercial_fixtures do
+    commercial = AccrueAdmin.Storybook.AdminCatalogCommercialScenarios
+
+    fixtures = [
+      {commercial.annual_coupon_id(), "Annual discount", "coupon_storybook_annual", 1_500},
+      {commercial.empty_codes_coupon_id(), "Coupon without codes", "coupon_storybook_no_codes",
+       nil},
+      {commercial.boundary_coupon_id(), "One minor unit", "coupon_storybook_boundary", 1},
+      {commercial.long_coupon_id(),
+       "<script>phase256-commercial-coupon 顧客🧾" <> String.duplicate("契約🧾", 14) <> "</script>",
+       "coupon_" <> String.duplicate("long-顧客🧾-", 14), 1_500},
+      {commercial.duplicate_coupon_id(), "Duplicate display label",
+       "coupon_storybook_duplicate_a", nil},
+      {"00000000-0000-0000-0000-000000002578", "Duplicate display label",
+       "coupon_storybook_duplicate_b", nil}
+    ]
+
+    for {id, name, processor_id, amount_off_minor} <- fixtures do
+      {:ok, _coupon} =
+        TestRepo.insert(
+          Coupon.changeset(%Coupon{id: id}, %{
+            processor: "stripe",
+            processor_id: processor_id,
+            name: name,
+            amount_off_minor: amount_off_minor,
+            currency: "usd",
+            duration: "repeating",
+            duration_in_months: 12,
+            max_redemptions: nil,
+            times_redeemed: 0,
+            valid: false,
+            metadata: %{},
+            data: %{},
+            lock_version: 1
+          })
+        )
+    end
+
+    {:ok, _promotion_code} =
+      TestRepo.insert(
+        PromotionCode.changeset(%PromotionCode{id: "00000000-0000-0000-0000-000000002579"}, %{
+          processor: "stripe",
+          processor_id: "promo_storybook_annual",
+          code: "ANNUAL15",
+          coupon_id: commercial.annual_coupon_id(),
+          active: true,
+          max_redemptions: nil,
+          times_redeemed: 3,
+          expires_at: nil,
+          metadata: %{},
+          data: %{},
+          lock_version: 1
+        })
+      )
   end
 
   defp render_catalog(entry_id, state) do

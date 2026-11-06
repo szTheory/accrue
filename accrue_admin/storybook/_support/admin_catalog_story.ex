@@ -174,6 +174,22 @@ if Mix.env() != :prod do
 
     defp render_story(
            %{
+             tier: "Area",
+             id: "area.commercial",
+             story_refs: ["storybook/areas/commercial.story.exs"]
+           },
+           _state
+         ) do
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        fn assigns -> apply(AccrueAdmin.Storybook.Areas.Commercial, :render, [assigns]) end,
+        %{},
+        []
+      )
+    end
+
+    defp render_story(
+           %{
              tier: "Flow",
              id: "flow.customer-subscription-investigation",
              story_refs: ["storybook/flows/customer_billing.story.exs"]
@@ -216,6 +232,22 @@ if Mix.env() != :prod do
         AccrueAdmin.Endpoint,
         fn assigns -> apply(AccrueAdmin.Storybook.Flows.BillingRecords, :render, [assigns]) end,
         %{entry_id: "flow.payment-investigation"},
+        []
+      )
+    end
+
+    defp render_story(
+           %{
+             tier: "Flow",
+             id: "flow.coupon-review",
+             story_refs: ["storybook/flows/commercial.story.exs"]
+           },
+           _state
+         ) do
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        fn assigns -> apply(AccrueAdmin.Storybook.Flows.Commercial, :render, [assigns]) end,
+        %{entry_id: "flow.coupon-review"},
         []
       )
     end
@@ -381,6 +413,42 @@ if Mix.env() != :prod do
       Phoenix.LiveViewTest.__render_component__(
         AccrueAdmin.Endpoint,
         &AccrueAdmin.Live.ChargeLive.payment_page/1,
+        assigns,
+        []
+      )
+    end
+
+    defp render_screen(
+           %{
+             id: "screen.coupon.collection",
+             story_refs: ["storybook/pages/commercial.story.exs"],
+             scenario_provider: "AccrueAdmin.Storybook.AdminCatalogCommercialScenarios"
+           } = entry,
+           state
+         ) do
+      assigns = AccrueAdmin.Storybook.AdminCatalogCommercialScenarios.assigns!(entry.id, state)
+
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AccrueAdmin.Live.CouponsLive.render/1,
+        assigns,
+        []
+      )
+    end
+
+    defp render_screen(
+           %{
+             id: "screen.coupon.detail",
+             story_refs: ["storybook/pages/commercial.story.exs"],
+             scenario_provider: "AccrueAdmin.Storybook.AdminCatalogCommercialScenarios"
+           } = entry,
+           state
+         ) do
+      assigns = AccrueAdmin.Storybook.AdminCatalogCommercialScenarios.assigns!(entry.id, state)
+
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AccrueAdmin.Live.CouponLive.render/1,
         assigns,
         []
       )
