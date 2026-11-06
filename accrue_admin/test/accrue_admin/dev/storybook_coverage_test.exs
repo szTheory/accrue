@@ -459,6 +459,53 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert flow_html =~ "These are static production renderings"
   end
 
+  test "payment investigation catalog preserves refund states, legacy routes and return context" do
+    alias AccrueAdmin.Dev.AdminCatalog
+
+    entries = AdminCatalog.entries()
+    payment_collection = Enum.find(entries, &(&1.id == "screen.payment.collection"))
+
+    assert payment_collection,
+           "payment collection must have a source-linked catalog record before it can be rendered"
+
+    payment_detail = AdminCatalog.entry!("screen.payment.detail")
+    flow = AdminCatalog.entry!("flow.payment-investigation")
+    area = AdminCatalog.entry!("area.billing-records")
+
+    assert payment_collection.parent_id == area.id
+    assert payment_collection.route_keys == ["/payments"]
+    assert payment_detail.parent_id == area.id
+    assert payment_detail.route_keys == ["/payments/:id"]
+    assert payment_detail.production_renderer == "AccrueAdmin.Live.ChargeLive.payment_page/1"
+
+    legacy = Enum.find(area.compatibility_records, &(&1.id == "compat.billing-records.legacy-charges"))
+    assert legacy.destination_entry_id == payment_collection.id
+    assert Enum.all?(legacy.source_refs, &(&1.path == "accrue_admin/lib/accrue_admin/router.ex"))
+
+    assert flow.flow_contract.return_context.entry_id == payment_collection.id
+    assert List.last(flow.flow_contract.steps).entry_id == payment_collection.id
+
+    collection_html = render_catalog(payment_collection.id, "default")
+    detail_html = render_catalog(payment_detail.id, "questioned_payment")
+    flow_html = render_catalog(flow.id, "journey")
+
+    assert collection_html =~ "CH-2561-0001"
+    assert detail_html =~ "$125.00"
+    assert detail_html =~ "Refund"
+    assert flow_html =~ ~s(data-flow-step="refund-review")
+    assert flow_html =~ ~s(data-catalog-return="screen.payment.collection")
+    assert flow_html =~ "These are static production renderings"
+
+    for entry_id <- ["screen.invoice.collection", "screen.invoice.detail", payment_collection.id, payment_detail.id] do
+      entry = AdminCatalog.entry!(entry_id)
+      assert entry.state_matrix != []
+      assert entry.state_dimensions != %{}
+      assert entry.responsive_boundaries.widths_css_px == [320, 321]
+      assert entry.adversarial_fixtures.owner_identity =~ "unknown"
+      assert Enum.all?(entry.state_matrix, fn row -> row.applicable or String.trim(row.reason) != "" end)
+    end
+  end
+
   test "customer billing catalog links the customer detail route to a production story" do
     alias AccrueAdmin.Dev.AdminCatalog
 
