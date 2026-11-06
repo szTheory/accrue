@@ -127,16 +127,46 @@ if Mix.env() != :prod do
       end
     end
 
-    defp render_story(%{tier: "Screen"}, state) do
-      story = AccrueAdmin.Storybook.Pages.Subscription
-      variation = Enum.find(apply(story, :variations, []), &(to_string(&1.id) == state))
-      apply(story, :render, [%{tab: variation.id}]) |> Phoenix.HTML.safe_to_string()
+    defp render_story(%{tier: "Screen"} = entry, state) do
+      render_screen(entry, state)
     end
 
-    defp render_story(%{tier: "Area"}, _state) do
+    defp render_story(%{tier: "Area", id: "area.subscription-investigation"}, _state) do
       Phoenix.LiveViewTest.__render_component__(
         AccrueAdmin.Endpoint,
         fn assigns -> apply(AccrueAdmin.Storybook.Areas.Investigation, :render, [assigns]) end,
+        %{},
+        []
+      )
+    end
+
+    defp render_story(
+           %{
+             tier: "Area",
+             id: "area.customer-billing",
+             story_refs: ["storybook/areas/customer_billing.story.exs"]
+           },
+           _state
+         ) do
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        fn assigns -> apply(AccrueAdmin.Storybook.Areas.CustomerBilling, :render, [assigns]) end,
+        %{},
+        []
+      )
+    end
+
+    defp render_story(
+           %{
+             tier: "Flow",
+             id: "flow.customer-subscription-investigation",
+             story_refs: ["storybook/flows/customer_billing.story.exs"]
+           },
+           _state
+         ) do
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        fn assigns -> apply(AccrueAdmin.Storybook.Flows.CustomerBilling, :render, [assigns]) end,
         %{},
         []
       )
@@ -160,6 +190,78 @@ if Mix.env() != :prod do
         %{},
         []
       )
+    end
+
+    defp render_story(entry, _state) do
+      raise ArgumentError,
+            "catalog entry #{inspect(entry.id)} has no safe production story dispatch for tier #{inspect(entry.tier)}"
+    end
+
+    defp render_screen(
+           %{
+             id: "screen.subscription.detail",
+             story_refs: ["storybook/pages/subscription.story.exs"],
+             scenario_provider: "AccrueAdmin.Storybook.SubscriptionPageScenarios"
+           },
+           state
+         ) do
+      AccrueAdmin.Storybook.Pages.Subscription.render(%{tab: state})
+      |> Phoenix.HTML.safe_to_string()
+    end
+
+    defp render_screen(
+           %{
+             id: "screen.customer.detail",
+             story_refs: ["storybook/pages/customer_billing.story.exs"],
+             scenario_provider: "AccrueAdmin.Storybook.CustomerPageScenarios"
+           },
+           state
+         ) do
+      AccrueAdmin.Storybook.Pages.Customer.render(%{tab: state})
+      |> Phoenix.HTML.safe_to_string()
+    end
+
+    defp render_screen(
+           %{
+             id: "screen.customer.collection",
+             story_refs: ["storybook/pages/customer_billing.story.exs"],
+             scenario_provider: "AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios"
+           } = entry,
+           state
+         ) do
+      assigns =
+        AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios.assigns!(entry.id, state)
+
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AccrueAdmin.Live.CustomersLive.render/1,
+        assigns,
+        []
+      )
+    end
+
+    defp render_screen(
+           %{
+             id: "screen.subscription.collection",
+             story_refs: ["storybook/pages/customer_billing.story.exs"],
+             scenario_provider: "AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios"
+           } = entry,
+           state
+         ) do
+      assigns =
+        AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios.assigns!(entry.id, state)
+
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AccrueAdmin.Live.SubscriptionsLive.render/1,
+        assigns,
+        []
+      )
+    end
+
+    defp render_screen(entry, _state) do
+      raise ArgumentError,
+            "catalog screen #{inspect(entry.id)} does not match a known story reference and scenario provider"
     end
   end
 end

@@ -1,0 +1,166 @@
+if Mix.env() != :prod do
+  defmodule AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios do
+    @moduledoc """
+    Strict adapters for catalog-owned customer and subscription collection states.
+
+    Detail-page state contracts remain owned by CustomerPageScenarios and
+    SubscriptionPageScenarios. Collection facts use a synthetic organization scope;
+    tests provide the matching rollback-scoped Repo fixtures.
+    """
+
+    alias AccrueAdmin.OwnerScope
+    alias AccrueAdmin.ScopedPath
+    alias AccrueAdmin.Storybook.CustomerPageScenarios
+    alias AccrueAdmin.Storybook.SubscriptionPageScenarios
+
+    @org_id "storybook-customer-billing-org"
+    @customer_collection_states ["default", "filtered_empty"]
+    @subscription_collection_states ["default", "all", "filtered_empty"]
+    @customer_states ~w(launch empty_records incomplete_evidence evidence_unavailable action_failed long_content)
+    @subscription_states ~w(active scheduled_cancellation incomplete_evidence review_cancel_now awaiting_step_up dispatching result_confirmed result_pending result_failed result_unconfirmed)
+
+    @doc "Returns a validated static attribute map for a catalog record and state."
+    def attributes(entry_id, state) when is_binary(entry_id) do
+      state = to_string(state)
+
+      case {entry_id, state} do
+        {"screen.customer.collection", state} when state in @customer_collection_states ->
+          %{
+            entry_id: entry_id,
+            state: state,
+            proof_lane: "static Repo-backed production collection render"
+          }
+
+        {"screen.customer.detail", state} when state in @customer_states ->
+          CustomerPageScenarios.attributes(String.to_existing_atom(state))
+
+        {"screen.subscription.collection", state} when state in @subscription_collection_states ->
+          %{
+            entry_id: entry_id,
+            state: state,
+            proof_lane: "static Repo-backed production collection render"
+          }
+
+        {"screen.subscription.detail", state} when state in @subscription_states ->
+          state |> String.to_existing_atom() |> subscription_attributes()
+
+        {"flow.customer-subscription-investigation", "journey"} ->
+          %{
+            entry_id: entry_id,
+            state: state,
+            proof_lane: "static ordered production compositions"
+          }
+
+        _ ->
+          raise ArgumentError,
+                "unsupported customer billing catalog state #{inspect({entry_id, state})}"
+      end
+    end
+
+    @doc "Builds assigns only for catalog-owned collection states; detail facts stay with existing providers."
+    def assigns!(entry_id, state) when is_binary(entry_id) do
+      state = to_string(state)
+      _validated = attributes(entry_id, state)
+      scope = owner_scope()
+
+      case {entry_id, state} do
+        {"screen.customer.collection", state} ->
+          params = if state == "filtered_empty", do: %{"q" => "catalog-no-match-顧客"}, else: %{}
+
+          base_assigns("Customers", "/customers", scope, params)
+          |> Map.merge(%{
+            table_path: ScopedPath.build("/billing", "/customers", scope),
+            summary: %{customer_count: 1, with_default_payment_method_count: 0},
+            owner_type_options: [{"", "All"}, {"Organization", "Organization"}],
+            owner_type_type: :segmented
+          })
+
+        {"screen.subscription.collection", state} ->
+          params =
+            case state do
+              "all" -> %{"view" => "all"}
+              "filtered_empty" -> %{"view" => "all", "q" => "catalog-no-match-顧客"}
+              _ -> %{"status" => "past_due,canceling"}
+            end
+
+          base_assigns("Subscriptions", "/subscriptions", scope, params)
+          |> Map.merge(%{
+            table_path: ScopedPath.build("/billing", "/subscriptions", scope),
+            summary: %{
+              active_count: 0,
+              canceling_count: 0,
+              paused_count: 0,
+              past_due_count: 1,
+              total_count: 1
+            }
+          })
+
+        {"screen.customer.detail", _state} ->
+          CustomerPageScenarios.assigns!(
+            CustomerPageScenarios.attributes(String.to_existing_atom(state))
+          )
+
+        {"screen.subscription.detail", state} ->
+          SubscriptionPageScenarios.assigns!(
+            subscription_attributes(String.to_existing_atom(state))
+          )
+
+        {"flow.customer-subscription-investigation", "journey"} ->
+          %{}
+      end
+    end
+
+    @doc "Returns the bounded synthetic collection scope used by this adapter and its fixtures."
+    def owner_scope do
+      %OwnerScope{
+        mode: :organization,
+        current_admin: %{id: "storybook-support-actor", role: :admin},
+        organization_id: @org_id,
+        organization_slug: "storybook-customer-billing",
+        organization_display_name: "Storybook customer billing",
+        platform_admin?: false,
+        admin_org_ids: [@org_id],
+        active_organization_id: @org_id,
+        active_organization_slug: "storybook-customer-billing"
+      }
+    end
+
+    def fixture_owner_id, do: @org_id
+
+    defp subscription_attributes(:active), do: SubscriptionPageScenarios.attributes(:active)
+
+    defp subscription_attributes(:scheduled_cancellation),
+      do: SubscriptionPageScenarios.attributes(:scheduled_cancellation)
+
+    defp subscription_attributes(:incomplete_evidence),
+      do: SubscriptionPageScenarios.attributes(:incomplete_evidence)
+
+    defp subscription_attributes(state), do: SubscriptionPageScenarios.attributes(:active, state)
+
+    defp base_assigns(title, route, scope, params) do
+      path = ScopedPath.build("/billing", route, scope)
+
+      %{
+        page_title: title,
+        brand: %{
+          app_name: "Billing",
+          logo_url: nil,
+          accent_hex: "#5D79F6",
+          accent_contrast_hex: "#FAFBFC"
+        },
+        theme: "system",
+        csp_nonce: nil,
+        brand_css_path: nil,
+        assets_css_path: nil,
+        assets_js_path: nil,
+        admin_mount_path: "/billing",
+        current_path: path,
+        table_path: path,
+        current_owner_scope: scope,
+        active_organization_name: scope.organization_display_name,
+        params: params,
+        flash: %{}
+      }
+    end
+  end
+end

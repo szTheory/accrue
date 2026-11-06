@@ -3,6 +3,8 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
   use ExUnit.Case, async: false
 
+  alias Accrue.Billing.{Customer, Subscription}
+  alias AccrueAdmin.TestRepo
   alias AccrueAdmin.Dev.ComponentRegistry
   alias AccrueAdmin.Storybook.Components.ComponentRegistry, as: ComponentRegistryStory
   alias AccrueAdmin.Storybook.Groups.ComponentGroups, as: ComponentGroupsStory
@@ -15,6 +17,37 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     Application.put_env(:accrue, :env, :test)
     Application.put_env(:localize, :default_locale, :en)
     {:ok, _started} = Application.ensure_all_started(:localize)
+
+    owner = Ecto.Adapters.SQL.Sandbox.start_owner!(TestRepo, shared: true)
+    on_exit(fn -> Ecto.Adapters.SQL.Sandbox.stop_owner(owner) end)
+
+    customer_id = "00000000-0000-0000-0000-000000002561"
+    subscription_id = "00000000-0000-0000-0000-000000002562"
+    owner_id = AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios.fixture_owner_id()
+
+    {:ok, _customer} =
+      TestRepo.insert(
+        Customer.changeset(%Customer{id: customer_id}, %{
+          owner_type: "Organization",
+          owner_id: owner_id,
+          processor: "stripe",
+          processor_id: "cus_storybook_customer_billing",
+          name: "Storybook Customer Billing",
+          email: "customer-billing@example.test"
+        })
+      )
+
+    {:ok, _subscription} =
+      TestRepo.insert(
+        Subscription.changeset(%Subscription{id: subscription_id}, %{
+          customer_id: customer_id,
+          processor: "stripe",
+          processor_id: "sub_storybook_customer_billing",
+          status: :past_due,
+          current_period_start: ~U[2025-01-01 00:00:00Z],
+          current_period_end: ~U[2025-02-01 00:00:00Z]
+        })
+      )
 
     on_exit(fn ->
       case previous_accrue_env do
@@ -329,6 +362,45 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
            "customer detail route must have a stable AdminCatalog record before its story is rendered"
   end
 
+  test "customer billing collections, area links, and flow use production compositions" do
+    alias AccrueAdmin.Dev.AdminCatalog
+    alias AccrueAdmin.Storybook.AdminCatalogStory
+
+    customer_html = render_catalog("screen.customer.collection", "default")
+    assert customer_html =~ "Storybook Customer Billing"
+    assert customer_html =~ "Search customers"
+
+    subscription_html = render_catalog("screen.subscription.collection", "default")
+    assert subscription_html =~ "Storybook Customer Billing"
+    assert subscription_html =~ "Past due or ending"
+
+    area_html = render_catalog("area.customer-billing", "catalog")
+    assert area_html =~ ~s(data-catalog-child="screen.customer.collection")
+    assert area_html =~ ~s(data-catalog-child="screen.subscription.detail")
+    assert area_html =~ ~s(data-catalog-child="flow.customer-subscription-investigation")
+
+    flow_html = render_catalog("flow.customer-subscription-investigation", "journey")
+    assert flow_html =~ ~s(data-flow-step="customer-entry")
+    assert flow_html =~ ~s(data-flow-step="action-review")
+    assert flow_html =~ ~s(data-flow-step="uncertain-result")
+    assert flow_html =~ ~s(data-catalog-return="screen.subscription.collection")
+    assert flow_html =~ "These are static production renderings"
+
+    for id <- [
+          "screen.customer.collection",
+          "screen.customer.detail",
+          "screen.subscription.collection"
+        ] do
+      entry = AdminCatalog.entry!(id)
+      assert entry.parent_id == "area.customer-billing"
+      assert entry.section_anchors != []
+      assert Enum.all?(entry.section_anchors, &String.starts_with?(&1, "section."))
+
+      assert AdminCatalogStory.coverage_rows(entry)
+             |> Enum.all?(&(&1.story_refs == entry.story_refs))
+    end
+  end
+
   test "customer page story renders the production customer composition with bounded static facts" do
     alias AccrueAdmin.Live.CustomerLive
     alias AccrueAdmin.Storybook.Pages.Customer
@@ -513,6 +585,15 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert_raise ArgumentError, ~r/unsupported whole customer page scenario/, fn ->
       CustomerPageScenarios.attributes(:foreign_customer)
     end
+  end
+
+  defp render_catalog(entry_id, state) do
+    Phoenix.LiveViewTest.__render_component__(
+      AccrueAdmin.Endpoint,
+      &AccrueAdmin.Storybook.AdminCatalogStory.render/1,
+      %{entry_id: entry_id, state: state},
+      []
+    )
   end
 
   test "payment page story uses the production payment composition with bounded static facts" do
