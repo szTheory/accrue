@@ -24,7 +24,7 @@
 - ✅ **v1.66 Admin Usability and Visual Consistency** — Phases 245–248 (completed 2026-10-12) — [archive](milestones/v1.66-ROADMAP.md)
 - ✅ **v1.67 Integration & CI Green** — Phases 249–251 (shipped 2026-10-26, released 1.7.0) — [archive](milestones/v1.67-ROADMAP.md)
 - ✅ **v1.68 UI Storybook Stress Testing** — Phases 252–254 (completed 2026-11-04) — [archive](milestones/v1.68-ROADMAP.md)
-- 🚧 **v1.69 Audience & Brand-Aligned Admin Experience** — Phases 255–258 (approved 2026-11-04)
+- 🚧 **v1.69 Audience & Brand-Aligned Admin Experience** — Phases 255–258, with urgent Phase 256.1 inserted after Phase 256 (approved 2026-11-04; insertion 2026-11-06)
 
 ## Planning Doctrine
 
@@ -36,13 +36,13 @@ Deferred StoreKit, Crosswake physical-device, and Admin UI ratchet work must be 
 
 ## Current Position
 
-v1.69 is approved with 13 requirements and four phases. Phases 255 and 256 are complete; Phase 257 is in verification with a user-reported information-hierarchy gap, and Phase 258 has not started. Phase numbering continues at 255 after the archived v1.68 Phases 252–254.
+v1.69 now has 14 requirements and five phases. Phases 255 and 256 are complete. Urgent Phase 256.1 was inserted to complete the Admin-wide JTBD/Storybook inventory before Phase 257's open hierarchy gap is replanned; Phase 258 remains downstream. The Phase 257 implementation predates this insertion, but its gap closure must use the new catalog. Phase numbering continues at 255 after the archived v1.68 Phases 252–254.
 
 ## v1.69 — Audience & Brand-Aligned Admin Experience
 
-**Milestone goal:** Define evidence-backed audience jobs and priority journeys, then use them to redesign the Admin experience around `brandbook-v2` while preserving the existing host contracts.
+**Milestone goal:** Define evidence-backed audience jobs and build a comprehensive JTBD-led Phoenix Storybook map of every Admin surface and flow; use it to guide the `brandbook-v2` Admin experience while preserving host contracts.
 
-**Scope:** Admin-first. Map developer/evaluator, Admin-user and Portal-customer jobs; label unsupported persona claims as hypotheses. Implement the priority existing Admin investigation journey and align the demo and developer entry path. Portal journeys are mapped, with host-owned account policy and branding retained; Portal screen redesign is deferred. The current `:admin_branding` fallback and override behavior is the compatibility baseline. The brandbook version does not imply an Accrue package major release.
+**Scope:** Admin-first. Map developer/evaluator, Admin-user and Portal-customer jobs; label unsupported persona claims as hypotheses. Inventory every Admin area, section/subsection/group, reusable pattern, screen, state and end-to-end flow in Phoenix Storybook before further UI hierarchy polish. Audit components, pages and flows against JTBD, domain language, owner/authorization context, accessibility and `brandbook-v2`; then close the Phase 257 investigation gap and align the demo/developer entry path. Portal journeys are mapped, with host-owned account policy and branding retained; Portal screen redesign is deferred. The current `:admin_branding` fallback and override behavior is the compatibility baseline. The brandbook version does not imply an Accrue package major release.
 
 **Planning sources:** [approved requirements](REQUIREMENTS.md), [current project direction](PROJECT.md#current-milestone-v169-audience--brand-aligned-admin-experience), and the [Nov 4 brand, language and UI note](notes/2026-11-04-brand-language-ui-direction.md). SEED-004 contributes bounded information-hierarchy principles; SEED-009 contributes the production-shared composition and realistic-state method established by v1.68. The July v1.57 research is historical background; its old palette, typography and page-specific prescriptions do not override the new direction. Broad ecosystem research was explicitly skipped.
 
@@ -50,6 +50,7 @@ v1.69 is approved with 13 requirements and four phases. Phases 255 and 256 are c
 
 - [x] **Phase 255: Audience Jobs & Journey Priorities** — Establish the evidence and ordered journeys that determine the bounded Admin redesign. (completed 2026-11-04)
 - [x] **Phase 256: Brand-Aligned Admin Shell & Navigation** — Make priority work discoverable in the new visual system while retaining branding compatibility. (completed 2026-11-05)
+- [ ] **Phase 256.1: Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map (INSERTED)**
 - [ ] **Phase 257: Customer & Subscription Investigation Experience** — Deliver the redesigned investigation journey, precise copy and production-shared Storybook situations.
 - [ ] **Phase 258: Audience-Led Demo & Developer Entry** — Align the demo identity, product pitch and first-hour path with the audience and implemented experience.
 
@@ -102,10 +103,54 @@ Plans:
 - [x] 256-06-PLAN.md — Verify the served shell, package archive, and final compatibility evidence.
 **UI hint**: yes
 
+### Phase 256.1: Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map (INSERTED)
+
+**Goal:** Maintainers can navigate a complete JTBD-led catalog of every Admin surface and flow in Phoenix Storybook, with the Phase 257 hierarchy gap ready for evidence-based closure.
+**Depends on:** Phase 256
+**Requirements:** SBK-02
+**Success Criteria** (what must be TRUE):
+  1. Every Admin navigation area, route/screen, section/subsection/group, reusable pattern, and material user flow is inventoried and reconciled against the live navigation/route sources so omissions are visible.
+  2. Each catalog entry maps to the relevant audience, job/persona, ordered workflow, user-facing domain language, ownership/authorization context, and evidence/confidence/unknowns; host owner, billed customer, current Admin and event actor remain distinct.
+  3. Phoenix Storybook presents a discoverable Primitive → Pattern → Area → Screen → Flow hierarchy with production-shared examples and realistic applicable loading, empty, permission, failure, success, unknown/stale-evidence, boundary and long-content states.
+  4. Individual primitives/patterns, full screens and end-to-end flows have traceable audits for job fit, answer-first information hierarchy, operator-understandable ownership, domain language, accessibility and `brandbook-v2`; findings are prioritized without inventing adopter evidence.
+  5. The Phase 257 issue G-257-1 is assessed against this inventory, and an evidence-bounded gap-closure plan is ready in Phase 257 before Phase 258 begins; no isolated layout or fixture change is treated as a resolution.
+**Plans:** 12 plans
+
+Plans:
+**Wave 1**
+- [ ] 256.1-01-PLAN.md — Prove the subscription catalog path and native hierarchy.
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 256.1-02-PLAN.md — Customer and subscription investigation.
+- [ ] 256.1-03-PLAN.md — Payment and invoice investigation.
+- [ ] 256.1-04-PLAN.md — Coupons and promotion codes.
+- [ ] 256.1-05-PLAN.md — Connected account operations.
+- [ ] 256.1-06-PLAN.md — Events and webhook delivery investigation.
+- [ ] 256.1-07-PLAN.md — Recovery analytics and campaigns.
+- [ ] 256.1-08-PLAN.md — Recent activity and development tools.
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 256.1-09-PLAN.md — Close complete source, section and flow parity.
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 256.1-10-PLAN.md — Verify every catalog story through the existing browser lane.
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 256.1-11-PLAN.md — Audit primitives, patterns, screens and whole jobs.
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 256.1-12-PLAN.md — Prepare Phase 257 closure and finish the phase evidence.
+
+**Cross-cutting constraints:** <!-- gsd:generated -->
+- Catalog and evidence records preserve source identity, distinct actor/owner roles and claim-specific proof limits.
+- Applicable state examples preserve real production output, source-bound ownership meaning and explicit evidence limits.
+
+**UI hint**: yes
+
 ### Phase 257: Customer & Subscription Investigation Experience
 
 **Goal**: Admin support/billing staff and engineers can investigate a customer or subscription and take the supported next step through the redesigned, truthful interface.
-**Depends on**: Phase 256
+**Depends on**: Phase 256.1 for gap closure (the original implementation was delivered before the insertion)
 **Requirements**: JRN-02, UI-01, UI-02, SBK-01, COPY-01
 **Success Criteria** (what must be TRUE):
   1. An Admin user can move from the selected list to customer/subscription detail, inspect the information needed for the job, review a supported action, understand its result and return with the relevant context intact; actor, billed entity, exact target and evidence remain explicit.
@@ -155,16 +200,17 @@ Plans:
 
 ## Progress
 
-**Execution order:** 255 → 256 → 257 → 258. Each phase has one owning completion mapping for its requirements; preparatory design inputs do not claim delivery of later user journeys.
+**Execution order:** 255 → 256 → 256.1 → 257 → 258. Phase 257's original implementation predates the inserted catalog phase; its unresolved UAT gap remains open until inventory-led gap closure completes. Each phase has one owning completion mapping for its requirements; preparatory design inputs do not claim delivery of later user journeys.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 255. Audience Jobs & Journey Priorities | 1/1 | Complete    | 2026-11-04 |
 | 256. Brand-Aligned Admin Shell & Navigation | 6/6 | Complete    | 2026-11-05 |
+| 256.1 Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map | 0/12 | Planned | — |
 | 257. Customer & Subscription Investigation Experience | 7/7 | In Progress | — |
 | 258. Audience-Led Demo & Developer Entry | 0/TBD | Not started | — |
 
-**Coverage:** 13/13 active requirements map to exactly one phase; no active requirement is deferred or duplicated.
+**Coverage:** 14/14 active requirements map to exactly one phase; no active requirement is deferred or duplicated.
 
 **Cross-phase delivery boundaries:** Preserve behavior, accessibility, authorization, data correctness, exact evidence and existing public API/configuration semantics. Use the current production-backed Storybook and mounted acceptance owners; revise presentation assertions only for the deliberately changed interface. Keep new billing rooms, core diagnosis capabilities, Portal redesign, Fablebook replacement, default-branding changes, package SemVer decisions and a repository-hygiene campaign outside v1.69. Keep brand source files and pre-existing unrelated workspace edits/untracked captures intact. A named new defect or product decision may reopen planning; routine implementation choices remain within the approved scope.
 
@@ -185,22 +231,6 @@ Plans:
 
 **HIGH:** `accrue_events.inserted_at` still depends on the Postgres session timezone. A migration or application-side timestamp correction remains separate; fixed Storybook clocks do not resolve it. The remaining v1.67 future items stay recorded in [its requirements archive](milestones/v1.67-REQUIREMENTS.md#future-requirements).
 
-## Backlog
-
-### Phase 999.1: Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map (HIGH PRIORITY BACKLOG)
-
-**Goal:** Give future Admin UI work a complete, job-led map so design changes build on a shared view of the product instead of isolated screen polish.
-
-**Source:** Owner direction and the Phase 257 support/billing walkthrough on 2026-11-06; see [brand, language, and UI direction](notes/2026-11-04-brand-language-ui-direction.md#phase-257-operator-feedback-and-next-milestone-priority).
-
-**Follow-ups:**
-- [ ] Map audiences, jobs, personas, and ordered workflows to every Admin navigation area, section, subsection/group, reusable pattern, and screen; keep user-facing domain terms explicit and record ownership/authorization context.
-- [ ] Catalogue the hierarchy in Phoenix Storybook from primitives and patterns through areas and screens to whole user flows, with realistic empty, loading, permission, failure, unknown-evidence, boundary, and long-content states.
-- [ ] Audit each catalogued part and full flow for job fit, answer-first information hierarchy, operator-understandable ownership, domain language, accessibility, and `brandbook-v2` alignment before any further isolated or broad Admin UI polish.
-- [ ] Use the inventory to sequence redesigns and recurring checks, so future visual or content changes update the owning Storybook cases instead of adding disconnected one-off polish.
-
-**Timing:** Prioritize this when forming the next milestone after v1.69. It is intentionally not added to the approved v1.69 phase set. Phase 257's diagnosed hierarchy gap cannot be closed safely with an isolated UI change; keep it open and do not start Phase 258 until the owner decides whether to bring the catalog forward or explicitly carry this gap into that catalog's audit.
-
 ## Next
 
-Phase 257's UAT information-hierarchy gap remains open; diagnosis found that a safe closure depends on the comprehensive Admin catalog. Before Phase 258 starts, decide whether to move that catalog ahead of Phase 258 or carry the open gap into its customer/subscription audit. Once v1.69 closes, prioritize **Phase 999.1** during next-milestone planning.
+Execute the **12 plans in Phase 256.1**. After its complete Storybook inventory and audits, resume Phase 257 gap planning and resolve G-257-1 before starting Phase 258.

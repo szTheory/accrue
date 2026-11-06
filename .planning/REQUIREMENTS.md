@@ -15,7 +15,7 @@ Requirements for the v1.69 milestone. Each maps to one roadmap phase.
 ### Journeys
 
 - [ ] **JRN-01**: A developer/evaluator can follow the first-hour path from installation to first supported billing/webhook proof and see which responsibilities belong to Accrue versus the host.
-- [x] **JRN-02**: An Admin user can follow the priority customer/subscription investigation from list through detail, supported action/result, and context-preserving return, with actor, billed entity, scope, and evidence kept explicit.
+- [ ] **JRN-02**: An Admin user can follow the priority customer/subscription investigation from list through detail, supported action/result, and context-preserving return, with actor, billed entity, scope, and evidence kept explicit in a task-clear hierarchy.
 - [x] **JRN-03**: A maintainer can inspect mapped personal and organization Portal journeys, with host-owned account policy and branding and actor/billable distinctions intact; this does not require Portal screen changes.
 
 ### Information Architecture
@@ -29,9 +29,10 @@ Requirements for the v1.69 milestone. Each maps to one roadmap phase.
 
 ### Admin Experience and Storybook
 
-- [x] **UI-01**: An Admin user can complete the priority investigation journey in the redesigned interface without changing supported actions, authority checks, data meaning, or return behavior.
+- [ ] **UI-01**: An Admin user can complete the priority investigation journey in the redesigned interface with a task-clear hierarchy, without changing supported actions, authority checks, data meaning, or return behavior.
 - [x] **UI-02**: An Admin user can use redesigned priority screens across narrow/wide layouts, light/dark themes, and keyboard access, with essential information and actions remaining available.
 - [x] **SBK-01**: A maintainer can inspect production-shared Phoenix Storybook compositions for the redesigned journey in realistic empty, failure, boundary, and long-content states; static stories do not claim mounted effects.
+- [ ] **SBK-02**: A maintainer can navigate a comprehensive JTBD-led Phoenix Storybook catalog of every Admin area, section/subsection/group, pattern, screen, meaningful state, and full user flow, and inspect traceable job-fit, hierarchy, domain-language, ownership, accessibility and `brandbook-v2` audits.
 
 ### Language and Demo
 
@@ -66,12 +67,13 @@ Every active requirement maps to exactly one v1.69 phase.
 |-------------|-------|--------|
 | AUD-01 | Phase 255 | Complete |
 | JRN-01 | Phase 258 | Pending |
-| JRN-02 | Phase 257 | Complete |
+| JRN-02 | Phase 257 | In progress — UAT hierarchy gap |
 | JRN-03 | Phase 255 | Complete |
 | IA-01 | Phase 256 | Complete |
 | BRD-01 | Phase 256 | Complete |
 | BRD-02 | Phase 256 | Complete |
-| UI-01 | Phase 257 | Complete |
+| SBK-02 | Phase 256.1 | Pending |
+| UI-01 | Phase 257 | In progress — UAT hierarchy gap |
 | UI-02 | Phase 257 | Complete |
 | SBK-01 | Phase 257 | Complete |
 | COPY-01 | Phase 257 | Complete |
@@ -79,10 +81,10 @@ Every active requirement maps to exactly one v1.69 phase.
 | DEMO-01 | Phase 258 | Pending |
 
 **Coverage:**
-- v1 requirements: 13 total
-- Mapped to phases: 13
+- v1 requirements: 14 total
+- Mapped to phases: 14
 - Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-11-04*
-*Last updated: 2026-11-04 after v1.69 roadmap creation*
+*Last updated: 2026-11-06 after inserting the Admin inventory prerequisite*

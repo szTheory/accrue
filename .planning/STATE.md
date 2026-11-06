@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v1.69
 milestone_name: Audience & Brand-Aligned Admin Experience
-current_phase: 257
-current_phase_name: Customer & Subscription Investigation Experience
-status: verifying
-stopped_at: Completed Phase 257 plans; waiting for human verification
-last_updated: "2026-11-06T00:29:06.927Z"
-last_activity: 2026-11-05
-last_activity_desc: Phase 257 plans complete; human UAT pending
-state_head: 244500b946f6e32844b0e3541db022b44931ea86
+current_phase: "256.1"
+current_phase_name: Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map
+status: executing
+stopped_at: Phase 256.1 is planned and ready to execute
+last_updated: "2026-11-06T04:46:03.186Z"
+last_activity: 2026-11-06
+last_activity_desc: Phase 256.1 planning complete
+state_head: e07ee213ea58f255c3eb84c390a500d657b2034d
 progress:
-  total_phases: 4
+  total_phases: 5
   completed_phases: 2
-  total_plans: 14
+  total_plans: 26
   completed_plans: 14
-  percent: 50
+  percent: 40
 ---
 
 # Project State
@@ -26,16 +26,16 @@ See: .planning/PROJECT.md (updated 2026-11-04)
 
 **Core value:** A Phoenix developer can install Accrue and its companion admin UI and launch a real SaaS with subscription billing on day one, without avoidable integration or release risk.
 
-**Current focus:** Phase 257 — Customer & Subscription Investigation Experience
-**Progress:** [█████░░░░░] 50%
+**Current focus:** Phase 256.1 — Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map
+**Progress:** [████░░░░░░] 40%
 **Completed work:** Phase 255 completed with 1/1 plans, AUD-01 and JRN-03 satisfied, canonical verification passed, and all 6 UAT checks passing. v1.68 is archived with 22/22 requirements, 34/34 plans, and 73 tasks across Phases 252–254; all three phase verifications passed and UAT passed 124/124, 24/24 and 70/70 by phase. The local tag is v1.68; 12 previously acknowledged items remain disclosed as carried-forward closeout overrides. v1.67 shipped and archived with 1.7.0 published. v1.66's earlier local archive and evidence limits remain in milestones/v1.66-*; historical metrics below are retained.
 
 ## Current Position
 
-Phase: 257 (Customer & Subscription Investigation Experience) — EXECUTING
-Plan: 7 of 7
-Status: Phase complete — ready for verification
-Last activity: 2026-11-05 — Phase 257 plans complete; human UAT pending
+Phase: 256.1 (Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map) — READY TO EXECUTE
+Plan: Not started
+Status: Ready to execute
+Last activity: 2026-11-06 — Phase 256.1 planning complete
 
 
 ## Performance Metrics
@@ -718,6 +718,10 @@ None. The next workflow action is recorded under Operator Next Steps; completed 
 | 261024-pla | Route archive-unaware phase 245/248 verifier literals through phase_evidence_path so the archive sweep passes | 2026-10-24 | 193a8a8e | — | [261024-pla-route-archive-unaware-phase-245-248-veri](./quick/261024-pla-route-archive-unaware-phase-245-248-veri/) |
 | 261025-vdn | CI/CD efficiency PR #52: pruned third-party `_build` cache, PR-only cancellation, deps partition count, per-job timeouts, SHA-pinned setup-beam, release-gate docs dedupe, SL-D builtin-producer ban (CI 37.9m/151 runner-min -> 21.1m/88 warm) | 2026-10-26 | 671f02d8 | — | [261025-vdn-ci-cd-efficiency-pr](./quick/261025-vdn-ci-cd-efficiency-pr/) |
 
+### Roadmap Evolution
+
+- Phase 256.1 inserted after Phase 256: Move the comprehensive JTBD-led Admin inventory into v1.69 before Phase 257 gap closure and Phase 258; treat it as the prerequisite for further Admin UI polish. (URGENT)
+
 ## Deferred Items
 
 Items acknowledged and deferred at milestone close, most recent first:
@@ -770,7 +774,7 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 ## Session Continuity
 
 Last session: 2026-11-06T00:28:23.575Z
-Stopped at: Completed Phase 257 plans; waiting for human verification
+Stopped at: Phase 256.1 is planned and ready to execute
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
@@ -900,5 +904,4 @@ any published package. Closed -- no decision pending, no remediation warranted.
 
 ## Operator Next Steps
 
-
-- The v1.69 roadmap is approved. Phase 255 is complete; continue with `$gsd-discuss-phase 256` (Brand-Aligned Admin Shell & Navigation), or `$gsd-plan-phase 256` to plan directly.
+- Execute the 12 plans in Phase 256.1: comprehensive JTBD/Storybook inventory and layered audits. Then close G-257-1 in Phase 257 before Phase 258.

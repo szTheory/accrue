@@ -33,7 +33,7 @@ v1.49 **Realistic Demo App & Adoption Evidence** shipped on **2026-06-02**. The 
 
 ## Current State
 
-**Latest completed milestone: v1.68 — UI Storybook Stress Testing, completed 2026-11-04.** All 22 requirements are complete across Phases 252–254 (34 plans). The approved milestone **v1.69 — Audience & Brand-Aligned Admin Experience** is in progress: Phase 255 completed with its source-linked audience and journey design input, AUD-01 and JRN-03 satisfied, canonical verification passed, and all six UAT checks passing. Phase 256 is next and ready to plan. v1.68 established production-backed subscription stories and scenarios, a real collection-to-detail operator journey, and recurring source-bound browser, accessibility, visual, cost and curation checks. What it delivered:
+**Latest completed milestone: v1.68 — UI Storybook Stress Testing, completed 2026-11-04.** All 22 requirements are complete across Phases 252–254 (34 plans). The approved milestone **v1.69 — Audience & Brand-Aligned Admin Experience** is in progress with 14 requirements and five phases: Phases 255 and 256 are complete; urgent Phase 256.1 is next to inventory every Admin surface and flow in Phoenix Storybook; Phase 257's user-reported hierarchy gap remains open and Phase 258 waits behind its resolution. v1.68 established production-backed subscription stories and scenarios, a real collection-to-detail operator journey, and recurring source-bound browser, accessibility, visual, cost and curation checks. What it delivered:
 - Phase 252 added production-backed component/area stories, realistic shared scenario facts, an isolated review lab, production package boundaries and required CI coverage.
 - Phase 253 shared production collection and detail rendering with Storybook and proved the authorized subscription journey, including exact target, fresh authority, inert dismissal and truthful results.
 - Phase 254 added conservative recurring selection, 151 source-bound browser cells, accessibility and deep probes, reviewed corrections, cost budgets and next-job curation.
@@ -54,13 +54,14 @@ See [v1.68 archive](milestones/v1.68-ROADMAP.md), [requirements](milestones/v1.6
 
 ## Current Milestone: v1.69 Audience & Brand-Aligned Admin Experience
 
-**Goal:** Define evidence-backed audience jobs and priority journeys, then redesign the Admin experience around `brandbook-v2`.
+**Goal:** Define evidence-backed audience jobs and build a comprehensive JTBD-led Phoenix Storybook map of every Admin surface and flow before further UI refinement around `brandbook-v2`.
 
 **Target features:**
 - Map developer/evaluator, Admin-user, and Portal-customer jobs and journeys; label persona claims without adopter evidence as hypotheses.
+- Inventory and audit every Admin area, section/subsection/group, reusable pattern, screen, meaningful state, and end-to-end flow in Phoenix Storybook; map each to JTBD, user-facing domain language, ownership/authorization and `brandbook-v2`.
 - Define the Admin information hierarchy and priority workflows. Map Portal needs while preserving host-owned branding; Portal screen redesign is outside this milestone.
 - Resolve the Admin branding compatibility contract before migration, then apply the new brand's tokens, typography, assets, and voice without assuming an Accrue package major-version change.
-- Redesign a representative Admin investigation journey first, then extend UI, copy, demo, and documentation from the approved journey map.
+- Complete the all-area Phoenix Storybook inventory and audit first; use those findings to close the Phase 257 customer/subscription hierarchy gap, then align the demo and developer entry path.
 - Keep Phoenix Storybook and existing behavior, accessibility, authorization, and data-correctness evidence. Revisit presentation checks where the redesign changes the UI.
 
 **Authority:** The owner approved this direction on 2026-11-04 after a read-only review of audience evidence, UI surfaces, and brand migration constraints.
@@ -69,13 +70,13 @@ See [v1.68 archive](milestones/v1.68-ROADMAP.md), [requirements](milestones/v1.6
 
 **Selected seed context:** SEED-004 contributes its bounded Admin information-architecture direction; SEED-009 contributes only still-relevant realistic Storybook and composition guardrails already built on in v1.68. SEED-003 remains a separate repository-hygiene checklist. Seed files remain unchanged.
 
-**Sequence:** Phase **255** is complete; proceed with Phase **256**, then Phases 257–258. Phase 255's design-input artifact preserves the evidence and ownership boundaries for the later Admin redesign.
+**Sequence:** Phases **255** and **256** are complete. Urgent Phase **256.1** now inserts the comprehensive inventory before Phase **257** gap closure and Phase **258**. Phase 257's original implementation predates the insertion; its user-reported hierarchy gap remains open until an inventory-led plan resolves it. Phase 255's design-input artifact preserves the evidence and ownership boundaries for the redesign.
 
 ## Planning Context for v1.69
 
 This direction from the owner is now scoped into v1.69. The durable [brand, language and UI direction note](notes/2026-11-04-brand-language-ui-direction.md) remains the detailed source:
 
-- Map audience jobs, personas, user flows and information hierarchy before a broad UI redesign. Use Phoenix Storybook to inventory controls, patterns, page areas, screens and realistic flow states; apply Fablebook's useful process ideas without depending on its unreleased tooling.
+- Map audience jobs, personas, user flows and information hierarchy before any isolated or broad UI polish. Phase 256.1 is the comprehensive prerequisite: reconcile every Admin area, route/screen, section/subsection/group, pattern, state and flow to live sources; catalog it in Phoenix Storybook; audit each component, screen and full flow. Apply Fablebook's useful Primitive → Pattern → Area → Screen ideas without depending on its tooling.
 - Begin moving to `brandbook-v2` at the earliest clean phase boundary. Coordinate new visual identity, domain language, UX microcopy, README/package pitch, docs and demo examples. Keep `brandbook/` until the owner confirms the switch is complete.
 - Give the demo app a direct project/task-tracking name; Taskly is acceptable but not required. Test-only fixture names are lower stakes; anything users see in the demo or docs should clearly communicate the domain.
 - Preserve behavior, accessibility, security and data-correctness checks. Defer presentation checks likely to become obsolete during redesign, and revisit Vale only after copy rules stabilize.
@@ -842,7 +843,7 @@ The v1.50→v1.54 arc (Admin UI Foundation → Depth Pass → Brand System → D
 
 ### Active
 
-v1.69 has 13 approved requirements across audience evidence, journeys, information architecture, brand compatibility, Admin UX, Storybook, language, and demo naming. See [active requirements](REQUIREMENTS.md); roadmap traceability is pending.
+v1.69 now has 14 approved requirements across audience evidence, journeys, information architecture, brand compatibility, Admin UX, Storybook, language, and demo naming. See [active requirements](REQUIREMENTS.md) and the updated phase traceability in [the roadmap](ROADMAP.md).
 
 Canonical atomic requirements and traceability: [v1.68 requirements archive](milestones/v1.68-REQUIREMENTS.md). Phases 252–254 are complete.
 
