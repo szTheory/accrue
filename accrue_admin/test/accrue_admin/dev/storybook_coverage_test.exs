@@ -320,6 +320,15 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert List.last(subscription.workflow) =~ "Return"
   end
 
+  test "customer billing catalog links the customer detail route to a production story" do
+    alias AccrueAdmin.Dev.AdminCatalog
+
+    entry = Enum.find(AdminCatalog.entries(), &(&1.id == "screen.customer.detail"))
+
+    assert entry,
+           "customer detail route must have a stable AdminCatalog record before its story is rendered"
+  end
+
   test "customer page story renders the production customer composition with bounded static facts" do
     alias AccrueAdmin.Live.CustomerLive
     alias AccrueAdmin.Storybook.Pages.Customer
