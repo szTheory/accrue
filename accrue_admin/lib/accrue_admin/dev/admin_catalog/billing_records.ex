@@ -187,17 +187,26 @@ if Mix.env() != :prod do
                 "Current repository behavior",
                 "accrue_admin/lib/accrue_admin/router.ex",
                 "GET /charges redirects to /payments"
-              ),
+              )
+            ],
+            route_keys: ["/charges"],
+            destination_entry_id: "screen.payment.collection",
+            destination_route: "/payments",
+            reason: "The legacy collection bookmark redirects to the current payment list."
+          },
+          %{
+            id: "compat.billing-records.legacy-charge-detail",
+            source_refs: [
               source_ref(
                 "Current repository behavior",
                 "accrue_admin/lib/accrue_admin/router.ex",
                 "GET /charges/:id redirects to /payments/:id"
               )
             ],
-            route_keys: ["/charges", "/charges/:id"],
-            destination_entry_id: "screen.payment.collection",
-            destination_route: "/payments",
-            reason: "Bookmark compatibility routes; payment UI is the current destination."
+            route_keys: ["/charges/:id"],
+            destination_entry_id: "screen.payment.detail",
+            destination_route: "/payments/:id",
+            reason: "The legacy detail bookmark redirects to its payment detail record."
           }
         ],
         story_refs: [@area_story],

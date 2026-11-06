@@ -542,7 +542,18 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       Enum.find(area.compatibility_records, &(&1.id == "compat.billing-records.legacy-charges"))
 
     assert legacy.destination_entry_id == payment_collection.id
+    assert legacy.route_keys == ["/charges"]
     assert Enum.all?(legacy.source_refs, &(&1.path == "accrue_admin/lib/accrue_admin/router.ex"))
+
+    legacy_detail =
+      Enum.find(
+        area.compatibility_records,
+        &(&1.id == "compat.billing-records.legacy-charge-detail")
+      )
+
+    assert legacy_detail.destination_entry_id == payment_detail.id
+    assert legacy_detail.destination_route == "/payments/:id"
+    assert legacy_detail.route_keys == ["/charges/:id"]
 
     assert flow.flow_contract.return_context.entry_id == payment_collection.id
     assert List.last(flow.flow_contract.steps).entry_id == payment_collection.id
