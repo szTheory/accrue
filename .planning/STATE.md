@@ -5,16 +5,16 @@ milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "256.1"
 current_phase_name: Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map (INSERTED)
 status: executing
-stopped_at: Completed 256.1-02-PLAN.md
-last_updated: "2026-11-06T15:09:13.026Z"
+stopped_at: Completed 256.1-03-PLAN.md
+last_updated: "2026-11-06T16:35:14.098Z"
 last_activity: 2026-11-06
 last_activity_desc: Phase 256.1 execution started
-state_head: 783d0f1f62302cef84bcb780fd4d8a473351a9da
+state_head: 481dc35ebfddff55588989c0ebcf1182ea937f78
 progress:
   total_phases: 5
   completed_phases: 2
   total_plans: 26
-  completed_plans: 16
+  completed_plans: 17
   percent: 40
 ---
 
@@ -33,7 +33,7 @@ See: .planning/PROJECT.md (updated 2026-11-04)
 ## Current Position
 
 Phase: 256.1 (Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map (INSERTED)) — EXECUTING
-Plan: 3 of 12
+Plan: 4 of 12
 Status: Ready to execute
 Last activity: 2026-11-06 — Phase 256.1 execution started
 
@@ -271,6 +271,7 @@ Last activity: 2026-11-06 — Phase 256.1 execution started
 | Phase 257 P06 | 269min | 3 tasks | 28 files |
 | Phase 256.1 P01 | 38min | 2 tasks | 11 files |
 | Phase 256.1 P02 | 46m | 2 tasks | 7 files |
+| Phase 256.1 P03 | 44min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -675,6 +676,9 @@ Last activity: 2026-11-06 — Phase 256.1 execution started
 - [Phase 256.1]: Static story evidence keeps billed customer, billed owner, current Admin, and event actor distinct; comprehension and adopter preference remain unmeasured.
 - [Phase 256.1]: Keep customer billing entries as a fragment of the canonical shared catalog; dispatch through explicit story references.
 - [Phase 256.1]: Represent unsupported states and internal events with source-backed reasons; catalog visible controls separately.
+- [Phase 256.1]: Kept invoice and payment examples tied to existing renderers instead of duplicating screen markup or simulating mounted actions.
+- [Phase 256.1]: Mapped the legacy charges list and detail routes to their exact payment destinations.
+- [Phase 256.1]: Normalized only ChargeLive's generated source-event DOM ID in the shared-render equality assertion.
 
 ### Pending Todos
 
@@ -780,8 +784,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-06T15:09:12.612Z
-Stopped at: Completed 256.1-02-PLAN.md
+Last session: 2026-11-06T16:35:13.659Z
+Stopped at: Completed 256.1-03-PLAN.md
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
