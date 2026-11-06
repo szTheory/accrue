@@ -35,10 +35,10 @@ async function captureThemes(page, name, project) {
   const dir = `test-results/admin-visuals/${project}`;
   const fullPage = !VIEWPORT_ONLY_SURFACES.has(name);
   await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
-  await page.screenshot({ path: `${dir}/${name}.png`, fullPage });
+  await page.screenshot({ path: `${dir}/${name}.png`, fullPage, animations: "disabled" });
   await captureBBoxes(page, name, project, "light");
   await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
-  await page.screenshot({ path: `${dir}/${name}-dark.png`, fullPage });
+  await page.screenshot({ path: `${dir}/${name}-dark.png`, fullPage, animations: "disabled" });
   await captureBBoxes(page, name, project, "dark");
 }
 
