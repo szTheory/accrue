@@ -8,6 +8,7 @@
 - Start from observable acceptance claims and inspect existing automated evidence before presenting UAT.
 - Reuse focused tests, integration/E2E/smoke/seam checks, browser evidence, and CI owners that already cover a claim. Add recurring CI coverage only when the check has repeated value; keep one-off documentation or review checks local when CI would not provide recurring feedback.
 - Target zero user-run UAT when evidence can be produced and reviewed locally. Close matching checks from current passing evidence, and hand off only what requires real adopter input, irreducible human judgment, physical access, live-provider/external state, or unavailable observation. Name the concrete missing evidence. Never treat tests, fixtures, demos, or repository behavior as adopter research or live-provider proof.
+- Before a genuinely human-only handoff, finish all safe setup and checks first. Give the minimal steps and expected reply inline in chat, and open the relevant local page with representative disposable data when possible. A linked Markdown runbook may be optional backup, but must never be required reading for the user's check.
 - Preserve completed UAT and gap-closure evidence. Do not rerun or reopen a verified check unless new evidence, changed behavior, or a regression calls it into question.
 
 ## CI and release/CD efficiency

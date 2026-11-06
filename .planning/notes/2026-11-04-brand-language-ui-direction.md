@@ -85,6 +85,16 @@ Read from `/private/tmp/fablebook-phase-01.1.1.6-docs` on 2026-11-04; the worktr
 
 Source trail: `NORTH-STAR.md`, `docs/adr/0002-scenarios-are-plain-functions.md`, `docs/adr/0012-canon-format.md`, `docs/adr/0023-vocabulary-scenario-and-tiers.md`, and `.planning/intent/CLEARANCE.md` in that worktree. The Accrue-specific order above is a recommendation inferred from those docs and the owner's stated workflow.
 
+## Phase 257 operator feedback and next-milestone priority
+
+**Captured:** 2026-11-06 from the owner's walkthrough of the seeded Admin customer/subscription journey. This is one concrete owner observation, not a representative adopter study.
+
+- The subscription detail felt overwhelmingly dense. The billed-owner display (`User` plus a raw identifier) did not explain who that person was or why the identifier mattered. Record this as an information-hierarchy and user-facing identity-context gap; retain exact technical identifiers where useful for investigation, but do not make a UUID the only operator-facing explanation.
+- Make a comprehensive Admin inventory a **high-priority prerequisite before any further isolated or broad Admin UI polish**. Map audiences, jobs, personas, and ordered flows to every navigation area, section/subsection/group, reusable pattern, and screen. Catalogue those layers in Phoenix Storybook with realistic states, then review both individual pieces and whole flows for task fit, information order, ownership context, and domain language. This is intended to prevent isolated page polish from being redone when the wider system is understood.
+- Apply `brandbook-v2` during that inventory and the subsequent redesign. Borrow Fablebook's jobs-first and Primitive → Pattern → Area → Screen organization ideas while Phoenix Storybook remains the working tool; do not make Fablebook tooling a dependency.
+- The active v1.69 milestone contains the v2 Admin shell/profile (Phase 256), one customer/subscription investigation (Phase 257), and demo/developer entry work (Phase 258). It does **not** yet commit the comprehensive all-area inventory above as a phase. Track that inventory as the high-priority next-milestone candidate in `.planning/ROADMAP.md`; Phase 257's open hierarchy gap must remain open until the inventory and customer/subscription audit establish a sound direction.
+- The review server used the unset compatibility profile, so its lowercase legacy mark was not evidence of the v2 profile. Phase 256 added the opt-in v2 profile to preserve existing branding behavior; launch E2E visual reviews with `ACCRUE_ADMIN_E2E_BRAND_PROFILE=accrue` when the intent is to inspect Accrue's new identity. Removing the broken placeholder logo from the default E2E fixture does not itself switch profiles.
+
 ## Suggested GSD planning sequence
 
 - v1.68 was archived on 2026-11-04 from `gsd/phase-252-production-backed-subscription-stories`; 12 previously acknowledged items were carried forward, and no new artifact-audit items were open. Phase 252's fresh UI audit is 19/24 with four presentation-only follow-ups. Carry these into refresh scope where still relevant instead of polishing screens likely to be replaced.

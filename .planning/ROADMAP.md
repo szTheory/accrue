@@ -36,7 +36,7 @@ Deferred StoreKit, Crosswake physical-device, and Admin UI ratchet work must be 
 
 ## Current Position
 
-v1.69 is approved with 13 requirements and four phases. Phase 255 is complete; Phase 256 is next and ready to plan. Phase numbering continues at 255 after the archived v1.68 Phases 252–254.
+v1.69 is approved with 13 requirements and four phases. Phases 255 and 256 are complete; Phase 257 is in verification with a user-reported information-hierarchy gap, and Phase 258 has not started. Phase numbering continues at 255 after the archived v1.68 Phases 252–254.
 
 ## v1.69 — Audience & Brand-Aligned Admin Experience
 
@@ -185,6 +185,22 @@ Plans:
 
 **HIGH:** `accrue_events.inserted_at` still depends on the Postgres session timezone. A migration or application-side timestamp correction remains separate; fixed Storybook clocks do not resolve it. The remaining v1.67 future items stay recorded in [its requirements archive](milestones/v1.67-REQUIREMENTS.md#future-requirements).
 
+## Backlog
+
+### Phase 999.1: Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map (HIGH PRIORITY BACKLOG)
+
+**Goal:** Give future Admin UI work a complete, job-led map so design changes build on a shared view of the product instead of isolated screen polish.
+
+**Source:** Owner direction and the Phase 257 support/billing walkthrough on 2026-11-06; see [brand, language, and UI direction](notes/2026-11-04-brand-language-ui-direction.md#phase-257-operator-feedback-and-next-milestone-priority).
+
+**Follow-ups:**
+- [ ] Map audiences, jobs, personas, and ordered workflows to every Admin navigation area, section, subsection/group, reusable pattern, and screen; keep user-facing domain terms explicit and record ownership/authorization context.
+- [ ] Catalogue the hierarchy in Phoenix Storybook from primitives and patterns through areas and screens to whole user flows, with realistic empty, loading, permission, failure, unknown-evidence, boundary, and long-content states.
+- [ ] Audit each catalogued part and full flow for job fit, answer-first information hierarchy, operator-understandable ownership, domain language, accessibility, and `brandbook-v2` alignment before any further isolated or broad Admin UI polish.
+- [ ] Use the inventory to sequence redesigns and recurring checks, so future visual or content changes update the owning Storybook cases instead of adding disconnected one-off polish.
+
+**Timing:** Prioritize this when forming the next milestone after v1.69. It is intentionally not added to the approved v1.69 phase set. Phase 257's diagnosed hierarchy gap cannot be closed safely with an isolated UI change; keep it open and do not start Phase 258 until the owner decides whether to bring the catalog forward or explicitly carry this gap into that catalog's audit.
+
 ## Next
 
-Start **Phase 256: Brand-Aligned Admin Shell & Navigation** with `$gsd-discuss-phase 256`, or plan directly with `$gsd-plan-phase 256`.
+Phase 257's UAT information-hierarchy gap remains open; diagnosis found that a safe closure depends on the comprehensive Admin catalog. Before Phase 258 starts, decide whether to move that catalog ahead of Phase 258 or carry the open gap into its customer/subscription audit. Once v1.69 closes, prioritize **Phase 999.1** during next-milestone planning.
