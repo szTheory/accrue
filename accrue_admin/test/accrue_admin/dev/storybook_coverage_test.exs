@@ -401,6 +401,16 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     end
   end
 
+  test "customer billing catalog classifies hostile list states and ordered return context" do
+    alias AccrueAdmin.Dev.AdminCatalog
+
+    customers = AdminCatalog.entry!("screen.customer.collection")
+    assert "long_content" in Enum.map(customers.state_matrix, & &1.name)
+
+    flow = AdminCatalog.entry!("flow.customer-subscription-investigation")
+    assert Map.has_key?(flow, :flow_contract)
+  end
+
   test "customer page story renders the production customer composition with bounded static facts" do
     alias AccrueAdmin.Live.CustomerLive
     alias AccrueAdmin.Storybook.Pages.Customer
