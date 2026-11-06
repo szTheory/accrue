@@ -1,5 +1,5 @@
 defmodule AccrueAdmin.Storybook.Flows.Commercial do
-  @moduledoc "Static production compositions for commercial catalog review flows."
+  @moduledoc "Static production compositions for coupon and promotion-code review flows."
 
   use PhoenixStorybook.Story, :page
 
@@ -7,13 +7,25 @@ defmodule AccrueAdmin.Storybook.Flows.Commercial do
   alias AccrueAdmin.Storybook.AdminCatalogStory
   alias PhoenixStorybook.Stories.Variation
 
-  def doc, do: "Coupon review compositions with explicit source and evidence limits."
+  def doc, do: "Commercial review compositions with explicit source and evidence limits."
   def function, do: &__MODULE__.render/1
-  def navigation, do: [{:coupon_review, "Coupon review", nil}]
-  def variations, do: [%Variation{id: :coupon_review, description: "Coupon review journey"}]
+
+  def navigation do
+    [
+      {:coupon_review, "Coupon review", nil},
+      {:promotion_code_review, "Promotion-code review", nil}
+    ]
+  end
+
+  def variations do
+    [
+      %Variation{id: :coupon_review, description: "Coupon review journey"},
+      %Variation{id: :promotion_code_review, description: "Promotion-code review journey"}
+    ]
+  end
 
   def coverage_rows do
-    ["flow.coupon-review"]
+    ["flow.coupon-review", "flow.promotion-code-review"]
     |> Enum.flat_map(&AdminCatalogStory.coverage_rows/1)
   end
 
@@ -22,11 +34,18 @@ defmodule AccrueAdmin.Storybook.Flows.Commercial do
     contract = AdminCatalog.entry!(flow_id).flow_contract
     steps = Enum.map(contract.steps, &Map.put(&1, :html, render_step(&1)))
     roles = contract.actor_roles
+    title = if flow_id == "flow.coupon-review", do: "Coupon review", else: "Promotion-code review"
+
+    return_label =
+      if flow_id == "flow.coupon-review",
+        do: "Return to coupon results in the same story scope",
+        else: "Return to promotion-code results in the same story scope"
 
     assigns =
       Phoenix.Component.assign(assigns,
         flow_id: flow_id,
-        title: "Coupon review",
+        title: title,
+        return_label: return_label,
         contract: contract,
         steps: steps,
         roles: roles
@@ -63,16 +82,23 @@ defmodule AccrueAdmin.Storybook.Flows.Commercial do
       <section class="ax-card ax-stack-sm" aria-label="Recovery and return">
         <h2 class="ax-heading-md">Recovery and return</h2>
         <p>{@contract.recovery}</p>
-        <a href={@contract.return_context.href} data-catalog-return={@contract.return_context.entry_id}>Return to coupon results in the same story scope</a>
+        <a href={@contract.return_context.href} data-catalog-return={@contract.return_context.entry_id}>{@return_label}</a>
       </section>
       <p class="ax-body-sm">These are static production renderings. They do not submit events, establish host authorization, verify provider freshness, persist changes, or prove operator comprehension.</p>
     </section>
     """
   end
 
-  defp resolve_flow(%{entry_id: entry_id}) when entry_id in ["flow.coupon-review"], do: entry_id
-  defp resolve_flow(%{tab: :coupon_review}), do: "flow.coupon-review"
-  defp resolve_flow(%{tab: "coupon_review"}), do: "flow.coupon-review"
+  defp resolve_flow(%{entry_id: entry_id})
+       when entry_id in ["flow.coupon-review", "flow.promotion-code-review"],
+       do: entry_id
+
+  defp resolve_flow(%{tab: tab}) when tab in [:coupon_review, "coupon_review"],
+    do: "flow.coupon-review"
+
+  defp resolve_flow(%{tab: tab}) when tab in [:promotion_code_review, "promotion_code_review"],
+    do: "flow.promotion-code-review"
+
   defp resolve_flow(_assigns), do: "flow.coupon-review"
 
   defp render_step(%{entry_id: entry_id, state: state}) do

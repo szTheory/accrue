@@ -771,11 +771,20 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert flow_html =~ "These are static production renderings"
 
     assert Enum.map(Commercial.variations(), & &1.id) != []
-    assert Enum.map(CommercialFlow.variations(), & &1.id) == [:coupon_review]
+
+    assert Enum.map(CommercialFlow.variations(), & &1.id) == [
+             :coupon_review,
+             :promotion_code_review
+           ]
   end
 
   test "promotion-code collection and detail catalog entries preserve code and coupon identity" do
     alias AccrueAdmin.Dev.AdminCatalog
+    alias AccrueAdmin.Live.{PromotionCodeLive, PromotionCodesLive}
+    alias AccrueAdmin.Storybook.AdminCatalogCommercialScenarios
+    alias AccrueAdmin.Storybook.AdminCatalogStory
+    alias AccrueAdmin.Storybook.Areas.Commercial
+    alias AccrueAdmin.Storybook.Flows.Commercial, as: CommercialFlow
 
     entries = AdminCatalog.entries()
     collection = Enum.find(entries, &(&1.id == "screen.promotion-code.collection"))
@@ -785,19 +794,160 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     detail = AdminCatalog.entry!("screen.promotion-code.detail")
     flow = AdminCatalog.entry!("flow.promotion-code-review")
+    area = AdminCatalog.entry!("area.commercial")
 
+    assert collection.parent_id == area.id
+    assert detail.parent_id == area.id
     assert collection.route_keys == ["/promotion-codes"]
     assert detail.route_keys == ["/promotion-codes/:id"]
+    assert collection.nav_keys == ["/promotion-codes"]
     assert collection.production_renderer == "AccrueAdmin.Live.PromotionCodesLive.render/1"
     assert detail.production_renderer == "AccrueAdmin.Live.PromotionCodeLive.render/1"
+    assert collection.ownership.billed_owner =~ "not represented"
+    assert collection.responsive_boundaries.widths_css_px == [320, 321]
+    assert collection.adversarial_fixtures.duplicate_labels =~ "NFC/NFD"
+    assert AdminCatalogStory.metadata(collection.id).id == collection.id
     assert flow.flow_contract.return_context.entry_id == collection.id
+
+    collection_route =
+      Enum.find(
+        AccrueAdmin.TestRouter.__routes__(),
+        &String.ends_with?(&1.path, "/promotion-codes")
+      )
+
+    detail_route =
+      Enum.find(
+        AccrueAdmin.TestRouter.__routes__(),
+        &String.ends_with?(&1.path, "/promotion-codes/:id")
+      )
+
+    assert String.replace_prefix(collection_route.path, "/billing", "") in collection.route_keys
+    assert String.replace_prefix(detail_route.path, "/billing", "") in detail.route_keys
+
+    assert Enum.any?(
+             AccrueAdmin.Nav.items("/billing", "/billing/promotion-codes", %{}),
+             &(&1.label == "Promotion codes" and
+                 URI.parse(&1.href).path == "/billing/promotion-codes")
+           )
 
     collection_html = render_catalog(collection.id, "default")
     detail_html = render_catalog(detail.id, "default")
+    collection_assigns = AdminCatalogCommercialScenarios.assigns!(collection.id, "default")
+    detail_assigns = AdminCatalogCommercialScenarios.assigns!(detail.id, "default")
+
+    collection_production_html =
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &PromotionCodesLive.render/1,
+        collection_assigns,
+        []
+      )
+
+    detail_production_html =
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &PromotionCodeLive.render/1,
+        detail_assigns,
+        []
+      )
+
+    assert collection_html =~ collection_production_html
+    assert detail_html =~ detail_production_html
 
     assert collection_html =~ "ANNUAL15"
     assert detail_html =~ "ANNUAL15"
     assert detail_html =~ "Annual discount"
+
+    queue_empty = render_catalog(collection.id, "queue_empty") |> Floki.parse_document!()
+    filtered_empty = render_catalog(collection.id, "filtered_empty") |> Floki.parse_document!()
+    loading = render_catalog(collection.id, "loading") |> Floki.parse_document!()
+    boundary = render_catalog(collection.id, "boundary")
+    long_collection = render_catalog(collection.id, "long_content")
+
+    duplicate_collection =
+      render_catalog(collection.id, "duplicate_labels") |> Floki.parse_document!()
+
+    assert Floki.text(queue_empty) =~ AccrueAdmin.Copy.promotion_codes_list_queue_empty_title()
+
+    assert Floki.text(filtered_empty) =~
+             AccrueAdmin.Copy.promotion_codes_list_filtered_empty_title()
+
+    assert Floki.find(loading, "[data-role='loading-skeleton']") != []
+    assert boundary =~ "CAP-REACHED"
+    assert long_collection =~ "&lt;script&gt;phase256-commercial-code"
+    refute long_collection =~ "<script>phase256-commercial-code"
+
+    duplicate_links =
+      Floki.find(duplicate_collection, "a")
+      |> Enum.filter(fn link ->
+        String.normalize(Floki.text(link), :nfc) |> String.trim() == "CAFÉ"
+      end)
+
+    duplicate_destinations =
+      duplicate_links
+      |> Enum.map(&(Floki.attribute(&1, "href") |> hd()))
+      |> Enum.uniq()
+
+    assert length(duplicate_destinations) == 2
+
+    no_coupon = render_catalog(detail.id, "no_coupon")
+    unavailable = render_catalog(detail.id, "read_unavailable")
+    missing = render_catalog(detail.id, "missing_evidence")
+    detail_boundary = render_catalog(detail.id, "boundary")
+    detail_long = render_catalog(detail.id, "long_content")
+
+    assert no_coupon =~ AccrueAdmin.Copy.promotion_codes_coupon_none_label()
+    assert no_coupon =~ AccrueAdmin.Copy.promotion_code_detail_no_coupon_projection()
+    assert unavailable =~ "Promotion code record unavailable"
+    assert unavailable =~ ~s(phx-click="retry_read")
+    assert missing =~ AccrueAdmin.Copy.PromotionCode.promotion_code_status_unknown()
+    assert detail_boundary =~ "1 of 1"
+    assert detail_boundary =~ "1 max"
+    assert detail_long =~ "&lt;script&gt;phase256-commercial-code"
+    refute detail_long =~ "<script>phase256-commercial-code"
+
+    assert MapSet.new(rendered_events(collection_html)) == MapSet.new(["data_table_filter"])
+
+    assert MapSet.new(rendered_events(detail_html)) ==
+             MapSet.new(["load_activity", "load_raw_json"])
+
+    assert rendered_events(unavailable) == MapSet.new(["retry_read"])
+    assert Enum.any?(detail.excluded_controls, &(&1.event == "deactivate_promotion_code"))
+
+    area_html = render_catalog(area.id, "catalog") |> Floki.parse_document!()
+
+    for anchor <- area.section_anchors do
+      assert Floki.find(area_html, "[data-catalog-section='#{anchor}']") != []
+    end
+
+    assert Floki.find(area_html, "[data-catalog-child='#{collection.id}']") != []
+    assert Floki.find(area_html, "[data-catalog-child='#{detail.id}']") != []
+    assert Floki.find(area_html, "[data-catalog-child='#{flow.id}']") != []
+
+    assert Enum.map(flow.flow_contract.steps, & &1.order) == [1, 2, 3]
+
+    assert Enum.map(flow.flow_contract.steps, & &1.entry_id) == [
+             collection.id,
+             detail.id,
+             collection.id
+           ]
+
+    assert flow.flow_contract.return_context.href ==
+             "/pages/commercial?tab=promotion_collection_default"
+
+    flow_html = render_catalog(flow.id, "journey")
+    assert flow_html =~ ~s(data-flow-step="promotion-code-entry")
+    assert flow_html =~ ~s(data-flow-step="promotion-code-review")
+    assert flow_html =~ ~s(data-flow-step="promotion-code-return")
+    assert flow_html =~ ~s(data-catalog-return="#{collection.id}")
+    assert flow_html =~ "These are static production renderings"
+
+    assert Enum.map(Commercial.variations(), & &1.id) != []
+
+    assert Enum.map(CommercialFlow.variations(), & &1.id) == [
+             :coupon_review,
+             :promotion_code_review
+           ]
   end
 
   test "customer billing catalog links the customer detail route to a production story" do

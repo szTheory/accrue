@@ -252,6 +252,22 @@ if Mix.env() != :prod do
       )
     end
 
+    defp render_story(
+           %{
+             tier: "Flow",
+             id: "flow.promotion-code-review",
+             story_refs: ["storybook/flows/commercial.story.exs"]
+           },
+           _state
+         ) do
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        fn assigns -> apply(AccrueAdmin.Storybook.Flows.Commercial, :render, [assigns]) end,
+        %{entry_id: "flow.promotion-code-review"},
+        []
+      )
+    end
+
     defp render_story(%{tier: "Primitive"}, _state) do
       Phoenix.LiveViewTest.__render_component__(
         AccrueAdmin.Endpoint,
@@ -449,6 +465,42 @@ if Mix.env() != :prod do
       Phoenix.LiveViewTest.__render_component__(
         AccrueAdmin.Endpoint,
         &AccrueAdmin.Live.CouponLive.render/1,
+        assigns,
+        []
+      )
+    end
+
+    defp render_screen(
+           %{
+             id: "screen.promotion-code.collection",
+             story_refs: ["storybook/pages/commercial.story.exs"],
+             scenario_provider: "AccrueAdmin.Storybook.AdminCatalogCommercialScenarios"
+           } = entry,
+           state
+         ) do
+      assigns = AccrueAdmin.Storybook.AdminCatalogCommercialScenarios.assigns!(entry.id, state)
+
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AccrueAdmin.Live.PromotionCodesLive.render/1,
+        assigns,
+        []
+      )
+    end
+
+    defp render_screen(
+           %{
+             id: "screen.promotion-code.detail",
+             story_refs: ["storybook/pages/commercial.story.exs"],
+             scenario_provider: "AccrueAdmin.Storybook.AdminCatalogCommercialScenarios"
+           } = entry,
+           state
+         ) do
+      assigns = AccrueAdmin.Storybook.AdminCatalogCommercialScenarios.assigns!(entry.id, state)
+
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AccrueAdmin.Live.PromotionCodeLive.render/1,
         assigns,
         []
       )

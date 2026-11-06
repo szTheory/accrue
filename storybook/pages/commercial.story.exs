@@ -1,5 +1,5 @@
 defmodule AccrueAdmin.Storybook.Pages.Commercial do
-  @moduledoc "Production-rendered coupon collection and definition states."
+  @moduledoc "Production-rendered coupon and promotion-code collection and detail states."
 
   use PhoenixStorybook.Story, :page
 
@@ -27,11 +27,38 @@ defmodule AccrueAdmin.Storybook.Pages.Commercial do
     {:coupon_detail_missing_evidence, "Coupon · missing fields", "screen.coupon.detail",
      "missing_evidence"},
     {:coupon_detail_boundary, "Coupon · one minor unit", "screen.coupon.detail", "boundary"},
-    {:coupon_detail_long_content, "Coupon · long Unicode", "screen.coupon.detail", "long_content"}
+    {:coupon_detail_long_content, "Coupon · long Unicode", "screen.coupon.detail",
+     "long_content"},
+    {:promotion_collection_default, "Promotion codes · active",
+     "screen.promotion-code.collection", "default"},
+    {:promotion_collection_queue_empty, "Promotion codes · active queue empty",
+     "screen.promotion-code.collection", "queue_empty"},
+    {:promotion_collection_filtered_empty, "Promotion codes · no matches",
+     "screen.promotion-code.collection", "filtered_empty"},
+    {:promotion_collection_loading, "Promotion codes · loading",
+     "screen.promotion-code.collection", "loading"},
+    {:promotion_collection_boundary, "Promotion codes · limit reached",
+     "screen.promotion-code.collection", "boundary"},
+    {:promotion_collection_long_content, "Promotion codes · long Unicode",
+     "screen.promotion-code.collection", "long_content"},
+    {:promotion_collection_duplicate_labels, "Promotion codes · normalized labels",
+     "screen.promotion-code.collection", "duplicate_labels"},
+    {:promotion_detail_default, "Promotion code · linked coupon", "screen.promotion-code.detail",
+     "default"},
+    {:promotion_detail_no_coupon, "Promotion code · no coupon", "screen.promotion-code.detail",
+     "no_coupon"},
+    {:promotion_detail_read_unavailable, "Promotion code · read unavailable",
+     "screen.promotion-code.detail", "read_unavailable"},
+    {:promotion_detail_missing_evidence, "Promotion code · missing fields",
+     "screen.promotion-code.detail", "missing_evidence"},
+    {:promotion_detail_boundary, "Promotion code · redemption boundary",
+     "screen.promotion-code.detail", "boundary"},
+    {:promotion_detail_long_content, "Promotion code · long Unicode",
+     "screen.promotion-code.detail", "long_content"}
   ]
 
   def doc,
-    do: "Coupon collection and detail stories rendered by their production LiveView owners."
+    do: "Coupon and promotion-code screens rendered by their production LiveView owners."
 
   def function, do: &__MODULE__.render/1
   def navigation, do: Enum.map(@tabs, fn {id, label, _entry_id, _state} -> {id, label, nil} end)
@@ -43,7 +70,12 @@ defmodule AccrueAdmin.Storybook.Pages.Commercial do
   end
 
   def coverage_rows do
-    ["screen.coupon.collection", "screen.coupon.detail"]
+    [
+      "screen.coupon.collection",
+      "screen.coupon.detail",
+      "screen.promotion-code.collection",
+      "screen.promotion-code.detail"
+    ]
     |> Enum.flat_map(&AdminCatalogStory.coverage_rows/1)
   end
 
