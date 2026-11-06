@@ -774,6 +774,32 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert Enum.map(CommercialFlow.variations(), & &1.id) == [:coupon_review]
   end
 
+  test "promotion-code collection and detail catalog entries preserve code and coupon identity" do
+    alias AccrueAdmin.Dev.AdminCatalog
+
+    entries = AdminCatalog.entries()
+    collection = Enum.find(entries, &(&1.id == "screen.promotion-code.collection"))
+
+    assert collection,
+           "promotion-code collection must have a source-linked catalog record before it can be rendered"
+
+    detail = AdminCatalog.entry!("screen.promotion-code.detail")
+    flow = AdminCatalog.entry!("flow.promotion-code-review")
+
+    assert collection.route_keys == ["/promotion-codes"]
+    assert detail.route_keys == ["/promotion-codes/:id"]
+    assert collection.production_renderer == "AccrueAdmin.Live.PromotionCodesLive.render/1"
+    assert detail.production_renderer == "AccrueAdmin.Live.PromotionCodeLive.render/1"
+    assert flow.flow_contract.return_context.entry_id == collection.id
+
+    collection_html = render_catalog(collection.id, "default")
+    detail_html = render_catalog(detail.id, "default")
+
+    assert collection_html =~ "ANNUAL15"
+    assert detail_html =~ "ANNUAL15"
+    assert detail_html =~ "Annual discount"
+  end
+
   test "customer billing catalog links the customer detail route to a production story" do
     alias AccrueAdmin.Dev.AdminCatalog
 
@@ -1165,6 +1191,58 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
           active: true,
           max_redemptions: nil,
           times_redeemed: 3,
+          expires_at: nil,
+          metadata: %{},
+          data: %{},
+          lock_version: 1
+        })
+      )
+
+    extra_codes = [
+      {"00000000-0000-0000-0000-000000002580", "INACTIVE20", "promo_storybook_inactive",
+       commercial.boundary_coupon_id(), false, 10, 2, ~U[2027-12-31 00:00:00Z]},
+      {"00000000-0000-0000-0000-000000002581", "UNLINKED15", "promo_storybook_unlinked", nil,
+       true, nil, 0, nil},
+      {"00000000-0000-0000-0000-000000002582", "CAP-REACHED", "promo_storybook_cap_reached",
+       commercial.boundary_coupon_id(), true, 1, 1, ~U[2025-01-01 00:00:00Z]},
+      {"00000000-0000-0000-0000-000000002583",
+       "<script>phase256-commercial-code 顧客🧾" <> String.duplicate("特典🧾", 12) <> "</script>",
+       "promo_" <> String.duplicate("long-顧客🧾-", 12), commercial.annual_coupon_id(), true, nil, 0,
+       nil},
+      {"00000000-0000-0000-0000-000000002584", "CAFÉ", "promo_duplicate_a",
+       commercial.annual_coupon_id(), true, nil, 0, nil}
+    ]
+
+    for {id, code, processor_id, coupon_id, active, max_redemptions, times_redeemed, expires_at} <-
+          extra_codes do
+      {:ok, _code} =
+        TestRepo.insert(
+          PromotionCode.changeset(%PromotionCode{id: id}, %{
+            processor: "stripe",
+            processor_id: processor_id,
+            code: code,
+            coupon_id: coupon_id,
+            active: active,
+            max_redemptions: max_redemptions,
+            times_redeemed: times_redeemed,
+            expires_at: expires_at,
+            metadata: %{},
+            data: %{},
+            lock_version: 1
+          })
+        )
+    end
+
+    {:ok, _partial_code} =
+      TestRepo.insert(
+        PromotionCode.changeset(%PromotionCode{id: "00000000-0000-0000-0000-000000002585"}, %{
+          processor: "stripe",
+          processor_id: "promo_duplicate_b",
+          code: "CAFE\u0301",
+          coupon_id: nil,
+          active: true,
+          max_redemptions: nil,
+          times_redeemed: 0,
           expires_at: nil,
           metadata: %{},
           data: %{},
