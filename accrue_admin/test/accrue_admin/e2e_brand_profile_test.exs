@@ -64,14 +64,14 @@ defmodule AccrueAdmin.E2E.BrandProfileTest do
     assert Exception.message(error) =~ "accrue"
   end
 
-  test "an absent profile preserves the existing E2E branding" do
+  test "an absent profile keeps the self-contained E2E branding" do
     error = assert_raise Mix.Error, ~r/Phase 252 E2E identity is incomplete/, fn -> Server.start!() end
 
     assert Exception.message(error) =~ "endpoint startup"
 
     brand = Accrue.Config.admin_branding()
     assert brand[:app_name] == "Accrue Ops"
-    assert brand[:logo_url] == "https://example.test/logo.svg"
+    assert brand[:logo_url] == nil
     assert brand[:accent_color] == "#5D79F6"
     refute Keyword.has_key?(Application.get_env(:accrue, :admin_branding), :profile)
   end

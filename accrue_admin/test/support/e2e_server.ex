@@ -116,7 +116,9 @@ defmodule AccrueAdmin.E2E.Server do
       business_name: "Accrue Ops",
       from_email: "noreply@example.test",
       support_email: "support@example.test",
-      logo_url: "https://example.test/logo.svg",
+      # Keep the shared browser fixture self-contained; external placeholder
+      # logos render as broken images in local and CI visual reviews.
+      logo_url: nil,
       accent_color: "#5D79F6"
     )
 
