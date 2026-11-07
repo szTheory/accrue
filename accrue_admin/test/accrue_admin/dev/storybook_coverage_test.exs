@@ -432,6 +432,11 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert rendered.sections != []
     assert rendered.actions != []
     assert rendered.flow_edges != []
+    assert Enum.any?(rendered.sections, &(&1.entry_id == "screen.customer.detail" and &1.tag == "nav")),
+           "rendered section inventory must include the customer detail navigation landmark"
+
+    assert Enum.any?(rendered.sections, &(&1.entry_id == "screen.invoice.detail" and &1.tag == "article")),
+           "rendered section inventory must include the invoice manual-item article"
 
     assert rendered.uncovered_sections == [],
            "rendered sections lack a catalog job or stable source locator: #{inspect(rendered.uncovered_sections)}"
