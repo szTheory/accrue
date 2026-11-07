@@ -519,7 +519,10 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert flow.flow_contract.return_context.entry_id == overview.id
 
     overview_route =
-      Enum.find(AccrueAdmin.TestRouter.__routes__(), &String.ends_with?(&1.path, "/analytics/recovery"))
+      Enum.find(
+        AccrueAdmin.TestRouter.__routes__(),
+        &String.ends_with?(&1.path, "/analytics/recovery")
+      )
 
     campaign_route =
       Enum.find(
@@ -530,10 +533,13 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert String.replace_prefix(overview_route.path, "/billing", "") in overview.route_keys
     assert String.replace_prefix(campaign_route.path, "/billing", "") in campaign.route_keys
 
-    assert Enum.any?(AccrueAdmin.Nav.items("/billing", "/billing/analytics/recovery", %{}), fn item ->
-             item.label == "Payment recovery" and
-               URI.parse(item.href).path == "/billing/analytics/recovery"
-           end)
+    assert Enum.any?(
+             AccrueAdmin.Nav.items("/billing", "/billing/analytics/recovery", %{}),
+             fn item ->
+               item.label == "Payment recovery" and
+                 URI.parse(item.href).path == "/billing/analytics/recovery"
+             end
+           )
 
     assert AdminCatalog.validate!() == :ok
 

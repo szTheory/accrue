@@ -223,6 +223,22 @@ if Mix.env() != :prod do
 
     defp render_story(
            %{
+             tier: "Area",
+             id: "area.recovery-analytics",
+             story_refs: ["storybook/areas/recovery.story.exs"]
+           },
+           _state
+         ) do
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        fn assigns -> apply(AccrueAdmin.Storybook.Areas.Recovery, :render, [assigns]) end,
+        %{},
+        []
+      )
+    end
+
+    defp render_story(
+           %{
              tier: "Flow",
              id: "flow.customer-subscription-investigation",
              story_refs: ["storybook/flows/customer_billing.story.exs"]
@@ -314,6 +330,23 @@ if Mix.env() != :prod do
           apply(AccrueAdmin.Storybook.Flows.AuditDelivery, :render, [assigns])
         end,
         %{entry_id: "flow.webhook-recovery"},
+        []
+      )
+    end
+
+    defp render_story(
+           %{
+             tier: "Flow",
+             id: "flow.recovery-campaign-investigation",
+             story_refs: ["storybook/flows/recovery.story.exs"],
+             scenario_provider: "AccrueAdmin.Storybook.AdminCatalogRecoveryScenarios"
+           },
+           _state
+         ) do
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        fn assigns -> apply(AccrueAdmin.Storybook.Flows.Recovery, :render, [assigns]) end,
+        %{entry_id: "flow.recovery-campaign-investigation"},
         []
       )
     end
@@ -693,6 +726,42 @@ if Mix.env() != :prod do
       Phoenix.LiveViewTest.__render_component__(
         AccrueAdmin.Endpoint,
         &AccrueAdmin.Live.WebhookLive.render/1,
+        assigns,
+        []
+      )
+    end
+
+    defp render_screen(
+           %{
+             id: "screen.recovery.overview",
+             story_refs: ["storybook/pages/recovery.story.exs"],
+             scenario_provider: "AccrueAdmin.Storybook.AdminCatalogRecoveryScenarios"
+           } = entry,
+           state
+         ) do
+      assigns = AccrueAdmin.Storybook.AdminCatalogRecoveryScenarios.assigns!(entry.id, state)
+
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AccrueAdmin.Live.Analytics.RecoveryLive.render/1,
+        assigns,
+        []
+      )
+    end
+
+    defp render_screen(
+           %{
+             id: "screen.recovery.campaign",
+             story_refs: ["storybook/pages/recovery.story.exs"],
+             scenario_provider: "AccrueAdmin.Storybook.AdminCatalogRecoveryScenarios"
+           } = entry,
+           state
+         ) do
+      assigns = AccrueAdmin.Storybook.AdminCatalogRecoveryScenarios.assigns!(entry.id, state)
+
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AccrueAdmin.Live.Analytics.CampaignLive.render/1,
         assigns,
         []
       )
