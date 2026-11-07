@@ -36,7 +36,8 @@ defmodule AccrueAdmin.RouterTest do
   test "route source identity retains router, method, path, LiveView module, and action" do
     alias AccrueAdmin.Dev.AdminCatalog
 
-    route = Enum.find(AccrueAdmin.TestRouter.__routes__(), &(&1.path == "/billing/subscriptions/:id"))
+    route =
+      Enum.find(AccrueAdmin.TestRouter.__routes__(), &(&1.path == "/billing/subscriptions/:id"))
 
     rows =
       AdminCatalog.source_rows(%{
