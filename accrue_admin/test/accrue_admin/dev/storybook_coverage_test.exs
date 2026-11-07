@@ -490,6 +490,95 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert List.last(subscription.workflow) =~ "Return"
   end
 
+  test "recovery analytics catalog links its routes to production overview and campaign stories" do
+    alias AccrueAdmin.Dev.AdminCatalog
+    alias AccrueAdmin.Live.Analytics.{CampaignLive, RecoveryLive}
+    alias AccrueAdmin.Storybook.AdminCatalogRecoveryScenarios
+
+    entries = AdminCatalog.entries()
+    overview = Enum.find(entries, &(&1.id == "screen.recovery.overview"))
+
+    assert overview,
+           "recovery overview must have a source-linked catalog record before its story is rendered"
+
+    campaign = Enum.find(entries, &(&1.id == "screen.recovery.campaign"))
+
+    assert campaign,
+           "campaign detail must have a source-linked catalog record before its story is rendered"
+
+    area = Enum.find(entries, &(&1.id == "area.recovery-analytics"))
+    flow = Enum.find(entries, &(&1.id == "flow.recovery-campaign-investigation"))
+
+    assert overview.parent_id == area.id
+    assert campaign.parent_id == area.id
+    assert overview.route_keys == ["/analytics/recovery"]
+    assert campaign.route_keys == ["/analytics/recovery/subscriptions/:id"]
+    assert overview.nav_keys == ["/analytics/recovery"]
+    assert overview.production_renderer == "AccrueAdmin.Live.Analytics.RecoveryLive.render/1"
+    assert campaign.production_renderer == "AccrueAdmin.Live.Analytics.CampaignLive.render/1"
+    assert flow.flow_contract.return_context.entry_id == overview.id
+
+    overview_route =
+      Enum.find(AccrueAdmin.TestRouter.__routes__(), &String.ends_with?(&1.path, "/analytics/recovery"))
+
+    campaign_route =
+      Enum.find(
+        AccrueAdmin.TestRouter.__routes__(),
+        &String.ends_with?(&1.path, "/analytics/recovery/subscriptions/:id")
+      )
+
+    assert String.replace_prefix(overview_route.path, "/billing", "") in overview.route_keys
+    assert String.replace_prefix(campaign_route.path, "/billing", "") in campaign.route_keys
+
+    assert Enum.any?(AccrueAdmin.Nav.items("/billing", "/billing/analytics/recovery", %{}), fn item ->
+             item.label == "Payment recovery" and
+               URI.parse(item.href).path == "/billing/analytics/recovery"
+           end)
+
+    assert AdminCatalog.validate!() == :ok
+
+    overview_html = render_catalog(overview.id, "default")
+    campaign_html = render_catalog(campaign.id, "default")
+
+    overview_production_html =
+      AdminCatalogRecoveryScenarios.assigns!(overview.id, "default")
+      |> then(fn assigns ->
+        Phoenix.LiveViewTest.__render_component__(
+          AccrueAdmin.Endpoint,
+          &RecoveryLive.render/1,
+          assigns,
+          []
+        )
+      end)
+
+    campaign_production_html =
+      AdminCatalogRecoveryScenarios.assigns!(campaign.id, "default")
+      |> then(fn assigns ->
+        Phoenix.LiveViewTest.__render_component__(
+          AccrueAdmin.Endpoint,
+          &CampaignLive.render/1,
+          assigns,
+          []
+        )
+      end)
+
+    assert overview_html =~ overview_production_html
+    assert campaign_html =~ campaign_production_html
+    assert overview_html =~ "Payment recovery"
+    assert campaign_html =~ "Payment retry history"
+
+    area_html = render_catalog(area.id, "catalog")
+    assert area_html =~ ~s(data-catalog-child="#{overview.id}")
+    assert area_html =~ ~s(data-catalog-child="#{campaign.id}")
+    assert area_html =~ ~s(data-catalog-child="#{flow.id}")
+
+    flow_html = render_catalog(flow.id, "journey")
+    assert flow_html =~ ~s(data-flow-step="recovery-overview")
+    assert flow_html =~ ~s(data-flow-step="campaign-history")
+    assert flow_html =~ ~s(data-catalog-return="#{overview.id}")
+    assert flow_html =~ "These are static production renderings"
+  end
+
   test "invoice investigation catalog links source routes to production page stories" do
     alias AccrueAdmin.Dev.AdminCatalog
 
