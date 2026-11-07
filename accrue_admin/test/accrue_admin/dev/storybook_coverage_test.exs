@@ -439,6 +439,50 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert apply(flow_index, :folder_index, []) == 5
   end
 
+  test "activity and development catalog links routes to safe production stories" do
+    alias AccrueAdmin.Dev.AdminCatalog.ActivityDevelopment
+    alias AccrueAdmin.Storybook.AdminCatalogStory
+
+    assert Code.ensure_loaded?(ActivityDevelopment),
+           "activity and development catalog fragment must be compiled before it is rendered"
+
+    entries = ActivityDevelopment.catalog_entries()
+    area = Enum.find(entries, &(&1.id == "area.activity-development"))
+    dashboard = Enum.find(entries, &(&1.id == "screen.activity-development.dashboard"))
+    clock = Enum.find(entries, &(&1.id == "screen.development.clock"))
+    flow = Enum.find(entries, &(&1.id == "flow.activity-development-review"))
+
+    assert area, "recent activity area must have a JTBD catalog record"
+    assert dashboard, "recent activity must have a production renderer record"
+    assert clock, "development clock must have a production renderer record"
+    assert flow, "the activity and development review flow must have a return contract"
+    assert dashboard.parent_id == area.id
+    assert clock.parent_id == area.id
+    assert flow.parent_id == area.id
+    assert dashboard.route_keys == ["/"]
+    assert dashboard.production_renderer == "AccrueAdmin.Live.DashboardLive.render/1"
+    assert clock.route_keys == ["/dev/clock"]
+    assert clock.production_renderer == "AccrueAdmin.Dev.ClockLive.render/1"
+    assert flow.flow_contract.steps != []
+    assert flow.flow_contract.return_context.entry_id == dashboard.id
+
+    for entry <- Enum.filter(entries, &(&1.tier == "Screen")) do
+      state = Enum.find(entry.state_matrix, & &1.applicable)
+
+      html =
+        Phoenix.LiveViewTest.__render_component__(
+          AccrueAdmin.Endpoint,
+          &AdminCatalogStory.render/1,
+          %{entry_id: entry.id, state: state.name},
+          []
+        )
+        |> Phoenix.HTML.safe_to_string()
+
+      assert html =~ ~s(data-catalog-entry="#{entry.id}")
+      assert html =~ entry.production_renderer
+    end
+  end
+
   test "available catalog fragments expose source-linked states through the shared renderer" do
     alias AccrueAdmin.Dev.AdminCatalog
     alias AccrueAdmin.Storybook.AdminCatalogStory
