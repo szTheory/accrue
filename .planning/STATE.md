@@ -5,16 +5,16 @@ milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "256.1"
 current_phase_name: Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map (INSERTED)
 status: executing
-stopped_at: Completed 256.1-07-PLAN.md
-last_updated: "2026-11-07T04:50:25.741Z"
+stopped_at: Completed 256.1-08-PLAN.md
+last_updated: "2026-11-07T05:34:57.342Z"
 last_activity: 2026-11-06
 last_activity_desc: Phase 256.1 execution started
-state_head: 7c5524f625af25e09fc3c98bb18c73dc85aeafd6
+state_head: 034483ab10a872fafde8bc0f5afdd62b411ce611
 progress:
   total_phases: 5
   completed_phases: 2
   total_plans: 26
-  completed_plans: 21
+  completed_plans: 22
   percent: 40
 ---
 
@@ -33,7 +33,7 @@ See: .planning/PROJECT.md (updated 2026-11-04)
 ## Current Position
 
 Phase: 256.1 (Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map (INSERTED)) — EXECUTING
-Plan: 8 of 12
+Plan: 9 of 12
 Status: Ready to execute
 Last activity: 2026-11-06 — Phase 256.1 execution started
 
@@ -276,6 +276,7 @@ Last activity: 2026-11-06 — Phase 256.1 execution started
 | Phase 256.1 P05 | 8h45m | 2 tasks | 7 files |
 | Phase 256.1 P06 | 70m | 2 tasks | 7 files |
 | Phase 256.1 P07 | 36min | 2 tasks | 9 files |
+| Phase 256.1 P08 | 41min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -695,6 +696,9 @@ Last activity: 2026-11-06 — Phase 256.1 execution started
 - [Phase 256.1]: Render recovery state stories through the existing LiveView templates using deterministic assigns; do not mount routes or contact providers.
 - [Phase 256.1]: Keep aggregate outcomes, the current retry queue, and a subscription timeline as distinct evidence with separate denominators and meanings.
 - [Phase 256.1]: Keep host scope and identity roles distinct; static stories do not assert authorization, live provider status, or operator comprehension.
+- [Phase 256.1]: Keep reusable component and group facts in ComponentRegistry; the activity area links to those records.
+- [Phase 256.1]: Use only synthetic, non-recipient and non-customer examples, and invoke existing production render functions without mounting routes or submitting actions.
+- [Phase 256.1]: Keep Storybook navigation state IDs static so story validation does not depend on the full catalog being compiled first.
 
 ### Pending Todos
 
@@ -800,8 +804,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-07T04:50:25.284Z
-Stopped at: Completed 256.1-07-PLAN.md
+Last session: 2026-11-07T05:34:56.935Z
+Stopped at: Completed 256.1-08-PLAN.md
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
