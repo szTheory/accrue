@@ -5,16 +5,16 @@ milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "256.1"
 current_phase_name: Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map (INSERTED)
 status: executing
-stopped_at: Completed 256.1-04-PLAN.md
-last_updated: "2026-11-06T17:31:45.318Z"
+stopped_at: Completed 256.1-05-PLAN.md
+last_updated: "2026-11-07T02:28:09.838Z"
 last_activity: 2026-11-06
 last_activity_desc: Phase 256.1 execution started
-state_head: 06a73408a40bc01777f2653e64b48c8d69033058
+state_head: 63bd0bf51dbbe46b8b5ca465fd32fae78da98fde
 progress:
   total_phases: 5
   completed_phases: 2
   total_plans: 26
-  completed_plans: 18
+  completed_plans: 19
   percent: 40
 ---
 
@@ -33,7 +33,7 @@ See: .planning/PROJECT.md (updated 2026-11-04)
 ## Current Position
 
 Phase: 256.1 (Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map (INSERTED)) — EXECUTING
-Plan: 5 of 12
+Plan: 6 of 12
 Status: Ready to execute
 Last activity: 2026-11-06 — Phase 256.1 execution started
 
@@ -273,6 +273,7 @@ Last activity: 2026-11-06 — Phase 256.1 execution started
 | Phase 256.1 P02 | 46m | 2 tasks | 7 files |
 | Phase 256.1 P03 | 44min | 2 tasks | 7 files |
 | Phase 256.1 P04 | 46m | 2 tasks | 7 files |
+| Phase 256.1 P05 | 8h45m | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -683,6 +684,9 @@ Last activity: 2026-11-06 — Phase 256.1 execution started
 - [Phase 256.1]: Keep coupon and promotion-code identities distinct and describe only fields and controls supported by their production LiveViews.
 - [Phase 256.1]: Use TestRepo fixtures and direct render functions for static stories; do not mount LiveViews or trigger mutations or provider sessions.
 - [Phase 256.1]: Preserve unknown owner identity and static evidence limits instead of inferring authority or adopter comprehension.
+- [Phase 256.1]: Keep connected-account scenarios static and source-bounded; do not mount authenticated LiveViews, submit actions, or contact providers.
+- [Phase 256.1]: Keep account identity, billed customer, owner reference, current Admin, and event actor distinct; unknown host identity stays unknown.
+- [Phase 256.1]: Use resolved catalog entries in the all-fragment render sweep to avoid repeating full catalog discovery for each state.
 
 ### Pending Todos
 
@@ -788,8 +792,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-06T17:31:44.890Z
-Stopped at: Completed 256.1-04-PLAN.md
+Last session: 2026-11-07T02:28:06.547Z
+Stopped at: Completed 256.1-05-PLAN.md
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
