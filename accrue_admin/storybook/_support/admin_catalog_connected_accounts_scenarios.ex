@@ -12,24 +12,35 @@ if Mix.env() != :prod do
     @flow_id "flow.connected-account-investigation"
     @organization_id "storybook-connected-accounts"
     @account_id "00000000-0000-0000-0000-000000002586"
+    @unknown_account_id "00000000-0000-0000-0000-000000002587"
+    @boundary_account_id "00000000-0000-0000-0000-000000002588"
+    @ownerless_account_id "00000000-0000-0000-0000-000000002589"
+    @long_account_id "00000000-0000-0000-0000-000000002590"
+    @duplicate_account_id_a "00000000-0000-0000-0000-000000002591"
+    @duplicate_account_id_b "00000000-0000-0000-0000-000000002592"
+    @detail_boundary_account_id "00000000-0000-0000-0000-000000002594"
+    @ready_organization_id "storybook-connected-accounts-ready"
+    @empty_organization_id "storybook-connected-accounts-empty"
+    @collection_states ~w(default first_run_empty queue_empty filtered_empty loading stale_unknown boundary long_content duplicate_labels)
+    @detail_states ~w(default review_override stale_unknown boundary owner_identity_unknown long_content)
 
     @doc "Describes the selected entry/state without granting authority or triggering effects."
     def attributes(entry_id, state) when is_binary(entry_id) do
       state = to_string(state)
 
       case {entry_id, state} do
-        {@collection_id, "default"} ->
+        {@collection_id, state} when state in @collection_states ->
           scenario(
             entry_id,
             state,
-            "ConnectAccountsLive.render/1 backed by a deterministic TestRepo record"
+            "ConnectAccountsLive.render/1 backed by deterministic TestRepo account facts"
           )
 
-        {@detail_id, "default"} ->
+        {@detail_id, state} when state in @detail_states ->
           scenario(
             entry_id,
             state,
-            "ConnectAccountLive.render/1 backed by a deterministic TestRepo record"
+            "ConnectAccountLive.render/1 backed by a deterministic TestRepo account fact"
           )
 
         {@flow_id, "journey"} ->
@@ -49,12 +60,12 @@ if Mix.env() != :prod do
     def assigns!(entry_id, state) when is_binary(entry_id) do
       _scenario = attributes(entry_id, state)
       state = to_string(state)
-      scope = owner_scope()
+      scope = scope_for(entry_id, state)
       mount_path = "/billing"
 
       case {entry_id, state} do
-        {@collection_id, "default"} -> collection_assigns(mount_path, scope)
-        {@detail_id, "default"} -> detail_assigns(mount_path, scope)
+        {@collection_id, state} -> collection_assigns(mount_path, scope, state)
+        {@detail_id, state} -> detail_assigns(mount_path, scope, state)
         {@flow_id, "journey"} -> %{}
       end
     end
@@ -62,24 +73,61 @@ if Mix.env() != :prod do
     @doc "Stable fixture identity used by the Storybook coverage owner."
     def fixture_owner_id, do: @organization_id
     def connected_account_id, do: @account_id
+    def ready_fixture_owner_id, do: @ready_organization_id
 
-    @doc "Synthetic organization context is navigation data only, not authorization evidence."
-    def owner_scope do
-      %OwnerScope{
-        mode: :organization,
-        current_admin: %{id: "storybook-connected-account-actor", role: :admin},
-        organization_id: @organization_id,
-        organization_slug: "storybook-connected-accounts",
-        organization_display_name: "Storybook connected-account scope",
-        platform_admin?: false,
-        admin_org_ids: [@organization_id],
-        active_organization_id: @organization_id,
-        active_organization_slug: "storybook-connected-accounts"
+    def fixture_ids do
+      %{
+        default: @account_id,
+        unknown: @unknown_account_id,
+        boundary: @boundary_account_id,
+        ownerless: @ownerless_account_id,
+        long: @long_account_id,
+        duplicate_a: @duplicate_account_id_a,
+        duplicate_b: @duplicate_account_id_b,
+        detail_boundary: @detail_boundary_account_id,
+        ready: "00000000-0000-0000-0000-000000002593"
       }
     end
 
-    defp collection_assigns(mount_path, scope) do
-      params = %{"view" => "all"}
+    def fixture_long_account_id, do: long_account_id()
+    def duplicate_email, do: "duplicate-connected-account@example.test"
+
+    @doc "Synthetic organization context is navigation data only, not authorization evidence."
+    def owner_scope(organization_id \\ @organization_id) when is_binary(organization_id) do
+      %OwnerScope{
+        mode: :organization,
+        current_admin: %{id: "storybook-connected-account-actor", role: :admin},
+        organization_id: organization_id,
+        organization_slug: organization_id,
+        organization_display_name: "Storybook #{organization_id} scope",
+        platform_admin?: false,
+        admin_org_ids: [organization_id],
+        active_organization_id: organization_id,
+        active_organization_slug: organization_id
+      }
+    end
+
+    defp global_owner_scope do
+      %OwnerScope{
+        mode: :global,
+        current_admin: %{id: "storybook-connected-account-global-actor", role: :admin},
+        organization_id: nil,
+        organization_slug: nil,
+        organization_display_name: nil,
+        platform_admin?: true,
+        admin_org_ids: [],
+        active_organization_id: nil,
+        active_organization_slug: nil
+      }
+    end
+
+    defp scope_for(@detail_id, "owner_identity_unknown"), do: global_owner_scope()
+    defp scope_for(@collection_id, "first_run_empty"), do: owner_scope(@empty_organization_id)
+    defp scope_for(@collection_id, "queue_empty"), do: owner_scope(@ready_organization_id)
+    defp scope_for(_entry_id, _state), do: owner_scope()
+
+    defp collection_assigns(mount_path, scope, state) do
+      params = collection_params(state)
       path = ScopedPath.build(mount_path, "/connect", scope, params)
 
       %{
@@ -92,13 +140,13 @@ if Mix.env() != :prod do
         current_owner_scope: scope,
         params: params,
         table_path: path,
-        summary: connected_account_summary(),
+        summary: connected_account_summary(scope),
         flash: %{}
       }
     end
 
-    defp detail_assigns(mount_path, scope) do
-      account = TestRepo.get!(Account, @account_id)
+    defp detail_assigns(mount_path, scope, state) do
+      account = TestRepo.get!(Account, detail_account_id(state))
       return_path = ScopedPath.build(mount_path, "/connect", scope, %{"view" => "all"})
 
       return_destination =
@@ -106,7 +154,7 @@ if Mix.env() != :prod do
 
       %{
         brand: default_brand(),
-        current_path: ScopedPath.build(mount_path, "/connect", scope),
+        current_path: ScopedPath.build(mount_path, "/connect/#{account.id}", scope),
         admin_mount_path: mount_path,
         page_title: AccrueAdmin.Copy.connect_account_page_title(),
         theme: "system",
@@ -127,7 +175,7 @@ if Mix.env() != :prod do
         timeline_events: [],
         timeline_events_loaded?: false,
         raw_json_loaded?: false,
-        drawer_action_type: nil,
+        drawer_action_type: if(state == "review_override", do: "platform_fee_override"),
         pending_override: nil,
         return_destination: return_destination,
         flashes: [],
@@ -139,10 +187,11 @@ if Mix.env() != :prod do
       }
     end
 
-    defp connected_account_summary do
+    defp connected_account_summary(scope) do
       accounts =
         from(account in Account,
-          where: account.owner_type == "Organization" and account.owner_id == ^@organization_id
+          where:
+            account.owner_type == "Organization" and account.owner_id == ^scope.organization_id
         )
 
       %{
@@ -156,6 +205,34 @@ if Mix.env() != :prod do
           |> where([account], fragment("?->'platform_fee_override' IS NOT NULL", account.data))
           |> TestRepo.aggregate(:count, :id)
       }
+    end
+
+    defp collection_params("default"), do: %{"view" => "all"}
+    defp collection_params("first_run_empty"), do: %{"view" => "all"}
+    defp collection_params("queue_empty"), do: %{"needs_attention" => "true"}
+
+    defp collection_params("filtered_empty"),
+      do: %{"view" => "all", "q" => "no-such-connected-account"}
+
+    defp collection_params("loading"),
+      do: %{"view" => "all", "phase197_state" => "loading-skeleton"}
+
+    defp collection_params("boundary"), do: %{"view" => "all", "q" => "acct_storybook_boundary"}
+
+    defp collection_params("stale_unknown"),
+      do: %{"view" => "all", "q" => "acct_storybook_unknown"}
+
+    defp collection_params("long_content"), do: %{"view" => "all", "q" => long_account_id()}
+    defp collection_params("duplicate_labels"), do: %{"view" => "all", "q" => duplicate_email()}
+
+    defp detail_account_id("stale_unknown"), do: @unknown_account_id
+    defp detail_account_id("boundary"), do: @detail_boundary_account_id
+    defp detail_account_id("owner_identity_unknown"), do: @ownerless_account_id
+    defp detail_account_id("long_content"), do: @long_account_id
+    defp detail_account_id(_state), do: @account_id
+
+    defp long_account_id do
+      "acct_<script>phase256-connected-account" <> String.duplicate("顧客🧾-", 8) <> "</script>"
     end
 
     defp default_fee_config do

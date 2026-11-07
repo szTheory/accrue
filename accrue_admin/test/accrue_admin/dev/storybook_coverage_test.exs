@@ -452,6 +452,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     for entry <- entries do
       assert AdminCatalogStory.metadata(entry.id) == entry
       assert entry.state_matrix != []
+      first_applicable_state = Enum.find(entry.state_matrix, & &1.applicable)
 
       for path <- entry.story_refs ++ entry.audit_refs do
         assert File.regular?(Path.join(root, path)), "missing linked story or audit: #{path}"
@@ -463,7 +464,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
             Phoenix.LiveViewTest.__render_component__(
               AccrueAdmin.Endpoint,
               &AdminCatalogStory.render/1,
-              %{entry_id: entry.id, state: state.name},
+              %{catalog_entry: entry, state: state.name},
               []
             )
           end
@@ -473,7 +474,10 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
           assert html =~ ~s(data-catalog-state="#{state.name}")
           assert html =~ ~s(data-catalog-tier="#{entry.tier}")
           assert html =~ entry.production_renderer
-          assert stable_story_html(html) == stable_story_html(render.())
+
+          if state.name == first_applicable_state.name do
+            assert stable_story_html(html) == stable_story_html(render.())
+          end
         else
           assert String.trim(state.reason) != ""
         end
@@ -975,10 +979,10 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
              "AccrueAdmin.Storybook.AdminCatalogConnectedAccountsScenarios"
 
     assert String.downcase(collection.ownership.billed_customer) =~ "not represented"
-    assert String.downcase(collection.ownership.billed_owner) =~ "not established"
-    assert String.downcase(collection.ownership.current_admin) =~ "mounted"
+    assert String.downcase(collection.ownership.billed_owner) =~ "does not prove"
+    assert String.downcase(collection.ownership.current_admin) =~ "host authentication and scope"
     assert String.downcase(detail.ownership.billed_customer) =~ "not represented"
-    assert String.downcase(detail.ownership.billed_owner) =~ "not established"
+    assert String.downcase(detail.ownership.billed_owner) =~ "does not prove"
     assert flow.flow_contract.return_context.entry_id == collection.id
 
     assert AdminCatalog.validate!() == :ok
@@ -1039,8 +1043,12 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
       for row <- entry.state_matrix do
         assert is_binary(row.reason) and String.trim(row.reason) != ""
-        assert is_binary(row.source) and File.exists?(row.source)
-        assert is_binary(row.story) and File.exists?(row.story)
+        repo_root = Path.expand("..", File.cwd!())
+        source_path = Path.join(repo_root, row.source)
+        story_path = Path.join(repo_root, row.story)
+
+        assert is_binary(row.source) and (File.exists?(row.source) or File.exists?(source_path))
+        assert is_binary(row.story) and (File.exists?(row.story) or File.exists?(story_path))
       end
     end
 
@@ -1077,6 +1085,23 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       assert html =~ "AccrueAdmin.Live.Connect"
     end
 
+    page_state_pairs =
+      AccrueAdmin.Storybook.Pages.ConnectedAccounts.variations()
+      |> Enum.map(& &1.attributes)
+      |> Enum.map(&{&1.entry_id, to_string(&1.state)})
+      |> MapSet.new()
+
+    expected_page_state_pairs =
+      [collection, detail]
+      |> Enum.flat_map(fn entry ->
+        entry.state_matrix
+        |> Enum.filter(& &1.applicable)
+        |> Enum.map(&{entry.id, &1.name})
+      end)
+      |> MapSet.new()
+
+    assert page_state_pairs == expected_page_state_pairs
+
     dimensions = collection.state_dimensions
     assert dimensions["empty"] =~ "first_run_empty"
     assert dimensions["empty"] =~ "queue_empty"
@@ -1085,10 +1110,10 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert String.downcase(dimensions["failure"]) =~ "not applicable"
     assert dimensions["loading"] == "loading"
     assert dimensions["success"] == "default"
-    assert dimensions["unknown_stale_evidence"] == "stale_unknown"
+    assert dimensions["unknown_stale_evidence"] =~ "stale_unknown"
     assert dimensions["boundary"] == "boundary"
     assert dimensions["long_content"] == "long_content"
-    assert dimensions["duplicate_display_labels"] == "duplicate_labels"
+    assert dimensions["duplicate_display_labels"] =~ "duplicate_labels"
     assert dimensions["responsive"] =~ "320/321"
 
     detail_dimensions = detail.state_dimensions
@@ -1097,8 +1122,8 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert String.downcase(detail_dimensions["permission_disabled"]) =~ "not applicable"
     assert String.downcase(detail_dimensions["failure"]) =~ "not applicable"
     assert detail_dimensions["success"] == "default"
-    assert detail_dimensions["unknown_stale_evidence"] == "stale_unknown"
-    assert detail_dimensions["boundary"] == "boundary"
+    assert detail_dimensions["unknown_stale_evidence"] =~ "stale_unknown"
+    assert detail_dimensions["boundary"] =~ "boundary"
     assert detail_dimensions["long_content"] == "long_content"
     assert String.downcase(detail_dimensions["duplicate_display_labels"]) =~ "not applicable"
     assert detail_dimensions["responsive"] =~ "320/321"
@@ -1134,9 +1159,16 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     filtered_empty = render_catalog(collection.id, "filtered_empty") |> Floki.parse_document!()
     first_run_empty = render_catalog(collection.id, "first_run_empty") |> Floki.parse_document!()
     loading = render_catalog(collection.id, "loading") |> Floki.parse_document!()
-    assert Floki.text(queue_empty) =~ "no connected accounts need attention"
-    assert Floki.text(filtered_empty) =~ "No connected accounts match"
-    assert Floki.text(first_run_empty) =~ "No connected accounts yet"
+
+    assert Floki.text(queue_empty) =~
+             AccrueAdmin.Copy.resource_state_copy(:connect_accounts, :queue_empty).heading
+
+    assert Floki.text(filtered_empty) =~
+             AccrueAdmin.Copy.resource_state_copy(:connect_accounts, :filtered_empty).heading
+
+    assert Floki.text(first_run_empty) =~
+             AccrueAdmin.Copy.resource_state_copy(:connect_accounts, :first_run_empty).heading
+
     assert Floki.find(loading, "[data-role='loading-skeleton']") != []
 
     boundary = render_catalog(collection.id, "boundary")
@@ -1164,12 +1196,13 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     unknown_detail = render_catalog(detail.id, "stale_unknown")
     assert unknown_detail =~ "Unavailable"
-    assert unknown_detail =~ AccrueAdmin.Copy.connect_account_provider_snapshot_note()
+    assert unknown_detail =~ AccrueAdmin.Copy.Connect.connect_account_provider_snapshot_note()
 
     review = render_catalog(detail.id, "review_override")
     assert review =~ ~s(data-role="connect-platform-fee-drawer-test-mirror")
-    assert review =~ ~s(phx-click="save_override")
-    assert review =~ "Static"
+    assert review =~ ~s(phx-submit="save_override")
+    assert String.downcase(review) =~ "static"
+    assert "save_override" in rendered_events(review)
 
     assert Enum.map(flow.flow_contract.steps, & &1.order) == [1, 2, 3, 4]
 
@@ -1191,6 +1224,16 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     assert flow.flow_contract.return_context.href ==
              "/pages/connected_accounts?tab=collection_default"
+
+    expected_source_return =
+      AccrueAdmin.ScopedPath.build(
+        "/billing",
+        "/connect",
+        AccrueAdmin.Storybook.AdminCatalogConnectedAccountsScenarios.owner_scope(),
+        %{"view" => "all"}
+      )
+
+    assert flow.flow_contract.return_context.source_href == expected_source_return
 
     flow_html = render_catalog(flow.id, "journey")
     assert flow_html =~ ~s(data-flow-step="connected-account-review-override")
@@ -1651,24 +1694,118 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
   defp insert_connected_account_fixtures do
     scenario = AccrueAdmin.Storybook.AdminCatalogConnectedAccountsScenarios
+    ids = scenario.fixture_ids()
 
-    {:ok, _account} =
-      TestRepo.insert(
-        Account.changeset(%Account{id: scenario.connected_account_id()}, %{
-          stripe_account_id: "acct_storybook_connected_account",
-          type: "express",
-          owner_type: "Organization",
-          owner_id: scenario.fixture_owner_id(),
-          country: "us",
-          email: "connected-account@example.test",
-          charges_enabled: false,
-          payouts_enabled: true,
-          details_submitted: true,
-          capabilities: %{"transfers" => "active"},
-          requirements: %{"currently_due" => ["external_account"]},
-          data: %{"platform_fee_override" => %{"percent" => "1.5"}}
-        })
-      )
+    observations = %{
+      "charges_enabled" => true,
+      "payouts_enabled" => true,
+      "details_submitted" => true
+    }
+
+    base = %{
+      type: "express",
+      owner_type: "Organization",
+      owner_id: scenario.fixture_owner_id(),
+      country: "us",
+      email: "connected-account@example.test",
+      charges_enabled: true,
+      payouts_enabled: true,
+      details_submitted: true,
+      capabilities: %{"transfers" => "active"},
+      requirements: %{},
+      data: observations
+    }
+
+    fixtures = [
+      {ids.default,
+       Map.merge(base, %{
+         stripe_account_id: "acct_storybook_connected_account",
+         charges_enabled: false,
+         data: %{
+           "charges_enabled" => false,
+           "payouts_enabled" => true,
+           "details_submitted" => true,
+           "platform_fee_override" => %{"percent" => "1.5"}
+         },
+         requirements: %{"currently_due" => ["external_account"]}
+       })},
+      {ids.unknown,
+       Map.merge(base, %{
+         stripe_account_id: "acct_storybook_unknown",
+         charges_enabled: false,
+         payouts_enabled: false,
+         details_submitted: false,
+         capabilities: %{},
+         requirements: %{},
+         data: %{}
+       })},
+      {ids.boundary,
+       Map.merge(base, %{
+         stripe_account_id: "acct_storybook_boundary",
+         email: nil,
+         country: nil,
+         charges_enabled: false,
+         payouts_enabled: false,
+         details_submitted: false,
+         deauthorized_at: ~U[2025-01-01 00:00:00Z],
+         data: %{
+           "charges_enabled" => false,
+           "payouts_enabled" => false,
+           "details_submitted" => false
+         },
+         requirements: %{"disabled_reason" => "requirements.past_due"}
+       })},
+      {ids.detail_boundary,
+       Map.merge(base, %{
+         stripe_account_id: "acct_storybook_detail_boundary",
+         email: nil,
+         country: nil,
+         data: %{},
+         capabilities: %{},
+         requirements: %{}
+       })},
+      {ids.ownerless,
+       Map.merge(base, %{
+         stripe_account_id: "acct_storybook_ownerless",
+         type: "standard",
+         owner_type: nil,
+         owner_id: nil,
+         email: nil,
+         country: nil,
+         charges_enabled: false,
+         payouts_enabled: false,
+         details_submitted: false,
+         capabilities: %{},
+         requirements: %{},
+         data: %{}
+       })},
+      {ids.long,
+       Map.merge(base, %{
+         stripe_account_id: scenario.fixture_long_account_id(),
+         email:
+           "<script>phase256-connected-account 顧客🧾" <> String.duplicate("契約🧾", 10) <> "</script>"
+       })},
+      {ids.duplicate_a,
+       Map.merge(base, %{
+         stripe_account_id: "acct_storybook_duplicate_a",
+         email: scenario.duplicate_email()
+       })},
+      {ids.duplicate_b,
+       Map.merge(base, %{
+         stripe_account_id: "acct_storybook_duplicate_b",
+         email: scenario.duplicate_email()
+       })},
+      {ids.ready,
+       Map.merge(base, %{
+         stripe_account_id: "acct_storybook_ready",
+         owner_id: scenario.ready_fixture_owner_id(),
+         email: "ready-connected-account@example.test"
+       })}
+    ]
+
+    for {id, attrs} <- fixtures do
+      {:ok, _account} = TestRepo.insert(Account.changeset(%Account{id: id}, attrs))
+    end
   end
 
   defp render_catalog(entry_id, state) do

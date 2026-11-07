@@ -97,6 +97,9 @@ if Mix.env() != :prod do
       end)
     end
 
+    defp resolve_entry(%{catalog_entry: %{id: _id} = entry, state: state}),
+      do: {entry, to_string(state)}
+
     defp resolve_entry(%{id: _id} = entry), do: {entry, nil}
 
     defp resolve_entry(%{entry_id: id} = input),

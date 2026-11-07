@@ -241,6 +241,83 @@ if Mix.env() != :prod do
             "The production list shows deterministic stored accounts through the existing ConnectAccountsLive renderer.",
             @list_live,
             @page_story
+          ),
+          state(
+            "first_run_empty",
+            true,
+            "An organization scope with no local connected-account rows uses the source first-run empty state.",
+            @list_live,
+            @page_story
+          ),
+          state(
+            "queue_empty",
+            true,
+            "A ready-only scope yields no rows in the source needs-attention lens.",
+            @list_live,
+            @page_story
+          ),
+          state(
+            "filtered_empty",
+            true,
+            "A source-supported search term with no matches uses the filtered empty state.",
+            @list_live,
+            @page_story
+          ),
+          state(
+            "loading",
+            true,
+            "The existing test-only loading fixture renders the DataTable skeleton without changing the mounted loading lifecycle.",
+            @list_live,
+            @page_story
+          ),
+          state(
+            "stale_unknown",
+            true,
+            "Missing stored readiness fields render the production Unavailable fallback; no provider report time is implied.",
+            @list_live,
+            @page_story
+          ),
+          state(
+            "boundary",
+            true,
+            "A missing email and a deauthorized record exercise the source's identity and timestamp boundaries.",
+            @list_live,
+            @page_story
+          ),
+          state(
+            "long_content",
+            true,
+            "Long Unicode and hostile-looking account values pass through the existing HEEx renderer and are escaped.",
+            @list_live,
+            @page_story
+          ),
+          state(
+            "duplicate_labels",
+            true,
+            "Two records with one email remain distinct by their connected-account IDs and detail destinations.",
+            @list_live,
+            @page_story
+          ),
+          state(
+            "failure",
+            false,
+            "Not applicable: render/1 has no query-failure assign or failure markup; the mounted DataTable owns read failure handling.",
+            @list_live,
+            @page_story
+          ),
+          state(
+            "permission_disabled",
+            false,
+            "Not applicable: the host route and mount own authentication and scope authorization; this static renderer has no permission or disabled state.",
+            @router,
+            @page_story
+          ),
+          state(
+            "responsive",
+            false,
+            "Not applicable to static HTML: adjacent 320/321 CSS-pixel layout requires browser viewport evidence.",
+            @list_live,
+            @page_story
           )
         ],
         story_refs: [@page_story],
@@ -248,24 +325,22 @@ if Mix.env() != :prod do
         production_renderer: "AccrueAdmin.Live.ConnectAccountsLive.render/1",
         scenario_provider: "AccrueAdmin.Storybook.AdminCatalogConnectedAccountsScenarios",
         state_dimensions: %{
-          "loading" =>
-            "The renderer has a test-only loading-skeleton marker; the actual asynchronous loading lifecycle is not started by this static story.",
+          "loading" => "loading",
           "empty" =>
-            "The source distinguishes first-run-empty, queue-empty, and filtered-empty; Task 2 adds each deterministic render.",
-          "permission" =>
-            "Not represented by render/1; the host route and mount own authenticated scope authorization.",
+            "first_run_empty, queue_empty, and filtered_empty use the renderer's real empty contracts",
+          "permission_disabled" =>
+            "Not applicable: the host route and mount own authentication and scope authorization; render/1 has no permission or disabled state.",
           "failure" =>
-            "Not injected by this page renderer; DataTable handles query read failures during its own mounted update.",
+            "Not applicable: this renderer has no query-failure assign; the mounted DataTable owns read failures.",
           "success" => "default",
           "unknown_stale_evidence" =>
-            "Unknown stored booleans use the production fallback; the renderer has no provider-reported timestamp.",
-          "boundary" => "Task 2 adds a source-shaped boolean and identifier boundary fixture.",
-          "long_content" =>
-            "Task 2 adds Unicode, hostile-looking text, and long identifiers through real output.",
+            "stale_unknown renders missing stored readiness fields as Unavailable; no provider freshness timestamp exists.",
+          "boundary" => "boundary",
+          "long_content" => "long_content",
           "duplicate_display_labels" =>
-            "Task 2 adds distinct account IDs with the same display email.",
+            "duplicate_labels keeps two account IDs and destinations distinct despite one email label.",
           "responsive" =>
-            "320/321 CSS px is a future browser check; a static renderer cannot measure it."
+            "Not measurable in static HTML: 320/321 CSS px remains a browser viewport check."
         },
         supported_controls: [
           control(
@@ -410,6 +485,83 @@ if Mix.env() != :prod do
             "A resolved deterministic record renders through the existing ConnectAccountLive page; lazy activity and JSON remain in their source-owned unloaded state.",
             @detail_live,
             @page_story
+          ),
+          state(
+            "review_override",
+            true,
+            "The source-supported local override drawer is shown for review; no event, step-up, write, or provider call is submitted.",
+            @detail_live,
+            @page_story
+          ),
+          state(
+            "stale_unknown",
+            true,
+            "Missing local provider fields render the source Unavailable fallback and visible freshness note.",
+            @detail_live,
+            @page_story
+          ),
+          state(
+            "boundary",
+            true,
+            "Missing account contact fields and absent stored observation fields render source fallbacks; readiness columns remain schema-required booleans.",
+            @detail_live,
+            @page_story
+          ),
+          state(
+            "owner_identity_unknown",
+            true,
+            "A platform-scope fixture with nil owner_type/owner_id displays the production owner fallback without resolving a billed customer.",
+            @detail_live,
+            @page_story
+          ),
+          state(
+            "long_content",
+            true,
+            "Long Unicode and hostile-looking identity and payload values are escaped by the existing HEEx renderer.",
+            @detail_live,
+            @page_story
+          ),
+          state(
+            "loading",
+            false,
+            "Not applicable after render/1 receives a resolved record; mount owns loading and no detail loading assign exists.",
+            @detail_live,
+            @page_story
+          ),
+          state(
+            "empty",
+            false,
+            "Not applicable: a missing account ID is redirected to /connect by the source mount rather than rendered as an empty detail.",
+            @detail_live,
+            @page_story
+          ),
+          state(
+            "permission_disabled",
+            false,
+            "Not applicable: load_account/2 and the host mount enforce scope before this resolved-record renderer; no permission or disabled page is rendered.",
+            @detail_live,
+            @page_story
+          ),
+          state(
+            "failure",
+            false,
+            "Not applicable: missing or out-of-scope records are redirected at mount; render/1 has no read-failure state.",
+            @detail_live,
+            @page_story
+          ),
+          state(
+            "duplicate_labels",
+            false,
+            "Not applicable: detail selection is by one stable local account ID; duplicate list labels are covered by the collection story.",
+            @detail_live,
+            @page_story
+          ),
+          state(
+            "responsive",
+            false,
+            "Not applicable to static HTML: adjacent 320/321 CSS-pixel layout requires browser viewport evidence.",
+            @detail_live,
+            @page_story
           )
         ],
         story_refs: [@page_story],
@@ -418,22 +570,23 @@ if Mix.env() != :prod do
         scenario_provider: "AccrueAdmin.Storybook.AdminCatalogConnectedAccountsScenarios",
         state_dimensions: %{
           "loading" =>
-            "Not applicable after the detail renderer receives a resolved record; mount owns record loading.",
+            "Not applicable: mount resolves the record before render/1; the detail renderer has no loading assign.",
           "empty" =>
-            "Not represented as an empty detail: a missing ID is redirected by mount to /connect.",
-          "permission" =>
-            "Not represented by render/1; load_account/2 enforces the mounted owner scope.",
+            "Not applicable: a missing record redirects to /connect instead of rendering an empty detail.",
+          "permission_disabled" =>
+            "Not applicable: the host mount and load_account/2 enforce scope; the renderer has no permission or disabled state.",
           "failure" =>
-            "A missing or out-of-scope record is redirected at mount; no rendered failure page exists for this resolved-record renderer.",
+            "Not applicable: missing or out-of-scope records redirect at mount; render/1 has no failure page.",
           "success" => "default",
           "unknown_stale_evidence" =>
-            "Task 2 adds missing provider fields and preserves the source-owned Unavailable/Unknown output and explicit freshness limit.",
+            "stale_unknown renders missing stored fields as Unavailable; the source states there is no provider report timestamp.",
           "boundary" =>
-            "Task 2 adds a source-supported boundary fixture for nullable booleans and a deauthorization timestamp.",
-          "long_content" =>
-            "Task 2 adds long Unicode and hostile-looking account/owner strings through HEEx output.",
+            "boundary exercises missing contact and stored observation fields through the renderer; readiness columns are schema-required booleans.",
+          "long_content" => "long_content",
+          "duplicate_display_labels" =>
+            "Not applicable: a detail screen is selected by a stable account ID; duplicate display labels belong to the collection.",
           "responsive" =>
-            "320/321 CSS px is recorded for browser verification; static HTML does not establish layout."
+            "Not measurable in static HTML: 320/321 CSS px remains a browser viewport check."
         },
         supported_controls: [
           control(
@@ -610,7 +763,7 @@ if Mix.env() != :prod do
               "Host-authenticated Admin actor; static story identity is synthetic and has no authority.",
             billed_customer: "Not represented by the connected-account record.",
             billed_owner:
-              "owner_type/owner_id is a local owner reference; the billed owner and host identity are not established.",
+              "owner_type/owner_id may be absent; when present it is only a local reference and does not establish billed identity or host scope.",
             current_admin:
               "Resolved by the host mount and authorization policy; unknown in this static story.",
             event_actor: "Unknown unless a separate local event records an actor."
@@ -655,6 +808,36 @@ if Mix.env() != :prod do
                 "Use the host/provider evidence owner for missing or stale observations; static story examples confer no authority.",
               evidence:
                 "ConnectAccountLive explicitly limits freshness and separates provider snapshot from local override."
+            },
+            %{
+              id: "connected-account-review-override",
+              order: 3,
+              entry_id: @detail_id,
+              state: "review_override",
+              decision:
+                "Decide whether the source-supported local platform-fee override needs review.",
+              action:
+                "Open the local review drawer and inspect its preview; do not submit the static story action.",
+              outcome:
+                "The story shows existing review controls without claiming a saved result or provider change.",
+              recovery:
+                "Cancel the review or follow the mounted host's fresh-target and step-up checks before any real save.",
+              evidence:
+                "ConnectAccountLive owns the local fee preview, save handler, fresh-target check, step-up gate, and audit event."
+            },
+            %{
+              id: "connected-account-return",
+              order: 4,
+              entry_id: @collection_id,
+              state: "default",
+              decision: "Return to the same Connect results context.",
+              action: "Use the validated Connect destination represented by the flow link.",
+              outcome:
+                "The static return target matches the collection story's all-accounts scope.",
+              recovery:
+                "If a real destination fails or scope changes, let the host route recompute its authorized destination.",
+              evidence:
+                "The source detail handler validates return parameters against the current OwnerScope."
             }
           ],
           recovery:
@@ -662,7 +845,7 @@ if Mix.env() != :prod do
           return_context: %{
             entry_id: @collection_id,
             href: "/pages/connected_accounts?tab=collection_default",
-            source_href: "/billing/connect?view=all&org=storybook-connected-accounts",
+            source_href: "/billing/connect?org=storybook-connected-accounts&view=all",
             label: "Return to Connect results in the same story scope"
           }
         }
@@ -779,7 +962,8 @@ if Mix.env() != :prod do
 
     defp adversarial_fixtures do
       %{
-        owner_identity: "owner reference only; billed customer remains unknown",
+        owner_identity:
+          "owner_type/owner_id may be absent on the ownerless detail fixture; a present owner reference still does not establish billed customer identity",
         unicode: "顧客🧾",
         hostile_text: "<script>phase256-connected-account</script>",
         long_account_id: "acct_" <> String.duplicate("顧客🧾-", 14),
