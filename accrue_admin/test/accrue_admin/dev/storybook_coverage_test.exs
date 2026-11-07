@@ -388,7 +388,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     refute hostile_html =~ "<script>unsafe</script>"
   end
 
-  test "catalog reconciliation reports source and story gaps without claiming completeness" do
+  test "catalog reconciliation requires every live route, nav, registry, and discovered story row" do
     alias AccrueAdmin.Dev.AdminCatalog
 
     root = Path.expand("../../../../", __DIR__)
@@ -414,9 +414,28 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     assert Enum.any?(rows, &(&1.source == :router and &1.key == "/subscriptions/:id"))
     assert Enum.any?(rows, &(&1.source == :nav and &1.key == "/subscriptions"))
-    assert reconciliation.complete? == false
-    assert Enum.any?(reconciliation.missing, &(&1.source == :router))
+    assert reconciliation.complete?,
+           "catalog source rows remain uncovered: #{inspect(Enum.map(reconciliation.missing, &{&1.source, &1.key}))}"
+
     assert Enum.any?(reconciliation.covered, &("screen.subscription.detail" in &1.entry_ids))
+  end
+
+  test "source harvesting preserves duplicate source identities so reconciliation can reject them" do
+    alias AccrueAdmin.Dev.AdminCatalog
+
+    duplicate_rows = AdminCatalog.source_rows(%{router: ["/subscriptions", "/subscriptions"]})
+
+    assert Enum.count(duplicate_rows, &(&1.source == :router)) == 2
+  end
+
+  test "reconciliation keeps the exact key for an unmapped source row" do
+    alias AccrueAdmin.Dev.AdminCatalog
+
+    unknown_key = "GET /unmapped-admin-screen [AccrueAdmin.Live.UnknownLive :index]"
+    result = AdminCatalog.reconciliation(%{router: [unknown_key]})
+
+    refute result.complete?
+    assert Enum.any?(result.missing, &(&1.key == unknown_key))
   end
 
   test "native Storybook indexes label Area and Screen folders with their reserved positions" do
