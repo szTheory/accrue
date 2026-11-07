@@ -551,6 +551,43 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert component_groups.index == 1
   end
 
+  test "rendered Area anchors exactly match their declared section crosswalk" do
+    alias AccrueAdmin.Dev.AdminCatalog
+
+    areas = Enum.filter(AdminCatalog.entries(), &(&1.tier == "Area" and &1.section_anchors != []))
+
+    for area <- areas do
+      area_html = render_catalog(area.id, "catalog") |> Floki.parse_document!()
+      section_nodes = Floki.find(area_html, "[data-catalog-section]")
+
+      discovered_anchors =
+        section_nodes
+        |> Enum.map(&node_attribute(&1, "id"))
+        |> MapSet.new()
+
+      declared_anchors = MapSet.new(area.section_anchors)
+
+      assert discovered_anchors == declared_anchors,
+             "Area #{area.id} DOM IDs differ from declared section anchors; missing #{inspect(MapSet.difference(declared_anchors, discovered_anchors))}, undeclared #{inspect(MapSet.difference(discovered_anchors, declared_anchors))}"
+
+      expected_section_ids =
+        area
+        |> Map.get(:section_records, [])
+        |> Enum.map(& &1.id)
+        |> MapSet.new()
+
+      if expected_section_ids != MapSet.new() do
+        discovered_section_ids =
+          section_nodes
+          |> Enum.map(&node_attribute(&1, "data-catalog-section"))
+          |> MapSet.new()
+
+        assert discovered_section_ids == expected_section_ids,
+               "Area #{area.id} data-catalog-section values differ from source section records; missing #{inspect(MapSet.difference(expected_section_ids, discovered_section_ids))}, undeclared #{inspect(MapSet.difference(discovered_section_ids, expected_section_ids))}"
+      end
+    end
+  end
+
   test "activity and development catalog links routes to safe production stories" do
     alias AccrueAdmin.Dev.AdminCatalog.ActivityDevelopment
     alias AccrueAdmin.Storybook.AdminCatalogStory
@@ -2496,7 +2533,6 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
               data_anchor = node_attribute(node, "data-catalog-section")
               id = node_attribute(node, "id")
               aria_label = node_attribute(node, "aria-label")
-              data_role = node_attribute(node, "data-role")
               {locator, locator_kind} = rendered_section_locator(node, tag, index)
 
               source_disposition =
