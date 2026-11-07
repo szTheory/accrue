@@ -36,6 +36,9 @@ defmodule AccrueAdmin.Dev.StorybookAssetTest do
     assert js =~ "window.storybook.Hooks"
     assert js =~ "CommandPalette"
     assert js =~ "Pagination"
+    assert js =~ ~s{document.getElementById("ax-overlay-root")}
+    assert js =~ ~s{document.createElement("div")}
+    assert js =~ "document.documentElement"
     refute js =~ "LiveSocket"
   end
 
