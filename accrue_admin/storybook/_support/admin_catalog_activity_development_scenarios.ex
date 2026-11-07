@@ -4,39 +4,39 @@ if Mix.env() != :prod do
 
     @dashboard_id "screen.activity-development.dashboard"
     @clock_id "screen.development.clock"
-    @dashboard_states ~w(success)
-    @clock_states ~w(success unavailable)
+    @email_id "screen.development.email-preview"
+    @webhook_id "screen.development.webhook-fixtures"
+    @kitchen_id "screen.development.component-kitchen"
+    @inspect_id "screen.development.fake-inspect"
+
+    @allowed_states %{
+      @dashboard_id =>
+        ~w(success empty unknown_evidence stale_evidence boundary long_content unicode_hostile duplicate_labels),
+      @clock_id => ~w(success disabled boundary long_content unicode_hostile),
+      @email_id => ~w(success disabled long_content unicode_hostile),
+      @webhook_id => ~w(success disabled long_content unicode_hostile),
+      @kitchen_id => ~w(success disabled long_content),
+      @inspect_id => ~w(success disabled empty boundary)
+    }
 
     def attributes(entry_id, state) when is_atom(state),
-      do: attributes(entry_id, to_string(state))
+      do: attributes(entry_id, Atom.to_string(state))
 
-    def attributes(@dashboard_id, state) when state in @dashboard_states do
+    def attributes(entry_id, state) when is_binary(state) do
+      unless state in Map.get(@allowed_states, entry_id, []) do
+        raise ArgumentError,
+              "unsupported activity/development story state #{inspect(state)} for #{inspect(entry_id)}"
+      end
+
       %{
-        entry_id: @dashboard_id,
+        entry_id: entry_id,
         state: state,
-        job: "Review recent local billing events in the active scope.",
+        job: job(entry_id),
         proof_lane:
-          "Synthetic local event assigns rendered by DashboardLive.render/1; no query or mount runs.",
+          "Deterministic assigns rendered by the existing production render/1 function; no mount or event handler runs.",
         evidence_limit:
-          "Fixture rows are not provider confirmations, customer data, or evidence of operator comprehension."
+          "Static examples establish neither host authorization nor provider state, customer records, email delivery, webhook delivery, clock mutation, or operator comprehension."
       }
-    end
-
-    def attributes(@clock_id, state) when state in @clock_states do
-      %{
-        entry_id: @clock_id,
-        state: state,
-        job: "Inspect the non-production Fake processor clock.",
-        proof_lane:
-          "Deterministic assigns rendered by ClockLive.render/1; no Fake clock action is submitted.",
-        evidence_limit:
-          "The displayed time and controls are static examples; they do not advance shared processor state."
-      }
-    end
-
-    def attributes(entry_id, state) do
-      raise ArgumentError,
-            "unsupported activity/development story state #{inspect(state)} for #{inspect(entry_id)}"
     end
 
     def assigns!(entry_id, state) do
@@ -45,49 +45,185 @@ if Mix.env() != :prod do
       case entry_id do
         @dashboard_id -> dashboard_assigns(fixture)
         @clock_id -> clock_assigns(fixture)
+        @email_id -> email_assigns(fixture)
+        @webhook_id -> webhook_assigns(fixture)
+        @kitchen_id -> kitchen_assigns(fixture)
+        @inspect_id -> inspect_assigns(fixture)
       end
     end
 
+    defp job(@dashboard_id), do: "Review recent local billing events in the active scope."
+    defp job(@clock_id), do: "Inspect the non-production Fake processor clock."
+    defp job(@email_id), do: "Preview deterministic template copy without sending email."
+    defp job(@webhook_id), do: "Inspect a synthetic webhook shape without dispatching it."
+
+    defp job(@kitchen_id),
+      do: "Inspect reusable component specimens without treating them as live account data."
+
+    defp job(@inspect_id),
+      do: "Inspect bounded Fake processor counts without exposing customer records."
+
     defp dashboard_assigns(fixture) do
+      rows =
+        case fixture.state do
+          "empty" ->
+            []
+
+          "boundary" ->
+            Enum.map(1..6, &event("Invoice payment failed", &1))
+
+          "long_content" ->
+            [event(String.duplicate("Long billing event description ", 12), 1)]
+
+          "unicode_hostile" ->
+            [event("<script>顧客🧾" <> String.duplicate("契約🧾", 8) <> "</script>", 1)]
+
+          "duplicate_labels" ->
+            [event("Subscription updated", 1), event("Subscription updated", 2)]
+
+          _ ->
+            [event("Invoice payment failed", 1)]
+        end
+
+      rows =
+        if fixture.state == "stale_evidence" do
+          [%{hd(rows) | at: ~U[2020-01-01 00:00:00Z]}]
+        else
+          rows
+        end
+
+      rows =
+        if fixture.state == "unknown_evidence" do
+          [%{hd(rows) | actor: "unknown", actor_id: nil}]
+        else
+          rows
+        end
+
       Map.merge(shell_assigns("Recent activity", "/billing"), %{
         flash: %{},
         nav_attention_counts: %{},
-        recent_events: [
-          %{
-            title: "Invoice payment failed",
-            event_type: "invoice.payment_failed",
-            id: "evt_storybook_activity_01",
-            at: ~U[2025-03-08 12:00:00Z],
-            subject_type: "Invoice",
-            subject_id: "in_storybook_activity_01",
-            actor: "unknown",
-            actor_id: nil,
-            tone: :danger,
-            href: "/billing/events/evt_storybook_activity_01",
-            href_label: "Open event"
-          }
-        ],
+        recent_events: rows,
         scenario_state: fixture.state
       })
     end
 
-    defp clock_assigns(%{state: "unavailable"}) do
-      Map.merge(shell_assigns("Dev Clock", "/billing/dev/clock"), %{
-        available?: false,
-        flashes: []
-      })
+    defp event(title, index) do
+      id = "evt_storybook_activity_#{String.pad_leading(to_string(index), 2, "0")}"
+
+      %{
+        title: title,
+        event_type: "invoice.payment_failed",
+        id: id,
+        at: ~U[2025-03-08 12:00:00Z],
+        subject_type: "Invoice",
+        subject_id: "in_storybook_activity_#{String.pad_leading(to_string(index), 2, "0")}",
+        actor: "unknown",
+        actor_id: nil,
+        tone: :danger,
+        href: "/billing/events/#{id}",
+        href_label: "Open event"
+      }
     end
 
     defp clock_assigns(fixture) do
+      available? = fixture.state != "disabled"
+
       Map.merge(shell_assigns("Dev Clock", "/billing/dev/clock"), %{
-        available?: true,
+        available?: available?,
         flashes: [],
-        clock_label: "Mar 08, 2025 12:00:00 UTC",
+        clock_label: clock_label(fixture.state),
         advance_options: [
           {"Advance 1 hour", 3_600},
           {"Advance 1 day", 86_400},
           {"Advance 3 days", 259_200}
         ],
+        scenario_state: fixture.state
+      })
+    end
+
+    defp clock_label("boundary"), do: "Mar 09, 2025 00:00:00 UTC"
+    defp clock_label("long_content"), do: String.duplicate("2025-03-08T12:00:00Z ", 8)
+    defp clock_label("unicode_hostile"), do: "<script>顧客🧾</script>"
+    defp clock_label(_state), do: "Mar 08, 2025 12:00:00 UTC"
+
+    defp email_assigns(fixture) do
+      available? = fixture.state != "disabled"
+
+      subject =
+        if fixture.state == "long_content",
+          do: String.duplicate("Preview subject ", 14),
+          else: email_copy(fixture.state)
+
+      preview =
+        if fixture.state == "long_content",
+          do: String.duplicate("Synthetic preview text ", 18),
+          else: email_copy(fixture.state)
+
+      fixture_data = %{
+        subject: subject,
+        preview: preview,
+        context: %{branding: %{}, template: "storybook-preview"}
+      }
+
+      Map.merge(shell_assigns("Email Preview", "/billing/dev/email-preview"), %{
+        available?: available?,
+        fixtures: %{storybook_preview: fixture_data},
+        selected_fixture: :storybook_preview,
+        fixture: fixture_data,
+        display_fixture: fixture_data,
+        fixture_options: [{"Storybook preview", "storybook_preview"}],
+        scenario_state: fixture.state
+      })
+    end
+
+    defp email_copy("unicode_hostile"), do: "<script>顧客🧾</script>"
+    defp email_copy(_state), do: "A deterministic preview with no recipient or delivery target."
+
+    defp webhook_assigns(fixture) do
+      available? = fixture.state != "disabled"
+      marker = webhook_copy(fixture.state)
+
+      payload = %{
+        "id" => "evt_storybook_fixture",
+        "type" => "invoice.payment_failed",
+        "data" => %{
+          "object" => %{"id" => "in_storybook_fixture", "status" => "open", "note" => marker}
+        }
+      }
+
+      Map.merge(shell_assigns("Webhook Fixtures", "/billing/dev/webhook-fixtures"), %{
+        available?: available?,
+        fixture_type: "invoice.payment_failed",
+        fixture_payload: payload,
+        fixtures: %{"invoice.payment_failed" => payload},
+        scenario_state: fixture.state
+      })
+    end
+
+    defp webhook_copy("long_content"), do: String.duplicate("synthetic-payload-text ", 18)
+    defp webhook_copy("unicode_hostile"), do: "<script>顧客🧾</script>"
+    defp webhook_copy(_state), do: "Synthetic fixture only; not a provider payload."
+
+    defp kitchen_assigns(fixture) do
+      Map.merge(shell_assigns("Component Kitchen", "/billing/dev/components"), %{
+        available?: fixture.state != "disabled",
+        flashes: [],
+        scenario_state: fixture.state
+      })
+    end
+
+    defp inspect_assigns(fixture) do
+      snapshot = %{
+        clock: ~U[2025-03-08 12:00:00Z],
+        customers: [],
+        subscriptions: [],
+        charges: [],
+        transfers: []
+      }
+
+      Map.merge(shell_assigns("Fake Inspect", "/billing/dev/fake-inspect"), %{
+        available?: fixture.state != "disabled",
+        snapshot: snapshot,
         scenario_state: fixture.state
       })
     end

@@ -48,12 +48,12 @@ defmodule AccrueAdmin.Storybook.Areas.ActivityDevelopment do
 
       <section class="ax-card ax-stack-sm" aria-label="Activity and development screens">
         <h2 class="ax-heading-md">Screens</h2>
-        <a :for={screen <- @screens} href={screen_href(screen.id)} data-catalog-child={screen.id}>{screen.job}</a>
+        <a :for={screen <- @screens} href={screen_href(screen)} data-catalog-child={screen.id} data-catalog-state={default_state(screen)}>{screen.job}</a>
       </section>
 
       <section class="ax-card ax-stack-sm" aria-label="Activity and development flows">
         <h2 class="ax-heading-md">Flows</h2>
-        <a :for={flow <- @flows} href={flow_href(flow.id)} data-catalog-child={flow.id}>{flow.job}</a>
+        <a :for={flow <- @flows} href={flow_href(flow)} data-catalog-child={flow.id}>{flow.job}</a>
       </section>
 
       <section class="ax-card ax-stack-sm" aria-label="Activity and development source sections">
@@ -80,12 +80,26 @@ defmodule AccrueAdmin.Storybook.Areas.ActivityDevelopment do
     """
   end
 
-  defp screen_href("screen.activity-development.dashboard"),
-    do: "/pages/activity_development?tab=recent_activity_success"
+  defp screen_href(screen) do
+    state = default_state(screen)
+    "/pages/activity_development?tab=#{tab_id(screen.id, state)}"
+  end
 
-  defp screen_href("screen.development.clock"),
-    do: "/pages/activity_development?tab=clock_success"
+  defp default_state(screen),
+    do: Enum.find(screen.state_matrix, & &1.applicable).name
 
-  defp flow_href("flow.activity-development-review"),
-    do: "/flows/activity_development?tab=activity_development_review"
+  defp flow_href(flow) do
+    tab =
+      case flow.id do
+        "flow.activity-development-review" -> "activity_development_review"
+        "flow.development-tool-inspection" -> "development_tool_inspection"
+      end
+
+    "/flows/activity_development?tab=#{tab}"
+  end
+
+  defp tab_id(entry_id, state) do
+    slug = String.replace(entry_id, ~r/[^a-zA-Z0-9]+/, "_")
+    "#{slug}_#{state}"
+  end
 end

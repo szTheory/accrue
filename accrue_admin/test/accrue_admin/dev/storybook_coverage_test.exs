@@ -482,6 +482,124 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     end
   end
 
+  test "development routes and non-screen sources have complete source-bound dispositions" do
+    alias AccrueAdmin.Dev.AdminCatalog
+    alias AccrueAdmin.Dev.AdminCatalog.ActivityDevelopment
+    alias AccrueAdmin.Storybook.AdminCatalogActivityDevelopmentScenarios
+    alias AccrueAdmin.Storybook.AdminCatalogStory
+
+    entries = ActivityDevelopment.catalog_entries()
+    area = Enum.find(entries, &(&1.id == "area.activity-development"))
+    screens = Enum.filter(entries, &(&1.tier == "Screen"))
+
+    expected_screens = [
+      {"screen.development.email-preview", "/dev/email-preview",
+       "AccrueAdmin.Dev.EmailPreviewLive.render/1"},
+      {"screen.development.webhook-fixtures", "/dev/webhook-fixtures",
+       "AccrueAdmin.Dev.WebhookFixtureLive.render/1"},
+      {"screen.development.component-kitchen", "/dev/components",
+       "AccrueAdmin.Dev.ComponentKitchenLive.render/1"},
+      {"screen.development.fake-inspect", "/dev/fake-inspect",
+       "AccrueAdmin.Dev.FakeInspectLive.render/1"}
+    ]
+
+    for {id, route, renderer} <- expected_screens do
+      entry = Enum.find(screens, &(&1.id == id))
+      assert entry, "missing development route catalog entry #{id}"
+      assert entry.parent_id == area.id
+      assert entry.route_keys == [route]
+      assert entry.production_renderer == renderer
+      assert entry.source_refs != []
+      assert String.trim(entry.audience) != ""
+      assert String.trim(entry.job) != ""
+    end
+
+    routes = Enum.flat_map(screens, & &1.route_keys)
+    assert length(routes) == length(Enum.uniq(routes))
+    assert Enum.count(screens, &(&1.parent_id == area.id)) == 6
+
+    required_states =
+      MapSet.new(
+        ~w(loading empty permission disabled failure success unknown_evidence stale_evidence boundary long_content unicode_hostile duplicate_labels)
+      )
+
+    for entry <- screens do
+      states = MapSet.new(Enum.map(entry.state_matrix, & &1.name))
+
+      assert MapSet.subset?(required_states, states),
+             "#{entry.id} has an incomplete state classification"
+
+      for state <- entry.state_matrix, state.applicable do
+        fixture = AdminCatalogActivityDevelopmentScenarios.attributes(entry.id, state.name)
+        assert fixture.entry_id == entry.id
+      end
+    end
+
+    required_dispositions =
+      ~w(mailglass-external storybook-self-mount static-assets legacy-redirects)
+
+    dispositions = area.source_dispositions
+
+    assert Enum.all?(
+             required_dispositions,
+             &Enum.any?(dispositions, fn item -> item.id == &1 end)
+           )
+
+    for disposition <- dispositions do
+      assert disposition.parent_id == area.id
+      assert disposition.source_ref.path == "accrue_admin/lib/accrue_admin/router.ex"
+      assert String.trim(disposition.reason) != ""
+    end
+
+    assert Enum.any?(AdminCatalog.entries(), &(&1.id == "flow.development-tool-inspection"))
+    flow = AdminCatalog.entry!("flow.development-tool-inspection")
+    step_orders = Enum.map(flow.flow_contract.steps, & &1.order)
+    assert step_orders == Enum.to_list(1..length(step_orders))
+    assert flow.flow_contract.return_context.entry_id == "screen.activity-development.dashboard"
+
+    assert flow.flow_contract.return_context.href ==
+             "/pages/activity_development?tab=screen_activity_development_dashboard_success"
+
+    flow_html =
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AdminCatalogStory.render/1,
+        %{entry_id: flow.id, state: "journey"},
+        []
+      )
+
+    assert flow_html =~ ~s(data-catalog-return="screen.activity-development.dashboard")
+    assert flow_html =~ ~s(href="#{flow.flow_contract.return_context.href}")
+
+    for id <- [
+          "screen.development.email-preview",
+          "screen.development.webhook-fixtures",
+          "screen.development.component-kitchen",
+          "screen.development.fake-inspect"
+        ] do
+      assert flow_html =~ ~s(data-flow-alternative="#{id}")
+      assert flow_html =~ ~s(data-catalog-entry="#{id}")
+    end
+
+    assert flow_html =~ "Static production renderings do not mount routes"
+  end
+
+  test "hostile activity labels remain escaped by the production renderer" do
+    alias AccrueAdmin.Storybook.AdminCatalogStory
+
+    html =
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AdminCatalogStory.render/1,
+        %{entry_id: "screen.activity-development.dashboard", state: "unicode_hostile"},
+        []
+      )
+
+    assert html =~ "&lt;script&gt;"
+    assert html =~ "顧客🧾"
+    refute html =~ "<script>"
+  end
+
   test "available catalog fragments expose source-linked states through the shared renderer" do
     alias AccrueAdmin.Dev.AdminCatalog
     alias AccrueAdmin.Storybook.AdminCatalogStory

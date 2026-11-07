@@ -373,6 +373,17 @@ if Mix.env() != :prod do
       )
     end
 
+    defp render_story(%{tier: "Flow", id: "flow.development-tool-inspection"}, _state) do
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        fn assigns ->
+          apply(AccrueAdmin.Storybook.Flows.ActivityDevelopment, :render, [assigns])
+        end,
+        %{entry_id: "flow.development-tool-inspection"},
+        []
+      )
+    end
+
     defp render_story(
            %{
              tier: "Flow",
@@ -822,6 +833,82 @@ if Mix.env() != :prod do
       Phoenix.LiveViewTest.__render_component__(
         AccrueAdmin.Endpoint,
         &AccrueAdmin.Dev.ClockLive.render/1,
+        assigns,
+        []
+      )
+    end
+
+    defp render_screen(
+           %{
+             id: "screen.development.email-preview",
+             story_refs: ["storybook/pages/activity_development.story.exs"],
+             scenario_provider: "AccrueAdmin.Storybook.AdminCatalogActivityDevelopmentScenarios"
+           } = entry,
+           state
+         ) do
+      assigns =
+        AccrueAdmin.Storybook.AdminCatalogActivityDevelopmentScenarios.assigns!(entry.id, state)
+
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AccrueAdmin.Dev.EmailPreviewLive.render/1,
+        assigns,
+        []
+      )
+    end
+
+    defp render_screen(
+           %{
+             id: "screen.development.webhook-fixtures",
+             story_refs: ["storybook/pages/activity_development.story.exs"],
+             scenario_provider: "AccrueAdmin.Storybook.AdminCatalogActivityDevelopmentScenarios"
+           } = entry,
+           state
+         ) do
+      assigns =
+        AccrueAdmin.Storybook.AdminCatalogActivityDevelopmentScenarios.assigns!(entry.id, state)
+
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AccrueAdmin.Dev.WebhookFixtureLive.render/1,
+        assigns,
+        []
+      )
+    end
+
+    defp render_screen(
+           %{
+             id: "screen.development.component-kitchen",
+             story_refs: ["storybook/pages/activity_development.story.exs"],
+             scenario_provider: "AccrueAdmin.Storybook.AdminCatalogActivityDevelopmentScenarios"
+           } = entry,
+           state
+         ) do
+      assigns =
+        AccrueAdmin.Storybook.AdminCatalogActivityDevelopmentScenarios.assigns!(entry.id, state)
+
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AccrueAdmin.Dev.ComponentKitchenLive.render/1,
+        assigns,
+        []
+      )
+    end
+
+    defp render_screen(
+           %{
+             id: "screen.development.fake-inspect",
+             story_refs: ["storybook/pages/activity_development.story.exs"],
+             scenario_provider: "AccrueAdmin.Storybook.AdminCatalogActivityDevelopmentScenarios"
+           } = entry,
+           state
+         ) do
+      assigns =
+        AccrueAdmin.Storybook.AdminCatalogActivityDevelopmentScenarios.assigns!(entry.id, state)
+
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AccrueAdmin.Dev.FakeInspectLive.render/1,
         assigns,
         []
       )

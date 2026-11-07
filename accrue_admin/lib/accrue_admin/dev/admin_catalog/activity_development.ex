@@ -17,10 +17,31 @@ if Mix.env() != :prod do
     @dashboard_id "screen.activity-development.dashboard"
     @clock_id "screen.development.clock"
     @flow_id "flow.activity-development-review"
+    @email_id "screen.development.email-preview"
+    @webhook_id "screen.development.webhook-fixtures"
+    @kitchen_id "screen.development.component-kitchen"
+    @inspect_id "screen.development.fake-inspect"
+    @dev_flow_id "flow.development-tool-inspection"
+    @email_live "accrue_admin/lib/accrue_admin/dev/email_preview_live.ex"
+    @webhook_live "accrue_admin/lib/accrue_admin/dev/webhook_fixture_live.ex"
+    @kitchen_live "accrue_admin/lib/accrue_admin/dev/component_kitchen_live.ex"
+    @inspect_live "accrue_admin/lib/accrue_admin/dev/fake_inspect_live.ex"
+    @component_registry "accrue_admin/lib/accrue_admin/dev/component_registry.ex"
+    @dev_state_names ~w(loading empty permission disabled failure success unknown_evidence stale_evidence boundary long_content unicode_hostile duplicate_labels)
 
     @doc "Returns Recent Activity and its first development-tool source as an AdminCatalog fragment."
     def catalog_entries do
-      [area_entry(), dashboard_entry(), clock_entry(), review_flow_entry()]
+      [
+        area_entry(),
+        dashboard_entry(),
+        clock_entry(),
+        email_entry(),
+        webhook_entry(),
+        kitchen_entry(),
+        inspect_entry(),
+        review_flow_entry(),
+        development_flow_entry()
+      ]
     end
 
     defp area_entry do
@@ -47,8 +68,8 @@ if Mix.env() != :prod do
         nav_keys: ["/"],
         section_anchors: Enum.map(sections, & &1.anchor),
         section_records: sections,
-        source_dispositions: [],
-        registry_refs: ["timeline/threaded", "group:page-header-actions-breadcrumbs"],
+        source_dispositions: source_dispositions(),
+        registry_refs: component_registry_refs(),
         audience:
           "Admin billing operator and Phoenix app developer; job prevalence is not adopter-validated",
         job:
@@ -148,15 +169,7 @@ if Mix.env() != :prod do
         section_ids,
         ["timeline/threaded", "group:page-header-actions-breadcrumbs"],
         "AccrueAdmin.Live.DashboardLive.render/1",
-        [
-          state(
-            "success",
-            true,
-            "The production Timeline renders the supplied local event rows.",
-            @dashboard_live,
-            @page_story
-          )
-        ],
+        dashboard_states(),
         [
           %{
             id: "control.activity-development.dashboard.view-events",
@@ -204,22 +217,7 @@ if Mix.env() != :prod do
         ],
         ["group:page-header-actions-breadcrumbs"],
         "AccrueAdmin.Dev.ClockLive.render/1",
-        [
-          state(
-            "success",
-            true,
-            "When the configured processor is Fake, the renderer shows a local clock label and preset forms.",
-            @clock_live,
-            @page_story
-          ),
-          state(
-            "unavailable",
-            true,
-            "The existing renderer has an Unavailable state when the processor is not Fake.",
-            @clock_live,
-            @page_story
-          )
-        ],
+        clock_states(),
         [
           %{
             id: "control.development.clock.advance",
@@ -233,6 +231,195 @@ if Mix.env() != :prod do
           }
         ]
       )
+    end
+
+    defp email_entry do
+      route =
+        source_ref(
+          "Current repository behavior",
+          @router,
+          "live(\"/dev/email-preview\", EmailPreviewLive, :index) inside dev_routes?"
+        )
+
+      renderer =
+        source_ref(
+          "Current repository behavior",
+          @email_live,
+          "EmailPreviewLive.render/1 and handle_event(\"select_fixture\", ...); fixture values come from Accrue.Emails.Fixtures"
+        )
+
+      screen_entry(
+        @email_id,
+        "Email preview",
+        "Inspect the subject and deterministic template preview without sending an email or exposing recipient data.",
+        route,
+        [
+          renderer,
+          source_ref(
+            "Current repository behavior",
+            @toolbar,
+            "DevToolbar.items/1 Email preview link"
+          )
+        ],
+        ["/dev/email-preview"],
+        [],
+        section_anchors_for(@email_id),
+        ["group:page-header-actions-breadcrumbs"],
+        "AccrueAdmin.Dev.EmailPreviewLive.render/1",
+        email_states(),
+        [
+          %{
+            id: "control.development.email-preview.select-fixture",
+            kind: "form",
+            label: "Email type",
+            href: nil,
+            event: "select_fixture",
+            source_ref: renderer,
+            disposition:
+              "Selects a built-in preview fixture only; the handler changes the displayed fixture and does not send mail."
+          }
+        ]
+      )
+    end
+
+    defp webhook_entry do
+      route =
+        source_ref(
+          "Current repository behavior",
+          @router,
+          "live(\"/dev/webhook-fixtures\", WebhookFixtureLive, :index) inside dev_routes?"
+        )
+
+      renderer =
+        source_ref(
+          "Current repository behavior",
+          @webhook_live,
+          "WebhookFixtureLive.render/1 and handle_params/3 fixture-type selection"
+        )
+
+      screen_entry(
+        @webhook_id,
+        "Webhook fixtures",
+        "Compare deterministic webhook shape examples in the developer surface without dispatching an event.",
+        route,
+        [
+          renderer,
+          source_ref(
+            "Current repository behavior",
+            @toolbar,
+            "DevToolbar.items/1 Webhook fixtures link"
+          )
+        ],
+        ["/dev/webhook-fixtures"],
+        [],
+        section_anchors_for(@webhook_id),
+        ["group:page-header-actions-breadcrumbs"],
+        "AccrueAdmin.Dev.WebhookFixtureLive.render/1",
+        webhook_states(),
+        [
+          %{
+            id: "control.development.webhook-fixtures.select-type",
+            kind: "query-link",
+            label: "Webhook fixture type",
+            href: "?type=invoice.payment_failed",
+            event: nil,
+            source_ref: renderer,
+            disposition:
+              "Tabs navigate using the type query parameter; there is no user handle_event/3 and no fixture is dispatched."
+          }
+        ]
+      )
+    end
+
+    defp kitchen_entry do
+      route =
+        source_ref(
+          "Current repository behavior",
+          @router,
+          "live(\"/dev/components\", ComponentKitchenLive, :index) inside dev_routes?"
+        )
+
+      renderer =
+        source_ref(
+          "Current repository behavior",
+          @kitchen_live,
+          "ComponentKitchenLive.render/1: static component, group, foundation, and billing examples"
+        )
+
+      entry =
+        screen_entry(
+          @kitchen_id,
+          "Component kitchen",
+          "Inspect reusable component, group, and local billing examples without treating specimens as live account data.",
+          route,
+          [
+            renderer,
+            source_ref(
+              "Current repository behavior",
+              @toolbar,
+              "DevToolbar.items/1 Components link"
+            ),
+            source_ref(
+              "Current repository behavior",
+              @component_registry,
+              "entries/0 and group_contracts/0 own reusable facts"
+            )
+          ],
+          ["/dev/components"],
+          [],
+          section_anchors_for(@kitchen_id),
+          component_registry_refs(),
+          "AccrueAdmin.Dev.ComponentKitchenLive.render/1",
+          kitchen_states(),
+          []
+        )
+
+      Map.put(entry, :control_dispositions, [
+        "ComponentKitchenLive defines no handle_event/3 and its specimen controls have no phx event attributes; static buttons demonstrate appearance only."
+      ])
+    end
+
+    defp inspect_entry do
+      route =
+        source_ref(
+          "Current repository behavior",
+          @router,
+          "live(\"/dev/fake-inspect\", FakeInspectLive, :index) inside dev_routes?"
+        )
+
+      renderer =
+        source_ref(
+          "Current repository behavior",
+          @inspect_live,
+          "FakeInspectLive.render/1; mount/3 reads Fake processor state"
+        )
+
+      entry =
+        screen_entry(
+          @inspect_id,
+          "Fake processor state",
+          "Inspect non-production Fake resource counts without treating them as customer or provider records.",
+          route,
+          [
+            renderer,
+            source_ref(
+              "Current repository behavior",
+              @toolbar,
+              "DevToolbar.items/1 Fake inspect link"
+            )
+          ],
+          ["/dev/fake-inspect"],
+          [],
+          section_anchors_for(@inspect_id),
+          ["group:page-header-actions-breadcrumbs"],
+          "AccrueAdmin.Dev.FakeInspectLive.render/1",
+          inspect_states(),
+          []
+        )
+
+      Map.put(entry, :control_dispositions, [
+        "FakeInspectLive defines no user handle_event/3; the screen displays an in-memory snapshot and does not mutate it."
+      ])
     end
 
     defp screen_entry(
@@ -432,7 +619,179 @@ if Mix.env() != :prod do
           ],
           return_context: %{
             entry_id: @dashboard_id,
-            href: "/pages/activity_development?tab=dashboard_success",
+            href: "/pages/activity_development?tab=screen_activity_development_dashboard_success",
+            source_href: "/billing",
+            label: "Back to Recent activity"
+          },
+          controls: []
+        }
+      }
+    end
+
+    defp development_flow_entry do
+      source_refs = [
+        source_ref(
+          "Current repository behavior",
+          @toolbar,
+          "DevToolbar.items/1: local tool links"
+        ),
+        source_ref(
+          "Current repository behavior",
+          @router,
+          "dev_routes? guarded Fake clock, email, webhook, component, and inspect routes"
+        ),
+        source_ref(
+          "Current repository behavior",
+          @clock_live,
+          "Fake processor clock screen and non-production action boundary"
+        ),
+        source_ref(
+          "Current repository behavior",
+          @email_live,
+          "Built-in email preview selection; no send event"
+        ),
+        source_ref(
+          "Current repository behavior",
+          @webhook_live,
+          "Fixture tab query navigation; no dispatch event"
+        ),
+        source_ref(
+          "Current repository behavior",
+          @kitchen_live,
+          "Static component specimens without LiveView event handlers"
+        ),
+        source_ref("Current repository behavior", @inspect_live, "Fake in-memory state display")
+      ]
+
+      %{
+        id: @dev_flow_id,
+        tier: "Flow",
+        parent_id: @area_id,
+        source_refs: source_refs,
+        route_keys: [],
+        nav_keys: [],
+        section_anchors: [],
+        registry_refs: component_registry_refs(),
+        audience:
+          "Phoenix app developer or Admin maintainer; observed tool-selection behavior is unknown",
+        job:
+          "Choose one non-production tool, inspect its deterministic example, and return to the Admin surface without dispatching an external action.",
+        workflow: [
+          "Open a development route in a local Fake processor session",
+          "Inspect the selected page's production renderer output",
+          "Return to Recent activity or the originating route"
+        ],
+        domain_language: [
+          "development tool",
+          "Fake processor",
+          "email preview",
+          "webhook fixture",
+          "component specimen",
+          "Fake state"
+        ],
+        ownership: ownership("development tool flow"),
+        evidence: [
+          evidence(
+            "Current repository behavior",
+            "The five tool routes are mounted behind the dev-route guard and the Fake-dependent pages expose an Unavailable branch.",
+            "high for current route/render behavior",
+            source_refs,
+            "A static render does not prove the host's selected processor, mount authorization, or any provider outcome."
+          ),
+          evidence(
+            "Synthetic Storybook scenario",
+            "Each alternative uses bounded deterministic assigns and invokes the existing production render/1 function.",
+            "high for the static composition",
+            [
+              source_ref(
+                "Synthetic Storybook scenario",
+                @scenario,
+                "assigns!/2 per development entry and state"
+              )
+            ],
+            "No email is sent, webhook dispatched, Fake clock advanced, or private host/customer payload included."
+          )
+        ],
+        confidence:
+          "High for the route and renderer composition; local tool usage, developer friction, and comprehension are unmeasured.",
+        unknowns: [
+          "The configured processor and host authorization are resolved only in the running application.",
+          "No adopter evidence establishes tool usage or setup friction.",
+          "320/321 CSS-pixel behavior and browser focus require browser evidence."
+        ],
+        state_matrix: [
+          state(
+            "journey",
+            true,
+            "The Flow story presents each development route as an alternative, renders each through its production renderer, and shows a scoped return.",
+            @toolbar,
+            @flow_story
+          )
+        ],
+        story_refs: [@flow_story],
+        audit_refs: [@audit_path],
+        production_renderer: "AccrueAdmin.Storybook.Flows.ActivityDevelopment.render/1",
+        scenario_provider: "AccrueAdmin.Storybook.AdminCatalogActivityDevelopmentScenarios",
+        flow_contract: %{
+          actor_roles: %{
+            actor:
+              "Phoenix app developer or Admin maintainer working in a local non-production environment.",
+            billed_customer:
+              "Not represented by the static examples; no customer identity or payload is included.",
+            billed_owner: "No real billed owner is present in a development-tool example.",
+            current_admin:
+              "Host identity and authorization are established at route mount, not by the Storybook fixture.",
+            event_actor: "No event actor is asserted by this tool-selection flow."
+          },
+          scope:
+            "One local dev-only route with deterministic assigns. The route's Fake processor precondition and host authorization are not established by this static flow.",
+          evidence:
+            "The Storybook uses the same production render/1 functions and static local examples. It does not run mount/3, send email, dispatch webhooks, mutate Fake state, or inspect live customer records.",
+          decisions: [
+            "Confirm the application is in a local non-production environment.",
+            "Choose one route matching the inspection question; the examples shown below are alternatives, not sequential actions.",
+            "Use the route's rendered evidence only for the claim it supports, then return through the host's scoped route."
+          ],
+          steps: [
+            %{
+              id: "select-one-development-tool",
+              order: 1,
+              entry_id: @clock_id,
+              state: "success",
+              decision:
+                "Choose one of the available development tools in a local Fake processor session.",
+              action:
+                "Inspect the selected tool's example; the other cards below are route alternatives.",
+              outcome: "The selected page displays only its deterministic example state.",
+              recovery:
+                "If a tool is unavailable, verify local processor configuration outside this static story; do not infer a live provider result.",
+              evidence:
+                "ClockLive, EmailPreviewLive, WebhookFixtureLive, ComponentKitchenLive, and FakeInspectLive render/1 functions.",
+              alternatives: [
+                %{entry_id: @email_id, state: "success", label: "Email preview"},
+                %{entry_id: @webhook_id, state: "success", label: "Webhook fixture"},
+                %{entry_id: @kitchen_id, state: "success", label: "Component kitchen"},
+                %{entry_id: @inspect_id, state: "success", label: "Fake processor state"}
+              ]
+            },
+            %{
+              id: "return-to-admin",
+              order: 2,
+              entry_id: @dashboard_id,
+              state: "success",
+              decision:
+                "Return to the host's scoped Admin route when the local inspection is complete.",
+              action:
+                "Follow the Recent activity destination or the route from which the tool was opened.",
+              outcome:
+                "The intended return route is identified without claiming the host's session was preserved.",
+              recovery: "Re-resolve host identity and owner scope on navigation.",
+              evidence: "DashboardLive.render/1, Nav.items/3, and the dev-route source links."
+            }
+          ],
+          return_context: %{
+            entry_id: @dashboard_id,
+            href: "/pages/activity_development?tab=screen_activity_development_dashboard_success",
             source_href: "/billing",
             label: "Back to Recent activity"
           },
@@ -442,6 +801,10 @@ if Mix.env() != :prod do
     end
 
     defp sections do
+      activity_sections() ++ kitchen_sections()
+    end
+
+    defp activity_sections do
       [
         section(
           "section.activity-development.dashboard.recent-activity",
@@ -466,8 +829,398 @@ if Mix.env() != :prod do
           "Select a bounded non-production time jump only in a local Fake processor session.",
           @clock_live,
           "render/1: advance forms; handle_event(\"advance\", ...)"
+        ),
+        section(
+          "section.activity-development.email-preview.selector",
+          @email_id,
+          "Email type selector",
+          "Choose one built-in deterministic template preview; this selection does not send mail.",
+          @email_live,
+          "render/1: form phx-change=select_fixture; handle_event(\"select_fixture\", ...)"
+        ),
+        section(
+          "section.activity-development.email-preview.content",
+          @email_id,
+          "Email subject, preview, and context",
+          "Inspect the safe preview copy and template context without a recipient or delivery claim.",
+          @email_live,
+          "render/1: Subject, Preview text, and Context payload"
+        ),
+        section(
+          "section.activity-development.webhook-fixtures.types",
+          @webhook_id,
+          "Webhook fixture types",
+          "Choose a locally rendered example shape through the type query parameter.",
+          @webhook_live,
+          "render/1: Tabs.tabs/1; handle_params/3"
+        ),
+        section(
+          "section.activity-development.webhook-fixtures.payload",
+          @webhook_id,
+          "Webhook fixture display",
+          "Inspect only the deterministic fixture example; no provider delivery is started.",
+          @webhook_live,
+          "render/1: JsonViewer.json_viewer/1 with fixture_payload"
+        ),
+        section(
+          "section.activity-development.fake-inspect.counts",
+          @inspect_id,
+          "Fake resource counts",
+          "Read aggregate counts from the in-memory Fake processor snapshot.",
+          @inspect_live,
+          "render/1: Fake resource counts"
+        ),
+        section(
+          "section.activity-development.fake-inspect.snapshot",
+          @inspect_id,
+          "Fake state snapshot",
+          "Inspect the bounded static snapshot shape without customer or provider records.",
+          @inspect_live,
+          "render/1: fake-inspect-json JsonViewer"
         )
       ]
+    end
+
+    defp kitchen_sections do
+      fixed = [
+        {"route-strip", "Secondary billing routes",
+         "Review links to existing billing screens; these are navigation examples only.",
+         "render/1: aria-label=Secondary billing routes"},
+        {"health-center", "Billing health command center",
+         "Inspect the static billing-health composition and its source-linked destinations.",
+         "render/1: ax-dev-health-command-center"},
+        {"health-kpis", "Billing health KPI row",
+         "Compare the example metric presentation without inferring live account totals.",
+         "render/1: aria-label=Billing health KPI row"},
+        {"production-entrypoints", "Production billing entrypoints",
+         "Review the production-route launch links in the component specimen.",
+         "render/1: aria-label=Production billing entrypoints"},
+        {"invoice-queue", "Open invoice queue and dunning funnel",
+         "Inspect the static invoice and recovery queue preview; no payment action is performed.",
+         "render/1: aria-label=Open invoice queue and Dunning funnel metrics"},
+        {"webhook-deliveries", "Failed webhook deliveries",
+         "Inspect the fixed failure-state example and its route link.",
+         "render/1: aria-label=Failed webhook deliveries"},
+        {"audit-trail", "Billing preview audit trail",
+         "Distinguish the displayed actor label from a real authenticated Admin.",
+         "render/1: aria-label=Billing preview audit trail"},
+        {"actor-audit", "Actor-filtered audit event log preview",
+         "Review the static actor, action, and timestamp example.",
+         "render/1: aria-label=Actor-filtered audit event log preview"},
+        {"component-groups", "Component Groups",
+         "Compare registry-backed component group specimens and their declared states.",
+         "render/1: component-groups-title; ComponentRegistry.group_contracts/0"},
+        {"foundation-tokens", "Foundation Tokens",
+         "Inspect the existing token specimens and static accessibility examples.",
+         "render/1: Foundation Tokens section"},
+        {"motion-specimen", "Command palette motion specimen",
+         "Review the static motion example; no live command palette is opened.",
+         "render/1: command-palette-motion-proof-title"},
+        {"group-state-list", "Component group state evidence",
+         "Inspect which group states are presented by the source registry.",
+         "render/1: data-ax-group-state-list"},
+        {"group-health-summary", "Billing health summary",
+         "Review static drawer context without treating it as a live account summary.",
+         "render/1: aria-label=Billing health summary"},
+        {"actor-history", "Recent actor audit history",
+         "Inspect the static audit history and its source path.",
+         "render/1: aria-label=Recent actor audit history"},
+        {"live-mode", "Live mode specimen",
+         "Inspect a non-dispatching mode-control appearance example.",
+         "render/1: radiogroup aria-label=Live mode"},
+        {"customer-summary", "Customer summary specimen",
+         "Inspect the static layout sample; it contains no adopter or customer record.",
+         "render/1: aria-label=Customer summary"},
+        {"scrollbar-specimen", "Scrollbar token specimen",
+         "Inspect the foundation scroll region with static content.",
+         "render/1: aria-label=Scrollbar token specimen"}
+      ]
+
+      fixed_sections =
+        Enum.map(fixed, fn {slug, label, job, locator} ->
+          section(
+            "section.development.component-kitchen.#{slug}",
+            @kitchen_id,
+            label,
+            job,
+            @kitchen_live,
+            locator
+          )
+        end)
+
+      family_sections =
+        AccrueAdmin.Dev.ComponentRegistry.entries()
+        |> Enum.map(& &1.family)
+        |> Enum.uniq()
+        |> Enum.sort()
+        |> Enum.map(fn family ->
+          section(
+            "section.development.component-kitchen.family.#{slug(family)}",
+            @kitchen_id,
+            "Component family: #{family}",
+            "Inspect #{family} variants using ComponentRegistry as the source of reusable component facts.",
+            @kitchen_live,
+            "render/1 family section for #{family}; ComponentRegistry.entries/0"
+          )
+        end)
+
+      group_sections =
+        AccrueAdmin.Dev.ComponentRegistry.group_contracts()
+        |> Enum.map(fn group ->
+          section(
+            "section.development.component-kitchen.group.#{group.slug}",
+            @kitchen_id,
+            "Component group: #{group.name}",
+            "Inspect the #{group.name} group contract and its source-backed state specimens.",
+            @kitchen_live,
+            "render/1 group drawer and section for #{group.slug}; ComponentRegistry.group_contracts/0"
+          )
+        end)
+
+      fixed_sections ++ family_sections ++ group_sections
+    end
+
+    defp dashboard_states do
+      screen_states(@dashboard_id, @dashboard_live, %{
+        "success" =>
+          "DashboardLive renders the supplied local event rows through Timeline.timeline/1.",
+        "empty" => "Timeline.timeline/1 receives no rows and renders its production empty label.",
+        "unknown_evidence" =>
+          "The deterministic event row keeps actor identity unknown rather than inferring a person.",
+        "stale_evidence" =>
+          "The row carries an older recorded timestamp; the fixture does not label it fresh or provider-confirmed.",
+        "boundary" =>
+          "The example supplies six rows, matching the current recent_events/2 query limit.",
+        "long_content" =>
+          "A long event title is passed through the production Timeline renderer.",
+        "unicode_hostile" =>
+          "Untrusted-looking Unicode and markup are passed as text through the production Timeline renderer.",
+        "duplicate_labels" => "Two rows share a visible title but keep distinct source IDs."
+      })
+    end
+
+    defp clock_states do
+      screen_states(@clock_id, @clock_live, %{
+        "success" =>
+          "With the Fake processor configured, the renderer shows the local clock and its three preset forms.",
+        "disabled" =>
+          "The existing available? false branch renders Unavailable when the configured processor is not Fake.",
+        "boundary" => "A deterministic time at a day boundary is shown as a scalar clock label.",
+        "long_content" => "A long clock label is passed through the production KPI renderer.",
+        "unicode_hostile" =>
+          "A hostile-looking clock label is rendered as text; no clock action is submitted."
+      })
+    end
+
+    defp email_states do
+      screen_states(@email_id, @email_live, %{
+        "success" =>
+          "The production page renders a deterministic subject, preview, and context map.",
+        "disabled" =>
+          "The existing available? false branch renders Unavailable when the configured processor is not Fake.",
+        "long_content" =>
+          "A long subject and preview are rendered by the production page components.",
+        "unicode_hostile" =>
+          "Hostile-looking Unicode preview text is escaped by the production renderer; no recipient is present."
+      })
+    end
+
+    defp webhook_states do
+      screen_states(@webhook_id, @webhook_live, %{
+        "success" =>
+          "The production page renders a bounded synthetic fixture shape and its fixture tabs.",
+        "disabled" =>
+          "The existing available? false branch renders Unavailable when the configured processor is not Fake.",
+        "long_content" =>
+          "Long synthetic text is rendered inside the production JSON viewer without a real provider payload.",
+        "unicode_hostile" =>
+          "Hostile-looking Unicode text is escaped by the production JSON viewer; no delivery is dispatched."
+      })
+    end
+
+    defp kitchen_states do
+      screen_states(@kitchen_id, @kitchen_live, %{
+        "success" =>
+          "The existing production renderer exposes its static component and billing specimens when Fake is configured.",
+        "disabled" =>
+          "The existing available? false branch renders Unavailable when the configured processor is not Fake.",
+        "long_content" =>
+          "The fixed production specimen contains long headings and labels; viewport overflow still requires browser evidence."
+      })
+    end
+
+    defp inspect_states do
+      screen_states(@inspect_id, @inspect_live, %{
+        "success" =>
+          "The production renderer displays the bounded in-memory Fake snapshot shape.",
+        "disabled" =>
+          "The existing available? false branch renders Unavailable when the configured processor is not Fake.",
+        "empty" =>
+          "The static example supplies empty Fake resource collections and renders zero counts explicitly.",
+        "boundary" =>
+          "Zero is the lower bound for the resource counts in this safe empty snapshot."
+      })
+    end
+
+    defp screen_states(entry_id, source_path, applicable) do
+      Enum.map(@dev_state_names, fn name ->
+        case Map.fetch(applicable, name) do
+          {:ok, reason} ->
+            state(name, true, reason, source_path, @page_story)
+
+          :error ->
+            state(name, false, non_applicable_reason(entry_id, name), source_path, @page_story)
+        end
+      end)
+    end
+
+    defp non_applicable_reason(entry_id, "loading") do
+      "#{entry_label(entry_id)} render/1 consumes completed assigns synchronously and has no loading presentation."
+    end
+
+    defp non_applicable_reason(entry_id, "permission") do
+      "Host authentication, owner scope, and authorization are resolved at mount; #{entry_label(entry_id)} render/1 does not expose a permission state."
+    end
+
+    defp non_applicable_reason(entry_id, "failure") do
+      "#{entry_label(entry_id)} has no in-template recoverable failure state; mount/query failures stay outside this static component render."
+    end
+
+    defp non_applicable_reason(@dashboard_id, "disabled"),
+      do:
+        "The dashboard route has no processor-disabled template branch; host route availability is handled outside DashboardLive.render/1."
+
+    defp non_applicable_reason(@clock_id, "empty"),
+      do:
+        "ClockLive renders one scalar time value and three fixed presets, not an empty collection."
+
+    defp non_applicable_reason(@email_id, "empty"),
+      do:
+        "EmailPreviewLive reads the fixed Accrue.Emails.Fixtures.all/0 map and has no empty-list UI branch."
+
+    defp non_applicable_reason(@webhook_id, "empty"),
+      do:
+        "WebhookFixtureLive defines two fixed examples in @fixtures and has no empty-list presentation."
+
+    defp non_applicable_reason(@kitchen_id, "empty"),
+      do:
+        "ComponentKitchenLive is a fixed static specimen page; it does not represent an empty data collection."
+
+    defp non_applicable_reason(@inspect_id, "empty"),
+      do: "The empty resource collection is already the applicable inspect example."
+
+    defp non_applicable_reason(entry_id, "unknown_evidence") do
+      "#{entry_label(entry_id)} presents deterministic examples, not unknown or provider-confirmed evidence; no unknown-evidence UI state exists in its renderer."
+    end
+
+    defp non_applicable_reason(entry_id, "stale_evidence") do
+      "#{entry_label(entry_id)} does not present timestamped external evidence with a freshness classification."
+    end
+
+    defp non_applicable_reason(entry_id, "boundary") do
+      "#{entry_label(entry_id)} has no source-defined collection or numeric boundary beyond the states already documented."
+    end
+
+    defp non_applicable_reason(entry_id, "long_content") do
+      "#{entry_label(entry_id)} exposes no variable text field for a distinct long-content scenario."
+    end
+
+    defp non_applicable_reason(entry_id, "unicode_hostile") do
+      "#{entry_label(entry_id)} exposes no variable user-provided text field in its production template."
+    end
+
+    defp non_applicable_reason(entry_id, "duplicate_labels") do
+      "#{entry_label(entry_id)} has no repeated record-label collection in its production template."
+    end
+
+    defp non_applicable_reason(entry_id, "success") do
+      "No successful state is presented by #{entry_label(entry_id)} without the existing Fake configuration."
+    end
+
+    defp non_applicable_reason(entry_id, "disabled") do
+      "#{entry_label(entry_id)} has no disabled-state branch in its existing production renderer."
+    end
+
+    defp entry_label(@dashboard_id), do: "Recent activity"
+    defp entry_label(@clock_id), do: "Fake clock"
+    defp entry_label(@email_id), do: "Email preview"
+    defp entry_label(@webhook_id), do: "Webhook fixtures"
+    defp entry_label(@kitchen_id), do: "Component kitchen"
+    defp entry_label(@inspect_id), do: "Fake processor state"
+
+    defp source_dispositions do
+      [
+        source_disposition(
+          "mailglass-external",
+          "Conditional Mailglass preview",
+          "/dev/mail/*",
+          "MailglassAdmin",
+          "External-owned development UI emitted by mailglass_admin_routes/1 only when dev routes are enabled; it is intentionally excluded from in-house Screen rendering and remains discoverable here.",
+          "wrap_with_mailglass_dev_routes/3; mailglass_admin_routes(\"/dev/mail\")"
+        ),
+        source_disposition(
+          "storybook-self-mount",
+          "Phoenix Storybook self-mount",
+          "/dev/storybook",
+          "PhoenixStorybook.Router",
+          "Development discovery infrastructure mounted conditionally; its controls and chrome are not an Admin product screen and do not replace the actual Admin routes.",
+          "wrap_with_storybook_dev_routes/3; live_storybook(\"/dev/storybook\", ...)"
+        ),
+        source_disposition(
+          "static-assets",
+          "Admin and Storybook assets",
+          "/assets/*; /dev/storybook/assets/*",
+          "AccrueAdmin.Assets and PhoenixStorybook",
+          "Static CSS, JavaScript, font, brand, and Storybook bundle responses support rendering but are not user-facing Admin screens.",
+          "static asset get/3 routes; storybook_assets/0 and hashed bundle routes"
+        ),
+        source_disposition(
+          "legacy-redirects",
+          "Legacy charge route redirects",
+          "/charges; /charges/:id",
+          "AccrueAdmin.RedirectController",
+          "Bookmark-preserving redirects lead to the current Payments routes; they are source records, not additional screens or omitted Admin UI.",
+          "get(\"/charges\", RedirectController, :charges_index) and get(\"/charges/:id\", RedirectController, :charges_show)"
+        )
+      ]
+    end
+
+    defp source_disposition(id, label, path, owner, reason, locator) do
+      %{
+        id: id,
+        parent_id: @area_id,
+        kind: "non-screen source record",
+        label: label,
+        path: path,
+        owner: owner,
+        reason: reason,
+        source_ref: source_ref("Current repository behavior", @router, locator)
+      }
+    end
+
+    defp section_anchors_for(parent_id) do
+      sections()
+      |> Enum.filter(&(&1.parent_id == parent_id))
+      |> Enum.map(& &1.anchor)
+    end
+
+    defp component_registry_refs do
+      families =
+        AccrueAdmin.Dev.ComponentRegistry.entries()
+        |> Enum.map(&"#{&1.family}/#{&1.variant}")
+
+      groups =
+        AccrueAdmin.Dev.ComponentRegistry.group_contracts()
+        |> Enum.map(&"group:#{&1.slug}")
+
+      Enum.uniq(families ++ groups)
+    end
+
+    defp slug(value) do
+      value
+      |> String.downcase()
+      |> String.replace(~r/[^a-z0-9]+/, "-")
+      |> String.trim("-")
     end
 
     defp section(id, parent_id, label, job, path, locator) do
