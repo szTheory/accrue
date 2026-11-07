@@ -36,7 +36,7 @@ Deferred StoreKit, Crosswake physical-device, and Admin UI ratchet work must be 
 
 ## Current Position
 
-v1.69 now has 14 requirements and five phases. Phases 255 and 256 are complete. Urgent Phase 256.1 was inserted to complete the Admin-wide JTBD/Storybook inventory before Phase 257's open hierarchy gap is replanned; Phase 258 remains downstream. The Phase 257 implementation predates this insertion, but its gap closure must use the new catalog. Phase numbering continues at 255 after the archived v1.68 Phases 252–254.
+v1.69 now has 14 requirements and five phases. Phases 255 and 256 are complete. Phase 256.1's 12 plans are complete, but its verifier requires human UAT before the phase can close. Phase 257's gap-closure plan is prepared and remains stopped until that verification passes; Phase 258 remains downstream. The Phase 257 implementation predates this insertion, but its gap closure must use the new catalog. Phase numbering continues at 255 after the archived v1.68 Phases 252–254.
 
 ## v1.69 — Audience & Brand-Aligned Admin Experience
 
@@ -114,7 +114,7 @@ Plans:
   3. Phoenix Storybook presents a discoverable Primitive → Pattern → Area → Screen → Flow hierarchy with production-shared examples and realistic applicable loading, empty, permission, failure, success, unknown/stale-evidence, boundary and long-content states.
   4. Individual primitives/patterns, full screens and end-to-end flows have traceable audits for job fit, answer-first information hierarchy, operator-understandable ownership, domain language, accessibility and `brandbook-v2`; findings are prioritized without inventing adopter evidence.
   5. The Phase 257 issue G-257-1 is assessed against this inventory, and an evidence-bounded gap-closure plan is ready in Phase 257 before Phase 258 begins; no isolated layout or fixture change is treated as a resolution.
-**Plans:** 9/12 plans executed
+**Plans:** 12/12 plans executed; phase verification awaits human UAT
 
 Plans:
 **Wave 1**
@@ -133,13 +133,13 @@ Plans:
 - [x] 256.1-09-PLAN.md — Close complete source, section and flow parity.
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 256.1-10-PLAN.md — Verify every catalog story through the existing browser lane.
+- [x] 256.1-10-PLAN.md — Verify every catalog story through the existing browser lane.
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 256.1-11-PLAN.md — Audit primitives, patterns, screens and whole jobs.
+- [x] 256.1-11-PLAN.md — Audit primitives, patterns, screens and whole jobs.
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 256.1-12-PLAN.md — Prepare Phase 257 closure and finish the phase evidence.
+- [x] 256.1-12-PLAN.md — Prepare Phase 257 closure and finish the phase evidence.
 
 **Cross-cutting constraints:** <!-- gsd:generated -->
 - Catalog and evidence records preserve source identity, distinct actor/owner roles and claim-specific proof limits.
@@ -206,8 +206,8 @@ Plans:
 |-------|----------------|--------|-----------|
 | 255. Audience Jobs & Journey Priorities | 1/1 | Complete    | 2026-11-04 |
 | 256. Brand-Aligned Admin Shell & Navigation | 6/6 | Complete    | 2026-11-05 |
-| 256.1 Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map | 9/12 | In Progress | — |
-| 257. Customer & Subscription Investigation Experience | 7/7 | In Progress | — |
+| 256.1 Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map | 12/12 | Awaiting human UAT | — |
+| 257. Customer & Subscription Investigation Experience | 7/8 | Prepared; blocked until Phase 256.1 verification passes | — |
 | 258. Audience-Led Demo & Developer Entry | 0/TBD | Not started | — |
 
 **Coverage:** 14/14 active requirements map to exactly one phase; no active requirement is deferred or duplicated.
@@ -233,4 +233,4 @@ Plans:
 
 ## Next
 
-Execute the **12 plans in Phase 256.1**. After its complete Storybook inventory and audits, resume Phase 257 gap planning and resolve G-257-1 before starting Phase 258.
+Phase 256.1 has 12/12 plans complete, but verification is `human_needed`. Complete the three checks in `256.1-UAT.md`, then run `$gsd-verify-work 256.1`. Keep Phase 257 stopped until verification passes; G-257-1 remains failed until its implementation and operator review are complete. Phase 258 remains downstream.
