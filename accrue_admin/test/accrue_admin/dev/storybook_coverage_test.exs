@@ -4,6 +4,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
   use ExUnit.Case, async: false
 
   alias Accrue.Billing.{Charge, Coupon, Customer, Invoice, PromotionCode, Subscription}
+  alias Accrue.Connect.Account
   alias AccrueAdmin.TestRepo
   alias AccrueAdmin.Dev.ComponentRegistry
   alias AccrueAdmin.Storybook.Components.ComponentRegistry, as: ComponentRegistryStory
@@ -178,6 +179,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     end
 
     insert_commercial_fixtures()
+    insert_connected_account_fixtures()
 
     on_exit(fn ->
       case previous_accrue_env do
@@ -965,13 +967,18 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert flow.parent_id == area.id
     assert collection.production_renderer == "AccrueAdmin.Live.ConnectAccountsLive.render/1"
     assert detail.production_renderer == "AccrueAdmin.Live.ConnectAccountLive.render/1"
-    assert collection.scenario_provider == "AccrueAdmin.Storybook.AdminCatalogConnectedAccountsScenarios"
-    assert detail.scenario_provider == "AccrueAdmin.Storybook.AdminCatalogConnectedAccountsScenarios"
-    assert collection.ownership.billed_customer =~ "not represented"
-    assert collection.ownership.billed_owner =~ "not established"
-    assert collection.ownership.current_admin =~ "mounted"
-    assert detail.ownership.billed_customer =~ "not represented"
-    assert detail.ownership.billed_owner =~ "not established"
+
+    assert collection.scenario_provider ==
+             "AccrueAdmin.Storybook.AdminCatalogConnectedAccountsScenarios"
+
+    assert detail.scenario_provider ==
+             "AccrueAdmin.Storybook.AdminCatalogConnectedAccountsScenarios"
+
+    assert String.downcase(collection.ownership.billed_customer) =~ "not represented"
+    assert String.downcase(collection.ownership.billed_owner) =~ "not established"
+    assert String.downcase(collection.ownership.current_admin) =~ "mounted"
+    assert String.downcase(detail.ownership.billed_customer) =~ "not represented"
+    assert String.downcase(detail.ownership.billed_owner) =~ "not established"
     assert flow.flow_contract.return_context.entry_id == collection.id
 
     assert AdminCatalog.validate!() == :ok
@@ -987,11 +994,27 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
         %{entry_id: "screen.connected-account.collection", state: "default"},
         []
       )
-      |> Phoenix.HTML.safe_to_string()
 
     assert html =~ ~s(data-catalog-entry="screen.connected-account.collection")
     assert html =~ AccrueAdmin.Copy.connect_accounts_list_heading()
     assert html =~ "acct_storybook_connected_account"
+
+    detail_html = render_catalog("screen.connected-account.detail", "default")
+    assert detail_html =~ ~s(data-catalog-entry="screen.connected-account.detail")
+    assert detail_html =~ "acct_storybook_connected_account"
+    assert detail_html =~ "capabilities"
+
+    area_html = render_catalog("area.connected-accounts", "catalog")
+    assert area_html =~ ~s(data-catalog-child="screen.connected-account.collection")
+    assert area_html =~ ~s(data-catalog-child="screen.connected-account.detail")
+    assert area_html =~ ~s(data-catalog-child="flow.connected-account-investigation")
+    assert area_html =~ ~s(data-catalog-section="section.connected-accounts.queue")
+
+    flow_html = render_catalog("flow.connected-account-investigation", "journey")
+    assert flow_html =~ ~s(data-flow-step="connected-account-entry")
+    assert flow_html =~ ~s(data-flow-step="connected-account-evidence")
+    assert flow_html =~ ~s(data-catalog-return="screen.connected-account.collection")
+    assert flow_html =~ "These are static production renderings"
   end
 
   test "customer billing catalog links the customer detail route to a production story" do
@@ -1441,6 +1464,28 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
           metadata: %{},
           data: %{},
           lock_version: 1
+        })
+      )
+  end
+
+  defp insert_connected_account_fixtures do
+    scenario = AccrueAdmin.Storybook.AdminCatalogConnectedAccountsScenarios
+
+    {:ok, _account} =
+      TestRepo.insert(
+        Account.changeset(%Account{id: scenario.connected_account_id()}, %{
+          stripe_account_id: "acct_storybook_connected_account",
+          type: "express",
+          owner_type: "Organization",
+          owner_id: scenario.fixture_owner_id(),
+          country: "us",
+          email: "connected-account@example.test",
+          charges_enabled: false,
+          payouts_enabled: true,
+          details_submitted: true,
+          capabilities: %{"transfers" => "active"},
+          requirements: %{"currently_due" => ["external_account"]},
+          data: %{"platform_fee_override" => %{"percent" => "1.5"}}
         })
       )
   end

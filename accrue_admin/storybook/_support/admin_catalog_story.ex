@@ -190,6 +190,24 @@ if Mix.env() != :prod do
 
     defp render_story(
            %{
+             tier: "Area",
+             id: "area.connected-accounts",
+             story_refs: ["storybook/areas/connected_accounts.story.exs"]
+           },
+           _state
+         ) do
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        fn assigns ->
+          apply(AccrueAdmin.Storybook.Areas.ConnectedAccounts, :render, [assigns])
+        end,
+        %{},
+        []
+      )
+    end
+
+    defp render_story(
+           %{
              tier: "Flow",
              id: "flow.customer-subscription-investigation",
              story_refs: ["storybook/flows/customer_billing.story.exs"]
@@ -232,6 +250,25 @@ if Mix.env() != :prod do
         AccrueAdmin.Endpoint,
         fn assigns -> apply(AccrueAdmin.Storybook.Flows.BillingRecords, :render, [assigns]) end,
         %{entry_id: "flow.payment-investigation"},
+        []
+      )
+    end
+
+    defp render_story(
+           %{
+             tier: "Flow",
+             id: "flow.connected-account-investigation",
+             story_refs: ["storybook/flows/connected_accounts.story.exs"],
+             scenario_provider: "AccrueAdmin.Storybook.AdminCatalogConnectedAccountsScenarios"
+           },
+           _state
+         ) do
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        fn assigns ->
+          apply(AccrueAdmin.Storybook.Flows.ConnectedAccounts, :render, [assigns])
+        end,
+        %{entry_id: "flow.connected-account-investigation"},
         []
       )
     end
@@ -501,6 +538,44 @@ if Mix.env() != :prod do
       Phoenix.LiveViewTest.__render_component__(
         AccrueAdmin.Endpoint,
         &AccrueAdmin.Live.PromotionCodeLive.render/1,
+        assigns,
+        []
+      )
+    end
+
+    defp render_screen(
+           %{
+             id: "screen.connected-account.collection",
+             story_refs: ["storybook/pages/connected_accounts.story.exs"],
+             scenario_provider: "AccrueAdmin.Storybook.AdminCatalogConnectedAccountsScenarios"
+           } = entry,
+           state
+         ) do
+      assigns =
+        AccrueAdmin.Storybook.AdminCatalogConnectedAccountsScenarios.assigns!(entry.id, state)
+
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AccrueAdmin.Live.ConnectAccountsLive.render/1,
+        assigns,
+        []
+      )
+    end
+
+    defp render_screen(
+           %{
+             id: "screen.connected-account.detail",
+             story_refs: ["storybook/pages/connected_accounts.story.exs"],
+             scenario_provider: "AccrueAdmin.Storybook.AdminCatalogConnectedAccountsScenarios"
+           } = entry,
+           state
+         ) do
+      assigns =
+        AccrueAdmin.Storybook.AdminCatalogConnectedAccountsScenarios.assigns!(entry.id, state)
+
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AccrueAdmin.Live.ConnectAccountLive.render/1,
         assigns,
         []
       )
