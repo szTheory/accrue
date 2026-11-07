@@ -27,6 +27,18 @@ defmodule AccrueAdmin.Dev.StorybookAssetTest do
     )
   end
 
+  test "custom Storybook bundle registers hooks without starting its own LiveSocket" do
+    js =
+      :accrue_admin
+      |> Application.app_dir("priv/static/storybook.js")
+      |> File.read!()
+
+    assert js =~ "window.storybook.Hooks"
+    assert js =~ "CommandPalette"
+    assert js =~ "Pagination"
+    refute js =~ "LiveSocket"
+  end
+
   test "storybook asset routes are dev-only and omitted from prod-like routers" do
     dev_paths = AccrueAdmin.TestRouter.__routes__() |> Enum.map(& &1.path)
     prod_paths = ProdLikeRouter.__routes__() |> Enum.map(& &1.path)
