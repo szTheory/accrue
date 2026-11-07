@@ -2114,4 +2114,35 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       PaymentPageScenarios.attributes(:foreign_payment)
     end
   end
+
+  test "event investigation catalog links its routes to production renderers and distinct roles" do
+    alias AccrueAdmin.Dev.AdminCatalog
+
+    event_collection = Enum.find(AdminCatalog.entries(), &(&1.id == "screen.event.collection"))
+
+    assert event_collection,
+           "event collection must have a source-linked catalog record before it can be rendered"
+
+    area = AdminCatalog.entry!("area.audit-delivery")
+    event_detail = AdminCatalog.entry!("screen.event.detail")
+    flow = AdminCatalog.entry!("flow.event-investigation")
+
+    assert event_collection.parent_id == area.id
+    assert event_collection.route_keys == ["/events"]
+    assert event_detail.parent_id == area.id
+    assert event_detail.route_keys == ["/events/:id"]
+    assert event_collection.production_renderer == "AccrueAdmin.Live.EventsLive.render/1"
+    assert event_detail.production_renderer == "AccrueAdmin.Live.EventLive.render/1"
+    assert Enum.all?(event_collection.ownership, fn {_role, value} -> is_binary(value) end)
+    assert Enum.all?(event_detail.ownership, fn {_role, value} -> is_binary(value) end)
+
+    collection_html = render_catalog(event_collection.id, "default")
+    detail_html = render_catalog(event_detail.id, "default")
+    flow_html = render_catalog(flow.id, "journey")
+
+    assert collection_html =~ "admin.audit.delivery_observed"
+    assert detail_html =~ "admin.audit.delivery_observed"
+    assert flow_html =~ ~s(data-catalog-return="screen.event.collection")
+    assert flow_html =~ "These are static production renderings"
+  end
 end
