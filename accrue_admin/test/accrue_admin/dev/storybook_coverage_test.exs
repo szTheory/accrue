@@ -445,9 +445,12 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       PhoenixStorybook.Entries.content_tree(content_path: Path.join(root, "storybook"))
 
     folders = Enum.filter(storybook_root.entries, &is_struct(&1, PhoenixStorybook.FolderEntry))
+    components = Enum.find(folders, &(&1.path == "/components"))
     area = Enum.find(folders, &(&1.path == "/areas"))
     pages = Enum.find(folders, &(&1.path == "/pages"))
 
+    assert components.name == "Primitive"
+    assert components.index == 1
     assert area.name == "Area"
     assert area.index == 3
     assert pages.name == "Screen"

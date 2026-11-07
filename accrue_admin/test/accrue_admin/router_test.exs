@@ -33,6 +33,37 @@ defmodule AccrueAdmin.RouterTest do
     assert "/billing/dev/fake-inspect" in paths
   end
 
+  test "route source identity retains router, method, path, LiveView module, and action" do
+    alias AccrueAdmin.Dev.AdminCatalog
+
+    route = Enum.find(AccrueAdmin.TestRouter.__routes__(), &(&1.path == "/billing/subscriptions/:id"))
+
+    rows =
+      AdminCatalog.source_rows(%{
+        router: [%{router: "billing-test", mount: "/billing", route: route}]
+      })
+
+    assert Enum.any?(rows, fn row ->
+             row.source == :router and
+               row.key =~ "billing-test" and
+               row.key =~ "GET" and
+               row.key =~ "/billing/subscriptions/:id" and
+               row.key =~ "AccrueAdmin.Live.SubscriptionLive" and
+               row.key =~ "show"
+           end)
+  end
+
+  test "optional Mailglass development routes are observed only when the package is available" do
+    routes = AccrueAdmin.TestRouter.__routes__()
+    mailglass_routes = Enum.filter(routes, &String.starts_with?(&1.path, "/billing/dev/mail"))
+
+    if Code.ensure_loaded?(MailglassAdmin.Router) do
+      assert Enum.any?(mailglass_routes, &String.starts_with?(&1.path, "/billing/dev/mail"))
+    else
+      assert mailglass_routes == []
+    end
+  end
+
   test "root mount keeps the existing customer billing route suffixes registered" do
     root_paths = RootMountRouter.__routes__() |> Enum.map(& &1.path)
     billing_paths = AccrueAdmin.TestRouter.__routes__() |> Enum.map(& &1.path)

@@ -151,6 +151,42 @@ defmodule AccrueAdmin.NavTest do
     refute active_link?(activity_root, "/billing/customers?org=home-org")
   end
 
+  test "catalog nav rows preserve label, group, mount, and destination identity" do
+    alias AccrueAdmin.Dev.AdminCatalog
+
+    item =
+      Nav.items("/billing", "/billing")
+      |> Enum.find(&(&1.label == "Subscriptions"))
+
+    rows = AdminCatalog.source_rows(%{nav: [item]})
+
+    assert Enum.any?(rows, fn row ->
+             row.source == :nav and
+               row.key == "Customer billing::Subscriptions::/billing/subscriptions"
+           end)
+  end
+
+  test "catalog rendered-group rows retain visible group IDs and ordered destinations" do
+    alias AccrueAdmin.Dev.AdminCatalog
+
+    document = sidebar_html("/billing", "/billing") |> Floki.parse_document!()
+
+    groups =
+      Floki.find(document, ".ax-sidebar-nav-group")
+      |> Enum.map(fn group ->
+        %{
+          id: group |> Floki.attribute("id") |> hd(),
+          hrefs: Floki.find(group, "a") |> Enum.map(&(Floki.attribute(&1, "href") |> hd()))
+        }
+      end)
+
+    rows = AdminCatalog.source_rows(%{groups: groups})
+
+    assert length(rows) == length(groups)
+    assert Enum.map(rows, & &1.key) == Enum.map(groups, &"#{&1.id}::#{Enum.join(&1.hrefs, ",")}")
+    assert Enum.any?(rows, &String.starts_with?(&1.key, "sidebar-group-section-audit::"))
+  end
+
   # --- Phase 175-02: badge contract (collapsible removed 260621-nr8) ---
 
   test "items/3 with recovery > 0 returns Payment recovery item with badge" do
