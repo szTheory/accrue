@@ -5,16 +5,16 @@ milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "256.1"
 current_phase_name: Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map (INSERTED)
 status: executing
-stopped_at: Completed 256.1-06-PLAN.md
-last_updated: "2026-11-07T04:01:18.044Z"
+stopped_at: Completed 256.1-07-PLAN.md
+last_updated: "2026-11-07T04:50:25.741Z"
 last_activity: 2026-11-06
 last_activity_desc: Phase 256.1 execution started
-state_head: a27fc3e55c7e613b7b6f051507bdc1d57b8da3e2
+state_head: 7c5524f625af25e09fc3c98bb18c73dc85aeafd6
 progress:
   total_phases: 5
   completed_phases: 2
   total_plans: 26
-  completed_plans: 20
+  completed_plans: 21
   percent: 40
 ---
 
@@ -33,7 +33,7 @@ See: .planning/PROJECT.md (updated 2026-11-04)
 ## Current Position
 
 Phase: 256.1 (Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map (INSERTED)) — EXECUTING
-Plan: 7 of 12
+Plan: 8 of 12
 Status: Ready to execute
 Last activity: 2026-11-06 — Phase 256.1 execution started
 
@@ -275,6 +275,7 @@ Last activity: 2026-11-06 — Phase 256.1 execution started
 | Phase 256.1 P04 | 46m | 2 tasks | 7 files |
 | Phase 256.1 P05 | 8h45m | 2 tasks | 7 files |
 | Phase 256.1 P06 | 70m | 2 tasks | 7 files |
+| Phase 256.1 P07 | 36min | 2 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -691,6 +692,9 @@ Last activity: 2026-11-06 — Phase 256.1 execution started
 - [Phase 256.1]: Render each state through existing production templates with deterministic assigns; do not mount routes or submit replay actions.
 - [Phase 256.1]: Keep the shared ownership map to its four canonical identity roles; represent the processor delivery target separately in the webhook flow contract.
 - [Phase 256.1]: Treat queue acceptance, unavailable reads, stored local status, and provider processing as distinct evidence states.
+- [Phase 256.1]: Render recovery state stories through the existing LiveView templates using deterministic assigns; do not mount routes or contact providers.
+- [Phase 256.1]: Keep aggregate outcomes, the current retry queue, and a subscription timeline as distinct evidence with separate denominators and meanings.
+- [Phase 256.1]: Keep host scope and identity roles distinct; static stories do not assert authorization, live provider status, or operator comprehension.
 
 ### Pending Todos
 
@@ -796,8 +800,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-07T04:01:16.830Z
-Stopped at: Completed 256.1-06-PLAN.md
+Last session: 2026-11-07T04:50:25.284Z
+Stopped at: Completed 256.1-07-PLAN.md
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
