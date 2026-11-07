@@ -108,6 +108,7 @@ if Mix.env() != :prod do
     @spec entries() :: [entry()]
     def entries do
       (primitive_entries() ++ pattern_entries() ++ area_entries() ++ [subscription_entry()])
+      |> normalize_area_section_anchors()
       |> link_standalone_stories()
       |> link_rendered_groups()
       |> apply_registry_reference_dispositions()
@@ -359,6 +360,17 @@ if Mix.env() != :prod do
       |> compiled_modules()
       |> Enum.filter(&function_exported?(&1, :catalog_entries, 0))
       |> Enum.flat_map(&apply(&1, :catalog_entries, []))
+    end
+
+    defp normalize_area_section_anchors(entries) do
+      Enum.map(entries, fn
+        %{tier: "Area", section_records: [_ | _] = records} = entry ->
+          anchors = Enum.map(records, &(Map.get(&1, :anchor) || Map.get(&1, :id)))
+          Map.put(entry, :section_anchors, anchors)
+
+        entry ->
+          entry
+      end)
     end
 
     defp compiled_modules(prefix) do
@@ -913,7 +925,7 @@ if Mix.env() != :prod do
           ],
           route_keys: [],
           nav_keys: ["/subscriptions"],
-          section_anchors: ["subscription-investigation"],
+          section_anchors: ["subscription-investigation", "subscription-investigation-audit"],
           registry_refs: [],
           audience: "Vendor billing support operator and Admin maintainer",
           job: "investigate subscription state and locate the supported next step",

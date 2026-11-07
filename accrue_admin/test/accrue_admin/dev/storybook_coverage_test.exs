@@ -558,33 +558,51 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     for area <- areas do
       area_html = render_catalog(area.id, "catalog") |> Floki.parse_document!()
-      section_nodes = Floki.find(area_html, "[data-catalog-section]")
+
+      [area_root] =
+        Floki.find(
+          area_html,
+          "section[data-catalog-production-renderer] [data-catalog-entry='#{area.id}']"
+        )
+
+      area_anchor_nodes =
+        Floki.find([area_root], "[id]")
+        |> Enum.reject(&(node_attribute(&1, "id") == area.id))
 
       discovered_anchors =
-        section_nodes
+        area_anchor_nodes
         |> Enum.map(&node_attribute(&1, "id"))
         |> MapSet.new()
 
-      declared_anchors = MapSet.new(area.section_anchors)
+      child_anchors =
+        if area.id == "area.customer-billing" do
+          AdminCatalog.entries()
+          |> Enum.filter(&(&1.parent_id == area.id))
+          |> Enum.flat_map(& &1.section_anchors)
+        else
+          []
+        end
+
+      declared_anchors = MapSet.new(area.section_anchors ++ child_anchors)
 
       assert discovered_anchors == declared_anchors,
              "Area #{area.id} DOM IDs differ from declared section anchors; missing #{inspect(MapSet.difference(declared_anchors, discovered_anchors))}, undeclared #{inspect(MapSet.difference(discovered_anchors, declared_anchors))}"
 
-      expected_section_ids =
-        area
-        |> Map.get(:section_records, [])
-        |> Enum.map(& &1.id)
+      section_records = Map.get(area, :section_records, [])
+
+      expected_section_ids = section_records |> Enum.map(& &1.id) |> MapSet.new()
+
+      discovered_section_ids =
+        Floki.find([area_root], "[data-catalog-section]")
+        |> Enum.map(&node_attribute(&1, "data-catalog-section"))
+        |> Enum.reject(&is_nil/1)
         |> MapSet.new()
 
-      if expected_section_ids != MapSet.new() do
-        discovered_section_ids =
-          section_nodes
-          |> Enum.map(&node_attribute(&1, "data-catalog-section"))
-          |> MapSet.new()
+      assert discovered_section_ids == expected_section_ids,
+             "Area #{area.id} data-catalog-section values differ from source section records; missing #{inspect(MapSet.difference(expected_section_ids, discovered_section_ids))}, undeclared #{inspect(MapSet.difference(discovered_section_ids, expected_section_ids))}"
 
-        assert discovered_section_ids == expected_section_ids,
-               "Area #{area.id} data-catalog-section values differ from source section records; missing #{inspect(MapSet.difference(expected_section_ids, discovered_section_ids))}, undeclared #{inspect(MapSet.difference(discovered_section_ids, expected_section_ids))}"
-      end
+      assert length(area_anchor_nodes) == MapSet.size(discovered_anchors),
+             "Area #{area.id} contains duplicate section DOM IDs"
     end
   end
 
