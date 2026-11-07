@@ -1,22 +1,6 @@
 defmodule AccrueAdmin.RouterTest do
   use AccrueAdmin.ConnCase, async: true
 
-  defmodule ProdLikeRouter do
-    use Phoenix.Router
-
-    import AccrueAdmin.Router
-
-    accrue_admin("/ops", session_keys: [:admin_token], allow_live_reload: false)
-  end
-
-  defmodule RootMountRouter do
-    use Phoenix.Router
-
-    import AccrueAdmin.Router
-
-    accrue_admin("/", session_keys: [:admin_token], allow_live_reload: false)
-  end
-
   test "mount macro emits isolated asset routes and live session routes" do
     paths =
       AccrueAdmin.TestRouter.__routes__()
@@ -66,7 +50,7 @@ defmodule AccrueAdmin.RouterTest do
   end
 
   test "root mount keeps the existing customer billing route suffixes registered" do
-    root_paths = RootMountRouter.__routes__() |> Enum.map(& &1.path)
+    root_paths = AccrueAdmin.RouterTest.RootMountRouter.__routes__() |> Enum.map(& &1.path)
     billing_paths = AccrueAdmin.TestRouter.__routes__() |> Enum.map(& &1.path)
 
     for {root_path, billing_path} <- [
@@ -142,7 +126,7 @@ defmodule AccrueAdmin.RouterTest do
   end
 
   test "prod-like compilation omits dev routes" do
-    prod_paths = Enum.map(ProdLikeRouter.__routes__(), & &1.path)
+    prod_paths = Enum.map(AccrueAdmin.RouterTest.ProdLikeRouter.__routes__(), & &1.path)
     refute "/ops/dev/clock" in prod_paths
     assert "/ops" in prod_paths
   end

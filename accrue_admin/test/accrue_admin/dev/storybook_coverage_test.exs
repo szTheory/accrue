@@ -199,6 +199,31 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     :ok
   end
 
+  @tag :admin_catalog_seed_route
+  test "the isolated E2E seed route exposes the complete fixed-ID catalog fixture set" do
+    conn =
+      Plug.Test.conn(:post, "/seed/admin-catalog-storybook")
+      |> AccrueAdmin.E2E.Plug.call([])
+
+    assert conn.status == 200,
+           "Expected 200 from the catalog seed route, got #{conn.status}: #{conn.resp_body}"
+
+    assert Jason.decode!(conn.resp_body) == %{
+             "ok" => true,
+             "counts" => %{
+               "accounts" => 9,
+               "charges" => 3,
+               "coupons" => 6,
+               "customers" => 3,
+               "events" => 4,
+               "invoices" => 3,
+               "promotion_codes" => 7,
+               "subscriptions" => 3,
+               "webhooks" => 5
+             }
+           }
+  end
+
   test "component registry story derives one coverage row per registry family" do
     expected_families =
       ComponentRegistry.entries()
@@ -3222,7 +3247,9 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
         {"root-mount", "/", AccrueAdmin.RouterTest.RootMountRouter},
         {"production-like", "/ops", AccrueAdmin.RouterTest.ProdLikeRouter}
       ]
-      |> Enum.filter(fn {_name, _mount, router} -> function_exported?(router, :__routes__, 0) end)
+      |> Enum.filter(fn {_name, _mount, router} ->
+        Code.ensure_loaded?(router) and function_exported?(router, :__routes__, 0)
+      end)
       |> Enum.flat_map(fn {name, mount, router} ->
         Enum.map(router.__routes__(), &%{router: name, mount: mount, route: &1})
       end)
