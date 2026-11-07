@@ -220,13 +220,90 @@ if Mix.env() != :prod do
         ],
         state_matrix: [
           state(
+            "loading",
+            true,
+            "RecoveryLive.handle_params/3 initializes the read as loading; the story supplies those assigns directly without starting the async query.",
+            @overview_live,
+            @page_story
+          ),
+          state(
+            "empty",
+            true,
+            "The query has completed with no currency groups, no current at-risk rows, and zero recorded funnel counts; the queue keeps its explicit empty copy.",
+            @overview_live,
+            @page_story
+          ),
+          state(
+            "permission_disabled",
+            false,
+            "Not applicable: authentication and owner-scope authorization belong to the mounted host route; RecoveryLive.render/1 has no permission-disabled assign.",
+            @router,
+            @page_story
+          ),
+          state(
+            "failure",
+            true,
+            "RecoveryLive.handle_async/3 renders the source query-error copy and omits the supporting funnel after a failed read; the fixture does not invoke the async handler.",
+            @overview_live,
+            @page_story
+          ),
+          state(
             "default",
             true,
             "The recovery overview shows bounded synthetic observations through the existing production render/1 function.",
             @overview_live,
             @page_story
+          ),
+          state(
+            "unknown_evidence",
+            true,
+            "Unsupported or missing aggregate currency remains Amount unavailable and is not represented as a zero amount.",
+            @overview_live,
+            @page_story
+          ),
+          state(
+            "boundary",
+            true,
+            "A zero-cent recorded amount remains a valid $0.00 boundary, separate from unavailable amount evidence.",
+            @overview_live,
+            @page_story
+          ),
+          state(
+            "long_content",
+            true,
+            "Long identifiers, Unicode, and hostile-looking customer text pass through the existing escaped LiveView renderer.",
+            @overview_live,
+            @page_story
+          ),
+          state(
+            "duplicate_labels",
+            true,
+            "Two rows share one display label while retaining different subscription identifiers and campaign destinations.",
+            @overview_live,
+            @page_story
+          ),
+          state(
+            "responsive",
+            false,
+            "Not measurable in static HTML: 320/321 CSS-pixel layout behavior requires a browser viewport check.",
+            @overview_live,
+            @page_story
           )
         ],
+        state_dimensions: %{
+          "loading" => "loading",
+          "empty" => "empty",
+          "permission_disabled" =>
+            "Not applicable: host authentication and owner-scope authorization are outside render/1.",
+          "failure" => "failure",
+          "success" => "default",
+          "unknown_stale_evidence" => "unknown_evidence",
+          "boundary" => "boundary",
+          "long_content" => "long_content",
+          "duplicate_display_labels" => "duplicate_labels",
+          "responsive" =>
+            "Not measurable in static HTML: adjacent 320/321 CSS px require browser viewport evidence."
+        },
         story_refs: [@page_story],
         audit_refs: [@audit_path],
         production_renderer: "AccrueAdmin.Live.Analytics.RecoveryLive.render/1",
@@ -364,13 +441,93 @@ if Mix.env() != :prod do
         ],
         state_matrix: [
           state(
+            "loading",
+            false,
+            "Not applicable: CampaignLive.mount/3 resolves the selected subscription synchronously before render/1; there is no detail loading assign.",
+            @campaign_live,
+            @page_story
+          ),
+          state(
+            "empty",
+            true,
+            "The selected subscription has no recorded campaign events or linked invoices; the production detail summary and timeline retain their explicit empty states.",
+            @campaign_live,
+            @page_story
+          ),
+          state(
+            "permission_disabled",
+            false,
+            "Not applicable: host authentication and owner-scope authorization are enforced by mount/3; the static renderer has no permission-disabled state.",
+            @router,
+            @page_story
+          ),
+          state(
+            "failure",
+            false,
+            "Not applicable: CampaignLive.render/1 receives resolved local records and has no read-failure assign; missing owner access redirects in mount/3.",
+            @campaign_live,
+            @page_story
+          ),
+          state(
             "default",
             true,
             "The detail story renders a deterministic local campaign event timeline through CampaignLive.render/1.",
             @campaign_live,
             @page_story
+          ),
+          state(
+            "unknown_evidence",
+            true,
+            "A recorded event without inserted_at renders Unknown time; its absent timestamp is not filled from the synthetic observation clock.",
+            @campaign_live,
+            @page_story
+          ),
+          state(
+            "boundary",
+            true,
+            "A recorded one-cent amount remains visible as $0.01 through the production timeline formatter.",
+            @campaign_live,
+            @page_story
+          ),
+          state(
+            "long_content",
+            true,
+            "A long subscription identifier and hostile-looking event text are rendered through the existing escaped HEEx components.",
+            @campaign_live,
+            @page_story
+          ),
+          state(
+            "duplicate_display_labels",
+            false,
+            "Not applicable: this detail route identifies one subscription and does not render a multi-record customer label collection.",
+            @campaign_live,
+            @page_story
+          ),
+          state(
+            "responsive",
+            false,
+            "Not measurable in static HTML: 320/321 CSS-pixel layout behavior requires a browser viewport check.",
+            @campaign_live,
+            @page_story
           )
         ],
+        state_dimensions: %{
+          "loading" =>
+            "Not applicable: mount/3 resolves a subscription synchronously; render/1 has no loading assign.",
+          "empty" => "empty",
+          "permission_disabled" =>
+            "Not applicable: host authentication and owner-scope authorization are enforced at mount/3.",
+          "failure" =>
+            "Not applicable: render/1 has no read-failure state; missing records are handled by mount/3.",
+          "success" => "default",
+          "unknown_stale_evidence" => "unknown_evidence",
+          "boundary" => "boundary",
+          "long_content" => "long_content",
+          "duplicate_display_labels" =>
+            "Not applicable: one detail record has no duplicate-label collection.",
+          "responsive" =>
+            "Not measurable in static HTML: adjacent 320/321 CSS px require browser viewport evidence."
+        },
         story_refs: [@page_story],
         audit_refs: [@audit_path],
         production_renderer: "AccrueAdmin.Live.Analytics.CampaignLive.render/1",
