@@ -503,6 +503,42 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert component_registry.index == 1
   end
 
+  test "native Storybook tiers expose Primitive through Flow in order" do
+    root = Path.expand("../../../../", __DIR__)
+
+    [storybook_root] =
+      PhoenixStorybook.Entries.content_tree(content_path: Path.join(root, "storybook"))
+
+    folders = Enum.filter(storybook_root.entries, &is_struct(&1, PhoenixStorybook.FolderEntry))
+    components = Enum.find(folders, &(&1.path == "/components"))
+    groups = Enum.find(folders, &(&1.path == "/groups"))
+    area = Enum.find(folders, &(&1.path == "/areas"))
+    pages = Enum.find(folders, &(&1.path == "/pages"))
+    flows = Enum.find(folders, &(&1.path == "/flows"))
+
+    tiers = [components, groups, area, pages, flows]
+
+    assert Enum.map(tiers, &{&1.name, &1.index}) == [
+             {"Primitive", 1},
+             {"Pattern", 2},
+             {"Area", 3},
+             {"Screen", 4},
+             {"Flow", 5}
+           ]
+
+    assert Enum.map(tiers |> Enum.sort_by(& &1.index), & &1.name) == [
+             "Primitive",
+             "Pattern",
+             "Area",
+             "Screen",
+             "Flow"
+           ]
+
+    component_groups = Enum.find(groups.entries, &(&1.path == "/groups/component_groups"))
+    assert component_groups.name == "Pattern contracts"
+    assert component_groups.index == 1
+  end
+
   test "activity and development catalog links routes to safe production stories" do
     alias AccrueAdmin.Dev.AdminCatalog.ActivityDevelopment
     alias AccrueAdmin.Storybook.AdminCatalogStory
