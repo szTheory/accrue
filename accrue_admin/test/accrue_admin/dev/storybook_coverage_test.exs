@@ -2187,4 +2187,64 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert flow_html =~ ~s(data-catalog-return="screen.event.collection")
     assert flow_html =~ "These are static production renderings"
   end
+
+  test "webhook recovery catalog covers delivery states and keeps the flow scoped" do
+    alias AccrueAdmin.Dev.AdminCatalog
+    alias AccrueAdmin.Storybook.AdminCatalogStory
+
+    area = AdminCatalog.entry!("area.audit-delivery")
+    collection = AdminCatalog.entry!("screen.webhook.collection")
+    detail = AdminCatalog.entry!("screen.webhook.detail")
+    flow = AdminCatalog.entry!("flow.webhook-recovery")
+
+    required_dimensions =
+      ~w[loading empty permission_disabled failure success unknown_stale_evidence boundary long_content duplicate_display_labels responsive]
+
+    assert collection.parent_id == area.id
+    assert collection.route_keys == ["/webhooks"]
+    assert detail.parent_id == area.id
+    assert detail.route_keys == ["/webhooks/:id"]
+    assert collection.production_renderer == "AccrueAdmin.Live.WebhooksLive.render/1"
+    assert detail.production_renderer == "AccrueAdmin.Live.WebhookLive.render/1"
+    assert Map.has_key?(collection.state_dimensions, "loading")
+    assert Map.has_key?(detail.state_dimensions, "unknown_stale_evidence")
+
+    for entry <- [collection, detail] do
+      assert Map.keys(entry.state_dimensions) |> Enum.sort() == Enum.sort(required_dimensions)
+
+      for dimension <- required_dimensions do
+        classification = Map.fetch!(entry.state_dimensions, dimension)
+        assert is_binary(classification) and String.trim(classification) != ""
+        refute classification =~ "completed in the next task"
+        refute classification =~ "completed in the following task"
+      end
+
+      for state <- entry.state_matrix, state.applicable do
+        html = render_catalog(entry.id, state.name)
+        assert html =~ ~s(data-catalog-entry="#{entry.id}")
+        assert html =~ ~s(data-catalog-state="#{state.name}")
+      end
+    end
+
+    assert Enum.all?(collection.ownership, fn {_role, value} -> is_binary(value) end)
+    assert Enum.all?(detail.ownership, fn {_role, value} -> is_binary(value) end)
+
+    assert flow.flow_contract.actor_roles.event_actor !=
+             flow.flow_contract.actor_roles.current_admin
+
+    [entry_step | _] = flow.flow_contract.steps
+    assert entry_step.entry_id == collection.id
+    assert flow.flow_contract.return_context.entry_id == collection.id
+
+    collection_html = render_catalog(collection.id, "default")
+    detail_html = render_catalog(detail.id, "default")
+    flow_html = render_catalog(flow.id, "journey")
+
+    assert collection_html =~ "Retry selected"
+    assert detail_html =~ "Replay webhook"
+    assert flow_html =~ ~s(data-flow-entry="#{flow.id}")
+    assert flow_html =~ flow.flow_contract.return_context.href
+    assert flow_html =~ "Processing has not been confirmed"
+    assert AdminCatalogStory.metadata(flow.id) == flow
+  end
 end
