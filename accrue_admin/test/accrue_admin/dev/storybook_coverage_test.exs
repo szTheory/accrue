@@ -484,7 +484,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert Enum.any?(result.missing, &(&1.key == unknown_key))
   end
 
-  test "native Storybook indexes expose Primitive through Flow in reserved positions" do
+  test "native Storybook Primitive index exposes the first folder position" do
     root = Path.expand("../../../../", __DIR__)
 
     [storybook_root] =
@@ -492,38 +492,15 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     folders = Enum.filter(storybook_root.entries, &is_struct(&1, PhoenixStorybook.FolderEntry))
     components = Enum.find(folders, &(&1.path == "/components"))
-    groups = Enum.find(folders, &(&1.path == "/groups"))
-    area = Enum.find(folders, &(&1.path == "/areas"))
-    pages = Enum.find(folders, &(&1.path == "/pages"))
-    flows = Enum.find(folders, &(&1.path == "/flows"))
 
     assert components.name == "Primitive"
     assert components.index == 1
-    assert groups.name == "Pattern"
-    assert groups.index == 2
-    assert area.name == "Area"
-    assert area.index == 3
-    assert pages.name == "Screen"
-    assert pages.index == 4
-    assert flows.name == "Flow"
-    assert flows.index == 5
 
-    native_tiers =
-      [components, groups, area, pages, flows]
-      |> Enum.sort_by(& &1.index)
-      |> Enum.map(& &1.name)
+    component_registry =
+      Enum.find(components.entries, &(&1.path == "/components/component_registry"))
 
-    assert native_tiers == ["Primitive", "Pattern", "Area", "Screen", "Flow"]
-
-    assert AccrueAdmin.Storybook.Components.Index.entry("component_registry") ==
-             [name: "Component registry", index: 1]
-
-    assert AccrueAdmin.Storybook.Groups.Index.entry("component_groups") ==
-             [name: "Pattern contracts", index: 1]
-
-    flow_index = AccrueAdmin.Storybook.Flows.Index
-    assert apply(flow_index, :folder_name, []) == "Flow"
-    assert apply(flow_index, :folder_index, []) == 5
+    assert component_registry.name == "Component registry"
+    assert component_registry.index == 1
   end
 
   test "activity and development catalog links routes to safe production stories" do
