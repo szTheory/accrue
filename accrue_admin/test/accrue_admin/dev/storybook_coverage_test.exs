@@ -180,6 +180,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     insert_commercial_fixtures()
     insert_connected_account_fixtures()
+    insert_audit_delivery_fixtures()
 
     on_exit(fn ->
       case previous_accrue_env do
@@ -1582,6 +1583,47 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert_raise ArgumentError, ~r/unsupported whole customer page scenario/, fn ->
       CustomerPageScenarios.attributes(:foreign_customer)
     end
+  end
+
+  defp insert_audit_delivery_fixtures do
+    webhook_id = AccrueAdmin.Storybook.AdminCatalogAuditDeliveryScenarios.webhook_id()
+
+    TestRepo.insert!(%Accrue.Webhook.WebhookEvent{
+      id: webhook_id,
+      processor: "fixture",
+      processor_event_id: "evt_storybook_audit_delivery",
+      type: "invoice.payment_failed",
+      status: :dead,
+      endpoint: :default,
+      livemode: false,
+      received_at: ~U[2026-04-15 10:00:00.000000Z],
+      processed_at: ~U[2026-04-15 10:00:02.000000Z],
+      raw_body:
+        Jason.encode!(%{
+          "id" => "evt_storybook_audit_delivery",
+          "type" => "invoice.payment_failed",
+          "data" => %{"object" => %{"id" => "in_storybook_audit_delivery"}}
+        }),
+      data: %{"payload" => %{"id" => "evt_storybook_audit_delivery"}}
+    })
+
+    {:ok, _event} =
+      TestRepo.insert(
+        Accrue.Events.Event.changeset(%{
+          type: AccrueAdmin.Storybook.AdminCatalogAuditDeliveryScenarios.event_type(),
+          actor_type: "webhook",
+          actor_id: "evt_storybook_audit_delivery",
+          subject_type: "WebhookEvent",
+          subject_id: webhook_id,
+          caused_by_webhook_event_id: webhook_id,
+          data: %{
+            "payload" => %{
+              "event_type" => "admin.audit.delivery_observed",
+              "evidence" => "stored local event fixture"
+            }
+          }
+        })
+      )
   end
 
   defp insert_commercial_fixtures do

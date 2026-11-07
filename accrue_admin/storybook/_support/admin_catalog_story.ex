@@ -210,6 +210,18 @@ if Mix.env() != :prod do
     end
 
     defp render_story(
+           %{tier: "Area", id: "area.audit-delivery"},
+           _state
+         ) do
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        fn assigns -> apply(AccrueAdmin.Storybook.Areas.AuditDelivery, :render, [assigns]) end,
+        %{},
+        []
+      )
+    end
+
+    defp render_story(
            %{
              tier: "Flow",
              id: "flow.customer-subscription-investigation",
@@ -272,6 +284,25 @@ if Mix.env() != :prod do
           apply(AccrueAdmin.Storybook.Flows.ConnectedAccounts, :render, [assigns])
         end,
         %{entry_id: "flow.connected-account-investigation"},
+        []
+      )
+    end
+
+    defp render_story(
+           %{
+             tier: "Flow",
+             id: "flow.event-investigation",
+             story_refs: ["storybook/flows/audit_delivery.story.exs"],
+             scenario_provider: "AccrueAdmin.Storybook.AdminCatalogAuditDeliveryScenarios"
+           },
+           _state
+         ) do
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        fn assigns ->
+          apply(AccrueAdmin.Storybook.Flows.AuditDelivery, :render, [assigns])
+        end,
+        %{entry_id: "flow.event-investigation"},
         []
       )
     end
@@ -579,6 +610,42 @@ if Mix.env() != :prod do
       Phoenix.LiveViewTest.__render_component__(
         AccrueAdmin.Endpoint,
         &AccrueAdmin.Live.ConnectAccountLive.render/1,
+        assigns,
+        []
+      )
+    end
+
+    defp render_screen(
+           %{
+             id: "screen.event.collection",
+             story_refs: ["storybook/pages/audit_delivery.story.exs"],
+             scenario_provider: "AccrueAdmin.Storybook.AdminCatalogAuditDeliveryScenarios"
+           } = entry,
+           state
+         ) do
+      assigns = AccrueAdmin.Storybook.AdminCatalogAuditDeliveryScenarios.assigns!(entry.id, state)
+
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AccrueAdmin.Live.EventsLive.render/1,
+        assigns,
+        []
+      )
+    end
+
+    defp render_screen(
+           %{
+             id: "screen.event.detail",
+             story_refs: ["storybook/pages/audit_delivery.story.exs"],
+             scenario_provider: "AccrueAdmin.Storybook.AdminCatalogAuditDeliveryScenarios"
+           } = entry,
+           state
+         ) do
+      assigns = AccrueAdmin.Storybook.AdminCatalogAuditDeliveryScenarios.assigns!(entry.id, state)
+
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AccrueAdmin.Live.EventLive.render/1,
         assigns,
         []
       )
