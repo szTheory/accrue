@@ -977,6 +977,23 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert AdminCatalog.validate!() == :ok
   end
 
+  test "connected account catalog stories render the existing pages and return flow" do
+    alias AccrueAdmin.Storybook.AdminCatalogStory
+
+    html =
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AdminCatalogStory.render/1,
+        %{entry_id: "screen.connected-account.collection", state: "default"},
+        []
+      )
+      |> Phoenix.HTML.safe_to_string()
+
+    assert html =~ ~s(data-catalog-entry="screen.connected-account.collection")
+    assert html =~ AccrueAdmin.Copy.connect_accounts_list_heading()
+    assert html =~ "acct_storybook_connected_account"
+  end
+
   test "customer billing catalog links the customer detail route to a production story" do
     alias AccrueAdmin.Dev.AdminCatalog
 
