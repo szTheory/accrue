@@ -1017,6 +1017,187 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert flow_html =~ "These are static production renderings"
   end
 
+  test "connected account catalog classifies and renders source-owned state situations" do
+    alias AccrueAdmin.Dev.AdminCatalog
+
+    collection = AdminCatalog.entry!("screen.connected-account.collection")
+    detail = AdminCatalog.entry!("screen.connected-account.detail")
+    flow = AdminCatalog.entry!("flow.connected-account-investigation")
+
+    required_dimensions =
+      MapSet.new(
+        ~w(boundary duplicate_display_labels empty failure loading long_content permission_disabled responsive success unknown_stale_evidence)
+      )
+
+    for entry <- [collection, detail] do
+      assert MapSet.new(Map.keys(entry.state_dimensions)) == required_dimensions
+
+      for {dimension, classification} <- entry.state_dimensions do
+        assert is_binary(classification) and String.trim(classification) != "",
+               "#{entry.id} needs an explicit classification for #{dimension}"
+      end
+
+      for row <- entry.state_matrix do
+        assert is_binary(row.reason) and String.trim(row.reason) != ""
+        assert is_binary(row.source) and File.exists?(row.source)
+        assert is_binary(row.story) and File.exists?(row.story)
+      end
+    end
+
+    collection_states =
+      collection.state_matrix
+      |> Enum.filter(& &1.applicable)
+      |> Enum.map(& &1.name)
+      |> MapSet.new()
+
+    assert collection_states ==
+             MapSet.new(
+               ~w(boundary default duplicate_labels filtered_empty first_run_empty long_content loading queue_empty stale_unknown)
+             )
+
+    detail_states =
+      detail.state_matrix
+      |> Enum.filter(& &1.applicable)
+      |> Enum.map(& &1.name)
+      |> MapSet.new()
+
+    assert detail_states ==
+             MapSet.new(
+               ~w(boundary default long_content owner_identity_unknown review_override stale_unknown)
+             )
+
+    for {entry_id, states} <- [
+          {collection.id, collection_states},
+          {detail.id, detail_states}
+        ],
+        state <- states do
+      html = render_catalog(entry_id, state)
+      assert html =~ ~s(data-catalog-entry="#{entry_id}")
+      assert html =~ ~s(data-catalog-state="#{state}")
+      assert html =~ "AccrueAdmin.Live.Connect"
+    end
+
+    dimensions = collection.state_dimensions
+    assert dimensions["empty"] =~ "first_run_empty"
+    assert dimensions["empty"] =~ "queue_empty"
+    assert dimensions["empty"] =~ "filtered_empty"
+    assert String.downcase(dimensions["permission_disabled"]) =~ "not applicable"
+    assert String.downcase(dimensions["failure"]) =~ "not applicable"
+    assert dimensions["loading"] == "loading"
+    assert dimensions["success"] == "default"
+    assert dimensions["unknown_stale_evidence"] == "stale_unknown"
+    assert dimensions["boundary"] == "boundary"
+    assert dimensions["long_content"] == "long_content"
+    assert dimensions["duplicate_display_labels"] == "duplicate_labels"
+    assert dimensions["responsive"] =~ "320/321"
+
+    detail_dimensions = detail.state_dimensions
+    assert String.downcase(detail_dimensions["loading"]) =~ "not applicable"
+    assert String.downcase(detail_dimensions["empty"]) =~ "not applicable"
+    assert String.downcase(detail_dimensions["permission_disabled"]) =~ "not applicable"
+    assert String.downcase(detail_dimensions["failure"]) =~ "not applicable"
+    assert detail_dimensions["success"] == "default"
+    assert detail_dimensions["unknown_stale_evidence"] == "stale_unknown"
+    assert detail_dimensions["boundary"] == "boundary"
+    assert detail_dimensions["long_content"] == "long_content"
+    assert String.downcase(detail_dimensions["duplicate_display_labels"]) =~ "not applicable"
+    assert detail_dimensions["responsive"] =~ "320/321"
+
+    metadata = collection.adversarial_fixtures
+    assert String.downcase(metadata.owner_identity) =~ "absent"
+    assert metadata.unicode =~ "顧客🧾"
+    assert metadata.hostile_text =~ "<script>"
+    assert metadata.long_account_id =~ "顧客🧾"
+    assert metadata.duplicate_labels =~ "distinct account IDs"
+    assert collection.responsive_boundaries.widths_css_px == [320, 321]
+    assert detail.responsive_boundaries.widths_css_px == [320, 321]
+
+    entry_html = render_catalog(collection.id, "default")
+
+    production_html =
+      AccrueAdmin.Storybook.AdminCatalogConnectedAccountsScenarios.assigns!(
+        collection.id,
+        "default"
+      )
+      |> then(fn assigns ->
+        Phoenix.LiveViewTest.__render_component__(
+          AccrueAdmin.Endpoint,
+          &AccrueAdmin.Live.ConnectAccountsLive.render/1,
+          assigns,
+          []
+        )
+      end)
+
+    assert entry_html =~ production_html
+
+    queue_empty = render_catalog(collection.id, "queue_empty") |> Floki.parse_document!()
+    filtered_empty = render_catalog(collection.id, "filtered_empty") |> Floki.parse_document!()
+    first_run_empty = render_catalog(collection.id, "first_run_empty") |> Floki.parse_document!()
+    loading = render_catalog(collection.id, "loading") |> Floki.parse_document!()
+    assert Floki.text(queue_empty) =~ "no connected accounts need attention"
+    assert Floki.text(filtered_empty) =~ "No connected accounts match"
+    assert Floki.text(first_run_empty) =~ "No connected accounts yet"
+    assert Floki.find(loading, "[data-role='loading-skeleton']") != []
+
+    boundary = render_catalog(collection.id, "boundary")
+    stale = render_catalog(collection.id, "stale_unknown")
+    long = render_catalog(collection.id, "long_content")
+    assert boundary =~ "acct_storybook_boundary"
+    assert stale =~ "Unavailable"
+    assert long =~ "&lt;script&gt;phase256-connected-account"
+    refute long =~ "<script>phase256-connected-account"
+
+    duplicate_html = render_catalog(collection.id, "duplicate_labels") |> Floki.parse_document!()
+
+    duplicate_links =
+      Floki.find(duplicate_html, "a")
+      |> Enum.filter(&(Floki.text(&1) == "duplicate-connected-account@example.test"))
+
+    duplicate_hrefs =
+      duplicate_links |> Enum.map(&(Floki.attribute(&1, "href") |> hd())) |> Enum.uniq()
+
+    assert length(duplicate_hrefs) == 2
+
+    ownerless = render_catalog(detail.id, "owner_identity_unknown")
+    assert ownerless =~ AccrueAdmin.Copy.connect_accounts_row_owner_fallback()
+    assert ownerless =~ "--"
+
+    unknown_detail = render_catalog(detail.id, "stale_unknown")
+    assert unknown_detail =~ "Unavailable"
+    assert unknown_detail =~ AccrueAdmin.Copy.connect_account_provider_snapshot_note()
+
+    review = render_catalog(detail.id, "review_override")
+    assert review =~ ~s(data-role="connect-platform-fee-drawer-test-mirror")
+    assert review =~ ~s(phx-click="save_override")
+    assert review =~ "Static"
+
+    assert Enum.map(flow.flow_contract.steps, & &1.order) == [1, 2, 3, 4]
+
+    assert Enum.map(flow.flow_contract.steps, & &1.entry_id) == [
+             collection.id,
+             detail.id,
+             detail.id,
+             collection.id
+           ]
+
+    assert Enum.map(flow.flow_contract.steps, & &1.state) == [
+             "default",
+             "default",
+             "review_override",
+             "default"
+           ]
+
+    assert flow.flow_contract.return_context.entry_id == collection.id
+
+    assert flow.flow_contract.return_context.href ==
+             "/pages/connected_accounts?tab=collection_default"
+
+    flow_html = render_catalog(flow.id, "journey")
+    assert flow_html =~ ~s(data-flow-step="connected-account-review-override")
+    assert flow_html =~ ~s(data-flow-step="connected-account-return")
+    assert flow_html =~ ~s(data-catalog-return="#{collection.id}")
+  end
+
   test "customer billing catalog links the customer detail route to a production story" do
     alias AccrueAdmin.Dev.AdminCatalog
 
