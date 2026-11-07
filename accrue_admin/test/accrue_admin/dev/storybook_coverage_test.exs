@@ -585,6 +585,187 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert flow_html =~ "These are static production renderings"
   end
 
+  test "recovery analytics classifies every state and preserves flow evidence and return context" do
+    alias AccrueAdmin.Dev.AdminCatalog
+    alias AccrueAdmin.Storybook.AdminCatalogStory
+
+    overview = AdminCatalog.entry!("screen.recovery.overview")
+    campaign = AdminCatalog.entry!("screen.recovery.campaign")
+    area = AdminCatalog.entry!("area.recovery-analytics")
+    flow = AdminCatalog.entry!("flow.recovery-campaign-investigation")
+
+    required_dimensions =
+      MapSet.new(
+        ~w[loading empty permission_disabled failure success unknown_stale_evidence boundary long_content duplicate_display_labels responsive]
+      )
+
+    for entry <- [overview, campaign] do
+      actual_dimensions = MapSet.new(Map.keys(Map.get(entry, :state_dimensions, %{})))
+
+      assert actual_dimensions == required_dimensions,
+             "#{entry.id} must classify all required state dimensions before state stories are considered complete"
+    end
+
+    assert MapSet.new(
+             overview.state_dimensions["empty"]
+             |> String.split(~r/[, ]+/)
+             |> Enum.reject(&(&1 == ""))
+           )
+           |> MapSet.subset?(MapSet.new(Enum.map(overview.state_matrix, & &1.name)))
+
+    assert AdminCatalog.validate!() == :ok
+    assert area.section_records != []
+    assert Enum.all?(area.section_records, &(&1.parent_id == area.id and &1.id == &1.anchor))
+
+    for entry <- [overview, campaign] do
+      for state <- entry.state_matrix do
+        assert is_binary(state.reason) and String.trim(state.reason) != ""
+
+        if state.applicable do
+          html = render_catalog(entry.id, state.name)
+          assert html =~ ~s(data-catalog-entry="#{entry.id}")
+          assert html =~ ~s(data-catalog-state="#{state.name}")
+          assert html =~ entry.production_renderer
+
+          assert rendered_events(html) ==
+                   MapSet.new(Enum.map(entry.supported_controls, & &1.event))
+        end
+      end
+
+      for ref <- entry.source_refs do
+        assert File.regular?(Path.join(Path.expand("../../../../", __DIR__), ref.path))
+      end
+    end
+
+    overview_states =
+      overview.state_matrix
+      |> Enum.filter(& &1.applicable)
+      |> Enum.map(& &1.name)
+      |> MapSet.new()
+
+    assert overview_states ==
+             MapSet.new(
+               ~w(boundary default duplicate_labels empty failure loading long_content unknown_evidence)
+             )
+
+    campaign_states =
+      campaign.state_matrix
+      |> Enum.filter(& &1.applicable)
+      |> Enum.map(& &1.name)
+      |> MapSet.new()
+
+    assert campaign_states == MapSet.new(~w(boundary default empty long_content unknown_evidence))
+
+    assert MapSet.new(
+             AccrueAdmin.Storybook.Pages.Recovery.variations()
+             |> Enum.map(&{&1.attributes.entry_id, &1.attributes.state})
+           ) ==
+             MapSet.new(
+               Enum.flat_map([overview, campaign], fn entry ->
+                 Enum.filter(entry.state_matrix, & &1.applicable)
+                 |> Enum.map(&{entry.id, &1.name})
+               end)
+             )
+
+    assert overview.state_dimensions["success"] == "default"
+    assert overview.state_dimensions["unknown_stale_evidence"] == "unknown_evidence"
+    assert overview.state_dimensions["boundary"] == "boundary"
+    assert overview.state_dimensions["long_content"] == "long_content"
+    assert overview.state_dimensions["duplicate_display_labels"] == "duplicate_labels"
+    assert overview.state_dimensions["responsive"] =~ "320/321"
+    assert String.downcase(overview.state_dimensions["permission_disabled"]) =~ "not applicable"
+
+    assert String.downcase(campaign.state_dimensions["loading"]) =~ "not applicable"
+    assert String.downcase(campaign.state_dimensions["failure"]) =~ "not applicable"
+    assert String.downcase(campaign.state_dimensions["permission_disabled"]) =~ "not applicable"
+
+    assert String.downcase(campaign.state_dimensions["duplicate_display_labels"]) =~
+             "not applicable"
+
+    assert String.downcase(campaign.state_dimensions["responsive"]) =~ "not measurable"
+
+    unknown_overview = render_catalog(overview.id, "unknown_evidence")
+    assert unknown_overview =~ "Amount unavailable"
+    assert unknown_overview =~ "Unavailable"
+    assert render_catalog(overview.id, "empty") =~ "No subscriptions currently need payment retry"
+    assert render_catalog(overview.id, "loading") =~ "Loading recovery observations"
+    assert render_catalog(overview.id, "failure") =~ "This data display could not load."
+    assert render_catalog(overview.id, "boundary") =~ "$0.00"
+
+    long_overview = render_catalog(overview.id, "long_content")
+    assert long_overview =~ "&lt;script&gt;phase256-recovery"
+    refute long_overview =~ "<script>phase256-recovery"
+
+    duplicate_rows =
+      render_catalog(overview.id, "duplicate_labels")
+      |> Floki.parse_document!()
+      |> Floki.find("table tbody tr")
+
+    assert length(duplicate_rows) == 2
+    duplicate_hrefs = Enum.map(duplicate_rows, &(Floki.attribute(&1, "a", "href") |> hd()))
+    assert length(Enum.uniq(duplicate_hrefs)) == 2
+
+    assert render_catalog(campaign.id, "empty") =~ "No dunning history found"
+    assert render_catalog(campaign.id, "unknown_evidence") =~ "Unknown time"
+    assert render_catalog(campaign.id, "boundary") =~ "$0.01"
+    long_campaign = render_catalog(campaign.id, "long_content")
+    assert long_campaign =~ "&lt;script&gt;phase256-recovery-campaign"
+    refute long_campaign =~ "<script>phase256-recovery-campaign"
+
+    assert flow.flow_contract.return_context.entry_id == overview.id
+    assert Enum.map(flow.flow_contract.steps, & &1.order) == [1, 2, 3]
+
+    assert Enum.map(flow.flow_contract.steps, & &1.entry_id) == [
+             overview.id,
+             campaign.id,
+             overview.id
+           ]
+
+    assert List.last(flow.flow_contract.steps).entry_id ==
+             flow.flow_contract.return_context.entry_id
+
+    assert flow.flow_contract.actor_roles.event_actor =~ "system"
+    assert flow.flow_contract.actor_roles.current_admin =~ "unknown"
+    assert flow.flow_contract.actor_roles.billed_customer =~ "Not identified"
+
+    flow_html = render_catalog(flow.id, "journey")
+    assert flow_html =~ ~s(data-flow-step="recovery-overview")
+    assert flow_html =~ ~s(data-flow-step="campaign-history")
+    assert flow_html =~ ~s(data-flow-step="recovery-return")
+    assert flow_html =~ ~s(data-catalog-return="#{overview.id}")
+    assert flow_html =~ flow.flow_contract.return_context.source_href
+
+    area_html = render_catalog(area.id, "catalog") |> Floki.parse_document!()
+
+    for section <- area.section_records do
+      assert Floki.find(area_html, "[data-catalog-section='#{section.id}']") != []
+
+      assert File.regular?(
+               Path.join(Path.expand("../../../../", __DIR__), section.source_ref.path)
+             )
+    end
+
+    unknown_screen = %{
+      id: "screen.recovery.unknown",
+      tier: "Screen",
+      production_renderer: "unknown",
+      state_matrix: [
+        %{name: "default", applicable: true, reason: "fixture", source: "", story: ""}
+      ]
+    }
+
+    assert_raise ArgumentError,
+                 ~r/does not match a known story reference and scenario provider/,
+                 fn ->
+                   Phoenix.LiveViewTest.__render_component__(
+                     AccrueAdmin.Endpoint,
+                     &AdminCatalogStory.render/1,
+                     %{catalog_entry: unknown_screen, state: "default"},
+                     []
+                   )
+                 end
+  end
+
   test "invoice investigation catalog links source routes to production page stories" do
     alias AccrueAdmin.Dev.AdminCatalog
 
