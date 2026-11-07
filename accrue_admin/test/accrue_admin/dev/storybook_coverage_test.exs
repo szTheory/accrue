@@ -2580,9 +2580,11 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
               "id",
               "aria-label",
               "role",
+              "presentation",
               "drill-section",
               "lazy-activity",
               "lazy-json",
+              "ax-marker",
               "class",
               "text",
               "render-order"
@@ -3079,14 +3081,25 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       {"id", "id"},
       {"aria-label", "aria-label"},
       {"data-role", "role"},
+      {"role", "role"},
+      {"data-presentation", "presentation"},
       {"data-ax-drill-section", "drill-section"},
       {"data-ax-lazy-activity", "lazy-activity"},
       {"data-ax-lazy-json", "lazy-json"}
     ]
 
+    ax_markers =
+      node
+      |> elem(1)
+      |> Enum.filter(fn {attribute, _value} -> String.starts_with?(attribute, "data-ax-") end)
+      |> Enum.map(fn {attribute, _value} -> {attribute, "ax-marker"} end)
+
+    explicit = explicit ++ ax_markers
+
     case Enum.find_value(explicit, fn {attribute, kind} ->
            case node_attribute(node, attribute) do
              value when is_binary(value) and value != "" -> {value, kind}
+             _ when kind == "ax-marker" -> {attribute, kind}
              _ -> nil
            end
          end) do
