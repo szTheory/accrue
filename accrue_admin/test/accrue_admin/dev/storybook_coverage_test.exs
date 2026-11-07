@@ -1,6 +1,8 @@
 defmodule AccrueAdmin.Dev.StorybookCoverageTest do
   @moduledoc false
 
+  @catalog_snapshot_path ".planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook/256.1-CATALOG.json"
+
   use ExUnit.Case, async: false
 
   alias Accrue.Billing.{Charge, Coupon, Customer, Invoice, PromotionCode, Subscription}
@@ -388,44 +390,88 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     refute hostile_html =~ "<script>unsafe</script>"
   end
 
-  test "catalog reconciliation requires every live route, nav, registry, and discovered story row" do
+  test "catalog reconciliation requires every exact live source and discovered story row" do
     alias AccrueAdmin.Dev.AdminCatalog
 
-    root = Path.expand("../../../../", __DIR__)
-
-    source_input = %{
-      router:
-        AccrueAdmin.TestRouter.__routes__()
-        |> Enum.map(&String.replace_prefix(&1.path, "/billing", "")),
-      nav:
-        AccrueAdmin.Nav.items("/", "/", %{})
-        |> Enum.map(fn item -> URI.parse(item.href).path end),
-      registry: %{
-        entries: ComponentRegistry.entries(),
-        groups: ComponentRegistry.group_contracts()
-      },
-      stories:
-        Path.wildcard(Path.join(root, "storybook/**/*.story.exs"))
-        |> Enum.map(&Path.relative_to(&1, root))
-    }
+    source_input = catalog_source_inventory()
 
     rows = AdminCatalog.source_rows(source_input)
     reconciliation = AdminCatalog.reconciliation(source_input)
 
-    assert Enum.any?(rows, &(&1.source == :router and &1.key == "/subscriptions/:id"))
-    assert Enum.any?(rows, &(&1.source == :nav and &1.key == "/subscriptions"))
+    assert Enum.any?(rows, &(&1.source == :router and &1.key =~ "/billing/subscriptions/:id"))
+
+    assert Enum.any?(
+             rows,
+             &(&1.source == :router and &1.key =~ "billing-test|GET|/billing/subscriptions/:id")
+           )
+
+    assert Enum.any?(rows, &(&1.source == :nav and &1.key =~ "Subscriptions"))
+
+    assert Enum.any?(
+             rows,
+             &(&1.source == :group and &1.key =~ "sidebar-group-section-customer-billing")
+           )
+
+    assert Enum.any?(rows, &(&1.source == :story_module))
+    assert Enum.any?(rows, &(&1.source == :storybook_entry))
+    assert reconciliation.duplicate_keys == []
+    assert reconciliation.invalid_source_rows == []
+    assert reconciliation.invalid_exclusions == []
+    assert reconciliation.stale_exclusions == []
+    assert reconciliation.stale_links == []
+    assert reconciliation.orphan_parents == []
+
     assert reconciliation.complete?,
-           "catalog source rows remain uncovered: #{inspect(Enum.map(reconciliation.missing, &{&1.source, &1.key}))}"
+           "catalog source rows remain uncovered: #{inspect(Enum.map(reconciliation.missing, &{&1.source, &1.key, &1.diagnostic}))}; stale links: #{inspect(reconciliation.stale_links)}; stale exclusions: #{inspect(reconciliation.stale_exclusions)}"
 
     assert Enum.any?(reconciliation.covered, &("screen.subscription.detail" in &1.entry_ids))
+    assert reconciliation.excluded != []
+
+    rendered = rendered_catalog_inventory(AdminCatalog.entries())
+
+    assert rendered.sections != []
+    assert rendered.actions != []
+    assert rendered.flow_edges != []
+
+    assert rendered.uncovered_sections == [],
+           "rendered sections lack a catalog job or stable source locator: #{inspect(rendered.uncovered_sections)}"
+
+    assert rendered.uncovered_actions == [],
+           "rendered actions lack a handler or ordered flow edge: #{inspect(rendered.uncovered_actions)}"
+
+    assert rendered.empty_state_gaps == [],
+           "empty states lost their rendered semantic container: #{inspect(rendered.empty_state_gaps)}"
+
+    assert Enum.all?(Enum.filter(AdminCatalog.entries(), &(&1.tier == "Screen")), fn entry ->
+             Map.get(Map.get(entry, :responsive_boundaries, %{}), :widths_css_px) == [320, 321]
+           end),
+           "screen inventory must retain the adjacent 320/321 CSS px boundary"
+
+    assert_ordered_flow_edges!(AdminCatalog.entries(), rendered.flow_edges)
+    snapshot = catalog_snapshot(source_input, reconciliation, rendered)
+    assert_snapshot_matches!(snapshot)
+    maybe_export_catalog!(snapshot)
   end
 
   test "source harvesting preserves duplicate source identities so reconciliation can reject them" do
     alias AccrueAdmin.Dev.AdminCatalog
 
     duplicate_rows = AdminCatalog.source_rows(%{router: ["/subscriptions", "/subscriptions"]})
+    result = AdminCatalog.reconciliation(%{router: ["/subscriptions", "/subscriptions"]})
 
     assert Enum.count(duplicate_rows, &(&1.source == :router)) == 2
+    refute result.complete?
+    assert Enum.any?(result.duplicate_keys, &(&1.identity == {:router, "/subscriptions"}))
+  end
+
+  test "reconciliation rejects blank and orphan rendered group identities" do
+    alias AccrueAdmin.Dev.AdminCatalog
+
+    result = AdminCatalog.reconciliation(%{group: [%{id: " ", parent_id: "missing.parent"}]})
+
+    refute result.complete?
+    assert length(result.invalid_source_rows) == 1
+    assert [%{source_key: " ", parent_id: "missing.parent"}] = result.orphan_parents
   end
 
   test "reconciliation keeps the exact key for an unmapped source row" do
@@ -438,24 +484,53 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert Enum.any?(result.missing, &(&1.key == unknown_key))
   end
 
-  test "native Storybook indexes label Area and Screen folders with their reserved positions" do
+  test "native Storybook indexes expose Primitive through Flow in reserved positions" do
     root = Path.expand("../../../../", __DIR__)
+
+    for index_path <- [
+          "storybook/components/index.exs",
+          "storybook/groups/index.exs",
+          "storybook/areas/index.exs",
+          "storybook/pages/index.exs",
+          "storybook/flows/index.exs"
+        ] do
+      Code.require_file(Path.join(root, index_path))
+    end
 
     [storybook_root] =
       PhoenixStorybook.Entries.content_tree(content_path: Path.join(root, "storybook"))
 
     folders = Enum.filter(storybook_root.entries, &is_struct(&1, PhoenixStorybook.FolderEntry))
     components = Enum.find(folders, &(&1.path == "/components"))
+    groups = Enum.find(folders, &(&1.path == "/groups"))
     area = Enum.find(folders, &(&1.path == "/areas"))
     pages = Enum.find(folders, &(&1.path == "/pages"))
+    flows = Enum.find(folders, &(&1.path == "/flows"))
 
     assert components.name == "Primitive"
     assert components.index == 1
+    assert groups.name == "Pattern"
+    assert groups.index == 2
     assert area.name == "Area"
     assert area.index == 3
     assert pages.name == "Screen"
     assert pages.index == 4
-    Code.require_file(Path.join(root, "storybook/flows/flows.index.exs"))
+    assert flows.name == "Flow"
+    assert flows.index == 5
+
+    native_tiers =
+      [components, groups, area, pages, flows]
+      |> Enum.sort_by(& &1.index)
+      |> Enum.map(& &1.name)
+
+    assert native_tiers == ["Primitive", "Pattern", "Area", "Screen", "Flow"]
+
+    assert AccrueAdmin.Storybook.Components.Index.entry("component_registry") ==
+             [name: "Component registry", index: 1]
+
+    assert AccrueAdmin.Storybook.Groups.Index.entry("component_groups") ==
+             [name: "Pattern contracts", index: 1]
+
     flow_index = AccrueAdmin.Storybook.Flows.Index
     assert apply(flow_index, :folder_name, []) == "Flow"
     assert apply(flow_index, :folder_index, []) == 5
@@ -2357,6 +2432,759 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       %{entry_id: entry_id, state: state},
       []
     )
+  end
+
+  defp rendered_catalog_inventory(entries) do
+    root = Path.expand("../../../../", __DIR__)
+    static_actions = static_action_sources(root)
+
+    {sections, actions} =
+      entries
+      |> Enum.filter(&(&1.tier == "Screen"))
+      |> Enum.reduce({[], []}, fn entry, {section_acc, action_acc} ->
+        states =
+          entry.state_matrix
+          |> Enum.filter(& &1.applicable)
+          |> Enum.map(& &1.name)
+          |> Enum.uniq()
+
+        states = if states == [], do: ["default"], else: states
+
+        Enum.reduce(states, {section_acc, action_acc}, fn state,
+                                                          {sections_for_state, actions_for_state} ->
+          html = render_catalog(entry.id, state)
+          document = Floki.parse_document!(html)
+
+          production_output =
+            case Floki.find(document, "section[data-catalog-production-renderer]") do
+              [node | _] -> node
+              [] -> nil
+            end
+
+          nodes =
+            if production_output do
+              Floki.find(
+                [production_output],
+                "section, fieldset, table, details, [role='group'], [data-ax-action-band], h1, h2, h3, h4"
+              )
+            else
+              []
+            end
+
+          source_files = entry_source_files(entry, root)
+
+          state_sections =
+            nodes
+            |> Enum.with_index()
+            |> Enum.map(fn {node, index} ->
+              tag = elem(node, 0)
+              data_anchor = node_attribute(node, "data-catalog-section")
+              id = node_attribute(node, "id")
+              aria_label = node_attribute(node, "aria-label")
+              data_role = node_attribute(node, "data-role")
+              locator = data_anchor || id || aria_label || data_role || "#{tag}[#{index}]"
+
+              %{
+                entry_id: entry.id,
+                tier: entry.tier,
+                occurrence: index,
+                state: state,
+                tag: tag,
+                id: id,
+                anchor: data_anchor,
+                aria_label: aria_label,
+                locator: locator,
+                declared_anchor?: locator in entry.section_anchors,
+                source_files: source_files
+              }
+            end)
+
+          state_actions =
+            if production_output do
+              [production_output]
+              |> Floki.find(
+                "[phx-click], [phx-change], [phx-submit], [phx-window-keydown], [phx-hook]"
+              )
+              |> Enum.flat_map(fn node ->
+                Enum.flat_map(
+                  [
+                    {"phx-click", "click"},
+                    {"phx-change", "change"},
+                    {"phx-submit", "submit"},
+                    {"phx-window-keydown", "window-keydown"},
+                    {"phx-hook", "hook"}
+                  ],
+                  fn {attribute, kind} ->
+                    node
+                    |> Floki.attribute(attribute)
+                    |> Enum.map(fn event ->
+                      source_rows = Map.get(static_actions, event, %{})
+
+                      %{
+                        entry_id: entry.id,
+                        tier: entry.tier,
+                        state: state,
+                        kind: kind,
+                        event: event,
+                        source_files: source_files,
+                        handler_sources: Map.get(source_rows, :handlers, []),
+                        attribute_sources: Map.get(source_rows, :attributes, []),
+                        internal?: kind == "hook"
+                      }
+                    end)
+                  end
+                )
+              end)
+            else
+              []
+            end
+
+          {sections_for_state ++ state_sections, actions_for_state ++ state_actions}
+        end)
+      end)
+
+    flow_edges = catalog_flow_edges(entries, actions)
+
+    uncovered_sections =
+      Enum.filter(
+        sections,
+        &(&1.entry_id not in Enum.map(entries, fn entry -> entry.id end) or &1.source_files == [])
+      )
+
+    uncovered_actions =
+      actions
+      |> Enum.uniq_by(&{&1.entry_id, &1.kind, &1.event})
+      |> Enum.reject(& &1.internal?)
+      |> Enum.filter(fn action ->
+        action.handler_sources == [] or
+          not Enum.any?(flow_edges, fn edge ->
+            edge.type == "action" and edge.entry_id == action.entry_id and
+              edge.event == action.event and
+              is_integer(edge.order)
+          end)
+      end)
+
+    %{
+      sections: Enum.uniq_by(sections, &{&1.entry_id, &1.state, &1.tag, &1.locator}),
+      actions: Enum.uniq_by(actions, &{&1.entry_id, &1.kind, &1.event}),
+      flow_edges: flow_edges,
+      static_actions: static_actions,
+      uncovered_sections: uncovered_sections,
+      uncovered_actions: uncovered_actions,
+      empty_state_gaps:
+        entries
+        |> Enum.filter(&(&1.tier == "Screen"))
+        |> Enum.flat_map(fn entry ->
+          entry.state_matrix
+          |> Enum.filter(&(&1.applicable and String.contains?(String.downcase(&1.name), "empty")))
+          |> Enum.reject(fn state ->
+            Enum.any?(sections, &(&1.entry_id == entry.id and &1.state == state.name))
+          end)
+          |> Enum.map(&%{entry_id: entry.id, state: &1.name})
+        end)
+    }
+  end
+
+  defp catalog_flow_edges(entries, actions) do
+    flows = Enum.filter(entries, &(&1.tier == "Flow"))
+
+    Enum.flat_map(flows, fn flow ->
+      contract = Map.get(flow, :flow_contract, %{})
+      steps = List.wrap(Map.get(contract, :steps, [])) |> Enum.sort_by(&Map.get(&1, :order, 0))
+
+      transitions =
+        steps
+        |> Enum.chunk_every(2, 1, :discard)
+        |> Enum.map(fn [from_step, to_step] ->
+          %{
+            flow_id: flow.id,
+            type: "step",
+            order: Map.get(from_step, :order),
+            from_entry_id: Map.get(from_step, :entry_id),
+            from_state: Map.get(from_step, :state),
+            to_entry_id: Map.get(to_step, :entry_id),
+            to_state: Map.get(to_step, :state),
+            decision: Map.get(from_step, :decision)
+          }
+        end)
+
+      return_context = Map.get(contract, :return_context, %{})
+      final_step = List.last(steps)
+
+      return_edges =
+        if final_step && Map.get(final_step, :entry_id) != Map.get(return_context, :entry_id) do
+          [
+            %{
+              flow_id: flow.id,
+              type: "return",
+              order: Map.get(final_step, :order, 0) + 1,
+              from_entry_id: Map.get(final_step, :entry_id),
+              from_state: Map.get(final_step, :state),
+              to_entry_id: Map.get(return_context, :entry_id),
+              to_state: Map.get(return_context, :state),
+              decision: "Return through the source-linked flow context",
+              href: Map.get(return_context, :href)
+            }
+          ]
+        else
+          []
+        end
+
+      supported_controls =
+        entries
+        |> Enum.filter(&(&1.tier == "Screen"))
+        |> Enum.flat_map(fn screen ->
+          screen_steps = Enum.filter(steps, &(Map.get(&1, :entry_id) == screen.id))
+          screen_controls = List.wrap(Map.get(screen, :supported_controls, []))
+
+          Enum.map(screen_controls, fn control ->
+            explicit =
+              Enum.find(List.wrap(Map.get(contract, :controls, [])), fn declared ->
+                Map.get(declared, :screen_id) == screen.id and
+                  Map.get(declared, :event) == Map.get(control, :event)
+              end)
+
+            step =
+              Enum.find(steps, fn candidate ->
+                Map.get(candidate, :entry_id) == screen.id and
+                  Map.get(candidate, :event) == Map.get(control, :event)
+              end) || List.first(screen_steps)
+
+            %{
+              flow_id: flow.id,
+              type: "action",
+              order: (explicit && Map.get(explicit, :order)) || (step && Map.get(step, :order)),
+              entry_id: screen.id,
+              event: Map.get(control, :event),
+              handler: Map.get(control, :handler),
+              source: Map.get(control, :source),
+              control: Map.get(control, :control),
+              sequence_step_id: step && Map.get(step, :id),
+              explicit_flow_control?: not is_nil(explicit),
+              source_disposition:
+                if(explicit || (step && Map.get(step, :event) == Map.get(control, :event)),
+                  do: "explicit flow control",
+                  else: "screen control associated with its first source-backed flow step"
+                )
+            }
+          end)
+        end)
+        |> Enum.filter(&is_binary(&1.event))
+
+      rendered_actions =
+        actions
+        |> Enum.filter(fn action -> not action.internal? end)
+        |> Enum.flat_map(fn action ->
+          target_steps =
+            Enum.flat_map(steps, fn step ->
+              direct = if Map.get(step, :entry_id) == action.entry_id, do: [step], else: []
+
+              alternatives =
+                List.wrap(Map.get(step, :alternatives, []))
+                |> Enum.filter(&(Map.get(&1, :entry_id) == action.entry_id))
+                |> Enum.map(&Map.put(&1, :order, Map.get(step, :order)))
+
+              direct ++ alternatives
+            end)
+
+          Enum.map(target_steps, fn step ->
+            handler = List.first(action.handler_sources)
+
+            %{
+              flow_id: flow.id,
+              type: "action",
+              order: Map.get(step, :order),
+              entry_id: action.entry_id,
+              event: action.event,
+              handler: handler && handler.path,
+              source: handler && handler.path,
+              control: Map.get(step, :decision) || Map.get(step, :label),
+              sequence_step_id: Map.get(step, :id),
+              explicit_flow_control?: false,
+              source_disposition: "observed production-rendered action on this ordered flow step"
+            }
+          end)
+        end)
+
+      step_actions =
+        steps
+        |> Enum.filter(&is_binary(Map.get(&1, :event)))
+        |> Enum.map(fn step ->
+          %{
+            flow_id: flow.id,
+            type: "action",
+            order: Map.get(step, :order),
+            entry_id: Map.get(step, :entry_id),
+            event: Map.get(step, :event),
+            handler: Map.get(step, :handler),
+            source: Map.get(step, :source),
+            control: Map.get(step, :decision),
+            sequence_step_id: Map.get(step, :id),
+            explicit_flow_control?: true,
+            source_disposition: "ordered flow step action"
+          }
+        end)
+
+      (transitions ++ return_edges ++ supported_controls ++ rendered_actions ++ step_actions)
+      |> Enum.uniq_by(
+        &{&1.flow_id, &1.type, &1.order, Map.get(&1, :entry_id), Map.get(&1, :event)}
+      )
+    end)
+    |> Enum.sort_by(&{&1.flow_id, &1.order || 0, &1.type, Map.get(&1, :event) || ""})
+  end
+
+  defp assert_ordered_flow_edges!(entries, edges) do
+    Enum.each(Enum.filter(entries, &(&1.tier == "Flow")), fn flow ->
+      steps =
+        flow
+        |> Map.get(:flow_contract, %{})
+        |> Map.get(:steps, [])
+        |> Enum.sort_by(&Map.get(&1, :order, 0))
+
+      assert steps != [], "#{flow.id} must retain an ordered source-backed step list"
+      assert Enum.map(steps, &Map.get(&1, :order)) == Enum.to_list(1..length(steps))
+
+      step_edges = Enum.filter(edges, &(&1.flow_id == flow.id and &1.type == "step"))
+      assert length(step_edges) == max(length(steps) - 1, 0)
+      assert Enum.all?(step_edges, &(&1.from_entry_id && &1.to_entry_id))
+
+      return_entry = get_in(flow, [:flow_contract, :return_context, :entry_id])
+
+      assert is_binary(return_entry) and
+               Enum.any?(steps, &(Map.get(&1, :entry_id) == return_entry))
+
+      if Map.get(List.last(steps), :entry_id) != return_entry do
+        assert Enum.any?(edges, fn edge ->
+                 edge.flow_id == flow.id and edge.type == "return" and
+                   edge.to_entry_id == return_entry and edge.order == length(steps) + 1
+               end),
+               "#{flow.id} must place its explicit return context after the last screen step"
+      end
+    end)
+  end
+
+  defp static_action_sources(root) do
+    root
+    |> Path.join("accrue_admin/lib/accrue_admin/**/*.ex")
+    |> Path.wildcard()
+    |> Enum.reduce(%{}, fn path, acc ->
+      source = File.read!(path)
+      relative = Path.relative_to(path, root)
+
+      handler_matches = Regex.scan(~r/def\s+handle_event\(\s*"([^"]+)"/s, source)
+
+      attr_matches =
+        Regex.scan(~r/\bphx-(click|change|submit|window-keydown)\s*=\s*["']([^"']+)["']/, source)
+
+      acc =
+        Enum.reduce(handler_matches, acc, fn [whole, event], nested ->
+          offset = source |> :binary.match(whole) |> elem(0)
+          line = source |> binary_part(0, offset) |> count_newlines() |> Kernel.+(1)
+
+          update_in(
+            nested,
+            [Access.key(event, %{handlers: [], attributes: []}), :handlers],
+            fn rows ->
+              [%{path: relative, line: line} | rows]
+            end
+          )
+        end)
+
+      Enum.reduce(attr_matches, acc, fn [whole, kind, event], nested ->
+        offset = source |> :binary.match(whole) |> elem(0)
+        line = source |> binary_part(0, offset) |> count_newlines() |> Kernel.+(1)
+
+        update_in(
+          nested,
+          [Access.key(event, %{handlers: [], attributes: []}), :attributes],
+          fn rows ->
+            [%{kind: kind, path: relative, line: line} | rows]
+          end
+        )
+      end)
+    end)
+    |> Map.new(fn {event, sources} ->
+      {event,
+       %{
+         handlers: Enum.uniq(sources.handlers),
+         attributes: Enum.uniq(sources.attributes)
+       }}
+    end)
+  end
+
+  defp count_newlines(binary), do: binary |> :binary.matches("\n") |> length()
+
+  defp catalog_snapshot(source_input, reconciliation, rendered) do
+    alias AccrueAdmin.Dev.AdminCatalog
+
+    entries = Enum.map(AdminCatalog.entries(), &snapshot_entry/1)
+
+    source_rows =
+      Enum.map(reconciliation.rows, fn row ->
+        Map.drop(row, [:value])
+      end)
+
+    catalog_dispositions =
+      AdminCatalog.entries()
+      |> Enum.flat_map(fn entry ->
+        Enum.map(Map.get(entry, :reference_dispositions, []), &Map.put(&1, :entry_id, entry.id))
+      end)
+
+    file_digests = snapshot_source_files(source_input, entries, rendered)
+
+    %{
+      schema_version: 1,
+      source_root: ".",
+      revision: git_revision(Path.expand("../../../../", __DIR__)),
+      entries: entries,
+      source_rows: source_rows,
+      exclusions: reconciliation.exclusions ++ catalog_dispositions,
+      state_matrix:
+        for(
+          entry <- entries,
+          state <- Map.get(entry, :state_matrix, []),
+          do: Map.put(state, :entry_id, entry.id)
+        ),
+      rendered_sections: snapshot_rendered_sections(rendered.sections),
+      rendered_actions: rendered.actions,
+      flow_edges: rendered.flow_edges,
+      source_file_digests: file_digests,
+      uncovered: %{
+        source_rows: reconciliation.missing,
+        duplicate_source_keys: reconciliation.duplicate_keys,
+        invalid_source_rows: reconciliation.invalid_source_rows,
+        invalid_exclusions: reconciliation.invalid_exclusions,
+        stale_exclusions: reconciliation.stale_exclusions,
+        stale_links: reconciliation.stale_links,
+        orphan_parents: reconciliation.orphan_parents,
+        sections: rendered.uncovered_sections,
+        actions: rendered.uncovered_actions
+      }
+    }
+  end
+
+  defp snapshot_rendered_sections(sections) do
+    sections
+    |> Enum.group_by(fn section ->
+      Map.drop(section, [:state])
+    end)
+    |> Enum.map(fn {section, occurrences} ->
+      section
+      |> Map.put(:states, occurrences |> Enum.map(& &1.state) |> Enum.uniq() |> Enum.sort())
+    end)
+    |> Enum.sort_by(fn section ->
+      {section.entry_id, section.locator, section.occurrence}
+    end)
+  end
+
+  defp snapshot_entry(entry) do
+    Map.take(entry, [
+      :id,
+      :tier,
+      :parent_id,
+      :source_refs,
+      :route_keys,
+      :nav_keys,
+      :group_refs,
+      :section_anchors,
+      :registry_refs,
+      :audience,
+      :job,
+      :workflow,
+      :domain_language,
+      :ownership,
+      :evidence,
+      :confidence,
+      :unknowns,
+      :state_matrix,
+      :story_refs,
+      :discovered_story_refs,
+      :reference_dispositions,
+      :supported_controls,
+      :excluded_controls,
+      :flow_contract,
+      :production_renderer,
+      :scenario_provider
+    ])
+  end
+
+  defp snapshot_source_files(source_input, entries, rendered) do
+    root = Path.expand("../../../../", __DIR__)
+
+    row_paths =
+      source_input
+      |> then(&AccrueAdmin.Dev.AdminCatalog.source_rows/1)
+      |> Enum.map(& &1.source_ref.path)
+
+    entry_paths =
+      Enum.flat_map(entries, fn entry ->
+        Enum.flat_map(Map.get(entry, :source_refs, []), fn source_ref -> [source_ref.path] end) ++
+          List.wrap(Map.get(entry, :story_refs))
+      end)
+
+    rendered_paths =
+      Enum.flat_map(rendered.sections ++ rendered.actions, &Map.get(&1, :source_files, [])) ++
+        Enum.flat_map(rendered.static_actions, fn {_event, sources} ->
+          Enum.map(sources.handlers ++ sources.attributes, & &1.path)
+        end)
+
+    (row_paths ++ entry_paths ++ rendered_paths)
+    |> Enum.filter(&is_binary/1)
+    |> Enum.uniq()
+    |> Enum.filter(fn relative ->
+      absolute = Path.expand(relative, root)
+      absolute == root or String.starts_with?(absolute, root <> "/")
+    end)
+    |> Enum.filter(&File.regular?(Path.join(root, &1)))
+    |> Enum.sort()
+    |> Map.new(fn relative ->
+      digest =
+        root
+        |> Path.join(relative)
+        |> File.read!()
+        |> then(fn content -> :crypto.hash(:sha256, content) end)
+        |> Base.encode16(case: :lower)
+
+      {relative, digest}
+    end)
+  end
+
+  defp git_revision(root) do
+    case System.cmd("git", ["rev-parse", "HEAD"], cd: root, stderr_to_stdout: true) do
+      {revision, 0} -> String.trim(revision)
+      {_error, _status} -> "unavailable"
+    end
+  end
+
+  defp assert_snapshot_matches!(snapshot) do
+    export_path = System.get_env("ACCRUE_ADMIN_CATALOG_EXPORT")
+
+    if is_nil(export_path) do
+      root = Path.expand("../../../../", __DIR__)
+      snapshot_file = Path.join(root, @catalog_snapshot_path)
+
+      if File.regular?(snapshot_file) do
+        committed = snapshot_file |> File.read!() |> Jason.decode!()
+
+        keys =
+          ~w(entries source_rows exclusions state_matrix rendered_sections rendered_actions flow_edges source_file_digests uncovered)a
+
+        mismatches =
+          Enum.filter(keys, fn key ->
+            Map.get(committed, Atom.to_string(key)) != json_safe(Map.get(snapshot, key))
+          end)
+
+        assert mismatches == [],
+               "catalog snapshot differs from live sources in #{inspect(mismatches)}; rerun with ACCRUE_ADMIN_CATALOG_EXPORT set to the authorized phase artifact path"
+      end
+    end
+  end
+
+  defp maybe_export_catalog!(snapshot) do
+    case System.get_env("ACCRUE_ADMIN_CATALOG_EXPORT") do
+      nil ->
+        :ok
+
+      requested_path ->
+        cwd = File.cwd!()
+        requested = Path.expand(requested_path, cwd)
+        allowed = Path.expand("../#{@catalog_snapshot_path}", cwd)
+
+        unless requested == allowed do
+          raise ArgumentError,
+                "ACCRUE_ADMIN_CATALOG_EXPORT must resolve to the phase CATALOG.json only; received #{inspect(requested_path)}"
+        end
+
+        File.write!(requested, Jason.encode!(json_safe(snapshot), pretty: true) <> "\n")
+    end
+  end
+
+  defp json_safe(%_{} = value), do: value |> Map.from_struct() |> json_safe()
+
+  defp json_safe(value) when is_map(value) do
+    value
+    |> Enum.map(fn {key, item} -> {to_string(key), json_safe(item)} end)
+    |> Map.new()
+  end
+
+  defp json_safe(value) when is_list(value), do: Enum.map(value, &json_safe/1)
+  defp json_safe(value) when is_tuple(value), do: value |> Tuple.to_list() |> json_safe()
+  defp json_safe(nil), do: nil
+  defp json_safe(true), do: true
+  defp json_safe(false), do: false
+  defp json_safe(value) when is_atom(value), do: Atom.to_string(value)
+  defp json_safe(value), do: value
+
+  defp entry_source_files(entry, root) do
+    (List.wrap(Map.get(entry, :source_refs)) ++ List.wrap(Map.get(entry, :story_refs)))
+    |> Enum.flat_map(fn
+      %{path: path} -> [path]
+      path when is_binary(path) -> [path]
+      _ -> []
+    end)
+    |> Enum.filter(fn path -> File.regular?(Path.join(root, path)) end)
+    |> Enum.uniq()
+  end
+
+  defp node_attribute(node, attribute), do: node |> Floki.attribute(attribute) |> List.first()
+
+  defp catalog_source_inventory do
+    alias AccrueAdmin.Dev.AdminCatalog
+
+    root = Path.expand("../../../../", __DIR__)
+
+    route_sources =
+      [
+        {"billing-test", "/billing", AccrueAdmin.TestRouter},
+        {"root-mount", "/", AccrueAdmin.RouterTest.RootMountRouter},
+        {"production-like", "/ops", AccrueAdmin.RouterTest.ProdLikeRouter}
+      ]
+      |> Enum.filter(fn {_name, _mount, router} -> function_exported?(router, :__routes__, 0) end)
+      |> Enum.flat_map(fn {name, mount, router} ->
+        Enum.map(router.__routes__(), &%{router: name, mount: mount, route: &1})
+      end)
+
+    scopes = [
+      {"/", "/customers?org=sample"},
+      {"/billing", "/billing/customers?org=sample"},
+      {"/ops", "/ops/customers?org=sample"}
+    ]
+
+    nav_sources =
+      for {mount, current_path} <- scopes,
+          item <-
+            AccrueAdmin.Nav.items(mount, current_path, %{invoices: 1, recovery: 2, developer: 3}) do
+        Map.put(item, :mount, mount)
+      end
+
+    group_sources =
+      Enum.flat_map(scopes, fn {mount, current_path} ->
+        items = AccrueAdmin.Nav.items(mount, current_path, %{})
+
+        html =
+          Phoenix.LiveViewTest.__render_component__(
+            AccrueAdmin.Endpoint,
+            &AccrueAdmin.Components.Sidebar.sidebar/1,
+            %{
+              brand: %{app_name: "Acme", logo_url: nil, profile: nil},
+              current_path: current_path,
+              items: items
+            },
+            []
+          )
+
+        html
+        |> Floki.parse_document!()
+        |> Floki.find("#admin-navigation section.ax-sidebar-nav-group")
+        |> Enum.map(fn group ->
+          [id] = Floki.attribute(group, "id")
+
+          hrefs =
+            group
+            |> Floki.find("a[href]")
+            |> Enum.flat_map(&Floki.attribute(&1, "href"))
+            |> Enum.map(&(URI.parse(&1).path || ""))
+
+          %{id: id, mount: mount, hrefs: hrefs}
+        end)
+      end)
+
+    registry = %{
+      entries: ComponentRegistry.entries(),
+      groups: ComponentRegistry.group_contracts()
+    }
+
+    story_paths =
+      Path.wildcard(Path.join(root, "storybook/**/*.story.exs"))
+      |> Enum.map(&Path.relative_to(&1, root))
+
+    story_modules =
+      Enum.flat_map(story_paths, fn path ->
+        source = File.read!(Path.join(root, path))
+        {:ok, ast} = Code.string_to_quoted(source, file: path)
+
+        {_ast, modules} =
+          Macro.prewalk(ast, [], fn
+            {:defmodule, _, [{:__aliases__, _, parts} | _]} = node, acc ->
+              {node, ["Elixir." <> Enum.join(parts, ".") | acc]}
+
+            node, acc ->
+              {node, acc}
+          end)
+
+        case modules do
+          [module | _] -> [%{path: path, module: module}]
+          [] -> []
+        end
+      end)
+
+    storybook_entries =
+      PhoenixStorybook.Entries.content_tree(content_path: Path.join(root, "storybook"))
+      |> PhoenixStorybook.Entries.leaves()
+      |> Enum.filter(&is_struct(&1, PhoenixStorybook.StoryEntry))
+      |> Enum.map(&%{path: &1.path})
+
+    route_rows = AdminCatalog.source_rows(%{router: route_sources})
+
+    exclusions =
+      route_rows
+      |> Enum.flat_map(fn row ->
+        route = row.value.route
+        path = route.path
+
+        disposition =
+          cond do
+            String.starts_with?(path, "/__e2e__") ->
+              {"AccrueAdmin test harness", "AccrueAdmin.TestRouter forward /__e2e__"}
+
+            String.contains?(path, "/assets/") ->
+              {"hashed static assets", "AccrueAdmin.Router asset routes"}
+
+            String.contains?(path, "/dev/storybook") or
+                String.contains?(path, "/storybook/assets/") ->
+              {"Phoenix Storybook development mount and assets", "PhoenixStorybook.Router mount"}
+
+            String.contains?(path, "/dev/mail") ->
+              {"optional Mailglass development mount", "MailglassAdmin.Router"}
+
+            true ->
+              nil
+          end
+
+        case disposition do
+          {reason, locator} ->
+            [
+              %{
+                id:
+                  "route-exclusion-#{:crypto.hash(:sha256, row.key) |> Base.encode16(case: :lower)}",
+                source: :router,
+                matches: [row.key],
+                reason:
+                  "#{reason}; this row has no product Screen job and remains separately inventoried.",
+                owner: "AccrueAdmin maintainers",
+                source_ref: %{
+                  type: "source route",
+                  path: "accrue_admin/lib/accrue_admin/router.ex",
+                  locator: locator
+                }
+              }
+            ]
+
+          nil ->
+            []
+        end
+      end)
+
+    %{
+      router: route_sources,
+      nav: nav_sources,
+      group: group_sources,
+      registry: registry,
+      story: story_paths,
+      story_module: story_modules,
+      storybook_entry: storybook_entries,
+      exclusions: exclusions
+    }
   end
 
   defp stable_story_html(html) do

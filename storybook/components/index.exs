@@ -1,0 +1,11 @@
+defmodule AccrueAdmin.Storybook.Components.Index do
+  @moduledoc false
+  use PhoenixStorybook.Index
+
+  def folder_name, do: "Primitive"
+  def folder_index, do: 1
+  def folder_open?, do: true
+
+  def entry("component_registry"), do: [name: "Component registry", index: 1]
+  def entry(_), do: []
+end

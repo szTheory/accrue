@@ -69,11 +69,49 @@ if Mix.env() != :prod do
     @component_story "storybook/components/component_registry.story.exs"
     @group_story "storybook/groups/component_groups.story.exs"
     @audit_path ".planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook/256.1-UI-REVIEW.md"
+    @standalone_story_links %{
+      "storybook/components/action_menu.story.exs" =>
+        "pattern.group.detail-header-metadata-actions",
+      "storybook/components/button.story.exs" => "primitive.button",
+      "storybook/components/detail.story.exs" => "pattern.group.detail-header-metadata-actions",
+      "storybook/components/overlay.story.exs" => "pattern.group.modal-confirm",
+      "storybook/components/page_header.story.exs" =>
+        "pattern.group.page-header-actions-breadcrumbs",
+      "storybook/components/subscription_detail.story.exs" =>
+        "pattern.group.detail-header-metadata-actions",
+      "storybook/groups/subscriptions_collection.story.exs" =>
+        "pattern.group.table-empty-loading-error-pagination",
+      "storybook/pages/customer.story.exs" => "screen.customer.detail"
+    }
+    @rendered_group_links %{
+      "sidebar-group-section-customer-billing" => "area.customer-billing",
+      "sidebar-group-section-recovery" => "area.recovery-analytics",
+      "sidebar-group-section-audit" => "area.audit-delivery",
+      "sidebar-group-section-developer" => "area.activity-development",
+      "sidebar-group-section-catalog" => "area.commercial",
+      "sidebar-group-section-connect" => "area.connected-accounts"
+    }
+    @registry_reference_dispositions %{
+      "group:related-resources-empty" => %{
+        reason:
+          "This empty related-resource state is screen-specific markup, not a ComponentRegistry contract.",
+        owner: "AccrueAdmin maintainers",
+        source_ref: %{
+          type: "screen template",
+          path: "accrue_admin/lib/accrue_admin/live/webhook_live.ex",
+          locator: "related-resources empty state"
+        }
+      }
+    }
 
     @doc "Returns all compiled area fragments, the subscription tracer, and registry-derived entries."
     @spec entries() :: [entry()]
     def entries do
       (primitive_entries() ++ pattern_entries() ++ area_entries() ++ [subscription_entry()])
+      |> link_standalone_stories()
+      |> link_rendered_groups()
+      |> apply_registry_reference_dispositions()
+      |> add_screen_responsive_boundaries()
       |> Enum.sort_by(fn entry -> {Enum.find_index(@tiers, &(&1 == entry.tier)), entry.id} end)
     end
 
@@ -92,57 +130,91 @@ if Mix.env() != :prod do
       end
     end
 
-    @doc "Normalizes explicitly harvested router, navigation, registry, and story sources."
+    @doc "Normalizes independently harvested runtime and Storybook sources without dropping duplicate identities."
     @spec source_rows(map()) :: [map()]
     def source_rows(sources) when is_map(sources) do
-      [:router, :nav, :registry, :story]
+      [:router, :nav, :group, :registry, :story, :story_module, :storybook_entry]
       |> Enum.flat_map(fn source ->
         values =
           Map.get(
             sources,
             source,
-            if(source == :story, do: Map.get(sources, :stories, []), else: [])
+            case source do
+              :story -> Map.get(sources, :stories, [])
+              :group -> Map.get(sources, :groups, [])
+              _ -> []
+            end
           )
 
         source_values(source, values)
         |> Enum.map(fn value ->
-          %{source: source, key: source_key(source, value), value: value}
+          %{
+            source: source,
+            key: source_key(source, value),
+            reference_keys: source_reference_keys(source, value),
+            source_ref: source_reference(source, value),
+            value: value
+          }
         end)
       end)
-      |> Enum.reject(&(&1.key in [nil, ""]))
-      |> Enum.uniq_by(&{&1.source, &1.key})
-      |> Enum.sort_by(&{&1.source, &1.key})
     end
 
-    @doc "Compares explicit runtime source rows with linked catalog records and exposes every gap."
+    @doc "Compares independent runtime source sets with catalog links and explicit source-backed exclusions."
     @spec reconciliation(map()) :: map()
     def reconciliation(sources) when is_map(sources) do
       rows = source_rows(sources)
       entries = entries()
+      exclusions = exclusions(sources)
+      duplicate_keys = duplicate_source_keys(rows)
+      invalid_source_rows = Enum.filter(rows, &blank?(&1.key))
 
-      {covered, missing} =
-        Enum.split_with(rows, fn row ->
-          Enum.any?(entries, fn entry -> row.key in refs_for(entry, row.source) end)
+      resolved =
+        Enum.map(rows, fn row ->
+          entry_ids = matching_entries(row, entries) |> Enum.map(& &1.id)
+          exclusion_ids = matching_exclusions(row, exclusions, sources) |> Enum.map(& &1.id)
+
+          status =
+            cond do
+              entry_ids != [] and exclusion_ids != [] -> :covered_with_disposition
+              entry_ids != [] -> :covered
+              exclusion_ids != [] -> :excluded
+              true -> :missing
+            end
+
+          row
+          |> Map.put(:entry_ids, entry_ids)
+          |> Map.put(:exclusion_ids, exclusion_ids)
+          |> Map.put(:status, status)
+          |> Map.put(:diagnostic, row_diagnostic(row, status))
         end)
 
-      covered =
-        Enum.map(covered, fn row ->
-          ids =
-            entries |> Enum.filter(&(row.key in refs_for(&1, row.source))) |> Enum.map(& &1.id)
+      missing = Enum.filter(resolved, &(&1.status == :missing))
+      covered = Enum.filter(resolved, &(&1.status in [:covered, :covered_with_disposition]))
+      excluded = Enum.filter(resolved, &(&1.status == :excluded))
+      invalid_exclusions = invalid_exclusions(exclusions)
+      stale_exclusions = stale_exclusions(exclusions, rows, sources)
+      stale_links = stale_catalog_links(entries, rows)
+      orphan_parents = orphan_parents(entries, rows)
 
-          Map.merge(row, %{entry_ids: ids, status: :covered})
-        end)
+      complete? =
+        missing == [] and duplicate_keys == [] and invalid_source_rows == [] and
+          invalid_exclusions == [] and stale_exclusions == [] and stale_links == [] and
+          orphan_parents == []
 
-      missing =
-        Enum.map(missing, fn row ->
-          Map.merge(row, %{
-            entry_ids: [],
-            status: :missing,
-            diagnostic: "No catalog entry links #{row.source} source #{inspect(row.key)}"
-          })
-        end)
-
-      %{complete?: missing == [], covered: covered, missing: missing, rows: covered ++ missing}
+      %{
+        complete?: complete?,
+        covered: covered,
+        excluded: excluded,
+        missing: missing,
+        rows: resolved,
+        duplicate_keys: duplicate_keys,
+        invalid_source_rows: invalid_source_rows,
+        exclusions: exclusions,
+        invalid_exclusions: invalid_exclusions,
+        stale_exclusions: stale_exclusions,
+        stale_links: stale_links,
+        orphan_parents: orphan_parents
+      }
     end
 
     @doc "Raises actionable errors for duplicate IDs or malformed catalog records."
@@ -430,18 +502,339 @@ if Mix.env() != :prod do
     defp source_values(:registry, values), do: List.wrap(values)
     defp source_values(_source, values), do: List.wrap(values)
 
+    defp source_key(:router, %{route: route} = source) do
+      router = Map.get(source, :router, "unknown-router")
+      method = route |> Map.get(:verb, "*") |> to_string() |> String.upcase()
+      path = Map.get(route, :path, "")
+      {plug, action} = route_target(route)
+      "#{router}|#{method}|#{path}|#{plug}|#{action}"
+    end
+
     defp source_key(:router, %{path: path}), do: path
-    defp source_key(:nav, %{href: href}) when is_binary(href), do: URI.parse(href).path
+
+    defp source_key(:nav, %{href: href} = value) when is_binary(href) do
+      "#{Map.get(value, :group, "")}::#{Map.get(value, :label, "")}::#{href}"
+    end
+
     defp source_key(:story, %{path: path}), do: path
+    defp source_key(:story_module, %{path: path, module: module}), do: "#{path}|#{module}"
+    defp source_key(:storybook_entry, %{path: path}), do: path
+
+    defp source_key(:group, %{id: id, hrefs: hrefs} = value),
+      do: "#{group_mount(value)}#{id}::#{Enum.join(hrefs, ",")}"
+
+    defp source_key(:group, %{id: id} = value), do: "#{group_mount(value)}#{id}"
+    defp source_key(:group, %{group: group} = value), do: "#{group_mount(value)}#{group}"
     defp source_key(:registry, %{family: family, variant: variant}), do: "#{family}/#{variant}"
     defp source_key(:registry, %{slug: slug}), do: "group:#{slug}"
     defp source_key(_source, value) when is_binary(value), do: value
     defp source_key(_source, _value), do: nil
 
-    defp refs_for(entry, :router), do: entry.route_keys
+    defp source_reference_keys(:router, %{route: route} = source) do
+      mount = Map.get(source, :mount, "/")
+      path = Map.get(route, :path, "")
+
+      [path, strip_mount(path, mount)]
+      |> Enum.reject(&blank?/1)
+      |> Enum.uniq()
+    end
+
+    defp source_reference_keys(:router, %{path: path}), do: [path]
+
+    defp source_reference_keys(:nav, %{href: href} = value) when is_binary(href) do
+      path = URI.parse(href).path || ""
+      [path, strip_mount(path, Map.get(value, :mount, "/")), href] |> Enum.reject(&blank?/1)
+    end
+
+    defp source_reference_keys(:group, %{id: id} = value) do
+      mount = Map.get(value, :mount, "/")
+      hrefs = List.wrap(Map.get(value, :hrefs, []))
+      [id, "#{mount}|#{id}"] ++ Enum.flat_map(hrefs, &[&1, strip_mount(&1, mount)])
+    end
+
+    defp source_reference_keys(:registry, %{family: family, variant: variant}),
+      do: ["#{family}/#{variant}", "group:#{family}"]
+
+    defp source_reference_keys(:registry, %{slug: slug}), do: ["group:#{slug}"]
+
+    defp source_reference_keys(:storybook_entry, %{path: path}) do
+      [path, story_file_from_route(path)] |> Enum.reject(&blank?/1)
+    end
+
+    defp source_reference_keys(:story, path) when is_binary(path), do: [path]
+
+    defp source_reference_keys(source, value) when source in [:story, :story_module],
+      do: [Map.get(value, :path), Map.get(value, :module)] |> Enum.reject(&blank?/1)
+
+    defp source_reference_keys(_source, value) when is_binary(value), do: [value]
+    defp source_reference_keys(_source, _value), do: []
+
+    defp source_reference(:router, %{route: route} = source) do
+      {plug, action} = route_target(route)
+
+      %{
+        type: "router",
+        path: "accrue_admin/lib/accrue_admin/router.ex",
+        locator:
+          "#{Map.get(source, :router, "unknown-router")} #{route |> Map.get(:verb, "*") |> to_string() |> String.upcase()} #{Map.get(route, :path, "")} -> #{plug}.#{action}"
+      }
+    end
+
+    defp source_reference(:nav, _value),
+      do: %{
+        type: "navigation",
+        path: "accrue_admin/lib/accrue_admin/nav.ex",
+        locator: "Nav.items/3"
+      }
+
+    defp source_reference(:registry, _value),
+      do: %{type: "registry", path: @registry_path, locator: "ComponentRegistry"}
+
+    defp source_reference(source, %{path: path, module: module}) when source in [:story_module],
+      do: %{type: "storybook module", path: path, locator: to_string(module)}
+
+    defp source_reference(source, %{path: path}) when source in [:story, :storybook_entry],
+      do: %{type: "storybook story", path: path, locator: "Phoenix Storybook discovery"}
+
+    defp source_reference(:story, path) when is_binary(path),
+      do: %{type: "storybook story", path: path, locator: "source file discovery"}
+
+    defp source_reference(:group, value),
+      do: %{
+        type: "rendered navigation group",
+        path: "accrue_admin/lib/accrue_admin/nav.ex",
+        locator: Map.get(value, :id, "")
+      }
+
+    defp source_reference(_source, _value), do: %{type: "source", path: "", locator: ""}
+
+    defp refs_for(entry, :router) do
+      root_alias = if entry.id == "screen.event.collection", do: ["/"], else: []
+
+      compatibility_aliases =
+        case entry.id do
+          "screen.payment.collection" -> ["/charges"]
+          "screen.payment.detail" -> ["/charges/:id"]
+          _ -> []
+        end
+
+      entry.route_keys ++ entry.nav_keys ++ root_alias ++ compatibility_aliases
+    end
+
     defp refs_for(entry, :nav), do: entry.nav_keys
+    defp refs_for(entry, :group), do: Map.get(entry, :group_refs, [])
     defp refs_for(entry, :registry), do: entry.registry_refs
-    defp refs_for(entry, :story), do: entry.story_refs
+    defp refs_for(entry, :story), do: Map.get(entry, :discovered_story_refs, entry.story_refs)
+
+    defp refs_for(entry, source) when source in [:story_module, :storybook_entry],
+      do: Map.get(entry, :discovered_story_refs, entry.story_refs)
+
+    defp route_target(route) do
+      plug = Map.get(route, :plug)
+      opts = Map.get(route, :plug_opts)
+
+      cond do
+        match?(
+          {module, action, _args, _meta} when is_atom(module) and is_atom(action),
+          Map.get(route, :metadata, %{})[:phoenix_live_view]
+        ) ->
+          {module, action, _args, _meta} =
+            Map.fetch!(Map.get(route, :metadata, %{}), :phoenix_live_view)
+
+          {inspect(module), inspect(action)}
+
+        is_tuple(opts) and tuple_size(opts) >= 2 ->
+          {inspect(elem(opts, 0)), inspect(elem(opts, 1))}
+
+        is_atom(plug) ->
+          {inspect(plug), ""}
+
+        true ->
+          {inspect(plug), ""}
+      end
+    end
+
+    defp strip_mount(path, "/"), do: path
+
+    defp strip_mount(path, mount) when is_binary(path) and is_binary(mount) do
+      case String.replace_prefix(path, String.trim_trailing(mount, "/"), "") do
+        "" -> "/"
+        value -> value
+      end
+    end
+
+    defp group_mount(%{mount: mount}), do: "#{mount}|"
+    defp group_mount(_value), do: ""
+
+    defp story_file_from_route(path) when is_binary(path) do
+      relative = String.trim_leading(path, "/")
+      if relative == "", do: nil, else: "storybook/#{relative}.story.exs"
+    end
+
+    defp link_standalone_stories(entries) do
+      Enum.map(entries, fn entry ->
+        standalone_refs =
+          Enum.flat_map(@standalone_story_links, fn {story_path, entry_id} ->
+            if entry.id == entry_id, do: [story_path], else: []
+          end)
+
+        Map.put(entry, :discovered_story_refs, Enum.uniq(entry.story_refs ++ standalone_refs))
+      end)
+    end
+
+    defp link_rendered_groups(entries) do
+      Enum.map(entries, fn entry ->
+        group_refs =
+          Enum.flat_map(@rendered_group_links, fn {group_id, entry_id} ->
+            if entry.id == entry_id, do: [group_id], else: []
+          end)
+
+        Map.put(entry, :group_refs, group_refs)
+      end)
+    end
+
+    defp apply_registry_reference_dispositions(entries) do
+      Enum.map(entries, fn entry ->
+        {dispositions, registry_refs} =
+          Enum.split_with(
+            entry.registry_refs,
+            &Map.has_key?(@registry_reference_dispositions, &1)
+          )
+
+        records =
+          Enum.map(dispositions, fn ref ->
+            @registry_reference_dispositions
+            |> Map.fetch!(ref)
+            |> Map.put(:key, ref)
+            |> Map.put(:source, "registry")
+          end)
+
+        entry
+        |> Map.put(:registry_refs, registry_refs)
+        |> Map.put(:reference_dispositions, records)
+      end)
+    end
+
+    defp add_screen_responsive_boundaries(entries) do
+      Enum.map(entries, fn
+        %{tier: "Screen"} = entry ->
+          existing = Map.get(entry, :responsive_boundaries, %{})
+
+          Map.put(entry, :responsive_boundaries, %{
+            widths_css_px: [320, 321],
+            result: Map.get(existing, :result, "not measured by static rendering"),
+            reason:
+              Map.get(
+                existing,
+                :reason,
+                "The 320/321 CSS px adjacent-width assumption is inventoried for browser verification; static markup does not establish viewport fit."
+              )
+          })
+
+        entry ->
+          entry
+      end)
+    end
+
+    defp duplicate_source_keys(rows) do
+      rows
+      |> Enum.group_by(&{&1.source, &1.key})
+      |> Enum.filter(fn {{_source, key}, occurrences} ->
+        not blank?(key) and length(occurrences) > 1
+      end)
+      |> Enum.map(fn {identity, occurrences} ->
+        %{identity: identity, count: length(occurrences)}
+      end)
+    end
+
+    defp exclusions(sources), do: List.wrap(Map.get(sources, :exclusions, []))
+
+    defp invalid_exclusions(exclusions) do
+      exclusions
+      |> Enum.with_index()
+      |> Enum.filter(fn {item, _index} ->
+        blank?(Map.get(item, :id)) or blank?(Map.get(item, :reason)) or
+          blank?(Map.get(item, :owner)) or not is_map(Map.get(item, :source_ref)) or
+          List.wrap(Map.get(item, :matches)) == [] or not Map.has_key?(item, :source)
+      end)
+      |> Enum.map(fn {item, index} -> %{index: index, exclusion: item} end)
+    end
+
+    defp stale_exclusions(exclusions, rows, _sources) do
+      Enum.filter(exclusions, fn exclusion ->
+        matches = List.wrap(Map.get(exclusion, :matches))
+
+        not Enum.any?(rows, fn row ->
+          row.source == Map.get(exclusion, :source) and
+            (row.key in matches or Enum.any?(row.reference_keys, &(&1 in matches)))
+        end)
+      end)
+    end
+
+    defp matching_entries(row, entries) do
+      candidates = [row.key | row.reference_keys] |> Enum.reject(&blank?/1)
+
+      Enum.filter(entries, fn entry ->
+        Enum.any?(matching_refs_for(entry, row.source), &(&1 in candidates))
+      end)
+    end
+
+    defp matching_refs_for(entry, :nav), do: entry.nav_keys ++ entry.route_keys
+    defp matching_refs_for(entry, source), do: refs_for(entry, source)
+
+    defp matching_exclusions(row, exclusions, _sources) do
+      Enum.filter(exclusions, fn exclusion ->
+        Map.get(exclusion, :source) == row.source and
+          Enum.any?(List.wrap(Map.get(exclusion, :matches)), fn match ->
+            match == row.key or match in row.reference_keys
+          end)
+      end)
+    end
+
+    defp row_diagnostic(row, :covered),
+      do: "#{row.source} source #{inspect(row.key)} maps to the catalog"
+
+    defp row_diagnostic(row, :excluded),
+      do: "#{row.source} source #{inspect(row.key)} has a source-backed exclusion"
+
+    defp row_diagnostic(row, :covered_with_disposition),
+      do: "#{row.source} source #{inspect(row.key)} maps to the catalog and a disposition"
+
+    defp row_diagnostic(row, :missing),
+      do: "No catalog entry or exclusion links #{row.source} source #{inspect(row.key)}"
+
+    defp stale_catalog_links(entries, rows) do
+      for entry <- entries,
+          source <- [:router, :nav, :registry, :story],
+          ref <- refs_for(entry, source),
+          not Enum.any?(rows, fn row ->
+            (row.source == source or
+               (source == :story and row.source in [:story_module, :storybook_entry])) and
+              (row.key == ref or ref in row.reference_keys)
+          end),
+          do: %{entry_id: entry.id, source: source, key: ref}
+    end
+
+    defp orphan_parents(entries, rows) do
+      ids = MapSet.new(Enum.map(entries, & &1.id))
+
+      catalog_orphans =
+        entries
+        |> Enum.filter(&(&1.parent_id && not MapSet.member?(ids, &1.parent_id)))
+        |> Enum.map(&%{entry_id: &1.id, parent_id: &1.parent_id})
+
+      source_orphans =
+        rows
+        |> Enum.filter(fn row ->
+          (row.source == :group and Map.get(row.value, :parent_id)) &&
+            not MapSet.member?(ids, Map.get(row.value, :parent_id))
+        end)
+        |> Enum.map(&%{source_key: &1.key, parent_id: Map.get(&1.value, :parent_id)})
+
+      catalog_orphans ++ source_orphans
+    end
+
+    defp blank?(value), do: is_nil(value) or (is_binary(value) and String.trim(value) == "")
 
     defp source_ref(type, path, locator), do: %{type: type, path: path, locator: locator}
 
