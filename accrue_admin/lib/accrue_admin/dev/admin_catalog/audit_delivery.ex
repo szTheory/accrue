@@ -8,6 +8,8 @@ if Mix.env() != :prod do
     @nav "accrue_admin/lib/accrue_admin/nav.ex"
     @events_live "accrue_admin/lib/accrue_admin/live/events_live.ex"
     @event_live "accrue_admin/lib/accrue_admin/live/event_live.ex"
+    @webhooks_live "accrue_admin/lib/accrue_admin/live/webhooks_live.ex"
+    @webhook_live "accrue_admin/lib/accrue_admin/live/webhook_live.ex"
     @scenario_path "accrue_admin/storybook/_support/admin_catalog_audit_delivery_scenarios.ex"
     @area_story "storybook/areas/audit_delivery.story.exs"
     @page_story "storybook/pages/audit_delivery.story.exs"
@@ -17,14 +19,25 @@ if Mix.env() != :prod do
     @event_collection_id "screen.event.collection"
     @event_detail_id "screen.event.detail"
     @event_flow_id "flow.event-investigation"
+    @webhook_collection_id "screen.webhook.collection"
+    @webhook_detail_id "screen.webhook.detail"
+    @webhook_flow_id "flow.webhook-recovery"
 
     @doc "Returns the event investigation records as a fragment of the shared AdminCatalog."
     def catalog_entries do
-      [area_entry(), event_collection_entry(), event_detail_entry(), event_flow_entry()]
+      [
+        area_entry(),
+        event_collection_entry(),
+        event_detail_entry(),
+        event_flow_entry(),
+        webhook_collection_entry(),
+        webhook_detail_entry(),
+        webhook_flow_entry()
+      ]
     end
 
     defp area_entry do
-      sections = event_sections()
+      sections = event_sections() ++ webhook_sections()
 
       router =
         source_ref("Current repository behavior", @router, "live routes /events and /events/:id")
@@ -42,7 +55,13 @@ if Mix.env() != :prod do
         id: @area_id,
         tier: "Area",
         parent_id: nil,
-        source_refs: [router, nav, journey],
+        source_refs: [
+          router,
+          nav,
+          journey,
+          source_ref("Current repository behavior", @webhooks_live, "WebhooksLive.render/1"),
+          source_ref("Current repository behavior", @webhook_live, "WebhookLive.render/1")
+        ],
         route_keys: [],
         nav_keys: ["/events"],
         section_anchors: Enum.map(sections, & &1.id),
@@ -76,15 +95,17 @@ if Mix.env() != :prod do
         evidence: [
           evidence(
             "Current repository behavior",
-            "The Admin route and navigation expose the event collection and detail renderers; detail links are resolved through source-owned query modules.",
+            "The Admin router exposes event and webhook collections and detail records; event navigation and production renderers expose their distinct local evidence and replay paths.",
             "high for routes and stored rendering",
             [
               router,
               nav,
               source_ref("Current repository behavior", @events_live, "render/1"),
-              source_ref("Current repository behavior", @event_live, "render/1")
+              source_ref("Current repository behavior", @event_live, "render/1"),
+              source_ref("Current repository behavior", @webhooks_live, "render/1"),
+              source_ref("Current repository behavior", @webhook_live, "render/1")
             ],
-            "Static examples do not establish the current host Admin identity, organization authorization, or provider-side delivery outcome."
+            "Static examples do not establish the current host Admin identity, organization authorization, billed-owner identity without a proven billing record, or provider-side delivery outcome."
           ),
           evidence(
             "Phase 255 journey evidence",
@@ -216,12 +237,44 @@ if Mix.env() != :prod do
             "A deterministic event row is rendered through EventsLive.render/1.",
             @events_live,
             @page_story
+          ),
+          state(
+            "loading",
+            true,
+            "The source-supported loading skeleton is rendered without a query transition.",
+            @events_live,
+            @page_story
+          ),
+          state(
+            "empty",
+            true,
+            "A valid but unmatched event-type filter renders the filtered-empty result.",
+            @events_live,
+            @page_story
+          ),
+          state(
+            "summary_unavailable",
+            true,
+            "The event summary read is visibly unavailable while the local list remains a separate read.",
+            @events_live,
+            @page_story
+          ),
+          state(
+            "long_content",
+            true,
+            "A long Unicode and hostile-looking event type is rendered as escaped text.",
+            @events_live,
+            @page_story
+          ),
+          state(
+            "duplicate_labels",
+            true,
+            "Distinct event IDs with the same event type remain separate ledger rows.",
+            @events_live,
+            @page_story
           )
         ],
-        state_dimensions:
-          incomplete_dimensions(
-            "This first vertical slice records the source-backed contract; the following state task adds applicable event edge states."
-          ),
+        state_dimensions: event_collection_dimensions(),
         responsive_boundaries: %{
           widths_css_px: [320, 321],
           evidence: "Static rendering does not measure viewport geometry."
@@ -355,12 +408,23 @@ if Mix.env() != :prod do
             "A deterministic event with a source webhook link is rendered through EventLive.render/1.",
             @event_live,
             @page_story
+          ),
+          state(
+            "unavailable",
+            true,
+            "A failed detail read remains unknown and offers the production retry-read control.",
+            @event_live,
+            @page_story
+          ),
+          state(
+            "long_content",
+            true,
+            "A long Unicode and hostile-looking stored payload remains escaped through EventLive.render/1.",
+            @event_live,
+            @page_story
           )
         ],
-        state_dimensions:
-          incomplete_dimensions(
-            "This first vertical slice records the source-backed contract; the following state task adds applicable event edge states."
-          ),
+        state_dimensions: event_detail_dimensions(),
         responsive_boundaries: %{
           widths_css_px: [320, 321],
           evidence: "Static rendering does not measure viewport geometry."
@@ -468,6 +532,7 @@ if Mix.env() != :prod do
           )
         ],
         flow_contract: %{
+          title: "Event investigation",
           scope:
             "The event list scope and validated return URL are preserved; authorization remains host-owned.",
           actor_roles: %{
@@ -475,7 +540,8 @@ if Mix.env() != :prod do
             billed_customer: "unknown; not inferred from the event actor",
             billed_owner: "unknown; not inferred from the event subject",
             current_admin: "host-authenticated at mount; absent from static evidence",
-            event_actor: "stored actor_type and actor_id on the event record"
+            event_actor: "stored actor_type and actor_id on the event record",
+            delivery_target: "source webhook endpoint when present; distinct from billed owner"
           },
           evidence:
             "The event row and detail page are static production renderings of local records. They do not prove provider receipt or processing.",
@@ -523,6 +589,829 @@ if Mix.env() != :prod do
         audit_refs: [@audit_path],
         production_renderer: "AccrueAdmin.Storybook.Flows.AuditDelivery.render/1",
         scenario_provider: "AccrueAdmin.Storybook.AdminCatalogAuditDeliveryScenarios"
+      }
+    end
+
+    defp webhook_collection_entry do
+      route =
+        source_ref(
+          "Current repository behavior",
+          @router,
+          "live(\"/webhooks\", WebhooksLive, :index)"
+        )
+
+      renderer =
+        source_ref("Current repository behavior", @webhooks_live, "WebhooksLive.render/1")
+
+      scenario =
+        source_ref(
+          "Synthetic demo scenario",
+          @scenario_path,
+          "attributes/2 and assigns!/2: #{@webhook_collection_id}"
+        )
+
+      %{
+        id: @webhook_collection_id,
+        tier: "Screen",
+        parent_id: @area_id,
+        source_refs: [route, renderer, scenario],
+        route_keys: ["/webhooks"],
+        nav_keys: [],
+        section_anchors: [
+          "section.audit-delivery.webhook-queue",
+          "section.audit-delivery.webhook-filters",
+          "section.audit-delivery.webhook-replay-review",
+          "section.audit-delivery.webhook-replay-result"
+        ],
+        registry_refs: [
+          "group:page-header-actions-breadcrumbs",
+          "group:toolbar-search-filter-sort",
+          "group:table-empty-loading-error-pagination",
+          "group:kpi-chart-table"
+        ],
+        audience:
+          "Admin operator locating a locally recorded processor delivery; job priority and frequency are not adopter-validated.",
+        job:
+          "Find the delivery record that matches a reported webhook outcome, inspect its stored status and endpoint, and review replay outcomes without claiming provider processing.",
+        workflow: [
+          "Open /webhooks in the current Admin scope; the default view is the failed/dead Needs replay queue",
+          "Search or filter by delivery status, event type, and test/live mode",
+          "Open the matching delivery record and compare its stored endpoint, timestamps, attempts, and payload",
+          "Review the exact selected IDs and current eligibility before a replay request",
+          "If a queue or follow-up read is uncertain, inspect the current record and history before deciding what to do next",
+          "Return to the same delivery filter and owner scope"
+        ],
+        domain_language: [
+          "webhook delivery",
+          "processor event ID",
+          "endpoint",
+          "received time",
+          "stored status",
+          "replay request",
+          "queue acceptance",
+          "processing outcome"
+        ],
+        ownership: webhook_ownership(),
+        evidence: [
+          evidence(
+            "Current repository behavior",
+            "WebhooksLive renders delivery summary counts, status/type/live-mode filters, Needs replay and All deliveries views, selectable rows, and an explicit reviewed bulk-replay confirmation flow.",
+            "high for current routes, controls, and stored row rendering",
+            [route, renderer],
+            "The current Admin identity and owner authorization are decided by the mounted host boundary; queue acceptance does not prove provider receipt or processing."
+          ),
+          evidence(
+            "Synthetic demo scenario",
+            "The adapter passes deterministic TestRepo-backed delivery rows to WebhooksLive.render/1 and only renders confirmation/result assigns; it does not submit events or call the queue.",
+            "high for static output",
+            [scenario, renderer],
+            "Synthetic outcomes are illustrative local evidence and cannot prove a live delivery or provider response."
+          ),
+          evidence(
+            "Phase 255 journey evidence",
+            "Phase 255 treats delivery diagnosis and replay as supporting work and does not establish its frequency or priority.",
+            "high for the documented boundary; low for job priority",
+            [
+              source_ref(
+                "Phase 255 journey evidence",
+                @phase_255,
+                "supporting delivery diagnosis and unknowns"
+              )
+            ],
+            "No adopter interview or attributable support-case sample validates the preferred order or replay language."
+          )
+        ],
+        confidence:
+          "High for current route, filters, and local status/replay rendering; provider freshness, job priority, and operator comprehension remain unknown.",
+        unknowns: [
+          "WebhookEvent stores no billed-owner or current-Admin identity; organization scope is proven from supported related billing/event records at the mounted query boundary.",
+          "The endpoint and processor identify delivery context, not the billed owner or provider receipt.",
+          "A queued replay request does not confirm that a provider received or processed a later attempt.",
+          "No provider-observation freshness timestamp or 320/321 CSS-pixel layout evidence is produced by static rendering.",
+          "Operator comprehension, adopter preference, and job frequency are unmeasured."
+        ],
+        state_matrix: [
+          state(
+            "default",
+            true,
+            "The default Needs replay queue is rendered with local dead/failed delivery rows.",
+            @webhooks_live,
+            @page_story
+          ),
+          state(
+            "loading",
+            true,
+            "The production DataTable loading skeleton is selected by its test-only loading fixture parameter.",
+            @webhooks_live,
+            @page_story
+          ),
+          state(
+            "empty",
+            true,
+            "A supported type filter with no matching rows renders filtered-empty copy.",
+            @webhooks_live,
+            @page_story
+          ),
+          state(
+            "queue_empty",
+            true,
+            "The Needs replay queue with no matching failed/dead rows renders its queue-specific empty copy.",
+            @webhooks_live,
+            @page_story
+          ),
+          state(
+            "bulk_review",
+            true,
+            "A deterministic reviewed selection renders the exact IDs, scope, eligibility, and confirmation controls.",
+            @webhooks_live,
+            @page_story
+          ),
+          state(
+            "replay_result_unknown",
+            true,
+            "A result row preserves an unconfirmed dispatch outcome and directs the operator to reread local history.",
+            @webhooks_live,
+            @page_story
+          ),
+          state(
+            "long_content",
+            true,
+            "Long Unicode and hostile-looking processor IDs/payload values pass through the production renderer as escaped content.",
+            @webhooks_live,
+            @page_story
+          ),
+          state(
+            "duplicate_labels",
+            true,
+            "Different internal delivery IDs with one processor-event display label remain separate rows.",
+            @webhooks_live,
+            @page_story
+          )
+        ],
+        state_dimensions: webhook_collection_dimensions(),
+        responsive_boundaries: responsive_boundaries(),
+        adversarial_fixtures: webhook_adversarial_fixtures(),
+        supported_actions: [
+          %{
+            id: "data_table_filter",
+            control:
+              "Search and submit the source-supported status, event type, and live-mode filters",
+            source: @webhooks_live,
+            source_anchor: "handle_event/3 and webhook_filter_fields/1",
+            job_step: "narrow the delivery ledger"
+          },
+          %{
+            id: "webhook_detail_link",
+            control:
+              "Open one delivery by its stable internal ID while preserving supported return context",
+            source: @webhooks_live,
+            source_anchor: "webhook_link/4",
+            job_step: "inspect a matching delivery"
+          },
+          %{
+            id: "select_delivery_rows",
+            control: "Select specific visible delivery IDs for a reviewed bulk action",
+            source: "accrue_admin/lib/accrue_admin/components/data_table.ex",
+            source_anchor: "selectable row and bulk-action dispatch",
+            job_step: "choose the exact candidate deliveries"
+          },
+          %{
+            id: "open_bulk_replay_review",
+            control:
+              "Review selected IDs, active scope, and current eligibility before confirmation",
+            source: @webhooks_live,
+            source_anchor: "handle_info/2 data_table_bulk_action and review_bulk_selection/2",
+            job_step: "review current replay eligibility"
+          },
+          %{
+            id: "confirm_retry_selected",
+            control: "Request replay after exact selection review and fresh host step-up",
+            source: @webhooks_live,
+            source_anchor: "handle_event/3, StepUp.require_fresh/3, execute_bulk_replay/3",
+            job_step: "request a scoped replay"
+          },
+          %{
+            id: "cancel_bulk_replay",
+            control: "Dismiss review without queuing or recording completion",
+            source: @webhooks_live,
+            source_anchor: "handle_event/3 cancel_bulk_replay",
+            job_step: "cancel the reviewed request"
+          },
+          %{
+            id: "step_up_submit",
+            control: "Submit a host-provided step-up challenge when present",
+            source: @webhooks_live,
+            source_anchor: "handle_event/3 step_up_submit",
+            job_step: "complete the host identity check"
+          }
+        ],
+        excluded_events: [
+          %{
+            id: "data_table_internal_selection_dispatch",
+            reason:
+              "The shared DataTable sends the selection event to the parent LiveView; it is not a browser-owned phx event."
+          },
+          %{
+            id: "provider_delivery_confirmation",
+            reason:
+              "No control or local queue result can establish that a provider received or processed the delivery."
+          }
+        ],
+        story_refs: [@page_story],
+        audit_refs: [@audit_path],
+        production_renderer: "AccrueAdmin.Live.WebhooksLive.render/1",
+        scenario_provider: "AccrueAdmin.Storybook.AdminCatalogAuditDeliveryScenarios"
+      }
+    end
+
+    defp webhook_detail_entry do
+      route =
+        source_ref(
+          "Current repository behavior",
+          @router,
+          "live(\"/webhooks/:id\", WebhookLive, :show)"
+        )
+
+      renderer = source_ref("Current repository behavior", @webhook_live, "WebhookLive.render/1")
+
+      scenario =
+        source_ref(
+          "Synthetic demo scenario",
+          @scenario_path,
+          "attributes/2 and assigns!/2: #{@webhook_detail_id}"
+        )
+
+      %{
+        id: @webhook_detail_id,
+        tier: "Screen",
+        parent_id: @area_id,
+        source_refs: [route, renderer, scenario],
+        route_keys: ["/webhooks/:id"],
+        nav_keys: [],
+        section_anchors: [
+          "section.audit-delivery.webhook-record",
+          "section.audit-delivery.webhook-activity",
+          "section.audit-delivery.webhook-payload",
+          "section.audit-delivery.webhook-replay-review",
+          "section.audit-delivery.webhook-replay-result"
+        ],
+        registry_refs: [
+          "group:detail-header-metadata-actions",
+          "group:related-resources-empty",
+          "group:json-viewer",
+          "group:timeline"
+        ],
+        audience:
+          "Admin operator checking one stored processor delivery and its replay eligibility; audience and job priority are inferred from the source surface.",
+        job:
+          "Inspect one delivery's stored endpoint, status, payload, attempt history, linked events, and replay eligibility while keeping any uncertain outcome explicit.",
+        workflow: [
+          "Open a delivery from the list using its stable internal ID",
+          "Compare event type, endpoint, received/processed timestamps, mode, and recorded failure evidence",
+          "Expand Activity and Raw payload to inspect stored local details",
+          "If replay remains supported, review the target and scope, then confirm only through the host's fresh step-up check",
+          "If the follow-up read is unavailable or ownership is ambiguous, preserve the unknown and retry the read",
+          "Return to the validated list destination"
+        ],
+        domain_language: [
+          "processor event ID",
+          "stored delivery status",
+          "endpoint",
+          "attempt history",
+          "derived billing event",
+          "replay eligibility",
+          "queue acceptance",
+          "unknown processing outcome"
+        ],
+        ownership: webhook_ownership(),
+        evidence: [
+          evidence(
+            "Current repository behavior",
+            "WebhookLive renders a read-only summary, related local resources, lazy activity and raw-payload disclosures, replay eligibility, and explicit unavailable or ambiguous-ownership states.",
+            "high for current renderer and handler behavior",
+            [route, renderer],
+            "The stored endpoint, attempt history, and payload do not establish billed ownership unless a supported query proves it, nor do they prove provider processing or freshness."
+          ),
+          evidence(
+            "Synthetic demo scenario",
+            "Scenario assigns render existing production templates directly and never invoke mount/3, replay handlers, step-up verification, or external providers.",
+            "high for static output",
+            [scenario, renderer],
+            "The fixture cannot establish current Admin authorization, provider outcome, or a live queue transition."
+          ),
+          evidence(
+            "Phase 255 journey evidence",
+            "Phase 255 documents webhook delivery as a supporting investigation job with unresolved frequency and preferred ordering.",
+            "high for the documented limit; low for job priority",
+            [
+              source_ref(
+                "Phase 255 journey evidence",
+                @phase_255,
+                "supporting delivery diagnosis and unknowns"
+              )
+            ],
+            "No adopter evidence validates the replay information hierarchy."
+          )
+        ],
+        confidence:
+          "High for stored detail and replay-control rendering; low for live provider outcome, owner identity without a proven related record, and operator comprehension.",
+        unknowns: [
+          "The delivery schema has no billed-owner or current-Admin field; the current Admin identity is host-owned and absent from static assignments.",
+          "A processor endpoint is a delivery target, not a billing owner or proof of provider receipt.",
+          "Queue acceptance does not confirm later processing; an unavailable follow-up read leaves the current outcome unknown.",
+          "The stored status has no provider-observation freshness timestamp.",
+          "Static rendering does not measure the 320/321 CSS-pixel boundary or operator comprehension."
+        ],
+        state_matrix: [
+          state(
+            "default",
+            true,
+            "A replayable dead delivery is rendered with stored status, endpoint, payload, and related local event link.",
+            @webhook_live,
+            @page_story
+          ),
+          state(
+            "replay_confirmation",
+            true,
+            "The source-supported review drawer renders the scoped target and exact confirm/cancel controls without submitting them.",
+            @webhook_live,
+            @page_story
+          ),
+          state(
+            "non_replayable",
+            true,
+            "A succeeded delivery shows source-owned blocked copy and omits the replay action.",
+            @webhook_live,
+            @page_story
+          ),
+          state(
+            "unavailable",
+            true,
+            "A failed detail read renders unknown status/ownership and the production retry-read control.",
+            @webhook_live,
+            @page_story
+          ),
+          state(
+            "ambiguous",
+            true,
+            "An unresolved owner proof renders blocked replay copy and no replay action.",
+            @webhook_live,
+            @page_story
+          ),
+          state(
+            "activity_empty",
+            true,
+            "The lazy Activity disclosure renders its truthful no-attempt/no-derived-event empty copy.",
+            @webhook_live,
+            @page_story
+          ),
+          state(
+            "raw_payload",
+            true,
+            "The stored payload opens through the existing production JsonViewer component.",
+            @webhook_live,
+            @page_story
+          ),
+          state(
+            "long_content",
+            true,
+            "Long Unicode and hostile-looking IDs/payload values use the production detail renderer.",
+            @webhook_live,
+            @page_story
+          )
+        ],
+        state_dimensions: webhook_detail_dimensions(),
+        responsive_boundaries: responsive_boundaries(),
+        adversarial_fixtures: webhook_adversarial_fixtures(),
+        supported_actions: [
+          %{
+            id: "retry_read",
+            control: "Retry an unavailable detail read",
+            source: @webhook_live,
+            source_anchor: "handle_event/3 retry_read",
+            job_step: "recover stored evidence"
+          },
+          %{
+            id: "prepare_replay",
+            control: "Open replay review only when the stored status is replayable",
+            source: @webhook_live,
+            source_anchor: "handle_event/3 prepare_replay and replay_state_for/1",
+            job_step: "review replay intent"
+          },
+          %{
+            id: "cancel_replay",
+            control: "Close replay review without a queue request",
+            source: @webhook_live,
+            source_anchor: "handle_event/3 cancel_replay",
+            job_step: "cancel replay review"
+          },
+          %{
+            id: "confirm_replay",
+            control: "Request a scoped replay after fresh host step-up",
+            source: @webhook_live,
+            source_anchor: "handle_event/3 confirm_replay and execute_replay/2",
+            job_step: "request one replay"
+          },
+          %{
+            id: "load_activity",
+            control: "Load recorded local attempts and linked billing events",
+            source: @webhook_live,
+            source_anchor: "handle_event/3 load_activity",
+            job_step: "inspect local delivery history"
+          },
+          %{
+            id: "load_raw_json",
+            control: "Reveal the locally stored processor event payload",
+            source: @webhook_live,
+            source_anchor: "handle_event/3 load_raw_json",
+            job_step: "inspect stored payload"
+          },
+          %{
+            id: "step_up_submit",
+            control: "Submit a host-provided step-up challenge when present",
+            source: @webhook_live,
+            source_anchor: "handle_event/3 step_up_submit",
+            job_step: "complete the host identity check"
+          },
+          %{
+            id: "step_up_escape",
+            control: "Dismiss a pending challenge with Escape",
+            source: @webhook_live,
+            source_anchor: "phx-window-keydown and handle_event/3",
+            job_step: "leave replay review"
+          },
+          %{
+            id: "step_up_dismiss",
+            control: "Dismiss a pending challenge when offered",
+            source: @webhook_live,
+            source_anchor: "handle_event/3 step_up_dismiss",
+            job_step: "leave replay review"
+          }
+        ],
+        excluded_events: [
+          %{
+            id: "preserve_disclosure_hook",
+            reason:
+              "The JavaScript hook preserves disclosure state and performs no server action."
+          },
+          %{
+            id: "provider_delivery_confirmation",
+            reason:
+              "There is no source-backed control that can prove provider receipt or processing from this local record."
+          }
+        ],
+        story_refs: [@page_story],
+        audit_refs: [@audit_path],
+        production_renderer: "AccrueAdmin.Live.WebhookLive.render/1",
+        scenario_provider: "AccrueAdmin.Storybook.AdminCatalogAuditDeliveryScenarios"
+      }
+    end
+
+    defp webhook_flow_entry do
+      story =
+        source_ref("Current repository behavior", @flow_story, "webhook recovery composition")
+
+      journey =
+        source_ref(
+          "Phase 255 journey evidence",
+          @phase_255,
+          "supporting delivery diagnosis and unknowns"
+        )
+
+      %{
+        id: @webhook_flow_id,
+        tier: "Flow",
+        parent_id: @area_id,
+        source_refs: [
+          story,
+          journey,
+          source_ref("Current repository behavior", @webhooks_live, "render/1"),
+          source_ref("Current repository behavior", @webhook_live, "render/1")
+        ],
+        route_keys: [],
+        nav_keys: [],
+        section_anchors: [],
+        registry_refs: [
+          "group:toolbar-search-filter-sort",
+          "group:table-empty-loading-error-pagination",
+          "group:detail-header-metadata-actions",
+          "group:json-viewer",
+          "group:timeline"
+        ],
+        audience:
+          "Admin operator reviewing a local delivery record and a possible replay; the job's priority is not adopter-validated.",
+        job:
+          "Trace one webhook from its results through the stored delivery and replay review, retain any unknown outcome, and return to the same results scope.",
+        workflow: [
+          "Enter from the selected Needs replay result",
+          "Verify target delivery identity and current scope",
+          "Review the stored payload and local attempt evidence",
+          "Request replay only after the current source permits it and host step-up succeeds",
+          "Reread local status/history when the queue or follow-up read is uncertain",
+          "Return to the same delivery results"
+        ],
+        domain_language: [
+          "Needs replay",
+          "stored delivery",
+          "endpoint",
+          "attempt history",
+          "queue acceptance",
+          "processing outcome",
+          "same result scope"
+        ],
+        ownership: webhook_ownership(),
+        evidence: [
+          evidence(
+            "Current repository behavior",
+            "The flow composes WebhooksLive and WebhookLive production renderers and shows explicit review, unavailable, and return states.",
+            "high for static rendering",
+            [story],
+            "No story dispatches an event, invokes step-up, sends a queue job, or proves provider delivery."
+          ),
+          evidence(
+            "Phase 255 journey evidence",
+            "Delivery recovery remains a supporting journey with unresolved adopter priority.",
+            "low for priority",
+            [journey],
+            "No operator or adopter evidence validates the journey order."
+          )
+        ],
+        confidence:
+          "High for source-backed screens and replay guardrails; provider outcome, job priority, and operator comprehension remain unknown.",
+        unknowns: [
+          "Current Admin identity and owner-scope enforcement remain host-owned.",
+          "A queued replay and stored local status do not prove provider receipt or processing.",
+          "Operator comprehension and adopter preference are unmeasured."
+        ],
+        state_matrix: [
+          state(
+            "journey",
+            true,
+            "The Flow story composes collection and detail states, then links back to the delivery queue tab.",
+            @flow_story,
+            @flow_story
+          )
+        ],
+        flow_contract: %{
+          title: "Webhook delivery recovery",
+          scope:
+            "The source delivery row and validated return destination stay inside the current owner scope; host authorization remains mounted-route owned.",
+          actor_roles: %{
+            actor: "Admin billing operator (hypothesis)",
+            billed_customer: "unknown unless a related billing record is independently resolved",
+            billed_owner: "not stored on WebhookEvent and not inferred from endpoint",
+            current_admin: "host-authenticated at mount; absent from static evidence",
+            event_actor: "processor webhook delivery record; distinct from the current Admin",
+            delivery_target: "stored processor endpoint; not a billed owner or provider receipt"
+          },
+          evidence:
+            "Collection and detail are static production renderings of local rows. A queue request is not proof of provider receipt or processing.",
+          decisions: [
+            "Match the processor event ID and internal delivery ID before opening detail.",
+            "Keep endpoint, current Admin, event actor, and billed owner as separate roles.",
+            "Confirm only while source-owned status and current scope allow it and fresh host step-up succeeds.",
+            "Treat queue acceptance and missing follow-up reads as different from confirmed processing."
+          ],
+          outcomes:
+            "Replay may be blocked, accepted for queueing, or remain unknown after a read/dispatch uncertainty; none of those states alone establishes provider processing.",
+          steps: [
+            %{
+              id: "webhook-entry",
+              order: 1,
+              entry_id: @webhook_collection_id,
+              state: "default",
+              decision: "Find the exact failed/dead delivery in the current result scope."
+            },
+            %{
+              id: "webhook-review",
+              order: 2,
+              entry_id: @webhook_detail_id,
+              state: "replay_confirmation",
+              decision:
+                "Review the stored endpoint, status, target ID, local history, and replay guard before any request."
+            },
+            %{
+              id: "webhook-uncertainty",
+              order: 3,
+              entry_id: @webhook_detail_id,
+              state: "unavailable",
+              decision:
+                "If the reread is unavailable, keep status and ownership unknown and retry the read later."
+            },
+            %{
+              id: "webhook-return",
+              order: 4,
+              entry_id: @webhook_collection_id,
+              state: "default",
+              decision: "Return to the same Needs replay queue and scope."
+            }
+          ],
+          recovery:
+            "Do not repeat an uncertain replay request without first rereading the current scoped row and history; queue acceptance never confirms processing.",
+          return_context: %{
+            entry_id: @webhook_collection_id,
+            href: "/pages/audit_delivery?tab=webhook_collection_default",
+            source_href: "/billing/webhooks?status=failed,dead",
+            label: "Return to the Needs replay queue in the same scope"
+          }
+        },
+        story_refs: [@flow_story],
+        audit_refs: [@audit_path],
+        production_renderer: "AccrueAdmin.Storybook.Flows.AuditDelivery.render/1",
+        scenario_provider: "AccrueAdmin.Storybook.AdminCatalogAuditDeliveryScenarios"
+      }
+    end
+
+    defp webhook_sections do
+      [
+        webhook_section(
+          "section.audit-delivery.webhook-queue",
+          "webhook-queue",
+          "Delivery queue",
+          "Find recorded deliveries by processor event, status, and test/live mode; the default view is the replay queue.",
+          @webhooks_live,
+          "render/1: summary strip, queue lens, and DataTable"
+        ),
+        webhook_section(
+          "section.audit-delivery.webhook-filters",
+          "webhook-filters",
+          "Delivery search and filters",
+          "Narrow the ledger by delivery status, event type, or livemode without collapsing a local result into provider proof.",
+          @webhooks_live,
+          "webhook_filter_fields/1 and handle_event/3"
+        ),
+        webhook_section(
+          "section.audit-delivery.webhook-record",
+          "webhook-record",
+          "Delivery record",
+          "Compare the stored processor event ID, endpoint, status, timestamps, mode, and failure evidence.",
+          @webhook_live,
+          "summary_rows/6 and render/1"
+        ),
+        webhook_section(
+          "section.audit-delivery.webhook-activity",
+          "webhook-activity",
+          "Attempt history and derived events",
+          "Inspect local dispatch attempts and billing events linked to the delivery when the disclosure is opened.",
+          @webhook_live,
+          "attempt_history/1, derived_events/1, load_activity handler"
+        ),
+        webhook_section(
+          "section.audit-delivery.webhook-payload",
+          "webhook-payload",
+          "Stored raw payload",
+          "Inspect the processor event body saved locally without treating that payload as provider-side confirmation.",
+          @webhook_live,
+          "payload_for/1, load_raw_json handler, JsonViewer"
+        ),
+        webhook_section(
+          "section.audit-delivery.webhook-replay-review",
+          "webhook-replay-review",
+          "Replay eligibility and confirmation",
+          "Review the exact target and scope; replay is available only for source-supported failed/dead states and requires current host step-up.",
+          @webhook_live,
+          "replayable?/1, prepare_replay/3, confirm_replay/3"
+        ),
+        webhook_section(
+          "section.audit-delivery.webhook-replay-result",
+          "webhook-replay-result",
+          "Replay result and recovery",
+          "Distinguish a queue request from confirmed processing and retain an unknown result when dispatch or reread cannot be classified.",
+          @webhook_live,
+          "push_replay_outcome/2 and refresh_webhook_after_replay/2"
+        )
+      ]
+    end
+
+    defp webhook_section(id, anchor, label, job, source_path, source_anchor) do
+      source = source_ref("Current repository behavior", source_path, source_anchor)
+
+      %{
+        id: id,
+        anchor: anchor,
+        parent_id: @area_id,
+        tier: "Section",
+        label: label,
+        job: job,
+        source_ref: source,
+        source_anchor: source_anchor,
+        source_refs: [source],
+        audience:
+          "Admin operator inspecting local delivery evidence; the role and job priority are inferred.",
+        workflow: [
+          "Open the source-backed delivery screen",
+          "Compare the exact stored identifier and current scope",
+          "Preserve unknown provider and owner facts"
+        ],
+        domain_language: [
+          "delivery",
+          "processor event ID",
+          "endpoint",
+          "attempt history",
+          "replay request",
+          "processing outcome"
+        ],
+        ownership: webhook_ownership(),
+        evidence: [
+          evidence(
+            "Current repository behavior",
+            job,
+            "high for the source locator and renderer contract",
+            [source],
+            "Local delivery data does not prove provider receipt or processing; host authorization is not established by static output."
+          )
+        ],
+        confidence:
+          "High for current source location and rendering behavior; provider freshness and operator comprehension remain unknown.",
+        unknowns: [
+          "Provider processing and owner identity are not inferred from endpoint or local status."
+        ],
+        registry_refs: ["group:detail-header-metadata-actions"],
+        story_refs: [@area_story, @page_story],
+        audit_refs: [@audit_path]
+      }
+    end
+
+    defp webhook_ownership do
+      %{
+        billed_customer:
+          "unknown unless a supported billing record is independently resolved from the payload",
+        billed_owner: "not stored on WebhookEvent and not inferred from processor endpoint",
+        current_admin: "host-authenticated Admin at mount; not supplied by static Storybook data",
+        event_actor:
+          "processor delivery record and stored actor linkage; distinct from the current Admin"
+      }
+    end
+
+    defp webhook_collection_dimensions do
+      %{
+        "loading" => "loading",
+        "empty" => "empty",
+        "permission_disabled" =>
+          "Not applicable: mounted host authentication and owner-scope checks decide route access before render/1.",
+        "failure" =>
+          "Not applicable to direct static render: the DataTable/query boundary owns live read failures; no collection failure assign exists.",
+        "success" => "default",
+        "unknown_stale_evidence" =>
+          "replay_result_unknown: dispatch or follow-up uncertainty remains unknown; stored status is not a provider freshness signal.",
+        "boundary" =>
+          "Not applicable: no numeric domain threshold exists; 320/321 CSS px is recorded for browser viewport evidence.",
+        "long_content" => "long_content",
+        "duplicate_display_labels" => "duplicate_labels",
+        "responsive" =>
+          "Not measurable in static HTML: adjacent 320/321 CSS-pixel layout requires browser viewport evidence."
+      }
+    end
+
+    defp webhook_detail_dimensions do
+      %{
+        "loading" =>
+          "Not applicable: mount resolves a selected record before render/1 and the detail renderer has no loading assign.",
+        "empty" =>
+          "Not applicable: missing or out-of-scope records redirect instead of rendering an empty detail.",
+        "permission_disabled" =>
+          "Not applicable: mounted host authentication and owner-scope proof decide access before render/1.",
+        "failure" => "unavailable",
+        "success" =>
+          "default, replay_confirmation, non_replayable, activity_empty, and raw_payload",
+        "unknown_stale_evidence" =>
+          "unavailable and ambiguous: current status/owner proof remains unknown and no provider freshness timestamp exists.",
+        "boundary" =>
+          "Not applicable: no numeric domain boundary exists; 320/321 CSS px remains a browser viewport check.",
+        "long_content" => "long_content",
+        "duplicate_display_labels" =>
+          "Not applicable: stable internal ID selects one detail; duplicate display labels are represented in the collection.",
+        "responsive" =>
+          "Not measurable in static HTML: adjacent 320/321 CSS-pixel layout requires browser viewport evidence."
+      }
+    end
+
+    defp webhook_adversarial_fixtures do
+      %{
+        owner_identity:
+          "not stored on WebhookEvent; a supported payload-related billing record must independently prove owner scope; current Admin remains absent from static data",
+        unicode:
+          "processor event ID and stored payload include 顧客🧾 and long repeated Japanese text",
+        hostile_text:
+          "stored payload includes literal <script> text and must remain escaped by the production renderer",
+        long_processor_event_id:
+          "long synthetic identifier is shown without pretending it is a billed account ID",
+        duplicate_labels:
+          "two processors share a display processor_event_id but use distinct stable internal delivery IDs",
+        replay_outcome:
+          "unknown dispatch result and unavailable follow-up read stay explicit; no synthetic success is presented as provider delivery",
+        empty_groups:
+          "empty activity and related-event groups have source-backed copy or are omitted only where the renderer does not expose that group",
+        css_boundary:
+          "320/321 CSS px are recorded for visual browser evidence; this static story does not claim measured layout"
+      }
+    end
+
+    defp responsive_boundaries do
+      %{
+        widths_css_px: [320, 321],
+        evidence:
+          "Static rendering cannot measure viewport geometry; the adjacent widths remain a browser visual-check boundary."
       }
     end
 
@@ -620,27 +1509,44 @@ if Mix.env() != :prod do
       }
     end
 
-    defp incomplete_dimensions(reason) do
+    defp event_collection_dimensions do
       %{
-        "loading" =>
-          "The DataTable source supports a loading fixture; state rendering is completed in the next task. #{reason}",
-        "empty" =>
-          "Empty ledger and filtered-empty states are source-supported and completed in the next task. #{reason}",
+        "loading" => "loading",
+        "empty" => "empty",
         "permission_disabled" =>
-          "Not applicable to static rendering: mounted host authentication and organization scope decide route access. #{reason}",
-        "failure" =>
-          "The summary read has an unavailable state; full state rendering is completed in the next task. #{reason}",
+          "Not applicable: authentication and owner-scope authorization are enforced by the mounted host route, not EventsLive.render/1.",
+        "failure" => "summary_unavailable",
         "success" => "default",
         "unknown_stale_evidence" =>
-          "Not applicable to event-ledger freshness: stored event time is not provider observation time. #{reason}",
+          "default: event inserted_at is the local record time, not a provider freshness signal.",
         "boundary" =>
-          "No numeric domain threshold is owned by this screen; the CSS viewport boundary is recorded separately. #{reason}",
-        "long_content" =>
-          "Long Unicode and hostile-looking content states are completed in the next task. #{reason}",
-        "duplicate_display_labels" =>
-          "Duplicate event labels with distinct record IDs are completed in the next task. #{reason}",
+          "Not applicable: the screen defines no numeric domain boundary; 320/321 CSS px is recorded for browser viewport evidence.",
+        "long_content" => "long_content",
+        "duplicate_display_labels" => "duplicate_labels",
         "responsive" =>
-          "320/321 CSS px boundaries are recorded; static rendering does not measure layout. #{reason}"
+          "Not measurable in static HTML: adjacent 320/321 CSS-pixel layout requires browser viewport evidence."
+      }
+    end
+
+    defp event_detail_dimensions do
+      %{
+        "loading" =>
+          "Not applicable: EventLive.mount/3 resolves the record before render/1; there is no detail loading assign.",
+        "empty" =>
+          "Not applicable: a missing or out-of-scope record redirects instead of rendering an empty detail.",
+        "permission_disabled" =>
+          "Not applicable: mounted host authentication and owner-scope authorization decide access before render/1.",
+        "failure" => "unavailable",
+        "success" => "default",
+        "unknown_stale_evidence" =>
+          "unavailable: the renderer explicitly leaves current event evidence unknown when a read fails; event timestamps do not prove freshness.",
+        "boundary" =>
+          "Not applicable: no numeric domain threshold exists; 320/321 CSS px remains a browser viewport check.",
+        "long_content" => "long_content",
+        "duplicate_display_labels" =>
+          "Not applicable: one detail is selected by stable record ID; duplicate labels are a collection concern.",
+        "responsive" =>
+          "Not measurable in static HTML: adjacent 320/321 CSS-pixel layout requires browser viewport evidence."
       }
     end
 

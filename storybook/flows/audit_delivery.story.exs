@@ -7,21 +7,29 @@ defmodule AccrueAdmin.Storybook.Flows.AuditDelivery do
   alias AccrueAdmin.Storybook.AdminCatalogStory
   alias PhoenixStorybook.Stories.Variation
 
+  @flows [
+    {:event_investigation, "Event investigation", "flow.event-investigation"},
+    {:webhook_recovery, "Webhook recovery", "flow.webhook-recovery"}
+  ]
+
   def doc,
-    do: "Event investigation flow with explicit source, ownership, recovery, and return limits."
+    do:
+      "Event and webhook investigation flows with explicit source, ownership, recovery, and return limits."
 
   def function, do: &__MODULE__.render/1
-  def navigation, do: [{:event_investigation, "Event investigation", nil}]
+  def navigation, do: Enum.map(@flows, fn {id, label, _entry_id} -> {id, label, nil} end)
 
   def variations,
-    do: [
-      %Variation{
-        id: :event_investigation,
-        description: "Find, review, and return to an event record"
-      }
-    ]
+    do:
+      Enum.map(@flows, fn {id, label, _entry_id} ->
+        %Variation{id: id, description: label}
+      end)
 
-  def coverage_rows, do: AdminCatalogStory.coverage_rows("flow.event-investigation")
+  def coverage_rows do
+    Enum.flat_map(@flows, fn {_tab, _label, entry_id} ->
+      AdminCatalogStory.coverage_rows(entry_id)
+    end)
+  end
 
   def render(assigns) do
     flow_id = resolve_flow(assigns)
@@ -37,10 +45,10 @@ defmodule AccrueAdmin.Storybook.Flows.AuditDelivery do
       )
 
     ~H"""
-    <section id={@flow_id} class="ax-stack-lg" data-flow-entry={@flow_id} data-flow-state="journey">
+      <section id={@flow_id} class="ax-stack-lg" data-flow-entry={@flow_id} data-flow-state="journey">
       <header class="ax-stack-sm">
         <p class="ax-eyebrow">{@roles.actor} · billed owner is not inferred</p>
-        <h1 class="ax-heading-xl">Event investigation</h1>
+        <h1 class="ax-heading-xl">{@contract.title}</h1>
         <p class="ax-body">{@contract.scope}</p>
       </header>
 
@@ -51,6 +59,7 @@ defmodule AccrueAdmin.Storybook.Flows.AuditDelivery do
           <div><dt>Billed owner</dt><dd>{@roles.billed_owner}</dd></div>
           <div><dt>Current Admin</dt><dd>{@roles.current_admin}</dd></div>
           <div><dt>Event actor</dt><dd>{@roles.event_actor}</dd></div>
+          <div><dt>Delivery target</dt><dd>{@roles.delivery_target}</dd></div>
         </dl>
         <p>{@contract.evidence}</p>
         <ul><li :for={decision <- @contract.decisions}>{decision}</li></ul>
@@ -76,9 +85,13 @@ defmodule AccrueAdmin.Storybook.Flows.AuditDelivery do
   end
 
   defp resolve_flow(%{entry_id: "flow.event-investigation"}), do: "flow.event-investigation"
+  defp resolve_flow(%{entry_id: "flow.webhook-recovery"}), do: "flow.webhook-recovery"
 
   defp resolve_flow(%{tab: tab}) when tab in [:event_investigation, "event_investigation"],
     do: "flow.event-investigation"
+
+  defp resolve_flow(%{tab: tab}) when tab in [:webhook_recovery, "webhook_recovery"],
+    do: "flow.webhook-recovery"
 
   defp resolve_flow(_assigns), do: "flow.event-investigation"
 

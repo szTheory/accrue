@@ -1586,44 +1586,85 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
   end
 
   defp insert_audit_delivery_fixtures do
-    webhook_id = AccrueAdmin.Storybook.AdminCatalogAuditDeliveryScenarios.webhook_id()
+    scenario = AccrueAdmin.Storybook.AdminCatalogAuditDeliveryScenarios
+    ids = scenario.webhook_fixture_ids()
 
-    TestRepo.insert!(%Accrue.Webhook.WebhookEvent{
-      id: webhook_id,
-      processor: "fixture",
-      processor_event_id: "evt_storybook_audit_delivery",
-      type: "invoice.payment_failed",
-      status: :dead,
-      endpoint: :default,
-      livemode: false,
-      received_at: ~U[2026-04-15 10:00:00.000000Z],
-      processed_at: ~U[2026-04-15 10:00:02.000000Z],
-      raw_body:
-        Jason.encode!(%{
-          "id" => "evt_storybook_audit_delivery",
-          "type" => "invoice.payment_failed",
-          "data" => %{"object" => %{"id" => "in_storybook_audit_delivery"}}
-        }),
-      data: %{"payload" => %{"id" => "evt_storybook_audit_delivery"}}
-    })
+    fixture_rows = [
+      {ids.default, "fixture", "evt_storybook_audit_delivery", "invoice.payment_failed", :dead,
+       :default},
+      {ids.succeeded, "fixture", "evt_storybook_audit_succeeded", "invoice.paid", :succeeded,
+       :default},
+      {ids.long, "fixture", scenario.long_processor_event_id(), "invoice.payment_failed", :failed,
+       :connect},
+      {ids.duplicate_a, "fixture-duplicate-a", scenario.duplicate_processor_event_id(),
+       "invoice.payment_failed", :dead, :default},
+      {ids.duplicate_b, "fixture-duplicate-b", scenario.duplicate_processor_event_id(),
+       "invoice.payment_failed", :failed, :connect}
+    ]
 
-    {:ok, _event} =
-      TestRepo.insert(
-        Accrue.Events.Event.changeset(%{
-          type: AccrueAdmin.Storybook.AdminCatalogAuditDeliveryScenarios.event_type(),
-          actor_type: "webhook",
-          actor_id: "evt_storybook_audit_delivery",
-          subject_type: "WebhookEvent",
-          subject_id: webhook_id,
-          caused_by_webhook_event_id: webhook_id,
-          data: %{
-            "payload" => %{
-              "event_type" => "admin.audit.delivery_observed",
-              "evidence" => "stored local event fixture"
-            }
+    Enum.each(fixture_rows, fn {id, processor, processor_event_id, type, status, endpoint} ->
+      payload = %{
+        "id" => processor_event_id,
+        "type" => type,
+        "data" => %{
+          "object" => %{
+            "id" => if(id == ids.default, do: "in_storybook_audit_delivery", else: "")
           }
-        })
-      )
+        }
+      }
+
+      raw_body =
+        if id == ids.long do
+          Jason.encode!(
+            Map.put(payload, "note", "<script>顧客🧾" <> String.duplicate("契約🧾", 12) <> "</script>")
+          )
+        else
+          Jason.encode!(payload)
+        end
+
+      TestRepo.insert!(%Accrue.Webhook.WebhookEvent{
+        id: id,
+        processor: processor,
+        processor_event_id: processor_event_id,
+        type: type,
+        status: status,
+        endpoint: endpoint,
+        livemode: false,
+        received_at: ~U[2026-04-15 10:00:00.000000Z],
+        processed_at: if(status == :succeeded, do: ~U[2026-04-15 10:00:02.000000Z]),
+        raw_body: raw_body,
+        data: %{"payload" => payload}
+      })
+    end)
+
+    event_rows = [
+      {scenario.event_type(), "evt_storybook_audit_delivery", ids.default,
+       %{
+         "event_type" => "admin.audit.delivery_observed",
+         "evidence" => "stored local event fixture"
+       }},
+      {scenario.long_event_type(), scenario.long_processor_event_id(), ids.long,
+       %{"payload" => "<script>顧客🧾" <> String.duplicate("契約🧾", 12) <> "</script>"}},
+      {scenario.event_type(), "evt_storybook_duplicate_actor", ids.duplicate_a,
+       %{"evidence" => "duplicate display label fixture A"}},
+      {scenario.event_type(), "evt_storybook_duplicate_actor", ids.duplicate_b,
+       %{"evidence" => "duplicate display label fixture B"}}
+    ]
+
+    Enum.each(event_rows, fn {type, actor_id, webhook_id, data} ->
+      {:ok, _event} =
+        TestRepo.insert(
+          Accrue.Events.Event.changeset(%{
+            type: type,
+            actor_type: "webhook",
+            actor_id: actor_id,
+            subject_type: "WebhookEvent",
+            subject_id: webhook_id,
+            caused_by_webhook_event_id: webhook_id,
+            data: %{"payload" => data}
+          })
+        )
+    end)
   end
 
   defp insert_commercial_fixtures do
@@ -2175,6 +2216,14 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert event_detail.route_keys == ["/events/:id"]
     assert event_collection.production_renderer == "AccrueAdmin.Live.EventsLive.render/1"
     assert event_detail.production_renderer == "AccrueAdmin.Live.EventLive.render/1"
+
+    required_dimensions =
+      ~w[loading empty permission_disabled failure success unknown_stale_evidence boundary long_content duplicate_display_labels responsive]
+
+    for entry <- [event_collection, event_detail] do
+      assert Map.keys(entry.state_dimensions) |> Enum.sort() == Enum.sort(required_dimensions)
+    end
+
     assert Enum.all?(event_collection.ownership, fn {_role, value} -> is_binary(value) end)
     assert Enum.all?(event_detail.ownership, fn {_role, value} -> is_binary(value) end)
 
@@ -2232,19 +2281,57 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert flow.flow_contract.actor_roles.event_actor !=
              flow.flow_contract.actor_roles.current_admin
 
+    assert flow.flow_contract.actor_roles.delivery_target !=
+             flow.flow_contract.actor_roles.billed_owner
+
+    assert collection.responsive_boundaries.widths_css_px == [320, 321]
+    assert detail.adversarial_fixtures.hostile_text =~ "<script>"
+
     [entry_step | _] = flow.flow_contract.steps
     assert entry_step.entry_id == collection.id
     assert flow.flow_contract.return_context.entry_id == collection.id
 
+    assert List.last(flow.flow_contract.steps).entry_id ==
+             flow.flow_contract.return_context.entry_id
+
+    area_html = render_catalog(area.id, "catalog")
     collection_html = render_catalog(collection.id, "default")
     detail_html = render_catalog(detail.id, "default")
+    bulk_review_html = render_catalog(collection.id, "bulk_review")
+    unknown_result_html = render_catalog(collection.id, "replay_result_unknown")
+    unavailable_html = render_catalog(detail.id, "unavailable")
+    ambiguous_html = render_catalog(detail.id, "ambiguous")
+    non_replayable_html = render_catalog(detail.id, "non_replayable")
+    raw_payload_html = render_catalog(detail.id, "raw_payload")
+    long_content_html = render_catalog(collection.id, "long_content")
+    duplicate_labels_html = render_catalog(collection.id, "duplicate_labels")
     flow_html = render_catalog(flow.id, "journey")
 
-    assert collection_html =~ "Retry selected"
+    assert collection_html =~ "evt_storybook_audit_delivery"
     assert detail_html =~ "Replay webhook"
+    assert bulk_review_html =~ ~s(data-role="bulk-replay-confirm")
+    assert bulk_review_html =~ "Replay 1 selected delivery?"
+    assert unknown_result_html =~ "Dispatch result could not be confirmed."
+
+    assert unknown_result_html =~
+             "Inspect its current status and history before deciding what to do next."
+
+    assert unavailable_html =~ ~s(data-role="webhook-unavailable")
+    assert unavailable_html =~ "Its current status and ownership are unknown."
+    assert ambiguous_html =~ "Replay unavailable"
+    refute ambiguous_html =~ ~s(data-role="replay-single")
+    assert non_replayable_html =~ "Replay is unavailable while this webhook is Succeeded."
+    refute non_replayable_html =~ ~s(data-role="replay-single")
+    assert raw_payload_html =~ "webhook-payload"
+    refute long_content_html =~ "<script>"
+    assert long_content_html =~ "顧客🧾"
+    assert duplicate_labels_html =~ "00000000-0000-0000-0000-000000002604"
+    assert duplicate_labels_html =~ "00000000-0000-0000-0000-000000002605"
     assert flow_html =~ ~s(data-flow-entry="#{flow.id}")
     assert flow_html =~ flow.flow_contract.return_context.href
-    assert flow_html =~ "Processing has not been confirmed"
+    assert flow_html =~ "A queue request is not proof of provider receipt or processing."
+    assert area_html =~ ~s(data-catalog-child="#{collection.id}")
+    assert area_html =~ ~s(data-catalog-child="#{flow.id}")
     assert AdminCatalogStory.metadata(flow.id) == flow
   end
 end

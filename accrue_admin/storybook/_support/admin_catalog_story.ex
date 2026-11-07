@@ -307,6 +307,17 @@ if Mix.env() != :prod do
       )
     end
 
+    defp render_story(%{tier: "Flow", id: "flow.webhook-recovery"}, _state) do
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        fn assigns ->
+          apply(AccrueAdmin.Storybook.Flows.AuditDelivery, :render, [assigns])
+        end,
+        %{entry_id: "flow.webhook-recovery"},
+        []
+      )
+    end
+
     defp render_story(
            %{
              tier: "Flow",
@@ -646,6 +657,42 @@ if Mix.env() != :prod do
       Phoenix.LiveViewTest.__render_component__(
         AccrueAdmin.Endpoint,
         &AccrueAdmin.Live.EventLive.render/1,
+        assigns,
+        []
+      )
+    end
+
+    defp render_screen(
+           %{
+             id: "screen.webhook.collection",
+             story_refs: ["storybook/pages/audit_delivery.story.exs"],
+             scenario_provider: "AccrueAdmin.Storybook.AdminCatalogAuditDeliveryScenarios"
+           } = entry,
+           state
+         ) do
+      assigns = AccrueAdmin.Storybook.AdminCatalogAuditDeliveryScenarios.assigns!(entry.id, state)
+
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AccrueAdmin.Live.WebhooksLive.render/1,
+        assigns,
+        []
+      )
+    end
+
+    defp render_screen(
+           %{
+             id: "screen.webhook.detail",
+             story_refs: ["storybook/pages/audit_delivery.story.exs"],
+             scenario_provider: "AccrueAdmin.Storybook.AdminCatalogAuditDeliveryScenarios"
+           } = entry,
+           state
+         ) do
+      assigns = AccrueAdmin.Storybook.AdminCatalogAuditDeliveryScenarios.assigns!(entry.id, state)
+
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AccrueAdmin.Live.WebhookLive.render/1,
         assigns,
         []
       )

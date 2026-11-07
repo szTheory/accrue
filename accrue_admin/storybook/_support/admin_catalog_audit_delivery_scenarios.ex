@@ -12,6 +12,14 @@ if Mix.env() != :prod do
     @event_flow_id "flow.event-investigation"
     @event_type "admin.audit.delivery_observed"
     @webhook_id "00000000-0000-0000-0000-000000002601"
+    @webhook_succeeded_id "00000000-0000-0000-0000-000000002602"
+    @webhook_long_id "00000000-0000-0000-0000-000000002603"
+    @webhook_duplicate_a_id "00000000-0000-0000-0000-000000002604"
+    @webhook_duplicate_b_id "00000000-0000-0000-0000-000000002605"
+    @webhook_collection_id "screen.webhook.collection"
+    @webhook_detail_id "screen.webhook.detail"
+    @webhook_flow_id "flow.webhook-recovery"
+    @event_long_type "admin.audit.delivery_observed.顧客🧾" <> String.duplicate("契約🧾", 8)
     @owner_id "storybook-audit-delivery-owner"
 
     @doc "Validates one catalog entry and state without granting authority or triggering effects."
@@ -26,6 +34,20 @@ if Mix.env() != :prod do
             "EventsLive.render/1 backed by a deterministic local event record"
           )
 
+        {@event_collection_id, state}
+        when state in [
+               "loading",
+               "empty",
+               "summary_unavailable",
+               "long_content",
+               "duplicate_labels"
+             ] ->
+          scenario(
+            entry_id,
+            state,
+            "EventsLive.render/1 with a source-supported state assign and deterministic local rows"
+          )
+
         {@event_detail_id, "default"} ->
           scenario(
             entry_id,
@@ -33,11 +55,59 @@ if Mix.env() != :prod do
             "EventLive.render/1 backed by a deterministic local event record"
           )
 
+        {@event_detail_id, state} when state in ["unavailable", "long_content"] ->
+          scenario(
+            entry_id,
+            state,
+            "EventLive.render/1 with a source-supported read state and deterministic local record"
+          )
+
+        {@webhook_collection_id, state}
+        when state in [
+               "default",
+               "loading",
+               "empty",
+               "queue_empty",
+               "bulk_review",
+               "replay_result_unknown",
+               "long_content",
+               "duplicate_labels"
+             ] ->
+          scenario(
+            entry_id,
+            state,
+            "WebhooksLive.render/1 with deterministic local delivery rows and static, non-submitted action assigns"
+          )
+
+        {@webhook_detail_id, state}
+        when state in [
+               "default",
+               "replay_confirmation",
+               "non_replayable",
+               "unavailable",
+               "ambiguous",
+               "activity_empty",
+               "raw_payload",
+               "long_content"
+             ] ->
+          scenario(
+            entry_id,
+            state,
+            "WebhookLive.render/1 with a deterministic local record and no submitted events"
+          )
+
         {@event_flow_id, "journey"} ->
           scenario(
             entry_id,
             state,
             "ordered static production compositions; no LiveView events are submitted"
+          )
+
+        {@webhook_flow_id, "journey"} ->
+          scenario(
+            entry_id,
+            state,
+            "ordered static production compositions; replay, step-up, and provider events are not submitted"
           )
 
         _ ->
@@ -53,20 +123,44 @@ if Mix.env() != :prod do
       scope = owner_scope()
 
       case {entry_id, to_string(state)} do
-        {@event_collection_id, "default"} -> collection_assigns(mount_path, scope)
-        {@event_detail_id, "default"} -> detail_assigns(mount_path, scope)
+        {@event_collection_id, state} -> event_collection_assigns(state, mount_path, scope)
+        {@event_detail_id, state} -> event_detail_assigns(state, mount_path, scope)
+        {@webhook_collection_id, state} -> webhook_collection_assigns(state, mount_path, scope)
+        {@webhook_detail_id, state} -> webhook_detail_assigns(state, mount_path, scope)
         {@event_flow_id, "journey"} -> %{}
+        {@webhook_flow_id, "journey"} -> %{}
       end
     end
 
     @doc "Returns the exact webhook identifier paired with the event fixture."
     def webhook_id, do: @webhook_id
 
+    @doc "Returns deterministic webhook fixture identifiers used only by Storybook tests."
+    def webhook_fixture_ids do
+      %{
+        default: @webhook_id,
+        succeeded: @webhook_succeeded_id,
+        long: @webhook_long_id,
+        duplicate_a: @webhook_duplicate_a_id,
+        duplicate_b: @webhook_duplicate_b_id
+      }
+    end
+
     @doc "Returns the organization reference used only by the synthetic fixture."
     def fixture_owner_id, do: @owner_id
 
     @doc "Event type shared by the deterministic collection and detail fixtures."
     def event_type, do: @event_type
+
+    @doc "Long Unicode event type reserved for escaped-content coverage."
+    def long_event_type, do: @event_long_type
+
+    @doc "Long Unicode processor event ID reserved for escaped-content coverage."
+    def long_processor_event_id,
+      do: "evt_<script>顧客🧾" <> String.duplicate("contract-契約🧾-", 12) <> "</script>"
+
+    @doc "Shared processor event label for distinct duplicate-label fixtures."
+    def duplicate_processor_event_id, do: "evt_duplicate_display_label"
 
     def owner_scope do
       %OwnerScope{
@@ -82,8 +176,22 @@ if Mix.env() != :prod do
       }
     end
 
-    defp collection_assigns(mount_path, scope) do
-      params = %{"view" => "all", "type" => @event_type}
+    defp event_collection_assigns(state, mount_path, scope) do
+      params =
+        case state do
+          "loading" ->
+            %{"view" => "all", "type" => @event_type, "phase197_state" => "loading-skeleton"}
+
+          "empty" ->
+            %{"view" => "all", "type" => "no-such-storybook-event-type"}
+
+          "long_content" ->
+            %{"view" => "all", "type" => @event_long_type}
+
+          _ ->
+            %{"view" => "all", "type" => @event_type}
+        end
+
       path = ScopedPath.build(mount_path, "/events", scope, params)
 
       %{
@@ -96,12 +204,13 @@ if Mix.env() != :prod do
         current_owner_scope: scope,
         params: params,
         table_path: path,
-        summary: event_summary(scope)
+        summary: if(state == "summary_unavailable", do: :unavailable, else: event_summary(scope))
       }
     end
 
-    defp detail_assigns(mount_path, scope) do
-      event = event_record!()
+    defp event_detail_assigns(state, mount_path, scope) do
+      event = if state == "unavailable", do: nil, else: event_record!(state)
+      requested_id = if event, do: to_string(event.id), else: "unavailable-storybook-event"
 
       return_path =
         ScopedPath.build(mount_path, "/events", scope, %{"view" => "all", "type" => @event_type})
@@ -111,28 +220,198 @@ if Mix.env() != :prod do
 
       %{
         brand: default_brand(),
-        current_path: ScopedPath.build(mount_path, "/events/#{event.id}", scope),
+        current_path: ScopedPath.build(mount_path, "/events/#{requested_id}", scope),
         admin_mount_path: mount_path,
         page_title: "Event",
         theme: "system",
         active_organization_name: nil,
         current_owner_scope: scope,
-        event_id: to_string(event.id),
+        event_id: requested_id,
         event: event,
-        related_items: [
-          %{
-            icon: :webhooks,
-            label: "Source webhook",
-            value: @webhook_id,
-            href: ScopedPath.build(mount_path, "/webhooks/#{@webhook_id}", scope)
-          }
-        ],
-        read_unavailable?: false,
+        related_items:
+          if(event,
+            do: [
+              %{
+                icon: :webhooks,
+                label: "Source webhook",
+                value: @webhook_id,
+                href: ScopedPath.build(mount_path, "/webhooks/#{@webhook_id}", scope)
+              }
+            ],
+            else: []
+          ),
+        read_unavailable?: state == "unavailable",
         return_destination: return_destination
       }
     end
 
-    defp event_record! do
+    defp webhook_collection_assigns(state, mount_path, scope) do
+      params = webhook_params(state)
+
+      path =
+        ScopedPath.build(
+          mount_path,
+          "/webhooks",
+          scope,
+          Map.drop(params, ["view", "phase197_state"])
+        )
+
+      ids = webhook_fixture_ids()
+
+      %{
+        brand: default_brand(),
+        current_path: path,
+        admin_mount_path: mount_path,
+        page_title: "Webhooks",
+        theme: "system",
+        active_organization_name: nil,
+        current_owner_scope: scope,
+        params: params,
+        table_path: path,
+        summary: webhook_summary(scope),
+        flashes: [],
+        bulk_replay_result:
+          if(state == "replay_result_unknown",
+            do: [
+              %{
+                selected_id: ids.default,
+                outcome: AccrueAdmin.Copy.webhooks_retry_outcome(:unknown),
+                href: ScopedPath.build(mount_path, "/webhooks/#{ids.default}", scope),
+                next_step: AccrueAdmin.Copy.webhooks_retry_unknown_next_step()
+              }
+            ],
+            else: nil
+          ),
+        pending_bulk_replay:
+          if(state == "bulk_review",
+            do: %{
+              ids: [ids.default],
+              count: 1,
+              rows: [%{selected_id: ids.default, status: :dead, row: %{status: :dead}}],
+              scope_key: :static_story_scope,
+              scope_label: "Global Admin scope (synthetic)",
+              eligible_count: 1,
+              actor_id: "static-story-admin"
+            },
+            else: nil
+          ),
+        step_up_pending: false,
+        step_up_challenge: nil,
+        step_up_error: nil
+      }
+    end
+
+    defp webhook_detail_assigns(state, mount_path, scope) do
+      ids = webhook_fixture_ids()
+
+      selected_id =
+        case state do
+          "non_replayable" -> ids.succeeded
+          "long_content" -> ids.long
+          "duplicate_labels" -> ids.duplicate_a
+          _ -> ids.default
+        end
+
+      webhook =
+        if state in ["unavailable", "ambiguous"],
+          do: nil,
+          else: TestRepo.get!(Accrue.Webhook.WebhookEvent, selected_id)
+
+      derived_events = if webhook, do: derived_events(webhook.id), else: []
+      return_params = %{"status" => "failed,dead"}
+      return_path = ScopedPath.build(mount_path, "/webhooks", scope, return_params)
+
+      return_destination =
+        ScopedPath.return_destination(mount_path, return_path, scope, nil, "/webhooks")
+
+      %{
+        brand: default_brand(),
+        current_path: ScopedPath.build(mount_path, "/webhooks/#{selected_id}", scope),
+        admin_mount_path: mount_path,
+        page_title: "Webhook",
+        theme: "system",
+        active_organization_name: nil,
+        current_owner_scope: scope,
+        requested_webhook_id: selected_id,
+        webhook: webhook,
+        return_destination: return_destination,
+        attempt_history: [],
+        derived_events: derived_events,
+        related_items: related_items(mount_path, scope, derived_events),
+        flashes: [],
+        timeline_events_loaded?: state == "activity_empty",
+        raw_json_loaded?: state == "raw_payload",
+        drawer_action_type: if(state == "replay_confirmation", do: "replay", else: nil),
+        pending_replay:
+          if(state == "replay_confirmation", do: %{webhook_id: selected_id}, else: nil),
+        step_up_pending: false,
+        step_up_challenge: nil,
+        step_up_error: nil,
+        detail_unavailable?: state == "unavailable",
+        replay_state:
+          cond do
+            state == "unavailable" -> :unavailable
+            state == "ambiguous" -> {:ambiguous, %{webhook_id: selected_id, owner_matches: []}}
+            webhook.status in [:failed, :dead] -> :allowed
+            true -> {:blocked, webhook.status}
+          end
+      }
+    end
+
+    defp webhook_params(state) do
+      case state do
+        "loading" -> %{"status" => "failed,dead", "phase197_state" => "loading-skeleton"}
+        "empty" -> %{"view" => "all", "type" => "no-such-storybook-webhook-type"}
+        "queue_empty" -> %{"status" => "failed,dead", "type" => "no-such-storybook-webhook-type"}
+        "long_content" -> %{"view" => "all", "type" => "invoice.payment_failed"}
+        "duplicate_labels" -> %{"view" => "all", "type" => "invoice.payment_failed"}
+        _ -> %{"status" => "failed,dead"}
+      end
+    end
+
+    defp webhook_summary(scope) do
+      %{
+        received_count: AccrueAdmin.Queries.Webhooks.count(scope),
+        blocked_count: AccrueAdmin.Queries.Webhooks.count(scope, %{status: [:failed, :dead]}),
+        dead_count: AccrueAdmin.Queries.Webhooks.count(scope, %{status: :dead}),
+        replayed_count: AccrueAdmin.Queries.Webhooks.count(scope, %{status: :replayed}),
+        livemode_count: AccrueAdmin.Queries.Webhooks.count(scope, %{livemode: true})
+      }
+    end
+
+    defp derived_events(webhook_id) do
+      TestRepo.all(
+        from(event in Event,
+          where: event.caused_by_webhook_event_id == ^webhook_id,
+          order_by: [asc: event.inserted_at, asc: event.id]
+        )
+      )
+    end
+
+    defp related_items(mount_path, scope, events) do
+      Enum.map(events, fn event ->
+        %{
+          icon: :events,
+          label: "Event",
+          value: event.type,
+          href: ScopedPath.build(mount_path, "/events/#{event.id}", scope)
+        }
+      end)
+    end
+
+    defp event_record!("long_content") do
+      TestRepo.one!(
+        from(event in Event,
+          where: event.type == ^@event_long_type,
+          order_by: [asc: event.id],
+          limit: 1
+        )
+      )
+    end
+
+    defp event_record!("unavailable"), do: nil
+
+    defp event_record!(_state) do
       TestRepo.one!(
         from(event in Event,
           where:

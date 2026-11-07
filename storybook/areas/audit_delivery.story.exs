@@ -1,5 +1,5 @@
 defmodule AccrueAdmin.Storybook.Areas.AuditDelivery do
-  @moduledoc "Event investigation map with source-linked sections and a context-preserving flow."
+  @moduledoc "Event and webhook investigation map with source-linked sections and context-preserving flows."
 
   use PhoenixStorybook.Story, :page
 
@@ -7,7 +7,7 @@ defmodule AccrueAdmin.Storybook.Areas.AuditDelivery do
   alias AccrueAdmin.Storybook.AdminCatalogStory
   alias PhoenixStorybook.Stories.Variation
 
-  def doc, do: "Source-linked event investigation sections, screens, and flows."
+  def doc, do: "Source-linked event and webhook delivery sections, screens, and recovery flows."
   def function, do: &__MODULE__.render/1
   def navigation, do: [{:audit_delivery, "Audit and delivery", nil}]
 
@@ -71,5 +71,13 @@ defmodule AccrueAdmin.Storybook.Areas.AuditDelivery do
     do: "/pages/audit_delivery?tab=event_collection_default"
 
   defp screen_href("screen.event.detail"), do: "/pages/audit_delivery?tab=event_detail_default"
+
+  defp screen_href("screen.webhook.collection"),
+    do: "/pages/audit_delivery?tab=webhook_collection_default"
+
+  defp screen_href("screen.webhook.detail"),
+    do: "/pages/audit_delivery?tab=webhook_detail_default"
+
   defp flow_href("flow.event-investigation"), do: "/flows/audit_delivery?tab=event_investigation"
+  defp flow_href("flow.webhook-recovery"), do: "/flows/audit_delivery?tab=webhook_recovery"
 end
