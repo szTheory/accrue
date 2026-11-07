@@ -487,16 +487,6 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
   test "native Storybook indexes expose Primitive through Flow in reserved positions" do
     root = Path.expand("../../../../", __DIR__)
 
-    for index_path <- [
-          "storybook/components/index.exs",
-          "storybook/groups/index.exs",
-          "storybook/areas/index.exs",
-          "storybook/pages/index.exs",
-          "storybook/flows/index.exs"
-        ] do
-      Code.require_file(Path.join(root, index_path))
-    end
-
     [storybook_root] =
       PhoenixStorybook.Entries.content_tree(content_path: Path.join(root, "storybook"))
 
