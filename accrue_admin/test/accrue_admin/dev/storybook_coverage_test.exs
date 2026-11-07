@@ -476,7 +476,6 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
           %{entry_id: entry.id, state: state.name},
           []
         )
-        |> Phoenix.HTML.safe_to_string()
 
       assert html =~ ~s(data-catalog-entry="#{entry.id}")
       assert html =~ entry.production_renderer

@@ -237,6 +237,17 @@ if Mix.env() != :prod do
       )
     end
 
+    defp render_story(%{tier: "Area", id: "area.activity-development"}, _state) do
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        fn assigns ->
+          apply(AccrueAdmin.Storybook.Areas.ActivityDevelopment, :render, [assigns])
+        end,
+        %{},
+        []
+      )
+    end
+
     defp render_story(
            %{
              tier: "Flow",
@@ -347,6 +358,17 @@ if Mix.env() != :prod do
         AccrueAdmin.Endpoint,
         fn assigns -> apply(AccrueAdmin.Storybook.Flows.Recovery, :render, [assigns]) end,
         %{entry_id: "flow.recovery-campaign-investigation"},
+        []
+      )
+    end
+
+    defp render_story(%{tier: "Flow", id: "flow.activity-development-review"}, _state) do
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        fn assigns ->
+          apply(AccrueAdmin.Storybook.Flows.ActivityDevelopment, :render, [assigns])
+        end,
+        %{},
         []
       )
     end
@@ -762,6 +784,44 @@ if Mix.env() != :prod do
       Phoenix.LiveViewTest.__render_component__(
         AccrueAdmin.Endpoint,
         &AccrueAdmin.Live.Analytics.CampaignLive.render/1,
+        assigns,
+        []
+      )
+    end
+
+    defp render_screen(
+           %{
+             id: "screen.activity-development.dashboard",
+             story_refs: ["storybook/pages/activity_development.story.exs"],
+             scenario_provider: "AccrueAdmin.Storybook.AdminCatalogActivityDevelopmentScenarios"
+           } = entry,
+           state
+         ) do
+      assigns =
+        AccrueAdmin.Storybook.AdminCatalogActivityDevelopmentScenarios.assigns!(entry.id, state)
+
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AccrueAdmin.Live.DashboardLive.render/1,
+        assigns,
+        []
+      )
+    end
+
+    defp render_screen(
+           %{
+             id: "screen.development.clock",
+             story_refs: ["storybook/pages/activity_development.story.exs"],
+             scenario_provider: "AccrueAdmin.Storybook.AdminCatalogActivityDevelopmentScenarios"
+           } = entry,
+           state
+         ) do
+      assigns =
+        AccrueAdmin.Storybook.AdminCatalogActivityDevelopmentScenarios.assigns!(entry.id, state)
+
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AccrueAdmin.Dev.ClockLive.render/1,
         assigns,
         []
       )
