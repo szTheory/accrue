@@ -432,10 +432,17 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert rendered.sections != []
     assert rendered.actions != []
     assert rendered.flow_edges != []
-    assert Enum.any?(rendered.sections, &(&1.entry_id == "screen.customer.detail" and &1.tag == "nav")),
+
+    assert Enum.any?(
+             rendered.sections,
+             &(&1.entry_id == "screen.customer.detail" and &1.tag == "nav")
+           ),
            "rendered section inventory must include the customer detail navigation landmark"
 
-    assert Enum.any?(rendered.sections, &(&1.entry_id == "screen.invoice.detail" and &1.tag == "article")),
+    assert Enum.any?(
+             rendered.sections,
+             &(&1.entry_id == "screen.invoice.detail" and &1.tag == "article")
+           ),
            "rendered section inventory must include the invoice manual-item article"
 
     assert rendered.uncovered_sections == [],
@@ -2473,7 +2480,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
             if production_output do
               Floki.find(
                 [production_output],
-                "section, fieldset, table, details, [role='group'], [data-ax-action-band], h1, h2, h3, h4"
+                "main, nav, aside, article, section, fieldset, table, details, [role='group'], [data-ax-action-band], h1, h2, h3, h4"
               )
             else
               []
@@ -2490,10 +2497,16 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
               id = node_attribute(node, "id")
               aria_label = node_attribute(node, "aria-label")
               data_role = node_attribute(node, "data-role")
-              locator = data_anchor || id || aria_label || data_role || "#{tag}[#{index}]"
+              {locator, locator_kind} = rendered_section_locator(node, tag, index)
+
+              source_disposition =
+                if locator_kind == "render-order" do
+                  "Unmarked rendered occurrence, source-linked through its production screen entry"
+                end
 
               %{
                 entry_id: entry.id,
+                crosswalk_ref: "rendered-section:#{entry.id}:#{tag}:#{index}",
                 tier: entry.tier,
                 occurrence: index,
                 state: state,
@@ -2502,7 +2515,9 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
                 anchor: data_anchor,
                 aria_label: aria_label,
                 locator: locator,
-                declared_anchor?: locator in entry.section_anchors,
+                locator_kind: locator_kind,
+                source_disposition: source_disposition,
+                declared_anchor?: data_anchor in entry.section_anchors,
                 source_files: source_files
               }
             end)
@@ -2556,7 +2571,29 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     uncovered_sections =
       Enum.filter(
         sections,
-        &(&1.entry_id not in Enum.map(entries, fn entry -> entry.id end) or &1.source_files == [])
+        fn section ->
+          entry = Enum.find(entries, &(&1.id == section.entry_id))
+
+          is_nil(entry) or section.tier != "Screen" or section.source_files == [] or
+            section.locator_kind not in [
+              "catalog-section",
+              "id",
+              "aria-label",
+              "role",
+              "drill-section",
+              "lazy-activity",
+              "lazy-json",
+              "class",
+              "text",
+              "render-order"
+            ] or not is_binary(section.locator) or section.locator == "" or
+            section.crosswalk_ref !=
+              "rendered-section:#{section.entry_id}:#{section.tag}:#{section.occurrence}" or
+            (section.locator_kind == "render-order" and
+               section.source_disposition !=
+                 "Unmarked rendered occurrence, source-linked through its production screen entry") or
+            not Enum.any?(section.source_files, &(&1 in entry_source_files(entry, root)))
+        end
       )
 
     uncovered_actions =
@@ -3035,6 +3072,77 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
   end
 
   defp node_attribute(node, attribute), do: node |> Floki.attribute(attribute) |> List.first()
+
+  defp rendered_section_locator(node, tag, index) do
+    explicit = [
+      {"data-catalog-section", "catalog-section"},
+      {"id", "id"},
+      {"aria-label", "aria-label"},
+      {"data-role", "role"},
+      {"data-ax-drill-section", "drill-section"},
+      {"data-ax-lazy-activity", "lazy-activity"},
+      {"data-ax-lazy-json", "lazy-json"}
+    ]
+
+    case Enum.find_value(explicit, fn {attribute, kind} ->
+           case node_attribute(node, attribute) do
+             value when is_binary(value) and value != "" -> {value, kind}
+             _ -> nil
+           end
+         end) do
+      {value, kind} ->
+        {"#{tag}[#{kind}=#{value}]", kind}
+
+      nil ->
+        case node_attribute(node, "class") do
+          class when is_binary(class) and class != "" ->
+            classes = class |> String.split(~r/\s+/, trim: true) |> Enum.sort()
+            {"#{tag}.#{Enum.join(classes, ".")}", "class"}
+
+          _ ->
+            case rendered_section_text(node, tag) do
+              text when is_binary(text) and text != "" ->
+                {"#{tag}:#{text}", "text"}
+
+              _ ->
+                {"#{tag}[#{index}]", "render-order"}
+            end
+        end
+    end
+  end
+
+  defp rendered_section_text(node, tag) when tag in ["h1", "h2", "h3", "h4"] do
+    node
+    |> Floki.text()
+    |> normalize_locator_text()
+  end
+
+  defp rendered_section_text(node, tag) when tag in ["details", "table"] do
+    selector = if tag == "details", do: "summary", else: "caption, th"
+
+    case Floki.find([node], selector) do
+      [label | _] -> label |> Floki.text() |> normalize_locator_text()
+      [] -> nil
+    end
+  end
+
+  defp rendered_section_text(node, _tag) do
+    case Floki.find([node], "h1, h2, h3, h4, summary, caption, legend, p.ax-label") do
+      [label | _] -> label |> Floki.text() |> normalize_locator_text()
+      [] -> nil
+    end
+  end
+
+  defp normalize_locator_text(text) do
+    text
+    |> String.replace(~r/\s+/, " ")
+    |> String.trim()
+    |> String.slice(0, 100)
+    |> case do
+      "" -> nil
+      value -> value
+    end
+  end
 
   defp catalog_source_inventory do
     alias AccrueAdmin.Dev.AdminCatalog
