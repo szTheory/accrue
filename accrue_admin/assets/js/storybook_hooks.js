@@ -12,6 +12,24 @@ import { TimeDisplay } from "./hooks/time_display";
 import { JsonViewerTabs } from "./hooks/json_viewer_tabs";
 import { Pagination } from "./hooks/pagination";
 
+if (!document.getElementById("ax-overlay-root")) {
+  const overlayRoot = document.createElement("div");
+  overlayRoot.id = "ax-overlay-root";
+  overlayRoot.setAttribute("data-storybook-overlay-root", "");
+
+  if (document.body) {
+    document.body.appendChild(overlayRoot);
+  } else {
+    document.documentElement.appendChild(overlayRoot);
+    const bodyObserver = new MutationObserver(() => {
+      if (!document.body) return;
+      document.body.appendChild(overlayRoot);
+      bodyObserver.disconnect();
+    });
+    bodyObserver.observe(document.documentElement, { childList: true });
+  }
+}
+
 window.storybook = window.storybook || {};
 window.storybook.Hooks = {
   ...window.storybook.Hooks,
