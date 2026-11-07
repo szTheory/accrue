@@ -950,6 +950,33 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
            ]
   end
 
+  test "connected account catalog links routes to production renderers and honest ownership" do
+    alias AccrueAdmin.Dev.AdminCatalog
+
+    collection = AdminCatalog.entry!("screen.connected-account.collection")
+    detail = AdminCatalog.entry!("screen.connected-account.detail")
+    area = AdminCatalog.entry!("area.connected-accounts")
+    flow = AdminCatalog.entry!("flow.connected-account-investigation")
+
+    assert collection.route_keys == ["/connect"]
+    assert detail.route_keys == ["/connect/:id"]
+    assert collection.parent_id == area.id
+    assert detail.parent_id == area.id
+    assert flow.parent_id == area.id
+    assert collection.production_renderer == "AccrueAdmin.Live.ConnectAccountsLive.render/1"
+    assert detail.production_renderer == "AccrueAdmin.Live.ConnectAccountLive.render/1"
+    assert collection.scenario_provider == "AccrueAdmin.Storybook.AdminCatalogConnectedAccountsScenarios"
+    assert detail.scenario_provider == "AccrueAdmin.Storybook.AdminCatalogConnectedAccountsScenarios"
+    assert collection.ownership.billed_customer =~ "not represented"
+    assert collection.ownership.billed_owner =~ "not established"
+    assert collection.ownership.current_admin =~ "mounted"
+    assert detail.ownership.billed_customer =~ "not represented"
+    assert detail.ownership.billed_owner =~ "not established"
+    assert flow.flow_contract.return_context.entry_id == collection.id
+
+    assert AdminCatalog.validate!() == :ok
+  end
+
   test "customer billing catalog links the customer detail route to a production story" do
     alias AccrueAdmin.Dev.AdminCatalog
 
