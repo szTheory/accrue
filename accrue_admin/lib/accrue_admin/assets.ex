@@ -20,6 +20,14 @@ defmodule AccrueAdmin.Assets do
                                  :accrue_admin,
                                  "priv/static/brand/accrue-symbol-32-dark.svg"
                                )
+  @profile_lockup_light_file Application.app_dir(
+                               :accrue_admin,
+                               "priv/static/brand/accrue-lockup-light.svg"
+                             )
+  @profile_lockup_dark_file Application.app_dir(
+                              :accrue_admin,
+                              "priv/static/brand/accrue-lockup-dark.svg"
+                            )
   @profile_font_public_sans_file Application.app_dir(
                                    :accrue_admin,
                                    "priv/static/fonts/PublicSans-normal-400-700.woff2"
@@ -43,6 +51,8 @@ defmodule AccrueAdmin.Assets do
   @external_resource @font_mono_file
   @external_resource @profile_symbol_32_light_file
   @external_resource @profile_symbol_32_dark_file
+  @external_resource @profile_lockup_light_file
+  @external_resource @profile_lockup_dark_file
   @external_resource @profile_font_public_sans_file
   @external_resource @profile_font_besley_file
   @external_resource @profile_font_plex_mono_file
@@ -65,6 +75,18 @@ defmodule AccrueAdmin.Assets do
       kind: :profile_symbol_32_dark,
       filename: "accrue-symbol-32-dark.svg",
       package_path: "priv/static/brand/accrue-symbol-32-dark.svg",
+      content_type: "image/svg+xml"
+    },
+    %{
+      kind: :profile_lockup_light,
+      filename: "accrue-lockup-light.svg",
+      package_path: "priv/static/brand/accrue-lockup-light.svg",
+      content_type: "image/svg+xml"
+    },
+    %{
+      kind: :profile_lockup_dark,
+      filename: "accrue-lockup-dark.svg",
+      package_path: "priv/static/brand/accrue-lockup-dark.svg",
       content_type: "image/svg+xml"
     },
     %{
@@ -128,6 +150,8 @@ defmodule AccrueAdmin.Assets do
           | :storybook_js
           | :profile_symbol_32_light
           | :profile_symbol_32_dark
+          | :profile_lockup_light
+          | :profile_lockup_dark
           | :profile_font_public_sans
           | :profile_font_besley
           | :profile_font_plex_mono

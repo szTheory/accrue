@@ -52,6 +52,8 @@ defmodule AccrueAdmin.AssetsTest do
     expected_filenames = [
       "accrue-symbol-32-light.svg",
       "accrue-symbol-32-dark.svg",
+      "accrue-lockup-light.svg",
+      "accrue-lockup-dark.svg",
       "PublicSans-normal-400-700.woff2",
       "Besley-normal-400-900.woff2",
       "IBMPlexMono-normal-400.woff2"
@@ -132,6 +134,7 @@ defmodule AccrueAdmin.AssetsTest do
       |> Enum.sort()
 
     assert css_font_urls == registered_font_urls
+
     assert Enum.map(@profile_families, &elem(&1, 1)) |> Enum.sort() ==
              Enum.map(registered_font_urls, &elem(&1, 0))
   end
@@ -173,6 +176,7 @@ defmodule AccrueAdmin.AssetsTest do
       end
 
       css_path = "priv/static/accrue_admin.css"
+
       assert Map.get(package_files, css_path) ==
                File.read!(Application.app_dir(:accrue_admin, css_path))
     end

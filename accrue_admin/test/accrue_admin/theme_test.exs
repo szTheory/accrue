@@ -747,7 +747,7 @@ defmodule AccrueAdmin.ThemeTest do
   defp profile_theme_tokens(css, :dark) do
     css
     |> css_block(
-      ~r/html\.accrue-admin\[data-admin-profile="accrue"\]\[data-theme="dark"\]\s*\{(?<body>.*?)\}/s
+      ~r/html\.accrue-admin\[data-admin-profile="accrue"\]\[data-theme="dark"\][^{]*\{(?<body>.*?)\}/s
     )
     |> ax_token_declarations()
   end
@@ -755,7 +755,7 @@ defmodule AccrueAdmin.ThemeTest do
   defp profile_theme_tokens(css, :system_dark) do
     css
     |> css_block(
-      ~r/@media\s*\(prefers-color-scheme:\s*dark\)\s*\{\s*html\.accrue-admin\[data-admin-profile="accrue"\]\[data-theme="system"\]\s*\{(?<body>.*?)\}/s
+      ~r/@media\s*\(prefers-color-scheme:\s*dark\)\s*\{\s*html\.accrue-admin\[data-admin-profile="accrue"\]\[data-theme="system"\][^{]*\{(?<body>.*?)\}/s
     )
     |> ax_token_declarations()
   end

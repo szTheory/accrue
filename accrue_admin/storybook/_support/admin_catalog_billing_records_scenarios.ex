@@ -182,7 +182,7 @@ if Mix.env() != :prod do
     def invoice_id, do: @invoice_id
 
     defp collection_params("filtered_empty", _resource),
-      do: %{"view" => "all", "q" => "catalog-no-match-顧客"}
+      do: %{"view" => "all", "q" => "jamie@riverside-dental.example"}
 
     defp collection_params("loading", resource),
       do: %{"view" => "all", "phase197_state" => "loading-skeleton", "resource" => resource}
@@ -190,9 +190,9 @@ if Mix.env() != :prod do
     defp collection_params("long_content", _resource), do: %{"view" => "all"}
 
     defp collection_params("duplicate_labels", _resource),
-      do: %{"view" => "all", "q" => "Storybook Customer Billing"}
+      do: %{"view" => "all", "q" => "Riverside Dental"}
 
-    defp collection_params("default", "invoices"), do: %{"q" => "INV-2561-0001"}
+    defp collection_params("default", "invoices"), do: %{"q" => "INV-2026-0042"}
     defp collection_params("default", _resource), do: %{"view" => "all"}
 
     defp detail_invoice(invoice, "tax_failure") do
@@ -295,12 +295,7 @@ if Mix.env() != :prod do
     end
 
     defp default_brand do
-      %{
-        app_name: "Billing",
-        logo_url: nil,
-        accent_hex: "#5D79F6",
-        accent_contrast_hex: "#FAFBFC"
-      }
+      AccrueAdmin.Storybook.PreviewBrand.brand()
     end
   end
 end

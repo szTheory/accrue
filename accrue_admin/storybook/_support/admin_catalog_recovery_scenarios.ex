@@ -4,7 +4,7 @@ if Mix.env() != :prod do
 
     @overview_id "screen.recovery.overview"
     @campaign_id "screen.recovery.campaign"
-    @subscription_id "sub_storybook_recovery_01"
+    @subscription_id "sub_1Qr6N8Km2Vp4Lt9X"
     @recovery_path "/billing/analytics/recovery?window=30d"
     @overview_states ~w(default loading empty failure unknown_evidence boundary long_content duplicate_labels)
     @campaign_states ~w(default empty unknown_evidence boundary long_content)
@@ -72,7 +72,7 @@ if Mix.env() != :prod do
     end
 
     defp campaign_assigns(fixture) do
-      invoice_id = "in_storybook_recovery_01"
+      invoice_id = "in_1Qr6P4Lm8Kn2Vt9X"
 
       Map.merge(
         shell_assigns(
@@ -196,10 +196,10 @@ if Mix.env() != :prod do
     defp campaign_state_assigns(%{state: "default"}, invoice_id) do
       %{
         arcs: [
-          {"campaign_storybook_01",
+          {"campaign_6e42bf81",
            [
              %{
-               id: "evt_storybook_recovery_started",
+               id: "evt_1Qr6N2Km4Vp8Lt9X",
                type: "dunning.campaign_started",
                inserted_at: ~U[2026-10-24 09:00:00Z],
                data: %{
@@ -209,7 +209,7 @@ if Mix.env() != :prod do
                }
              },
              %{
-               id: "evt_storybook_recovery_step",
+               id: "evt_1Qr7M4Kn8Lp2Vt6X",
                type: "dunning.step_sent",
                inserted_at: ~U[2026-10-25 09:00:00Z],
                data: %{
@@ -289,8 +289,8 @@ if Mix.env() != :prod do
       Map.merge(
         %{
           subscription_id: subscription_id,
-          customer_id: "cus_storybook_recovery_01",
-          customer_label: "Recovery investigation example",
+          customer_id: "cus_N4mR8kL2pV6qT9",
+          customer_label: "Juniper Labs",
           amount_due_minor: 4_500,
           currency: "usd",
           days_in_campaign: 2,
@@ -318,12 +318,7 @@ if Mix.env() != :prod do
 
     defp shell_assigns(page_title, current_path) do
       %{
-        brand: %{
-          app_name: "Billing",
-          logo_url: nil,
-          accent_hex: "#5D79F6",
-          accent_contrast_hex: "#FAFBFC"
-        },
+        brand: AccrueAdmin.Storybook.PreviewBrand.brand(),
         current_path: current_path,
         admin_mount_path: "/billing",
         page_title: page_title,

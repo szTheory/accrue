@@ -710,7 +710,7 @@ async function assertCollectionContent(story, entry, manifest) {
 
   const expectedCopy = {
     new_host_empty: ["No subscriptions yet.", "Subscriptions appear after a customer completes checkout."],
-    filtered_empty: ["No subscriptions match these filters.", "Clear filters or adjust the search to see subscriptions."],
+    filtered_empty: ["No subscriptions match these filters.", "Try a different search or reset the filters."],
     queue_empty: ["Nothing at risk."],
     loading: ["Loading subscriptions."],
     unavailable: ["History unavailable", "This history could not be loaded. Try again."],

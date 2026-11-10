@@ -425,6 +425,7 @@ test("Phase 244 duplicate event rows retain their own scoped destinations @phase
   await waitForLiveView(page);
   const activity = page.locator("details[data-ax-lazy-activity]").first();
   await activity.locator("summary").click();
+  await expect(activity).toHaveAttribute("open", "");
   const derived = activity.locator("section[aria-label='Derived events']");
   const rows = [];
   for (const id of adversarial.ids.slice(0, 2)) {

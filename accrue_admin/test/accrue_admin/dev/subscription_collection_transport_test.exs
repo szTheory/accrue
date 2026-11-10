@@ -137,7 +137,7 @@ defmodule AccrueAdmin.Dev.SubscriptionCollectionTransportTest do
 
         "filtered_empty" ->
           assert html =~ "No subscriptions match these filters."
-          assert html =~ "Clear filters or adjust the search to see subscriptions."
+          assert html =~ "Try a different search or reset the filters."
           assert html =~ ~s(data-role="clear-filters")
 
         "queue_empty" ->

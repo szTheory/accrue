@@ -34,4 +34,24 @@ defmodule AccrueAdmin.RedirectController do
       redirect(conn, to: mount_path <> "/payments/" <> raw_id <> qs)
     end
   end
+
+  @doc false
+  def legacy_storybook_root(conn, _params), do: redirect_to_mounted_storybook(conn, [])
+
+  @doc false
+  def legacy_storybook(conn, %{"path" => path}) when is_list(path),
+    do: redirect_to_mounted_storybook(conn, path)
+
+  defp redirect_to_mounted_storybook(conn, path) do
+    mount_path = conn.private[:accrue_admin_mount_path] || "/"
+    storybook_path = String.trim_trailing(mount_path, "/") <> "/dev/storybook"
+
+    suffix =
+      Enum.map_join(path, "/", fn segment -> URI.encode(segment, &URI.char_unreserved?/1) end)
+
+    suffix = if suffix == "", do: "", else: "/" <> suffix
+    query = if conn.query_string == "", do: "", else: "?" <> conn.query_string
+
+    redirect(conn, to: storybook_path <> suffix <> query)
+  end
 end

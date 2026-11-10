@@ -321,8 +321,11 @@ test("Phase 238 seeded evidence and billing projections stay scoped and inspecti
   const overrideDrawer = page.locator("#connect-platform-fee-drawer");
   await expect(overrideDrawer).toBeVisible();
   const drawerClose = overrideDrawer.getByRole("button", { name: "Close" });
+  const drawerBody = overrideDrawer.locator(".ax-detail-drawer-body");
   const percent = overrideDrawer.locator('input[name="override[percent]"]');
   await expect(drawerClose).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(drawerBody).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(percent).toBeFocused();
   await percent.fill("2.5");

@@ -4,11 +4,11 @@ milestone: v1.69
 milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "256.1"
 current_phase_name: Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map
-status: Awaiting human UAT
+status: Awaiting operator comprehension; visual findings remain open
 stopped_at: Completed 256.1-12-PLAN.md; Phase 257 Plan 08 prepared, not executed
-last_updated: "2026-11-07T22:54:29.719Z"
-last_activity: 2026-11-07
-last_activity_desc: Phase 256.1 verifier returned human_needed; three human UAT checks remain.
+last_updated: "2026-11-10T22:20:35Z"
+last_activity: 2026-11-10
+last_activity_desc: Verified customer-list layout, empty-state voice and representative catalog data; saved OpenGSD learnings and a Threadline handoff. Existing phase acceptance remains open.
 state_head: c0bed60d4b958241ecd95232608250b3a3ccfd96
 progress:
   total_phases: 5
@@ -26,16 +26,16 @@ See: .planning/PROJECT.md (updated 2026-11-04)
 
 **Core value:** A Phoenix developer can install Accrue and its companion admin UI and launch a real SaaS with subscription billing on day one, without avoidable integration or release risk.
 
-**Current focus:** Complete Phase 256.1 human UAT, then run $gsd-verify-work 256.1; Phase 257 Plan 08 remains prepared but stopped.
+**Current focus:** Resolve Phase 256.1's open visual finding and obtain one support/billing operator's comprehension evidence; Phase 257 Plan 08 remains prepared but stopped.
 **Progress:** [██████░░░░] 60%
-**Completed work:** Phase 256.1 has all 12 plans complete and its five implementation must-haves verified; phase closure still requires three human UAT checks. Phase 257 Plan 08 is prepared but stopped until that verification passes; G-257-1 remains failed and Phase 258 has not started. Phase 255 completed with 1/1 plans, AUD-01 and JRN-03 satisfied, canonical verification passed, and all 6 UAT checks passing. v1.68 is archived with 22/22 requirements, 34/34 plans, and 73 tasks across Phases 252–254; all three phase verifications passed and UAT passed 124/124, 24/24 and 70/70 by phase. The local tag is v1.68; 12 previously acknowledged items remain disclosed as carried-forward closeout overrides. v1.67 shipped and archived with 1.7.0 published. v1.66's earlier local archive and evidence limits remain in milestones/v1.66-*; historical metrics below are retained.
+**Completed work:** Phase 256.1 has all 12 plans complete and its five implementation must-haves verified. Current UAT records the Plan 01 constraints as reviewed, a responsive/keyboard issue as open, and one support/billing operator-comprehension check as pending. Phase 257 Plan 08 is prepared but stopped until Phase 256.1 verification passes; G-257-1 remains failed and Phase 258 has not started. Phase 255 completed with 1/1 plans, AUD-01 and JRN-03 satisfied, canonical verification passed, and all 6 UAT checks passing. v1.68 is archived with 22/22 requirements, 34/34 plans, and 73 tasks across Phases 252–254; all three phase verifications passed and UAT passed 124/124, 24/24 and 70/70 by phase. The local tag is v1.68; 12 previously acknowledged items remain disclosed as carried-forward closeout overrides. v1.67 shipped and archived with 1.7.0 published. v1.66's earlier local archive and evidence limits remain in milestones/v1.66-*; historical metrics below are retained.
 
 ## Current Position
 
 Phase: 256.1 (Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map)
-Plan: Phase 256.1 — all 12 plans complete; human UAT pending
-Status: Awaiting human UAT
-Last activity: 2026-11-07 — Phase 256.1 verifier returned human_needed; three human UAT checks remain.
+Plan: Phase 256.1 — all 12 plans complete; UAT has one open issue and one operator check pending
+Status: Awaiting operator comprehension; visual findings remain open
+Last activity: 2026-11-10 — Customer-list layout, empty-state voice and representative catalog data verified. OpenGSD learnings and the [Threadline handoff](notes/2026-11-10-threadline-ui-refresh-handoff.md) are saved; affected audit/browser evidence and existing phase UAT remain open.
 
 
 ## Performance Metrics
@@ -939,4 +939,4 @@ any published package. Closed -- no decision pending, no remediation warranted.
 
 ## Operator Next Steps
 
-- Execute the 12 plans in Phase 256.1: comprehensive JTBD/Storybook inventory and layered audits. Then close G-257-1 in Phase 257 before Phase 258.
+- Phase 256.1's 12 implementation plans are complete. Before phase sign-off, reconcile affected audit/browser receipts with the owner-review source changes, finish the pending operator-comprehension check, and resolve or explicitly disposition the retained visual/keyboard issue. Keep Phase 257 Plan 08 and Phase 258 stopped until Phase 256.1 passes verification. For the separate Threadline milestone, start with the checked-in handoff linked above.

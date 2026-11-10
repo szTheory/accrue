@@ -52,6 +52,34 @@ html.accrue-admin[data-admin-profile="accrue"] {
   --ax-type-metric-font: 400 var(--ax-type-2xl)/var(--ax-leading-tight) var(--ax-font-mono);
 }
 
+/* Phoenix Storybook renders the production shell inside a sandbox instead of
+   the package root layout. Apply the selected profile to that real shell too. */
+.psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"] {
+  --ax-font-sans: "Public Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ax-font-display: "Besley", Georgia, "Times New Roman", serif;
+  --ax-font-mono: "IBM Plex Mono", "SFMono-Regular", "SF Mono", Consolas, "Liberation Mono", monospace;
+  --ax-type-title-font: 600 var(--ax-type-lg)/var(--ax-leading-tight) var(--ax-font-display);
+  --ax-type-title-lg-font: 600 var(--ax-type-xl)/var(--ax-leading-tight) var(--ax-font-display);
+  --ax-type-heading-font: 600 var(--ax-type-2xl)/var(--ax-leading-tight) var(--ax-font-display);
+  --ax-type-display-font: 600 var(--ax-type-3xl)/var(--ax-leading-tight) var(--ax-font-display);
+  --ax-type-metric-font: 400 var(--ax-type-2xl)/var(--ax-leading-tight) var(--ax-font-mono);
+  background-color: var(--ax-base);
+  color: var(--ax-primary);
+  font-family: var(--ax-font-sans);
+}
+
+.psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"] .ax-display,
+.psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"] .ax-heading {
+  font-family: var(--ax-font-display);
+}
+
+.psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"] .ax-money,
+.psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"] [data-ax-zone="kpi-cluster"] .ax-kpi-value,
+.psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"] [data-ax-currency-pair] .ax-kpi-value {
+  font-family: var(--ax-font-mono);
+  font-weight: 400;
+}
+
 /* ax-type-exception: bind the selected brand's display face to semantic heading roles. */
 html.accrue-admin[data-admin-profile="accrue"] .ax-display,
 html.accrue-admin[data-admin-profile="accrue"] .ax-heading {
@@ -100,7 +128,9 @@ html.accrue-admin,
 /* PhoenixStorybook owns this sandbox class; give its preview the same root
    typography and semantic surface that the admin layout gives the page body. */
 .psb-sandbox.accrue-admin {
-  background-color: var(--ax-base);
+  /* Let Phoenix Storybook own the canvas; branded surfaces belong to the Admin
+     preview rendered inside this sandbox. */
+  background-color: transparent;
   color: var(--ax-primary);
   font-family: var(--ax-font-sans);
   font-size: var(--ax-type-md); /* ax-type-exception: the Storybook sandbox root restates the admin layout body type so previews render with production sizing. */
@@ -223,6 +253,73 @@ button {
   grid-template-columns: 1fr;
   min-width: 0;
   width: 100%;
+}
+
+.ax-flow-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ax-flow-step {
+  min-width: 0;
+}
+
+.ax-flow-step-heading {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ax-space-sm);
+}
+
+.ax-flow-step-heading h2 {
+  margin: 0;
+}
+
+.ax-flow-step-number {
+  flex: none;
+  min-width: 1.25rem;
+  color: var(--ax-muted);
+  font: var(--ax-type-code-font);
+}
+
+.ax-storybook-preview {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--ax-border);
+  border-radius: var(--ax-radius-md);
+  background: var(--ax-base);
+}
+
+.ax-storybook-preview-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ax-space-xs) var(--ax-space-md);
+  margin: 0;
+  padding: var(--ax-space-sm) var(--ax-space-md);
+  border-bottom: 1px solid var(--ax-border);
+  background: var(--ax-elevated);
+  font: var(--ax-type-body-sm-font);
+}
+
+.ax-storybook-preview-caption strong {
+  color: var(--ax-primary);
+  font-weight: 600;
+}
+
+.ax-storybook-preview-caption span {
+  color: var(--ax-muted);
+}
+
+/* Phoenix Storybook's iframe autosizer uses an inline onload handler, which the Admin CSP blocks.
+   Give the isolated overlay preview a stable canvas height so its fixed backdrop and panel render. */
+.psb-variation-block iframe[data-overlay-preview="true"] {
+  height: 38rem !important;
+}
+
+.ax-storybook-preview [data-catalog-production-renderer] {
+  min-width: 0;
 }
 
 .ax-dev-toolbar,
@@ -838,7 +935,18 @@ html.accrue-admin[data-admin-profile="accrue"] .ax-sidebar-logo-profile {
   object-fit: contain;
 }
 
+.psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"] .ax-sidebar-logo-profile {
+  display: block;
+  width: 2rem;
+  height: 2rem;
+  object-fit: contain;
+}
+
 html.accrue-admin[data-admin-profile="accrue"] .ax-sidebar-logo-profile-dark {
+  display: none;
+}
+
+.psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"] .ax-sidebar-logo-profile-dark {
   display: none;
 }
 
@@ -847,7 +955,16 @@ html.accrue-admin[data-admin-profile="accrue"][data-theme="system"] .ax-sidebar-
   display: block;
 }
 
+.psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"][data-theme="light"] .ax-sidebar-logo-profile-light,
+.psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"][data-theme="system"] .ax-sidebar-logo-profile-light {
+  display: block;
+}
+
 html.accrue-admin[data-admin-profile="accrue"][data-theme="light"] .ax-sidebar-logo-profile-dark {
+  display: none;
+}
+
+.psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"][data-theme="light"] .ax-sidebar-logo-profile-dark {
   display: none;
 }
 
@@ -855,7 +972,19 @@ html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] .ax-sidebar-lo
   display: none;
 }
 
+.psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"][data-theme="dark"] .ax-sidebar-logo-profile-light,
+.psb-sandbox.accrue-admin.ax-theme-dark-shim .ax-shell[data-admin-profile="accrue"] .ax-sidebar-logo-profile-light,
+html.psb[class~="psb:dark"] .psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"] .ax-sidebar-logo-profile-light {
+  display: none;
+}
+
 html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] .ax-sidebar-logo-profile-dark {
+  display: block;
+}
+
+.psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"][data-theme="dark"] .ax-sidebar-logo-profile-dark,
+.psb-sandbox.accrue-admin.ax-theme-dark-shim .ax-shell[data-admin-profile="accrue"] .ax-sidebar-logo-profile-dark,
+html.psb[class~="psb:dark"] .psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"] .ax-sidebar-logo-profile-dark {
   display: block;
 }
 
@@ -865,6 +994,14 @@ html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] .ax-sidebar-lo
   }
 
   html.accrue-admin[data-admin-profile="accrue"][data-theme="system"] .ax-sidebar-logo-profile-dark {
+    display: block;
+  }
+
+  .psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"][data-theme="system"] .ax-sidebar-logo-profile-light {
+    display: none;
+  }
+
+  .psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"][data-theme="system"] .ax-sidebar-logo-profile-dark {
     display: block;
   }
 }
@@ -3804,6 +3941,22 @@ html.accrue-admin[data-theme="dark"] .ax-button-primary,
   align-items: center;
   justify-content: space-between;
   gap: var(--ax-space-md);
+}
+
+.ax-customer-page {
+  gap: var(--ax-space-md);
+}
+
+.ax-customer-page .ax-data-table {
+  gap: var(--ax-space-sm);
+}
+
+.ax-customer-result-count {
+  margin: 0;
+}
+
+.ax-customer-reset-filters {
+  margin-inline-start: auto;
 }
 
 .ax-data-table-loading {
@@ -6956,21 +7109,45 @@ html.accrue-admin::-webkit-scrollbar-thumb:hover,
   background: var(--ax-scrollbar-thumb-hover);
 }
 
-/* Keep Phoenix Storybook's overflowing page-tab row inside the tabs viewport.
-   Otherwise focusing a tab beyond the row scrolls the entire live canvas left,
-   placing the app sidebar underneath Storybook's fixed navigation. */
-.psb #psb-story-live > div:first-child > div:first-child {
+/* Keep Storybook's title and wrapping scenario picker on separate rows.
+   Scope this to the shell header so headings inside previews keep their layout. */
+#psb-story-live > div:first-child > div:has(> h2) {
   min-width: 0;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--ax-space-sm);
 }
 
-.psb #psb-story-live > div:first-child > div:first-child > div:last-child {
-  min-width: 0;
+#psb-story-live > div:first-child > div:has(> h2) > h2 {
+  flex: 0 0 100% !important;
+  width: 100%;
+  white-space: normal;
 }
 
-.psb .psb-story-tabs {
+#psb-story-live > div:first-child > div:has(> h2) > div:last-child {
+  flex: 0 0 100% !important;
+  min-width: 0;
+  width: 100%;
+}
+
+#psb-story-live .psb-story-tabs {
+  width: 100%;
   max-width: 100%;
   min-width: 0;
-  overflow-x: auto;
+  height: auto !important;
+  min-height: 2.5rem;
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+#psb-story-live .psb-story-tabs > a {
+  flex: 0 0 auto;
+}
+
+#psb-story-live .psb-story-tabs > a:nth-child(6) {
+  margin-inline-start: var(--ax-space-xs);
+  border-inline-start: 1px solid var(--ax-border);
+  padding-inline-start: var(--ax-space-xs);
 }
 
 .ax-button:focus-visible,
@@ -7828,5 +8005,202 @@ html.accrue-admin::-webkit-scrollbar-thumb:hover,
   .ax-subscription-detail-page .ax-detail-action-band .ax-page-actions,
   .ax-page:has(> section[aria-label="Charge details"]) .ax-detail-action-band .ax-page-actions {
     justify-content: flex-start;
+  }
+}
+
+/* Area story indexes put the actual screen examples before their source map. */
+.ax-area-catalog {
+  gap: var(--ax-space-lg);
+}
+
+.ax-area-story-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ax-space-sm);
+  min-width: 0;
+}
+
+.ax-area-story-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--ax-space-xs) var(--ax-space-md);
+  min-width: 0;
+  padding: var(--ax-space-md);
+  border: 1px solid var(--ax-border);
+  border-radius: var(--ax-radius-md);
+  background: var(--ax-elevated);
+  color: var(--ax-primary);
+  text-decoration: none;
+  transition: var(--ax-transition-colors);
+}
+
+.ax-area-story-link:hover {
+  border-color: var(--ax-border-strong);
+  background: var(--ax-interactive-hover);
+}
+
+.ax-area-story-link:focus-visible {
+  outline: 2px solid var(--ax-focus-ring);
+  outline-offset: 2px;
+}
+
+.ax-area-story-title {
+  min-width: 0;
+  font: var(--ax-type-body-md-font);
+  font-weight: 600;
+}
+
+.ax-area-story-action {
+  color: var(--ax-accent-readable);
+  font: var(--ax-type-label-sm-font);
+  white-space: nowrap;
+}
+
+.ax-area-story-description {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
+  color: var(--ax-muted);
+  font: var(--ax-type-body-sm-font);
+}
+
+.ax-area-flow-link {
+  max-width: 56rem;
+}
+
+.ax-area-map-details {
+  margin-top: calc(-1 * var(--ax-space-sm));
+}
+
+.ax-area-map-details > summary {
+  min-height: 44px;
+  width: fit-content;
+  color: var(--ax-muted);
+  cursor: pointer;
+  font: var(--ax-type-body-sm-font);
+}
+
+.ax-area-map-details[open] > div {
+  display: grid;
+  gap: var(--ax-space-sm);
+  padding-top: var(--ax-space-xs);
+}
+
+.ax-area-map-intro {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--ax-muted);
+  font: var(--ax-type-body-sm-font);
+}
+
+.ax-area-map-details[open] > div > section.ax-card {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ax-space-xs) var(--ax-space-lg);
+  min-width: 0;
+  padding: var(--ax-space-md);
+}
+
+.ax-area-map-details[open] > div > section.ax-card > h2,
+.ax-area-map-details[open] > div > section.ax-card > p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.ax-area-map-details section[id^="section.customer-billing."]:not(.ax-card) {
+  display: grid;
+  align-content: start;
+  gap: var(--ax-space-2xs);
+  min-width: 0;
+  padding-top: var(--ax-space-xs);
+  border-top: 1px solid var(--ax-border);
+}
+
+.ax-area-map-details section[id^="section.customer-billing."] h3 {
+  margin: 0;
+  font: var(--ax-type-label-md-font);
+}
+
+.ax-area-map-details section[id^="section.customer-billing."] p {
+  margin: 0;
+  color: var(--ax-muted);
+  font: var(--ax-type-body-sm-font);
+}
+
+.ax-area-map-details code {
+  overflow-wrap: anywhere;
+  color: var(--ax-muted);
+  font: var(--ax-type-label-sm-font);
+}
+
+@media (max-width: 767.98px) {
+  .ax-area-map-details[open] > div > section.ax-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Timeline metadata stays secondary to the event and its recorded time. */
+.ax-timeline-record {
+  row-gap: var(--ax-space-sm);
+}
+
+.ax-timeline-record .ax-timeline-header > div {
+  justify-content: space-between;
+  column-gap: var(--ax-space-lg);
+}
+
+.ax-timeline-record .ax-timeline-header .ax-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  font: var(--ax-type-body-md-font);
+  font-weight: 600;
+}
+
+.ax-timeline-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ax-space-xs) var(--ax-space-lg);
+  min-width: 0;
+  margin: 0;
+}
+
+.ax-timeline-fact {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ax-space-xs);
+  min-width: 0;
+}
+
+.ax-timeline-fact-label {
+  color: var(--ax-muted);
+  font: var(--ax-type-label-sm-font);
+}
+
+.ax-timeline-fact-value {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ax-space-xs);
+  min-width: 0;
+  margin: 0;
+  color: var(--ax-primary);
+  font: var(--ax-type-body-sm-font);
+  overflow-wrap: anywhere;
+}
+
+.ax-timeline-fact-value .ax-id-badge {
+  max-width: 100%;
+}
+
+@media (max-width: 767.98px) {
+  .ax-area-story-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ax-timeline-record .ax-timeline-header > div {
+    align-items: flex-start;
   }
 }

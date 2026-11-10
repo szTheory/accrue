@@ -456,7 +456,7 @@ if Mix.env() != :prod do
     end
 
     defp default_brand do
-      %{app_name: "Billing", logo_url: nil, accent_hex: "#5D79F6", accent_contrast_hex: "#FAFBFC"}
+      AccrueAdmin.Storybook.PreviewBrand.brand()
     end
   end
 end

@@ -71,11 +71,26 @@ defmodule AccrueAdmin.Storybook.Areas.ConnectedAccounts do
   end
 
   defp screen_href("screen.connected-account.collection"),
-    do: "/pages/connected_accounts?tab=collection_default"
+    do:
+      AdminCatalogStory.area_child_href(
+        AdminCatalog.entry!("screen.connected-account.collection"),
+        %{
+          "tab" => "collection_default"
+        }
+      )
 
   defp screen_href("screen.connected-account.detail"),
-    do: "/pages/connected_accounts?tab=detail_default"
+    do:
+      AdminCatalogStory.area_child_href(AdminCatalog.entry!("screen.connected-account.detail"), %{
+        "tab" => "detail_default"
+      })
 
   defp flow_href("flow.connected-account-investigation"),
-    do: "/flows/connected_accounts?tab=connected_account_investigation"
+    do:
+      AdminCatalogStory.area_child_href(
+        AdminCatalog.entry!("flow.connected-account-investigation"),
+        %{
+          "tab" => "connected_account_investigation"
+        }
+      )
 end

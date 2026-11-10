@@ -151,7 +151,7 @@ test.describe("Phase 196 Subscriptions LIST contract", () => {
         state: "filtered-empty",
         reason: "filter",
         title: "No subscriptions match these filters.",
-        body: "Clear filters or adjust the search to see subscriptions.",
+        body: "Try a different search or reset the filters.",
         clearAll: true,
       },
       {

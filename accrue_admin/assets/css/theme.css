@@ -234,6 +234,20 @@ html.accrue-admin {
   --ax-accent: var(--ax-storybook-accent);
 }
 
+/* Accrue-owned story content outside the production shell (for example, an
+   isolated primitive) uses the same brand typography. Phoenix Storybook's own
+   header, navigation, and canvas live outside this sandbox and remain native. */
+.psb-sandbox.accrue-admin {
+  --ax-font-sans: "Public Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ax-font-display: "Besley", Georgia, "Times New Roman", serif;
+  --ax-font-mono: "IBM Plex Mono", "SFMono-Regular", "SF Mono", Consolas, "Liberation Mono", monospace;
+  --ax-type-title-font: 600 var(--ax-type-lg)/var(--ax-leading-tight) var(--ax-font-display);
+  --ax-type-title-lg-font: 600 var(--ax-type-xl)/var(--ax-leading-tight) var(--ax-font-display);
+  --ax-type-heading-font: 600 var(--ax-type-2xl)/var(--ax-leading-tight) var(--ax-font-display);
+  --ax-type-display-font: 600 var(--ax-type-3xl)/var(--ax-leading-tight) var(--ax-font-display);
+  --ax-type-metric-font: 400 var(--ax-type-2xl)/var(--ax-leading-tight) var(--ax-font-mono);
+}
+
 /* Phase 189 / quick 260718-u1s — dark token set, single-sourced.
    The two NON-media dark scopes are merged into one combined selector list so the
    dark --ax-* set is authored ONCE (was triplicated). Scopes:
@@ -245,6 +259,7 @@ html.accrue-admin {
    Must contain the FULL dark token set — no subset. */
 html.accrue-admin[data-theme="dark"],
 .psb-sandbox.accrue-admin.ax-theme-dark-shim,
+html.psb[class~="psb:dark"] .psb-sandbox.accrue-admin,
 html.accrue-admin [data-theme="dark"],
 .accrue-admin [data-theme="dark"] {
   --ax-base: #0f1318;
@@ -374,7 +389,10 @@ html.accrue-admin [data-theme="dark"],
    existing semantic roles. This remains package-local: the shared core sheet is
    also consumed by the Portal and host pages. */
 html.accrue-admin[data-admin-profile="accrue"][data-theme="light"],
-html.accrue-admin[data-admin-profile="accrue"][data-theme="system"] {
+html.accrue-admin[data-admin-profile="accrue"][data-theme="system"],
+.psb-sandbox.accrue-admin,
+.psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"][data-theme="light"],
+.psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"][data-theme="system"] {
   --ax-base: #F3EEDF;
   --ax-elevated: #FBF8F0;
   --ax-sunken: #F3EEDF;
@@ -437,7 +455,12 @@ html.accrue-admin[data-admin-profile="accrue"][data-theme="system"] {
   color-scheme: light;
 }
 
-html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] {
+html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"],
+.psb-sandbox.accrue-admin.ax-theme-dark-shim,
+html.psb[class~="psb:dark"] .psb-sandbox.accrue-admin,
+.psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"][data-theme="dark"],
+.psb-sandbox.accrue-admin.ax-theme-dark-shim .ax-shell[data-admin-profile="accrue"],
+html.psb[class~="psb:dark"] .psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"][data-theme="system"] {
   --ax-base: #17392D;
   --ax-elevated: #1F4538;
   --ax-sunken: #17392D;
@@ -501,7 +524,8 @@ html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] {
 }
 
 @media (prefers-color-scheme: dark) {
-  html.accrue-admin[data-admin-profile="accrue"][data-theme="system"] {
+  html.accrue-admin[data-admin-profile="accrue"][data-theme="system"],
+  .psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"][data-theme="system"] {
     --ax-base: #17392D;
     --ax-elevated: #1F4538;
     --ax-sunken: #17392D;

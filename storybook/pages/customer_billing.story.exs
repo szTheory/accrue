@@ -16,73 +16,72 @@ defmodule AccrueAdmin.Storybook.Pages.CustomerBilling do
       id: :customers_default,
       entry_id: "screen.customer.collection",
       state: "default",
-      description: "Find customers in the active owner scope"
+      description: "Customer · Find one"
     },
     %{
       id: :customers_filtered_empty,
       entry_id: "screen.customer.collection",
       state: "filtered_empty",
-      description: "A customer search with no matching records"
+      description: "Customer · No matches"
     },
     %{
       id: :customers_loading,
       entry_id: "screen.customer.collection",
       state: "loading",
-      description: "Customer list loading skeleton"
+      description: "Customer · Loading"
     },
     %{
       id: :customers_long_content,
       entry_id: "screen.customer.collection",
       state: "long_content",
-      description: "Long Unicode and hostile-looking customer text"
+      description: "Customer · Long text"
     },
     %{
       id: :customers_duplicate_labels,
       entry_id: "screen.customer.collection",
       state: "duplicate_labels",
-      description: "Distinct customers with the same display label"
+      description: "Customer · Same name"
     },
     %{
       id: :subscriptions_default,
       entry_id: "screen.subscription.collection",
       state: "default",
-      description: "Past-due and ending subscription queue"
+      description: "Subscriptions · Past-due queue"
     },
     %{
       id: :subscriptions_all,
       entry_id: "screen.subscription.collection",
       state: "all",
-      description: "All subscriptions in the active owner scope"
+      description: "Subscriptions · All records"
     },
     %{
       id: :subscriptions_filtered_empty,
       entry_id: "screen.subscription.collection",
       state: "filtered_empty",
-      description: "A subscription search with no matching records"
+      description: "Subscriptions · No matches"
     },
     %{
       id: :subscriptions_loading,
       entry_id: "screen.subscription.collection",
       state: "loading",
-      description: "Subscription list loading skeleton"
+      description: "Subscriptions · Loading"
     },
     %{
       id: :subscriptions_long_content,
       entry_id: "screen.subscription.collection",
       state: "long_content",
-      description: "Long Unicode and hostile-looking subscription text"
+      description: "Subscriptions · Long text"
     },
     %{
       id: :subscriptions_duplicate_labels,
       entry_id: "screen.subscription.collection",
       state: "duplicate_labels",
-      description: "Distinct subscriptions with the same customer label"
+      description: "Subscriptions · Same name"
     }
   ]
 
   def doc,
-    do:
-      "Customer and subscription list/detail production surfaces with source-linked state coverage."
+    do: "Customer and subscription lists for billing support."
 
   def function, do: &__MODULE__.render/1
 
@@ -123,7 +122,7 @@ defmodule AccrueAdmin.Storybook.Pages.CustomerBilling do
       Phoenix.LiveViewTest.__render_component__(
         AccrueAdmin.Endpoint,
         &AdminCatalogStory.render/1,
-        %{entry_id: entry_id, state: state},
+        %{entry_id: entry_id, state: state, compact_preview: true},
         []
       )
 

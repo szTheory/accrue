@@ -5,6 +5,8 @@ defmodule AccrueAdmin.Storybook.Areas.Investigation do
 
   use PhoenixStorybook.Story, :page
 
+  alias AccrueAdmin.Storybook.AdminCatalogStory
+
   def doc do
     "Source-linked subscription investigation job, ownership context, and screen path."
   end
@@ -39,7 +41,7 @@ defmodule AccrueAdmin.Storybook.Areas.Investigation do
       <article class="ax-card ax-stack-sm">
         <h2 class="ax-heading-md">Job path</h2>
         <p>Review the subscription state and owner scope, then choose a supported next step.</p>
-        <a href="/pages/subscription" data-catalog-child={@screen.id}>
+        <a href={AdminCatalogStory.area_child_href(@screen)} data-catalog-child={@screen.id}>
           Inspect the production-backed subscription screen
         </a>
         <a href="#subscription-investigation-audit" data-catalog-audit-ref={@audit_ref}>

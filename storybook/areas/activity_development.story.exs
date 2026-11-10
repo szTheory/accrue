@@ -82,7 +82,7 @@ defmodule AccrueAdmin.Storybook.Areas.ActivityDevelopment do
 
   defp screen_href(screen) do
     state = default_state(screen)
-    "/pages/activity_development?tab=#{tab_id(screen.id, state)}"
+    AdminCatalogStory.area_child_href(screen, %{"tab" => tab_id(screen.id, state)})
   end
 
   defp default_state(screen),
@@ -95,7 +95,7 @@ defmodule AccrueAdmin.Storybook.Areas.ActivityDevelopment do
         "flow.development-tool-inspection" -> "development_tool_inspection"
       end
 
-    "/flows/activity_development?tab=#{tab}"
+    AdminCatalogStory.area_child_href(flow, %{"tab" => tab})
   end
 
   defp tab_id(entry_id, state) do

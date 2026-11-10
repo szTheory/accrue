@@ -59,30 +59,13 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
         <p class="ax-body">{@contract.scope}</p>
       </header>
 
-      <section class="ax-card ax-stack-sm" aria-label="Flow roles and evidence">
-        <h2 class="ax-heading-md">Roles and evidence</h2>
-        <dl class="ax-description-list">
-          <div><dt>Billed customer</dt><dd>{@roles.billed_customer}</dd></div>
-          <div><dt>Billed owner</dt><dd>{@roles.billed_owner}</dd></div>
-          <div><dt>Current Admin</dt><dd>{@roles.current_admin}</dd></div>
-          <div><dt>Event actor</dt><dd>{@roles.event_actor}</dd></div>
-        </dl>
-        <p>{@contract.evidence}</p>
-        <ol><li :for={decision <- @contract.decisions}>{decision}</li></ol>
-      </section>
-
-      <ol class="ax-stack-lg">
-        <li :for={step <- @steps} id={step.id} class="ax-card ax-stack-sm" data-flow-step={step.id} data-flow-order={step.order} data-catalog-child={step.entry_id}>
+      <ol class="ax-stack-lg ax-flow-steps">
+        <li :for={step <- @steps} id={step.id} class="ax-stack-sm ax-flow-step" data-flow-step={step.id} data-flow-order={step.order} data-catalog-child={step.entry_id}>
           <h2 class="ax-heading-md">{step.decision}</h2>
-          <p class="ax-body-sm">Catalog record: <code>{step.entry_id}</code> · state: <code>{step.state}</code></p>
-          <p>{step.action}</p>
-          <p><strong>Outcome:</strong> {step.outcome}</p>
-          <p><strong>Evidence:</strong> {step.evidence}</p>
           {Phoenix.HTML.raw(step.html)}
           <section :if={step.alternatives != []} class="ax-stack-md" aria-label="Alternative development routes">
             <article :for={alternative <- step.alternatives} class="ax-card ax-stack-sm" data-flow-alternative={alternative.entry_id}>
               <h3 class="ax-heading">{alternative.label}</h3>
-              <p class="ax-body-sm">Alternative route: <code>{alternative.entry_id}</code> · state: <code>{alternative.state}</code></p>
               {Phoenix.HTML.raw(alternative.html)}
             </article>
           </section>
@@ -92,10 +75,8 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
       <section class="ax-card ax-stack-sm" aria-label="Recovery and return">
         <h2 class="ax-heading-md">Recovery and return</h2>
         <p>{@contract.steps |> List.last() |> Map.fetch!(:recovery)}</p>
-        <a href={@contract.return_context.href} data-catalog-return={@contract.return_context.entry_id}>{@contract.return_context.label}</a>
-        <p class="ax-body-sm">Source destination: <code>{@contract.return_context.source_href}</code></p>
+        <a href={AdminCatalogStory.return_story_href(@contract.return_context)} data-catalog-return={@contract.return_context.entry_id}>{@contract.return_context.label}</a>
       </section>
-      <p class="ax-body-sm">Static production renderings do not mount routes, prove host authorization or provider freshness, submit events, or validate operator comprehension.</p>
     </section>
     """
   end
@@ -111,7 +92,7 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
     Phoenix.LiveViewTest.__render_component__(
       AccrueAdmin.Endpoint,
       &AdminCatalogStory.render/1,
-      %{entry_id: entry_id, state: state},
+      %{entry_id: entry_id, state: state, static_flow_step: true},
       []
     )
   end

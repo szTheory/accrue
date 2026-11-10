@@ -108,7 +108,7 @@ if Mix.env() != :prod do
     end
 
     defp event(title, index) do
-      id = "evt_storybook_activity_#{String.pad_leading(to_string(index), 2, "0")}"
+      id = "evt_1Rq8K2Lm4Nv7Px#{String.pad_leading(to_string(index), 2, "0")}"
 
       %{
         title: title,
@@ -116,7 +116,7 @@ if Mix.env() != :prod do
         id: id,
         at: ~U[2025-03-08 12:00:00Z],
         subject_type: "Invoice",
-        subject_id: "in_storybook_activity_#{String.pad_leading(to_string(index), 2, "0")}",
+        subject_id: "in_1Rq8N4Km2Vp7Lx#{String.pad_leading(to_string(index), 2, "0")}",
         actor: "unknown",
         actor_id: nil,
         tone: :danger,
@@ -230,12 +230,7 @@ if Mix.env() != :prod do
 
     defp shell_assigns(page_title, current_path) do
       %{
-        brand: %{
-          app_name: "Billing",
-          logo_url: nil,
-          accent_hex: "#5D79F6",
-          accent_contrast_hex: "#FAFBFC"
-        },
+        brand: AccrueAdmin.Storybook.PreviewBrand.brand(),
         current_path: current_path,
         admin_mount_path: "/billing",
         page_title: page_title,

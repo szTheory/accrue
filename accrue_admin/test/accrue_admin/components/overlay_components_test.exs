@@ -375,7 +375,7 @@ defmodule AccrueAdmin.OverlayComponentsTest do
           <EmptyState.empty_state
             icon={:inbox}
             title="No invoices match these filters."
-            body="Clear filters or adjust the search to see invoices."
+            body="Try a different search or reset the filters."
           >
             <:actions>
               <a

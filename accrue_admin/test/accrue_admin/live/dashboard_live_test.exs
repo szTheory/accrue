@@ -114,7 +114,12 @@ defmodule AccrueAdmin.DashboardLiveTest do
     refute html =~ Copy.home_customer_search_cta()
     refute html =~ "Audit event"
     assert html =~ "Copy Customer ID"
-    assert html =~ ~s(class="ax-timeline-subject-label">ID</span>)
+
+    assert html
+           |> Floki.parse_document!()
+           |> Floki.find(".ax-timeline-fact-label")
+           |> Floki.text() =~ "Customer ID"
+
     assert html =~ "data-clipboard-text"
     refute html =~ ">Open event<"
     assert html =~ "ax-timeline-title-link"

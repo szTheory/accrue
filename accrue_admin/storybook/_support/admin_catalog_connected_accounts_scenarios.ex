@@ -90,7 +90,7 @@ if Mix.env() != :prod do
     end
 
     def fixture_long_account_id, do: long_account_id()
-    def duplicate_email, do: "duplicate-connected-account@example.test"
+    def duplicate_email, do: "duplicate-payouts@harbor-market.example"
 
     @doc "Synthetic organization context is navigation data only, not authorization evidence."
     def owner_scope(organization_id \\ @organization_id) when is_binary(organization_id) do
@@ -99,7 +99,12 @@ if Mix.env() != :prod do
         current_admin: %{id: "storybook-connected-account-actor", role: :admin},
         organization_id: organization_id,
         organization_slug: organization_id,
-        organization_display_name: "Storybook #{organization_id} scope",
+        organization_display_name:
+          case organization_id do
+            @ready_organization_id -> "Willow Home Services"
+            @empty_organization_id -> "Cedar Trail Guides"
+            _ -> "Harbor Market"
+          end,
         platform_admin?: false,
         admin_org_ids: [organization_id],
         active_organization_id: organization_id,
@@ -175,6 +180,7 @@ if Mix.env() != :prod do
         timeline_events: [],
         timeline_events_loaded?: false,
         raw_json_loaded?: false,
+        storybook_static_preview?: true,
         drawer_action_type: if(state == "review_override", do: "platform_fee_override"),
         pending_override: nil,
         return_destination: return_destination,
@@ -284,7 +290,7 @@ if Mix.env() != :prod do
     end
 
     defp default_brand do
-      %{app_name: "Billing", logo_url: nil, accent_hex: "#5D79F6", accent_contrast_hex: "#FAFBFC"}
+      AccrueAdmin.Storybook.PreviewBrand.brand()
     end
 
     defp scenario(entry_id, state, proof_lane),

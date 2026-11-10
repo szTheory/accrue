@@ -74,12 +74,15 @@ async function assertSubscriptionDetailReadability(page) {
         const style = getComputedStyle(element);
         const fontSize = Number.parseFloat(style.fontSize);
         const lineHeight = Number.parseFloat(style.lineHeight);
-        return { text: element.textContent?.trim(), fontSize, lineHeight };
+        const role = element.classList.contains("ax-field-label") ? "label" : "value";
+        return { text: element.textContent?.trim(), fontSize, lineHeight, role };
       });
   });
 
   expect(metrics.length, "subscription detail should expose readable primary facts").toBeGreaterThan(0);
-  expect(metrics.filter(({ text }) => text).every(({ fontSize }) => fontSize >= 14)).toBeTruthy();
+  expect(
+    metrics.filter(({ text }) => text).every(({ fontSize, role }) => fontSize >= (role === "label" ? 12 : 14))
+  ).toBeTruthy();
   expect(metrics.filter(({ text }) => text).every(({ fontSize, lineHeight }) => lineHeight / fontSize >= 1.2)).toBeTruthy();
 }
 

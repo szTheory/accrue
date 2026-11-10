@@ -9,6 +9,7 @@ defmodule AccrueAdmin.Storybook.Pages.Customer do
   use PhoenixStorybook.Story, :page
 
   alias AccrueAdmin.Live.CustomerLive
+  alias AccrueAdmin.Storybook.AdminCatalogStory
   alias AccrueAdmin.Storybook.CustomerPageScenarios
   alias PhoenixStorybook.Stories.Variation
 
@@ -46,6 +47,17 @@ defmodule AccrueAdmin.Storybook.Pages.Customer do
   end
 
   def render(assigns) do
+    state = Map.get(assigns, :tab) || :launch
+
+    body =
+      assigns
+      |> render_content()
+      |> Phoenix.HTML.safe_to_string()
+
+    AdminCatalogStory.render_page("screen.customer.detail", to_string(state), body)
+  end
+
+  def render_content(assigns) do
     page_attributes =
       case Map.get(assigns, :tab) do
         nil when is_map_key(assigns, :scenario) ->

@@ -33,7 +33,7 @@ defmodule AccrueAdmin.Copy.Connect do
   def connect_accounts_list_filtered_empty_title, do: "No connected accounts match these filters."
 
   def connect_accounts_list_filtered_empty_body,
-    do: "Clear filters or adjust readiness filters to see connected accounts."
+    do: "Change or reset the filters."
 
   def connect_accounts_list_loading_label, do: "Loading connected accounts."
 

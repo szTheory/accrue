@@ -152,7 +152,7 @@ if Mix.env() != :prod do
         current_admin: %{id: "storybook-commercial-actor", role: :admin},
         organization_id: @org_id,
         organization_slug: "storybook-commercial",
-        organization_display_name: "Storybook commercial scope",
+        organization_display_name: "Cedar Practice Software",
         platform_admin?: false,
         admin_org_ids: [@org_id],
         active_organization_id: @org_id,
@@ -474,7 +474,7 @@ if Mix.env() != :prod do
     end
 
     defp default_brand do
-      %{app_name: "Billing", logo_url: nil, accent_hex: "#5D79F6", accent_contrast_hex: "#FAFBFC"}
+      AccrueAdmin.Storybook.PreviewBrand.brand()
     end
   end
 end

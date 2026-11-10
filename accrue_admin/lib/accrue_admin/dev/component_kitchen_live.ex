@@ -783,7 +783,7 @@ if Mix.env() != :prod do
 
       ~H"""
       <div class="ax-dev-group-body ax-dev-group-table">
-        <div class="ax-data-table-shell" data-group-state="long-content">
+        <div class="ax-data-table-shell" data-group-state="long-content" tabindex="0">
           <table class="ax-data-table-grid">
             <caption class="ax-label">Invoice queue proof table</caption>
             <thead>

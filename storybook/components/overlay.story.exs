@@ -3,13 +3,26 @@ defmodule AccrueAdmin.Storybook.Components.Overlay do
   Storybook coverage for the canonical Phase 195 overlay primitive.
   """
 
-  use PhoenixStorybook.Story, :component
-  use Phoenix.Component
+  use PhoenixStorybook.Story, :live_component
+  use Phoenix.LiveComponent
 
   alias AccrueAdmin.Components.Overlay
   alias PhoenixStorybook.Stories.Variation
 
-  def function, do: &__MODULE__.overlay_story/1
+  def component, do: __MODULE__
+  def layout, do: :one_column
+
+  # Overlays use a body-level portal and fixed positioning. Isolate this story
+  # in its own document so the backdrop, focus trap, and scroll lock stay inside
+  # the preview instead of taking over Phoenix Storybook's manager UI.
+  def container do
+    {:iframe,
+     [
+       {:"data-overlay-preview", "true"},
+       {:style,
+        "display: flex; flex-direction: column; justify-content: center; align-items: stretch; height: 38rem; min-height: 30rem; margin: 0; gap: 0; padding: 0;"}
+     ]}
+  end
 
   def variations do
     if Code.ensure_loaded?(AccrueAdmin.Components.Overlay) do
@@ -85,6 +98,7 @@ defmodule AccrueAdmin.Storybook.Components.Overlay do
       |> Phoenix.Component.assign_new(:presentation, fn -> :drawer end)
       |> Phoenix.Component.assign_new(:frame, fn -> :desktop end)
       |> Phoenix.Component.assign_new(:reduced_motion, fn -> false end)
+      |> Phoenix.Component.assign_new(:open, fn -> true end)
       |> Phoenix.Component.assign(
         :overlay_id,
         "storybook-overlay-#{assigns[:story_id] || "overlay"}"
@@ -96,24 +110,31 @@ defmodule AccrueAdmin.Storybook.Components.Overlay do
       data-story-overlay-state={@story_id}
       data-reduced-motion={@reduced_motion}
     >
-      <div id="ax-overlay-root"></div>
-
       <section id="accrue-admin-shell" class="ax-card ax-stack-md">
         <p class="ax-eyebrow">Background page</p>
         <h3 class="ax-heading">Subscription detail context</h3>
         <p class="ax-body">
-          The overlay renders through the real `Overlay.overlay/1` component and targets the
-          body-level root used by the admin shell.
+          This preview is isolated in its own document so the overlay's fixed backdrop and focus
+          behavior stay inside the example.
         </p>
+        <button
+          type="button"
+          class="ax-button ax-button-primary"
+          phx-click="storybook_overlay_open"
+          phx-target={@myself}
+        >
+          Open overlay
+        </button>
       </section>
 
       <Overlay.overlay
         id={@overlay_id}
-        open={true}
+        open={@open}
         presentation={@presentation}
         title={@title}
         subtitle={@subtitle}
         close_event="storybook_overlay_close"
+        close_target={@myself}
         initial_focus={"##{@overlay_id}-primary"}
         component_group={component_group(@presentation)}
       >
@@ -136,6 +157,17 @@ defmodule AccrueAdmin.Storybook.Components.Overlay do
     </div>
     """
   end
+
+  @impl Phoenix.LiveComponent
+  def render(assigns), do: overlay_story(assigns)
+
+  @impl Phoenix.LiveComponent
+  def handle_event("storybook_overlay_open", _params, socket),
+    do: {:noreply, Phoenix.Component.assign(socket, :open, true)}
+
+  @impl Phoenix.LiveComponent
+  def handle_event("storybook_overlay_close", _params, socket),
+    do: {:noreply, Phoenix.Component.assign(socket, :open, false)}
 
   defp story_frame_class(:mobile), do: "ax-story-mobile-frame"
   defp story_frame_class(_frame), do: "ax-story-desktop-frame"

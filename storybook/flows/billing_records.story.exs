@@ -61,21 +61,19 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
             else: "Return to the invoice queue in the same owner scope"
           ),
         steps: steps,
-        return_href: contract.return_context.href,
+        return_href: AdminCatalogStory.return_story_href(contract.return_context),
         return_entry_id: contract.return_context.entry_id
       )
 
     ~H"""
     <section id={@flow_id} class="ax-stack-lg" data-flow-entry={@flow_id} data-flow-state="journey">
       <header class="ax-stack-sm">
-        <p class="ax-eyebrow">Billing support · current Admin is not the billed owner</p>
         <h1 class="ax-heading-xl">{@title}</h1>
         <p class="ax-body">{@intro}</p>
       </header>
-      <ol class="ax-stack-lg">
-        <li :for={step <- @steps} id={step.id} class="ax-card ax-stack-sm" data-flow-step={step.id} data-catalog-child={step.entry_id}>
+      <ol class="ax-stack-lg ax-flow-steps">
+        <li :for={step <- @steps} id={step.id} class="ax-stack-sm ax-flow-step" data-flow-step={step.id} data-catalog-child={step.entry_id}>
           <h2 class="ax-heading-md">{step.decision}</h2>
-          <p class="ax-body-sm">Catalog record: <code>{step.entry_id}</code> · state: <code>{step.state}</code></p>
           {Phoenix.HTML.raw(step.html)}
         </li>
       </ol>
@@ -84,7 +82,6 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
         <p>{@recovery}</p>
         <a href={@return_href} data-catalog-return={@return_entry_id}>{@return_label}</a>
       </section>
-      <p class="ax-body-sm">These are static production renderings. They do not submit events, perform step-up, dispatch actions, persist changes, establish mounted authorization, or prove provider outcomes.</p>
     </section>
     """
   end
@@ -100,7 +97,7 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
     Phoenix.LiveViewTest.__render_component__(
       AccrueAdmin.Endpoint,
       &AdminCatalogStory.render/1,
-      %{entry_id: entry_id, state: state},
+      %{entry_id: entry_id, state: state, static_flow_step: true},
       []
     )
   end

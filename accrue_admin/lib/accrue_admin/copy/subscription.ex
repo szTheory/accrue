@@ -110,7 +110,7 @@ defmodule AccrueAdmin.Copy.Subscription do
   def subscriptions_list_filtered_empty_title, do: "No subscriptions match these filters."
 
   def subscriptions_list_filtered_empty_body,
-    do: "Clear filters or adjust the search to see subscriptions."
+    do: "Try a different search or reset the filters."
 
   def subscriptions_list_loading_label, do: "Loading subscriptions."
 

@@ -47,8 +47,8 @@ defmodule AccrueAdmin.Copy do
       first_run_body: "Customers appear after checkout or imported billing activity.",
       queue: "No customers need billing follow-up.",
       queue_next: "Open the customers list to inspect the full customer ledger.",
-      filtered_heading: "No customers match these filters.",
-      filtered_body: "Clear filters or adjust the search to inspect matching customers.",
+      filtered_heading: "No customers found.",
+      filtered_body: "Try a different search or reset the filters.",
       loading_heading: "Loading customers.",
       loading_body: "Loading customers from the local billing projection."
     },
@@ -61,7 +61,7 @@ defmodule AccrueAdmin.Copy do
       queue: "No invoices need collection.",
       queue_next: "View all invoices to review the ledger.",
       filtered_heading: "No invoices match these filters.",
-      filtered_body: "Clear filters or adjust the search to see invoices.",
+      filtered_body: "Try a different search or reset the filters.",
       loading_heading: "Loading invoices.",
       loading_body: "Loading invoices from the local billing projection."
     },
@@ -74,7 +74,7 @@ defmodule AccrueAdmin.Copy do
       queue: "Nothing at risk.",
       queue_next: "No past-due or canceling subscriptions. View All to see every subscription.",
       filtered_heading: "No subscriptions match these filters.",
-      filtered_body: "Clear filters or adjust the search to see subscriptions.",
+      filtered_body: "Try a different search or reset the filters.",
       loading_heading: "Loading subscriptions.",
       loading_body: "Loading subscriptions from the local billing projection."
     },
@@ -87,7 +87,7 @@ defmodule AccrueAdmin.Copy do
       queue: "No failed payments.",
       queue_next: "View all payments to inspect settled and pending charges.",
       filtered_heading: "No payments match these filters.",
-      filtered_body: "Clear filters or adjust the search to see payments.",
+      filtered_body: "Try a different search or reset the filters.",
       loading_heading: "Loading payments.",
       loading_body: "Loading payments from the local billing projection."
     },
@@ -100,7 +100,7 @@ defmodule AccrueAdmin.Copy do
       queue: "No connected accounts need attention.",
       queue_next: "View all connected accounts to inspect onboarded accounts.",
       filtered_heading: "No connected accounts match these filters.",
-      filtered_body: "Clear filters or adjust readiness filters to see connected accounts.",
+      filtered_body: "Change or reset the filters.",
       loading_heading: "Loading connected accounts.",
       loading_body: "Loading connected accounts from the local billing projection."
     },
@@ -113,7 +113,7 @@ defmodule AccrueAdmin.Copy do
       queue: "No webhook deliveries need replay.",
       queue_next: "View all webhook deliveries to inspect the full delivery log.",
       filtered_heading: "No webhook deliveries match these filters.",
-      filtered_body: "Clear filters or adjust status and type filters to see deliveries.",
+      filtered_body: "Change the status or event type, or reset the filters.",
       loading_heading: "Loading webhook deliveries.",
       loading_body: "Loading webhook deliveries from the local billing projection."
     },
@@ -125,8 +125,8 @@ defmodule AccrueAdmin.Copy do
       first_run_body: "Events appear when billing state changes are recorded.",
       queue: "No billing events need admin review.",
       queue_next: "Open all billing events to inspect the append-only ledger.",
-      filtered_heading: "No event ledger rows match these filters.",
-      filtered_body: "Clear filters or adjust actor and source filters to see ledger rows.",
+      filtered_heading: "No billing events match these filters.",
+      filtered_body: "Change the actor or source filters, or reset the filters.",
       loading_heading: "Loading billing events.",
       loading_body: "Loading billing events from the local billing projection."
     },
@@ -139,7 +139,7 @@ defmodule AccrueAdmin.Copy do
       queue: "No valid coupons.",
       queue_next: "View all coupons to inspect invalid or expired definitions.",
       filtered_heading: "No coupons match these filters.",
-      filtered_body: "Clear filters or adjust the search to see coupons.",
+      filtered_body: "Try a different search or reset the filters.",
       loading_heading: "Loading coupons.",
       loading_body: "Loading coupons from the local billing projection."
     },
@@ -152,7 +152,7 @@ defmodule AccrueAdmin.Copy do
       queue: "No active codes.",
       queue_next: "View all promotion codes to inspect inactive or expired codes.",
       filtered_heading: "No promotion codes match these filters.",
-      filtered_body: "Clear filters or adjust the search to see promotion codes.",
+      filtered_body: "Try a different search or reset the filters.",
       loading_heading: "Loading promotion codes.",
       loading_body: "Loading promotion codes from the local billing projection."
     },
@@ -166,8 +166,7 @@ defmodule AccrueAdmin.Copy do
       queue: "No active dunning campaigns",
       queue_next: "All subscriptions in this window have recovered or exhausted their campaign.",
       filtered_heading: "No dunning campaigns match these filters.",
-      filtered_body:
-        "Clear filters or adjust the recovery window to inspect matching dunning campaigns.",
+      filtered_body: "Try a different time window or reset the filters.",
       loading_heading: "Loading at-risk subscriptions",
       loading_body: "Checking active dunning campaigns for this recovery window."
     }
@@ -757,7 +756,7 @@ defmodule AccrueAdmin.Copy do
 
     %{
       heading: "No records match these filters",
-      body: "Clear filters or adjust owner scope #{owner_scope} to review matching #{resource}."
+      body: "Change the filters or check #{owner_scope}."
     }
   end
 
@@ -836,7 +835,7 @@ defmodule AccrueAdmin.Copy do
   def data_table_filtered_empty_title, do: "No billing records match these filters"
 
   def data_table_filtered_empty_copy,
-    do: "Clear or adjust the filters above to inspect matching billing records."
+    do: "Change or reset the filters."
 
   # Filtered-to-zero affordance (Phase 171): keep the screen's tailored empty copy,
   # but offer a way back when a filter is what emptied the list.
@@ -857,10 +856,10 @@ defmodule AccrueAdmin.Copy do
   def customers_list_first_run_empty_body,
     do: "Customers appear after checkout or imported billing activity."
 
-  def customers_list_filtered_empty_title, do: "No customers match these filters."
+  def customers_list_filtered_empty_title, do: "No customers found."
 
   def customers_list_filtered_empty_body,
-    do: "Clear filters or adjust the search to inspect matching customers."
+    do: "Try a different search or reset the filters."
 
   def customers_list_loading_label, do: "Loading customers."
 
@@ -922,7 +921,7 @@ defmodule AccrueAdmin.Copy do
   def payments_list_filtered_empty_title, do: "No payments match these filters."
 
   def payments_list_filtered_empty_body,
-    do: "Clear filters or adjust the search to see payments."
+    do: "Try a different search or reset the filters."
 
   def payments_list_loading_label, do: "Loading payments."
 
@@ -955,7 +954,7 @@ defmodule AccrueAdmin.Copy do
   def webhooks_list_filtered_empty_title, do: "No webhook deliveries match these filters."
 
   def webhooks_list_filtered_empty_body,
-    do: "Clear filters or adjust status and type filters to see deliveries."
+    do: "Change the status or event type, or reset the filters."
 
   def webhooks_list_loading_label, do: "Loading webhook deliveries."
 
@@ -1278,7 +1277,7 @@ defmodule AccrueAdmin.Copy do
   def webhooks_index_filtered_empty_title, do: "No webhook deliveries match these filters"
 
   def webhooks_index_filtered_empty_copy,
-    do: "Adjust or clear the status, type, or live-mode filters above to see matching deliveries."
+    do: "Change or reset the status, event type, or live-mode filters."
 
   @doc "Helper line above the webhooks table — plain-language JTBD framing."
   def webhooks_retry_selected_helper,
@@ -1581,7 +1580,7 @@ defmodule AccrueAdmin.Copy do
         Map.get(
           meta,
           :filtered_body,
-          "Clear filters or adjust the search to inspect matching #{meta.plural}."
+          "Change or reset the filters."
         )
     }
   end

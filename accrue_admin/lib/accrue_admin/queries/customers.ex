@@ -57,6 +57,25 @@ defmodule AccrueAdmin.Queries.Customers do
     |> Repo.aggregate(:count)
   end
 
+  @doc "Counts customers with and without a default payment method after the other active filters."
+  def payment_method_filter_counts(owner_scope, filter \\ %{}) do
+    customers =
+      Customer
+      |> scope_query(owner_scope)
+      |> filter_query(Map.delete(filter, :has_default_payment_method))
+
+    %{
+      on_file:
+        customers
+        |> where([customer], not is_nil(customer.default_payment_method_id))
+        |> Repo.aggregate(:count, :id),
+      missing:
+        customers
+        |> where([customer], is_nil(customer.default_payment_method_id))
+        |> Repo.aggregate(:count, :id)
+    }
+  end
+
   @doc """
   Distinct customer `owner_type` values visible in the active owner scope, sorted.
 

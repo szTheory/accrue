@@ -11,11 +11,9 @@ defmodule AccrueAdmin.Live.CustomersLive do
   alias AccrueAdmin.Components.{
     AppShell,
     DataTable,
-    FilterChipBar,
     FlashGroup,
     IdBadge,
     PageHeader,
-    StatStrip,
     StatusBadge
   }
 
@@ -48,6 +46,7 @@ defmodule AccrueAdmin.Live.CustomersLive do
        )
      )
      |> assign(:summary, customer_summary(socket.assigns.current_owner_scope))
+     |> assign(:filter_counts, %{on_file: 0, missing: 0})
      |> assign_owner_type_filter(
        Customers.distinct_owner_types(socket.assigns.current_owner_scope)
      )}
@@ -82,7 +81,16 @@ defmodule AccrueAdmin.Live.CustomersLive do
 
   @impl true
   def handle_params(params, _uri, socket) do
-    {:noreply, assign(socket, :params, params)}
+    filter_counts =
+      Customers.payment_method_filter_counts(
+        socket.assigns.current_owner_scope,
+        Customers.decode_filter(params)
+      )
+
+    {:noreply,
+     socket
+     |> assign(:params, params)
+     |> assign(:filter_counts, filter_counts)}
   end
 
   @impl true
@@ -97,7 +105,7 @@ defmodule AccrueAdmin.Live.CustomersLive do
       current_owner_scope={assigns[:current_owner_scope]}
       active_organization_name={@active_organization_name}
     >
-      <section class="ax-page">
+      <section class="ax-page ax-customer-page">
         <PageHeader.page_header
           breadcrumb_group="Billing"
           breadcrumbs={[
@@ -109,24 +117,14 @@ defmodule AccrueAdmin.Live.CustomersLive do
             <p class="ax-body"><%= Copy.customers_list_subtitle() %></p>
           </:description>
 
-          <:stat_strip>
-            <StatStrip.stat_strip label="Customer summary">
-              <:stat label="Customers" value={Integer.to_string(@summary.customer_count)} />
-              <:stat
-                label="With default method"
-                value={Integer.to_string(@summary.with_default_payment_method_count)}
-              />
-            </StatStrip.stat_strip>
-          </:stat_strip>
-
           <:filter_toolbar>
             <DataTable.filter_toolbar
               id="customers"
-              filter_fields={customer_filter_fields(@owner_type_type, @owner_type_options)}
+              filter_fields={customer_filter_fields(@owner_type_type, @owner_type_options, @filter_counts, @params)}
               filter_params={filter_params(@params)}
               path={@table_path}
               clear_href={@table_path}
-              clear_visible={filter_active?(@params)}
+              clear_visible={false}
             />
           </:filter_toolbar>
         </PageHeader.page_header>
@@ -148,6 +146,8 @@ defmodule AccrueAdmin.Live.CustomersLive do
           loading_fixture={phase197_loading_fixture?(@params)}
           loading_label={list_state_copy(:loading).heading}
           render_filter_toolbar={false}
+          show_pagination_summary={false}
+          show_empty_clear={false}
           clear_href={@table_path}
           columns={[
             %{label: "Customer", render: &customer_link(&1, @admin_mount_path, @current_owner_scope, customer_return_path(@admin_mount_path, @current_owner_scope, @params), :table)},
@@ -157,7 +157,7 @@ defmodule AccrueAdmin.Live.CustomersLive do
           card_fields={[
             %{label: "Default payment method", render: &default_payment_method_label/1},
           ]}
-          filter_fields={customer_filter_fields(@owner_type_type, @owner_type_options)}
+          filter_fields={customer_filter_fields(@owner_type_type, @owner_type_options, @filter_counts, @params)}
           empty_action_href={@table_path}
           empty_action_label="Reset filters"
           empty_title={empty_title(@params, @summary)}
@@ -167,14 +167,19 @@ defmodule AccrueAdmin.Live.CustomersLive do
           table_caption={Copy.customers_index_table_caption()}
         >
           <:list_status :let={status}>
-            <FilterChipBar.filter_chip_bar
-              compact={true}
-              items={customer_lens_chips(@params, @table_path)}
-              label="Customer view"
-              result_count={status.visible_count}
-              result_label={Copy.customers_list_result_label_pair()}
-              clear_all_label={Copy.data_table_clear_filters_label()}
-            />
+            <p class="ax-body-sm ax-customer-result-count" data-ax-result-count role="status" aria-live="polite" aria-atomic="true">
+              {customer_result_label(status.visible_count)}
+            </p>
+            <.link
+              :if={filter_active?(@params)}
+              patch={@table_path}
+              class="ax-button ax-button-ghost ax-customer-reset-filters"
+              data-ax-clear-all
+              data-role="clear-filters"
+              data-phase191-focus="clear-filters"
+            >
+              Reset filters
+            </.link>
           </:list_status>
         </.live_component>
       </section>
@@ -199,11 +204,7 @@ defmodule AccrueAdmin.Live.CustomersLive do
     customers = scoped_customers(owner_scope)
 
     %{
-      customer_count: Repo.aggregate(customers, :count, :id),
-      with_default_payment_method_count:
-        customers
-        |> where([customer], not is_nil(customer.default_payment_method_id))
-        |> Repo.aggregate(:count, :id)
+      customer_count: Repo.aggregate(customers, :count, :id)
     }
   end
 
@@ -265,110 +266,66 @@ defmodule AccrueAdmin.Live.CustomersLive do
 
   defp default_payment_method_label(%{default_payment_method_id: _id}), do: "On file"
 
-  defp customer_filter_fields(owner_type_type, owner_type_options) do
+  defp customer_filter_fields(owner_type_type, owner_type_options, payment_method_counts, params) do
     [
       %{
         id: :q,
         label: "Search customers",
         placeholder: "Email, name, owner ID, or processor ID"
-      },
-      %{
-        id: :owner_type,
-        label: "Owner type",
-        type: owner_type_type,
-        all_label: "All owner types",
-        options: owner_type_options
-      },
-      %{
-        id: :has_default_payment_method,
-        label: "Default payment method",
-        type: :segmented,
-        options: [{"", "All"}, {"true", "On file"}, {"false", "Missing"}]
       }
-    ]
+    ] ++
+      owner_type_filter_fields(owner_type_type, owner_type_options, params) ++
+      [
+        %{
+          id: :has_default_payment_method,
+          label: "Default payment method",
+          type: :segmented,
+          options: [
+            {"", "All"},
+            {"true", "On file (#{payment_method_counts.on_file})"},
+            {"false", "Missing (#{payment_method_counts.missing})"}
+          ]
+        }
+      ]
   end
+
+  defp owner_type_filter_fields(type, options, params) do
+    values =
+      Enum.map(options, fn
+        {value, _label} -> value
+        value -> value
+      end)
+
+    active_type = Customers.decode_filter(params) |> Map.get(:owner_type)
+
+    if Enum.count(values, &(&1 != "")) > 1 or not is_nil(active_type) do
+      options =
+        if active_type && active_type not in values,
+          do: options ++ [{active_type, active_type}],
+          else: options
+
+      [
+        %{
+          id: :owner_type,
+          label: "Owner type",
+          type: type,
+          all_label: "All owner types",
+          options: options
+        }
+      ]
+    else
+      []
+    end
+  end
+
+  defp customer_result_label(1), do: "Showing 1 customer"
+  defp customer_result_label(count), do: "Showing #{count} customers"
 
   defp filter_params(params) do
     params
     |> Customers.decode_filter()
     |> Customers.encode_filter()
     |> Map.new(fn {key, value} -> {to_string(key), to_string(value)} end)
-  end
-
-  defp customer_lens_chips(params, table_path) do
-    missing_payment_active? = Map.get(params, "has_default_payment_method") == "false"
-    clear_href = clear_all_href(params, table_path)
-
-    filter_chips =
-      params
-      |> filter_params()
-      |> Enum.reject(fn {key, value} ->
-        key == "has_default_payment_method" and value == "false"
-      end)
-      |> Enum.map(fn {key, value} ->
-        %{
-          id: String.to_atom(key),
-          label: filter_chip_label(key),
-          value: filter_chip_value(key, value),
-          tone: :slate,
-          active: true,
-          remove_href: AccrueAdmin.DataTableNav.merge_query(table_path, %{key => nil})
-        }
-      end)
-
-    [
-      %{
-        id: :all_customers,
-        label: Copy.customers_list_all_lens_label(),
-        tone: if(missing_payment_active?, do: :slate, else: :cobalt),
-        active: true,
-        href: if(missing_payment_active?, do: clear_href, else: nil)
-      },
-      %{
-        id: :missing_payment_method,
-        label: Copy.customers_list_missing_payment_method_label(),
-        tone: :amber,
-        active: true,
-        href:
-          if missing_payment_active? do
-            nil
-          else
-            AccrueAdmin.DataTableNav.merge_query(table_path, %{
-              "has_default_payment_method" => "false",
-              "cursor" => nil,
-              "phase197_state" => nil
-            })
-          end,
-        remove_href:
-          if missing_payment_active? do
-            AccrueAdmin.DataTableNav.merge_query(table_path, %{
-              "has_default_payment_method" => nil,
-              "cursor" => nil,
-              "phase197_state" => nil
-            })
-          end
-      }
-    ] ++ filter_chips
-  end
-
-  defp filter_chip_label("q"), do: "Search"
-  defp filter_chip_label("owner_type"), do: "Owner type"
-  defp filter_chip_label("has_default_payment_method"), do: "Default payment method"
-  defp filter_chip_label(key), do: humanize(key)
-
-  defp filter_chip_value("has_default_payment_method", "true"), do: "On file"
-  defp filter_chip_value("has_default_payment_method", "false"), do: "Missing"
-  defp filter_chip_value(_key, value), do: value
-
-  defp clear_all_href(_params, table_path) do
-    AccrueAdmin.DataTableNav.merge_query(table_path, %{
-      "view" => nil,
-      "q" => nil,
-      "owner_type" => nil,
-      "has_default_payment_method" => nil,
-      "cursor" => nil,
-      "phase197_state" => nil
-    })
   end
 
   defp filter_active?(params), do: filter_params(params) != %{}
@@ -431,13 +388,6 @@ defmodule AccrueAdmin.Live.CustomersLive do
   end
 
   defp scoped_path(mount_path, suffix, _owner_scope), do: mount_path <> suffix
-
-  defp humanize(value) when is_binary(value) do
-    value
-    |> String.replace("_", " ")
-    |> String.split()
-    |> Enum.map_join(" ", &String.capitalize/1)
-  end
 
   defp default_brand do
     %{app_name: "Billing", logo_url: nil, accent_hex: "#5D79F6", accent_contrast_hex: "#FAFBFC"}

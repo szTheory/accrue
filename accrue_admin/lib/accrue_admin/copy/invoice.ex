@@ -48,7 +48,7 @@ defmodule AccrueAdmin.Copy.Invoice do
   def invoices_list_filtered_empty_title, do: "No invoices match these filters."
 
   def invoices_list_filtered_empty_body,
-    do: "Clear filters or adjust the search to see invoices."
+    do: "Try a different search or reset the filters."
 
   def invoices_list_loading_label, do: "Loading invoices."
 

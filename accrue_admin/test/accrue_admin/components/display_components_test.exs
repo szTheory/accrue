@@ -392,10 +392,11 @@ defmodule AccrueAdmin.DisplayComponentsTest do
 
       labels =
         document
-        |> Floki.find(".ax-timeline-subject-label")
+        |> Floki.find(".ax-timeline-fact-label")
+        |> Enum.filter(&(Floki.text(&1) |> String.trim() |> String.ends_with?("ID")))
         |> Enum.map(&(Floki.text(&1) |> String.trim()))
 
-      assert labels == ["ID", "Customer ID"]
+      assert labels == ["Subscription ID", "Customer ID"]
 
       assert document |> Floki.find(".ax-timeline-title-link") |> Floki.attribute("href") ==
                ["/billing/events/42?org=acme", "/billing/events/43?org=acme"]
@@ -405,6 +406,40 @@ defmodule AccrueAdmin.DisplayComponentsTest do
       assert html =~ ~s(data-clipboard-text="sub_42")
       assert html =~ ~s(data-clipboard-label="subscription ID")
       assert html =~ ~s(data-clipboard-label="customer ID")
+    end
+
+    test "event metadata has explicit record and actor labels, including an unknown actor" do
+      html =
+        render_component(&Timeline.timeline/1,
+          items: [
+            %{
+              id: "evt_1",
+              title: "Invoice payment failed",
+              event_type: "invoice.payment_failed",
+              subject_type: "Invoice",
+              subject_id: "in_1Rq8N4Km2Vp7Lx01",
+              actor: "unknown",
+              at: ~U[2025-03-08 12:00:00Z]
+            }
+          ]
+        )
+
+      document = Floki.parse_fragment!(html)
+
+      assert document
+             |> Floki.find(".ax-timeline-fact-label")
+             |> Enum.map(&(Floki.text(&1) |> String.trim())) == ["Invoice ID", "Actor"]
+
+      assert document
+             |> Floki.find(".ax-timeline-fact-value")
+             |> Enum.map(&(Floki.text(&1) |> String.trim())) == [
+               "in_1Rq8N4Km2Vp7Lx01",
+               "Unknown"
+             ]
+
+      assert Floki.find(document, ".ax-timestamp time") != []
+      assert html =~ "Mar 08, 2025 12:00:00 UTC"
+      refute html =~ "Recorded by unknown"
     end
 
     test "event-family icons replace dots while generic timelines keep their existing markers" do
@@ -455,7 +490,8 @@ defmodule AccrueAdmin.DisplayComponentsTest do
         )
 
       refute html =~ "Recorded automatically"
-      assert html =~ "Recorded by admin"
+      assert html =~ ~s(<dt class="ax-timeline-fact-label">Actor</dt>)
+      assert html =~ "admin"
       assert html =~ ~s(data-clipboard-text="admin-1")
       assert html =~ ~s(data-clipboard-text="customer-1")
     end

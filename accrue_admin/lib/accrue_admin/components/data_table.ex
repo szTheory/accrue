@@ -68,6 +68,7 @@ defmodule AccrueAdmin.Components.DataTable do
       |> assign_new(:bulk_action_label, fn -> nil end)
       |> assign_new(:bulk_action_event, fn -> nil end)
       |> assign_new(:row_label, fn -> {"result", "results"} end)
+      |> assign_new(:show_pagination_summary, fn -> true end)
       |> assign(:total_count, Map.get(assigns, :total_count, previous[:total_count]))
       |> assign_new(:show_empty_clear, fn -> true end)
       |> assign_new(:empty_action_href, fn -> nil end)
@@ -556,7 +557,7 @@ defmodule AccrueAdmin.Components.DataTable do
       </div>
 
       <footer
-        :if={@render_rows}
+        :if={@render_rows && (@show_pagination_summary || @next_cursor)}
         id={@id <> "-scroll-container"}
         class="ax-data-table-footer"
         phx-hook="Pagination"
@@ -565,8 +566,8 @@ defmodule AccrueAdmin.Components.DataTable do
         data-pagination-error={if @read_error, do: "true", else: "false"}
       >
         <p class="ax-data-table-pagination-status" data-role="pagination-status" role="status" aria-live="polite" aria-atomic="true">
-          <span data-role="pagination-progress"><%= pagination_progress(length(@rows), @row_label, @total_count) %></span>
-          <span :if={!@next_cursor} data-role="end-of-list">End of list</span>
+          <span :if={@show_pagination_summary} data-role="pagination-progress"><%= pagination_progress(length(@rows), @row_label, @total_count) %></span>
+          <span :if={@show_pagination_summary && !@next_cursor} data-role="end-of-list">End of list</span>
           <span :if={@next_cursor && !@read_error} class="ax-data-table-scroll-hint">Scroll for more</span>
           <span class="ax-data-table-pagination-loading">Loading more <%= elem(@row_label, 1) %>…</span>
         </p>

@@ -67,6 +67,12 @@ defmodule AccrueAdmin.E2E.Fixtures do
   end
 
   @doc false
+  def seed_admin_catalog_storybook! do
+    reset!()
+    AccrueAdmin.Storybook.AdminCatalogTestFixtures.seed!()
+  end
+
+  @doc false
   def hold_phase240_subscription_cancel!(subscription_id, owner_pid \\ self()) do
     case :persistent_term.get(@phase240_hold_key, nil) do
       nil ->

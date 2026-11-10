@@ -68,16 +68,38 @@ defmodule AccrueAdmin.Storybook.Areas.AuditDelivery do
   end
 
   defp screen_href("screen.event.collection"),
-    do: "/pages/audit_delivery?tab=event_collection_default"
+    do:
+      AdminCatalogStory.area_child_href(AdminCatalog.entry!("screen.event.collection"), %{
+        "tab" => "event_collection_default"
+      })
 
-  defp screen_href("screen.event.detail"), do: "/pages/audit_delivery?tab=event_detail_default"
+  defp screen_href("screen.event.detail"),
+    do:
+      AdminCatalogStory.area_child_href(AdminCatalog.entry!("screen.event.detail"), %{
+        "tab" => "event_detail_default"
+      })
 
   defp screen_href("screen.webhook.collection"),
-    do: "/pages/audit_delivery?tab=webhook_collection_default"
+    do:
+      AdminCatalogStory.area_child_href(AdminCatalog.entry!("screen.webhook.collection"), %{
+        "tab" => "webhook_collection_default"
+      })
 
   defp screen_href("screen.webhook.detail"),
-    do: "/pages/audit_delivery?tab=webhook_detail_default"
+    do:
+      AdminCatalogStory.area_child_href(AdminCatalog.entry!("screen.webhook.detail"), %{
+        "tab" => "webhook_detail_default"
+      })
 
-  defp flow_href("flow.event-investigation"), do: "/flows/audit_delivery?tab=event_investigation"
-  defp flow_href("flow.webhook-recovery"), do: "/flows/audit_delivery?tab=webhook_recovery"
+  defp flow_href("flow.event-investigation"),
+    do:
+      AdminCatalogStory.area_child_href(AdminCatalog.entry!("flow.event-investigation"), %{
+        "tab" => "event_investigation"
+      })
+
+  defp flow_href("flow.webhook-recovery"),
+    do:
+      AdminCatalogStory.area_child_href(AdminCatalog.entry!("flow.webhook-recovery"), %{
+        "tab" => "webhook_recovery"
+      })
 end

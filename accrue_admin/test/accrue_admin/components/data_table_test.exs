@@ -172,6 +172,10 @@ defmodule AccrueAdmin.DataTableTest do
        |> Phoenix.Component.assign(:table_caption, Map.get(session, "table_caption"))
        |> Phoenix.Component.assign(:limit, Map.get(session, "limit", 2))
        |> Phoenix.Component.assign(:total_count, Map.get(session, "total_count"))
+       |> Phoenix.Component.assign(
+         :show_pagination_summary,
+         Map.get(session, "show_pagination_summary", true)
+       )
        |> Phoenix.Component.assign(:test_pid, Map.get(session, "test_pid"))}
     end
 
@@ -192,6 +196,7 @@ defmodule AccrueAdmin.DataTableTest do
         render_filter_toolbar={@render_filter_toolbar}
         limit={@limit}
         total_count={@total_count}
+        show_pagination_summary={@show_pagination_summary}
         poll_interval_ms={@poll_interval_ms}
         selectable={true}
         bulk_action_label="Retry selected"
@@ -891,6 +896,26 @@ defmodule AccrueAdmin.DataTableTest do
       # Sentinel reuses the existing load-more event (parity with the button).
       loaded = render_click(element(view, "[data-role='load-more']"))
       assert loaded =~ "Oldest open"
+    end
+
+    test "a separate result count can replace the summary without removing pagination", %{
+      conn: conn
+    } do
+      {:ok, view, _html} =
+        live_isolated(conn, TableLive,
+          session: %{"params" => %{"status" => "open"}, "show_pagination_summary" => false}
+        )
+
+      assert has_element?(view, "[data-role='load-more']")
+      assert has_element?(view, "[data-role='viewport-sentinel']")
+      assert has_element?(view, "[data-role='pagination-status'][aria-live='polite']")
+      refute has_element?(view, "[data-role='pagination-progress']")
+      refute has_element?(view, "[data-role='end-of-list']")
+
+      view |> element("[data-role='load-more']") |> render_click()
+      assert has_element?(view, "tbody", "Oldest open")
+      refute has_element?(view, "[data-role='load-more']")
+      refute has_element?(view, "#fixtures-scroll-container")
     end
 
     test "the filter form submit reaches the PARENT LiveView (no phx-target)", %{conn: conn} do

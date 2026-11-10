@@ -70,16 +70,41 @@ defmodule AccrueAdmin.Storybook.Areas.Commercial do
   end
 
   defp screen_href("screen.coupon.collection"),
-    do: "/pages/commercial?tab=coupon_collection_default"
+    do:
+      AdminCatalogStory.area_child_href(AdminCatalog.entry!("screen.coupon.collection"), %{
+        "tab" => "coupon_collection_default"
+      })
 
-  defp screen_href("screen.coupon.detail"), do: "/pages/commercial?tab=coupon_detail_default"
+  defp screen_href("screen.coupon.detail"),
+    do:
+      AdminCatalogStory.area_child_href(AdminCatalog.entry!("screen.coupon.detail"), %{
+        "tab" => "coupon_detail_default"
+      })
 
   defp screen_href("screen.promotion-code.collection"),
-    do: "/pages/commercial?tab=promotion_collection_default"
+    do:
+      AdminCatalogStory.area_child_href(
+        AdminCatalog.entry!("screen.promotion-code.collection"),
+        %{
+          "tab" => "promotion_collection_default"
+        }
+      )
 
   defp screen_href("screen.promotion-code.detail"),
-    do: "/pages/commercial?tab=promotion_detail_default"
+    do:
+      AdminCatalogStory.area_child_href(AdminCatalog.entry!("screen.promotion-code.detail"), %{
+        "tab" => "promotion_detail_default"
+      })
 
-  defp flow_href("flow.coupon-review"), do: "/flows/commercial?tab=coupon_review"
-  defp flow_href("flow.promotion-code-review"), do: "/flows/commercial?tab=promotion_code_review"
+  defp flow_href("flow.coupon-review"),
+    do:
+      AdminCatalogStory.area_child_href(AdminCatalog.entry!("flow.coupon-review"), %{
+        "tab" => "coupon_review"
+      })
+
+  defp flow_href("flow.promotion-code-review"),
+    do:
+      AdminCatalogStory.area_child_href(AdminCatalog.entry!("flow.promotion-code-review"), %{
+        "tab" => "promotion_code_review"
+      })
 end

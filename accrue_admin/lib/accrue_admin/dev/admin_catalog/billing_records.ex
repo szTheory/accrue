@@ -1114,8 +1114,7 @@ if Mix.env() != :prod do
         ],
         adversarial_fixtures: %{
           owner_identity: "unknown outside the explicit customer owner ID",
-          text:
-            "<script>phase257-customer 顧客🧾</script> and repeated Storybook Customer Billing labels"
+          text: "<script>phase257-customer 顧客🧾</script> and repeated Riverside Dental labels"
         },
         responsive_boundaries: %{
           widths_css_px: [320, 321],

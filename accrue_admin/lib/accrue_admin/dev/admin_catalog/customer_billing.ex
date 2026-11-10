@@ -4,6 +4,7 @@ if Mix.env() != :prod do
 
     @audit ".planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook/256.1-UI-REVIEW.md"
     @page_story "storybook/pages/customer_billing.story.exs"
+    @customer_detail_story "storybook/pages/customer.story.exs"
     @area_story "storybook/areas/customer_billing.story.exs"
     @flow_story "storybook/flows/customer_billing.story.exs"
     @registry "accrue_admin/lib/accrue_admin/dev/component_registry.ex"
@@ -117,22 +118,26 @@ if Mix.env() != :prod do
             not_applicable_state(
               "loading",
               "The whole-page fixture renders settled production output; mount/async loading requires a mounted LiveView.",
-              "accrue_admin/lib/accrue_admin/live/customer_live.ex"
+              "accrue_admin/lib/accrue_admin/live/customer_live.ex",
+              @customer_detail_story
             ),
             not_applicable_state(
               "permission_disabled",
               "The page renderer receives fixture assigns after host/session authorization; it cannot prove a denied mounted session.",
-              "accrue_admin/lib/accrue_admin/router.ex"
+              "accrue_admin/lib/accrue_admin/router.ex",
+              @customer_detail_story
             ),
             not_applicable_state(
               "viewport_320",
               "Static page rendering cannot set or measure a browser viewport; 320 px remains unverified.",
-              "accrue_admin/lib/accrue_admin/live/customer_live.ex"
+              "accrue_admin/lib/accrue_admin/live/customer_live.ex",
+              @customer_detail_story
             ),
             not_applicable_state(
               "viewport_321",
               "Static page rendering cannot set or measure a browser viewport; 321 px remains unverified.",
-              "accrue_admin/lib/accrue_admin/live/customer_live.ex"
+              "accrue_admin/lib/accrue_admin/live/customer_live.ex",
+              @customer_detail_story
             )
           ],
           [
@@ -322,6 +327,8 @@ if Mix.env() != :prod do
     end
 
     defp screen(id, route, renderer, job, provider, states, sources, anchors, groups, label) do
+      story_ref = if id == "screen.customer.detail", do: @customer_detail_story, else: @page_story
+
       %{
         id: id,
         tier: "Screen",
@@ -380,7 +387,7 @@ if Mix.env() != :prod do
                 true,
                 "#{label} uses this state in its production-backed Storybook renderer.",
                 hd(sources).path,
-                @page_story
+                story_ref
               )
           end),
         state_dimensions: state_dimensions(id),
@@ -402,7 +409,7 @@ if Mix.env() != :prod do
           empty_groups:
             "Customer detail has an empty-record state that keeps the record-set group visible."
         },
-        story_refs: [@page_story],
+        story_refs: [story_ref],
         audit_refs: [@audit],
         production_renderer: renderer,
         scenario_provider: provider
@@ -1096,7 +1103,10 @@ if Mix.env() != :prod do
       do: %{name: name, applicable: applicable, reason: reason, source: source, story: story}
 
     defp not_applicable_state(name, reason, source),
-      do: state(name, false, reason, source, @page_story)
+      do: not_applicable_state(name, reason, source, @page_story)
+
+    defp not_applicable_state(name, reason, source, story),
+      do: state(name, false, reason, source, story)
 
     defp ref(type, path, locator), do: %{type: type, path: path, locator: locator}
   end

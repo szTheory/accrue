@@ -263,9 +263,28 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
           <% end %>
         </details>
 
+        <section
+          :if={@storybook_static_preview? and drawer_open?(@drawer_action_type)}
+          class="ax-card ax-stack-md"
+          data-role="storybook-fee-review-preview"
+          aria-label="Static platform fee review"
+        >
+          <div class="ax-stack-xs">
+            <p class="ax-eyebrow">Static review</p>
+            <h2 class="ax-heading">Review local platform fee</h2>
+            <p class="ax-body ax-measure">
+              Preview only. Storybook does not save changes or update Stripe.
+            </p>
+          </div>
+
+          <Detail.detail_field_list
+            fields={override_review_fields(@account, @override_preview, @default_fee_config)}
+          />
+        </section>
+
         <DetailDrawer.detail_drawer
           id="connect-platform-fee-drawer"
-          open={drawer_open?(@drawer_action_type)}
+          open={drawer_open?(@drawer_action_type) and not @storybook_static_preview?}
           title={override_drawer_title(@account)}
           subtitle={AccrueAdmin.Copy.connect_account_drawer_subtitle()}
           close_event="cancel_override_drawer"
@@ -324,6 +343,7 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
     |> assign(:assets_js_path, admin["assets_js_path"])
     |> assign(:admin_mount_path, admin["mount_path"] || "/billing")
     |> assign(:current_path, admin_path(admin, "/connect"))
+    |> assign(:storybook_static_preview?, false)
   end
 
   defp assign_account(socket, account) do
@@ -413,6 +433,39 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
     |> Repo.update()
   rescue
     Ecto.StaleEntryError -> {:error, :stale}
+  end
+
+  defp override_review_fields(account, preview, default_fee_config) do
+    [
+      %{
+        label: AccrueAdmin.Copy.Connect.connect_account_detail_label_review_account(),
+        value: account.stripe_account_id || account.id
+      },
+      %{
+        label: AccrueAdmin.Copy.Connect.connect_account_detail_label_review_owner(),
+        value: owner_summary(account)
+      },
+      %{
+        label: AccrueAdmin.Copy.Connect.connect_account_detail_label_current_override(),
+        value: describe_override(account)
+      },
+      %{
+        label: AccrueAdmin.Copy.connect_account_detail_label_default_policy(),
+        value: describe_config(default_fee_config)
+      },
+      %{
+        label: AccrueAdmin.Copy.Connect.connect_account_detail_label_proposed_override(),
+        value: describe_proposed_override(preview.override_payload)
+      },
+      %{
+        label: AccrueAdmin.Copy.connect_account_detail_label_preview_gross(),
+        value: preview_gross_summary(preview.form)
+      },
+      %{
+        label: AccrueAdmin.Copy.Connect.connect_account_detail_label_computed_fee(),
+        value: preview.fee_label
+      }
+    ]
   end
 
   attr(:preview, :map, required: true)

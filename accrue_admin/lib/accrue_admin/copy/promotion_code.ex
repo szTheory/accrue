@@ -28,7 +28,7 @@ defmodule AccrueAdmin.Copy.PromotionCode do
   def promotion_codes_list_filtered_empty_title, do: "No promotion codes match these filters."
 
   def promotion_codes_list_filtered_empty_body,
-    do: "Clear filters or adjust the search to see promotion codes."
+    do: "Try a different search or reset the filters."
 
   def promotion_codes_list_loading_label, do: "Loading promotion codes."
 

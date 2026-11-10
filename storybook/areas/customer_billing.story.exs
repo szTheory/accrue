@@ -4,10 +4,9 @@ defmodule AccrueAdmin.Storybook.Areas.CustomerBilling do
   use PhoenixStorybook.Story, :page
 
   alias AccrueAdmin.Dev.AdminCatalog
+  alias AccrueAdmin.Storybook.AdminCatalogStory
 
-  def doc,
-    do:
-      "Customer and subscription routes, user-facing groups, and evidence-bounded investigation flow."
+  def doc, do: "Screen and flow index for customer billing support work."
 
   def function, do: &__MODULE__.render/1
   def navigation, do: [{:customer_billing, "Customer billing", nil}]
@@ -35,18 +34,59 @@ defmodule AccrueAdmin.Storybook.Areas.CustomerBilling do
       )
 
     ~H"""
-    <section id={@area.id} class="ax-stack-lg" data-catalog-entry={@area.id} data-catalog-state="catalog" data-catalog-tier="Area">
+    <section id={@area.id} class="ax-stack-lg ax-area-catalog" data-catalog-entry={@area.id} data-catalog-state="catalog" data-catalog-tier="Area">
       <header class="ax-stack-sm">
         <p class="ax-eyebrow">{@area.audience}</p>
-        <h1 class="ax-heading-xl">Customer billing investigation</h1>
-        <p class="ax-body">{@area.job}</p>
+        <h1 class="ax-heading-xl">Find a customer or review a subscription</h1>
+        <p class="ax-body">Choose a screen to inspect its production-backed UI, or follow the investigation from customer to supported next step.</p>
       </header>
+
+      <section class="ax-stack-sm" aria-label="Customer billing screens">
+        <div>
+          <h2 class="ax-heading-md">Screens</h2>
+          <p class="ax-body-sm">Open a screen story to inspect its sample state and production-shared interface.</p>
+        </div>
+        <nav class="ax-area-story-grid" aria-label="Customer billing screens">
+          <a class="ax-area-story-link" href={AdminCatalogStory.area_child_href(@customers)} data-catalog-child={@customers.id} data-area-screen={@customers.id}>
+            <span class="ax-area-story-title">Customer list</span>
+            <span class="ax-area-story-action" aria-hidden="true">Open screen →</span>
+            <span class="ax-area-story-description">Search, filter, and open a customer within the active owner scope.</span>
+          </a>
+          <a class="ax-area-story-link" href={AdminCatalogStory.area_child_href(@customer_detail)} data-catalog-child={@customer_detail.id} data-area-screen={@customer_detail.id}>
+            <span class="ax-area-story-title">Customer details</span>
+            <span class="ax-area-story-action" aria-hidden="true">Open screen →</span>
+            <span class="ax-area-story-description">Review identity, owner scope, related billing records, and activity.</span>
+          </a>
+          <a class="ax-area-story-link" href={AdminCatalogStory.area_child_href(@subscriptions)} data-catalog-child={@subscriptions.id} data-area-screen={@subscriptions.id}>
+            <span class="ax-area-story-title">Subscription list</span>
+            <span class="ax-area-story-action" aria-hidden="true">Open screen →</span>
+            <span class="ax-area-story-description">Review the past-due or ending queue, or broaden to all subscriptions.</span>
+          </a>
+          <a class="ax-area-story-link" href={AdminCatalogStory.area_child_href(@subscription_detail)} data-catalog-child={@subscription_detail.id} data-area-screen={@subscription_detail.id}>
+            <span class="ax-area-story-title">Subscription details</span>
+            <span class="ax-area-story-action" aria-hidden="true">Open screen →</span>
+            <span class="ax-area-story-description">Inspect subscription status, evidence, and supported next actions.</span>
+          </a>
+        </nav>
+      </section>
+
+      <section class="ax-stack-sm" aria-label="Customer billing investigation flow">
+        <h2 class="ax-heading-md">Flow</h2>
+        <a class="ax-area-story-link ax-area-flow-link" href={AdminCatalogStory.area_child_href(@flow)} data-catalog-child={@flow.id} data-area-flow={@flow.id}>
+          <span class="ax-area-story-title">Customer to subscription investigation</span>
+          <span class="ax-area-story-action" aria-hidden="true">Open flow →</span>
+          <span class="ax-area-story-description">Follow the review, supported action, outcome, and scoped return.</span>
+        </a>
+      </section>
+
+      <details class="ax-area-map-details">
+        <summary>Maintainer reference</summary>
+        <div class="ax-area-map-content">
+          <p class="ax-area-map-intro">Source notes for the screens and investigation flow above.</p>
 
       <section id="section.customer-billing.customers" class="ax-card ax-stack-sm" aria-label="Customer investigation">
         <h2 class="ax-heading-md">Customer records</h2>
         <p>Search by customer name, contact, owner ID, or processor ID. The displayed owner ID is observed data; the host identity mapping is not known here.</p>
-        <a href="/pages/customer-billing" data-catalog-child={@customers.id}>Open the customer list and detail states</a>
-        <a href="/pages/customer" data-catalog-child={@customer_detail.id}>Open the existing customer detail story</a>
         <section id="section.customer-billing.customer-search" class="ax-stack-sm" data-source-path="accrue_admin/lib/accrue_admin/live/customers_live.ex" aria-label="Customer search">
           <h3 class="ax-heading">Search and filter</h3>
           <p>Name, contact, owner ID, and processor ID can narrow the list. Owner types and default payment method state remain distinct filters.</p>
@@ -87,8 +127,6 @@ defmodule AccrueAdmin.Storybook.Areas.CustomerBilling do
       <section id="section.customer-billing.subscriptions" class="ax-card ax-stack-sm" aria-label="Subscription investigation">
         <h2 class="ax-heading-md">Subscription records</h2>
         <p>Review the past-due or ending work queue, widen to all subscriptions, and follow the scoped customer and subscription links.</p>
-        <a href="/pages/customer-billing" data-catalog-child={@subscriptions.id}>Open the subscription queue states</a>
-        <a href="/pages/subscription" data-catalog-child={@subscription_detail.id}>Open the existing subscription detail story</a>
         <section id="section.customer-billing.subscription-filters" class="ax-stack-sm" data-source-path="accrue_admin/lib/accrue_admin/live/subscriptions_live.ex" aria-label="Subscription filters">
           <h3 class="ax-heading">Queue filters</h3>
           <p>Search by customer or processor and narrow the queue by supported subscription status.</p>
@@ -109,7 +147,6 @@ defmodule AccrueAdmin.Storybook.Areas.CustomerBilling do
       <section id="section.customer-billing.investigation-flow" class="ax-card ax-stack-sm" aria-label="Customer to subscription flow">
         <h2 class="ax-heading-md">Customer to subscription investigation</h2>
         <p>Keep the support actor, billed customer, billed owner, and unknown event actor distinct while following review and recovery steps.</p>
-        <a href="/flows/customer-billing" data-catalog-child={@flow.id}>Inspect the ordered investigation flow</a>
         <section id="section.customer-billing.flow-entry" class="ax-stack-sm" data-source-path="accrue_admin/lib/accrue_admin/live/customers_live.ex" aria-label="Flow entry">
           <h3 class="ax-heading">Entry and customer review</h3>
           <p>Start from a customer or subscription list and carry organization scope into the destination.</p>
@@ -132,7 +169,9 @@ defmodule AccrueAdmin.Storybook.Areas.CustomerBilling do
         </section>
       </section>
 
-      <p class="ax-body-sm">Static scenario facts do not establish mounted authorization, live host identity, action dispatch, persistence, provider completion, or operator comprehension.</p>
+        </div>
+      </details>
+
     </section>
     """
   end

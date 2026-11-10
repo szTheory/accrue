@@ -351,7 +351,7 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
   defp step_up_challenge(_scenario), do: nil
 
   defp default_brand do
-    %{app_name: "Billing", logo_url: nil, accent_hex: "#5D79F6", accent_contrast_hex: "#FAFBFC"}
+    AccrueAdmin.Storybook.PreviewBrand.brand()
   end
 
   defp related_items(charge, customer, mount_path, scope, return_path) do

@@ -64,7 +64,7 @@ defmodule AccrueAdmin.CopyTest do
     assert Enum.uniq(bodies) == bodies
 
     assert states.true_empty.body =~ "Accrue records activity"
-    assert states.filtered_empty.body =~ "Clear filters"
+    assert states.filtered_empty.body =~ "Change the filters"
     assert states.data_unavailable.body =~ "webhook delivery data"
     assert String.downcase(states.data_unavailable.body) =~ "retry from the webhooks queue"
     assert states.permission_denied.body =~ "invoice in_phase191"
@@ -470,7 +470,7 @@ defmodule AccrueAdmin.CopyTest do
 
       assert Enum.uniq(headings) == headings
       assert Enum.uniq(bodies) == bodies
-      assert copies.filtered_empty.body =~ "Clear filters"
+      assert copies.filtered_empty.body =~ "reset the filters"
       assert copies.permission_denied.body =~ "organization org_phase199"
 
       refute_vague_copy!(Map.values(copies))

@@ -87,12 +87,14 @@ defmodule AccrueAdmin.CustomersLiveTest do
     # Payment-method column relabelled and softened (no raw pm id leaked into the list).
     assert html =~ "Default payment method"
     assert html =~ "On file"
+    assert html =~ "On file (1)"
+    assert html =~ "Missing (0)"
     refute html =~ "pm_team_default"
 
     # Billing-signals column dropped from the list (always-Off, belongs on detail).
     refute html =~ "Billing signals"
 
-    # Owner-types KPI dropped; the two clean KPIs remain.
+    # Owner-type totals do not belong in the customer lookup header.
     refute html =~ "Distinct host billable types"
 
     # owner_type filter renders from the derived distinct types. With <= 3 seeded
@@ -108,7 +110,7 @@ defmodule AccrueAdmin.CustomersLiveTest do
     assert html =~ "/billing/customers/"
   end
 
-  test "default-method warnings are distinct from ordinary values and progress names customers",
+  test "customer results have one accessible count without a repeated footer summary",
        %{conn: conn} do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
     {:ok, view, html} = live(conn, "/billing/customers?q=Captain")
@@ -116,8 +118,10 @@ defmodule AccrueAdmin.CustomersLiveTest do
     assert Floki.text(Floki.find(document, "thead")) =~ "Default payment method"
     assert Floki.find(document, "tbody .ax-status-badge-amber") == []
     assert Floki.text(Floki.find(document, "tbody")) =~ "On file"
-    assert has_element?(view, "[data-role='pagination-progress']", "1 customer loaded")
-    assert has_element?(view, "[data-role='end-of-list']", "End of list")
+    assert has_element?(view, "[data-ax-result-count][role='status']", "Showing 1 customer")
+    refute has_element?(view, "[data-role='pagination-progress']")
+    refute has_element?(view, "[data-role='end-of-list']")
+    refute has_element?(view, "#customers-scroll-container")
 
     html =
       render_patch(
@@ -128,17 +132,57 @@ defmodule AccrueAdmin.CustomersLiveTest do
     warnings = Floki.find(Floki.parse_fragment!(html), "tbody .ax-status-badge-amber")
     assert length(warnings) == 1
     assert Floki.text(warnings) == "Missing"
-    assert has_element?(view, "[data-role='pagination-progress']", "1 customer loaded")
-    refute has_element?(view, "[data-role='pagination-progress']", "of")
+    assert has_element?(view, "[data-ax-result-count]", "Showing 1 customer")
+    refute has_element?(view, "[data-role='pagination-progress']")
 
     total = TestRepo.aggregate(Customer, :count, :id)
     render_patch(view, "/billing/customers")
 
     assert has_element?(
              view,
-             "[data-role='pagination-progress']",
-             "#{min(total, 25)} of #{total} customers loaded"
+             "[data-ax-result-count]",
+             "Showing #{min(total, 25)} customers"
            )
+  end
+
+  test "owner type is hidden for a single organization and active URL filters stay removable", %{
+    conn: conn
+  } do
+    org_id = Ecto.UUID.generate()
+
+    conn =
+      Phoenix.ConnTest.init_test_session(conn,
+        admin_token: "admin",
+        active_organization_id: org_id,
+        active_organization_slug: "customer-filter-scope",
+        admin_organization_ids: [org_id]
+      )
+
+    {:ok, empty_view, _html} = live_list(conn, "/billing/customers?org=customer-filter-scope")
+    refute has_element?(empty_view, "[name='owner_type']")
+
+    Factory.customer(%{owner_type: "Organization", owner_id: org_id})
+    {:ok, view, _html} = live_list(conn, "/billing/customers?org=customer-filter-scope")
+    refute has_element?(view, "[name='owner_type']")
+
+    render_patch(view, "/billing/customers?org=customer-filter-scope&owner_type=User")
+    assert has_element?(view, "input[name='owner_type'][value='User'][checked]")
+    assert has_element?(view, "[data-ax-result-count]", "Showing 0 customers")
+    assert has_element?(view, "[data-role='list-status'] [data-role='clear-filters']")
+    refute has_element?(view, "[data-role='filter-form'] [data-role='clear-filters']")
+
+    assert length(
+             view
+             |> render()
+             |> Floki.parse_document!()
+             |> Floki.find("[data-role='clear-filters']")
+           ) == 1
+
+    view |> element("[data-role='list-status'] [data-role='clear-filters']") |> render_click()
+    assert_patch(view, "/billing/customers?org=customer-filter-scope")
+    refute has_element?(view, "[name='owner_type']")
+    refute has_element?(view, "[data-role='clear-filters']")
+    assert has_element?(view, "[data-ax-result-count]", "Showing 1 customer")
   end
 
   test "customer search guidance matches email, name, owner ID, and processor ID predicates", %{
@@ -182,7 +226,7 @@ defmodule AccrueAdmin.CustomersLiveTest do
     assert_single_filter_form(html)
   end
 
-  test "shows customer default and quick-lens chips with honest visible count copy", %{
+  test "shows payment method counts in the filter and keeps one visible result count", %{
     conn: conn
   } do
     contract = ListContracts.fetch!(:customers)
@@ -190,13 +234,48 @@ defmodule AccrueAdmin.CustomersLiveTest do
 
     assert {:ok, _view, html} = live_list(conn, contract.route)
 
-    assert html =~ ~s(data-ax-filter-chips)
-    assert html =~ contract.default_lens.label
-    assert html =~ "Missing default method"
+    refute html =~ ~s(data-ax-filter-chips)
+    refute html =~ "All customers"
+    refute html =~ "Missing default method"
+    refute html =~ "With default method"
+    assert html =~ "On file ("
+    assert html =~ "Missing ("
     assert html =~ ~s(data-ax-result-count)
     assert html =~ "Showing"
     assert html =~ "customers"
     refute html =~ "total customers"
+  end
+
+  test "payment method choices count both options while a method filter is selected", %{
+    conn: conn
+  } do
+    Factory.customer(%{
+      owner_type: "Team",
+      owner_id: "team_001_missing",
+      name: "Captain Missing",
+      email: "counts-missing@example.test"
+    })
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+
+    assert {:ok, view, html} =
+             live(
+               conn,
+               "/billing/customers?q=team_001&owner_type=Team&has_default_payment_method=false"
+             )
+
+    assert html =~ "On file (1)"
+    assert html =~ "Missing (1)"
+
+    html =
+      render_patch(
+        view,
+        "/billing/customers?q=captain@example.com&owner_type=Team&has_default_payment_method=false"
+      )
+
+    assert html =~ "On file (1)"
+    assert html =~ "Missing (0)"
+    refute has_element?(view, "tbody", "Captain Customer")
   end
 
   test "customer clear-all preserves organization scope and removes removable filters", %{
@@ -222,6 +301,8 @@ defmodule AccrueAdmin.CustomersLiveTest do
     assert html =~ ~s(data-ax-clear-all)
     assert html =~ ~s(href="/billing/customers?org=allowed-org")
     refute html =~ "has_default_payment_method=false&amp;q=Captain"
+    assert html =~ "On file (0)"
+    assert html =~ "Missing (0)"
   end
 
   test "distinguishes customer populated, first-run-empty, filtered-empty, and loading states",

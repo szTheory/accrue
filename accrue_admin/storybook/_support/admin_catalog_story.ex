@@ -1,7 +1,7 @@
 if Mix.env() != :prod do
   defmodule AccrueAdmin.Storybook.AdminCatalogStory do
     @moduledoc """
-    Renders catalog metadata around existing Storybook components and production page output.
+    Renders source-linked catalog records and production-backed Storybook previews.
 
     Catalog prose is rendered as escaped HEEx text. The page body comes from its named
     production renderer, and its markers identify the selected catalog record and state.
@@ -19,35 +19,63 @@ if Mix.env() != :prod do
       {entry, requested_state} = resolve_entry(input)
       state = requested_state || default_state(entry)
       state_row = state_row!(entry, state)
+      static_flow_step? = match?(%{static_flow_step: true}, input)
+      compact_preview? = static_flow_step? or match?(%{compact_preview: true}, input)
 
       story_output =
         if state_row.applicable do
-          Phoenix.HTML.raw(render_story(entry, state))
+          Phoenix.HTML.raw(render_story(entry, state, static_flow_step?))
         else
           Phoenix.HTML.raw("")
         end
 
+      render_entry(entry, state, state_row, story_output, compact_preview?)
+    end
+
+    @doc "Wraps a native page story body in the same source-linked catalog markers."
+    def render_page(entry_id, state, body) when is_binary(entry_id) and is_binary(body) do
+      entry = AdminCatalog.entry!(entry_id)
+      state = to_string(state)
+      state_row = state_row!(entry, state)
+
+      render_entry(entry, state, state_row, Phoenix.HTML.raw(body), false)
+      |> Phoenix.HTML.Safe.to_iodata()
+      |> IO.iodata_to_binary()
+      |> Phoenix.HTML.raw()
+    end
+
+    defp render_entry(entry, state, state_row, story_output, compact?) do
       assigns = %{
         entry: entry,
         state: state,
         state_row: state_row,
-        story_output: story_output
+        story_output: story_output,
+        compact?: compact?
       }
 
       ~H"""
       <article
-        class="ax-stack-lg"
+        class={if @compact?, do: "ax-storybook-preview", else: "ax-stack-lg"}
         data-catalog-entry={@entry.id}
         data-catalog-state={@state}
         data-catalog-tier={@entry.tier}
       >
-        <header class="ax-stack-sm">
+        <header :if={!@compact?} class="ax-stack-sm">
           <p class="ax-eyebrow">{@entry.tier} · {@entry.audience}</p>
           <h1 class="ax-heading-xl">{@entry.job}</h1>
           <p class="ax-body-sm">State: {@state_row.reason}</p>
         </header>
 
-        <section class="ax-card ax-stack-sm" aria-label="Ownership and evidence limits">
+        <p :if={@compact?} class="ax-storybook-preview-caption">
+          <strong>Admin preview</strong>
+          <span>Sample data · controls are not connected</span>
+        </p>
+
+        <section aria-label="Production screen preview" data-catalog-production-renderer={@entry.production_renderer}>
+          {@story_output}
+        </section>
+
+        <section :if={!@compact?} class="ax-card ax-stack-sm" aria-label="Ownership and evidence limits">
           <h2 class="ax-heading-md">Ownership and evidence</h2>
           <dl class="ax-description-list">
             <div><dt>Billed customer</dt><dd>{@entry.ownership.billed_customer}</dd></div>
@@ -60,10 +88,6 @@ if Mix.env() != :prod do
               <strong>{evidence.type}</strong>: {evidence.claim} Limit: {evidence.limit}
             </li>
           </ul>
-        </section>
-
-        <section class="ax-card" aria-label="Production story output" data-catalog-production-renderer={@entry.production_renderer}>
-          {@story_output}
         </section>
       </article>
       """
@@ -95,6 +119,76 @@ if Mix.env() != :prod do
           renderer: entry.production_renderer
         }
       end)
+    end
+
+    @doc "Builds a mount-safe relative link from a Storybook story to a catalog Screen or Flow."
+    def catalog_story_href(entry_or_id, query_params \\ %{})
+
+    def catalog_story_href(entry_id, query_params)
+        when is_binary(entry_id) and is_map(query_params) do
+      entry_id
+      |> AdminCatalog.entry!()
+      |> catalog_story_href(query_params)
+    end
+
+    def catalog_story_href(%{story_refs: [story_ref | _]}, query_params)
+        when is_binary(story_ref) and is_map(query_params) do
+      unless String.starts_with?(story_ref, "storybook/pages/") or
+               String.starts_with?(story_ref, "storybook/flows/") do
+        raise ArgumentError,
+              "catalog story reference must target a Screen or Flow: #{inspect(story_ref)}"
+      end
+
+      unless String.ends_with?(story_ref, ".story.exs") do
+        raise ArgumentError,
+              "catalog story reference must name a Phoenix Storybook story: #{inspect(story_ref)}"
+      end
+
+      href =
+        story_ref
+        |> String.replace_prefix("storybook/", "../")
+        |> String.replace_suffix(".story.exs", "")
+
+      case Enum.to_list(query_params) do
+        [] -> href
+        params -> href <> "?" <> URI.encode_query(params)
+      end
+    end
+
+    def catalog_story_href(%{id: entry_id}, _query_params) do
+      raise ArgumentError, "catalog entry #{entry_id} does not declare a Storybook story"
+    end
+
+    @doc "Builds a mount-safe Storybook return link from a flow contract."
+    def return_story_href(%{entry_id: entry_id, href: href} = context)
+        when is_binary(entry_id) and is_binary(href) do
+      params =
+        case URI.parse(href).query do
+          nil -> %{}
+          query -> URI.decode_query(query)
+        end
+
+      params =
+        case {Map.get(params, "tab"), Map.get(context, :state), entry_id} do
+          {tab, _, _} when is_binary(tab) -> %{"tab" => tab}
+          {_, "all", "screen.subscription.collection"} -> %{"tab" => "subscriptions_all"}
+          {_, state, _} when is_binary(state) -> %{"tab" => state}
+          _ -> %{}
+        end
+
+      catalog_story_href(entry_id, params)
+    end
+
+    @doc "Builds a mount-safe relative link from an Area story to a catalog Screen or Flow."
+    def area_child_href(entry, query_params \\ %{})
+
+    def area_child_href(%{story_refs: [story_ref | _]}, query_params)
+        when is_binary(story_ref) and is_map(query_params) do
+      catalog_story_href(%{story_refs: [story_ref]}, query_params)
+    end
+
+    def area_child_href(%{id: entry_id}, _query_params) do
+      raise ArgumentError, "catalog entry #{entry_id} does not declare a child Storybook story"
     end
 
     defp resolve_entry(%{catalog_entry: %{id: _id} = entry, state: state}),
@@ -129,6 +223,17 @@ if Mix.env() != :prod do
           row
       end
     end
+
+    defp render_story(%{tier: "Screen", id: "screen.subscription.detail"}, state, true) do
+      AccrueAdmin.Storybook.Pages.Subscription.render_content(%{
+        tab: state,
+        storybook_static_preview?: true
+      })
+      |> Phoenix.HTML.safe_to_string()
+    end
+
+    defp render_story(entry, state, static_flow_step?) when is_boolean(static_flow_step?),
+      do: render_story(entry, state)
 
     defp render_story(%{tier: "Screen"} = entry, state) do
       render_screen(entry, state)
@@ -449,19 +554,19 @@ if Mix.env() != :prod do
            },
            state
          ) do
-      AccrueAdmin.Storybook.Pages.Subscription.render(%{tab: state})
+      AccrueAdmin.Storybook.Pages.Subscription.render_content(%{tab: state})
       |> Phoenix.HTML.safe_to_string()
     end
 
     defp render_screen(
            %{
              id: "screen.customer.detail",
-             story_refs: ["storybook/pages/customer_billing.story.exs"],
+             story_refs: ["storybook/pages/customer.story.exs"],
              scenario_provider: "AccrueAdmin.Storybook.CustomerPageScenarios"
            },
            state
          ) do
-      AccrueAdmin.Storybook.Pages.Customer.render(%{tab: state})
+      AccrueAdmin.Storybook.Pages.Customer.render_content(%{tab: state})
       |> Phoenix.HTML.safe_to_string()
     end
 

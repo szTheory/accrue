@@ -80,17 +80,19 @@ if Mix.env() != :prod do
         {"screen.customer.collection", state} ->
           params =
             case state do
-              "filtered_empty" -> %{"q" => "catalog-no-match-顧客"}
+              "default" -> %{"q" => "billing@riverside-dental.example"}
+              "filtered_empty" -> %{"q" => "jamie@riverside-dental.example"}
               "loading" -> %{"phase197_state" => "loading-skeleton"}
               "long_content" -> %{"q" => "phase257-customer"}
-              "duplicate_labels" -> %{"q" => "Storybook Customer Billing"}
+              "duplicate_labels" -> %{"q" => "Riverside Dental"}
               _ -> %{}
             end
 
           base_assigns("Customers", "/customers", scope, params)
           |> Map.merge(%{
             table_path: ScopedPath.build("/billing", "/customers", scope),
-            summary: %{customer_count: 3, with_default_payment_method_count: 0},
+            summary: %{customer_count: 3},
+            filter_counts: customer_filter_counts(state),
             owner_type_options: [{"", "All"}, {"Organization", "Organization"}],
             owner_type_type: :segmented
           })
@@ -99,10 +101,10 @@ if Mix.env() != :prod do
           params =
             case state do
               "all" -> %{"view" => "all"}
-              "filtered_empty" -> %{"view" => "all", "q" => "catalog-no-match-顧客"}
+              "filtered_empty" -> %{"view" => "all", "q" => "jamie@riverside-dental.example"}
               "loading" -> %{"view" => "all", "phase196_state" => "loading-skeleton"}
               "long_content" -> %{"view" => "all", "q" => "phase257-subscription"}
-              "duplicate_labels" -> %{"view" => "all", "q" => "Storybook Customer Billing"}
+              "duplicate_labels" -> %{"view" => "all", "q" => "Riverside Dental"}
               _ -> %{"status" => "past_due,canceling"}
             end
 
@@ -140,7 +142,7 @@ if Mix.env() != :prod do
         current_admin: %{id: "storybook-support-actor", role: :admin},
         organization_id: @org_id,
         organization_slug: "storybook-customer-billing",
-        organization_display_name: "Storybook customer billing",
+        organization_display_name: "Riverside Dental",
         platform_admin?: false,
         admin_org_ids: [@org_id],
         active_organization_id: @org_id,
@@ -149,6 +151,12 @@ if Mix.env() != :prod do
     end
 
     def fixture_owner_id, do: @org_id
+
+    defp customer_filter_counts("default"), do: %{on_file: 0, missing: 1}
+    defp customer_filter_counts("filtered_empty"), do: %{on_file: 0, missing: 0}
+    defp customer_filter_counts("loading"), do: %{on_file: 0, missing: 3}
+    defp customer_filter_counts("long_content"), do: %{on_file: 0, missing: 1}
+    defp customer_filter_counts("duplicate_labels"), do: %{on_file: 0, missing: 2}
 
     defp subscription_attributes(:active), do: SubscriptionPageScenarios.attributes(:active)
 
@@ -165,12 +173,7 @@ if Mix.env() != :prod do
 
       %{
         page_title: title,
-        brand: %{
-          app_name: "Billing",
-          logo_url: nil,
-          accent_hex: "#5D79F6",
-          accent_contrast_hex: "#FAFBFC"
-        },
+        brand: AccrueAdmin.Storybook.PreviewBrand.brand(),
         theme: "system",
         csp_nonce: nil,
         brand_css_path: nil,

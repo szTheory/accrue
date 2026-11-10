@@ -50,20 +50,27 @@ defmodule AccrueAdmin.Components.Timeline do
               <StatusBadge.status_badge :if={Map.get(item, :status)} status={Map.get(item, :status)} tone={tone(item)} />
             </div>
 
-            <div :if={Map.get(item, :subject_id)} class="ax-timeline-subject">
-              <span class="ax-timeline-subject-label"><%= subject_label(item) %></span>
-              <IdBadge.id_badge
-                id={"timeline-subject-#{Map.get(item, :id, :erlang.phash2(item))}"}
-                variant="plain"
-                id_value={to_string(Map.get(item, :subject_id))}
-                copy_label={String.downcase(Map.get(item, :subject_type) || "record") <> " ID"}
-                label={"Copy #{Map.get(item, :subject_type) || "record"} ID #{Map.get(item, :subject_id)}"}
-              />
-            </div>
-            <p :if={Map.get(item, :actor) && Map.get(item, :actor) != "system"} class="ax-timeline-actor">
-              Recorded by <%= Map.get(item, :actor) %>
-              <IdBadge.id_badge :if={Map.get(item, :actor_id)} id={"timeline-actor-#{Map.get(item, :id, :erlang.phash2(item))}"} id_value={to_string(Map.get(item, :actor_id))} label="Copy actor ID" copy_label="actor ID" variant="plain" />
-            </p>
+            <dl :if={Map.get(item, :subject_id) || actor_visible?(item)} class="ax-timeline-facts" aria-label="Event metadata">
+              <div :if={Map.get(item, :subject_id)} class="ax-timeline-fact">
+                <dt class="ax-timeline-fact-label"><%= subject_label(item) %></dt>
+                <dd class="ax-timeline-fact-value">
+                  <IdBadge.id_badge
+                    id={"timeline-subject-#{Map.get(item, :id, :erlang.phash2(item))}"}
+                    variant="plain"
+                    id_value={to_string(Map.get(item, :subject_id))}
+                    copy_label={String.downcase(Map.get(item, :subject_type) || "record") <> " ID"}
+                    label={"Copy #{Map.get(item, :subject_type) || "record"} ID #{Map.get(item, :subject_id)}"}
+                  />
+                </dd>
+              </div>
+              <div :if={actor_visible?(item)} class="ax-timeline-fact">
+                <dt class="ax-timeline-fact-label">Actor</dt>
+                <dd class="ax-timeline-fact-value">
+                  <%= actor_label(item) %>
+                  <IdBadge.id_badge :if={Map.get(item, :actor_id)} id={"timeline-actor-#{Map.get(item, :id, :erlang.phash2(item))}"} id_value={to_string(Map.get(item, :actor_id))} label="Copy actor ID" copy_label="actor ID" variant="plain" />
+                </dd>
+              </div>
+            </dl>
             <p :if={Map.get(item, :body)} class="ax-body"><%= Map.get(item, :body) %></p>
 
             <details :if={Map.get(item, :details)} class="ax-timeline-details" open={Map.get(item, :expanded, false)}>
@@ -87,12 +94,13 @@ defmodule AccrueAdmin.Components.Timeline do
 
   defp title_link?(item), do: Map.has_key?(item, :event_type) && is_binary(Map.get(item, :href))
 
-  # Shorten only when the rendered heading itself names this exact record type.
-  # An ambiguous/unknown event still needs "Subscription ID", "Customer ID", etc.
-  defp subject_label(item) do
-    subject_type = Map.get(item, :subject_type) || "Record"
-    title = Map.get(item, :title) || ""
-    if String.starts_with?(title, subject_type <> " "), do: "ID", else: subject_type <> " ID"
+  defp subject_label(item), do: (Map.get(item, :subject_type) || "Record") <> " ID"
+
+  defp actor_visible?(item),
+    do: Map.get(item, :actor) not in [nil, "system"]
+
+  defp actor_label(%{actor: actor}) when is_binary(actor) do
+    if String.downcase(actor) == "unknown", do: "Unknown", else: actor
   end
 
   defp tone(item) do

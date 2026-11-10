@@ -68,9 +68,22 @@ defmodule AccrueAdmin.Storybook.Areas.Recovery do
     """
   end
 
-  defp screen_href("screen.recovery.overview"), do: "/pages/recovery?tab=overview_default"
-  defp screen_href("screen.recovery.campaign"), do: "/pages/recovery?tab=campaign_default"
+  defp screen_href("screen.recovery.overview"),
+    do:
+      AdminCatalogStory.area_child_href(AdminCatalog.entry!("screen.recovery.overview"), %{
+        "tab" => "overview_default"
+      })
+
+  defp screen_href("screen.recovery.campaign"),
+    do:
+      AdminCatalogStory.area_child_href(AdminCatalog.entry!("screen.recovery.campaign"), %{
+        "tab" => "campaign_default"
+      })
 
   defp flow_href("flow.recovery-campaign-investigation"),
-    do: "/flows/recovery?tab=recovery_campaign_investigation"
+    do:
+      AdminCatalogStory.area_child_href(
+        AdminCatalog.entry!("flow.recovery-campaign-investigation"),
+        %{"tab" => "recovery_campaign_investigation"}
+      )
 end

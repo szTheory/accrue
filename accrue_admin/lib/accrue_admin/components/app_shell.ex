@@ -51,6 +51,8 @@ defmodule AccrueAdmin.Components.AppShell do
     <div
       id="accrue-admin-shell"
       class="ax-shell"
+      data-admin-profile={@brand[:profile]}
+      data-theme={@theme}
       data-mount-path={@mount_path}
       data-connection-state="connected"
       data-stale-disable-selector={@stale_disable_selector}

@@ -75,6 +75,10 @@ defmodule AccrueAdmin.E2E.Plug do
     json(conn, 200, Fixtures.seed_dashboard!())
   end
 
+  post "/seed/admin-catalog-storybook" do
+    json(conn, 200, %{ok: true, counts: Fixtures.seed_admin_catalog_storybook!()})
+  end
+
   post "/seed/operator-flows" do
     json(conn, 200, Fixtures.seed_operator_flows!())
   end
@@ -159,6 +163,10 @@ defmodule AccrueAdmin.E2E.Plug do
 
   post "/__e2e__/seed/dashboard" do
     json(conn, 200, Fixtures.seed_dashboard!())
+  end
+
+  post "/__e2e__/seed/admin-catalog-storybook" do
+    json(conn, 200, %{ok: true, counts: Fixtures.seed_admin_catalog_storybook!()})
   end
 
   post "/__e2e__/seed/operator-flows" do

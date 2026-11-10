@@ -56,5 +56,6 @@ defmodule AccrueAdmin.ComponentKitchenLiveTest do
     assert html =~ "Open invoice queue"
     assert html =~ "Customer lookup specimen"
     assert html =~ "Enter the organization slug or platform owner scope"
+    assert html =~ ~s(class="ax-data-table-shell" data-group-state="long-content" tabindex="0")
   end
 end

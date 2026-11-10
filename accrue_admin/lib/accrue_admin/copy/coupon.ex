@@ -28,7 +28,7 @@ defmodule AccrueAdmin.Copy.Coupon do
   def coupons_list_filtered_empty_title, do: "No coupons match these filters."
 
   def coupons_list_filtered_empty_body,
-    do: "Clear filters or adjust the search to see coupons."
+    do: "Try a different search or reset the filters."
 
   def coupons_list_loading_label, do: "Loading coupons."
 

@@ -233,4 +233,4 @@ Plans:
 
 ## Next
 
-Phase 256.1 has 12/12 plans complete, but verification is `human_needed`. Complete the three checks in `256.1-UAT.md`, then run `$gsd-verify-work 256.1`. Keep Phase 257 stopped until verification passes; G-257-1 remains failed until its implementation and operator review are complete. Phase 258 remains downstream.
+Phase 256.1 has 12/12 plans complete, but verification is `human_needed`. `256.1-UAT.md` records one pending operator-comprehension check, one open visual/keyboard issue, and the reviewed Plan 01 prohibitions. Reconcile affected audit/browser receipts after the owner-review source changes, complete the pending check and resolve or explicitly disposition the issue, then run `$gsd-verify-work 256.1`. Keep Phase 257 stopped until verification passes; G-257-1 remains failed until its implementation and operator review are complete. Phase 258 remains downstream.

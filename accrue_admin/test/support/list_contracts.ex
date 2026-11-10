@@ -27,7 +27,7 @@ defmodule AccrueAdmin.ListContracts do
       states: %{
         first_run_empty: "No customers yet.",
         queue_empty: nil,
-        filtered_empty: "No customers match these filters.",
+        filtered_empty: "No customers found.",
         loading: "Loading customers."
       },
       clear_all_on_default?: false
@@ -189,7 +189,7 @@ defmodule AccrueAdmin.ListContracts do
       states: %{
         first_run_empty: "No billing events yet.",
         queue_empty: nil,
-        filtered_empty: "No events match these filters.",
+        filtered_empty: "No billing events match these filters.",
         loading: "Loading billing events."
       },
       clear_all_on_default?: false
