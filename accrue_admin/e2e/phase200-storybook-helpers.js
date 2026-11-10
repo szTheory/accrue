@@ -3,13 +3,11 @@ const path = require("path");
 const { expect } = require("@playwright/test");
 
 const REPO_ROOT = path.resolve(__dirname, "..", "..");
-const PHASE200_EVIDENCE_DIR = path.join(
-  REPO_ROOT,
-  ".planning",
-  "phases",
-  "200-idempotent-verification-sign-off",
-  "evidence"
-);
+// Keep explicitly isolated verification runs out of historical phase evidence.
+// The legacy closeout tools retain their default when no output override is set.
+const PHASE200_EVIDENCE_DIR = process.env.PLAYWRIGHT_OUTPUT_DIR
+  ? path.resolve(__dirname, "..", process.env.PLAYWRIGHT_OUTPUT_DIR)
+  : path.join(REPO_ROOT, ".planning", "phases", "200-idempotent-verification-sign-off", "evidence");
 const STORYBOOK_PATH_FRAGMENT = "/dev/storybook";
 
 function phase200EvidencePath(fileName) {

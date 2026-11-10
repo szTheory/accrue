@@ -260,7 +260,9 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
       page,
     }, testInfo) => {
       test.skip(testInfo.project.name !== "chromium-desktop", "catalog matrix runs once in the desktop project");
-      test.setTimeout(900_000);
+      // The full 1,860-group scan reached 1,671 groups at 15 minutes locally.
+      // Allow its measured ~17-minute runtime plus margin without dropping rows.
+      test.setTimeout(1_200_000);
 
       const crypto = require("crypto");
       const repoRoot = path.resolve(__dirname, "..", "..");

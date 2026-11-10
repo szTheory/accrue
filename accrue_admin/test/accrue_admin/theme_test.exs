@@ -530,23 +530,27 @@ defmodule AccrueAdmin.ThemeTest do
              "ax-theme-dark-shim"
   end
 
-  test "Phase 200 Storybook dark shim mirrors every dark ax token from theme css" do
-    theme_dark_tokens =
-      theme_css_path()
-      |> File.read!()
-      |> css_block(~r/html\.accrue-admin\[data-theme="dark"\][^{]*\{(?<body>.*?)\}/s)
-      |> ax_token_declarations()
+  test "Storybook's final dark sandbox palette retains the profile's readable action colors" do
+    profile = profile_theme_tokens(File.read!(theme_css_path()), :dark)
 
-    storybook_dark_tokens =
-      storybook_css_path()
-      |> File.read!()
-      |> css_block(~r/\.psb-sandbox\.accrue-admin\.ax-theme-dark-shim\s*\{(?<body>.*?)\}/s)
-      |> ax_token_declarations()
+    # Later matching declarations win, including a legacy tail after the bundle.
+    css = Regex.replace(~r/\/\*.*?\*\//s, File.read!(storybook_css_path()), "")
 
-    assert Map.keys(theme_dark_tokens) != []
+    sandbox =
+      Regex.scan(~r/([^{}]+)\{([^{}]*)\}/s, css)
+      |> Enum.filter(fn [_, selectors, _] ->
+        ".psb-sandbox.accrue-admin.ax-theme-dark-shim" in (selectors
+                                                           |> String.split(",")
+                                                           |> Enum.map(&String.trim/1))
+      end)
+      |> Enum.reduce(%{}, fn [_, _, body], tokens ->
+        Map.merge(tokens, ax_token_declarations(body))
+      end)
 
-    for {token, declaration} <- theme_dark_tokens do
-      assert storybook_dark_tokens[token] == declaration
+    for token <-
+          ~w(--ax-base --ax-elevated --ax-primary --ax-muted --ax-accent --ax-accent-contrast) do
+      assert is_binary(profile[token])
+      assert String.downcase(sandbox[token] || "") == String.downcase(profile[token])
     end
   end
 

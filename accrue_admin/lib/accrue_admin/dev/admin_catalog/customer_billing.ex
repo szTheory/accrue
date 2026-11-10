@@ -91,7 +91,7 @@ if Mix.env() != :prod do
             ref(
               "Current repository behavior",
               "accrue_admin/lib/accrue_admin/live/customers_live.ex",
-              "render/1, customer_filter_fields/2, customer_lens_chips/2"
+              "render/1, customer_filter_fields/4, owner_type_filter_fields/3"
             )
           ],
           [
