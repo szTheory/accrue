@@ -1033,6 +1033,10 @@ async function configureCatalogPairWidths(page, pairs, width) {
       root.style.inlineSize = containerWidth ? containerWidth + "px" : "";
       root.style.maxInlineSize = containerWidth ? containerWidth + "px" : "";
       root.style.marginInlineStart = containerWidth ? "0" : "";
+      root.style.boxSizing = containerWidth ? "border-box" : "";
+      if (containerWidth && Math.abs(root.getBoundingClientRect().width - containerWidth) > 1) {
+        errors.push(configuration.entry_id + "/" + configuration.state + " did not reach the requested outer width " + containerWidth);
+      }
     }
     return errors;
   }, { configurations, containerWidth: width.container || 0 });
@@ -1127,6 +1131,7 @@ async function scanCatalogTarget(page, pair, width, selector, row, theme, blocki
     catalogRoot.style.inlineSize = "";
     catalogRoot.style.maxInlineSize = "";
     catalogRoot.style.marginInlineStart = "";
+    catalogRoot.style.boxSizing = "";
   });
   if (width.container) {
     await target.evaluate((element, containerWidth) => {
@@ -1140,6 +1145,7 @@ async function scanCatalogTarget(page, pair, width, selector, row, theme, blocki
       catalogRoot.style.inlineSize = containerWidth + "px";
       catalogRoot.style.maxInlineSize = containerWidth + "px";
       catalogRoot.style.marginInlineStart = "0";
+      catalogRoot.style.boxSizing = "border-box";
     }, width.container);
   }
   const measured = await target.evaluate((element) => {

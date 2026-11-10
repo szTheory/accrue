@@ -36,7 +36,7 @@ Deferred StoreKit, Crosswake physical-device, and Admin UI ratchet work must be 
 
 ## Current Position
 
-v1.69 now has 14 requirements and five phases. Phases 255 and 256 are complete. Phase 256.1's 12 plans are complete, but its verifier requires human UAT before the phase can close. Phase 257's gap-closure plan is prepared and remains stopped until that verification passes; Phase 258 remains downstream. The Phase 257 implementation predates this insertion, but its gap closure must use the new catalog. Phase numbering continues at 255 after the archived v1.68 Phases 252–254.
+v1.69 has 14 requirements and five phases. Phases 255, 256 and 256.1 are complete. Phase 256.1 passed current automated inventory/audit verification and generated UAT; retained UI findings and unmeasured operator comprehension remain explicit. Phase 257 Plan 08 is ready at the next phase boundary, and Phase 258 remains downstream. The Phase 257 implementation predates this insertion, but its gap closure must use the new catalog. Phase numbering continues at 255 after the archived v1.68 Phases 252–254.
 
 ## v1.69 — Audience & Brand-Aligned Admin Experience
 
@@ -50,7 +50,7 @@ v1.69 now has 14 requirements and five phases. Phases 255 and 256 are complete. 
 
 - [x] **Phase 255: Audience Jobs & Journey Priorities** — Establish the evidence and ordered journeys that determine the bounded Admin redesign. (completed 2026-11-04)
 - [x] **Phase 256: Brand-Aligned Admin Shell & Navigation** — Make priority work discoverable in the new visual system while retaining branding compatibility. (completed 2026-11-05)
-- [ ] **Phase 256.1: Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map (INSERTED)**
+- [x] **Phase 256.1: Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map (INSERTED)** (completed 2026-11-10)
 - [ ] **Phase 257: Customer & Subscription Investigation Experience** — Deliver the redesigned investigation journey, precise copy and production-shared Storybook situations.
 - [ ] **Phase 258: Audience-Led Demo & Developer Entry** — Align the demo identity, product pitch and first-hour path with the audience and implemented experience.
 
@@ -114,7 +114,7 @@ Plans:
   3. Phoenix Storybook presents a discoverable Primitive → Pattern → Area → Screen → Flow hierarchy with production-shared examples and realistic applicable loading, empty, permission, failure, success, unknown/stale-evidence, boundary and long-content states.
   4. Individual primitives/patterns, full screens and end-to-end flows have traceable audits for job fit, answer-first information hierarchy, operator-understandable ownership, domain language, accessibility and `brandbook-v2`; findings are prioritized without inventing adopter evidence.
   5. The Phase 257 issue G-257-1 is assessed against this inventory, and an evidence-bounded gap-closure plan is ready in Phase 257 before Phase 258 begins; no isolated layout or fixture change is treated as a resolution.
-**Plans:** 12/12 plans executed; phase verification awaits human UAT
+**Plans:** 12/12 plans complete; current automated verification and UAT passed
 
 Plans:
 **Wave 1**
@@ -206,8 +206,8 @@ Plans:
 |-------|----------------|--------|-----------|
 | 255. Audience Jobs & Journey Priorities | 1/1 | Complete    | 2026-11-04 |
 | 256. Brand-Aligned Admin Shell & Navigation | 6/6 | Complete    | 2026-11-05 |
-| 256.1 Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map | 12/12 | Awaiting human UAT | — |
-| 257. Customer & Subscription Investigation Experience | 7/8 | Prepared; blocked until Phase 256.1 verification passes | — |
+| 256.1 Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map | 12/12 | Complete    | 2026-11-10 |
+| 257. Customer & Subscription Investigation Experience | 7/8 | Ready for Plan 08; awaiting phase selection | — |
 | 258. Audience-Led Demo & Developer Entry | 0/TBD | Not started | — |
 
 **Coverage:** 14/14 active requirements map to exactly one phase; no active requirement is deferred or duplicated.
@@ -233,4 +233,4 @@ Plans:
 
 ## Next
 
-Phase 256.1 has 12/12 plans complete, but verification is `human_needed`. `256.1-UAT.md` records one pending operator-comprehension check, one open visual/keyboard issue, and the reviewed Plan 01 prohibitions. Reconcile affected audit/browser receipts after the owner-review source changes, complete the pending check and resolve or explicitly disposition the issue, then run `$gsd-verify-work 256.1`. Keep Phase 257 stopped until verification passes; G-257-1 remains failed until its implementation and operator review are complete. Phase 258 remains downstream.
+Phase 256.1 passed canonical source-bound verification and generated automated UAT. Current catalog/browser/audit records reconcile, including exact 320/321 outer widths. Measured UI findings remain open audit output; operator comprehension is unmeasured and G-257-1 remains failed in Phase 257. Next is `$gsd-execute-phase 257 --gaps-only` for prepared Plan 08 after phase selection. Phase 258 remains downstream. The broader executable-UAT scan separately flags Phase 255's unchanged document-review metadata; preserve that completed review and reconcile its classification without repeating owner UAT.

@@ -33,7 +33,7 @@ v1.49 **Realistic Demo App & Adoption Evidence** shipped on **2026-06-02**. The 
 
 ## Current State
 
-**Latest completed milestone: v1.68 — UI Storybook Stress Testing, completed 2026-11-04.** All 22 requirements are complete across Phases 252–254 (34 plans). The approved milestone **v1.69 — Audience & Brand-Aligned Admin Experience** is in progress with 14 requirements and five phases: Phases 255 and 256 are complete; urgent Phase 256.1 is next to inventory every Admin surface and flow in Phoenix Storybook; Phase 257's user-reported hierarchy gap remains open and Phase 258 waits behind its resolution. v1.68 established production-backed subscription stories and scenarios, a real collection-to-detail operator journey, and recurring source-bound browser, accessibility, visual, cost and curation checks. What it delivered:
+**Latest completed milestone: v1.68 — UI Storybook Stress Testing, completed 2026-11-04.** All 22 requirements are complete across Phases 252–254 (34 plans). The approved milestone **v1.69 — Audience & Brand-Aligned Admin Experience** is in progress with 14 requirements and five phases: Phases 255, 256 and 256.1 are complete; the Admin inventory and six-dimension Phoenix Storybook audit passed current automated verification with retained UI findings; Phase 257's user-reported hierarchy gap remains open and Phase 258 waits behind its resolution. v1.68 established production-backed subscription stories and scenarios, a real collection-to-detail operator journey, and recurring source-bound browser, accessibility, visual, cost and curation checks. What it delivered:
 - Phase 252 added production-backed component/area stories, realistic shared scenario facts, an isolated review lab, production package boundaries and required CI coverage.
 - Phase 253 shared production collection and detail rendering with Storybook and proved the authorized subscription journey, including exact target, fresh authority, inert dismissal and truthful results.
 - Phase 254 added conservative recurring selection, 151 source-bound browser cells, accessibility and deep probes, reviewed corrections, cost budgets and next-job curation.
@@ -70,7 +70,7 @@ See [v1.68 archive](milestones/v1.68-ROADMAP.md), [requirements](milestones/v1.6
 
 **Selected seed context:** SEED-004 contributes its bounded Admin information-architecture direction; SEED-009 contributes only still-relevant realistic Storybook and composition guardrails already built on in v1.68. SEED-003 remains a separate repository-hygiene checklist. Seed files remain unchanged.
 
-**Sequence:** Phases **255** and **256** are complete. Urgent Phase **256.1** now inserts the comprehensive inventory before Phase **257** gap closure and Phase **258**. Phase 257's original implementation predates the insertion; its user-reported hierarchy gap remains open until an inventory-led plan resolves it. Phase 255's design-input artifact preserves the evidence and ownership boundaries for the redesign.
+**Sequence:** Phases **255**, **256** and **256.1** are complete. The verified comprehensive inventory/audit now prepares Phase **257** Plan 08; Phase **258** remains downstream. Phase 257's original implementation predates the insertion; its user-reported hierarchy gap remains open until an inventory-led plan resolves it. Phase 255's design-input artifact preserves the evidence and ownership boundaries for the redesign.
 
 ## Planning Context for v1.69
 
@@ -1144,6 +1144,8 @@ Phase 244 decisions: use explicit producer-confirmed labels, keep unknown outcom
 | Inspect fixture capture destinations before regression execution and keep generated output from overwriting historical evidence. | Phase 242 lesson — only this run’s generated historical captures were preserved in scratch and restored; no extra visual claim or correction loop. |
 | Improve existing UI through production-backed Storybook situations, starting with the subscription job; preserve real lifecycle/authority proof, token owners, retained kitchen and bounded design review. | ✓ Good — v1.68 completed and archived with all 22 requirements, 34 plans and three verified phases; presentation findings that the redesign will replace remain deferred. |
 
+The verification default now explicitly permits useful throwaway checks, uses recurring CI only for recurring value, and preserves completed owner reviews. Phase 256.1 acceptance is inventory/audit coverage with unmeasured comprehension disclosed; actual post-fix operator comprehension remains in Phase 257. See [the standing policy](notes/2026-11-04-shift-left-verification-and-ci-efficiency.md) and [reconciliation evidence](notes/2026-11-10-phase2561-automated-verification.md).
+
 ## Evolution
 
 This document evolves at phase transitions and milestone boundaries.
@@ -1162,4 +1164,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-04 after Phase 255 completion and transition to Phase 256.*
+*Last updated: 2026-11-10 after Phase 256.1 verification and the Phase 257 boundary.*

@@ -95,10 +95,25 @@ function archiveAwareVerificationRef(ref, phaseDir) {
 }
 
 function hasUnresolvedHumanVerification(verification) {
-  return (
-    /^\s*why_human:\s*\S/im.test(verification) ||
-    /^\s*status:\s*human_needed\s*$/im.test(verification)
-  );
+  if (/^\s*status:\s*human_needed\s*$/im.test(verification)) return true;
+  const rationales = [...verification.matchAll(/^\s*why_human:\s*\S[^\n]*/gim)];
+  if (rationales.length === 0) return false;
+
+  // Preserve completed review evidence without mistaking its rationale for a
+  // new checkpoint. Unknown formats and rationales outside this block fail closed.
+  const metadata = frontmatter(verification, "VERIFICATION.md");
+  const block = metadata.match(/^human_verification:[ \t]*\n((?:[ \t]+[^\n]*(?:\n|$)|\n)*)/m);
+  if (!block) return true;
+  const entries = block[1].split(/(?=^  - )/m);
+  let completed = 0;
+  for (const entry of entries) {
+    const count = [...entry.matchAll(/^\s*why_human:\s*\S[^\n]*/gim)].length;
+    const result = entryScalar(entry, "result") || "";
+    const terminal = /^(?:pass(?:ed)?|accepted|resolved)$/i.test(result);
+    const ownerReview = /^(?:pass(?:ed)?|accepted|resolved) by (?:the )?owner on \d{4}-\d{2}-\d{2}\b/i.test(result);
+    if (terminal || ownerReview) completed += count;
+  }
+  return completed !== rationales.length;
 }
 
 function isBackendZeroHumanPlan(source) {
@@ -499,6 +514,34 @@ function currentPhase(root) {
   return phase;
 }
 
+function verifyCompletedReviewState() {
+  const temporaryRoot = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "executable-uat-review-state-"));
+  const phaseDir = path.join(temporaryRoot, "253-review-state-fixture");
+  fs.mkdirSync(phaseDir);
+  const report = (items, status = "passed") => `---\nstatus: ${status}\nbehavior_unverified: 0\nhuman_verification:\n${items}\n---\n`;
+  const item = (result) => `  - test: Inspect current screenshots\n    why_human: Visual judgment requires a reviewer\n${result === null ? "" : `    result: ${JSON.stringify(result)}\n`}`;
+  try {
+    fs.writeFileSync(path.join(phaseDir, "253-01-SUMMARY.md"), "---\nstatus: complete\ncompleted: 2026-11-04\ncoverage:\n  - id: D1\n    description: Fixture behavior\n    verification:\n      - kind: unit\n        ref: example.test.mjs#fixture\n        status: pass\n    human_judgment: false\n---\n");
+    const verificationPath = path.join(phaseDir, "253-VERIFICATION.md");
+    const closed = item("Accepted by the owner on 2026-11-04; warnings remain documented follow-ups.");
+    fs.writeFileSync(verificationPath, report(closed));
+    generateAutomatedUat(phaseDir);
+    assert.doesNotThrow(() => validatePhaseDirectory(phaseDir, []));
+    for (const result of [null, "pending", "deferred", "not accepted", "accepted pending more review", "accepted?"]) {
+      fs.writeFileSync(verificationPath, report(item(result)));
+      assert.throws(() => validatePhaseDirectory(phaseDir, []), /human verification language remains/);
+    }
+    fs.writeFileSync(verificationPath, report(closed + item("pending")));
+    assert.throws(() => validatePhaseDirectory(phaseDir, []), /human verification language remains/);
+    fs.writeFileSync(verificationPath, report(closed, "human_needed"));
+    assert.throws(() => validatePhaseDirectory(phaseDir, []), /status must be passed/);
+    fs.writeFileSync(verificationPath, report(closed) + "\nwhy_human: Unclassified external evidence\n");
+    assert.throws(() => validatePhaseDirectory(phaseDir, []), /human verification language remains/);
+  } finally {
+    fs.rmSync(temporaryRoot, { recursive: true, force: true });
+  }
+}
+
 function selfTest() {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), "accrue-executable-uat-"));
   const phaseTemp = path.join(temp, "218-test");
@@ -679,6 +722,7 @@ function selfTest() {
   } finally {
     fs.rmSync(temp, { recursive: true, force: true });
   }
+  verifyCompletedReviewState();
   console.log("executable UAT contract self-test: PASS");
 }
 
