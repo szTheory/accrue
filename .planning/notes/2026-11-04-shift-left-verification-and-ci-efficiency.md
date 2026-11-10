@@ -1,15 +1,18 @@
 # Shift-Left Verification and CI/CD Efficiency
 
 **Recorded:** 2026-11-04  
-**Source:** User workflow preference, reaffirmed during Phase 255 verification.
+**Source:** User workflow preference, reaffirmed during Phase 255 verification and Phase 256.1 evidence reconciliation on 2026-11-10.
 
 ## Verification default
 
 - Start from observable acceptance claims and inspect existing automated evidence before presenting UAT.
 - Reuse focused tests, integration/E2E/smoke/seam checks, browser evidence, and CI owners that already cover a claim. Add recurring CI coverage only when the check has repeated value; keep one-off documentation or review checks local when CI would not provide recurring feedback.
+- Start automating observable checks as soon as they can give useful feedback. Useful throwaway probes are allowed; permanent test infrastructure and CI are not prerequisites for a one-time verification. Choose the smallest sufficient evidence and stop broadening once acceptance is covered or the remaining boundary is unobservable.
 - Target zero user-run UAT when evidence can be produced and reviewed locally. Close matching checks from current passing evidence, and hand off only what requires real adopter input, irreducible human judgment, physical access, live-provider/external state, or unavailable observation. Name the concrete missing evidence. Never treat tests, fixtures, demos, or repository behavior as adopter research or live-provider proof.
 - Before a genuinely human-only handoff, finish all safe setup and checks first. Give the minimal steps and expected reply inline in chat, and open the relevant local page with representative disposable data when possible. A linked Markdown runbook may be optional backup, but must never be required reading for the user's check.
 - Preserve completed UAT and gap-closure evidence. Do not rerun or reopen a verified check unless new evidence, changed behavior, or a regression calls it into question.
+- Record each closed claim's evidence, covered inputs, and concrete reopening trigger in the owning phase. A repeated boilerplate request reaffirms this default; it does not reset completed checks or authorize downstream phases through an unresolved acceptance stop.
+- Reconcile generated UAT with the approved phase contract and executable SUMMARY coverage. Proving that a catalog honestly labels comprehension as unmeasured is different from measuring comprehension. Keep the latter at the phase that actually promises it; preserve genuine gaps and owner feedback when correcting an added workflow prerequisite.
 
 ## CI and release/CD efficiency
 
