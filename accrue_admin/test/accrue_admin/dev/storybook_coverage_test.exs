@@ -2081,15 +2081,32 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
       assert variation.attributes == attributes
       assert variation.note =~ attributes.proof_lane
+      assert variation.note =~ "host owner identity unavailable"
       assert story_html =~ "Active authorization scope"
       assert story_html =~ "Billed owner"
       assert story_html =~ "Customer record ID"
       assert story_html =~ ~s(id="ax-overlay-root")
+
+      owner_text =
+        production_page_html
+        |> Floki.parse_document!()
+        |> Floki.find(".ax-summary-card .ax-summary-facts span")
+        |> Enum.find(&(Floki.text(&1) =~ "Billed owner"))
+        |> Floki.text()
+
+      assert owner_text =~ "#{assigns.customer.owner_type} #{assigns.customer.owner_id}"
+      assert owner_text =~ "Human identity unavailable"
+
+      {billing_answer, _} = :binary.match(production_page_html, "Default payment method")
+      {peer_records, _} = :binary.match(production_page_html, "Customer peer record sets")
+      assert billing_answer < peer_records
     end
 
     canonical = CustomerPageScenarios.assigns!(CustomerPageScenarios.attributes(:launch))
     empty = CustomerPageScenarios.assigns!(CustomerPageScenarios.attributes(:empty_records))
 
+    assert canonical.customer.owner_type == "Organization"
+    assert canonical.customer.owner_id == "98199a4c-9198-4b4c-94aa-a95d6f0e7c42"
     assert empty.customer.id == canonical.customer.id
     assert empty.current_owner_scope == canonical.current_owner_scope
     assert empty.return_path == canonical.return_path
@@ -2213,6 +2230,90 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     assert_raise ArgumentError, ~r/unsupported whole customer page scenario/, fn ->
       CustomerPageScenarios.attributes(:foreign_customer)
+    end
+  end
+
+  test "subscription page stories preserve exact billed-owner facts and static proof limits" do
+    alias AccrueAdmin.Live.SubscriptionLive
+    alias AccrueAdmin.Storybook.Pages.Subscription
+    alias AccrueAdmin.Storybook.SubscriptionPageScenarios
+
+    expected_states = [
+      :active,
+      :scheduled_cancellation,
+      :incomplete_evidence,
+      :review_cancel_now,
+      :awaiting_step_up,
+      :dispatching,
+      :result_confirmed,
+      :result_pending,
+      :result_failed,
+      :result_unconfirmed
+    ]
+
+    variations = Subscription.variations()
+    assert Enum.map(variations, & &1.id) == expected_states
+
+    for variation <- variations do
+      assigns = SubscriptionPageScenarios.assigns!(variation.attributes)
+
+      story_html =
+        Subscription.render(%{tab: variation.id})
+        |> Phoenix.HTML.safe_to_string()
+
+      production_page_html =
+        Phoenix.LiveViewTest.__render_component__(
+          AccrueAdmin.Endpoint,
+          &SubscriptionLive.subscription_page/1,
+          assigns,
+          []
+        )
+
+      assert story_html =~ production_page_html
+      assert variation.note =~ "host owner identity unavailable"
+
+      owner_row =
+        production_page_html
+        |> Floki.parse_document!()
+        |> Floki.find("[data-ax-summary-list] .ax-summary-list-row")
+        |> Enum.find(&(Floki.text(Floki.find(&1, "dt")) == "Billed owner"))
+
+      owner_text = Floki.text(owner_row)
+      assert owner_text =~ "#{assigns.customer.owner_type} #{assigns.customer.owner_id}"
+      assert owner_text =~ "Human identity unavailable"
+      assert assigns.customer.owner_type == "Organization"
+      assert assigns.customer.owner_id == "b7c77d8c-c167-4eac-b977-4f835a5947bd"
+
+      {scope, _} = :binary.match(production_page_html, "Active authorization scope")
+      {owner, _} = :binary.match(production_page_html, "Billed owner")
+      {answer, _} = :binary.match(production_page_html, "Subscription actions")
+      {technical_details, _} = :binary.match(production_page_html, "Provider and record details")
+
+      assert scope < owner
+      assert owner < answer
+      assert answer < technical_details
+    end
+
+    assert_raise ArgumentError, ~r/unsupported fields/, fn ->
+      SubscriptionPageScenarios.assigns!(
+        Map.put(SubscriptionPageScenarios.attributes(:active), :customer_id, "foreign-customer")
+      )
+    end
+
+    assert_raise ArgumentError, ~r/attribution does not match/, fn ->
+      SubscriptionPageScenarios.assigns!(
+        Map.put(SubscriptionPageScenarios.attributes(:active), :actor, "real billing operator")
+      )
+    end
+
+    assert_raise ArgumentError, ~r/incomplete/, fn ->
+      SubscriptionPageScenarios.assigns!(
+        Map.delete(SubscriptionPageScenarios.attributes(:active), :job)
+      )
+    end
+
+    assert_raise ArgumentError, ~r/unsupported whole subscription page scenario/, fn ->
+      SubscriptionPageScenarios.attributes(:foreign_subscription)
     end
   end
 

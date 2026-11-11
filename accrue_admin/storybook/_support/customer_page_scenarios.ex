@@ -20,7 +20,8 @@ defmodule AccrueAdmin.Storybook.CustomerPageScenarios do
     job: "inspect a customer and related billing records",
     input_source: "deterministic Cadence scenario facts",
     production_renderer: "AccrueAdmin.Live.CustomerLive.customer_page/1",
-    proof_lane: "static whole-page render; no mounted effects or provider calls"
+    proof_lane:
+      "static whole-page render; host owner identity unavailable; no mounted effects or provider calls"
   }
   @allowed_attributes Map.keys(@attribution) ++ [:scenario]
 

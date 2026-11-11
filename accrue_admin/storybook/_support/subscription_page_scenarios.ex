@@ -31,7 +31,7 @@ defmodule AccrueAdmin.Storybook.SubscriptionPageScenarios do
     job: "understand subscription state and choose a supported next action",
     input_source: "deterministic Cadence scenario facts",
     production_renderer: "AccrueAdmin.Live.SubscriptionLive.subscription_page/1",
-    proof_lane: "static whole-page render"
+    proof_lane: "static whole-page render; host owner identity unavailable"
   }
   @allowed_attributes Map.keys(@attribution) ++ [:scenario, :snapshot]
 
