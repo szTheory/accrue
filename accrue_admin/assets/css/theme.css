@@ -252,16 +252,18 @@ html.accrue-admin {
    The two NON-media dark scopes are merged into one combined selector list so the
    dark --ax-* set is authored ONCE (was triplicated). Scopes:
    - html.accrue-admin[data-theme='dark']  — full-page production use;
-   - html.accrue-admin [data-theme='dark'] / .accrue-admin [data-theme='dark'] —
-     component-lab sub-tree re-scoping (standard Radix/Primer pattern).
+   - nested themed specimens — component-lab sub-tree re-scoping.
+     The application shell carries a server-rendered preference for Storybook,
+     but mounted pages inherit their live preference from html. Re-declaring
+     tokens there would shadow the profile and survive a client theme switch.
    The @media (prefers-color-scheme: dark) html.accrue-admin[data-theme='system'] copy
    below MUST stay a separate rule — CSS cannot list a media-gated selector here.
    Must contain the FULL dark token set — no subset. */
 html.accrue-admin[data-theme="dark"],
 .psb-sandbox.accrue-admin.ax-theme-dark-shim,
 html.psb[class~="psb:dark"] .psb-sandbox.accrue-admin,
-html.accrue-admin [data-theme="dark"],
-.accrue-admin [data-theme="dark"] {
+html.accrue-admin [data-theme="dark"]:not(.ax-shell),
+.accrue-admin [data-theme="dark"]:not(.ax-shell) {
   --ax-base: #0f1318;
   --ax-elevated: #171d24;
   --ax-sunken: #0b1015;
@@ -399,7 +401,8 @@ html.accrue-admin[data-admin-profile="accrue"][data-theme="system"],
   --ax-primary: #17392D;
   --ax-muted: #5B6A60;
   --ax-subtle: #17392D;
-  --ax-border: rgba(23, 57, 45, 0.18);
+  --ax-border: #D8D0BC;
+  --ax-brand-closing-line: #3F8A68;
   --ax-border-strong: rgba(23, 57, 45, 0.30);
   --ax-success: #2E6B4E;
   --ax-success-readable: #2E6B4E;
@@ -463,6 +466,7 @@ html.psb[class~="psb:dark"] .psb-sandbox.accrue-admin,
 html.psb[class~="psb:dark"] .psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"][data-theme="system"] {
   --ax-base: #17392D;
   --ax-elevated: #1F4538;
+  --ax-brand-closing-line: #8FCBAA;
   --ax-sunken: #17392D;
   --ax-primary: #F3EEDF;
   --ax-muted: #A7BCAE;
@@ -528,6 +532,7 @@ html.psb[class~="psb:dark"] .psb-sandbox.accrue-admin .ax-shell[data-admin-profi
   .psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"][data-theme="system"] {
     --ax-base: #17392D;
     --ax-elevated: #1F4538;
+    --ax-brand-closing-line: #8FCBAA;
     --ax-sunken: #17392D;
     --ax-primary: #F3EEDF;
     --ax-muted: #A7BCAE;

@@ -94,6 +94,42 @@ html.accrue-admin[data-admin-profile="accrue"] [data-ax-currency-pair] .ax-kpi-v
   font-weight: 400;
 }
 
+/* Brandbook v2's Admin roles apply equally to mounted pages and Accrue's
+   Storybook content. Host/unset-profile surfaces keep their existing tokens. */
+html.accrue-admin[data-admin-profile="accrue"],
+.psb-sandbox.accrue-admin {
+  --ax-type-xs: 0.6875rem;
+  --ax-type-md: 0.875rem;
+  --ax-type-lg: 0.9375rem;
+  --ax-leading-normal: 1.4285714286;
+  --ax-radius-sm: 6px;
+  --ax-radius-md: 6px;
+  --ax-radius-lg: 6px;
+  --ax-shadow-sm: none;
+}
+
+html.accrue-admin[data-admin-profile="accrue"] body.accrue-admin-shell,
+.psb-sandbox.accrue-admin {
+  font-size: var(--ax-type-md); /* ax-type-exception: selected profile's 14/20 Admin text role. */
+  line-height: var(--ax-leading-normal);
+}
+
+html.accrue-admin[data-admin-profile="accrue"] :is(.ax-summary-title, .ax-page-header h1),
+.psb-sandbox.accrue-admin :is(.ax-summary-title, .ax-page-header h1) {
+  font: 600 1.75rem/2.125rem var(--ax-font-display); /* ax-type-exception: brandbook's 28/34 Admin page-title role. */
+  letter-spacing: normal;
+  color: var(--ax-primary);
+  width: fit-content;
+  max-width: 100%;
+  padding-bottom: var(--ax-space-sm);
+  border-bottom: 3px double var(--ax-brand-closing-line);
+}
+
+html.accrue-admin[data-admin-profile="accrue"] .ax-detail-section-title,
+.psb-sandbox.accrue-admin .ax-detail-section-title {
+  font: 600 var(--ax-type-lg)/1.25rem var(--ax-font-sans); /* ax-type-exception: brandbook's 15/20 section-title role. */
+}
+
 /* === AX BREAKPOINT REGISTRY ===
    CSS @media cannot read var(), so values live here as documented constants.
    Every @media below carries an inline token comment so it is grep-able.

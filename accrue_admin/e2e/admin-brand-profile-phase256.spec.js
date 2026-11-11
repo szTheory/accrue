@@ -16,6 +16,56 @@ function digest(bytes) {
   return crypto.createHash("sha256").update(bytes).digest("hex");
 }
 
+test("saved dark preference keeps the complete Accrue profile coherent through theme switches", async ({ page, request, context }, testInfo) => {
+  test.setTimeout(120_000);
+  expect(process.env.ACCRUE_ADMIN_E2E_BRAND_PROFILE).toBe("accrue");
+  await reset(request);
+  const dashboard = await seed(request, "dashboard");
+  const customerPath = `/billing/customers/${dashboard.customer_id}?tab=subscriptions`;
+  await context.addCookies([{ name: "accrue_theme", value: "dark", url: testInfo.project.use.baseURL }]);
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await login(page, customerPath);
+  await expect(page.locator(".phx-connected")).toBeVisible();
+  // A saved dark cookie used to give this nested shell a second, legacy token set.
+  await expect(page.locator("#accrue-admin-shell")).toHaveAttribute("data-theme", "dark");
+
+  for (const theme of ["dark", "light", "system"]) {
+    await setTheme(page, theme);
+    const dark = theme !== "light";
+    const expectedPanel = dark ? "rgb(31, 69, 56)" : "rgb(251, 248, 240)";
+    const expectedText = dark ? "rgb(243, 238, 223)" : "rgb(23, 57, 45)";
+    await expect(page.locator(".ax-summary-card")).toHaveCSS("background-color", expectedPanel);
+    await expect(page.locator(".ax-summary-title")).toHaveCSS("color", expectedText);
+    await expect(page.locator(".ax-summary-title")).toHaveCSS("font-family", /Besley/);
+    await expect(page.locator(".ax-summary-title")).toHaveCSS("font-size", "28px");
+    await expect(page.locator(".ax-summary-title")).toHaveCSS("line-height", "34px");
+    await expect(page.locator(".ax-summary-title")).toHaveCSS("border-bottom-style", "double");
+    await expect(page.locator("body")).toHaveCSS("font-size", "14px");
+    await expect(page.locator(".ax-summary-card")).toHaveCSS("border-radius", "6px");
+    await expect(page.locator(".ax-summary-card")).toHaveCSS("box-shadow", "none");
+    const tokens = await page.evaluate(() => {
+      const read = (element) => Object.fromEntries(["--ax-base", "--ax-elevated", "--ax-primary", "--ax-interactive-selected"].map((name) => [name, getComputedStyle(element).getPropertyValue(name).trim()]));
+      return { root: read(document.documentElement), shell: read(document.querySelector(".ax-shell")) };
+    });
+    expect(tokens.shell, `${theme}: nested shell inherits active profile tokens`).toEqual(tokens.root);
+    await readContrast(page, ".ax-summary-title", `${theme} customer title`);
+    await readContrast(page, ".ax-summary-facts", `${theme} customer facts`);
+    await readContrast(page, ".ax-customer-peer-tabs a[aria-current]", `${theme} selected customer tab`);
+    await page.reload();
+    await expect(page.locator(".phx-connected")).toBeVisible();
+    await expect(page.locator(".ax-summary-card")).toHaveCSS("background-color", expectedPanel);
+    await page.screenshot({ path: testInfo.outputPath(`customer-profile-${theme}.png`) });
+  }
+  await page.getByRole("link", { name: "sub_e2e_dashboard", exact: true }).click();
+  await expect(page.locator(".ax-summary-card")).toHaveCSS("background-color", "rgb(31, 69, 56)");
+  await setTheme(page, "light");
+  await expect(page.locator(".ax-summary-card")).toHaveCSS("background-color", "rgb(251, 248, 240)");
+  await expect(page.locator(".ax-summary-title")).toHaveCSS("font-family", /Besley/);
+  await page.getByRole("link", { name: "Back to customer subscriptions", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`${customerPath.replace("?", "\\?")}$`));
+  await expect(page.locator(".ax-summary-card")).toHaveCSS("background-color", "rgb(251, 248, 240)");
+});
+
 async function setTheme(page, name) {
   await page.getByRole("radio", { name: name === "system" ? "System" : name }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", name);
@@ -137,6 +187,9 @@ test("served Accrue profile keeps its navigation and readable type in every them
 
   await reset(request);
   const dashboard = await seed(request, "dashboard");
+  // These first assertions measure desktop navigation; the responsive section
+  // below explicitly switches to its narrow viewport and exercises the drawer.
+  await page.setViewportSize({ width: 1280, height: 900 });
   await login(page, "/billing");
 
   const root = page.locator("html.accrue-admin");
