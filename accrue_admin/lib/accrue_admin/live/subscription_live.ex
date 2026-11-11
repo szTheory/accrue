@@ -283,7 +283,7 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
       </Detail.summary_card>
 
       <Detail.summary_list
-        rows={summary_rows(@subscription, @customer, @admin_mount_path, @current_owner_scope)}
+        rows={primary_summary_rows(@subscription, @customer, @admin_mount_path, @current_owner_scope)}
         class="ax-summary-list-compact"
       />
 
@@ -331,6 +331,19 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
           <p class="ax-body"><%= Copy.subscription_action_braintree_quantity_item_guidance() %></p>
         </div>
       </section>
+
+      <details
+        class="ax-detail-section"
+        data-ax-drill-section="provider-record-details"
+      >
+        <summary class="ax-detail-section-head">
+          <span class="ax-detail-section-title">Provider and record details</span>
+        </summary>
+        <Detail.summary_list
+          rows={secondary_summary_rows(@subscription)}
+          class="ax-summary-list-compact"
+        />
+      </details>
     """
   end
 
@@ -908,7 +921,7 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
     |> assign(:timeline_events_loaded?, true)
   end
 
-  defp summary_rows(subscription, customer, mount_path, scope) do
+  defp primary_summary_rows(subscription, customer, mount_path, scope) do
     subscription_label = subscription.processor_id || subscription.id
 
     base_rows =
@@ -930,17 +943,11 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
         },
         %{label: "Billed owner", value: billed_owner_summary(customer)},
         %{label: "Subscription record ID", value: subscription.id},
+        %{label: "Lifecycle state", value: lifecycle_health_label(subscription)},
         %{label: "Provider status", value: stored_provider_status(subscription)},
-        %{label: "Provider", value: subscription.processor || "Unavailable"},
-        %{label: "Provider-created time", value: provider_created_time(subscription)},
-        %{label: "Recorded in Accrue", value: recorded_time(subscription)},
         %{
           label: "Subscription recurring amount (MRR)",
           value: mrr_summary(subscription)
-        },
-        %{
-          label: "Lifecycle state",
-          value: lifecycle_health_label(subscription)
         }
       ] ++
         setup_gap_summary_rows(subscription, mount_path, scope) ++
@@ -967,6 +974,14 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
     base_rows
     |> maybe_add_quantity_row(subscription, subscription_label)
     |> maybe_add_dunning_row(subscription, subscription_label)
+  end
+
+  defp secondary_summary_rows(subscription) do
+    [
+      %{label: "Provider", value: subscription.processor || "Unavailable"},
+      %{label: "Provider-created time", value: provider_created_time(subscription)},
+      %{label: "Recorded in Accrue", value: recorded_time(subscription)}
+    ]
   end
 
   defp subscription_title(subscription, customer) do
@@ -1033,7 +1048,8 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
   defp billed_owner_summary(customer) do
     owner_type = customer.owner_type || "Owner"
     owner_id = customer.owner_id || "Unavailable"
-    "#{owner_type} #{owner_id}"
+
+    "#{owner_type} #{owner_id} · #{Copy.billed_owner_identity_unavailable()}"
   end
 
   defp stored_provider_status(%Subscription{status: status}) when is_atom(status),

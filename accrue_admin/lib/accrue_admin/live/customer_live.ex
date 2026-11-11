@@ -441,6 +441,10 @@ defmodule AccrueAdmin.Live.CustomerLive do
           </:facts>
         </Detail.summary_card>
 
+        <Detail.detail_section title="Billing overview">
+          <Detail.summary_list rows={summary_rows(@customer, @payment_methods, @tax_risk, @entitlements_view, @tab_counts)} />
+        </Detail.detail_section>
+
         <nav class="ax-tabs ax-customer-peer-tabs" aria-label="Customer peer record sets">
           <a
             :for={tab <- peer_record_set_links(@customer, @tab_counts, @admin_mount_path, @current_owner_scope, @return_path)}
@@ -494,8 +498,6 @@ defmodule AccrueAdmin.Live.CustomerLive do
               <p :if={@peer_records == []} class="ax-body"><%= customer_peer_empty_body(:payments) %></p>
           <% end %>
         </section>
-
-        <Detail.summary_list rows={summary_rows(@customer, @payment_methods, @tax_risk, @entitlements_view, @tab_counts)} />
 
         <section class="ax-stack-xl" aria-label="Customer details">
           <details class="ax-detail-section" data-ax-drill-section="payment-methods">
@@ -757,8 +759,12 @@ defmodule AccrueAdmin.Live.CustomerLive do
     end)
   end
 
-  defp owner_summary(customer),
-    do: "#{customer.owner_type || "Owner"} #{customer.owner_id || "-"}"
+  defp owner_summary(customer) do
+    owner_type = customer.owner_type || "Owner"
+    owner_id = customer.owner_id || "Unavailable"
+
+    "#{owner_type} #{owner_id} · #{Copy.billed_owner_identity_unavailable()}"
+  end
 
   defp customer_scope_summary(%OwnerScope{mode: :organization} = scope) do
     organization =

@@ -963,9 +963,12 @@ defmodule AccrueAdmin.CustomerLiveTest do
     assert html =~ "Tax risk detected"
     assert html =~ "1 subscription needs attention"
     assert html =~ "1 invoice needs attention"
+    assert html =~ "Billed owner"
+    assert html =~ "#{customer.owner_type} #{customer.owner_id}"
+    assert html =~ "Human identity unavailable"
   end
 
-  test "customer identity and peer tabs precede secondary detail sections", %{
+  test "customer billing answer leads before peer records and secondary detail sections", %{
     conn: conn,
     customer: customer
   } do
@@ -976,12 +979,14 @@ defmodule AccrueAdmin.CustomerLiveTest do
     {scope, _} = :binary.match(html, "Active authorization scope")
     {admin, _} = :binary.match(html, "Current Admin")
     {billed_owner, _} = :binary.match(html, "Billed owner")
+    {billing_answer, _} = :binary.match(html, "Default payment method")
     {tabs, _} = :binary.match(html, "Customer peer record sets")
     {secondary, _} = :binary.match(html, "Payment methods")
     assert identity < scope
     assert scope < admin
     assert admin < billed_owner
-    assert billed_owner < tabs
+    assert billed_owner < billing_answer
+    assert billing_answer < tabs
     assert tabs < secondary
     assert html =~ "Subscriptions"
     assert html =~ "Invoices"

@@ -1067,6 +1067,8 @@ defmodule AccrueAdmin.Copy do
 
   def customer_detail_no_invoices, do: "No invoices for this customer yet."
 
+  def billed_owner_identity_unavailable, do: "Human identity unavailable"
+
   defdelegate customer_payment_methods_section_heading(),
     to: CustomerPaymentMethods,
     as: :section_heading

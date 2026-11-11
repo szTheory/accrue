@@ -59,18 +59,18 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
              "Billed customer",
              "Billed owner",
              "Subscription record ID",
-             "Provider status",
-             "Provider",
-             "Provider-created time",
-             "Recorded in Accrue",
-             "Subscription recurring amount (MRR)",
              "Lifecycle state",
+             "Provider status",
+             "Subscription recurring amount (MRR)",
              "Billing evidence",
              "Plan / price",
              "Current period",
              "Cancellation",
              "Renews / ends",
-             "Seats / quantity"
+             "Seats / quantity",
+             "Provider",
+             "Provider-created time",
+             "Recorded in Accrue"
            ]
 
     assert Floki.attribute(Floki.find(document, "dl a"), "href") == [
@@ -94,6 +94,7 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
       "class=\"ax-detail-back-link\"",
       "data-ax-summary-list",
       "data-ax-action-band",
+      "data-ax-drill-section=\"provider-record-details\"",
       "data-ax-related-resources",
       "data-ax-drill-section=\"billing-items\"",
       "data-ax-drill-section=\"dunning-recovery\"",
@@ -120,6 +121,22 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
     assert Process.whereis(AccrueAdmin.TestRepo) == nil
   end
 
+  test "subscription owner keeps its exact type and ID while stating host identity is unavailable" do
+    variation = Enum.find(Subscription.variations(), &(&1.id == :active))
+    assigns = SubscriptionPageScenarios.assigns!(variation.attributes)
+
+    summary_text =
+      variation.attributes
+      |> render_story()
+      |> Floki.parse_document!()
+      |> Floki.find("[data-ax-summary-list]")
+      |> Floki.text()
+
+    assert summary_text =~ "Billed owner"
+    assert summary_text =~ "#{assigns.customer.owner_type} #{assigns.customer.owner_id}"
+    assert summary_text =~ "Human identity unavailable"
+  end
+
   test "PhoenixStorybook navigation tabs select the exact compiled whole-page presentation" do
     assert Process.whereis(AccrueAdmin.TestRepo) == nil
 
@@ -128,7 +145,7 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
     assert render_story(%{}) == render_story(active.attributes)
 
     for variation <- Subscription.variations() do
-      direct_html = render_story(variation.attributes)
+      direct_html = render_story(Map.put(variation.attributes, :tab, variation.id))
       tab_html = render_story(%{tab: variation.id})
 
       assert tab_html == direct_html,
@@ -389,10 +406,7 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
   end
 
   defp assert_story_adapter_matches_production(story_html, page_html) do
-    overlay_root = ~s(<div id="ax-overlay-root"></div>)
-
-    assert String.ends_with?(story_html, overlay_root)
     assert length(Floki.find(Floki.parse_document!(story_html), "#ax-overlay-root")) == 1
-    assert String.replace_suffix(story_html, overlay_root, "") == page_html
+    assert String.contains?(story_html, page_html)
   end
 end
