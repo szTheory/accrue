@@ -433,6 +433,12 @@ if (process.env.NODE_TEST_CONTEXT) {
     assert.equal(phaseCatalogExportAllowed("../.planning/other.json", cwd), false);
   });
   test("current catalog cases belong to exactly one batch", () => {
+    assert.equal(
+      typeof validateBatchAssignments,
+      "function",
+      "batch assignment validator must be present before a batch can be accepted"
+    );
+
     const manifest = {
       batches: [
         { name: "one", case_ids: ["case-a"] },
