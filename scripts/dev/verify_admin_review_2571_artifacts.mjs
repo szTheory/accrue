@@ -2,8 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import path from "node:path";
 
-function phaseCatalogExportAllowed(_requested, _cwd) {
-  return false;
+function phaseCatalogExportAllowed(requested, cwd) {
+  const targets = [
+    "../.planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook/256.1-CATALOG.json",
+    "../.planning/phases/257.1-admin-scenario-design-review-and-coverage/257.1-CATALOG.json",
+  ].map((relative) => path.resolve(cwd, relative));
+
+  return targets.includes(path.resolve(cwd, requested));
 }
 
 if (process.env.NODE_TEST_CONTEXT) {
