@@ -316,7 +316,7 @@ defmodule AccrueAdmin.SubscriptionJourneyTest do
     assert {:ok, _customer_view, customer_html} = live(conn, customer_href)
     assert customer_html =~ customer.id
     assert customer_html =~ customer.processor_id
-    assert customer_html =~ "Active authorization scope"
+    assert customer_html =~ "Viewing scope"
     assert customer_html =~ "Current Admin"
     assert customer_html =~ "Billed owner"
 

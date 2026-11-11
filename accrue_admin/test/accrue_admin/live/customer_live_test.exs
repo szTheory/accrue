@@ -158,6 +158,99 @@ defmodule AccrueAdmin.CustomerLiveTest do
 
   # --- Phase 198: Customer-360 DETAIL contract tests ---
 
+  test "customer context separates primary billing identity from secondary records", %{
+    conn: conn,
+    customer: customer
+  } do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    {:ok, view, html} = live(conn, "/billing/customers/#{customer.id}")
+    document = Floki.parse_document!(html)
+    primary = document |> Floki.find("[data-customer-context]") |> Floki.text()
+    assert primary =~ "Viewing scope"
+    assert primary =~ "Billed owner"
+    assert primary =~ "Human identity unavailable"
+    refute primary =~ customer.owner_id
+    refute primary =~ "Current Admin"
+    assert html =~ customer.email
+
+    assert has_element?(
+             view,
+             ~s{details[data-ax-drill-section="customer-record-details"]:not([open])}
+           )
+
+    metadata =
+      document
+      |> Floki.find(~s(details[data-ax-drill-section="customer-record-details"]))
+      |> Floki.text()
+
+    assert metadata =~ customer.id
+    assert metadata =~ customer.owner_id
+    assert metadata =~ "Current Admin"
+    assert metadata =~ "Preferred locale"
+    refute has_element?(view, "[data-ax-related-resources]")
+    refute html =~ "status active"
+    refute html =~ " · false"
+  end
+
+  test "customer subscription without a processor ID keeps an exact, named investigation link", %{
+    conn: conn,
+    customer: customer
+  } do
+    subscription = TestRepo.one!(from(s in Subscription, where: s.customer_id == ^customer.id))
+    subscription |> Ecto.Changeset.change(processor_id: nil) |> TestRepo.update!()
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    {:ok, view, _html} = live(conn, "/billing/customers/#{customer.id}?tab=subscriptions")
+    assert has_element?(view, ~s(section[aria-label="Customer record sets"] a), subscription.id)
+  end
+
+  test "subscription peer rows retain simultaneous cancellation and paused-collection context", %{
+    conn: conn,
+    customer: customer
+  } do
+    subscription = TestRepo.one!(from(s in Subscription, where: s.customer_id == ^customer.id))
+    period_end = DateTime.add(Accrue.Clock.utc_now(), 3600, :second)
+
+    subscription
+    |> Ecto.Changeset.change(
+      status: :active,
+      cancel_at_period_end: true,
+      current_period_end: %{period_end | microsecond: {0, 6}},
+      pause_collection: %{"behavior" => "void"}
+    )
+    |> TestRepo.update!()
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    {:ok, view, html} = live(conn, "/billing/customers/#{customer.id}?tab=subscriptions")
+    assert has_element?(view, ".ax-customer-peer-state", "Cancellation scheduled")
+    assert has_element?(view, ".ax-customer-peer-state", "Collection paused")
+    refute html =~ " · false"
+  end
+
+  test "customer peer tabs patch the mounted view", %{
+    conn: conn,
+    customer: customer
+  } do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    {:ok, view, html} = live(conn, "/billing/customers/#{customer.id}?tab=subscriptions")
+
+    links =
+      html
+      |> Floki.parse_document!()
+      |> Floki.find(~s(nav[aria-label="Customer peer record sets"] a))
+
+    assert Enum.all?(links, &(Floki.attribute(&1, "data-phx-link") == ["patch"]))
+    pid = view.pid
+
+    view
+    |> element(~s(nav[aria-label="Customer peer record sets"] a), "Invoices")
+    |> render_click()
+
+    assert_patch(view)
+    assert view.pid == pid
+    assert has_element?(view, ~s(a[aria-current="page"]), "Invoices")
+    assert render(view) =~ "INV-001"
+  end
+
   test "D-05 D-06 D-14 D-15 D-16 renders Customer-360 peer nav and lazy detail contract", %{
     conn: conn,
     customer: customer
@@ -167,7 +260,7 @@ defmodule AccrueAdmin.CustomerLiveTest do
 
     assert heading_count(html, "h1") == 1
     assert data_attr_count(html, "data-ax-summary-list") == 1
-    assert data_attr_count(html, "data-ax-related-resources") == 1
+    assert data_attr_count(html, "data-ax-related-resources") == 0
     assert data_attr_count(html, "data-ax-lazy-activity") == 1
     assert data_attr_count(html, "data-ax-lazy-json") == 1
     assert data_attr_count(html, "data-ax-primary-action") <= 2
@@ -178,7 +271,6 @@ defmodule AccrueAdmin.CustomerLiveTest do
           "Preferred locale",
           "Timezone",
           "Default payment method",
-          "Billing health",
           "Tax risk",
           "Access"
         ] do
@@ -554,7 +646,7 @@ defmodule AccrueAdmin.CustomerLiveTest do
                live(conn, "/billing/customers/#{customer.id}?org=allowed-org&tab=#{tab}")
 
       assert html =~ customer.id
-      assert html =~ "Active authorization scope"
+      assert html =~ "Viewing scope"
       assert has_element?(view, "[aria-label='Customer peer record sets'] .ax-tab-active", label)
       assert html =~ Copy.resource_state_copy(resource, :first_run_empty, opts).body
       refute has_element?(view, "[aria-label='Customer peer record sets'] .ax-list-row")
@@ -954,10 +1046,16 @@ defmodule AccrueAdmin.CustomerLiveTest do
     assert html =~ "Subscriptions"
     document = Floki.parse_document!(html)
 
-    assert Enum.any?(Floki.find(document, ".ax-summary-card .ax-summary-facts span"), fn fact ->
-             text = Floki.text(fact)
-             String.contains?(text, "Preferred locale") and String.contains?(text, "en")
-           end)
+    assert Enum.any?(
+             Floki.find(
+               document,
+               ~s(details[data-ax-drill-section="customer-record-details"] > dl > div)
+             ),
+             fn fact ->
+               text = Floki.text(fact)
+               String.contains?(text, "Preferred locale") and String.contains?(text, "en")
+             end
+           )
 
     assert html =~ "Tax risk"
     assert html =~ "Tax risk detected"
@@ -975,16 +1073,14 @@ defmodule AccrueAdmin.CustomerLiveTest do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
     assert {:ok, _view, html} = live(conn, "/billing/customers/#{customer.id}")
 
-    {identity, _} = :binary.match(html, "Customer detail")
-    {scope, _} = :binary.match(html, "Active authorization scope")
-    {admin, _} = :binary.match(html, "Current Admin")
+    {identity, _} = :binary.match(html, ~s(class="ax-summary-title"))
+    {scope, _} = :binary.match(html, "Viewing scope")
     {billed_owner, _} = :binary.match(html, "Billed owner")
     {billing_answer, _} = :binary.match(html, "Default payment method")
     {tabs, _} = :binary.match(html, "Customer peer record sets")
     {secondary, _} = :binary.match(html, "Payment methods")
     assert identity < scope
-    assert scope < admin
-    assert admin < billed_owner
+    assert scope < billed_owner
     assert billed_owner < billing_answer
     assert billing_answer < tabs
     assert tabs < secondary

@@ -208,12 +208,26 @@ test.describe("Phase 200 page-flow final evidence", () => {
     await openPhase200Route(page, customerPath);
     const customer = page.locator(".ax-customer-detail-page");
     const customerHero = customer.locator(".ax-summary-card");
-    await expect(customerHero).toContainText("Active authorization scope");
-    await expect(customerHero).toContainText("Current Admin");
-    await expect(customerHero).toContainText(
-      /Billed owner User [0-9a-f-]{36} · Human identity unavailable/
-    );
+    const customerContext = customerHero.locator("[data-customer-context]");
+    await expect(customerContext).toContainText("Viewing scope");
+    await expect(customerContext).toContainText(/Billed owner\s+User\s+Human identity unavailable/);
+    await expect(customerContext).not.toContainText("Current Admin");
+    await expect(customerContext).not.toContainText(/[0-9a-f]{8}-[0-9a-f-]{27}/);
+    const recordDetails = customerHero.locator('[data-ax-drill-section="customer-record-details"]');
+    await expect(recordDetails).not.toHaveAttribute("open", "");
+    await expect(customer.locator("#customer-record-id")).not.toBeVisible();
+    const recordSummary = recordDetails.locator("summary");
+    await recordSummary.focus();
+    await expectVisibleKeyboardFocus(page, recordSummary, "customer record details disclosure");
+    await page.keyboard.press("Enter");
     await expect(customer.locator("#customer-record-id")).toBeVisible();
+    await expect(recordDetails).toContainText("Current Admin");
+    const primaryGrid = await customerContext.locator(":scope > div").evaluateAll((fields) =>
+      fields.map((field) => ({ top: field.getBoundingClientRect().top, width: field.getBoundingClientRect().width }))
+    );
+    expect(primaryGrid).toHaveLength(2);
+    expect(Math.abs(primaryGrid[0].top - primaryGrid[1].top)).toBeLessThanOrEqual(1);
+    expect(Math.abs(primaryGrid[0].width - primaryGrid[1].width)).toBeLessThanOrEqual(1);
 
     const customerOrder = await customer.evaluate((root) =>
       [
@@ -257,6 +271,40 @@ test.describe("Phase 200 page-flow final evidence", () => {
     await expect(providerDetails).toHaveAttribute("open", "");
   });
 
+  test("customer peer tabs preserve the mounted view and URL history without document navigation", async ({ page, request }) => {
+    const fixtures = await seedPhase200Fixtures(request);
+    const returnTo = "/billing/customers?q=dashboard";
+    await openPhase200Route(page, `/billing/customers/${fixtures.dashboard.customer_id}?tab=subscriptions&return_to=${encodeURIComponent(returnTo)}`);
+    const liveRoot = page.locator("[data-phx-main]");
+    await expect(liveRoot).toHaveClass(/phx-connected/);
+    const liveId = await liveRoot.getAttribute("id");
+    await page.evaluate(() => { window.customerTabContinuity = "same-document"; });
+    const documentRequests = [];
+    page.on("request", (request) => {
+      if (request.isNavigationRequest() && request.frame() === page.mainFrame()) {
+        documentRequests.push(request.url());
+      }
+    });
+    const tabs = page.getByRole("navigation", { name: "Customer peer record sets" });
+    for (const [label, tab] of [["Invoices", "invoices"], ["Payments", "payments"], ["Subscriptions", "subscriptions"]]) {
+      const link = tabs.getByRole("link", { name: new RegExp(`^${label}`) });
+      await link.click();
+      await expect(link).toHaveAttribute("aria-current", "page");
+      await expect.poll(() => new URL(page.url()).searchParams.get("tab")).toBe(tab);
+      expect(new URL(page.url()).searchParams.get("return_to")).toBe(returnTo);
+      expect(await liveRoot.getAttribute("id")).toBe(liveId);
+      expect(await page.evaluate(() => window.customerTabContinuity)).toBe("same-document");
+    }
+    await page.goBack();
+    await expect(tabs.getByRole("link", { name: /^Payments/ })).toHaveAttribute("aria-current", "page");
+    await page.goForward();
+    await expect(tabs.getByRole("link", { name: /^Subscriptions/ })).toHaveAttribute("aria-current", "page");
+    expect(documentRequests).toEqual([]);
+    await page.reload();
+    await expect(tabs.getByRole("link", { name: /^Subscriptions/ })).toHaveAttribute("aria-current", "page");
+    expect(new URL(page.url()).searchParams.get("return_to")).toBe(returnTo);
+  });
+
   test("preserves keyboard disclosure access and refund review dismissal focus", async ({ page, request }, testInfo) => {
     test.skip(testInfo.project.name !== "chromium-desktop", "mounted review focus proof runs once");
     testInfo.setTimeout(90_000);
@@ -270,6 +318,7 @@ test.describe("Phase 200 page-flow final evidence", () => {
     expect(paymentRoute).toBeDefined();
 
     await openPhase200Route(page, customerRoute.path);
+    await page.locator('[data-ax-drill-section="customer-record-details"] > summary').click();
     const recordId = page.locator("#customer-record-id");
     const processorId = page.locator("#customer-processor-id");
     await expect(recordId).toBeVisible();
@@ -469,6 +518,10 @@ async function assertDetailContentFits(page, surfaceName, surface, label) {
   }[surfaceName];
   const root = page.locator(rootSelector);
   await expect(root, `${label}: ${surfaceName} root`).toBeVisible();
+  if (surfaceName === "customer-detail") {
+    const details = root.locator('[data-ax-drill-section="customer-record-details"]');
+    if (!(await details.evaluate((element) => element.open))) await details.locator("summary").click();
+  }
   await expect(root.locator(surface.identity), `${label}: copyable record identity`).toBeVisible();
   await expect(root.locator(surface.action).first(), `${label}: primary investigation action`).toBeVisible();
   await expect(root.locator(surface.evidence), `${label}: named evidence disclosure`).toBeVisible();

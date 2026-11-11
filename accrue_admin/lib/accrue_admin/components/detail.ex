@@ -10,6 +10,21 @@ defmodule AccrueAdmin.Components.Detail do
 
   use Phoenix.Component
 
+  alias AccrueAdmin.Components.Icon
+
+  attr(:title, :string, required: true)
+  attr(:hint, :string, default: nil)
+
+  def disclosure_summary(assigns) do
+    ~H"""
+    <summary class="ax-record-disclosure-summary">
+      <span class="ax-detail-section-title"><%= @title %></span>
+      <span :if={@hint} class="ax-record-disclosure-hint"><%= @hint %></span>
+      <Icon.icon name={:chevron_down} size="sm" class="ax-record-disclosure-chevron" />
+    </summary>
+    """
+  end
+
   @doc """
   A titled section wrapper. Optional `:actions` slot renders on the right
   of the section header.

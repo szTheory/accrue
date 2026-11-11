@@ -1333,6 +1333,10 @@ async function assertPageStoryContentFits(page, widthCase, storyUrl, tab) {
   const pageRoot = sandbox.locator(".ax-page").first();
   await expect(sandbox, `${storyUrl} ${tab}: story sandbox renders`).toBeVisible();
   await expect(pageRoot, `${storyUrl} ${tab}: production page renderer has content`).toBeVisible();
+  const customerRecordDetails = pageRoot.locator('[data-ax-drill-section="customer-record-details"]');
+  if (await customerRecordDetails.count() && !(await customerRecordDetails.evaluate((element) => element.open))) {
+    await customerRecordDetails.locator("summary").click();
+  }
 
   const geometry = await page.evaluate(({ widthCase: currentWidthCase }) => {
     const sandboxElement = document.querySelector(".psb-sandbox");

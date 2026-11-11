@@ -2082,20 +2082,31 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       assert variation.attributes == attributes
       assert variation.note =~ attributes.proof_lane
       assert variation.note =~ "host owner identity unavailable"
-      assert story_html =~ "Active authorization scope"
+      assert story_html =~ "Viewing scope"
       assert story_html =~ "Billed owner"
       assert story_html =~ "Customer record ID"
       assert story_html =~ ~s(id="ax-overlay-root")
 
-      owner_text =
+      owner_context =
         production_page_html
         |> Floki.parse_document!()
-        |> Floki.find(".ax-summary-card .ax-summary-facts span")
-        |> Enum.find(&(Floki.text(&1) =~ "Billed owner"))
+        |> Floki.find("[data-customer-context]")
         |> Floki.text()
 
-      assert owner_text =~ "#{assigns.customer.owner_type} #{assigns.customer.owner_id}"
-      assert owner_text =~ "Human identity unavailable"
+      assert owner_context =~ assigns.customer.owner_type
+      assert owner_context =~ "Human identity unavailable"
+      refute owner_context =~ assigns.customer.owner_id
+      document = Floki.parse_document!(production_page_html)
+
+      record_details =
+        Floki.find(document, ~s(details[data-ax-drill-section="customer-record-details"]))
+
+      assert Floki.text(record_details) =~
+               "#{assigns.customer.owner_type} #{assigns.customer.owner_id}"
+
+      refute Floki.attribute(record_details, "open") == ["open"]
+      refute production_page_html =~ " · false"
+      refute production_page_html =~ "Related billing"
 
       {billing_answer, _} = :binary.match(production_page_html, "Default payment method")
       {peer_records, _} = :binary.match(production_page_html, "Customer peer record sets")

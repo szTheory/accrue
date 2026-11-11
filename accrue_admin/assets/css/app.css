@@ -6090,6 +6090,132 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
   gap: var(--ax-space-2xs);
 }
 
+/* Customer investigation: identity/context first, technical records on demand. */
+.ax-customer-detail-page .ax-summary-card {
+  container-type: inline-size;
+}
+
+.ax-customer-detail-page .ax-summary-main {
+  flex: 1 1 0;
+  width: 100%;
+}
+
+.ax-customer-context {
+  display: grid;
+  gap: var(--ax-space-lg);
+  width: 100%;
+  min-width: 0;
+}
+
+.ax-record-contact {
+  margin: 0;
+  color: var(--ax-muted);
+}
+
+.ax-record-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ax-space-lg) var(--ax-space-2xl);
+  margin: 0;
+}
+
+.ax-record-fields > div {
+  display: grid;
+  align-content: start;
+  gap: var(--ax-space-xs);
+  min-width: 0;
+}
+
+.ax-record-fields dt {
+  color: var(--ax-muted);
+  font: var(--ax-type-label-sm-font);
+  letter-spacing: var(--ax-tracking-caps);
+  text-transform: uppercase;
+}
+
+.ax-record-fields dd {
+  margin: 0;
+  color: var(--ax-primary);
+  overflow-wrap: anywhere;
+}
+
+.ax-record-note {
+  display: block;
+  color: var(--ax-muted);
+  font: var(--ax-type-body-sm-font);
+}
+
+.ax-record-identifier {
+  font: var(--ax-type-code-font);
+}
+
+.ax-record-details {
+  border-top: 1px solid var(--ax-border);
+}
+
+.ax-record-details > .ax-record-fields {
+  margin-block: var(--ax-space-md) var(--ax-space-xs);
+}
+
+@container (min-width: 36rem) {
+  .ax-customer-context .ax-record-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ax-record-disclosure-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--ax-space-xs) var(--ax-space-md);
+  min-height: 44px;
+  padding-block: var(--ax-space-sm);
+  align-content: center;
+  cursor: pointer;
+  list-style: none;
+}
+
+.ax-record-disclosure-summary::-webkit-details-marker {
+  display: none;
+}
+
+.ax-record-disclosure-hint {
+  grid-column: 1;
+  color: var(--ax-muted);
+  font: var(--ax-type-body-sm-font);
+}
+
+.ax-record-disclosure-chevron {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  color: var(--ax-muted);
+}
+
+details[open] > .ax-record-disclosure-summary .ax-record-disclosure-chevron {
+  transform: rotate(180deg);
+}
+
+.ax-customer-supporting-details {
+  display: grid;
+  gap: 0;
+  border-top: 1px solid var(--ax-border);
+}
+
+.ax-customer-supporting-details > details {
+  border-bottom: 1px solid var(--ax-border);
+}
+
+.ax-customer-supporting-details > details > :not(summary) {
+  margin-block: var(--ax-space-md);
+}
+
+.ax-customer-peer-state {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ax-space-sm);
+}
+
 .ax-summary-fact strong {
   color: var(--ax-primary);
   /* ax-type-exception: component-scoped type from the 209/210 reign; convert to .ax-type-* primitives in the type-system pass (see .planning/CI-GREEN-REMEDIATION.md) */
