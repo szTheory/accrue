@@ -432,6 +432,27 @@ if (process.env.NODE_TEST_CONTEXT) {
     );
     assert.equal(phaseCatalogExportAllowed("../.planning/other.json", cwd), false);
   });
+  test("current catalog cases belong to exactly one batch", () => {
+    const manifest = {
+      batches: [
+        { name: "one", case_ids: ["case-a"] },
+        { name: "two", case_ids: ["case-b"] },
+      ],
+    };
+
+    assert.deepEqual(validateBatchAssignments(manifest, ["case-a", "case-b"]), {
+      batch_count: 2,
+      assigned_case_count: 2,
+    });
+    assert.throws(
+      () => validateBatchAssignments({ batches: [{ name: "one", case_ids: ["case-a", "case-a"] }] }, ["case-a"]),
+      /duplicate IDs/
+    );
+    assert.throws(
+      () => validateBatchAssignments({ batches: [{ name: "one", case_ids: ["case-a"] }] }, ["case-a", "case-b"]),
+      /differs/
+    );
+  });
 } else {
   await main();
 }
