@@ -203,6 +203,37 @@ defmodule AccrueAdmin.CustomerLiveTest do
     assert has_element?(view, ~s(section[aria-label="Customer record sets"] a), subscription.id)
   end
 
+  test "billed organization name comes only from a matching authorized organization context", %{
+    conn: conn,
+    customer: customer
+  } do
+    customer
+    |> Customer.changeset(%{owner_type: "Organization", owner_id: "org_northstar"})
+    |> TestRepo.update!()
+
+    conn =
+      Phoenix.ConnTest.init_test_session(conn,
+        admin_token: "admin",
+        active_organization_id: "org_northstar",
+        active_organization_slug: "northstar-research",
+        active_organization_name: "Northstar Research",
+        admin_organization_ids: ["org_northstar"]
+      )
+
+    {:ok, view, _html} = live(conn, "/billing/customers/#{customer.id}?org=northstar-research")
+    primary = view |> element("[data-customer-context]") |> render()
+    assert primary =~ "Northstar Research"
+    assert primary =~ "Organization"
+    refute primary =~ "Human identity unavailable"
+    refute primary =~ "org_northstar"
+
+    # A global view may carry a previous organization session. It is not an owner-name lookup.
+    {:ok, global, _html} = live(conn, "/billing/customers/#{customer.id}")
+    global_context = global |> element("[data-customer-context]") |> render()
+    refute global_context =~ "Northstar Research"
+    assert global_context =~ "Human identity unavailable"
+  end
+
   test "subscription peer rows retain simultaneous cancellation and paused-collection context", %{
     conn: conn,
     customer: customer

@@ -21,7 +21,7 @@ defmodule AccrueAdmin.Storybook.CustomerPageScenarios do
     input_source: "deterministic Cadence scenario facts",
     production_renderer: "AccrueAdmin.Live.CustomerLive.customer_page/1",
     proof_lane:
-      "static whole-page render; host owner identity unavailable; no mounted effects or provider calls"
+      "static whole-page render; organization names from matching scope; no host person lookup; no mounted effects or provider calls"
   }
   @allowed_attributes Map.keys(@attribution) ++ [:scenario]
 

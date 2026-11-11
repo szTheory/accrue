@@ -110,6 +110,8 @@ defmodule AccrueAdmin.E2E.Server do
     Application.put_env(:accrue, :auth_adapter, AccrueAdmin.E2E.AuthAdapter)
     Application.put_env(:accrue, :repo, TestRepo)
     Application.put_env(:accrue, :processor, Accrue.Processor.Fake)
+    # Startup and reset share the same explicit test-host policy.
+    Application.put_env(:accrue, :entitlements, AccrueAdmin.E2E.Fixtures.entitlements_config())
     Application.put_env(:accrue_admin, :cursor_secret, "accrue-admin-e2e-cursor-secret")
 
     Application.put_env(:accrue, :branding,

@@ -246,13 +246,14 @@ test.describe("Phase 200 page-flow final evidence", () => {
     await expect(primaryFacts).toContainText("Active authorization scope");
     await expect(primaryFacts).toContainText("Billed customer");
     await expect(primaryFacts).toContainText("Billed owner");
-    await expect(primaryFacts).toContainText(/User [0-9a-f-]{36} · Human identity unavailable/);
-    await expect(primaryFacts).toContainText("Lifecycle state");
-    await expect(primaryFacts).toContainText("Provider status");
+    await expect(primaryFacts).toContainText(/User · Human identity unavailable/);
+    await expect(subscription.locator(".ax-summary-card .ax-status-badge")).toBeVisible();
+    await expect(primaryFacts).not.toContainText("Provider status");
+    await expect(primaryFacts).not.toContainText("Subscription record ID");
 
     const providerDetails = subscription.locator('[data-ax-drill-section="provider-record-details"]');
     await expect(providerDetails).not.toHaveAttribute("open", "");
-    await expect(providerDetails.locator("summary")).toHaveAccessibleName("Provider and record details");
+    await expect(providerDetails.locator("summary")).toHaveAccessibleName(/Billing and record details.*Plan, quantity, provider data and exact records/);
     const subscriptionOrder = await subscription.evaluate((root) =>
       [
         root.querySelector(".ax-summary-card"),
@@ -269,6 +270,47 @@ test.describe("Phase 200 page-flow final evidence", () => {
     await expectVisibleKeyboardFocus(page, providerSummary, "provider details disclosure");
     await page.keyboard.press("Enter");
     await expect(providerDetails).toHaveAttribute("open", "");
+  });
+
+  test("ordinary business investigation names its billed organization and retains exact review context", async ({ page, request }) => {
+    await reset(request);
+    const fixture = await seedScenario(request, "customer-investigation");
+    const customerPath = `/billing/customers/${fixture.customer_id}?org=${fixture.organization.slug}&tab=subscriptions`;
+    await page.goto(`/__e2e__/login?scenario=customer-investigation&to=${encodeURIComponent(customerPath)}`);
+    await expect(page.locator("[data-phx-main]")).toHaveClass(/phx-connected/);
+    const context = page.locator("[data-customer-context]");
+    await expect(context).toContainText("Northstar Research");
+    await expect(context).toContainText("Organization");
+    await expect(context).not.toContainText("Human identity unavailable");
+    await expect(context).not.toContainText("e2e_admin");
+    await expect(page.locator(".ax-summary-card")).toContainText("billing@northstar-research.example");
+    await expect(page.locator(".ax-summary-list")).toContainText("4242");
+    await expect(page.locator(".ax-summary-list")).not.toContainText("unmapped");
+    await expect(page.locator(".ax-summary-list")).toContainText("active access grants");
+    await page.getByRole("link", { name: "sub_N8rQ4tY6mK2pL9", exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/subscriptions/${fixture.subscription_id}`));
+    const ownerRow = page.locator(".ax-summary-list-row").filter({ has: page.locator("dt", { hasText: /^Billed owner$/ }) });
+    await expect(ownerRow).toContainText("Northstar Research");
+    await expect(ownerRow).not.toContainText("Human identity unavailable");
+    const renewal = page.locator(".ax-summary-list").first().locator(".ax-summary-list-row")
+      .filter({ has: page.locator("dt", { hasText: "Renews / ends" }) });
+    const renewalDate = await renewal.locator("time[datetime]").getAttribute("datetime");
+    expect(Date.parse(renewalDate), "ordinary data has a future renewal at capture time").toBeGreaterThan(Date.now());
+    if (page.viewportSize().width >= 1280) {
+      await expect(page.locator("[data-ax-action-band] [data-ax-primary-action]").first(),
+        "supported next action is available in the first desktop scan").toBeInViewport({ ratio: 1 });
+    }
+    await page.locator('[data-ax-action-band] button[phx-value-action_type="cancel_at_period_end"]').click();
+    const drawer = page.locator("#subscription-action-drawer");
+    await drawer.locator('form button[type="submit"]').click();
+    await expect(page.locator("#subscription-action-confirm")).toBeVisible();
+    await expect(drawer).toContainText(fixture.subscription_id);
+    await drawer.locator('button[phx-click="cancel_pending_action"]').last().click();
+    await expect(drawer).not.toBeVisible();
+    await page.getByRole("link", { name: "Back to customer subscriptions", exact: true }).click();
+    await expect(context).toContainText("Northstar Research");
+    expect(new URL(page.url()).searchParams.get("org")).toBe(fixture.organization.slug);
+    await expect(page.locator('[aria-label="Customer record sets"]')).toContainText("Active");
   });
 
   test("customer peer tabs preserve the mounted view and URL history without document navigation", async ({ page, request }) => {

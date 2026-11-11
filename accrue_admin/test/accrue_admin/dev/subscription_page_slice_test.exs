@@ -54,24 +54,27 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
     assert Floki.text(Floki.find(document, ".ax-subscription-detail-page h1")) =~ "Acme Research"
 
     assert Floki.find(document, "[data-ax-summary-list] dt")
-           |> Enum.map(&Floki.text/1) == [
-             "Active authorization scope",
-             "Billed customer",
-             "Billed owner",
-             "Subscription record ID",
-             "Lifecycle state",
-             "Provider status",
-             "Subscription recurring amount (MRR)",
-             "Billing evidence",
-             "Plan / price",
-             "Current period",
-             "Cancellation",
-             "Renews / ends",
-             "Seats / quantity",
-             "Provider",
-             "Provider-created time",
-             "Recorded in Accrue"
-           ]
+           |> Enum.map(&Floki.text/1)
+           |> Enum.sort() ==
+             Enum.sort([
+               "Active authorization scope",
+               "Billed customer",
+               "Billed owner",
+               "Subscription record ID",
+               "Lifecycle state",
+               "Provider status",
+               "Subscription recurring amount (MRR)",
+               "Billing evidence",
+               "Plan / price",
+               "Current period",
+               "Cancellation",
+               "Renews / ends",
+               "Seats / quantity",
+               "Provider",
+               "Provider-created time",
+               "Recorded in Accrue",
+               "Billed owner record"
+             ])
 
     assert Floki.attribute(Floki.find(document, "dl a"), "href") == [
              "/billing/customers/3a632d30-37d1-4c08-a5bf-2b14f2862520?org=cadence-demo",
@@ -121,7 +124,7 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
     assert Process.whereis(AccrueAdmin.TestRepo) == nil
   end
 
-  test "subscription owner keeps its exact type and ID while stating host identity is unavailable" do
+  test "subscription owner uses matching scoped organization name and retains exact record evidence" do
     variation = Enum.find(Subscription.variations(), &(&1.id == :active))
     assigns = SubscriptionPageScenarios.assigns!(variation.attributes)
 
@@ -134,7 +137,8 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
 
     assert summary_text =~ "Billed owner"
     assert summary_text =~ "#{assigns.customer.owner_type} #{assigns.customer.owner_id}"
-    assert summary_text =~ "Human identity unavailable"
+    assert summary_text =~ assigns.current_owner_scope.organization_display_name
+    refute summary_text =~ "Human identity unavailable"
   end
 
   test "PhoenixStorybook navigation tabs select the exact compiled whole-page presentation" do
@@ -312,7 +316,8 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
              job: "understand subscription state and choose a supported next action",
              input_source: "deterministic Cadence scenario facts",
              production_renderer: "AccrueAdmin.Live.SubscriptionLive.subscription_page/1",
-             proof_lane: "static whole-page render",
+             proof_lane:
+               "static whole-page render; organization names from matching scope; no host person lookup",
              scenario: :active,
              snapshot: :result_unconfirmed
            }

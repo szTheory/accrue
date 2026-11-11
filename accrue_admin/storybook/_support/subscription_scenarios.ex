@@ -1,11 +1,14 @@
-unless Code.ensure_loaded?(CadenceSubscriptionFacts) do
-  Code.require_file(
-    Path.expand("../../../dev_support/ui_scenarios/cadence_subscriptions.exs", __DIR__)
-  )
-end
+# One compiler owner refreshes the shared external facts when their source changes.
+Code.compile_file(
+  Path.expand("../../../dev_support/ui_scenarios/cadence_subscriptions.exs", __DIR__)
+)
 
 defmodule AccrueAdmin.Storybook.SubscriptionScenarios do
   @moduledoc false
+  @external_resource Path.expand(
+                       "../../../dev_support/ui_scenarios/cadence_subscriptions.exs",
+                       __DIR__
+                     )
 
   alias Accrue.Billing.{Customer, Subscription, SubscriptionItem}
   alias Accrue.Money

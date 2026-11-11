@@ -4,17 +4,17 @@ milestone: v1.69
 milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: 257
 current_phase_name: Customer & Subscription Investigation Experience
-status: Waiting for real operator-comprehension result; next phase 257.1 after Phase 257 acceptance
-stopped_at: Phase 257 pilot implementation verified; awaiting real support/billing operator comprehension. Systematic v1.69 extension approved; 257.1/257.2 inserted, not started.
-last_updated: "2026-11-11T03:15:27.113Z"
+status: Completing automated/expert verification; owner waived manual observation; continuing approved program
+stopped_at: Phase257 automated/expert acceptance and finding closures verified; independent phase verification next. Owner waived manual UAT and approved continuing to257.1.
+last_updated: "2026-11-11T04:24:07.989Z"
 last_activity: 2026-11-10
 last_activity_desc: Customer pilot repaired, verified and independently reviewed; systematic v1.69 phases inserted; operator result pending
-state_head: b98b1f7635794ee504e436d04e65726214d46d6f
+state_head: cec59c3218675454a78207e0a02aa3bc020770a0
 progress:
   total_phases: 7
   completed_phases: 3
   total_plans: 27
-  completed_plans: 26
+  completed_plans: 27
   percent: 43
 ---
 
@@ -27,17 +27,17 @@ See: .planning/PROJECT.md (updated 2026-11-10)
 **Core value:** A Phoenix developer can install Accrue and its companion admin UI and launch a real SaaS with subscription billing on day one, without avoidable integration or release risk.
 
 **Current focus:** Phase 257 — Customer & Subscription Investigation Experience
-**Owner direction and next boundary:** Owner approved extending v1.69 before Phase 258. Phases 257.1 (scenario design review) and 257.2 (shared-pattern remediation) are inserted but not started; further bounded flow phases follow findings. Current Phase 257 pilot defects are repaired, focused checks pass and independent customer-page review is complete. G-257-1 remains open for actual operator comprehension.
+**Owner direction and next boundary:** The owner explicitly declined manual UAT, requested realistic business scenarios and authorized useful automated/expert sanity checks and continuing. Known owner/scope/data/reset/clock/hierarchy issues are repaired; final checks pass. No manual PASS is requested. Real operator comprehension remains unmeasured/non-blocking. Final independent verification precedes Phase 257 closure and the approved 257.1 systematic review.
 **Review setup correction:** The owner found the initial mounted review used the legacy branding fallback. The server on port 42179 now runs with `ACCRUE_ADMIN_E2E_BRAND_PROFILE=accrue`, matching Phoenix Storybook. Focused headless checks verified the profile, fonts/marks, light/dark palettes, narrow reflow and scoped customer/subscription return. Use the corrected startup in `257-UAT-RUNBOOK.md`; operator comprehension remains pending.
 **Component-theme correction:** Subsequent owner screenshots found a saved-dark AppShell overriding the root profile with legacy tokens. The shared CSS now inherits mounted theme state correctly and applies the missing brandbook Admin type/shape/title-line roles. The saved-preference regression passes on desktop/mobile; detailed current checks are in `.planning/notes/2026-11-10-admin-brand-theme-correction.md`. This supersedes the earlier canvas-only evidence; G-257-1 and the operator checkpoint remain open.
 **Progress:** [████░░░░░░] 43%
-**Completed work:** Phase 256.1 inventory/audit and Phase 257 known pilot implementation defects are recorded separately from design acceptance. The committed customer grid, secondary metadata, same-view tabs/history, readable lifecycle notes, clear disclosures, duplicate-navigation removal, nullable-link fallback and tax wording are verified in 257-PILOT-REPAIR.md. Historical broader receipts retain their source/claim limits. No real operator-comprehension result exists; COPY-01/JRN-02/UI-01 and G-257-1 remain incomplete. Phase 258 has not started.
+**Completed work:** Phase 257 Plan08 implementation, realistic ordinary data, source-safe known/unknown owner display, same-view tabs and primary/secondary hierarchy are verified. FullAdmin898, catalog36, DBfree8 and focusedbrowser10 pass. Independent source review and bounded visual finding closure are complete. The owner explicitly replaced manual UAT with automated/expert acceptance; real comprehension remains unmeasured/non-blocking. Final phase verification is next, then approved257.1; Phase258 remains downstream.
 
 ## Current Position
 
 Phase: 257 (Customer & Subscription Investigation Experience)
 Plan: 8 of 8
-Status: Waiting for real operator-comprehension result; next phase 257.1 after Phase 257 acceptance
+Status: Completing automated/expert verification; owner waived manual observation; continuing approved program
 Last activity: 2026-11-10 — Customer pilot repaired, verified and independently reviewed; systematic v1.69 phases inserted; operator result pending
 
 
@@ -816,9 +816,9 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-11T03:13:28.392Z
-Stopped at: Phase 257 pilot implementation verified; awaiting real support/billing operator comprehension. Systematic v1.69 extension approved; 257.1/257.2 inserted, not started.
-Resume file: .planning/phases/257-customer-subscription-investigation-experience/257-PILOT-REPAIR.md
+Last session: 2026-11-11T04:24:06.357Z
+Stopped at: Phase257 automated/expert acceptance and finding closures verified; independent phase verification next. Owner waived manual UAT and approved continuing to257.1.
+Resume file: .planning/phases/257-customer-subscription-investigation-experience/257-08-SUMMARY.md
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
 
@@ -947,5 +947,5 @@ any published package. Closed -- no decision pending, no remediation warranted.
 
 ## Operator Next Steps
 
-- The prepared Phase 257 customer pilot is repaired, focused checks pass, and independent customer-page review is complete. The owner or representative support/billing operator must provide the actual comprehension result using the local route and short instructions in 257-UAT-RUNBOOK.md. No billing action is required. The agent records that result and keeps G-257-1 failed until usable operator evidence supports closure.
-- The owner approved the systematic v1.69 extension; phases 257.1/257.2 are inserted, with no further scope approval required. After Phase 257 acceptance, plan 257.1. Further bounded remediation flows follow findings before Phase 258. Do not repeat covered technical checks without changed inputs or a regression.
+- No user walkthrough or manual PASS is required. The owner explicitly authorized automated/expert acceptance and continuing. The agent completes independent Phase257 verification, records completion, and continues the approved systematic program at257.1. Real adopter/operator comprehension remains unmeasured/non-blocking.
+- Preserve current checks and their source/claim limits; reopen only for a new concrete defect, regression or materially new consequential evidence need. Keep further remediation bounded by the catalog ledger before Phase258.

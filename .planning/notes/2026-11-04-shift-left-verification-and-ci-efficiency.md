@@ -23,3 +23,7 @@ Whenever a CI or release/CD run is active or complete, look for evidence-backed 
 Phase 255 produces a one-time Markdown design-input artifact. Its six pending UAT rows duplicated the already recorded source and semantic review, and the repository checks confirmed structure, audiences, and shared map columns. The rows were closed from that evidence and recorded in `255-UAT.md`; no recurring CI job was added because this phase has no repeated executable behavior to protect. Reopen these checks only if the artifact or cited evidence changes, or a concrete error is found.
 
 This preference is summarized in the root `AGENTS.md` and `.planning/STATE.md` so planning and execution workflows discover it by default.
+
+## 2026-11-10 explicit Admin acceptance revision
+
+The owner explicitly declined the pending Phase 257 manual work and authorized best-available automated sanity checks, expert review and continuing. This is more specific than the repeated boilerplate: it supersedes that named comprehension gate. See [the durable decision](2026-11-10-automated-review-realistic-scenarios.md). Keep comprehension unmeasured, close observable acceptance from evidence, and do not loop back for a manual PASS. Apply the existing useful-feedback/throwaway/CI-recurring-value and measured CI/CD-efficiency rules throughout the broader Admin program. No live-provider or adopter-validation claim follows from this decision.

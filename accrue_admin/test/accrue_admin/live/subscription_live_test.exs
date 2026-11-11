@@ -100,7 +100,13 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
     assert page_wrapper_count(html) == 1
     assert heading_count(html, "h1") == 1
 
-    assert data_attr_count(html, "data-ax-summary-list") == 1
+    assert data_attr_count(html, "data-ax-summary-list") == 2
+
+    assert has_element?(
+             view,
+             ~s{details[data-ax-drill-section="provider-record-details"]:not([open])}
+           )
+
     assert data_attr_count(html, "data-ax-action-band") == 1
     assert data_attr_count(html, "data-ax-primary-action") <= 2
     assert data_attr_count(html, "data-ax-action-overflow-menu") >= 1
@@ -431,7 +437,7 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
     assert {:ok, view, html} = live(conn, "/billing/subscriptions/#{subscription.id}")
 
     {identity, _} = :binary.match(html, "detail-header-metadata-actions")
-    {lifecycle, _} = :binary.match(html, "Lifecycle state")
+    {lifecycle, _} = :binary.match(html, "ax-status-badge")
     {action, _} = :binary.match(html, "data-ax-action-band")
     {related, _} = :binary.match(html, "data-ax-related-resources")
     {billing, _} = :binary.match(html, "data-ax-drill-section=\"billing-items\"")

@@ -64,6 +64,21 @@ defmodule AccrueAdmin.OwnerScope do
 
   def active_organization_banner_name(_), do: nil
 
+  @doc "Returns a host-supplied organization name only when active authorized scope matches the billed owner."
+  @spec billed_organization_name(map(), t() | nil) :: String.t() | nil
+  def billed_organization_name(
+        %{owner_type: "Organization", owner_id: id},
+        %__MODULE__{mode: :organization, organization_id: id, organization_display_name: name}
+      )
+      when is_binary(id) and id != "" and is_binary(name) do
+    case String.trim(name) do
+      "" -> nil
+      name -> name
+    end
+  end
+
+  def billed_organization_name(_customer, _scope), do: nil
+
   @spec resolve(map(), map()) :: {:ok, t()} | {:error, error_reason()}
   def resolve(session, params) when is_map(session) and is_map(params) do
     user = Auth.current_user(session)

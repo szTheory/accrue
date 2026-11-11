@@ -1,3 +1,5 @@
+Code.ensure_compiled!(AccrueAdmin.Storybook.SubscriptionScenarios)
+
 defmodule AccrueAdmin.E2E.Fixtures do
   @moduledoc false
 
@@ -47,10 +49,17 @@ defmodule AccrueAdmin.E2E.Fixtures do
 
   @e2e_entitlements [
     plans: [
-      pro: [features: [:reports], limits: [seats: 5], price_ids: ["price_pro"]]
+      pro: [features: [:reports], limits: [seats: 5], price_ids: ["price_pro"]],
+      cadence_basic: [
+        features: [:shared_workspace],
+        limits: [seats: 12],
+        price_ids: ["price_cadence_basic"]
+      ]
     ],
     unmapped_action: :deny
   ]
+
+  def entitlements_config, do: @e2e_entitlements
 
   def reset! do
     release_current_phase240_action!()
@@ -267,6 +276,88 @@ defmodule AccrueAdmin.E2E.Fixtures do
       lookup_keys: lookup_keys,
       preview_keys: Enum.take(lookup_keys, 8),
       hidden_keys: Enum.drop(lookup_keys, 8)
+    }
+  end
+
+  @doc "Ordinary fictional business context shared with the existing Cadence stories."
+  def customer_investigation_context do
+    owner = CadenceSubscriptionFacts.fetch!(:launch).owner
+    %{id: owner.id, slug: owner.slug, name: owner.name}
+  end
+
+  @doc "A representative organization billing account, separate from route/overflow stress fixtures."
+  def seed_customer_investigation!(as_of \\ DateTime.utc_now()) do
+    facts = CadenceSubscriptionFacts.fetch!(:launch)
+    context = customer_investigation_context()
+    now = as_of |> DateTime.truncate(:second)
+    period_start = DateTime.add(now, -10 * 86_400, :second)
+    period_end = DateTime.add(now, 20 * 86_400, :second)
+
+    customer =
+      insert_customer(%{
+        owner_type: facts.customer.owner_type,
+        owner_id: context.id,
+        processor_id: "cus_N8rQ4tY6mK2pL9",
+        name: facts.customer.name,
+        email: facts.customer.email,
+        preferred_locale: "en-US",
+        preferred_timezone: "America/New_York",
+        metadata: %{"sample_scenario" => "research-team-billing"}
+      })
+
+    method =
+      TestRepo.insert!(
+        PaymentMethod.changeset(%PaymentMethod{}, %{
+          customer_id: customer.id,
+          processor: "fake",
+          processor_id: "pm_N8rQ4tY6mK2pL9",
+          type: "card",
+          card_brand: "visa",
+          card_last4: "4242",
+          exp_month: 11,
+          exp_year: 2029
+        })
+      )
+
+    customer =
+      customer
+      |> Customer.changeset(%{default_payment_method_id: method.id})
+      |> TestRepo.update!()
+
+    subscription =
+      insert_subscription(customer, %{
+        status: :active,
+        processor_id: "sub_N8rQ4tY6mK2pL9",
+        current_period_start: period_start,
+        current_period_end: period_end
+      })
+
+    insert_subscription_item(subscription, %{
+      processor_id: "si_N8rQ4tY6mK2pL9",
+      price_id: "price_cadence_basic",
+      quantity: 1,
+      current_period_start: period_start,
+      current_period_end: period_end
+    })
+
+    invoice =
+      insert_invoice(customer, subscription, %{
+        processor_id: "in_N8rQ4tY6mK2pL9",
+        number: "NSR-1042",
+        status: :open,
+        amount_due_minor: facts.billing.amount_minor,
+        amount_remaining_minor: facts.billing.amount_minor,
+        total_minor: facts.billing.amount_minor,
+        period_start: period_start,
+        period_end: period_end
+      })
+
+    %{
+      customer_id: customer.id,
+      subscription_id: subscription.id,
+      invoice_id: invoice.id,
+      organization: context,
+      sample_data: true
     }
   end
 

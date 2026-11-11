@@ -54,6 +54,7 @@ defmodule AccrueAdmin.E2E.Plug do
     conn
     |> fetch_session()
     |> put_session(:admin_token, "admin")
+    |> put_investigation_context(conn.params["scenario"])
     |> put_resp_header("location", target)
     |> send_resp(302, "")
   end
@@ -69,6 +70,10 @@ defmodule AccrueAdmin.E2E.Plug do
   post "/reset" do
     Fixtures.reset!()
     json(conn, 200, %{ok: true})
+  end
+
+  post "/seed/customer-investigation" do
+    json(conn, 200, Fixtures.seed_customer_investigation!())
   end
 
   post "/seed/dashboard" do
@@ -161,6 +166,10 @@ defmodule AccrueAdmin.E2E.Plug do
     end
   end
 
+  post "/__e2e__/seed/customer-investigation" do
+    json(conn, 200, Fixtures.seed_customer_investigation!())
+  end
+
   post "/__e2e__/seed/dashboard" do
     json(conn, 200, Fixtures.seed_dashboard!())
   end
@@ -232,6 +241,19 @@ defmodule AccrueAdmin.E2E.Plug do
     |> put_resp_content_type("application/json")
     |> send_resp(status, body)
   end
+
+  # A closed test-only preset; never derive an organization identity from arbitrary query text.
+  defp put_investigation_context(conn, "customer-investigation") do
+    context = Fixtures.customer_investigation_context()
+
+    conn
+    |> put_session(:active_organization_id, context.id)
+    |> put_session(:active_organization_slug, context.slug)
+    |> put_session(:active_organization_name, context.name)
+    |> put_session(:admin_organization_ids, [context.id])
+  end
+
+  defp put_investigation_context(conn, _scenario), do: conn
 
   defp login_member(conn) do
     target = conn.params["to"] || "/billing"

@@ -41,7 +41,7 @@ Requirements for the v1.69 milestone. Each maps to one roadmap phase.
 
 ### Language and Demo
 
-- [ ] **COPY-01**: Admin users can understand labels, statuses, actions, and outcomes in the brand voice while provider state, uncertainty, legal text, and exact investigation evidence remain accurate. Reopened on 2026-11-10 after raw predicate/boolean copy and unclear section purpose. Known pilot defects are repaired and verified; real operator language/comprehension acceptance remains pending. See the [mapped design-review intake](notes/2026-11-10-admin-design-review-program-proposal.md).
+- [ ] **COPY-01**: Admin users can understand labels, statuses, actions, and outcomes in the brand voice while provider state, uncertainty, legal text, and exact investigation evidence remain accurate. Reopened on 2026-11-10 after raw predicate/boolean copy and unclear section purpose. Known pilot defects are repaired and verified; final automated/expert verification uses the owner-revised contract. Real operator/adopter comprehension remains unmeasured and non-blocking. See the [mapped design-review intake](notes/2026-11-10-admin-design-review-program-proposal.md).
 - [ ] **COPY-02**: Developers/evaluators can understand Accrue's audience-specific value and first steps through updated product pitch and onboarding docs, with supported capability and API claims kept accurate.
 - [ ] **DEMO-01**: Evaluators see one clear project/task-tracking demo name applied consistently in the demo UI and documentation.
 
@@ -72,16 +72,16 @@ Every active requirement maps to exactly one v1.69 phase.
 |-------------|-------|--------|
 | AUD-01 | Phase 255 | Complete |
 | JRN-01 | Phase 258 | Pending |
-| JRN-02 | Phase 257 | In progress — UAT hierarchy gap |
+| JRN-02 | Phase 257 | Final automated/expert verification |
 | JRN-03 | Phase 255 | Complete |
 | IA-01 | Phase 256 | Complete |
 | BRD-01 | Phase 256 | Complete |
 | BRD-02 | Phase 256 | Complete |
 | SBK-02 | Phase 256.1 | Complete |
-| UI-01 | Phase 257 | In progress — UAT hierarchy gap |
+| UI-01 | Phase 257 | Final automated/expert verification |
 | UI-02 | Phase 257 | Complete |
 | SBK-01 | Phase 257 | Complete |
-| COPY-01 | Phase 257 | Reopened — owner language/design feedback |
+| COPY-01 | Phase 257 | Final automated/expert verification |
 | DES-01 | Phase 257.1 | Pending |
 | DES-02 | Phase 257.2 | Pending |
 | COPY-02 | Phase 258 | Pending |

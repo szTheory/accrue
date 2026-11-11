@@ -15,7 +15,8 @@ defmodule CadenceSubscriptionFacts do
     slug: "cadence-launch",
     owner_name: "Northstar Research",
     actor_id: "admin_cadence_launch",
-    processor_suffix: "launch"
+    processor_suffix: "launch",
+    billing_email: "billing@northstar-research.example"
   }
   @team_ids %{
     owner: "e24b181a-768c-4b05-9cb5-eaf41c0a57dd",
@@ -25,7 +26,8 @@ defmodule CadenceSubscriptionFacts do
     slug: "cadence-team",
     owner_name: "Juniper Labs",
     actor_id: "admin_cadence_growing_team",
-    processor_suffix: "growing_team"
+    processor_suffix: "growing_team",
+    billing_email: "accounts@juniper-labs.example"
   }
 
   @held_out_ids %{
@@ -36,7 +38,8 @@ defmodule CadenceSubscriptionFacts do
     slug: "cadence-heldout-long-text",
     owner_name: "Northstar Research Held-out Case",
     actor_id: "admin_cadence_heldout_long_text",
-    processor_suffix: "heldout_long_text"
+    processor_suffix: "heldout_long_text",
+    billing_email: "billing@northstar-research.example"
   }
 
   @ordinary_scenarios [
@@ -135,7 +138,7 @@ defmodule CadenceSubscriptionFacts do
         processor: provider,
         processor_id: "cus_cadence_#{processor_suffix}",
         name: customer_name,
-        email: "billing@example.test"
+        email: ids.billing_email
       },
       subscription: %{
         id: subscription_id,
@@ -168,9 +171,10 @@ defmodule CadenceSubscriptionFacts do
       subscription: @subscription_id,
       item: @item_id,
       slug: "cadence-demo",
-      owner_name: "Cadence Demo",
+      owner_name: "Acme Research",
       actor_id: "admin_cadence_story",
-      processor_suffix: "active"
+      processor_suffix: "active",
+      billing_email: "accounts@acme-research.example"
     }
   end
 end

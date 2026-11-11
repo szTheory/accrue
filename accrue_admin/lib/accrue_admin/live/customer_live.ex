@@ -384,6 +384,13 @@ defmodule AccrueAdmin.Live.CustomerLive do
   attr(:pending_payment_method_action, :map, default: nil)
 
   def customer_page(assigns) do
+    assigns =
+      assign(
+        assigns,
+        :billed_owner_display,
+        billed_owner_display(assigns.customer, assigns.current_owner_scope)
+      )
+
     ~H"""
     <AppShell.app_shell
       brand={@brand}
@@ -421,8 +428,8 @@ defmodule AccrueAdmin.Live.CustomerLive do
                 <div>
                   <dt>Billed owner</dt>
                   <dd>
-                    <span><%= @customer.owner_type || "Owner type unavailable" %></span>
-                    <span class="ax-record-note"><%= Copy.billed_owner_identity_unavailable() %></span>
+                    <span><%= @billed_owner_display.label %></span>
+                    <span class="ax-record-note"><%= @billed_owner_display.note %></span>
                   </dd>
                 </div>
               </dl>
@@ -772,6 +779,19 @@ defmodule AccrueAdmin.Live.CustomerLive do
 
   defp customer_scope_summary(%OwnerScope{mode: :global}), do: "All customers"
   defp customer_scope_summary(_scope), do: "Active owner scope"
+
+  defp billed_owner_display(customer, scope) do
+    case OwnerScope.billed_organization_name(customer, scope) do
+      nil ->
+        %{
+          label: customer.owner_type || "Owner type unavailable",
+          note: Copy.billed_owner_identity_unavailable()
+        }
+
+      name ->
+        %{label: name, note: "Organization"}
+    end
+  end
 
   defp current_admin_summary(nil), do: "Signed-in Admin"
 

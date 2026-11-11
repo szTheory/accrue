@@ -208,29 +208,27 @@ defmodule AccrueAdmin.SubscriptionAreaTest do
       render_component(&SubscriptionLive.subscription_area/1, assigns)
       |> Floki.parse_document!()
 
-    labels =
-      Floki.find(document, "[data-ax-summary-list] dt")
-      |> Enum.map(fn label -> label |> Floki.text() |> String.trim() end)
+    primary = document |> Floki.find("[data-ax-summary-list]") |> List.first()
+    labels = primary |> Floki.find("dt") |> Enum.map(&Floki.text/1)
 
-    assert Enum.take(labels, 11) == [
+    assert labels == [
              "Active authorization scope",
              "Billed customer",
              "Billed owner",
-             "Subscription record ID",
-             "Provider status",
-             "Provider",
-             "Provider-created time",
-             "Recorded in Accrue",
-             "Subscription recurring amount (MRR)",
-             "Lifecycle state",
-             "Billing evidence"
+             "Current period",
+             "Renews / ends"
            ]
+
+    details = Floki.find(document, ~s(details[data-ax-drill-section="provider-record-details"]))
+    assert Floki.text(details) =~ "Subscription record ID"
+    assert Floki.text(details) =~ "Provider status"
+    assert Floki.attribute(details, "open") == []
 
     assert summary_value(document, "Active authorization scope") == "organization cadence-demo"
     assert summary_value(document, "Billed customer") == "Acme Research"
 
     assert summary_value(document, "Billed owner") ==
-             "Organization b7c77d8c-c167-4eac-b977-4f835a5947bd"
+             "Acme Research · Organization"
 
     assert summary_value(document, "Subscription record ID") ==
              "ea26f232-b276-42bb-b862-d5c1b7d9d457"

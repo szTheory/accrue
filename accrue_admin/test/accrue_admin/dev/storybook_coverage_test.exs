@@ -2081,7 +2081,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
       assert variation.attributes == attributes
       assert variation.note =~ attributes.proof_lane
-      assert variation.note =~ "host owner identity unavailable"
+      assert variation.note =~ "no host person lookup"
       assert story_html =~ "Viewing scope"
       assert story_html =~ "Billed owner"
       assert story_html =~ "Customer record ID"
@@ -2094,7 +2094,15 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
         |> Floki.text()
 
       assert owner_context =~ assigns.customer.owner_type
-      assert owner_context =~ "Human identity unavailable"
+      scope = assigns.current_owner_scope
+
+      if scope.mode == :organization and scope.organization_id == assigns.customer.owner_id do
+        assert owner_context =~ scope.organization_display_name
+        refute owner_context =~ "Human identity unavailable"
+      else
+        assert owner_context =~ "Human identity unavailable"
+      end
+
       refute owner_context =~ assigns.customer.owner_id
       document = Floki.parse_document!(production_page_html)
 
@@ -2281,7 +2289,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
         )
 
       assert story_html =~ production_page_html
-      assert variation.note =~ "host owner identity unavailable"
+      assert variation.note =~ "no host person lookup"
 
       owner_row =
         production_page_html
@@ -2290,15 +2298,17 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
         |> Enum.find(&(Floki.text(Floki.find(&1, "dt")) == "Billed owner"))
 
       owner_text = Floki.text(owner_row)
-      assert owner_text =~ "#{assigns.customer.owner_type} #{assigns.customer.owner_id}"
-      assert owner_text =~ "Human identity unavailable"
+      assert owner_text =~ assigns.current_owner_scope.organization_display_name
+      assert owner_text =~ "Organization"
+      refute owner_text =~ "Human identity unavailable"
+      assert production_page_html =~ "#{assigns.customer.owner_type} #{assigns.customer.owner_id}"
       assert assigns.customer.owner_type == "Organization"
       assert assigns.customer.owner_id == "b7c77d8c-c167-4eac-b977-4f835a5947bd"
 
       {scope, _} = :binary.match(production_page_html, "Active authorization scope")
       {owner, _} = :binary.match(production_page_html, "Billed owner")
       {answer, _} = :binary.match(production_page_html, "Subscription actions")
-      {technical_details, _} = :binary.match(production_page_html, "Provider and record details")
+      {technical_details, _} = :binary.match(production_page_html, "Billing and record details")
 
       assert scope < owner
       assert owner < answer

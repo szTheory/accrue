@@ -257,6 +257,19 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
   slot(:between_facts_and_actions)
 
   def subscription_area(assigns) do
+    rows =
+      investigation_summary_rows(
+        assigns.subscription,
+        assigns.customer,
+        assigns.admin_mount_path,
+        assigns.current_owner_scope
+      )
+
+    {primary, supporting} =
+      Enum.split_with(rows, &primary_investigation_row?(&1, assigns.subscription))
+
+    assigns = assigns |> assign(:primary_rows, primary) |> assign(:supporting_rows, supporting)
+
     ~H"""
       <Detail.summary_card title={subscription_title(@subscription, @customer)}>
         <:status>
@@ -283,7 +296,7 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
       </Detail.summary_card>
 
       <Detail.summary_list
-        rows={primary_summary_rows(@subscription, @customer, @admin_mount_path, @current_owner_scope)}
+        rows={@primary_rows}
         class="ax-summary-list-compact"
       />
 
@@ -336,11 +349,9 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
         class="ax-detail-section"
         data-ax-drill-section="provider-record-details"
       >
-        <summary class="ax-detail-section-head">
-          <span class="ax-detail-section-title">Provider and record details</span>
-        </summary>
+        <Detail.disclosure_summary title="Billing and record details" hint="Plan, quantity, provider data and exact records" />
         <Detail.summary_list
-          rows={secondary_summary_rows(@subscription)}
+          rows={@supporting_rows ++ secondary_summary_rows(@subscription) ++ [%{label: "Billed owner record", value: owner_record(@customer)}]}
           class="ax-summary-list-compact"
         />
       </details>
@@ -921,7 +932,7 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
     |> assign(:timeline_events_loaded?, true)
   end
 
-  defp primary_summary_rows(subscription, customer, mount_path, scope) do
+  defp investigation_summary_rows(subscription, customer, mount_path, scope) do
     subscription_label = subscription.processor_id || subscription.id
 
     base_rows =
@@ -941,7 +952,7 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
             ),
           action_href: ScopedPath.build(mount_path, "/customers/#{customer.id}", scope)
         },
-        %{label: "Billed owner", value: billed_owner_summary(customer)},
+        %{label: "Billed owner", value: billed_owner_summary(customer, scope)},
         %{label: "Subscription record ID", value: subscription.id},
         %{label: "Lifecycle state", value: lifecycle_health_label(subscription)},
         %{label: "Provider status", value: stored_provider_status(subscription)},
@@ -974,6 +985,19 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
     base_rows
     |> maybe_add_quantity_row(subscription, subscription_label)
     |> maybe_add_dunning_row(subscription, subscription_label)
+  end
+
+  defp primary_investigation_row?(row, subscription) do
+    row.label in [
+      Copy.Subscription.subscription_scope_label(),
+      "Billed customer",
+      "Billed owner",
+      "Current period",
+      "Renews / ends",
+      "Dunning"
+    ] or
+      (row.label == "Cancellation" and
+         (Subscription.canceling?(subscription) or Subscription.canceled?(subscription)))
   end
 
   defp secondary_summary_rows(subscription) do
@@ -1045,12 +1069,15 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
     end
   end
 
-  defp billed_owner_summary(customer) do
-    owner_type = customer.owner_type || "Owner"
-    owner_id = customer.owner_id || "Unavailable"
-
-    "#{owner_type} #{owner_id} · #{Copy.billed_owner_identity_unavailable()}"
+  defp billed_owner_summary(customer, scope) do
+    case OwnerScope.billed_organization_name(customer, scope) do
+      nil -> "#{customer.owner_type || "Owner"} · #{Copy.billed_owner_identity_unavailable()}"
+      name -> "#{name} · Organization"
+    end
   end
+
+  defp owner_record(customer),
+    do: "#{customer.owner_type || "Owner"} #{customer.owner_id || "Unavailable"}"
 
   defp stored_provider_status(%Subscription{status: status}) when is_atom(status),
     do: Atom.to_string(status)
