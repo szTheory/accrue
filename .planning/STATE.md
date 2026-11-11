@@ -5,16 +5,16 @@ milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "257.1"
 current_phase_name: Admin Scenario Design Review and Coverage
 status: executing
-stopped_at: Phase 257 complete; approved Phase 257.1 ready to plan
-last_updated: "2026-11-11T17:40:46.909Z"
-last_activity: 2026-11-10
-last_activity_desc: Phase 257 complete, transitioned to Phase 257.1
-state_head: 986de89afdd28a91ff71cb069efdffbf679cdbdd
+stopped_at: Phase 257.1 Plan 01 complete; continuing Plan 02 customer/subscription review
+last_updated: "2026-11-11T19:23:01.391Z"
+last_activity: 2026-11-11
+last_activity_desc: Phase 257.1 Plan 01 verified; continuing Plan 02
+state_head: 03c20ed7575e06310ac6adbfc90e44d2bfa1d0e1
 progress:
   total_phases: 7
   completed_phases: 4
   total_plans: 39
-  completed_plans: 27
+  completed_plans: 28
   percent: 57
 ---
 
@@ -27,18 +27,18 @@ See: .planning/PROJECT.md (updated 2026-11-10)
 **Core value:** A Phoenix developer can install Accrue and its companion admin UI and launch a real SaaS with subscription billing on day one, without avoidable integration or release risk.
 
 **Current focus:** Phase 257.1 — Admin Scenario Design Review and Coverage
-**Owner direction and next boundary:** The owner explicitly declined manual UAT, requested realistic business scenarios and authorized useful automated/expert sanity checks and continuing. Known owner/scope/data/reset/clock/hierarchy issues are repaired; final checks pass. No manual PASS is requested. Real operator comprehension remains unmeasured/non-blocking. Independent verification passed and Phase 257 is complete; the approved 257.1 systematic review is next.
+**Owner direction and next boundary:** The owner explicitly declined manual UAT, requested realistic business scenarios and authorized useful automated/expert sanity checks and continuing. Known owner/scope/data/reset/clock/hierarchy issues are repaired; final checks pass. No manual PASS is requested. Real operator comprehension remains unmeasured/non-blocking. Independent verification passed and Phase 257 is complete; the approved 257.1 systematic review is executing.
 **Review setup correction:** The owner found the initial mounted review used the legacy branding fallback. The server on port 42179 now runs with `ACCRUE_ADMIN_E2E_BRAND_PROFILE=accrue`, matching Phoenix Storybook. Focused headless checks verified the profile, fonts/marks, light/dark palettes, narrow reflow and scoped customer/subscription return. Use the corrected startup in `257-UAT-RUNBOOK.md`; operator comprehension remains unmeasured/non-blocking under the owner-revised acceptance.
 **Component-theme correction:** Subsequent owner screenshots found a saved-dark AppShell overriding the root profile with legacy tokens. The shared CSS now inherits mounted theme state correctly and applies the missing brandbook Admin type/shape/title-line roles. The saved-preference regression passes on desktop/mobile; detailed current checks are in `.planning/notes/2026-11-10-admin-brand-theme-correction.md`. This supersedes the earlier canvas-only evidence; the reported gap is now closed by independent automated/expert verification; the owner waived manual observation.
 **Progress:** [██████░░░░] 57%
-**Completed work:** Phase 257 Plan08 implementation, realistic ordinary data, source-safe known/unknown owner display, same-view tabs and primary/secondary hierarchy are verified. FullAdmin898, catalog36, DBfree8 and focusedbrowser10 pass. Independent source review and bounded visual finding closure are complete. The owner explicitly replaced manual UAT with automated/expert acceptance; real comprehension remains unmeasured/non-blocking. Independent phase verification passed and Phase 257 is complete. Phase 257.1 is ready to plan; Phase 258 remains downstream.
+**Completed work:** Phase 257 Plan08 implementation, realistic ordinary data, source-safe known/unknown owner display, same-view tabs and primary/secondary hierarchy are verified. FullAdmin898, catalog36, DBfree8 and focusedbrowser10 pass. Independent source review and bounded visual finding closure are complete. The owner explicitly replaced manual UAT with automated/expert acceptance; real comprehension remains unmeasured/non-blocking. Independent phase verification passed and Phase 257 is complete. Phase 257.1 Plan 01 is complete: current assignments, immutable reviewed pilot and narrow mounted proof. Plan 02 customer/subscription review is next; Phase 258 remains downstream.
 
 ## Current Position
 
-Phase: 257.1 (Admin Scenario Design Review and Coverage) — READY TO EXECUTE
-Plan: Not started
-Status: Ready to execute
-Last activity: 2026-11-10 — Phase 257 complete, transitioned to Phase 257.1
+Phase: 257.1 — Admin Scenario Design Review and Coverage
+Plan: 2 of 12; Plan 01 complete
+Status: Executing
+Last activity: 2026-11-11 — Phase 257.1 Plan 01 verified; continuing Plan 02
 
 
 ## Performance Metrics
@@ -817,9 +817,9 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-11T04:45:44.287Z
-Stopped at: Phase 257 complete; approved Phase 257.1 ready to plan
-Resume file: None
+Last session: 2026-11-11T19:22:59.849Z
+Stopped at: Phase 257.1 Plan 01 complete; continuing Plan 02 customer/subscription review
+Resume file: .planning/phases/257.1-admin-scenario-design-review-and-coverage/257.1-02-PLAN.md
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
 
