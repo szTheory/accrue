@@ -276,6 +276,20 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
       const catalog = JSON.parse(catalogBytes.toString("utf8"));
       const reviewBatch = process.env.ADMIN_REVIEW_2571_BATCH || "";
       const reviewOutput = process.env.ADMIN_REVIEW_2571_OUTPUT || "";
+      const supplementalRegionMode = process.env.ADMIN_REVIEW_2571_SUPPLEMENTAL_REGION || "";
+      if (process.env.ADMIN_REVIEW_2571_WIDTHS && !reviewMode) {
+        throw new Error("Phase 257.1 width selection requires review mode");
+      }
+      const supplementalRegionModes = new Set([
+        "subscription-detail-outcome-and-billing",
+        "customer-detail-outcome-and-evidence",
+      ]);
+      if (supplementalRegionMode && !supplementalRegionModes.has(supplementalRegionMode)) {
+        throw new Error("unsupported Phase 257.1 supplemental region capture mode");
+      }
+      if (supplementalRegionMode && !reviewMode) {
+        throw new Error("Phase 257.1 supplemental region captures require review mode");
+      }
       if (reviewMode && (!reviewOutput || !["pilot"].includes(reviewBatch) && !fs.existsSync(path.join(phase2571Dir, "257.1-BATCHES.json")))) {
         throw new Error("Phase 257.1 capture requires a phase-local output and an existing batch manifest (pilot is the only pre-manifest selector)");
       }
@@ -300,13 +314,22 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
       const measurementsPath = path.join(outputDir, measurementsName);
       const runManifestPath = path.join(outputDir, "run-manifest.json");
       const themes = ["light", "dark"];
-      const widths = [
+      const allWidths = [
         { name: "viewport-320", viewport: 320 },
         { name: "viewport-321", viewport: 321 },
         { name: "viewport-1280", viewport: 1280 },
         { name: "embedded-320", viewport: 1280, container: 320 },
         { name: "embedded-321", viewport: 1280, container: 321 },
       ];
+      const requestedWidths = process.env.ADMIN_REVIEW_2571_WIDTHS
+        ? process.env.ADMIN_REVIEW_2571_WIDTHS.split(",").map((item) => item.trim()).filter(Boolean)
+        : allWidths.map((width) => width.name);
+      const unknownWidths = requestedWidths.filter((name) => !allWidths.some((width) => width.name === name));
+      if (unknownWidths.length || new Set(requestedWidths).size !== requestedWidths.length) {
+        throw new Error(`invalid Phase 257.1 width selection: ${unknownWidths.join(", ") || "duplicate width"}`);
+      }
+      const widths = allWidths.filter((width) => requestedWidths.includes(width.name));
+      if (widths.length === 0) throw new Error("Phase 257.1 width selection is empty");
       const tierFolders = [
         ["Primitive", "Primitive", "components"],
         ["Pattern", "Pattern", "groups"],
@@ -393,6 +416,82 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
         await expect(marker, `${pair.entry_id}/${pair.state} is settled and visible before capture`).toBeVisible();
         const bounds = await marker.boundingBox();
         if (!bounds || bounds.width < 1 || bounds.height < 1) throw new Error("selected catalog preview has no measurable container");
+        let supplementalRegion = null;
+        if (supplementalRegionMode) {
+          const isSubscriptionMode = supplementalRegionMode === "subscription-detail-outcome-and-billing";
+          const isCustomerMode = supplementalRegionMode === "customer-detail-outcome-and-evidence";
+          const resultStates = new Set(["result_confirmed", "result_pending", "result_failed", "result_unconfirmed"]);
+          const billingStates = new Set(["scheduled_cancellation", "incomplete_evidence"]);
+          const evidenceStates = new Set(["evidence_unavailable", "incomplete_evidence"]);
+          if (isSubscriptionMode && pair.entry_id !== "screen.subscription.detail") {
+            throw new Error("subscription detail supplemental capture cannot select another catalog entry");
+          }
+          if (isCustomerMode && pair.entry_id !== "screen.customer.detail") {
+            throw new Error("customer detail supplemental capture cannot select another catalog entry");
+          }
+          const selector = isSubscriptionMode && resultStates.has(pair.state)
+            ? '[data-role="subscription-action-result"]'
+            : isSubscriptionMode && billingStates.has(pair.state)
+              ? '[aria-label="Subscription details"] [data-ax-drill-section="billing-items"]'
+              : isCustomerMode && pair.state === "action_failed"
+                  ? '.ax-customer-detail-page .ax-flash-group [role="status"]'
+                : isCustomerMode && pair.state === "empty_records"
+                  ? '.ax-customer-detail-page [aria-label="Customer record sets"]'
+                  : isCustomerMode && evidenceStates.has(pair.state)
+                    ? '.ax-customer-detail-page details[data-ax-drill-section="access-entitlements"]'
+                    : "";
+          if (!selector) throw new Error(`no source-backed supplemental region is declared for ${pair.entry_id}/${pair.state}`);
+          const region = targetPage.locator(selector).first();
+          await expect(region, `${pair.entry_id}/${pair.state} exposes its source-backed review region`).toBeVisible();
+          let regionInteraction = null;
+          if (isCustomerMode && evidenceStates.has(pair.state)) {
+            if (!(await region.evaluate((element) => element.open))) {
+              await region.locator("summary").click();
+              await expect(region, `${pair.entry_id}/${pair.state} disclosure opens from its native summary`).toHaveAttribute("open", "");
+              regionInteraction = {
+                kind: "native-details-disclosure-open",
+                selector: 'summary',
+                meaning: "Reveals the existing static evidence facts for direct review; no provider or billing action is invoked.",
+              };
+            }
+          }
+          await region.scrollIntoViewIfNeeded();
+          await targetPage.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+          const regionFacts = await region.evaluate((element) => {
+            const rect = element.getBoundingClientRect();
+            const scrollableAncestors = [];
+            for (let node = element.parentElement; node; node = node.parentElement) {
+              const style = window.getComputedStyle(node);
+              if (node.scrollHeight > node.clientHeight + 1 || node.scrollWidth > node.clientWidth + 1) {
+                scrollableAncestors.push({
+                  tag: node.tagName.toLowerCase(),
+                  id: node.id || null,
+                  class_name: typeof node.className === "string" ? node.className : null,
+                  scroll_top: node.scrollTop,
+                  scroll_left: node.scrollLeft,
+                  client_height: node.clientHeight,
+                  scroll_height: node.scrollHeight,
+                  overflow_y: style.overflowY,
+                });
+              }
+            }
+            return {
+              rectangle: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+              window_scroll: { x: window.scrollX, y: window.scrollY },
+              scrollable_ancestors: scrollableAncestors,
+            };
+          });
+          if (regionFacts.rectangle.width < 1 || regionFacts.rectangle.height < 1) {
+            throw new Error(`${pair.entry_id}/${pair.state} supplemental region has no measurable bounds`);
+          }
+          supplementalRegion = {
+            kind: "viewport-after-source-supported-scroll",
+            selector,
+            scroll_method: "Playwright locator.scrollIntoViewIfNeeded()",
+            ...(regionInteraction ? { interaction: regionInteraction } : {}),
+            ...regionFacts,
+          };
+        }
         const facts = await targetPage.evaluate(() => {
           const profileElement = document.querySelector("[data-admin-profile]");
           const heading = document.querySelector("h1, h2, [role=heading]");
@@ -441,11 +540,12 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
         const rawDomainText = await marker.innerText();
         if (!rawDomainText.trim()) throw new Error("selected preview has no visible domain text");
         const caseId = `${pair.entry_id}::${pair.state}::${theme}::${width.name}`;
-        const filename = `${caseId.replace(/[^A-Za-z0-9._-]+/g, "_")}.png`;
+        const filenameSuffix = supplementalRegionMode ? `__supplemental-${supplementalRegionMode}` : "";
+        const filename = `${caseId.replace(/[^A-Za-z0-9._-]+/g, "_")}${filenameSuffix}.png`;
         const capturesDir = path.join(outputDir, "captures");
         fs.mkdirSync(capturesDir, { recursive: true });
         const absolutePath = path.join(capturesDir, filename);
-        const imageBytes = await targetPage.screenshot({ fullPage: true, animations: "disabled" });
+        const imageBytes = await targetPage.screenshot({ fullPage: !supplementalRegionMode, animations: "disabled" });
         fs.writeFileSync(absolutePath, imageBytes, { flag: "wx" });
         const imageDigest = sha256(imageBytes);
         const sourcePaths = (pair.source_refs || []).map((reference) => reference.path).filter(Boolean);
@@ -454,7 +554,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           sha256: digestValues[sourcePath] || "missing",
         })))));
         const capture = {
-          id: caseId,
+          id: supplementalRegionMode ? `${caseId}::supplemental::${supplementalRegionMode}` : caseId,
           case_id: caseId,
           run_id: runId,
           path: path.relative(phase2571Dir, absolutePath).split(path.sep).join("/"),
@@ -502,9 +602,11 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           settled: { fonts: facts.fonts_loaded, images: facts.marks.every((mark) => mark.loaded), layout: true },
           producer: producingCommand,
           measured_property: row.measured_property,
+          ...(supplementalRegion ? { capture_region: supplementalRegion } : {}),
         };
-        row.review_capture = capture;
-        runManifest.captures.push({ id: caseId, case_id: caseId, path: capture.path, sha256: imageDigest });
+        if (supplementalRegionMode) row.supplemental_capture = capture;
+        else row.review_capture = capture;
+        runManifest.captures.push({ id: capture.id, case_id: caseId, path: capture.path, sha256: imageDigest });
         persistReviewRunManifest();
       }
 
@@ -649,6 +751,32 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
         if (selectedPairIds.length !== new Set(explicit).size || selectedPairIds.length === 0) {
           throw new Error("Phase 257.1 selection did not resolve to an exact non-empty catalog case set");
         }
+        if (supplementalRegionMode) {
+          const expectedSupplementalPairIds = (supplementalRegionMode === "subscription-detail-outcome-and-billing" ? [
+            "screen.subscription.detail::incomplete_evidence",
+            "screen.subscription.detail::result_confirmed",
+            "screen.subscription.detail::result_failed",
+            "screen.subscription.detail::result_pending",
+            "screen.subscription.detail::result_unconfirmed",
+            "screen.subscription.detail::scheduled_cancellation",
+          ] : [
+            "screen.customer.detail::action_failed",
+            "screen.customer.detail::empty_records",
+            "screen.customer.detail::evidence_unavailable",
+            "screen.customer.detail::incomplete_evidence",
+          ]).sort();
+          const selectedSupplementalPairIds = [...selectedPairIds].sort();
+          if (
+            supplementalRegionMode === "subscription-detail-outcome-and-billing"
+              ? JSON.stringify(selectedSupplementalPairIds) !== JSON.stringify(expectedSupplementalPairIds)
+              : selectedSupplementalPairIds.length === 0 || selectedSupplementalPairIds.some((id) => !expectedSupplementalPairIds.includes(id))
+          ) {
+            throw new Error(`supplemental region mode ${supplementalRegionMode} requires only its source-backed state set`);
+          }
+          if (widths.length !== 1 || widths[0].name !== "viewport-1280") {
+            throw new Error("supplemental region mode is limited to the settled 1280px viewport");
+          }
+        }
         selectedExpectedCaseIds = selectedPairs.flatMap((pair) =>
           themes.flatMap((theme) => widths.map((width) => `${pair.entry_id}::${pair.state}::${theme}::${width.name}`))
         );
@@ -659,6 +787,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           pair_ids: selectedPairIds,
           themes,
           widths,
+          supplemental_region: supplementalRegionMode || null,
         })));
         runManifest = {
           schema_version: 1,
@@ -668,6 +797,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           input_sha256: inputIdentity,
           selected_case_ids: selectedExpectedCaseIds,
           captures: [],
+          capture_region_mode: supplementalRegionMode || "full-page",
           started_at: startedAt,
           producer: producingCommand,
         };

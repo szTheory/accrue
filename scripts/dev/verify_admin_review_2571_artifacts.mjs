@@ -564,6 +564,295 @@ function validateReview(review, captures, producer) {
   validateClaimLimits(review.claim_limits);
 }
 
+function captureReviewAdapter(review) {
+  const claimLimits = Array.isArray(review.claim_limits)
+    ? {
+        adopter_comprehension: "unmeasured_nonblocking",
+        provider_outcomes: "not_observed",
+        mounted_authorization: "not_observed",
+        source_claim_limits: review.claim_limits,
+      }
+    : review.claim_limits;
+  return {
+    status: "reviewed",
+    ...review,
+    findings: review.findings || [],
+    claim_limits: claimLimits,
+  };
+}
+
+function sameJson(actual, expected, label) {
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) fail(`${label} differs from its source record`);
+}
+
+function resolveRepoSourceFile(relative, label) {
+  const candidates = [relative, path.posix.join("accrue_admin", relative)];
+  const candidate = candidates.find((item) => existsSync(path.resolve(ROOT, item)));
+  if (!candidate) fail(`${label} does not exist: ${relative}`);
+  return resolvedInside(ROOT, candidate, label);
+}
+
+function caseIdentity(row) {
+  const [entryId, state, theme, width, ...rest] = row.case_id.split("::");
+  if (!entryId || !state || !theme || !width || rest.length) fail(`${row.case_id} has an invalid case identity`);
+  return { entryId, state, theme, width };
+}
+
+function loadBatchRuns(ledger) {
+  if (!Array.isArray(ledger.runs) || ledger.runs.length === 0) fail(`${ledger.batch} has no retained capture runs`);
+  const runIds = assertUnique(ledger.runs.map((row) => row.id), `${ledger.batch} run IDs`);
+  const byId = new Map();
+  for (const run of ledger.runs) {
+    nonEmpty(run.id, "batch run ID");
+    const manifestPath = resolvedInside(PHASE_DIR, run.manifest_path, `${run.id} run manifest`);
+    const receiptPath = resolvedInside(PHASE_DIR, run.receipt_path, `${run.id} capture receipt`);
+    const renderedPath = resolvedInside(PHASE_DIR, run.rendered_cases_path, `${run.id} rendered cases`);
+    assertDigest(readFileSync(manifestPath), run.manifest_sha256, `${run.id} run manifest`);
+    assertDigest(readFileSync(receiptPath), run.receipt_sha256, `${run.id} capture receipt`);
+    assertDigest(readFileSync(renderedPath), run.rendered_cases_sha256, `${run.id} rendered cases`);
+    const manifest = readJson(manifestPath, `${run.id} run manifest`);
+    const receipt = readJson(receiptPath, `${run.id} capture receipt`);
+    const rendered = readJson(renderedPath, `${run.id} rendered cases`);
+    if (manifest.run_id !== run.id || receipt.run_id !== run.id || rendered.run_id !== run.id) {
+      fail(`${run.id} referenced run/receipt identity does not match`);
+    }
+    if (manifest.status !== run.manifest_status || receipt.run_status !== run.receipt_status) {
+      fail(`${run.id} recorded status differs from its immutable run evidence`);
+    }
+    if (manifest.selected_case_ids.length !== run.selected_case_count || manifest.captures.length !== run.actual_capture_count) {
+      fail(`${run.id} recorded selection/capture counts differ from its run manifest`);
+    }
+    if (receipt.selected_case_ids.length !== manifest.selected_case_ids.length) fail(`${run.id} receipt selection count differs from its manifest`);
+    assertExactSet(receipt.selected_case_ids, manifest.selected_case_ids, `${run.id} receipt selected cases`);
+    const currentCatalogDigest = sha256(readFileSync(CATALOG_PATH));
+    const catalog = readJson(CATALOG_PATH, "catalog");
+    if (receipt.catalog_snapshot_digest !== currentCatalogDigest || receipt.catalog_revision !== catalog.revision) {
+      fail(`${run.id} capture receipt is not bound to the current catalog`);
+    }
+    if (!Array.isArray(rendered.rows) || rendered.rows.length !== receipt.rows.length) {
+      fail(`${run.id} rendered-case rows differ from its capture receipt`);
+    }
+    const missingCaptureIds = manifest.selected_case_ids.filter((id) => !manifest.captures.some((item) => item.case_id === id));
+    if (manifest.status === "complete" && missingCaptureIds.length) {
+      if (!run.disposition_path) fail(`${run.id} claims complete with missing captures and has no retained disposition`);
+      const dispositionPath = resolvedInside(PHASE_DIR, run.disposition_path, `${run.id} run disposition`);
+      const disposition = readJson(dispositionPath, `${run.id} run disposition`);
+      if (
+        disposition.run_id !== run.id ||
+        !String(disposition.disposition || "").includes("partial-retained-captures") ||
+        !String(disposition.disposition || "").includes("not accepted as a complete")
+      ) {
+        fail(`${run.id} complete/missing-capture mismatch is not honestly dispositioned`);
+      }
+      const mismatch = disposition.observed_mismatch || {};
+      if (
+        mismatch.selected_case_count !== manifest.selected_case_ids.length ||
+        mismatch.manifest_capture_count !== manifest.captures.length ||
+        mismatch.missing_capture_case_count !== missingCaptureIds.length
+      ) {
+        fail(`${run.id} partial-retained disposition counts differ from its immutable run`);
+      }
+      const missingEntries = [...new Set(missingCaptureIds.map((id) => id.split("::")[0]))].sort();
+      assertExactSet(mismatch.missing_entries || [], missingEntries, `${run.id} disposition missing entries`);
+    } else if (manifest.status !== "complete" && missingCaptureIds.length) {
+      if (!run.disposition_path) fail(`${run.id} incomplete run has no retained disposition`);
+      const disposition = readJson(resolvedInside(PHASE_DIR, run.disposition_path, `${run.id} run disposition`), `${run.id} run disposition`);
+      if (disposition.run_id !== run.id) fail(`${run.id} disposition identity does not match`);
+      assertExactSet(disposition.missing_case_ids || [], missingCaptureIds, `${run.id} disposition missing captures`);
+    }
+    byId.set(run.id, { record: run, manifest, receipt, rendered });
+  }
+  return byId;
+}
+
+function receiptRowFor(receipt, row) {
+  const identity = caseIdentity(row);
+  return receipt.rows.find((item) => item.entry_id === identity.entryId && item.state === identity.state && item.theme === identity.theme && item.width === identity.width);
+}
+
+function validateCaptureProvenance(row, capture, run, captureProperty = "review_capture") {
+  const adapted = {
+    ...capture,
+    id: capture.id || row.capture_id,
+    case_id: capture.case_id || row.case_id,
+    image_width: capture.image_width ?? capture.image_width_px,
+    image_height: capture.image_height ?? capture.image_height_px,
+  };
+  const { bytes } = validateCapture(adapted, capture.run_id);
+  if (adapted.case_id !== row.case_id || adapted.id !== row.capture_id) fail(`${row.case_id} capture ID binding differs`);
+  if (row.theme !== adapted.theme || row.capture.sha256 !== adapted.sha256) fail(`${row.case_id} capture theme/hash differs`);
+  const identity = caseIdentity(row);
+  if (identity.entryId !== row.entry_id || identity.state !== row.state || identity.theme !== row.theme || identity.width !== row.width) {
+    fail(`${row.case_id} ledger identity fields differ from its exact case ID`);
+  }
+  if (identity.width.startsWith("viewport-") && adapted.viewport_css_px !== Number(identity.width.slice("viewport-".length))) {
+    fail(`${row.case_id} viewport width differs from its capture`);
+  }
+  if (identity.width.startsWith("embedded-") && Math.abs(adapted.container_css_px - Number(identity.width.slice("embedded-".length))) > 1) {
+    fail(`${row.case_id} embedded container width differs from its capture`);
+  }
+  if (adapted.run_id !== run.record.id) fail(`${row.case_id} references the wrong capture run`);
+  const image = run.manifest.captures.find((item) => item.case_id === row.case_id && item.id === adapted.id);
+  if (!image || image.path !== adapted.path || image.sha256 !== adapted.sha256) fail(`${row.case_id} is missing an exact run-manifest image binding`);
+  const receiptRow = receiptRowFor(run.receipt, row);
+  const receiptCapture = receiptRow?.[captureProperty];
+  if (!receiptCapture) fail(`${row.case_id} is missing its receipt capture record`);
+  const renderedRow = run.rendered.rows.find((item) => item.entry_id === identity.entryId && item.state === identity.state && item.theme === identity.theme && item.width === identity.width);
+  const renderedCapture = renderedRow?.[captureProperty];
+  if (!renderedCapture) fail(`${row.case_id} is missing its rendered-case record`);
+  const fields = ["id", "case_id", "run_id", "path", "sha256", "image_width", "image_height", "viewport_css_px", "container_css_px", "theme", "zoom", "visual_viewport_scale", "route", "scenario", "as_of", "fixture_identity", "renderer_identity", "source_sha256", "source_paths", "raw_domain_text", "profile", "presentation_scope", "settled"];
+  if (adapted.capture_region) fields.push("capture_region");
+  for (const field of fields) {
+    sameJson(adapted[field], receiptCapture[field], `${row.case_id} receipt ${field}`);
+    sameJson(adapted[field], renderedCapture[field], `${row.case_id} rendered ${field}`);
+  }
+  if (row.source_sha256 !== adapted.source_sha256) fail(`${row.case_id} source identity differs from its capture`);
+  sameJson(row.source_paths, adapted.source_paths, `${row.case_id} source paths`);
+  const sourceRefs = row.source_refs || [];
+  const sourcePaths = sourceRefs.map((item) => item.path).filter(Boolean);
+  sameJson(adapted.source_paths, sourcePaths, `${row.case_id} source references`);
+  const entry = readJson(CATALOG_PATH, "catalog").entries.find((item) => item.id === row.entry_id);
+  if (!entry) fail(`${row.case_id} references an unknown catalog entry`);
+  sameJson(row.source_refs || [], entry.source_refs, `${row.case_id} catalog source references`);
+  sameJson(row.story_refs || [], entry.story_refs, `${row.case_id} catalog story references`);
+  if (adapted.scenario !== `${row.entry_id}/${row.state}`) fail(`${row.case_id} scenario identity differs`);
+  if (adapted.fixture_identity?.provider !== (entry.scenario_provider || "not declared")) fail(`${row.case_id} fixture provider differs from the current catalog`);
+  const digestValues = run.receipt.source_file_digests || {};
+  const sourcePairs = [];
+  for (const relative of adapted.source_paths) {
+    const sourcePath = resolveRepoSourceFile(relative, `${row.case_id} source file`);
+    const actual = sha256(readFileSync(sourcePath));
+    if (digestValues[relative] !== actual) fail(`${row.case_id} source digest is stale for ${relative}`);
+    sourcePairs.push({ path: relative, sha256: digestValues[relative] || "missing" });
+  }
+  const sourceDigest = sha256(Buffer.from(JSON.stringify(sourcePairs)));
+  if (sourceDigest !== adapted.source_sha256) fail(`${row.case_id} source provenance hash is inconsistent`);
+  const rendererPath = adapted.renderer_identity?.path;
+  if (!rendererPath || !digestValues[rendererPath]) fail(`${row.case_id} renderer provenance is missing from the receipt`);
+  const rendererFile = resolveRepoSourceFile(rendererPath, `${row.case_id} renderer file`);
+  if (sha256(readFileSync(rendererFile)) !== digestValues[rendererPath] || adapted.renderer_identity.sha256 !== digestValues[rendererPath]) {
+    fail(`${row.case_id} renderer source digest is stale`);
+  }
+  if (bytes.length === 0) fail(`${row.case_id} image is empty`);
+  return adapted;
+}
+
+function validateReviewerArtifact(review, caseId, capture) {
+  if (!review.reviewer_artifact_path || !review.reviewer_artifact_sha256) return;
+  const artifactPath = resolvedInside(PHASE_DIR, review.reviewer_artifact_path, `${caseId} reviewer artifact`);
+  const bytes = readFileSync(artifactPath);
+  assertDigest(bytes, review.reviewer_artifact_sha256, `${caseId} reviewer artifact`);
+  const artifact = readJson(artifactPath, `${caseId} reviewer artifact`);
+  if (artifact.reviewer !== review.independent_reviewer.identity) fail(`${caseId} reviewer identity differs from the source output`);
+  if (JSON.stringify(artifact.assessment) !== JSON.stringify(review.assessment)) fail(`${caseId} assessment differs from the source reviewer output`);
+  const inspected = (artifact.reviewed_cases || []).find((item) => item.case_id === caseId && item.sha256 === capture.sha256);
+  if (!inspected) fail(`${caseId} has no independent review record for the exact image hash`);
+  const recorded = (review.inspected_captures || []).find((item) => item.capture_id === capture.id);
+  if (!recorded || recorded.sha256 !== capture.sha256 || recorded.content_specific_reason !== inspected.content_specific_reason) {
+    fail(`${caseId} independent reviewer hash/reason binding differs`);
+  }
+  return artifact;
+}
+
+const SUPPLEMENTAL_REVIEW_ARTIFACTS = [
+  "evidence/customer-subscription/reviewer-outputs/phase257_subscription_detail_supplemental_reviews.json",
+  "evidence/customer-subscription/reviewer-outputs/phase257_customer_detail_supplemental_reviews.json",
+];
+
+function validateSupplementalIndex(ledger, definition, runById, catalog, fullBatch) {
+  if (!ledger.supplemental_evidence) {
+    if (fullBatch && definition.name === "customer-subscription") fail("customer-subscription supplemental evidence index is missing");
+    return;
+  }
+  const index = ledger.supplemental_evidence;
+  const records = index.records || [];
+  const expectedIds = [];
+  const artifacts = new Map();
+  for (const relative of SUPPLEMENTAL_REVIEW_ARTIFACTS) {
+    const absolute = resolvedInside(PHASE_DIR, relative, "supplemental reviewer output");
+    const artifact = readJson(absolute, "supplemental reviewer output");
+    artifacts.set(relative, artifact);
+    for (const reviewed of artifact.reviewed_cases || []) {
+      if (reviewed.supplemental_capture_id) expectedIds.push(reviewed.supplemental_capture_id);
+    }
+  }
+  assertExactSet(records.map((row) => row.capture.id), expectedIds, "supplemental independent image reviews");
+  if (expectedIds.length !== 20) fail(`customer-subscription supplemental review set expected 20 images, found ${expectedIds.length}`);
+  if (!fullBatch) return;
+  const rowById = new Map(ledger.cases.map((row) => [row.case_id, row]));
+  for (const record of records) {
+    const base = rowById.get(record.case_id);
+    if (!base || !definition.case_ids.includes(record.case_id)) fail(`${record.case_id} supplemental image has no exact main case`);
+    if (record.capture.case_id !== record.case_id || !record.capture.id.endsWith("::supplemental::" + record.region_id)) {
+      fail(`${record.case_id} supplemental capture region identity differs`);
+    }
+    if (!record.capture.capture_region?.kind || !record.capture.capture_region?.selector || !record.capture.capture_region?.scroll_method) {
+      fail(`${record.capture.id} has no source-bound scroll/disclosure capture region`);
+    }
+    const run = runById.get(record.capture.run_id);
+    if (!run) fail(`${record.capture.id} references an unknown capture run`);
+    const source = artifacts.get(record.reviewer_artifact_path);
+    if (!source || record.reviewer_artifact_sha256 !== sha256(readFileSync(resolvedInside(PHASE_DIR, record.reviewer_artifact_path, `${record.case_id} supplemental reviewer artifact`)))) {
+      fail(`${record.capture.id} reviewer output hash is stale`);
+    }
+    const reviewed = (source.reviewed_cases || []).find((item) => item.case_id === record.case_id && item.supplemental_capture_id === record.capture.id);
+    if (!reviewed || reviewed.sha256 !== record.capture.sha256) fail(`${record.capture.id} independent review does not match its image hash`);
+    validateCaptureProvenance({ ...base, capture_id: record.capture.id, capture: record.capture, source_sha256: record.capture.source_sha256, source_paths: record.capture.source_paths }, record.capture, run, "supplemental_capture");
+    const captureReview = record.review;
+    validateReview(captureReviewAdapter(captureReview), [record.capture], run.record.producer);
+    validateReviewerArtifact(captureReview, record.case_id, record.capture);
+  }
+}
+
+function validateBatchTransitions(definition, ledger) {
+  const transitions = ledger.transitions || {};
+  const records = transitions.records || [];
+  const inventoryRows = records.map((row) => ({
+    ...row,
+    proof: row.proof || (row.reviewed_evidence_gap ? { status: "not_observed", mode: row.proof_mode } : undefined),
+  }));
+  validateTransitionInventory(inventoryRows, definition.transition_ids || []);
+  if (transitions.total !== records.length) fail(`${definition.name} transition total differs from its records`);
+  const observed = records.filter((row) => row.status === "observed_narrow_proof");
+  const gaps = records.filter((row) => row.status === "reviewed_evidence_gap");
+  if (transitions.observed_narrow_proof_count !== observed.length || transitions.reviewed_evidence_gap_count !== gaps.length) {
+    fail(`${definition.name} transition summary counts differ from its records`);
+  }
+  const source = readJson(TRANSITIONS_PATH, "transition inventory");
+  const sourceById = new Map(source.transitions.map((row) => [row.id, row]));
+  for (const row of records) {
+    const current = sourceById.get(row.id);
+    if (!current || current.assigned_batch !== definition.name) fail(`${row.id} is not currently assigned to ${definition.name}`);
+    if (row.source !== current.source || row.proof_mode !== current.proof_mode) fail(`${row.id} transition source or proof lane is stale`);
+    if (row.status === "observed_narrow_proof") {
+      if (row.proof_mode !== "mounted-interaction" || current.proof?.status !== "observed" || !row.proof) fail(`${row.id} has unsupported observed-proof claims`);
+      const receiptPath = resolvedInside(PHASE_DIR, row.proof.receipt_path, `${row.id} transition receipt`);
+      assertDigest(readFileSync(receiptPath), row.proof.receipt_sha256, `${row.id} transition receipt`);
+      const receipt = readJson(receiptPath, `${row.id} transition receipt`);
+      if (receipt.status !== "complete" || receipt.run_id !== row.proof.run_id) fail(`${row.id} mounted receipt is incomplete or mismatched`);
+      const events = (receipt.actions || []).map((action) => action.event);
+      for (const assertion of row.proof.assertions || []) if (!events.includes(assertion)) fail(`${row.id} observed assertion ${assertion} is absent from its receipt`);
+      if (row.proof.independent_reviewer) {
+        nonEmpty(row.proof.independent_reviewer.identity, `${row.id} reviewer identity`);
+        nonEmpty(row.proof.independent_reviewer.role, `${row.id} reviewer role`);
+      }
+      for (const capture of receipt.captures || []) {
+        const absolute = resolvedInside(PHASE_DIR, capture.path, `${row.id} transition image`);
+        assertDigest(readFileSync(absolute), capture.sha256, `${row.id} transition image`);
+      }
+    } else if (row.status === "reviewed_evidence_gap") {
+      if (row.proof_mode !== "source-only" || current.proof?.status !== "not_observed") fail(`${row.id} source gap is presented as interaction proof`);
+      const gap = row.reviewed_evidence_gap;
+      nonEmpty(gap?.source_claim, `${row.id} source claim`);
+      nonEmpty(gap?.consequence, `${row.id} task consequence`);
+      nonEmpty(gap?.disposition, `${row.id} gap disposition`);
+      nonEmpty(gap?.review_basis, `${row.id} review basis`);
+    } else {
+      fail(`${row.id} has an unsupported transition status`);
+    }
+  }
+}
+
 function loadPilot(options) {
   const catalog = readJson(CATALOG_PATH, "catalog");
   const mismatches = sourceMismatches(catalog);
@@ -623,7 +912,7 @@ function batch(options) {
   if (options.slice === "ordinary") assertExactSet(selected, definition.ordinary_case_ids || [], `${options.name} ordinary slice`);
   const ledgerPath = resolvedInside(PHASE_DIR, definition.ledger_path, `${options.name} ledger`);
   const ledger = readJson(ledgerPath, `${options.name} ledger`);
-  validateBatchLedger(catalog, manifest, definition, ledger, selected, options.requireReview);
+  validateBatchLedger(catalog, manifest, definition, ledger, selected, options.requireReview, { fullBatch: options.slice === "all" });
   return {
     status: options.slice === "ordinary" ? "slice_pass_batch_incomplete" : "batch_pass",
     batch: options.name,
@@ -637,26 +926,69 @@ function exactReviewedCases(ledger) {
   return (ledger.cases || []).filter((row) => row.status === "reviewed" || row.status === "finding").length;
 }
 
-function validateBatchLedger(catalog, manifest, definition, ledger, selected, requireReview) {
+function validateBatchLedger(catalog, manifest, definition, ledger, selected, requireReview, { fullBatch = true } = {}) {
   if (ledger.batch !== definition.name) fail(`${definition.name} ledger identity does not match manifest`);
   if (ledger.catalog_sha256 !== sha256(readFileSync(CATALOG_PATH))) fail(`${definition.name} ledger uses a stale catalog`);
   const cases = ledger.cases || [];
-  assertExactSet(cases.map((row) => row.case_id), selected, `${definition.name} ledger selected set`);
-  for (const row of cases) {
+  const ledgerCaseIds = cases.map((row) => row.case_id);
+  if (fullBatch) {
+    assertExactSet(ledgerCaseIds, definition.case_ids, `${definition.name} ledger full set`);
+  } else {
+    assertUnique(ledgerCaseIds, `${definition.name} ledger case IDs`);
+    if (ledgerCaseIds.some((id) => !definition.case_ids.includes(id))) fail(`${definition.name} ledger contains a case outside its batch`);
+    for (const id of selected) if (!ledgerCaseIds.includes(id)) fail(`${id} is missing from ${definition.name} ledger`);
+  }
+  if (!Array.isArray(definition.case_ids) || definition.case_ids.some((id) => !catalogExpected(catalog).caseIds.includes(id))) {
+    fail(`${definition.name} contains cases outside the current catalog`);
+  }
+  const runById = loadBatchRuns(ledger);
+  const rowsToValidate = fullBatch ? cases : cases.filter((row) => selected.includes(row.case_id));
+  for (const row of rowsToValidate) {
     if (row.status !== "reviewed" && row.status !== "finding") fail(`${row.case_id} is not reviewed`);
     if (!row.review || !row.review.assessment) fail(`${row.case_id} has no assessment`);
     for (const field of ASSESSMENT_FIELDS) nonEmpty(row.review.assessment[field], `${row.case_id} ${field}`);
-  }
-  if (requireReview) {
-    for (const row of cases) {
-      if (!row.review.independent_reviewer || !Array.isArray(row.review.inspected_captures)) fail(`${row.case_id} is missing independent image review`);
+    const capture = row.capture;
+    if (!capture) fail(`${row.case_id} has no retained capture object`);
+    const run = runById.get(capture.run_id);
+    if (!run) fail(`${row.case_id} references an unknown capture run`);
+    const adapted = validateCaptureProvenance(row, capture, run);
+    if (requireReview) {
+      const normalized = captureReviewAdapter(row.review);
+      validateReview(normalized, [adapted], run.record.producer);
+      validateReviewerArtifact(row.review, row.case_id, adapted);
     }
   }
-  const current = catalogExpected(catalog).caseIds;
-  if (!Array.isArray(definition.case_ids) || definition.case_ids.some((id) => !current.includes(id))) {
-    fail(`${definition.name} contains cases outside the current catalog`);
+  validateSupplementalIndex(ledger, definition, runById, catalog, fullBatch);
+  const findingIds = assertUnique((ledger.findings || []).map((finding) => finding.id), `${definition.name} finding IDs`);
+  const findingSet = new Set(findingIds);
+  if (fullBatch) {
+    const rowById = new Map(cases.map((row) => [row.case_id, row]));
+    for (const finding of ledger.findings || []) {
+      validateFinding(finding);
+      nonEmpty(finding.severity, `${finding.id} severity`);
+      if (!Array.isArray(finding.evidence) || finding.evidence.length === 0) fail(`${finding.id} has no exact image evidence`);
+      for (const item of finding.evidence) {
+        if (item.capture_id) {
+          const supplemental = (ledger.supplemental_evidence?.records || []).find((record) => record.capture.id === item.capture_id);
+          if (!supplemental || supplemental.capture.case_id !== item.case_id || supplemental.capture.path !== item.path || supplemental.capture.sha256 !== item.sha256) {
+            fail(`${finding.id} evidence references a missing or mismatched supplemental image`);
+          }
+        } else if (item.case_id) {
+          const caseRow = rowById.get(item.case_id);
+          if (!caseRow || item.path !== caseRow.capture.path || item.sha256 !== caseRow.capture.sha256) {
+            fail(`${finding.id} evidence references a missing or mismatched case image`);
+          }
+        } else {
+          const evidencePath = resolvedInside(PHASE_DIR, item.path, `${finding.id} evidence`);
+          assertDigest(readFileSync(evidencePath), item.sha256, `${finding.id} evidence`);
+        }
+      }
+    }
+    for (const row of cases) {
+      for (const findingId of row.finding_ids || []) if (!findingSet.has(findingId)) fail(`${row.case_id} references an unknown finding ${findingId}`);
+    }
+    validateBatchTransitions(definition, ledger);
   }
-  if (!Array.isArray(manifest.batches) || manifest.batches.length === 0) fail("batch definitions are empty");
 }
 
 function complete(options) {
@@ -710,6 +1042,7 @@ function parseArgs(args) {
 
 async function selfTest() {
   const temporary = await mkdtemp(path.join(os.tmpdir(), "admin-review-2571-"));
+  const phaseTemporary = await mkdtemp(path.join(PHASE_DIR, ".review-self-test-"));
   try {
     const catalog = readJson(CATALOG_PATH, "catalog");
     const manifest = readJson(BATCHES_PATH, "batches manifest");
@@ -780,8 +1113,55 @@ async function selfTest() {
     await assert.rejects(writeFile(immutable, Buffer.from("changed"), { flag: "wx" }), (error) => error.code === "EEXIST");
     await mkdir(path.join(temporary, "run-unique"));
     await assert.rejects(mkdir(path.join(temporary, "run-unique")), (error) => error.code === "EEXIST");
-    console.log(JSON.stringify({ status: "self_test_passed", controls: 24 }));
+    const customerDefinition = manifest.batches.find((row) => row.name === "customer-subscription");
+    const customerLedger = readJson(path.join(PHASE_DIR, customerDefinition.ledger_path), "customer-subscription ledger");
+    const selectedRow = customerLedger.cases[0];
+    const selected = [selectedRow.case_id];
+    const miniLedger = () => ({
+      ...customerLedger,
+      cases: [structuredClone(selectedRow)],
+      supplemental_evidence: structuredClone(customerLedger.supplemental_evidence),
+    });
+    const batchGate = (candidate, alteredDefinition = customerDefinition) =>
+      validateBatchLedger(catalog, manifest, alteredDefinition, candidate, selected, true, { fullBatch: false });
+    assert.throws(() => {
+      const candidate = miniLedger();
+      candidate.cases[0].capture.sha256 = "0".repeat(64);
+      batchGate(candidate);
+    }, /SHA-256 mismatch/);
+    assert.throws(() => {
+      const candidate = miniLedger();
+      candidate.cases[0].capture.path = "../../outside.png";
+      batchGate(candidate);
+    }, /escapes/);
+    assert.throws(() => {
+      const candidate = miniLedger();
+      candidate.cases[0].review.inspected_captures[0].sha256 = "0".repeat(64);
+      batchGate(candidate);
+    }, /missing or mismatched image/);
+    assert.throws(() => {
+      const candidate = miniLedger();
+      candidate.supplemental_evidence.records.pop();
+      batchGate(candidate);
+    }, /supplemental independent image reviews differs/);
+    assert.throws(() => {
+      const candidate = miniLedger();
+      candidate.cases[0].source_paths = ["../outside-source.ex"];
+      candidate.cases[0].capture.source_paths = ["../outside-source.ex"];
+      batchGate(candidate);
+    }, /source_paths differs/);
+    const tamperedBytes = Buffer.from(selectedRow.capture.path ? readFileSync(resolvedInside(PHASE_DIR, selectedRow.capture.path, "self-test original image")) : pngBytes);
+    tamperedBytes[tamperedBytes.length - 1] ^= 1;
+    const tamperedPath = path.join(phaseTemporary, "tampered.png");
+    await writeFile(tamperedPath, tamperedBytes, { flag: "wx" });
+    assert.throws(() => {
+      const candidate = miniLedger();
+      candidate.cases[0].capture.path = path.relative(PHASE_DIR, tamperedPath).split(path.sep).join("/");
+      batchGate(candidate);
+    }, /SHA-256 mismatch/);
+    console.log(JSON.stringify({ status: "self_test_passed", controls: 30, batch_negative_controls: 6 }));
   } finally {
+    await rm(phaseTemporary, { recursive: true, force: true });
     await rm(temporary, { recursive: true, force: true });
   }
 }
