@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -50,6 +50,32 @@ function sha256(bytes) {
   return createHash("sha256").update(bytes).digest("hex");
 }
 
+function assertDigest(bytes, expected, label) {
+  if (sha256(bytes) !== expected) fail(`${label} SHA-256 mismatch`);
+}
+
+function assertSortedIds(values, label) {
+  assertUnique(values, label);
+  if (JSON.stringify(values) !== JSON.stringify([...values].sort())) fail(`${label} are not in stable sorted order`);
+}
+
+function assertSameOrder(actual, expected, label) {
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) fail(`${label} order differs from its source contract`);
+}
+
+function validateFinding(finding) {
+  nonEmpty(finding.id, "finding ID");
+  nonEmpty(finding.source, `${finding.id} source`);
+  nonEmpty(finding.task_consequence, `${finding.id} task consequence`);
+  nonEmpty(finding.disposition, `${finding.id} disposition`);
+}
+
+function validateOwnershipRoles(ownership) {
+  for (const role of ["current_admin", "billed_customer", "billed_owner", "event_actor"]) {
+    nonEmpty(ownership?.[role], `ownership ${role}`);
+  }
+}
+
 function nonEmpty(value, label) {
   if (typeof value !== "string" || !value.trim()) fail(`${label} is empty`);
   if (GENERIC_REASONS.has(value.trim().toLowerCase())) fail(`${label} is generic`);
@@ -75,6 +101,103 @@ function assertExactSet(actual, expected, label) {
   if (missing.length || extra.length) {
     fail(`${label} differs: missing=${JSON.stringify(missing.slice(0, 30))}; extra=${JSON.stringify(extra.slice(0, 30))}`);
   }
+}
+
+function validateBatchAssignments(manifest, expected) {
+  if (!Array.isArray(expected) || expected.length === 0) fail("current expected case inventory is empty");
+  if (!manifest || !Array.isArray(manifest.batches) || manifest.batches.length === 0) {
+    fail("batch definitions are empty");
+  }
+  assertUnique(manifest.batches.map((batch) => batch.name), "batch names");
+  const assigned = [];
+  for (const batch of manifest.batches) {
+    nonEmpty(batch.name, "batch name");
+    if (!Array.isArray(batch.case_ids)) fail(`${batch.name} case_ids are missing`);
+    assigned.push(...batch.case_ids);
+  }
+  assertExactSet(assigned, expected, "all current visual case assignments");
+  return { batch_count: manifest.batches.length, assigned_case_count: assigned.length };
+}
+
+const BATCH_NAMES = [
+  "customer-subscription",
+  "billing-records",
+  "recovery",
+  "audit-delivery",
+  "connected-accounts",
+  "commercial",
+  "activity-development",
+  "shared-controls",
+  "shared-evidence",
+  "shared-patterns",
+];
+
+const SHARED_CONTROL_ENTRIES = new Set([
+  "primitive.button", "primitive.checkbox", "primitive.form-field",
+  "primitive.foundation-disabled-readonly", "primitive.foundation-focus", "primitive.foundation-interactive",
+  "primitive.foundation-layer", "primitive.foundation-measure", "primitive.foundation-scrollbar",
+  "primitive.foundation-type", "primitive.icon", "primitive.input", "primitive.radio", "primitive.segmented",
+  "primitive.select", "primitive.spinner", "primitive.textarea", "primitive.theme-picker", "primitive.toggle",
+  "primitive.tooltip",
+]);
+
+const SHARED_EVIDENCE_ENTRIES = new Set([
+  "primitive.card", "primitive.empty-state", "primitive.id-badge", "primitive.inline-id",
+  "primitive.json-viewer", "primitive.money", "primitive.stat-strip", "primitive.status",
+  "primitive.timeline", "primitive.foundation-status",
+]);
+
+function expectedBatchForEntry(id) {
+  if (SHARED_CONTROL_ENTRIES.has(id)) return "shared-controls";
+  if (SHARED_EVIDENCE_ENTRIES.has(id)) return "shared-evidence";
+  if (id.startsWith("pattern.group.")) return "shared-patterns";
+  const key = id.split(".")[1] || "";
+  if (key === "activity-development" || key.startsWith("activity-development-") || key === "development" || key === "development-tool-inspection") return "activity-development";
+  if (key === "connected-accounts" || key === "connected-account" || key === "connected-account-investigation") return "connected-accounts";
+  if (key === "commercial" || key === "coupon" || key === "promotion-code" || key === "coupon-review" || key === "promotion-code-review") return "commercial";
+  if (key === "audit-delivery" || key === "event" || key === "webhook" || key === "event-investigation" || key === "webhook-recovery") return "audit-delivery";
+  if (key === "billing-records" || key === "invoice" || key === "payment" || key === "invoice-investigation" || key === "payment-investigation") return "billing-records";
+  if (key === "recovery-analytics" || key === "recovery" || key === "recovery-campaign-investigation") return "recovery";
+  if (key === "customer-billing" || key === "subscription-investigation" || key === "customer" || key === "subscription" || key === "customer-subscription-investigation") return "customer-subscription";
+  return null;
+}
+
+function catalogTransitions(catalog) {
+  const transitions = [];
+  for (const entry of catalog.entries.filter((row) => row.tier === "Flow")) {
+    const contract = entry.flow_contract || {};
+    for (const step of contract.steps || []) {
+      transitions.push({ id: `${entry.id}::step::${String(step.order).padStart(2, "0")}::${step.id}`, flow_id: entry.id, kind: "flow-step" });
+    }
+    for (const [index, control] of (contract.controls || []).entries()) {
+      transitions.push({ id: `${entry.id}::control::${String(index + 1).padStart(2, "0")}::${control.event}`, flow_id: entry.id, kind: "flow-control" });
+    }
+    if (contract.return_context) transitions.push({ id: `${entry.id}::return`, flow_id: entry.id, kind: "return-context" });
+  }
+  assertUnique(transitions.map((row) => row.id), "catalog material transition IDs");
+  return transitions;
+}
+
+function validateClaimLimits(limits) {
+  if (!limits || limits.adopter_comprehension !== "unmeasured_nonblocking") {
+    fail("adopter comprehension must stay unmeasured and nonblocking");
+  }
+  if (limits.provider_outcomes !== "not_observed") fail("provider outcomes cannot be claimed from this evidence");
+  if (limits.mounted_authorization && !["not_observed", "verified"].includes(limits.mounted_authorization)) fail("unsupported mounted authorization claim");
+  if (limits.mounted_authorization === "verified" && !limits.authorization_proof) fail("mounted authorization claim has no proof");
+}
+
+function validateTransitionInventory(transitions, expectedIds) {
+  if (!Array.isArray(transitions) || transitions.length === 0) fail("material transition inventory is empty");
+  const actualIds = assertUnique(transitions.map((row) => row.id), "material transition IDs");
+  assertExactSet(actualIds, expectedIds, "current material transition assignments");
+  for (const transition of transitions) {
+    nonEmpty(transition.source, `${transition.id} source`);
+    nonEmpty(transition.proof_mode, `${transition.id} proof mode`);
+    if (transition.applicable === true && !transition.proof) fail(`${transition.id} has no proof binding`);
+    if (transition.applicable === false) nonEmpty(transition.exclusion_reason, `${transition.id} exclusion reason`);
+  }
+  return actualIds;
 }
 
 function resolvedInside(root, candidate, label) {
@@ -136,6 +259,169 @@ function catalogExpected(catalog) {
   return { entryIds, stateIds, caseIds, nonApplicable };
 }
 
+function validateEquivalenceGroups(groups, availableIds) {
+  if (!Array.isArray(groups)) fail("equivalence_groups must be an array");
+  assertUnique(groups.map((group) => group.id), "equivalence group IDs");
+  const byId = new Map(groups.map((group) => [group.id, group]));
+  const available = new Set(availableIds);
+  for (const group of groups) {
+    nonEmpty(group.id, "equivalence group ID");
+    nonEmpty(group.reason, `${group.id} equivalence reason`);
+    nonEmpty(group.source, `${group.id} equivalence source`);
+    if (group.distinct_outcomes === true) fail(`${group.id} cannot equate distinct outcomes`);
+    if (!Array.isArray(group.member_case_ids) || group.member_case_ids.length < 2) {
+      fail(`${group.id} must name at least two equivalent cases`);
+    }
+    assertUnique(group.member_case_ids, `${group.id} equivalence members`);
+    if (!group.member_case_ids.includes(group.representative_case_id)) fail(`${group.id} representative is not a member`);
+    for (const member of group.member_case_ids) if (!available.has(member)) fail(`${group.id} has an unresolved case ${member}`);
+    if (group.representative_reviewed !== true) fail(`${group.id} representative has not been independently reviewed`);
+    if (group.covered_inputs_match !== true) fail(`${group.id} representative inputs are not proven to match`);
+    if (group.equivalent_to && !byId.has(group.equivalent_to)) fail(`${group.id} has an unresolved equivalence target`);
+  }
+  for (const group of groups) {
+    const visited = new Set();
+    let current = group;
+    while (current?.equivalent_to) {
+      if (visited.has(current.id)) fail(`${group.id} has a cyclic equivalence chain`);
+      visited.add(current.id);
+      current = byId.get(current.equivalent_to);
+    }
+  }
+}
+
+function validateRunManifest(manifest, expectedSelectedIds) {
+  nonEmpty(manifest?.run_id, "run manifest ID");
+  nonEmpty(manifest?.input_sha256, `${manifest.run_id} input hash`);
+  if (!Array.isArray(manifest.selected_case_ids) || manifest.selected_case_ids.length === 0) {
+    fail(`${manifest.run_id} selected case set is empty`);
+  }
+  assertUnique(manifest.selected_case_ids, `${manifest.run_id} selected case IDs`);
+  assertExactSet(manifest.selected_case_ids, expectedSelectedIds, `${manifest.run_id} selected cases`);
+  const captured = (manifest.captures || []).map((capture) => capture.case_id);
+  assertUnique(captured, `${manifest.run_id} captured case IDs`);
+  if (manifest.status === "complete") {
+    assertExactSet(captured, expectedSelectedIds, `${manifest.run_id} completed captures`);
+    if (manifest.failure_count !== 0 || manifest.row_count !== expectedSelectedIds.length) {
+      fail(`${manifest.run_id} complete status conflicts with its row/failure counts`);
+    }
+  } else if (manifest.status === "in_progress" || manifest.status === "partial" || manifest.status === "failed") {
+    if (captured.length === expectedSelectedIds.length) fail(`${manifest.run_id} has a complete selection but is labeled ${manifest.status}`);
+  } else {
+    fail(`${manifest.run_id} has an unsupported status`);
+  }
+  return { selected_count: expectedSelectedIds.length, captured_count: captured.length, status: manifest.status };
+}
+
+function validateBatchManifest(catalog, manifest) {
+  const expected = catalogExpected(catalog);
+  if (manifest.schema_version !== 1) fail("batch manifest schema is invalid");
+  if (manifest.catalog_revision !== catalog.revision || manifest.catalog_sha256 !== sha256(readFileSync(CATALOG_PATH))) {
+    fail("batch manifest source catalog is stale");
+  }
+  assertSortedIds(manifest.expected_entry_ids || [], "batch manifest current entry IDs");
+  assertSortedIds(manifest.expected_case_ids || [], "batch manifest current visual cases");
+  assertSortedIds(manifest.expected_transition_ids || [], "batch manifest current transitions");
+  assertSortedIds((manifest.entry_assignments || []).map((row) => row.entry_id), "entry assignment IDs");
+  assertExactSet(manifest.expected_entry_ids, expected.entryIds, "batch manifest current entry IDs");
+  assertExactSet(manifest.expected_case_ids, expected.caseIds, "batch manifest current visual cases");
+  const names = (manifest.batches || []).map((batch) => batch.name);
+  assertSameOrder(names, BATCH_NAMES, "batch names");
+  validateBatchAssignments(manifest, expected.caseIds);
+
+  const entryById = new Map(catalog.entries.map((entry) => [entry.id, entry]));
+  const assignmentRows = manifest.entry_assignments || [];
+  assertExactSet(assignmentRows.map((row) => row.entry_id), expected.entryIds, "entry assignment IDs");
+  for (const row of assignmentRows) {
+    const entry = entryById.get(row.entry_id);
+    const owner = expectedBatchForEntry(row.entry_id);
+    if (!owner || row.batch !== owner) fail(`${row.entry_id} has an unsupported batch owner`);
+    if (JSON.stringify(row.source_refs) !== JSON.stringify(entry.source_refs)) fail(`${row.entry_id} source references are stale`);
+    if (JSON.stringify(row.story_refs) !== JSON.stringify(entry.story_refs)) fail(`${row.entry_id} story references are stale`);
+  }
+
+  const expectedTransitionRows = catalogTransitions(catalog);
+  const expectedTransitionIds = expectedTransitionRows.map((row) => row.id);
+  assertExactSet(manifest.expected_transition_ids, expectedTransitionIds, "batch manifest current transitions");
+  const transitionRows = [];
+  for (const batch of manifest.batches) {
+    const ownedEntries = expected.entryIds.filter((id) => expectedBatchForEntry(id) === batch.name).sort();
+    assertSortedIds(batch.entry_ids || [], `${batch.name} entry assignment`);
+    assertExactSet(batch.entry_ids || [], ownedEntries, `${batch.name} entry assignment`);
+    const ownedCases = expected.caseIds.filter((id) => expectedBatchForEntry(id.split("::")[0]) === batch.name).sort();
+    assertSortedIds(batch.case_ids || [], `${batch.name} visual assignment`);
+    assertExactSet(batch.case_ids, ownedCases, `${batch.name} visual assignment`);
+    const selections = batch.ordinary_state_selection || [];
+    assertUnique(selections.map((selection) => selection.entry_id), `${batch.name} ordinary state selections`);
+    const ordinary = [];
+    for (const selection of selections) {
+      const entry = entryById.get(selection.entry_id);
+      if (!entry || expectedBatchForEntry(selection.entry_id) !== batch.name) fail(`${batch.name} ordinary selection has an unknown entry`);
+      nonEmpty(selection.state, `${selection.entry_id} ordinary state`);
+      nonEmpty(selection.reason, `${selection.entry_id} ordinary slice reason`);
+      if (!entry.state_matrix.some((state) => state.name === selection.state && state.applicable === true)) {
+        fail(`${selection.entry_id} ordinary state is not currently applicable`);
+      }
+      for (const theme of THEMES) for (const width of WIDTHS) ordinary.push(`${selection.entry_id}::${selection.state}::${theme}::${width}`);
+    }
+    assertSortedIds(batch.ordinary_case_ids || [], `${batch.name} ordinary slice`);
+    assertExactSet(batch.ordinary_case_ids || [], ordinary, `${batch.name} ordinary slice`);
+    assertSortedIds(batch.remaining_case_ids || [], `${batch.name} remaining slice`);
+    assertExactSet(batch.remaining_case_ids || [], batch.case_ids.filter((id) => !ordinary.includes(id)), `${batch.name} remaining slice`);
+    validateEquivalenceGroups(batch.equivalence_groups || [], batch.case_ids);
+    const ownedTransitions = expectedTransitionRows.filter((row) => expectedBatchForEntry(row.flow_id) === batch.name).map((row) => row.id);
+    assertSortedIds(batch.transition_ids || [], `${batch.name} transition assignment`);
+    assertExactSet(batch.transition_ids || [], ownedTransitions, `${batch.name} transition assignment`);
+    transitionRows.push(...batch.transition_ids);
+    if (!batch.ledger_path || !batch.report_path || !batch.evidence_path) fail(`${batch.name} review paths are incomplete`);
+    if (batch.reuse_status !== "exact_only") fail(`${batch.name} reuse policy is unsupported`);
+  }
+  assertExactSet(transitionRows, expectedTransitionIds, "all current transition assignments");
+  if (JSON.stringify(manifest.source_exclusions) !== JSON.stringify(catalog.exclusions)) fail("source exclusions differ from the current catalog");
+  if (JSON.stringify(manifest.state_exclusions) !== JSON.stringify(expected.nonApplicable)) fail("state exclusions differ from the current catalog");
+  if (JSON.stringify(manifest.uncovered) !== JSON.stringify(catalog.uncovered)) fail("source reconciliation status is stale");
+  return { batch_count: names.length, entry_count: expected.entryIds.length, case_count: expected.caseIds.length, transition_count: expectedTransitionIds.length };
+}
+
+function validateProbeCrosswalk(catalog, crosswalk, manifest) {
+  const edgePath = path.join(PHASE_DIR, "257.1-EDGE-PROBE.json");
+  const uiPath = path.join(PHASE_DIR, "257.1-UI-PROBE.json");
+  const edgeProbe = readJson(edgePath, "edge probe");
+  const uiProbe = readJson(uiPath, "UI probe");
+  if (crosswalk.catalog_sha256 !== sha256(readFileSync(CATALOG_PATH)) || crosswalk.catalog_revision !== catalog.revision) {
+    fail("probe crosswalk catalog identity is stale");
+  }
+  if (crosswalk.source_artifacts?.edge_probe?.sha256 !== sha256(readFileSync(edgePath))) fail("edge probe crosswalk source hash is stale");
+  if (crosswalk.source_artifacts?.ui_probe?.sha256 !== sha256(readFileSync(uiPath))) fail("UI probe crosswalk source hash is stale");
+  assertSameOrder((crosswalk.edge_criteria || []).map((row) => row.id), edgeProbe.items.map((row) => row.category), "edge probe criteria");
+  assertSameOrder((crosswalk.ui_backstops || []).map((row) => row.id), uiProbe.items.map((row) => `${row.requirement_id}::${row.category}`), "UI probe pairs");
+  const stateIds = new Set(catalog.entries.flatMap((entry) => entry.state_matrix.filter((state) => state.applicable).map((state) => `${entry.id}::${state.name}`)));
+  const transitionIds = new Set(catalogTransitions(catalog).map((row) => row.id));
+  const ownerByEntry = new Map(manifest.entry_assignments.map((row) => [row.entry_id, row.batch]));
+  for (const row of crosswalk.edge_criteria) {
+    nonEmpty(row.resolution, `${row.id} edge resolution`);
+    nonEmpty(row.executable_control, `${row.id} executable control`);
+    nonEmpty(row.negative_control, `${row.id} negative control`);
+  }
+  for (const row of crosswalk.ui_backstops) {
+    if (!Array.isArray(row.matching_source_state_ids) || !Array.isArray(row.transition_ids) || !Array.isArray(row.source_backed_non_applicability)) {
+      fail(`${row.id} has an incomplete UI crosswalk row`);
+    }
+    for (const id of row.matching_source_state_ids) if (!stateIds.has(id)) fail(`${row.id} names an unknown current state ${id}`);
+    for (const id of row.transition_ids) if (!transitionIds.has(id)) fail(`${row.id} names an unknown material transition ${id}`);
+    const expectedBatches = [...new Set([
+      ...row.matching_source_state_ids.map((id) => ownerByEntry.get(id.split("::")[0])),
+      ...row.transition_ids.map((id) => ownerByEntry.get(id.split("::")[0])),
+    ].filter(Boolean))].sort();
+    assertExactSet(row.assigned_batches || [], expectedBatches, `${row.id} assigned batches`);
+    if (!row.matching_source_state_ids.length && !row.transition_ids.length) {
+      if (row.source_backed_non_applicability.length === 0) fail(`${row.id} has neither current cases/transitions nor a source-backed applicability reason`);
+      for (const reason of row.source_backed_non_applicability) nonEmpty(reason, `${row.id} applicability reason`);
+    }
+  }
+  return { edge_criteria: crosswalk.edge_criteria.length, ui_pairs: crosswalk.ui_backstops.length };
+}
+
 function sourceMismatches(catalog) {
   const digests = catalog.source_file_digests;
   if (!digests || !Object.keys(digests).length) fail("catalog source_file_digests is empty");
@@ -157,7 +443,7 @@ function pngInfo(bytes, label) {
   return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
 }
 
-function validateCapture(capture, runId) {
+function validateCapture(capture, runId, evidenceRoot = PHASE_DIR) {
   nonEmpty(capture.id, "capture ID");
   nonEmpty(capture.path, `${capture.id} path`);
   if (capture.run_id !== runId) fail(`${capture.id} belongs to a different run`);
@@ -165,10 +451,9 @@ function validateCapture(capture, runId) {
   if (!Number.isFinite(capture.container_css_px) || capture.container_css_px < 1) fail(`${capture.id} preview container width is invalid`);
   if (capture.zoom !== 1) fail(`${capture.id} browser zoom is not 100%`);
   if (!THEMES.includes(capture.theme)) fail(`${capture.id} has an unknown theme`);
-  const absolute = resolvedInside(PHASE_DIR, capture.path, `${capture.id} image`);
+  const absolute = resolvedInside(evidenceRoot, capture.path, `${capture.id} image`);
   const bytes = readFileSync(absolute);
-  const digest = sha256(bytes);
-  if (digest !== capture.sha256) fail(`${capture.id} image SHA-256 mismatch`);
+  assertDigest(bytes, capture.sha256, `${capture.id} image`);
   const dimensions = pngInfo(bytes, capture.id);
   if (capture.image_width !== dimensions.width || capture.image_height !== dimensions.height) {
     fail(`${capture.id} PNG dimensions do not match the recorded dimensions`);
@@ -206,6 +491,18 @@ function validatePilot(catalog, pilot, { requireReview = false } = {}) {
     fail("pilot must retain one distinct image for each selected theme/viewport case");
   }
   for (const capture of pilot.captures) validateCapture(capture, pilot.run.id);
+  if (!pilot.run.manifest_path || !pilot.run.manifest_sha256 || !pilot.run.receipt_path || !pilot.run.receipt_sha256) {
+    fail("pilot run receipt references are incomplete");
+  }
+  const manifestPath = resolvedInside(PHASE_DIR, pilot.run.manifest_path, "pilot run manifest");
+  const receiptPath = resolvedInside(PHASE_DIR, pilot.run.receipt_path, "pilot capture receipt");
+  if (sha256(readFileSync(manifestPath)) !== pilot.run.manifest_sha256) fail("pilot run manifest digest is stale");
+  if (sha256(readFileSync(receiptPath)) !== pilot.run.receipt_sha256) fail("pilot capture receipt digest is stale");
+  const runManifest = readJson(manifestPath, "pilot run manifest");
+  const runResult = validateRunManifest(runManifest, expectedPilotCases);
+  if (runManifest.run_id !== pilot.run.id || runResult.captured_count !== pilot.captures.length) {
+    fail("pilot run manifest identity or capture count differs from the ledger");
+  }
   for (const row of pilot.cases) {
     const capture = pilot.captures.find((item) => item.id === row.capture_id);
     if (!capture || capture.case_id !== row.case_id) fail(`${row.case_id} does not reference its matching capture`);
@@ -231,22 +528,12 @@ function validateReview(review, captures, producer) {
     if (inspected.content_specific_reason.trim().length < 40) fail(`${inspected.capture_id} inspection reason is not specific enough`);
   }
   for (const field of ASSESSMENT_FIELDS) nonEmpty(review.assessment?.[field], `review assessment ${field}`);
-  for (const role of ["current_admin", "billed_customer", "billed_owner", "event_actor"]) {
-    nonEmpty(review.ownership?.[role], `review ownership ${role}`);
-  }
+  validateOwnershipRoles(review.ownership);
   if (!Array.isArray(review.evidence_labels) || !review.evidence_labels.includes("observed")) fail("review must distinguish observed evidence from hypothesis");
   if (!Array.isArray(review.findings)) fail("review findings must be an array, including when empty");
-  for (const finding of review.findings) {
-    nonEmpty(finding.id, "finding ID");
-    nonEmpty(finding.source, `${finding.id} source`);
-    nonEmpty(finding.task_consequence, `${finding.id} task consequence`);
-    nonEmpty(finding.disposition, `${finding.id} disposition`);
-  }
+  for (const finding of review.findings) validateFinding(finding);
   if (!review.verdict || !["accepted", "accepted_with_findings", "reject"].includes(review.verdict)) fail("review verdict is invalid");
-  if (!review.claim_limits || review.claim_limits.adopter_comprehension !== "unmeasured_nonblocking") {
-    fail("review must keep adopter comprehension unmeasured and nonblocking");
-  }
-  if (review.claim_limits.provider_outcomes !== "not_observed") fail("review must not claim provider outcomes");
+  validateClaimLimits(review.claim_limits);
 }
 
 function loadPilot(options) {
@@ -262,7 +549,12 @@ function inventory() {
   const catalog = readJson(CATALOG_PATH, "catalog");
   const mismatch = sourceMismatches(catalog);
   if (mismatch.length) fail(`catalog source digests are stale: ${JSON.stringify(mismatch.slice(0, 20))}`);
+  const manifest = readJson(BATCHES_PATH, "batches manifest");
+  const assignments = validateBatchManifest(catalog, manifest);
+  const crosswalk = readJson(path.join(PHASE_DIR, "257.1-PROBE-CROSSWALK.json"), "probe crosswalk");
+  const probes = validateProbeCrosswalk(catalog, crosswalk, manifest);
   const expected = catalogExpected(catalog);
+  const transitions = catalogTransitions(catalog);
   return {
     status: "inventory_ready",
     catalog_revision: catalog.revision,
@@ -270,6 +562,10 @@ function inventory() {
     entry_count: expected.entryIds.length,
     applicable_state_count: expected.stateIds.length,
     applicable_visual_case_count: expected.caseIds.length,
+    material_transition_count: transitions.length,
+    assignment_manifest: assignments,
+    probe_crosswalk: probes,
+    transition_ids: transitions.map((row) => row.id),
     non_applicable_state_count: expected.nonApplicable.length,
     entry_ids: expected.entryIds,
     state_ids: expected.stateIds,
@@ -280,12 +576,17 @@ function inventory() {
 }
 
 function batch(options) {
+  const catalog = readJson(CATALOG_PATH, "catalog");
+  const mismatches = sourceMismatches(catalog);
+  if (mismatches.length) fail(`catalog source digests are stale: ${JSON.stringify(mismatches.slice(0, 20))}`);
+  const manifest = readJson(BATCHES_PATH, "batches manifest");
+  const manifestResult = validateBatchManifest(catalog, manifest);
+  const crosswalk = readJson(path.join(PHASE_DIR, "257.1-PROBE-CROSSWALK.json"), "probe crosswalk");
+  const probeSummary = validateProbeCrosswalk(catalog, crosswalk, manifest);
   if (options.name === "pilot") {
     const loaded = loadPilot({ requireReview: options.requireReview });
-    return { status: options.requireReview ? "reviewed_batch_pass" : "batch_pass", batch: "pilot", ...loaded.result };
+    return { status: options.requireReview ? "reviewed_batch_pass" : "batch_pass", batch: "pilot", ...loaded.result, assignment_manifest: manifestResult, probe_crosswalk: probeSummary };
   }
-  const catalog = readJson(CATALOG_PATH, "catalog");
-  const manifest = readJson(BATCHES_PATH, "batches manifest");
   const definition = manifest.batches?.find((row) => row.name === options.name);
   if (!definition) fail(`unknown batch: ${options.name}`);
   const allIds = definition.case_ids || [];
@@ -332,11 +633,13 @@ function validateBatchLedger(catalog, manifest, definition, ledger, selected, re
 
 function complete(options) {
   const catalog = readJson(CATALOG_PATH, "catalog");
+  const mismatches = sourceMismatches(catalog);
+  if (mismatches.length) fail(`catalog source digests are stale: ${JSON.stringify(mismatches.slice(0, 20))}`);
   const manifest = readJson(BATCHES_PATH, "batches manifest");
+  const assignmentSummary = validateBatchManifest(catalog, manifest);
+  const crosswalk = readJson(path.join(PHASE_DIR, "257.1-PROBE-CROSSWALK.json"), "probe crosswalk");
+  validateProbeCrosswalk(catalog, crosswalk, manifest);
   const transitions = readJson(TRANSITIONS_PATH, "transitions manifest");
-  const current = catalogExpected(catalog).caseIds;
-  const assigned = manifest.batches.flatMap((row) => row.case_ids || []);
-  assertExactSet(assigned, current, "all current visual case assignments");
   const ledgerResults = [];
   for (const definition of manifest.batches) {
     const file = resolvedInside(PHASE_DIR, definition.ledger_path, `${definition.name} ledger`);
@@ -344,22 +647,15 @@ function complete(options) {
     validateBatchLedger(catalog, manifest, definition, ledger, definition.case_ids, true);
     ledgerResults.push({ batch: definition.name, reviewed: exactReviewedCases(ledger) });
   }
-  if (!Array.isArray(transitions.transitions) || transitions.transitions.length === 0) fail("material transition inventory is empty");
-  const transitionIds = assertUnique(transitions.transitions.map((row) => row.id), "material transition IDs");
-  for (const transition of transitions.transitions) {
-    nonEmpty(transition.source, `${transition.id} source`);
-    nonEmpty(transition.proof_mode, `${transition.id} proof mode`);
-    if (transition.applicable === true && !transition.proof) fail(`${transition.id} has no proof binding`);
-    if (transition.applicable === false) nonEmpty(transition.exclusion_reason, `${transition.id} exclusion reason`);
-  }
+  const transitionIds = validateTransitionInventory(transitions.transitions, manifest.expected_transition_ids);
   if (options.stage === "assessments") {
-    return { status: "assessments_complete", batches: ledgerResults, transition_count: transitionIds.length, remediation_required: true };
+    return { status: "assessments_complete", assignments: assignmentSummary, batches: ledgerResults, transition_count: transitionIds.length, remediation_required: true };
   }
   const remediationPath = path.join(PHASE_DIR, "257.1-REMEDIATION.json");
   if (!existsSync(remediationPath)) fail("final completion requires 257.1-REMEDIATION.json");
   const remediation = readJson(remediationPath, "remediation ledger");
   for (const finding of remediation.findings || []) nonEmpty(finding.disposition, `${finding.id} disposition`);
-  return { status: "complete", batches: ledgerResults, transition_count: transitionIds.length };
+  return { status: "complete", assignments: assignmentSummary, batches: ledgerResults, transition_count: transitionIds.length };
 }
 
 function parseArgs(args) {
@@ -387,19 +683,60 @@ function parseArgs(args) {
 async function selfTest() {
   const temporary = await mkdtemp(path.join(os.tmpdir(), "admin-review-2571-"));
   try {
+    const catalog = readJson(CATALOG_PATH, "catalog");
+    const manifest = readJson(BATCHES_PATH, "batches manifest");
+    const crosswalk = readJson(path.join(PHASE_DIR, "257.1-PROBE-CROSSWALK.json"), "probe crosswalk");
     const outside = path.join(temporary, "outside.png");
-    await writeFile(outside, Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1]));
+    const pngBytes = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1]);
+    await writeFile(outside, pngBytes);
     assert.equal(phaseCatalogExportAllowed("../.planning/phases/257.1-admin-scenario-design-review-and-coverage/257.1-CATALOG.json", path.resolve("accrue_admin")), true);
     assert.equal(phaseCatalogExportAllowed("../.planning/elsewhere.json", path.resolve("accrue_admin")), false);
+    assert.deepEqual(validateBatchManifest(catalog, manifest), { batch_count: 10, entry_count: 83, case_count: 2970, transition_count: manifest.expected_transition_ids.length });
+    assert.deepEqual(validateProbeCrosswalk(catalog, crosswalk, manifest), { edge_criteria: 8, ui_pairs: 22 });
+    assert.throws(() => validateBatchAssignments({ batches: [] }, ["case-a"]), /batch definitions are empty/);
+    assert.throws(() => validateBatchAssignments({ batches: [{ name: "empty", case_ids: [] }] }, []), /expected case inventory is empty/);
     assert.throws(() => assertUnique(["case-a", "case-a"], "fixture"), /duplicate IDs/);
+    assert.throws(() => assertExactSet(["screen-x::empty"], ["screen-x::failure"], "same-count semantic substitution"), /differs/);
+    assert.throws(() => assertDigest(Buffer.from("altered image"), sha256(pngBytes), "fixture image"), /SHA-256 mismatch/);
+    assert.throws(() => assertDigest(Buffer.from("e\u0301"), sha256(Buffer.from("\u00e9")), "Unicode bytes"), /SHA-256 mismatch/);
     assert.throws(() => resolvedInside(temporary, "../outside.png", "fixture"), /escapes/);
-    const png = readFileSync(outside);
-    assert.deepEqual(pngInfo(png, "fixture"), { width: 1, height: 1 });
-    assert.equal(sha256(png).length, 64);
+    const symlinkRoot = path.join(temporary, "contained-root");
+    await mkdir(symlinkRoot);
+    await symlink(temporary, path.join(symlinkRoot, "outside-link"));
+    assert.throws(() => resolvedInside(symlinkRoot, "outside-link/outside.png", "fixture"), /symlink outside/);
+    assert.deepEqual(pngInfo(pngBytes, "fixture"), { width: 1, height: 1 });
+    assert.equal(sha256(pngBytes).length, 64);
+    const validCapture = {
+      id: "fixture-case", path: "outside.png", run_id: "run-fixture", sha256: sha256(pngBytes),
+      viewport_css_px: 320, container_css_px: 300, zoom: 1, theme: "light",
+      image_width: 1, image_height: 1, visual_viewport_scale: 1,
+      route: "/fixture", scenario: "fixture/default", raw_domain_text: "Riverside Dental 顧客🧾",
+      profile: { name: "accrue" }, settled: { fonts: true, images: true, layout: true },
+    };
+    validateCapture(validCapture, "run-fixture", temporary);
+    assert.throws(() => validateCapture({ ...validCapture, sha256: "0".repeat(64) }, "run-fixture", temporary), /SHA-256 mismatch/);
+    const partialRun = { run_id: "run-fixture", input_sha256: "fixture-hash", status: "partial", selected_case_ids: ["a", "b"], captures: [{ case_id: "a" }] };
+    assert.equal(validateRunManifest(partialRun, ["a", "b"]).status, "partial");
+    assert.throws(() => validateRunManifest({ ...partialRun, status: "complete", row_count: 2, failure_count: 0 }, ["a", "b"]), /completed captures differs/);
     assert.throws(() => validateReview(null, [], "producer"), /no completed independent review/);
     assert.throws(() => validateReview({ status: "reviewed", independent_reviewer: { identity: "producer", role: "expert" } }, [], "producer"), /missing or is the capture producer/);
-    assert.throws(() => assertExactSet(["a", "b"], ["a"], "fixture"), /differs/);
-    console.log(JSON.stringify({ status: "self_test_passed", controls: 9 }));
+    validateOwnershipRoles({ current_admin: "synthetic operator", billed_customer: "fixture customer", billed_owner: "fixture organization", event_actor: "unknown" });
+    assert.throws(() => validateOwnershipRoles({ current_admin: "synthetic operator", billed_customer: "fixture customer", billed_owner: "fixture organization" }), /event_actor is empty/);
+    assert.throws(() => validateClaimLimits({ adopter_comprehension: "unmeasured_nonblocking", provider_outcomes: "confirmed" }), /provider outcomes/);
+    assert.throws(() => validateClaimLimits({ adopter_comprehension: "measured_pass", provider_outcomes: "not_observed" }), /comprehension/);
+    assert.throws(() => validateFinding({ id: "finding-1", source: "source", task_consequence: "consequence", disposition: "" }), /disposition is empty/);
+    assert.throws(() => validateEquivalenceGroups([{ id: "group-a", reason: "same state", source: "source", member_case_ids: ["a", "b"], representative_case_id: "a", representative_reviewed: true, covered_inputs_match: true, equivalent_to: "missing-group" }], ["a", "b"]), /unresolved equivalence target/);
+    assert.throws(() => validateEquivalenceGroups([{ id: "group-a", reason: "same state", source: "source", member_case_ids: ["a", "b"], representative_case_id: "a", representative_reviewed: true, covered_inputs_match: true, equivalent_to: "group-b" }, { id: "group-b", reason: "same state", source: "source", member_case_ids: ["b", "c"], representative_case_id: "b", representative_reviewed: true, covered_inputs_match: true, equivalent_to: "group-a" }], ["a", "b", "c"]), /cyclic equivalence/);
+    assert.throws(() => validateEquivalenceGroups([{ id: "group-a", reason: "same state", source: "source", member_case_ids: ["a", "b"], representative_case_id: "a", representative_reviewed: true, covered_inputs_match: true, distinct_outcomes: true }], ["a", "b"]), /distinct outcomes/);
+    assert.throws(() => validateTransitionInventory([{ id: "transition-a", source: "source", proof_mode: "mounted", applicable: true }], ["transition-a"]), /no proof binding/);
+    assert.throws(() => validateBatchManifest(catalog, { ...manifest, state_exclusions: [] }), /state exclusions differ/);
+    assert.throws(() => validateProbeCrosswalk(catalog, { ...crosswalk, ui_backstops: crosswalk.ui_backstops.slice(0, -1) }, manifest), /UI probe pairs order differs/);
+    const immutable = path.join(temporary, "immutable.png");
+    await writeFile(immutable, pngBytes, { flag: "wx" });
+    await assert.rejects(writeFile(immutable, Buffer.from("changed"), { flag: "wx" }), (error) => error.code === "EEXIST");
+    await mkdir(path.join(temporary, "run-unique"));
+    await assert.rejects(mkdir(path.join(temporary, "run-unique")), (error) => error.code === "EEXIST");
+    console.log(JSON.stringify({ status: "self_test_passed", controls: 22 }));
   } finally {
     await rm(temporary, { recursive: true, force: true });
   }
