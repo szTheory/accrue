@@ -168,6 +168,415 @@ function allAx187Ids() {
   return [...PHASE191_HIGH_AX187_IDS, ...PHASE191_MEDIUM_AX187_IDS];
 }
 
+test.describe("Phase 257.1 selected material transitions", () => {
+  const reviewEnabled = process.env.ADMIN_REVIEW_2571_BATCH === "pilot";
+  const repoRoot = path.resolve(__dirname, "..", "..");
+  const phase2571Dir = path.join(
+    repoRoot,
+    ".planning",
+    "phases",
+    "257.1-admin-scenario-design-review-and-coverage"
+  );
+  const transitionsPath = path.join(phase2571Dir, "257.1-TRANSITIONS.json");
+
+  test.skip(!reviewEnabled, "Phase 257.1 transition proof runs only for the selected pilot batch");
+
+  test("binds the mounted action-review dismissal and scoped return to retained evidence", () => {
+    expect(fs.existsSync(transitionsPath), "the current transition manifest is required").toBeTruthy();
+    const manifest = JSON.parse(fs.readFileSync(transitionsPath, "utf8"));
+    const requiredIds = [
+      "flow.customer-subscription-investigation::step::04::action-review",
+      "flow.customer-subscription-investigation::step::12::context-return",
+      "flow.customer-subscription-investigation::control::08::cancel_pending_action",
+      "flow.customer-subscription-investigation::return",
+    ];
+    const rows = new Map((manifest.transitions || []).map((row) => [row.id, row]));
+
+    expect(manifest.transitions).toHaveLength(82);
+    for (const id of requiredIds) {
+      const row = rows.get(id);
+      expect(row, `${id} must be present in the current source inventory`).toBeTruthy();
+      expect(row.proof?.status, `${id} must have retained mounted proof`).toBe("observed");
+      expect(row.proof?.mode).toBe("mounted-interaction");
+      expect(row.proof?.receipt_path).toMatch(/^evidence\/pilot\/transition-run-[^/]+\/257\.1-transition-receipt\.json$/);
+      expect(row.proof?.receipt_sha256).toMatch(/^[a-f0-9]{64}$/);
+    }
+  });
+
+  test("captures staged cancellation, dismissal, and scoped return with immutable resume evidence", async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(120_000);
+    const crypto = require("crypto");
+    const sha256 = (bytes) => crypto.createHash("sha256").update(bytes).digest("hex");
+    const sourcePaths = [
+      "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
+      "accrue_admin/lib/accrue_admin/live/subscriptions_live.ex",
+      "accrue_admin/test/support/e2e_fixtures.ex",
+      "accrue_admin/e2e/admin-page-flow-phase191.spec.js",
+    ];
+
+    expect(process.env.PHASE252_E2E_LANE, "selected transition evidence requires the owned admin-test lane").toBe("admin-test");
+    expect(process.env.PHASE252_E2E_DATABASE, "launcher must name its fresh isolated database").toMatch(/^accrue_admin_test\d{8,16}$/);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/__e2e__/health");
+    const health = JSON.parse(await page.locator("body").innerText());
+    expect(health, "launcher health must match this process and disposable partition").toMatchObject({
+      ok: true,
+      ready: true,
+      nonce: process.env.PHASE252_E2E_NONCE,
+      database: process.env.PHASE252_E2E_DATABASE,
+      role: process.env.PHASE252_E2E_ROLE,
+      address: process.env.PHASE252_E2E_ADDRESS,
+      port: Number(process.env.PHASE252_E2E_PORT),
+      partition: process.env.PHASE252_E2E_PARTITION,
+    });
+    expect(Number.isInteger(health.pid) && health.pid > 0, "health must identify the owned app process").toBeTruthy();
+    const laneForThisInvocation = {
+      identity: "launcher-owned admin-test",
+      database: health.database,
+      role: health.role,
+      address: health.address,
+      port: health.port,
+      partition: String(health.partition),
+      nonce_sha256: crypto.createHash("sha256").update(String(health.nonce)).digest("hex"),
+      app_pid: Number(health.pid),
+    };
+
+    const fixtures = await seedPhase241ReviewMatrix(request);
+    const repoRoot = path.resolve(__dirname, "..", "..");
+    const catalogPath = path.join(phase2571Dir, "257.1-CATALOG.json");
+    const catalogBytes = fs.readFileSync(catalogPath);
+    const sourceDigests = Object.fromEntries(
+      sourcePaths.map((sourcePath) => [sourcePath, sha256(fs.readFileSync(path.join(repoRoot, sourcePath)))])
+    );
+    const fixtureIds = {
+      customer_id: fixtures.customer_id,
+      subscription_id: fixtures.subscription_id,
+    };
+    const listRoute = `/billing/subscriptions?view=all&customer_id=${encodeURIComponent(fixtures.customer_id)}`;
+    const inputIdentity = {
+      catalog_sha256: sha256(catalogBytes),
+      source_digests: sourceDigests,
+      batch: "pilot",
+      scenario: "flow.customer-subscription-investigation",
+      fixture_profile: "phase241-review-matrix",
+      fixture_ids: fixtureIds,
+      list_route: listRoute,
+      viewport: { width: 1280, height: 900 },
+      theme: "light",
+      zoom_percent: 100,
+      transition_ids: [
+        "flow.customer-subscription-investigation::step::04::action-review",
+        "flow.customer-subscription-investigation::step::12::context-return",
+        "flow.customer-subscription-investigation::control::05::open_action_drawer",
+        "flow.customer-subscription-investigation::control::06::prepare_action",
+        "flow.customer-subscription-investigation::control::08::cancel_pending_action",
+        "flow.customer-subscription-investigation::return",
+      ],
+    };
+    const inputSha256 = sha256(Buffer.from(JSON.stringify(inputIdentity)));
+    const reviewOutput = process.env.ADMIN_REVIEW_2571_OUTPUT || "";
+    if (!reviewOutput) throw new Error("ADMIN_REVIEW_2571_OUTPUT is required for selected transition proof");
+    const outputBase = path.resolve(repoRoot, reviewOutput);
+    const outputRelative = path.relative(phase2571Dir, outputBase);
+    if (!outputRelative.startsWith(`evidence${path.sep}pilot`) || outputRelative.startsWith(`..${path.sep}`) || path.isAbsolute(outputRelative)) {
+      throw new Error("ADMIN_REVIEW_2571_OUTPUT must remain in the Phase 257.1 evidence/pilot directory");
+    }
+    fs.mkdirSync(outputBase, { recursive: true });
+    const phaseRealPath = fs.realpathSync(phase2571Dir);
+    const outputRealPath = fs.realpathSync(outputBase);
+    const realOutputRelative = path.relative(phaseRealPath, outputRealPath);
+    if (realOutputRelative.startsWith(`..${path.sep}`) || path.isAbsolute(realOutputRelative)) {
+      throw new Error("resolved transition output escapes the Phase 257.1 directory");
+    }
+
+    const resumeRunId = process.env.ADMIN_REVIEW_2571_RESUME_RUN_ID || "";
+    const runId = resumeRunId || crypto.randomUUID();
+    if (!/^[a-f0-9-]{36}$/.test(runId)) throw new Error("resume run ID must be a UUID");
+    const runDir = path.join(outputBase, `transition-run-${runId}`);
+    const manifestPath = path.join(runDir, "run-manifest.json");
+    const interruptionPath = path.join(runDir, "interruption-receipt.json");
+    const capturesDir = path.join(runDir, "captures");
+    const progressDir = path.join(runDir, "progress");
+    const resume = Boolean(resumeRunId);
+    let runManifest;
+    const priorCaptures = [];
+
+    if (!resume) {
+      fs.mkdirSync(runDir);
+      fs.mkdirSync(capturesDir);
+      fs.mkdirSync(progressDir);
+      runManifest = {
+        schema_version: 1,
+        run_id: runId,
+        status: "in_progress",
+        input_sha256: inputSha256,
+        input_identity: inputIdentity,
+        producer: "admin-page-flow-phase191.spec.js selected pilot transition test",
+        started_at: new Date().toISOString(),
+        lane: laneForThisInvocation,
+        fixtures: fixtureIds,
+        source_digests: sourceDigests,
+      };
+      fs.writeFileSync(manifestPath, `${JSON.stringify(runManifest, null, 2)}\n`, { flag: "wx" });
+    } else {
+      const resolvedRunDir = fs.realpathSync(runDir);
+      const realRunRelative = path.relative(outputRealPath, resolvedRunDir);
+      if (realRunRelative.startsWith(`..${path.sep}`) || path.isAbsolute(realRunRelative)) {
+        throw new Error("resumed transition run escapes evidence/pilot");
+      }
+      runManifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+      expect(runManifest.status, "only an incomplete run may resume").toBe("in_progress");
+      expect(runManifest.run_id).toBe(runId);
+      expect(runManifest.input_sha256, "resumed source, fixture, route, viewport, and theme must match").toBe(inputSha256);
+      expect(runManifest.fixtures).toEqual(fixtureIds);
+      expect(fs.existsSync(interruptionPath), "resume requires the retained interruption record").toBeTruthy();
+      const interruption = JSON.parse(fs.readFileSync(interruptionPath, "utf8"));
+      expect(interruption.run_id).toBe(runId);
+      expect(interruption.input_sha256).toBe(inputSha256);
+      for (const file of fs.readdirSync(progressDir).filter((name) => name.endsWith(".json")).sort()) {
+        const row = JSON.parse(fs.readFileSync(path.join(progressDir, file), "utf8"));
+        expect(row.input_sha256).toBe(inputSha256);
+        const capturePath = path.resolve(phase2571Dir, row.path);
+        const relativeCapture = path.relative(runDir, capturePath);
+        expect(relativeCapture.startsWith(`captures${path.sep}`), "resumed capture must stay inside its run").toBeTruthy();
+        const bytes = fs.readFileSync(capturePath);
+        expect(sha256(bytes), `${row.id} retained image hash`).toBe(row.sha256);
+        priorCaptures.push(row);
+      }
+      expect(priorCaptures.map((row) => row.id), "prior progress entries must be unique").toEqual([
+        ...new Set(priorCaptures.map((row) => row.id)),
+      ]);
+      expect(priorCaptures.length, "resume must continue an actual partial capture").toBeGreaterThan(0);
+    }
+
+    const capturesById = new Map(priorCaptures.map((row) => [row.id, row]));
+    async function capture(id) {
+      const prior = capturesById.get(id);
+      if (prior) return prior;
+
+      // LiveView navigation restores the saved preference; reapply the explicit
+      // review theme on every settled screen before retaining a new image.
+      await setPhase191Theme(page, "light");
+      const absolutePath = path.join(capturesDir, `${String(capturesById.size + 1).padStart(2, "0")}-${id}.png`);
+      const bytes = await page.screenshot({ fullPage: true, animations: "disabled" });
+      fs.writeFileSync(absolutePath, bytes, { flag: "wx" });
+      const details = await page.evaluate(() => {
+        const main = document.querySelector("#main-content, main");
+        return {
+          url: `${window.location.pathname}${window.location.search}`,
+          title: document.title,
+          theme: document.documentElement.dataset.theme || document.documentElement.getAttribute("data-theme"),
+          viewport: { width: window.innerWidth, height: window.innerHeight, device_pixel_ratio: window.devicePixelRatio },
+          active_element: {
+            tag: document.activeElement?.tagName?.toLowerCase() || null,
+            text: (document.activeElement?.textContent || "").trim().replace(/\s+/g, " ").slice(0, 100),
+          },
+          visible_summary: (main?.innerText || "").trim().replace(/\s+/g, " ").slice(0, 700),
+        };
+      });
+      expect(details.viewport.device_pixel_ratio, "headless browser should remain at 100 percent page scale").toBe(1);
+      expect(details.theme).toBe("light");
+      const row = {
+        id,
+        path: path.relative(phase2571Dir, absolutePath).split(path.sep).join("/"),
+        sha256: sha256(bytes),
+        bytes: bytes.length,
+        input_sha256: inputSha256,
+        captured_at: new Date().toISOString(),
+        lane: laneForThisInvocation,
+        ...details,
+      };
+      const progressPath = path.join(progressDir, `capture-${String(capturesById.size + 1).padStart(3, "0")}.json`);
+      fs.writeFileSync(progressPath, `${JSON.stringify(row, null, 2)}\n`, { flag: "wx" });
+      capturesById.set(id, row);
+      return row;
+    }
+
+    await login(page, listRoute);
+    await setPhase191Theme(page, "light");
+    await page.evaluate(async () => {
+      if (document.fonts?.ready) await document.fonts.ready;
+      await Promise.all(Array.from(document.images, (image) => image.complete ? Promise.resolve() : new Promise((resolve) => {
+        image.addEventListener("load", resolve, { once: true });
+        image.addEventListener("error", resolve, { once: true });
+      })));
+    });
+    expect(await page.evaluate(() => window.innerWidth)).toBe(1280);
+    await capture("subscription-collection-before");
+
+    if (process.env.ADMIN_REVIEW_2571_INTERRUPT_AFTER === "collection-before-detail") {
+      if (resume) throw new Error("an interrupted evidence run cannot be interrupted again in the resume lane");
+      const partial = {
+        schema_version: 1,
+        status: "interrupted",
+        run_id: runId,
+        input_sha256: inputSha256,
+        retained_capture_ids: [...capturesById.keys()],
+        retained_capture_sha256: [...capturesById.values()].map((row) => ({ id: row.id, sha256: row.sha256 })),
+        interruption_point: "after filtered subscription collection capture, before detail navigation",
+        interrupted_at: new Date().toISOString(),
+      };
+      fs.writeFileSync(interruptionPath, `${JSON.stringify(partial, null, 2)}\n`, { flag: "wx" });
+      expect(fs.existsSync(path.join(runDir, "run-complete.json")), "partial evidence must remain incomplete").toBeFalsy();
+      return;
+    }
+
+    const subscriptionLink = page.locator(`a[href*="/billing/subscriptions/${fixtures.subscription_id}"]`).first();
+    await expect(subscriptionLink, "the filtered current subscription row").toBeVisible();
+    const subscriptionHref = await subscriptionLink.getAttribute("href");
+    const parsedSubscriptionHref = new URL(subscriptionHref, page.url());
+    const listReturn = parsedSubscriptionHref.searchParams.get("return_to");
+    expect(parsedSubscriptionHref.pathname).toBe(`/billing/subscriptions/${fixtures.subscription_id}`);
+    expect(listReturn).toContain(`customer_id=${encodeURIComponent(fixtures.customer_id)}`);
+    expect(listReturn).toContain("view=all");
+    await subscriptionLink.click();
+    await expect(page).toHaveURL(new RegExp(`/billing/subscriptions/${fixtures.subscription_id}`));
+    await expect(page.locator(".ax-subscription-detail-page")).toBeVisible();
+    await capture("subscription-detail-before-action");
+
+    await clickActionTrigger(page, {
+      name: "subscription cancel_now",
+      trigger: /Cancel immediately/i,
+      preferMenu: true,
+    });
+    const drawer = await visibleDrawer(page, "subscription cancel_now");
+    const form = drawer.locator("[data-ax-action-drawer-form]");
+    await expect(form, "cancel review form").toBeVisible();
+    await form.evaluate((element) => element.requestSubmit());
+    const review = drawer.locator('[data-role="subscription-action-review-facts"]');
+    await expect(review, "staged cancel action facts").toBeVisible();
+    await expect(review).toContainText(`Subscription ID: ${fixtures.subscription_id}`);
+    await expect(review).toContainText(`Customer ID: ${fixtures.customer_id}`);
+    await expect(review).toContainText("Owner and active scope");
+    const reviewText = await review.innerText();
+    expect(reviewText).toMatch(/Current state\s+Active/);
+    const confirm = drawer.locator('[data-role="confirm-action"]');
+    await expect(confirm, "the separate dispatch action remains visible but untouched").toBeVisible();
+    await expect(confirm).toBeEnabled();
+    await capture("cancel-action-staged-review");
+
+    await drawer.getByRole("button", { name: "Back to subscription" }).first().click();
+    await expect(page.locator("#ax-overlay-root [data-presentation='drawer']").first()).toBeHidden();
+    await expect(page.locator(".ax-subscription-detail-page")).toContainText("Active");
+    await page.reload();
+    await expect(page.locator(".ax-subscription-detail-page")).toContainText("Active");
+    await expect(page).toHaveURL(new RegExp(`/billing/subscriptions/${fixtures.subscription_id}`));
+    await capture("subscription-detail-after-dismiss");
+
+    const returnLink = page.getByRole("link", { name: /^Back to (?:customer )?subscriptions$/ });
+    await expect(returnLink, "source-supported return link").toBeVisible();
+    const returnTrigger = (await returnLink.innerText()).trim().replace(/\s+/g, " ");
+    const returnHref = await returnLink.getAttribute("href");
+    const parsedReturnHref = new URL(returnHref, page.url());
+    expect(parsedReturnHref.pathname).toBe("/billing/subscriptions");
+    expect(parsedReturnHref.searchParams.get("customer_id")).toBe(fixtures.customer_id);
+    expect(parsedReturnHref.searchParams.get("view")).toBe("all");
+    await returnLink.click();
+    await expect(page).toHaveURL(new RegExp("/billing/subscriptions\\?"));
+    const returnedUrl = new URL(page.url());
+    expect(returnedUrl.pathname).toBe("/billing/subscriptions");
+    expect(returnedUrl.searchParams.get("customer_id")).toBe(fixtures.customer_id);
+    expect(returnedUrl.searchParams.get("view")).toBe("all");
+    await capture("subscription-collection-after-return");
+
+    const captures = [...capturesById.values()];
+    expect(captures.map((row) => row.id)).toEqual([
+      "subscription-collection-before",
+      "subscription-detail-before-action",
+      "cancel-action-staged-review",
+      "subscription-detail-after-dismiss",
+      "subscription-collection-after-return",
+    ]);
+    const receipt = {
+      schema_version: 1,
+      status: "complete",
+      batch: "pilot",
+      scenario: "flow.customer-subscription-investigation",
+      run_id: runId,
+      input_sha256: inputSha256,
+      catalog_sha256: inputIdentity.catalog_sha256,
+      producer: "admin-page-flow-phase191.spec.js selected pilot transition test",
+      captured_at: new Date().toISOString(),
+      lane: laneForThisInvocation,
+      lane_sessions: [...new Map(
+        [runManifest.lane, laneForThisInvocation]
+          .filter(Boolean)
+          .map((lane) => [`${lane.database}:${lane.nonce_sha256}`, lane])
+      ).values()],
+      actor: {
+        role: "synthetic support session created by the local E2E login route",
+        authorization_result: "not assessed",
+      },
+      target: {
+        customer_id: fixtures.customer_id,
+        subscription_id: fixtures.subscription_id,
+        fixture_profile: "phase241-review-matrix",
+        owner_context_from_staged_review: reviewText.match(/Owner and active scope[\s\S]*?(?=\n(?:Current state|Current plan|Current charge)|$)/)?.[0] || "See staged review screenshot; exact owner assertion was visible.",
+      },
+      starting_context: {
+        route: listRoute,
+        view: "all",
+        customer_id: fixtures.customer_id,
+        detail_href: subscriptionHref,
+        return_to: listReturn,
+      },
+      actions: [
+        { event: "open_action_drawer", trigger: "Cancel immediately", result: "subscription action drawer opened" },
+        { event: "prepare_action", trigger: "submit cancel_now review form", result: "staged current state and target facts were shown" },
+        { event: "cancel_pending_action", trigger: "Back to subscription", result: "staged review cleared and detail remained Active after reload" },
+        { event: "return_context", trigger: returnTrigger, result: "returned to the same customer filter and all-subscriptions view" },
+      ],
+      dispatch: {
+        confirm_action_clicked: false,
+        provider_request_sent_by_this_test: false,
+        persisted_cancellation: false,
+        observed_local_effect: "none; source detail reloaded with Active status after dismissal",
+      },
+      limits: [
+        "This proves only the local mounted action staging, dismissal, unchanged local projection, and filter-preserving return in a disposable fixture database.",
+        "The mounted fixture is phase241-review-matrix; its customer is not asserted equivalent to the static Riverside Dental Storybook scenario.",
+        "The synthetic login session does not establish production authentication or owner authorization.",
+        "No provider call, persisted billing mutation, operator comprehension, or provider outcome was observed.",
+      ],
+      resume_integrity: {
+        resumed_from_in_progress_run: resume,
+        matching_input_sha256_required: true,
+        reused_prior_capture_ids: priorCaptures.map((row) => row.id),
+        prior_capture_hashes_verified: priorCaptures.map((row) => ({ id: row.id, sha256: row.sha256 })),
+        accepted_case_judgment_count: 0,
+        case_judgment_deduplication: "transition proof is not a visual case judgment; no duplicate case row was added",
+      },
+      source_digests: sourceDigests,
+      captures,
+      source_refs: [
+        { event: "open_action_drawer", handler: "SubscriptionLive.handle_event/3", path: "accrue_admin/lib/accrue_admin/live/subscription_live.ex" },
+        { event: "prepare_action", handler: "SubscriptionLive.handle_event/3", path: "accrue_admin/lib/accrue_admin/live/subscription_live.ex" },
+        { event: "cancel_pending_action", handler: "SubscriptionLive.handle_event/3", path: "accrue_admin/lib/accrue_admin/live/subscription_live.ex" },
+        { event: "return_context", source: "ScopedPath.return_destination/5", path: "accrue_admin/lib/accrue_admin/live/subscriptions_live.ex" },
+      ],
+    };
+    const receiptPath = path.join(runDir, "257.1-transition-receipt.json");
+    const receiptBytes = Buffer.from(`${JSON.stringify(receipt, null, 2)}\n`);
+    fs.writeFileSync(receiptPath, receiptBytes, { flag: "wx" });
+    const completion = {
+      schema_version: 1,
+      status: "complete",
+      run_id: runId,
+      input_sha256: inputSha256,
+      receipt_path: path.relative(phase2571Dir, receiptPath).split(path.sep).join("/"),
+      receipt_sha256: sha256(receiptBytes),
+      capture_ids: captures.map((row) => row.id),
+      capture_hashes: captures.map(({ id, sha256: digest }) => ({ id, sha256: digest })),
+      completed_at: new Date().toISOString(),
+      resumed_from_in_progress_run: resume,
+    };
+    fs.writeFileSync(path.join(runDir, "run-complete.json"), `${JSON.stringify(completion, null, 2)}\n`, { flag: "wx" });
+  });
+});
+
 test.describe("Phase 191 page-flow regression harness", () => {
   test("@phase241 every eligible subscription and payment-method review opens in the browser", async ({
     page,
