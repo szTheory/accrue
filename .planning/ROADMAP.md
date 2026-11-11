@@ -36,13 +36,13 @@ Deferred StoreKit, Crosswake physical-device, and Admin UI ratchet work must be 
 
 ## Current Position
 
-v1.69 has 14 requirements and five active phases. Phases 255, 256 and 256.1 are complete. Phase 256.1 passed inventory/audit verification; that does not close its retained UI findings or establish design quality. Phase 257 Plan 08's automated work and brand corrections are committed, but new owner feedback requires composition/language/interaction gap planning before another operator review; COPY-01 is reopened. Phase 258 remains stopped. A [systematic review/remediation phase proposal](notes/2026-11-10-admin-design-review-program-proposal.md) is prepared for the owner’s milestone-scope decision; those proposed phases are not active. Phase numbering continues at 255 after archived v1.68.
+v1.69 has 16 requirements and seven active phases. Phases 255, 256 and 256.1 are complete. Inventory/audit completion does not close retained UI findings or establish design quality. Phase 257 is repairing the owner-reported customer investigation defects. The owner approved expanding v1.69 with systematic design review (257.1), shared-pattern remediation (257.2), and further bounded flow phases selected from findings before Phase 258. See the [approved program](notes/2026-11-10-admin-design-review-program-proposal.md).
 
 ## v1.69 — Audience & Brand-Aligned Admin Experience
 
 **Milestone goal:** Define evidence-backed audience jobs and build a comprehensive JTBD-led Phoenix Storybook map of every Admin surface and flow; use it to guide the `brandbook-v2` Admin experience while preserving host contracts.
 
-**Scope:** Admin-first. Map developer/evaluator, Admin-user and Portal-customer jobs; label unsupported persona claims as hypotheses. Inventory every Admin area, section/subsection/group, reusable pattern, screen, state and end-to-end flow in Phoenix Storybook before further UI hierarchy polish. Audit components, pages and flows against JTBD, domain language, owner/authorization context, accessibility and `brandbook-v2`; then close the Phase 257 investigation gap and align the demo/developer entry path. Portal journeys are mapped, with host-owned account policy and branding retained; Portal screen redesign is deferred. The current `:admin_branding` fallback and override behavior is the compatibility baseline. The brandbook version does not imply an Accrue package major release.
+**Scope:** Admin-first. Map developer/evaluator, Admin-user and Portal-customer jobs; label unsupported persona claims as hypotheses. Inventory every Admin area, section/subsection/group, reusable pattern, screen, state and end-to-end flow in Phoenix Storybook before further UI hierarchy polish. Audit components, pages and flows against JTBD, domain language, owner/authorization context, accessibility and `brandbook-v2`; then close the Phase 257 investigation gap, systematically review and remediate the existing Admin catalog, and align the demo/developer entry path. Portal journeys are mapped, with host-owned account policy and branding retained; Portal screen redesign is deferred. The current `:admin_branding` fallback and override behavior is the compatibility baseline. The brandbook version does not imply an Accrue package major release.
 
 **Planning sources:** [approved requirements](REQUIREMENTS.md), [current project direction](PROJECT.md#current-milestone-v169-audience--brand-aligned-admin-experience), and the [Nov 4 brand, language and UI note](notes/2026-11-04-brand-language-ui-direction.md). SEED-004 contributes bounded information-hierarchy principles; SEED-009 contributes the production-shared composition and realistic-state method established by v1.68. The July v1.57 research is historical background; its old palette, typography and page-specific prescriptions do not override the new direction. Broad ecosystem research was explicitly skipped.
 
@@ -52,6 +52,8 @@ v1.69 has 14 requirements and five active phases. Phases 255, 256 and 256.1 are 
 - [x] **Phase 256: Brand-Aligned Admin Shell & Navigation** — Make priority work discoverable in the new visual system while retaining branding compatibility. (completed 2026-11-05)
 - [x] **Phase 256.1: Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map (INSERTED)** (completed 2026-11-10)
 - [ ] **Phase 257: Customer & Subscription Investigation Experience** — Deliver the redesigned investigation journey, precise copy and production-shared Storybook situations.
+- [ ] **Phase 257.1: Admin Scenario Design Review and Coverage (INSERTED)** — Review every existing Admin job and applicable state against a concrete design contract.
+- [ ] **Phase 257.2: Admin Shared Pattern Remediation (INSERTED)** — Repair repeated issues selected from the scenario review ledger; split remaining flow work into bounded phases.
 - [ ] **Phase 258: Audience-Led Demo & Developer Entry** — Align the demo identity, product pitch and first-hour path with the audience and implemented experience.
 
 ## Phase Details
@@ -158,7 +160,7 @@ Plans:
   3. Admin labels, statuses, action consequences and recovery copy follow the approved brand voice through the existing copy owners, while exact provider states, uncertainty, legal/replay meaning and technical investigation evidence remain available and accurate.
   4. An Admin user can read essential identity, amounts, state and actions at 320 CSS px and representative wider/container widths in both themes, navigate by keyboard with visible focus and meaningful names, and use the redesigned compositions without losing essential content or actions.
   5. A maintainer can inspect the redesigned production-shared compositions in Phoenix Storybook across realistic empty, failure, boundary and long-content situations. Static and mounted proof lanes remain explicit; the existing recurring acceptance owners cover the changed compositions and preserve the independent kitchen and guarded scenario/lab boundaries.
-**Plans**: 7/8 plans summarized; Plan 08 automated tasks committed, acceptance incomplete and new owner defects require repair planning
+**Plans**: 7/8 plans summarized; Plan 08 pilot implementation/verification complete, real operator acceptance pending
 
 Plans:
 **Wave 1**
@@ -179,7 +181,7 @@ Plans:
 - [x] 257-06-PLAN.md — Reconcile recurring source bindings, projections and phase evidence.
 
 **Gap closure**
-- [ ] 257-08-PLAN.md — Customer/subscription investigation repair; automated tasks and brand correction committed, but the owner rejects the current hierarchy/language/interaction. Replan from the [mapped feedback](notes/2026-11-10-admin-design-review-program-proposal.md) before the pending operator checkpoint. Broader review/remediation phases remain proposed, not activated.
+- [ ] 257-08-PLAN.md — Customer/subscription investigation repair; [known pilot defects repaired and verified](phases/257-customer-subscription-investigation-experience/257-PILOT-REPAIR.md), independent page review complete, real operator checkpoint pending. Broader review/remediation scope is approved and inserted as 257.1/257.2; neither has started.
 
 **Cross-cutting constraints:** <!-- gsd:generated -->
 - FLAGGED ASSUMPTION SBK-01/boundary (probe unresolved): display fixtures must exercise 320 and adjacent widths, existing zero/full/one-minor-unit money boundaries and missing/stale evidence without inventing new domain thresholds.
@@ -188,10 +190,36 @@ Plans:
 
 **UI hint**: yes
 
+### Phase 257.1: Admin Scenario Design Review and Coverage (INSERTED)
+
+**Goal:** Maintainers can inspect a source-bound design review of every existing Admin area, screen, reusable pattern and material flow across applicable happy, error and boundary states, and choose remediation by task consequence and shared-source reach.
+**Requirements**: DES-01
+**Depends on:** Phase 257
+**Success Criteria**:
+  1. Reconcile all catalog entries, material flow transitions and applicable states; missing cases and source-backed exclusions remain visible.
+  2. A review ledger links each scenario to its audience/job, trigger, question, supported next action, content purpose, ownership context, source/fixture identity and matched viewport/theme/zoom captures. Visual equivalence must be justified, not silently counted as reviewed.
+  3. Assess hierarchy/grid, domain language, cognitive burden, interaction/recovery and brandbook fit against the whole task. Independent expert review can fail a technically passing design; it does not claim real operator comprehension.
+  4. Group findings by shared source and task consequence, prioritize blockers and repeated issues, and define bounded remediation batches plus explicit remaining findings.
+**Plans:** 0 plans — scope approved; not yet planned or started
+**UI hint:** yes
+
+### Phase 257.2: Admin Shared Pattern Remediation (INSERTED)
+
+**Goal:** Admin users receive coherent, purposeful shared patterns across existing flows, with review findings repaired and verified across affected consumers before demo work begins.
+**Requirements**: DES-02
+**Depends on:** Phase 257.1
+**Success Criteria**:
+  1. Select a bounded shared-pattern batch from the reviewed ledger before implementation. Record affected jobs/states, exclusions and acceptance criteria; split additional flow work into subsequent decimal phases before execution if needed.
+  2. Repair selected hierarchy, language, disclosure, navigation, action/result and recovery issues through shared production sources while retaining exact evidence, authorization, supported behavior and host branding compatibility.
+  3. Show matched before/after evidence, independently review the rendered complete tasks, and remeasure affected states/themes/widths and interactions with focused checks. Technical proof and actual operator/adopter evidence remain separate.
+  4. Reconcile every finding: repaired and reverified, explicitly non-applicable/equivalent, or assigned to a bounded follow-up phase before 258. No known task blocker or unreviewed material flow is silently accepted; any genuine scope deferral records its consequence and required owner decision.
+**Plans:** 0 plans — scope approved; depends on reviewed findings
+**UI hint:** yes
+
 ### Phase 258: Audience-Led Demo & Developer Entry
 
 **Goal**: Developers and evaluators can understand Accrue's value, recognize the demo's task-tracking domain and follow an accurate path to their first supported billing result.
-**Depends on**: Phase 257
+**Depends on**: Phase 257.2 and any remediation flow phases inserted from its reviewed findings
 **Requirements**: JRN-01, COPY-02, DEMO-01
 **Success Criteria** (what must be TRUE):
   1. A developer/evaluator can identify the audience-specific value, supported capabilities, host responsibilities and next step from the product pitch and onboarding entry points, with trust and support claims traceable to current evidence.
@@ -203,17 +231,19 @@ Plans:
 
 ## Progress
 
-**Execution order:** 255 → 256 → 256.1 → 257 → 258. Phase 257's original implementation predates the inserted catalog phase; its unresolved UAT gap remains open until inventory-led gap closure completes. Each phase has one owning completion mapping for its requirements; preparatory design inputs do not claim delivery of later user journeys.
+**Execution order:** 255 → 256 → 256.1 → 257 → 257.1 → 257.2 → additional bounded flow remediation as needed → 258. Phase 257's original implementation predates the inserted catalog phase; its unresolved UAT gap remains open until inventory-led gap closure completes. Each phase has one owning completion mapping for its requirements; preparatory design inputs do not claim delivery of later user journeys.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 255. Audience Jobs & Journey Priorities | 1/1 | Complete    | 2026-11-04 |
 | 256. Brand-Aligned Admin Shell & Navigation | 6/6 | Complete    | 2026-11-05 |
 | 256.1 Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map | 12/12 | Complete    | 2026-11-10 |
-| 257. Customer & Subscription Investigation Experience | 7/8 | Gap-closure planning required after owner feedback | — |
+| 257. Customer & Subscription Investigation Experience | 7/8 | Pilot verified; operator comprehension pending | — |
+| 257.1 Admin Scenario Design Review and Coverage | 0/TBD | Approved; not planned | — |
+| 257.2 Admin Shared Pattern Remediation | 0/TBD | Approved; depends on review | — |
 | 258. Audience-Led Demo & Developer Entry | 0/TBD | Not started | — |
 
-**Coverage:** 14/14 active requirements map to exactly one phase; no active requirement is deferred or duplicated.
+**Coverage:** 16/16 active requirements map to exactly one phase; no active requirement is deferred or duplicated.
 
 **Cross-phase delivery boundaries:** Preserve behavior, accessibility, authorization, data correctness, exact evidence and existing public API/configuration semantics. Use the current production-backed Storybook and mounted acceptance owners; revise presentation assertions only for the deliberately changed interface. Keep new billing rooms, core diagnosis capabilities, Portal redesign, Fablebook replacement, default-branding changes, package SemVer decisions and a repository-hygiene campaign outside v1.69. Keep brand source files and pre-existing unrelated workspace edits/untracked captures intact. A named new defect or product decision may reopen planning; routine implementation choices remain within the approved scope.
 
@@ -236,4 +266,4 @@ Plans:
 
 ## Next
 
-Phase 257 requires gap-closure planning from the latest owner feedback before another operator handoff. Branding is accepted, but composition, domain copy and tab interaction are not. The [systematic Admin review/remediation proposal](notes/2026-11-10-admin-design-review-program-proposal.md) is ready for the owner’s decision about expanding v1.69 before Phase 258; proposed phases are not activated. Preserve existing inventory, brand and technical evidence within scope; do not treat a populated catalog or an audit with open findings as design acceptance. Phase 258 remains stopped. Phase 255’s completed document review remains valid despite the separate executable-UAT metadata classification issue.
+The current Phase 257 pilot is implemented and verified; real support/billing operator comprehension remains the acceptance boundary. The owner approved the systematic program within v1.69; 257.1 and 257.2 are inserted, not started. After Phase 257 acceptance, plan 257.1 using the [approved review contract](notes/2026-11-10-admin-design-review-program-proposal.md). Additional flow batches follow reviewed consequences and dependencies. Phase 258 stays downstream of review and remediation. Preserve valid technical evidence within its source/scenario scope; inventory coverage and audits with open findings do not establish design acceptance.

@@ -34,9 +34,14 @@ Requirements for the v1.69 milestone. Each maps to one roadmap phase.
 - [x] **SBK-01**: A maintainer can inspect production-shared Phoenix Storybook compositions for the redesigned journey in realistic empty, failure, boundary, and long-content states; static stories do not claim mounted effects.
 - [x] **SBK-02**: A maintainer can navigate a comprehensive JTBD-led Phoenix Storybook catalog of every Admin area, section/subsection/group, pattern, screen, meaningful state, and full user flow, and inspect traceable job-fit, hierarchy, domain-language, ownership, accessibility and `brandbook-v2` audits.
 
+### Systematic Admin Design Review and Remediation
+
+- [ ] **DES-01**: A maintainer can inspect every existing Admin job and applicable happy/error/boundary scenario in a source-bound review ledger, with matched visual evidence, purpose/hierarchy/domain-language/interaction assessments, justified exclusions and prioritized shared-source findings. Expert review is distinct from operator evidence.
+- [ ] **DES-02**: Admin users receive purposeful, professionally composed existing flows through bounded remediation selected from that ledger; selected shared issues are repaired across consumers and reverified, while every remaining finding has an explicit disposition or owning follow-up phase before demo work begins.
+
 ### Language and Demo
 
-- [ ] **COPY-01**: Admin users can understand labels, statuses, actions, and outcomes in the brand voice while provider state, uncertainty, legal text, and exact investigation evidence remain accurate. Reopened on 2026-11-10: owner screenshots expose raw predicate/boolean copy and unclear section purpose; see the [mapped design-review intake](notes/2026-11-10-admin-design-review-program-proposal.md).
+- [ ] **COPY-01**: Admin users can understand labels, statuses, actions, and outcomes in the brand voice while provider state, uncertainty, legal text, and exact investigation evidence remain accurate. Reopened on 2026-11-10 after raw predicate/boolean copy and unclear section purpose. Known pilot defects are repaired and verified; real operator language/comprehension acceptance remains pending. See the [mapped design-review intake](notes/2026-11-10-admin-design-review-program-proposal.md).
 - [ ] **COPY-02**: Developers/evaluators can understand Accrue's audience-specific value and first steps through updated product pitch and onboarding docs, with supported capability and API claims kept accurate.
 - [ ] **DEMO-01**: Evaluators see one clear project/task-tracking demo name applied consistently in the demo UI and documentation.
 
@@ -77,14 +82,16 @@ Every active requirement maps to exactly one v1.69 phase.
 | UI-02 | Phase 257 | Complete |
 | SBK-01 | Phase 257 | Complete |
 | COPY-01 | Phase 257 | Reopened — owner language/design feedback |
+| DES-01 | Phase 257.1 | Pending |
+| DES-02 | Phase 257.2 | Pending |
 | COPY-02 | Phase 258 | Pending |
 | DEMO-01 | Phase 258 | Pending |
 
 **Coverage:**
-- v1 requirements: 14 total
-- Mapped to phases: 14
+- v1 requirements: 16 total
+- Mapped to phases: 16
 - Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-11-04*
-*Last updated: 2026-11-06 after inserting the Admin inventory prerequisite*
+*Last updated: 2026-11-10 after owner approval of systematic Admin design review and remediation before Phase 258*
