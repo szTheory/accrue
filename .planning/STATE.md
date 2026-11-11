@@ -4,12 +4,12 @@ milestone: v1.69
 milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: 257
 current_phase_name: Customer & Subscription Investigation Experience
-status: Ready to execute; awaiting phase selection
-stopped_at: Phase 256.1 complete, ready to execute Phase 257
-last_updated: "2026-11-10T23:57:03Z"
+status: executing
+stopped_at: Awaiting post-fix support/billing operator review for Phase 257 Plan 08
+last_updated: "2026-11-11T01:20:53.974Z"
 last_activity: 2026-11-10
-last_activity_desc: Phase 256.1 complete, transitioned to Phase 257
-state_head: 0815b12b91c286fbb69b42c59490d13b0d5f2c4c
+last_activity_desc: Plan 08 automated tasks 1–3 complete; awaiting operator review
+state_head: a64764d25c745087872f0a74343e3015a00396db
 progress:
   total_phases: 5
   completed_phases: 3
@@ -26,16 +26,16 @@ See: .planning/PROJECT.md (updated 2026-11-10)
 
 **Core value:** A Phoenix developer can install Accrue and its companion admin UI and launch a real SaaS with subscription billing on day one, without avoidable integration or release risk.
 
-**Current focus:** Phase 257 Plan 08 is ready at the phase boundary. Phase 256.1 passed current automated inventory/audit verification; measured UI findings remain open and actual operator comprehension belongs to the Phase 257 post-fix review.
+**Current focus:** Phase 257 — Customer & Subscription Investigation Experience
 **Progress:** [██████░░░░] 60%
-**Completed work:** Phase 256.1 completed all 12 plans and passed current source-bound catalog/browser/audit verification and generated automated UAT. Historical owner feedback is preserved; no human comprehension or globally clean UI is claimed. Phase 257 Plan 08 is ready but unexecuted, G-257-1 remains failed, and Phase 258 has not started. Phase 255 completed with 1/1 plans, AUD-01 and JRN-03 satisfied, canonical verification passed, and all 6 UAT checks passing. v1.68 is archived with 22/22 requirements, 34/34 plans, and 73 tasks across Phases 252–254; all three phase verifications passed and UAT passed 124/124, 24/24 and 70/70 by phase. The local tag is v1.68; 12 previously acknowledged items remain disclosed as carried-forward closeout overrides. v1.67 shipped and archived with 1.7.0 published. v1.66's earlier local archive and evidence limits remain in milestones/v1.66-*; historical metrics below are retained.
+**Completed work:** Phase 256.1 completed all 12 plans and passed current source-bound catalog/browser/audit verification and generated automated UAT. Historical owner feedback is preserved; no human comprehension or globally clean UI is claimed. Phase 257 Plan 08 automated tasks 1–3 are complete (`c41c7d16e`, `5301df4d2`, `a64764d25`); resume at the named human-verify task in `257-08-PLAN.md` without rerunning the completed tasks. G-257-1 remains failed pending post-fix support/billing operator review. The isolated fake-provider review is running, and Phase 258 has not started. Phase 255 completed with 1/1 plans, AUD-01 and JRN-03 satisfied, canonical verification passed, and all 6 UAT checks passing. v1.68 is archived with 22/22 requirements, 34/34 plans, and 73 tasks across Phases 252–254; all three phase verifications passed and UAT passed 124/124, 24/24 and 70/70 by phase. The local tag is v1.68; 12 previously acknowledged items remain disclosed as carried-forward closeout overrides. v1.67 shipped and archived with 1.7.0 published. v1.66's earlier local archive and evidence limits remain in milestones/v1.66-*; historical metrics below are retained.
 
 ## Current Position
 
-Phase: 257 — Customer & Subscription Investigation Experience
-Plan: 8
-Status: Ready to execute; awaiting phase selection
-Last activity: 2026-11-10 — Phase 256.1 complete, transitioned to Phase 257
+Phase: 257 (Customer & Subscription Investigation Experience) — EXECUTING
+Plan: 8 of 8
+Status: Executing Phase 257
+Last activity: 2026-11-10 — Plan 08 automated tasks 1–3 complete; awaiting operator review
 
 
 ## Performance Metrics
@@ -811,9 +811,9 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-10T23:57:03Z
-Stopped at: Phase 256.1 verified and complete; Phase 257 Plan 08 ready, not executed. Stopped at the next phase boundary. No manual UAT is needed for Phase 256.1.
-Resume file: None; evidence and reopening rules are in notes/2026-11-10-phase2561-automated-verification.md.
+Last session: 2026-11-11T01:20:51.126Z
+Stopped at: Awaiting post-fix support/billing operator review for Phase 257 Plan 08
+Resume file: .planning/phases/257-customer-subscription-investigation-experience/257-08-PLAN.md
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
 
