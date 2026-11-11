@@ -275,6 +275,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
       const catalogBytes = fs.readFileSync(catalogPath);
       const catalog = JSON.parse(catalogBytes.toString("utf8"));
       const reviewBatch = process.env.ADMIN_REVIEW_2571_BATCH || "";
+      const reviewSlice = process.env.ADMIN_REVIEW_2571_SLICE || "all";
       const reviewOutput = process.env.ADMIN_REVIEW_2571_OUTPUT || "";
       const supplementalRegionMode = process.env.ADMIN_REVIEW_2571_SUPPLEMENTAL_REGION || "";
       if (process.env.ADMIN_REVIEW_2571_WIDTHS && !reviewMode) {
@@ -283,6 +284,8 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
       const supplementalRegionModes = new Set([
         "subscription-detail-outcome-and-billing",
         "customer-detail-outcome-and-evidence",
+        "billing-records-content-and-outcomes",
+        "billing-records-action-band",
       ]);
       if (supplementalRegionMode && !supplementalRegionModes.has(supplementalRegionMode)) {
         throw new Error("unsupported Phase 257.1 supplemental region capture mode");
@@ -420,16 +423,58 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
         if (supplementalRegionMode) {
           const isSubscriptionMode = supplementalRegionMode === "subscription-detail-outcome-and-billing";
           const isCustomerMode = supplementalRegionMode === "customer-detail-outcome-and-evidence";
+          const isBillingRecordsMode = supplementalRegionMode === "billing-records-content-and-outcomes";
+          const isBillingActionBandMode = supplementalRegionMode === "billing-records-action-band";
           const resultStates = new Set(["result_confirmed", "result_pending", "result_failed", "result_unconfirmed"]);
           const billingStates = new Set(["scheduled_cancellation", "incomplete_evidence"]);
           const evidenceStates = new Set(["evidence_unavailable", "incomplete_evidence"]);
+          if (
+            (isBillingRecordsMode || isBillingActionBandMode) &&
+            ![
+              "screen.invoice.collection::default",
+              "screen.invoice.detail::default",
+              "screen.invoice.detail::tax_failure",
+              "screen.payment.collection::default",
+              "screen.payment.detail::questioned_payment",
+              "screen.payment.detail::result_confirmed",
+              "screen.payment.detail::result_pending",
+              "screen.payment.detail::result_failed",
+              "screen.payment.detail::result_unconfirmed",
+            ].includes(`${pair.entry_id}::${pair.state}`)
+          ) {
+            throw new Error(`billing records supplemental capture cannot select ${pair.entry_id}/${pair.state}`);
+          }
+          if (
+            isBillingActionBandMode &&
+            ![
+              "screen.invoice.detail::default",
+              "screen.payment.detail::questioned_payment",
+            ].includes(`${pair.entry_id}::${pair.state}`)
+          ) {
+            throw new Error(`billing action band capture cannot select ${pair.entry_id}/${pair.state}`);
+          }
           if (isSubscriptionMode && pair.entry_id !== "screen.subscription.detail") {
             throw new Error("subscription detail supplemental capture cannot select another catalog entry");
           }
           if (isCustomerMode && pair.entry_id !== "screen.customer.detail") {
             throw new Error("customer detail supplemental capture cannot select another catalog entry");
           }
-          const selector = isSubscriptionMode && resultStates.has(pair.state)
+          const billingRecordsSelector = isBillingActionBandMode
+            ? "[data-ax-action-band]"
+            : isBillingRecordsMode && pair.entry_id === "screen.invoice.collection"
+            ? ".ax-page .ax-data-table"
+            : isBillingRecordsMode && pair.entry_id === "screen.payment.collection"
+              ? ".ax-page .ax-data-table"
+              : isBillingRecordsMode && pair.entry_id === "screen.invoice.detail" && pair.state === "tax_failure"
+                ? '[data-role="tax-risk-panel"]'
+                : isBillingRecordsMode && pair.entry_id === "screen.invoice.detail"
+                  ? ".ax-page"
+                  : isBillingRecordsMode && pair.entry_id === "screen.payment.detail" && pair.state === "questioned_payment"
+                    ? 'details[data-ax-drill-section="stored-provider-evidence"]'
+                    : isBillingRecordsMode && pair.entry_id === "screen.payment.detail"
+                      ? 'details[data-ax-drill-section="refunds"]'
+                      : "";
+          const selector = billingRecordsSelector || (isSubscriptionMode && resultStates.has(pair.state)
             ? '[data-role="subscription-action-result"]'
             : isSubscriptionMode && billingStates.has(pair.state)
               ? '[aria-label="Subscription details"] [data-ax-drill-section="billing-items"]'
@@ -439,12 +484,12 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
                   ? '.ax-customer-detail-page [aria-label="Customer record sets"]'
                   : isCustomerMode && evidenceStates.has(pair.state)
                     ? '.ax-customer-detail-page details[data-ax-drill-section="access-entitlements"]'
-                    : "";
+                    : "");
           if (!selector) throw new Error(`no source-backed supplemental region is declared for ${pair.entry_id}/${pair.state}`);
           const region = targetPage.locator(selector).first();
           await expect(region, `${pair.entry_id}/${pair.state} exposes its source-backed review region`).toBeVisible();
           let regionInteraction = null;
-          if (isCustomerMode && evidenceStates.has(pair.state)) {
+          if ((isCustomerMode && evidenceStates.has(pair.state)) || (isBillingRecordsMode && pair.state === "questioned_payment")) {
             if (!(await region.evaluate((element) => element.open))) {
               await region.locator("summary").click();
               await expect(region, `${pair.entry_id}/${pair.state} disclosure opens from its native summary`).toHaveAttribute("open", "");
@@ -485,7 +530,9 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
             throw new Error(`${pair.entry_id}/${pair.state} supplemental region has no measurable bounds`);
           }
           supplementalRegion = {
-            kind: "viewport-after-source-supported-scroll",
+            kind: isBillingRecordsMode || isBillingActionBandMode
+              ? "source-bound-element-after-scroll"
+              : "viewport-after-source-supported-scroll",
             selector,
             scroll_method: "Playwright locator.scrollIntoViewIfNeeded()",
             ...(regionInteraction ? { interaction: regionInteraction } : {}),
@@ -523,6 +570,9 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
         const areaDocumentationRoutes = {
           "area.customer-billing": "/billing/dev/storybook/areas/customer_billing",
           "area.subscription-investigation": "/billing/dev/storybook/areas/investigation",
+          // This source-linked area is native Phoenix Storybook documentation, not a
+          // product-profile preview. Keep its claim limit explicit in the capture receipt.
+          "area.billing-records": "/billing/dev/storybook/areas/billing_records",
         };
         const routePath = new URL(targetPage.url()).pathname;
         const nativeAreaDocumentation = pair.tier === "Area" && areaDocumentationRoutes[pair.entry_id] === routePath;
@@ -545,7 +595,9 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
         const capturesDir = path.join(outputDir, "captures");
         fs.mkdirSync(capturesDir, { recursive: true });
         const absolutePath = path.join(capturesDir, filename);
-        const imageBytes = await targetPage.screenshot({ fullPage: !supplementalRegionMode, animations: "disabled" });
+        const imageBytes = supplementalRegionMode.startsWith("billing-records-")
+          ? await targetPage.locator(supplementalRegion.selector).first().screenshot({ animations: "disabled" })
+          : await targetPage.screenshot({ fullPage: !supplementalRegionMode, animations: "disabled" });
         fs.writeFileSync(absolutePath, imageBytes, { flag: "wx" });
         const imageDigest = sha256(imageBytes);
         const sourcePaths = (pair.source_refs || []).map((reference) => reference.path).filter(Boolean);
@@ -735,7 +787,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           const manifest = JSON.parse(fs.readFileSync(path.join(phase2571Dir, "257.1-BATCHES.json"), "utf8"));
           const definition = (manifest.batches || []).find((batch) => batch.name === reviewBatch);
           if (!definition) throw new Error(`Unknown Phase 257.1 batch selector: ${reviewBatch}`);
-          const slice = process.env.ADMIN_REVIEW_2571_SLICE || "all";
+          const slice = reviewSlice;
           if (!["ordinary", "all"].includes(slice)) throw new Error("ADMIN_REVIEW_2571_SLICE must be ordinary or all");
           const caseIds = slice === "ordinary" ? definition.ordinary_case_ids : definition.case_ids;
           if (!Array.isArray(caseIds) || caseIds.length === 0) throw new Error(`${reviewBatch} ${slice} case selection is empty`);
@@ -759,6 +811,22 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
             "screen.subscription.detail::result_pending",
             "screen.subscription.detail::result_unconfirmed",
             "screen.subscription.detail::scheduled_cancellation",
+          ] : supplementalRegionMode === "billing-records-content-and-outcomes" ? (
+            reviewSlice === "ordinary" ? [
+              "screen.invoice.collection::default",
+              "screen.invoice.detail::default",
+              "screen.payment.collection::default",
+              "screen.payment.detail::questioned_payment",
+            ] : [
+              "screen.invoice.detail::tax_failure",
+              "screen.payment.detail::result_confirmed",
+              "screen.payment.detail::result_failed",
+              "screen.payment.detail::result_pending",
+              "screen.payment.detail::result_unconfirmed",
+            ]
+          ) : supplementalRegionMode === "billing-records-action-band" ? [
+            "screen.invoice.detail::default",
+            "screen.payment.detail::questioned_payment",
           ] : [
             "screen.customer.detail::action_failed",
             "screen.customer.detail::empty_records",
@@ -766,15 +834,25 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
             "screen.customer.detail::incomplete_evidence",
           ]).sort();
           const selectedSupplementalPairIds = [...selectedPairIds].sort();
+          const selectedWidthNames = widths.map((width) => width.name).sort();
+          const billingWidthSets = [
+            ["viewport-1280"],
+            ["embedded-320", "embedded-321", "viewport-320", "viewport-321"],
+            ["embedded-320", "embedded-321", "viewport-1280", "viewport-320", "viewport-321"],
+          ].map((items) => items.sort());
+          const isBillingMode = supplementalRegionMode.startsWith("billing-records-");
+          const validRegionWidths = isBillingMode
+            ? billingWidthSets.some((items) => JSON.stringify(items) === JSON.stringify(selectedWidthNames))
+            : widths.length === 1 && widths[0].name === "viewport-1280";
           if (
-            supplementalRegionMode === "subscription-detail-outcome-and-billing"
+            supplementalRegionMode === "subscription-detail-outcome-and-billing" || isBillingMode
               ? JSON.stringify(selectedSupplementalPairIds) !== JSON.stringify(expectedSupplementalPairIds)
               : selectedSupplementalPairIds.length === 0 || selectedSupplementalPairIds.some((id) => !expectedSupplementalPairIds.includes(id))
           ) {
             throw new Error(`supplemental region mode ${supplementalRegionMode} requires only its source-backed state set`);
           }
-          if (widths.length !== 1 || widths[0].name !== "viewport-1280") {
-            throw new Error("supplemental region mode is limited to the settled 1280px viewport");
+          if (!validRegionWidths) {
+            throw new Error("supplemental region mode requires a source-approved settled viewport width set");
           }
         }
         selectedExpectedCaseIds = selectedPairs.flatMap((pair) =>

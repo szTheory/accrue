@@ -35,6 +35,7 @@ const GENERIC_REASONS = new Set(["looks good", "looks fine", "good", "pass", "ok
 const NATIVE_AREA_DOCUMENTATION_ROUTES = new Map([
   ["area.customer-billing", "/billing/dev/storybook/areas/customer_billing"],
   ["area.subscription-investigation", "/billing/dev/storybook/areas/investigation"],
+  ["area.billing-records", "/billing/dev/storybook/areas/billing_records"],
 ]);
 
 export function phaseCatalogExportAllowed(requested, cwd) {
@@ -557,7 +558,12 @@ function validateReview(review, captures, producer) {
   }
   for (const field of ASSESSMENT_FIELDS) nonEmpty(review.assessment?.[field], `review assessment ${field}`);
   validateOwnershipRoles(review.ownership);
-  if (!Array.isArray(review.evidence_labels) || !review.evidence_labels.includes("observed")) fail("review must distinguish observed evidence from hypothesis");
+  if (
+    !Array.isArray(review.evidence_labels) ||
+    !review.evidence_labels.some((label) => String(label).trim().toLowerCase() === "observed" || String(label).trim().toLowerCase().startsWith("observed:"))
+  ) {
+    fail("review must distinguish observed evidence from hypothesis");
+  }
   if (!Array.isArray(review.findings)) fail("review findings must be an array, including when empty");
   for (const finding of review.findings) validateFinding(finding);
   if (!review.verdict || !["accepted", "accepted_with_findings", "reject"].includes(review.verdict)) fail("review verdict is invalid");
@@ -754,11 +760,6 @@ function validateReviewerArtifact(review, caseId, capture) {
   return artifact;
 }
 
-const SUPPLEMENTAL_REVIEW_ARTIFACTS = [
-  "evidence/customer-subscription/reviewer-outputs/phase257_subscription_detail_supplemental_reviews.json",
-  "evidence/customer-subscription/reviewer-outputs/phase257_customer_detail_supplemental_reviews.json",
-];
-
 function validateSupplementalIndex(ledger, definition, runById, catalog, fullBatch) {
   if (!ledger.supplemental_evidence) {
     if (fullBatch && definition.name === "customer-subscription") fail("customer-subscription supplemental evidence index is missing");
@@ -768,16 +769,26 @@ function validateSupplementalIndex(ledger, definition, runById, catalog, fullBat
   const records = index.records || [];
   const expectedIds = [];
   const artifacts = new Map();
-  for (const relative of SUPPLEMENTAL_REVIEW_ARTIFACTS) {
+  const artifactReferences = index.reviewer_artifacts || [];
+  if (!Array.isArray(artifactReferences)) fail(`${definition.name} supplemental reviewer artifacts must be an array`);
+  for (const reference of artifactReferences) {
+    const relative = reference.path;
+    nonEmpty(relative, `${definition.name} supplemental reviewer artifact path`);
     const absolute = resolvedInside(PHASE_DIR, relative, "supplemental reviewer output");
+    const bytes = readFileSync(absolute);
+    assertDigest(bytes, reference.sha256, `${definition.name} supplemental reviewer output`);
     const artifact = readJson(absolute, "supplemental reviewer output");
+    if (reference.reviewer !== artifact.reviewer) fail(`${relative} reviewer identity differs from its index record`);
     artifacts.set(relative, artifact);
     for (const reviewed of artifact.reviewed_cases || []) {
       if (reviewed.supplemental_capture_id) expectedIds.push(reviewed.supplemental_capture_id);
     }
   }
+  assertUnique(expectedIds, `${definition.name} supplemental reviewer capture IDs`);
   assertExactSet(records.map((row) => row.capture.id), expectedIds, "supplemental independent image reviews");
-  if (expectedIds.length !== 20) fail(`customer-subscription supplemental review set expected 20 images, found ${expectedIds.length}`);
+  if (fullBatch && definition.name === "customer-subscription" && expectedIds.length !== 20) {
+    fail(`customer-subscription supplemental review set expected 20 images, found ${expectedIds.length}`);
+  }
   if (!fullBatch) return;
   const rowById = new Map(ledger.cases.map((row) => [row.case_id, row]));
   for (const record of records) {
@@ -792,7 +803,8 @@ function validateSupplementalIndex(ledger, definition, runById, catalog, fullBat
     const run = runById.get(record.capture.run_id);
     if (!run) fail(`${record.capture.id} references an unknown capture run`);
     const source = artifacts.get(record.reviewer_artifact_path);
-    if (!source || record.reviewer_artifact_sha256 !== sha256(readFileSync(resolvedInside(PHASE_DIR, record.reviewer_artifact_path, `${record.case_id} supplemental reviewer artifact`)))) {
+    const artifactReference = artifactReferences.find((reference) => reference.path === record.reviewer_artifact_path);
+    if (!source || !artifactReference || record.reviewer_artifact_sha256 !== artifactReference.sha256) {
       fail(`${record.capture.id} reviewer output hash is stale`);
     }
     const reviewed = (source.reviewed_cases || []).find((item) => item.case_id === record.case_id && item.supplemental_capture_id === record.capture.id);
@@ -1144,6 +1156,23 @@ async function selfTest() {
       candidate.supplemental_evidence.records.pop();
       batchGate(candidate);
     }, /supplemental independent image reviews differs/);
+    const billingDefinition = manifest.batches.find((row) => row.name === "billing-records");
+    const billingLedgerPath = path.join(PHASE_DIR, billingDefinition.ledger_path);
+    if (existsSync(billingLedgerPath)) {
+      const billingLedger = readJson(billingLedgerPath, "billing-records ledger");
+      const validateBillingSupplementalIndex = (candidate) =>
+        validateSupplementalIndex(candidate, billingDefinition, new Map(), catalog, false);
+      assert.throws(() => {
+        const candidate = structuredClone(billingLedger);
+        candidate.supplemental_evidence.records.pop();
+        validateBillingSupplementalIndex(candidate);
+      }, /supplemental independent image reviews differs/);
+      assert.throws(() => {
+        const candidate = structuredClone(billingLedger);
+        candidate.supplemental_evidence.reviewer_artifacts[0].sha256 = "0".repeat(64);
+        validateBillingSupplementalIndex(candidate);
+      }, /SHA-256 mismatch/);
+    }
     assert.throws(() => {
       const candidate = miniLedger();
       candidate.cases[0].source_paths = ["../outside-source.ex"];
@@ -1159,7 +1188,7 @@ async function selfTest() {
       candidate.cases[0].capture.path = path.relative(PHASE_DIR, tamperedPath).split(path.sep).join("/");
       batchGate(candidate);
     }, /SHA-256 mismatch/);
-    console.log(JSON.stringify({ status: "self_test_passed", controls: 30, batch_negative_controls: 6 }));
+    console.log(JSON.stringify({ status: "self_test_passed", controls: 30, batch_negative_controls: existsSync(path.join(PHASE_DIR, manifest.batches.find((row) => row.name === "billing-records").ledger_path)) ? 8 : 6 }));
   } finally {
     await rm(phaseTemporary, { recursive: true, force: true });
     await rm(temporary, { recursive: true, force: true });
