@@ -421,7 +421,21 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
             })),
           };
         });
-        if (facts.profile !== "accrue") throw new Error(`selected preview profile is ${facts.profile || "missing"}; expected accrue`);
+        const areaDocumentationRoutes = {
+          "area.customer-billing": "/billing/dev/storybook/areas/customer_billing",
+          "area.subscription-investigation": "/billing/dev/storybook/areas/investigation",
+        };
+        const routePath = new URL(targetPage.url()).pathname;
+        const nativeAreaDocumentation = pair.tier === "Area" && areaDocumentationRoutes[pair.entry_id] === routePath;
+        if (pair.tier === "Area" && !nativeAreaDocumentation) {
+          throw new Error("area capture is not one of the source-confirmed native Storybook documentation routes");
+        }
+        if (nativeAreaDocumentation && facts.profile) {
+          throw new Error("native Storybook area documentation unexpectedly has a product-profile marker");
+        }
+        if (!nativeAreaDocumentation && facts.profile !== "accrue") {
+          throw new Error(`selected product preview profile is ${facts.profile || "missing"}; expected accrue`);
+        }
         if (facts.visual_viewport_scale !== 1) throw new Error(`selected preview zoom is ${facts.visual_viewport_scale}; expected 1`);
         if (!facts.fonts_loaded || facts.marks.some((mark) => !mark.loaded)) throw new Error("selected preview fonts or brand marks did not settle");
         const rawDomainText = await marker.innerText();
@@ -469,7 +483,8 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           source_paths: sourcePaths,
           raw_domain_text: rawDomainText,
           profile: {
-            name: facts.profile,
+            name: nativeAreaDocumentation ? "storybook-native-shell" : facts.profile,
+            product_profile: nativeAreaDocumentation ? "not-present" : "accrue",
             body_font: facts.body_font,
             heading_font: facts.heading_font,
             heading_color: facts.heading_color,
@@ -477,6 +492,13 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
             palette: facts.palette,
             marks: facts.marks,
           },
+          presentation_scope: nativeAreaDocumentation
+            ? {
+                kind: "storybook-area-documentation",
+                product_ui_preview: false,
+                claim_limit: "Native Storybook navigation/documentation only; no Accrue product component preview is present.",
+              }
+            : { kind: "admin-product-preview", product_ui_preview: true, profile: "accrue" },
           settled: { fonts: facts.fonts_loaded, images: facts.marks.every((mark) => mark.loaded), layout: true },
           producer: producingCommand,
           measured_property: row.measured_property,
@@ -1016,6 +1038,28 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
       }
       if (rowsWithLocators.length !== expectedCaseCount) {
         failures.push("Expected " + expectedCaseCount + " browser rows, observed " + rowsWithLocators.length);
+      }
+      if (reviewMode) {
+        const capturedReviewCaseIds = runManifest.captures.map((capture) => capture.case_id);
+        const capturedReviewCaseSet = new Set(capturedReviewCaseIds);
+        const missingReviewCaptures = selectedExpectedCaseIds.filter((caseId) => !capturedReviewCaseSet.has(caseId));
+        const unexpectedReviewCaptures = capturedReviewCaseIds.filter((caseId) => !selectedExpectedCaseIds.includes(caseId));
+        if (
+          capturedReviewCaseIds.length !== capturedReviewCaseSet.size ||
+          missingReviewCaptures.length > 0 ||
+          unexpectedReviewCaptures.length > 0
+        ) {
+          failures.push(
+            "Review capture set differs from the selected case set: expected " +
+              selectedExpectedCaseIds.length +
+              ", captured " +
+              capturedReviewCaseIds.length +
+              ", missing " +
+              missingReviewCaptures.length +
+              ", unexpected " +
+              unexpectedReviewCaptures.length
+          );
+        }
       }
       if (rowsWithLocators.some((row) => !hasCompleteCatalogMeasurement(row))) {
         failures.push("One or more catalog rows did not reach the rendered marker, keyboard and axe measurement gates");

@@ -32,6 +32,10 @@ const ASSESSMENT_FIELDS = [
   "return",
 ];
 const GENERIC_REASONS = new Set(["looks good", "looks fine", "good", "pass", "ok", "n/a", "reviewed"]);
+const NATIVE_AREA_DOCUMENTATION_ROUTES = new Map([
+  ["area.customer-billing", "/billing/dev/storybook/areas/customer_billing"],
+  ["area.subscription-investigation", "/billing/dev/storybook/areas/investigation"],
+]);
 
 export function phaseCatalogExportAllowed(requested, cwd) {
   const targets = [
@@ -462,7 +466,31 @@ function validateCapture(capture, runId, evidenceRoot = PHASE_DIR) {
   nonEmpty(capture.route, `${capture.id} route`);
   nonEmpty(capture.scenario, `${capture.id} scenario`);
   nonEmpty(capture.raw_domain_text, `${capture.id} raw domain text`);
-  if (!capture.profile || capture.profile.name !== "accrue") fail(`${capture.id} does not record the explicit Accrue profile`);
+  const entryId = capture.id.split("::", 1)[0];
+  const nativeAreaRoute = NATIVE_AREA_DOCUMENTATION_ROUTES.get(entryId);
+  if (nativeAreaRoute) {
+    if (capture.profile?.name !== "storybook-native-shell" || capture.profile?.product_profile !== "not-present") {
+      fail(`${capture.id} does not identify its native Storybook shell without claiming a product profile`);
+    }
+    if (
+      capture.presentation_scope?.kind !== "storybook-area-documentation" ||
+      capture.presentation_scope?.product_ui_preview !== false
+    ) {
+      fail(`${capture.id} does not declare the native area documentation claim limit`);
+    }
+    let routePath = "";
+    try {
+      routePath = new URL(capture.route, "http://phase.invalid").pathname;
+    } catch {
+      fail(`${capture.id} has an invalid native Storybook route`);
+    }
+    if (routePath !== nativeAreaRoute) fail(`${capture.id} does not use its exact source-confirmed native Storybook route`);
+  } else {
+    if (!capture.profile || capture.profile.name !== "accrue") fail(`${capture.id} does not record the explicit Accrue profile`);
+    if (capture.presentation_scope?.kind === "storybook-area-documentation") {
+      fail(`${capture.id} cannot use the native Storybook documentation exception`);
+    }
+  }
   if (!capture.settled || capture.settled.fonts !== true || capture.settled.images !== true || capture.settled.layout !== true) {
     fail(`${capture.id} was not recorded as a settled capture`);
   }
@@ -714,6 +742,22 @@ async function selfTest() {
       profile: { name: "accrue" }, settled: { fonts: true, images: true, layout: true },
     };
     validateCapture(validCapture, "run-fixture", temporary);
+    const validNativeAreaCapture = {
+      ...validCapture,
+      id: "area.customer-billing::catalog::light::viewport-1280",
+      route: "http://127.0.0.1:4000/billing/dev/storybook/areas/customer_billing",
+      profile: { name: "storybook-native-shell", product_profile: "not-present" },
+      presentation_scope: { kind: "storybook-area-documentation", product_ui_preview: false },
+    };
+    validateCapture(validNativeAreaCapture, "run-fixture", temporary);
+    assert.throws(
+      () => validateCapture({ ...validNativeAreaCapture, id: "screen.customer.collection::default::light::viewport-1280", route: "/billing/customers" }, "run-fixture", temporary),
+      /does not record the explicit Accrue profile/
+    );
+    assert.throws(
+      () => validateCapture({ ...validNativeAreaCapture, route: "/billing/dev/storybook/areas/investigation" }, "run-fixture", temporary),
+      /exact source-confirmed native Storybook route/
+    );
     assert.throws(() => validateCapture({ ...validCapture, sha256: "0".repeat(64) }, "run-fixture", temporary), /SHA-256 mismatch/);
     const partialRun = { run_id: "run-fixture", input_sha256: "fixture-hash", status: "partial", selected_case_ids: ["a", "b"], captures: [{ case_id: "a" }] };
     assert.equal(validateRunManifest(partialRun, ["a", "b"]).status, "partial");
@@ -736,7 +780,7 @@ async function selfTest() {
     await assert.rejects(writeFile(immutable, Buffer.from("changed"), { flag: "wx" }), (error) => error.code === "EEXIST");
     await mkdir(path.join(temporary, "run-unique"));
     await assert.rejects(mkdir(path.join(temporary, "run-unique")), (error) => error.code === "EEXIST");
-    console.log(JSON.stringify({ status: "self_test_passed", controls: 22 }));
+    console.log(JSON.stringify({ status: "self_test_passed", controls: 24 }));
   } finally {
     await rm(temporary, { recursive: true, force: true });
   }
