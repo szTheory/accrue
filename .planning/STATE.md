@@ -6,10 +6,10 @@ current_phase: "257.1"
 current_phase_name: Admin Scenario Design Review and Coverage
 status: executing
 stopped_at: Phase 257.1 Plans 01–02 verified; continuing Plan 03 invoice/payment review
-last_updated: "2026-11-11T21:53:29.932Z"
+last_updated: "2026-11-11T22:44:55.824Z"
 last_activity: 2026-11-11
 last_activity_desc: Phase 257.1 Plan 01 verified; continuing Plan 02
-state_head: 13362856acf4015dc76919d8eaafccad727e90ab
+state_head: b5c145d18f547354230664f49d783f0c8472bc80
 progress:
   total_phases: 7
   completed_phases: 4
@@ -711,7 +711,13 @@ Last activity: 2026-11-11 — Phase 257.1 Plan 01 verified; continuing Plan 02
 
 ### Pending Todos
 
-None. The next workflow action is recorded under Operator Next Steps; completed Phase 241 discussion and its named spacing closure are not pending work.
+
+- [2026-11-11] [ui] Clarify Admin navigation counts and invoice naming — [todo file](.planning/todos/pending/2026-11-11-clarify-admin-navigation-counts-and-invoice-naming.md)
+- [2026-11-11] [ui] Recompose Recent activity hierarchy — [todo file](.planning/todos/pending/2026-11-11-recompose-recent-activity-hierarchy.md)
+- [2026-11-11] [ui] Recompose recovery controls funnel and empty states — [todo file](.planning/todos/pending/2026-11-11-recompose-recovery-controls-funnel-and-empty-states.md)
+- [2026-11-11] [ui] Standardize collection summaries and empty states — [todo file](.planning/todos/pending/2026-11-11-standardize-collection-summaries-and-empty-states.md)
+- [2026-11-11] [ui] Unify Admin filters and stabilize layout — [todo file](.planning/todos/pending/2026-11-11-unify-admin-filters-and-stabilize-layout.md)
+- [2026-11-11] [ui] Unify record identity hierarchy and copy feedback — [todo file](.planning/todos/pending/2026-11-11-unify-record-identity-hierarchy-and-copy-feedback.md)
 
 ### Deferred / Dormant
 
