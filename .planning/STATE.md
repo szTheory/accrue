@@ -4,12 +4,12 @@ milestone: v1.69
 milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: 257
 current_phase_name: Customer & Subscription Investigation Experience
-status: executing
-stopped_at: Awaiting post-fix support/billing operator review for Phase 257 Plan 08
-last_updated: "2026-11-11T01:20:53.974Z"
+status: planning
+stopped_at: Owner accepted branding but rejected composition/language/interaction; repair planning and systematic-review scope decision required
+last_updated: "2026-11-11T02:33:11Z"
 last_activity: 2026-11-10
-last_activity_desc: Plan 08 automated tasks 1–3 complete; awaiting operator review
-state_head: a64764d25c745087872f0a74343e3015a00396db
+last_activity_desc: Owner feedback mapped; systematic Admin review proposal prepared; COPY-01 reopened
+state_head: 4f716ec31
 progress:
   total_phases: 5
   completed_phases: 3
@@ -27,17 +27,18 @@ See: .planning/PROJECT.md (updated 2026-11-10)
 **Core value:** A Phoenix developer can install Accrue and its companion admin UI and launch a real SaaS with subscription billing on day one, without avoidable integration or release risk.
 
 **Current focus:** Phase 257 — Customer & Subscription Investigation Experience
+**Owner direction and next boundary:** Branding is accepted visually. The customer header, raw subscription predicates, full-document peer tabs, unclear disclosure sections and redundant navigation remain open defects. Replan the customer investigation as one whole-flow pilot before another operator handoff. A concrete [systematic review/remediation proposal](notes/2026-11-10-admin-design-review-program-proposal.md) recommends broader phases within v1.69 before Phase 258; the owner must select that milestone-scope expansion before activation. No source edits were made from this new intake. COPY-01 is reopened; G-257-1 and Phase 258 remain stopped.
 **Review setup correction:** The owner found the initial mounted review used the legacy branding fallback. The server on port 42179 now runs with `ACCRUE_ADMIN_E2E_BRAND_PROFILE=accrue`, matching Phoenix Storybook. Focused headless checks verified the profile, fonts/marks, light/dark palettes, narrow reflow and scoped customer/subscription return. Use the corrected startup in `257-UAT-RUNBOOK.md`; operator comprehension remains pending.
 **Component-theme correction:** Subsequent owner screenshots found a saved-dark AppShell overriding the root profile with legacy tokens. The shared CSS now inherits mounted theme state correctly and applies the missing brandbook Admin type/shape/title-line roles. The saved-preference regression passes on desktop/mobile; detailed current checks are in `.planning/notes/2026-11-10-admin-brand-theme-correction.md`. This supersedes the earlier canvas-only evidence; G-257-1 and the operator checkpoint remain open.
 **Progress:** [██████░░░░] 60%
-**Completed work:** Phase 256.1 completed all 12 plans and passed current source-bound catalog/browser/audit verification and generated automated UAT. Historical owner feedback is preserved; no human comprehension or globally clean UI is claimed. Phase 257 Plan 08 automated tasks 1–3 are complete (`c41c7d16e`, `5301df4d2`, `a64764d25`); resume at the named human-verify task in `257-08-PLAN.md` without rerunning the completed tasks. G-257-1 remains failed pending post-fix support/billing operator review. The isolated fake-provider review is running, and Phase 258 has not started. Phase 255 completed with 1/1 plans, AUD-01 and JRN-03 satisfied, canonical verification passed, and all 6 UAT checks passing. v1.68 is archived with 22/22 requirements, 34/34 plans, and 73 tasks across Phases 252–254; all three phase verifications passed and UAT passed 124/124, 24/24 and 70/70 by phase. The local tag is v1.68; 12 previously acknowledged items remain disclosed as carried-forward closeout overrides. v1.67 shipped and archived with 1.7.0 published. v1.66's earlier local archive and evidence limits remain in milestones/v1.66-*; historical metrics below are retained.
+**Completed work:** Phase 256.1 completed all 12 inventory/audit plans; that does not close its recorded design findings. Phase 257 Plan 08 automated tasks and shared brand corrections are committed. The owner accepts the branding but reports unresolved hierarchy, language and interaction defects, so repair planning must precede another operator review; do not resume merely to request a human pass. Reuse prior automated evidence only for matching unchanged claims. G-257-1 remains failed, COPY-01 is reopened, the Fake-provider review is running, and Phase 258 has not started. Phase 255 completed its document review. v1.68 is archived with its phase verification/UAT and acknowledged carry-forwards; historical metrics below are retained.
 
 ## Current Position
 
-Phase: 257 (Customer & Subscription Investigation Experience) — EXECUTING
+Phase: 257 (Customer & Subscription Investigation Experience) — GAP-CLOSURE PLANNING
 Plan: 8 of 8
-Status: Executing Phase 257
-Last activity: 2026-11-10 — Plan 08 automated tasks 1–3 complete; awaiting operator review
+Status: Repair planning required; broader systematic-review phase scope proposed to owner
+Last activity: 2026-11-10 — Owner feedback mapped and durable design-review lesson recorded
 
 
 ## Performance Metrics

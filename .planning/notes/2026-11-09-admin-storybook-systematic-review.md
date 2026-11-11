@@ -5,6 +5,8 @@
 
 ## Owner direction
 
+**2026-11-10 reinforcement:** The owner accepted the new brand styling but rejected the customer composition, raw predicate strings, unclear disclosures and full-document tab navigation. The existing catalog and open audit did not cause those problems to be repaired before handoff. The [concrete review-program proposal](2026-11-10-admin-design-review-program-proposal.md) turns this method into a proposed GSD phase sequence, qualitative scenario gate and bounded remediation ledger. Current Phase 257 needs repair planning, not merely another operator pass. Earlier sequence notes below are historical where they conflict with current STATE.md.
+
 Improve the Admin UI as a connected product, not as a sequence of isolated screenshot fixes. Map its users and jobs from small controls through full journeys, show meaningful success and failure states in Phoenix Storybook, and review whether each layer supports the job and connects to the larger workflow. Group findings and fix them in bounded, reviewable batches. Keep the Accrue brandbook as the design direction.
 
 Keep Phoenix Storybook's own shell visually native. Apply the Accrue brand to Accrue-owned story content and Admin examples inside it. Fablebook is not ready to replace Phoenix Storybook, so borrow its useful design ideas without adding a dependency or assuming its features exist.

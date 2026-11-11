@@ -36,7 +36,7 @@ Requirements for the v1.69 milestone. Each maps to one roadmap phase.
 
 ### Language and Demo
 
-- [x] **COPY-01**: Admin users can understand labels, statuses, actions, and outcomes in the brand voice while provider state, uncertainty, legal text, and exact investigation evidence remain accurate.
+- [ ] **COPY-01**: Admin users can understand labels, statuses, actions, and outcomes in the brand voice while provider state, uncertainty, legal text, and exact investigation evidence remain accurate. Reopened on 2026-11-10: owner screenshots expose raw predicate/boolean copy and unclear section purpose; see the [mapped design-review intake](notes/2026-11-10-admin-design-review-program-proposal.md).
 - [ ] **COPY-02**: Developers/evaluators can understand Accrue's audience-specific value and first steps through updated product pitch and onboarding docs, with supported capability and API claims kept accurate.
 - [ ] **DEMO-01**: Evaluators see one clear project/task-tracking demo name applied consistently in the demo UI and documentation.
 
@@ -76,7 +76,7 @@ Every active requirement maps to exactly one v1.69 phase.
 | UI-01 | Phase 257 | In progress — UAT hierarchy gap |
 | UI-02 | Phase 257 | Complete |
 | SBK-01 | Phase 257 | Complete |
-| COPY-01 | Phase 257 | Complete |
+| COPY-01 | Phase 257 | Reopened — owner language/design feedback |
 | COPY-02 | Phase 258 | Pending |
 | DEMO-01 | Phase 258 | Pending |
 

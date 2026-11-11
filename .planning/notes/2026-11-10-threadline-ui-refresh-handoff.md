@@ -6,6 +6,8 @@
 
 ## The main lesson
 
+**Latest correction:** Read the [2026-11-10 scenario-review program](2026-11-10-admin-design-review-program-proposal.md) before transferring this method. Accrue's completed catalog and new branding still left raw predicate copy, loose fact layouts and unclear interactions for the owner to discover. Require a qualitative whole-task review and an effective remediation gate; copying the inventory process alone repeats the failure.
+
 Treat the refresh as a product-design change with a brand contract, representative situations, and real user tasks. A token swap and an extensive component inventory can both be correct while the assembled screens remain awkward. Establish the whole task and its ordinary data before spending a long time polishing isolated components.
 
 Accrue's recurring problems were not just visual: the first example was dominated by test data; inventory prose crowded out the product; an organizational filter offered equivalent choices; helper copy repeated itself; counts, reset actions and footer summaries competed; framework wrapper CSS leaked into previews; automated evidence was mistaken for evidence of comprehension. Catch these in the first representative slice.

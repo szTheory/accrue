@@ -36,7 +36,7 @@ Deferred StoreKit, Crosswake physical-device, and Admin UI ratchet work must be 
 
 ## Current Position
 
-v1.69 has 14 requirements and five phases. Phases 255, 256 and 256.1 are complete. Phase 256.1 passed current automated inventory/audit verification and generated UAT; retained UI findings and unmeasured operator comprehension remain explicit. Phase 257 Plan 08 is ready at the next phase boundary, and Phase 258 remains downstream. The Phase 257 implementation predates this insertion, but its gap closure must use the new catalog. Phase numbering continues at 255 after the archived v1.68 Phases 252–254.
+v1.69 has 14 requirements and five active phases. Phases 255, 256 and 256.1 are complete. Phase 256.1 passed inventory/audit verification; that does not close its retained UI findings or establish design quality. Phase 257 Plan 08's automated work and brand corrections are committed, but new owner feedback requires composition/language/interaction gap planning before another operator review; COPY-01 is reopened. Phase 258 remains stopped. A [systematic review/remediation phase proposal](notes/2026-11-10-admin-design-review-program-proposal.md) is prepared for the owner’s milestone-scope decision; those proposed phases are not active. Phase numbering continues at 255 after archived v1.68.
 
 ## v1.69 — Audience & Brand-Aligned Admin Experience
 
@@ -158,7 +158,7 @@ Plans:
   3. Admin labels, statuses, action consequences and recovery copy follow the approved brand voice through the existing copy owners, while exact provider states, uncertainty, legal/replay meaning and technical investigation evidence remain available and accurate.
   4. An Admin user can read essential identity, amounts, state and actions at 320 CSS px and representative wider/container widths in both themes, navigate by keyboard with visible focus and meaningful names, and use the redesigned compositions without losing essential content or actions.
   5. A maintainer can inspect the redesigned production-shared compositions in Phoenix Storybook across realistic empty, failure, boundary and long-content situations. Static and mounted proof lanes remain explicit; the existing recurring acceptance owners cover the changed compositions and preserve the independent kitchen and guarded scenario/lab boundaries.
-**Plans**: 7/7 plans executed
+**Plans**: 7/8 plans summarized; Plan 08 automated tasks committed, acceptance incomplete and new owner defects require repair planning
 
 Plans:
 **Wave 1**
@@ -177,6 +177,9 @@ Plans:
 
 **Wave 5** *(blocked on Wave 4 completion)*
 - [x] 257-06-PLAN.md — Reconcile recurring source bindings, projections and phase evidence.
+
+**Gap closure**
+- [ ] 257-08-PLAN.md — Customer/subscription investigation repair; automated tasks and brand correction committed, but the owner rejects the current hierarchy/language/interaction. Replan from the [mapped feedback](notes/2026-11-10-admin-design-review-program-proposal.md) before the pending operator checkpoint. Broader review/remediation phases remain proposed, not activated.
 
 **Cross-cutting constraints:** <!-- gsd:generated -->
 - FLAGGED ASSUMPTION SBK-01/boundary (probe unresolved): display fixtures must exercise 320 and adjacent widths, existing zero/full/one-minor-unit money boundaries and missing/stale evidence without inventing new domain thresholds.
@@ -207,7 +210,7 @@ Plans:
 | 255. Audience Jobs & Journey Priorities | 1/1 | Complete    | 2026-11-04 |
 | 256. Brand-Aligned Admin Shell & Navigation | 6/6 | Complete    | 2026-11-05 |
 | 256.1 Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map | 12/12 | Complete    | 2026-11-10 |
-| 257. Customer & Subscription Investigation Experience | 7/8 | Ready for Plan 08; awaiting phase selection | — |
+| 257. Customer & Subscription Investigation Experience | 7/8 | Gap-closure planning required after owner feedback | — |
 | 258. Audience-Led Demo & Developer Entry | 0/TBD | Not started | — |
 
 **Coverage:** 14/14 active requirements map to exactly one phase; no active requirement is deferred or duplicated.
@@ -233,4 +236,4 @@ Plans:
 
 ## Next
 
-Phase 256.1 passed canonical source-bound verification and generated automated UAT. Current catalog/browser/audit records reconcile, including exact 320/321 outer widths. Measured UI findings remain open audit output; operator comprehension is unmeasured and G-257-1 remains failed in Phase 257. Next is `$gsd-execute-phase 257 --gaps-only` for prepared Plan 08 after phase selection. Phase 258 remains downstream. The broader executable-UAT scan separately flags Phase 255's unchanged document-review metadata; preserve that completed review and reconcile its classification without repeating owner UAT.
+Phase 257 requires gap-closure planning from the latest owner feedback before another operator handoff. Branding is accepted, but composition, domain copy and tab interaction are not. The [systematic Admin review/remediation proposal](notes/2026-11-10-admin-design-review-program-proposal.md) is ready for the owner’s decision about expanding v1.69 before Phase 258; proposed phases are not activated. Preserve existing inventory, brand and technical evidence within scope; do not treat a populated catalog or an audit with open findings as design acceptance. Phase 258 remains stopped. Phase 255’s completed document review remains valid despite the separate executable-UAT metadata classification issue.
