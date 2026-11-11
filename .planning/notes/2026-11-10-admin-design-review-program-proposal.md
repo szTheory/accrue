@@ -1,6 +1,6 @@
 # Approved OpenGSD Admin design-review program
 
-**Status:** Owner approved “Extend v1.69 before Phase 258 (recommended)” on 2026-11-10. Phases 257.1 and 257.2 are inserted with explicit goals/requirements; neither is planned or started. Phase 257 is closing the revised automated/expert acceptance contract; the owner explicitly removed its manual-comprehension gate. Phase 258 remains downstream.
+**Status:** Owner approved “Extend v1.69 before Phase 258 (recommended)” on 2026-11-10. Phase 257.1 now has independently checked plans; Phase 257.2 awaits review findings. Phase 257 is complete under the revised automated/expert acceptance contract; the owner explicitly removed its manual-comprehension gate. Phase 258 remains downstream.
 **Source:** The owner's 2026-11-10 customer screenshots and [verbatim direction](2026-11-10-systematic-admin-design-review-owner-direction.md).
 **Builds on:** Phase 255 jobs, the existing Phase 256.1 catalog/audit, [systematic review method](2026-11-09-admin-storybook-systematic-review.md), [learnings](../phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook/256.1-LEARNINGS.md), and `brandbook-v2/BRAND.md`.
 
@@ -77,4 +77,4 @@ An independent review pass must inspect the rendered task against the contract b
 
 The current pilot implements and verifies the header grid/secondary metadata, same-view peer tabs/history, readable subscription states, purposeful disclosures and removal of duplicate navigation. Independent findings about nullable link labels and tax wording are repaired. See the [pilot ledger and evidence](../phases/257-customer-subscription-investigation-experience/257-PILOT-REPAIR.md). Current observable acceptance is covered by automated/expert evidence; the owner explicitly waived the manual observation as a gate. This is not broad Admin design acceptance or measured operator research.
 
-The owner selected the recommended v1.69 extension. Phase insertion is recorded through the GSD phase workflow. Finish final verification of the revised pilot contract, then use discuss → UI contract → plan/check for 257.1. Do not request the waived manual observation again. Do not fabricate completed plans or advance the pending checkpoint. No further scope confirmation is needed for this approved program.
+The owner selected the recommended v1.69 extension. Phase insertion is recorded through the GSD phase workflow. The revised pilot is independently verified and complete. Phase 257.1 context, UI contract and plans are now independently checked; proceed with the bounded review execution. Do not request the waived manual observation again. Do not fabricate completed plans or advance the pending checkpoint. No further scope confirmation is needed for this approved program.

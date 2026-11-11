@@ -200,7 +200,49 @@ Plans:
   2. A review ledger links each scenario to its audience/job, trigger, question, supported next action, content purpose, ownership context, source/fixture identity and matched viewport/theme/zoom captures. Visual equivalence must be justified, not silently counted as reviewed.
   3. Assess hierarchy/grid, domain language, cognitive burden, interaction/recovery and brandbook fit against the whole task. Independent expert review can fail a technically passing design; it does not claim real operator comprehension.
   4. Group findings by shared source and task consequence, prioritize blockers and repeated issues, and define bounded remediation batches plus explicit remaining findings.
-**Plans:** 0 plans — scope approved; not yet planned or started
+**Plans:** 12 plans — independently checked; execution follows the source-bound review contract
+
+Plans:
+**Wave 1**
+- [ ] 257.1-01-PLAN.md — Prove one whole-task review and the source-bound evidence pipeline.
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 257.1-02-PLAN.md — Review customer and subscription investigations.
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 257.1-03-PLAN.md — Review invoice and payment jobs.
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 257.1-04-PLAN.md — Review payment recovery.
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 257.1-05-PLAN.md — Review events and webhook delivery.
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 257.1-06-PLAN.md — Review connected accounts.
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 257.1-07-PLAN.md — Review coupons and promotion codes.
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 257.1-08-PLAN.md — Review recent activity and development surfaces.
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 257.1-09-PLAN.md — Review shared controls and foundations.
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 257.1-10-PLAN.md — Review shared evidence components.
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [ ] 257.1-11-PLAN.md — Review shared composition patterns.
+
+**Wave 12** *(blocked on Wave 11 completion)*
+- [ ] 257.1-12-PLAN.md — Independently reconcile coverage and prioritize bounded remediation.
+
+**Cross-cutting constraints:** <!-- gsd:generated -->
+- Independent experts assess the rendered whole task and supporting patterns, with content-specific evidence and honest static/mounted limits.
+- Every observed problem has task consequence, shared source, severity, reach and an explicit disposition for later remediation.
+
 **UI hint:** yes
 
 ### Phase 257.2: Admin Shared Pattern Remediation (INSERTED)
