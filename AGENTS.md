@@ -10,6 +10,10 @@
 - When working on browser or CI paths, inspect the measured critical path and duplicated setup, then apply low-risk, evidence-backed optimizations within the authorized scope while preserving coverage and gate strength.
 - Prefer reusing an already available cache or build artifact when measurements show repeated critical-path work; capture before/after timings when a follow-up run can verify the savings.
 
+## Browser and test execution
+
+- Launch automated apps and tests in the background by default so the user can keep working on the shared computer. Use foreground only when the specific check genuinely requires it, explain that need before activation, and bound the foreground interval. Diagnose background failures within existing limits; a timeout alone is not a reason to take focus. Apply this preference across projects and future sessions.
+
 ## Shift-left verification and CI/CD efficiency
 
 - Before UAT, inspect the phase acceptance claims and existing test, integration, E2E, smoke, seam, and CI evidence. Run or reuse the smallest reliable checks first; move stable checks into recurring CI only when they provide repeated value.

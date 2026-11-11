@@ -194,6 +194,69 @@ test.describe("Phase 200 page-flow final evidence", () => {
     }
   });
 
+  test("keeps customer and subscription investigation answers ahead of secondary facts", async ({
+    page,
+    request,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "chromium-desktop", "investigation hierarchy proof runs once");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+
+    const fixtures = await seedPhase200Fixtures(request);
+    const customerPath = `/billing/customers/${fixtures.dashboard.customer_id}?tab=subscriptions`;
+    const subscriptionPath = `/billing/subscriptions/${fixtures.dashboard.subscription_id}`;
+
+    await openPhase200Route(page, customerPath);
+    const customer = page.locator(".ax-customer-detail-page");
+    const customerHero = customer.locator(".ax-summary-card");
+    await expect(customerHero).toContainText("Active authorization scope");
+    await expect(customerHero).toContainText("Current Admin");
+    await expect(customerHero).toContainText(
+      /Billed owner User [0-9a-f-]{36} · Human identity unavailable/
+    );
+    await expect(customer.locator("#customer-record-id")).toBeVisible();
+
+    const customerOrder = await customer.evaluate((root) =>
+      [
+        root.querySelector(".ax-summary-card"),
+        root.querySelector(".ax-summary-list"),
+        root.querySelector('[aria-label="Customer peer record sets"]'),
+        root.querySelector('[aria-label="Customer record sets"]'),
+      ].map((element) => (element ? Array.from(root.querySelectorAll("*")).indexOf(element) : -1))
+    );
+    expect(customerOrder, "customer answer precedes peer tabs and the selected record list").not.toContain(-1);
+    expect(customerOrder).toEqual([...customerOrder].sort((left, right) => left - right));
+
+    await openPhase200Route(page, subscriptionPath);
+    const subscription = page.locator(".ax-subscription-detail-page");
+    const primaryFacts = subscription.locator(".ax-summary-list").first();
+    await expect(primaryFacts).toContainText("Active authorization scope");
+    await expect(primaryFacts).toContainText("Billed customer");
+    await expect(primaryFacts).toContainText("Billed owner");
+    await expect(primaryFacts).toContainText(/User [0-9a-f-]{36} · Human identity unavailable/);
+    await expect(primaryFacts).toContainText("Lifecycle state");
+    await expect(primaryFacts).toContainText("Provider status");
+
+    const providerDetails = subscription.locator('[data-ax-drill-section="provider-record-details"]');
+    await expect(providerDetails).not.toHaveAttribute("open", "");
+    await expect(providerDetails.locator("summary")).toHaveAccessibleName("Provider and record details");
+    const subscriptionOrder = await subscription.evaluate((root) =>
+      [
+        root.querySelector(".ax-summary-card"),
+        root.querySelector(".ax-summary-list"),
+        root.querySelector("[data-ax-action-band]"),
+        root.querySelector('[data-ax-drill-section="provider-record-details"]'),
+      ].map((element) => (element ? Array.from(root.querySelectorAll("*")).indexOf(element) : -1))
+    );
+    expect(subscriptionOrder, "subscription answer and supported action precede provider details").not.toContain(-1);
+    expect(subscriptionOrder).toEqual([...subscriptionOrder].sort((left, right) => left - right));
+
+    const providerSummary = providerDetails.locator("summary");
+    await providerSummary.focus();
+    await expectVisibleKeyboardFocus(page, providerSummary, "provider details disclosure");
+    await page.keyboard.press("Enter");
+    await expect(providerDetails).toHaveAttribute("open", "");
+  });
+
   test("preserves keyboard disclosure access and refund review dismissal focus", async ({ page, request }, testInfo) => {
     test.skip(testInfo.project.name !== "chromium-desktop", "mounted review focus proof runs once");
     testInfo.setTimeout(90_000);
