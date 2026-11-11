@@ -207,7 +207,7 @@ Plans:
 - [x] 257.1-01-PLAN.md — Prove one whole-task review and the source-bound evidence pipeline.
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 257.1-02-PLAN.md — Review customer and subscription investigations.
+- [x] 257.1-02-PLAN.md — Review customer and subscription investigations.
 
 **Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 257.1-03-PLAN.md — Review invoice and payment jobs.

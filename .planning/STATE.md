@@ -5,16 +5,16 @@ milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "257.1"
 current_phase_name: Admin Scenario Design Review and Coverage
 status: executing
-stopped_at: Phase 257.1 Plan 01 complete; continuing Plan 02 customer/subscription review
-last_updated: "2026-11-11T19:23:01.391Z"
+stopped_at: Phase 257.1 Plans 01–02 verified; continuing Plan 03 invoice/payment review
+last_updated: "2026-11-11T21:53:29.932Z"
 last_activity: 2026-11-11
 last_activity_desc: Phase 257.1 Plan 01 verified; continuing Plan 02
-state_head: 03c20ed7575e06310ac6adbfc90e44d2bfa1d0e1
+state_head: 13362856acf4015dc76919d8eaafccad727e90ab
 progress:
   total_phases: 7
   completed_phases: 4
   total_plans: 39
-  completed_plans: 28
+  completed_plans: 29
   percent: 57
 ---
 
@@ -31,12 +31,12 @@ See: .planning/PROJECT.md (updated 2026-11-10)
 **Review setup correction:** The owner found the initial mounted review used the legacy branding fallback. The server on port 42179 now runs with `ACCRUE_ADMIN_E2E_BRAND_PROFILE=accrue`, matching Phoenix Storybook. Focused headless checks verified the profile, fonts/marks, light/dark palettes, narrow reflow and scoped customer/subscription return. Use the corrected startup in `257-UAT-RUNBOOK.md`; operator comprehension remains unmeasured/non-blocking under the owner-revised acceptance.
 **Component-theme correction:** Subsequent owner screenshots found a saved-dark AppShell overriding the root profile with legacy tokens. The shared CSS now inherits mounted theme state correctly and applies the missing brandbook Admin type/shape/title-line roles. The saved-preference regression passes on desktop/mobile; detailed current checks are in `.planning/notes/2026-11-10-admin-brand-theme-correction.md`. This supersedes the earlier canvas-only evidence; the reported gap is now closed by independent automated/expert verification; the owner waived manual observation.
 **Progress:** [██████░░░░] 57%
-**Completed work:** Phase 257 Plan08 implementation, realistic ordinary data, source-safe known/unknown owner display, same-view tabs and primary/secondary hierarchy are verified. FullAdmin898, catalog36, DBfree8 and focusedbrowser10 pass. Independent source review and bounded visual finding closure are complete. The owner explicitly replaced manual UAT with automated/expert acceptance; real comprehension remains unmeasured/non-blocking. Independent phase verification passed and Phase 257 is complete. Phase 257.1 Plan 01 is complete: current assignments, immutable reviewed pilot and narrow mounted proof. Plan 02 customer/subscription review is next; Phase 258 remains downstream.
+**Completed work:** Phase 257 Plan08 implementation, realistic ordinary data, source-safe known/unknown owner display, same-view tabs and primary/secondary hierarchy are verified. FullAdmin898, catalog36, DBfree8 and focusedbrowser10 pass. Independent source review and bounded visual finding closure are complete. The owner explicitly replaced manual UAT with automated/expert acceptance; real comprehension remains unmeasured/non-blocking. Independent phase verification passed and Phase 257 is complete. Phase 257.1 Plans 01–02 complete: current assignments and reviewed300-case customer/subscription ledger with20supplemental views; actual batch gate/self-tests pass. UI and resource-discovery findings remain open for remediation. Plan03 invoice/payment review is next; Phase258 remains downstream.
 
 ## Current Position
 
 Phase: 257.1 — Admin Scenario Design Review and Coverage
-Plan: 2 of 12; Plan 01 complete
+Plan: 3 of 12; Plans 01–02 complete
 Status: Executing
 Last activity: 2026-11-11 — Phase 257.1 Plan 01 verified; continuing Plan 02
 
@@ -817,9 +817,9 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-11T19:22:59.849Z
-Stopped at: Phase 257.1 Plan 01 complete; continuing Plan 02 customer/subscription review
-Resume file: .planning/phases/257.1-admin-scenario-design-review-and-coverage/257.1-02-PLAN.md
+Last session: 2026-11-11T21:53:28.175Z
+Stopped at: Phase 257.1 Plans 01–02 verified; continuing Plan 03 invoice/payment review
+Resume file: .planning/phases/257.1-admin-scenario-design-review-and-coverage/257.1-03-PLAN.md
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
 
