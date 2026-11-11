@@ -51,7 +51,7 @@ v1.69 has 16 requirements and seven active phases. Phases 255, 256 and 256.1 are
 - [x] **Phase 255: Audience Jobs & Journey Priorities** — Establish the evidence and ordered journeys that determine the bounded Admin redesign. (completed 2026-11-04)
 - [x] **Phase 256: Brand-Aligned Admin Shell & Navigation** — Make priority work discoverable in the new visual system while retaining branding compatibility. (completed 2026-11-05)
 - [x] **Phase 256.1: Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map (INSERTED)** (completed 2026-11-10)
-- [ ] **Phase 257: Customer & Subscription Investigation Experience** — Deliver the redesigned investigation journey, precise copy and production-shared Storybook situations.
+- [x] **Phase 257: Customer & Subscription Investigation Experience** — Deliver the redesigned investigation journey, precise copy and production-shared Storybook situations. (completed 2026-11-10)
 - [ ] **Phase 257.1: Admin Scenario Design Review and Coverage (INSERTED)** — Review every existing Admin job and applicable state against a concrete design contract.
 - [ ] **Phase 257.2: Admin Shared Pattern Remediation (INSERTED)** — Repair repeated issues selected from the scenario review ledger; split remaining flow work into bounded phases.
 - [ ] **Phase 258: Audience-Led Demo & Developer Entry** — Align the demo identity, product pitch and first-hour path with the audience and implemented experience.
@@ -160,7 +160,7 @@ Plans:
   3. Admin labels, statuses, action consequences and recovery copy follow the approved brand voice through the existing copy owners, while exact provider states, uncertainty, legal/replay meaning and technical investigation evidence remain available and accurate.
   4. An Admin user can read essential identity, amounts, state and actions at 320 CSS px and representative wider/container widths in both themes, navigate by keyboard with visible focus and meaningful names, and use the redesigned compositions without losing essential content or actions.
   5. A maintainer can inspect the redesigned production-shared compositions in Phoenix Storybook across realistic empty, failure, boundary and long-content situations. Static and mounted proof lanes remain explicit; the existing recurring acceptance owners cover the changed compositions and preserve the independent kitchen and guarded scenario/lab boundaries.
-**Plans**: 7/8 plans summarized; Plan 08 pilot implementation/verification complete, real operator acceptance pending
+**Plans**: 8/8 plans complete; independent automated/expert verification passed under the owner-revised contract; real operator comprehension remains unmeasured/non-blocking
 
 Plans:
 **Wave 1**
@@ -181,7 +181,7 @@ Plans:
 - [x] 257-06-PLAN.md — Reconcile recurring source bindings, projections and phase evidence.
 
 **Gap closure**
-- [ ] 257-08-PLAN.md — Customer/subscription investigation repair; [known pilot defects repaired and verified](phases/257-customer-subscription-investigation-experience/257-PILOT-REPAIR.md), independent page review complete, real operator checkpoint pending. Broader review/remediation scope is approved and inserted as 257.1/257.2; neither has started.
+- [x] 257-08-PLAN.md — Customer/subscription investigation repair; [realistic scenarios and automated/expert acceptance verified](phases/257-customer-subscription-investigation-experience/257-REALISTIC-DATA-EVIDENCE.md), independent source and rendered reviews complete. The owner waived manual observation; comprehension remains unmeasured. Broader review/remediation is approved as 257.1/257.2; neither has started.
 
 **Cross-cutting constraints:** <!-- gsd:generated -->
 - FLAGGED ASSUMPTION SBK-01/boundary (probe unresolved): display fixtures must exercise 320 and adjacent widths, existing zero/full/one-minor-unit money boundaries and missing/stale evidence without inventing new domain thresholds.
@@ -238,7 +238,7 @@ Plans:
 | 255. Audience Jobs & Journey Priorities | 1/1 | Complete    | 2026-11-04 |
 | 256. Brand-Aligned Admin Shell & Navigation | 6/6 | Complete    | 2026-11-05 |
 | 256.1 Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map | 12/12 | Complete    | 2026-11-10 |
-| 257. Customer & Subscription Investigation Experience | 7/8 | Pilot verified; operator comprehension pending | — |
+| 257. Customer & Subscription Investigation Experience | 8/8 | Complete    | 2026-11-10 |
 | 257.1 Admin Scenario Design Review and Coverage | 0/TBD | Approved; not planned | — |
 | 257.2 Admin Shared Pattern Remediation | 0/TBD | Approved; depends on review | — |
 | 258. Audience-Led Demo & Developer Entry | 0/TBD | Not started | — |

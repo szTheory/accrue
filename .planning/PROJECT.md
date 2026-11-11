@@ -33,7 +33,7 @@ v1.49 **Realistic Demo App & Adoption Evidence** shipped on **2026-06-02**. The 
 
 ## Current State
 
-**Latest completed milestone: v1.68 — UI Storybook Stress Testing, completed 2026-11-04.** All 22 requirements are complete across Phases 252–254 (34 plans). The approved milestone **v1.69 — Audience & Brand-Aligned Admin Experience** is in progress with 16 requirements and seven phases: Phases 255, 256 and 256.1 are complete; the Admin inventory and six-dimension Phoenix Storybook audit passed current automated verification with retained UI findings; Phase 257's user-reported hierarchy gap remains open. On 2026-11-10 the owner approved systematic Admin scenario review and remediation within v1.69: Phases 257.1 and 257.2 now precede Phase 258. v1.68 established production-backed subscription stories and scenarios, a real collection-to-detail operator journey, and recurring source-bound browser, accessibility, visual, cost and curation checks. What it delivered:
+**Latest completed milestone: v1.68 — UI Storybook Stress Testing, completed 2026-11-04.** All 22 requirements are complete across Phases 252–254 (34 plans). The approved milestone **v1.69 — Audience & Brand-Aligned Admin Experience** is in progress with 16 requirements and seven phases: Phases 255, 256, 256.1 and 257 are complete; the inventory and customer/subscription pilot passed automated verification with retained broader UI findings. Phase 257 closes the reported hierarchy, theme, navigation and scenario-data defects under the owner-revised automated/expert contract; real operator comprehension remains unmeasured/non-blocking. On 2026-11-10 the owner approved systematic Admin scenario review and remediation within v1.69: Phases 257.1 and 257.2 now precede Phase 258. v1.68 established production-backed subscription stories and scenarios, a real collection-to-detail operator journey, and recurring source-bound browser, accessibility, visual, cost and curation checks. What it delivered:
 - Phase 252 added production-backed component/area stories, realistic shared scenario facts, an isolated review lab, production package boundaries and required CI coverage.
 - Phase 253 shared production collection and detail rendering with Storybook and proved the authorized subscription journey, including exact target, fresh authority, inert dismissal and truthful results.
 - Phase 254 added conservative recurring selection, 151 source-bound browser cells, accessibility and deep probes, reviewed corrections, cost budgets and next-job curation.
@@ -70,7 +70,7 @@ See [v1.68 archive](milestones/v1.68-ROADMAP.md), [requirements](milestones/v1.6
 
 **Selected seed context:** SEED-004 contributes its bounded Admin information-architecture direction; SEED-009 contributes only still-relevant realistic Storybook and composition guardrails already built on in v1.68. SEED-003 remains a separate repository-hygiene checklist. Seed files remain unchanged.
 
-**Sequence:** Phases **255**, **256** and **256.1** are complete. The verified comprehensive inventory/audit now prepares Phase **257** Plan 08; Phases **257.1** (scenario design review) and **257.2** (shared-pattern remediation) now precede **258**. Additional bounded flow phases are selected from review findings before demo work begins. Phase 257's original implementation predates the insertion; its user-reported hierarchy gap remains open until an inventory-led plan resolves it. Phase 255's design-input artifact preserves the evidence and ownership boundaries for the redesign.
+**Sequence:** Phases **255**, **256** and **256.1** are complete. Phase **257** is independently verified and complete; Phases **257.1** (scenario design review) and **257.2** (shared-pattern remediation) now precede **258**. Additional bounded flow phases are selected from review findings before demo work begins. Phase 257's original implementation predates the insertion; its inventory-led gap closure now includes realistic shared business facts, matching-scope organization names, same-view tabs and a primary/secondary information hierarchy. Phase 255's design-input artifact preserves the evidence and ownership boundaries for the redesign.
 
 ## Planning Context for v1.69
 
@@ -1164,4 +1164,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-10 after Phase 256.1 verification and the Phase 257 boundary.*
+*Last updated: 2026-11-10 after Phase 257 independent verification and completion.*
