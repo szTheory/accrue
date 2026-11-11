@@ -266,23 +266,39 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
 
       const crypto = require("crypto");
       const repoRoot = path.resolve(__dirname, "..", "..");
-      const phaseDir = path.join(
-        repoRoot,
-        ".planning",
-        "phases",
-        "256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook"
-      );
-      const catalogPath = path.join(phaseDir, "256.1-CATALOG.json");
+      const reviewMode = Boolean(process.env.ADMIN_REVIEW_2571_BATCH);
+      const phase2571Dir = path.join(repoRoot, ".planning", "phases", "257.1-admin-scenario-design-review-and-coverage");
+      const phaseDir = reviewMode
+        ? phase2571Dir
+        : path.join(repoRoot, ".planning", "phases", "256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook");
+      const catalogPath = path.join(phaseDir, reviewMode ? "257.1-CATALOG.json" : "256.1-CATALOG.json");
       const catalogBytes = fs.readFileSync(catalogPath);
       const catalog = JSON.parse(catalogBytes.toString("utf8"));
-      const outputDir = path.resolve(__dirname, "..", process.env.PLAYWRIGHT_OUTPUT_DIR || "test-results");
-      const receiptPath = path.join(outputDir, "admin-catalog-browser-receipt.json");
-      const measurementsName = "admin-catalog-rendered-cases.json";
-      const measurementsPath = path.join(outputDir, measurementsName);
+      const reviewBatch = process.env.ADMIN_REVIEW_2571_BATCH || "";
+      const reviewOutput = process.env.ADMIN_REVIEW_2571_OUTPUT || "";
+      if (reviewMode && (!reviewOutput || !["pilot"].includes(reviewBatch) && !fs.existsSync(path.join(phase2571Dir, "257.1-BATCHES.json")))) {
+        throw new Error("Phase 257.1 capture requires a phase-local output and an existing batch manifest (pilot is the only pre-manifest selector)");
+      }
+      const outputBase = reviewMode
+        ? path.resolve(repoRoot, reviewOutput)
+        : path.resolve(__dirname, "..", process.env.PLAYWRIGHT_OUTPUT_DIR || "test-results");
       const startedAt = process.env.ADMIN_CATALOG_LANE_STARTED_AT || new Date().toISOString();
       const producingCommand =
         process.env.ADMIN_CATALOG_PRODUCING_COMMAND || "npm run phase200:storybook";
       const runId = crypto.randomUUID();
+      const outputDir = reviewMode ? path.join(outputBase, `run-${runId}`) : outputBase;
+      if (reviewMode) {
+        const relativeOutput = path.relative(phase2571Dir, outputBase);
+        if (relativeOutput === ".." || relativeOutput.startsWith(`..${path.sep}`) || path.isAbsolute(relativeOutput)) {
+          throw new Error("ADMIN_REVIEW_2571_OUTPUT must remain inside the Phase 257.1 directory");
+        }
+        fs.mkdirSync(outputBase, { recursive: true });
+        fs.mkdirSync(outputDir);
+      }
+      const receiptPath = path.join(outputDir, reviewMode ? "257.1-capture-receipt.json" : "admin-catalog-browser-receipt.json");
+      const measurementsName = reviewMode ? "257.1-rendered-cases.json" : "admin-catalog-rendered-cases.json";
+      const measurementsPath = path.join(outputDir, measurementsName);
+      const runManifestPath = path.join(outputDir, "run-manifest.json");
       const themes = ["light", "dark"];
       const widths = [
         { name: "viewport-320", viewport: 320 },
@@ -353,6 +369,121 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           values[relative] = resolvedInsideRepo && fs.existsSync(resolved) ? sha256(fs.readFileSync(resolved)) : "missing";
         }
         return values;
+      }
+
+      function persistReviewRunManifest() {
+        const temporaryPath = `${runManifestPath}.${crypto.randomUUID()}.tmp`;
+        fs.writeFileSync(temporaryPath, JSON.stringify(runManifest, null, 2) + "\n", { flag: "wx" });
+        fs.renameSync(temporaryPath, runManifestPath);
+      }
+
+      async function captureReviewEvidence(targetPage, pair, width, theme, row) {
+        await targetPage.evaluate(async () => {
+          if (document.fonts?.ready) await document.fonts.ready;
+          await Promise.all([...document.images].map((image) => {
+            if (image.complete) return Promise.resolve();
+            return new Promise((resolve) => {
+              image.addEventListener("load", resolve, { once: true });
+              image.addEventListener("error", resolve, { once: true });
+            });
+          }));
+          await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        });
+        const marker = targetPage.locator(selectorForPair(pair));
+        await expect(marker, `${pair.entry_id}/${pair.state} is settled and visible before capture`).toBeVisible();
+        const bounds = await marker.boundingBox();
+        if (!bounds || bounds.width < 1 || bounds.height < 1) throw new Error("selected catalog preview has no measurable container");
+        const facts = await targetPage.evaluate(() => {
+          const profileElement = document.querySelector("[data-admin-profile]");
+          const heading = document.querySelector("h1, h2, [role=heading]");
+          const markElements = [...document.querySelectorAll("img, svg[aria-label], [data-brand-mark]")];
+          const rootStyle = getComputedStyle(document.documentElement);
+          const headingStyle = heading ? getComputedStyle(heading) : null;
+          return {
+            viewport_css_px: window.innerWidth,
+            visual_viewport_scale: window.visualViewport?.scale ?? 1,
+            profile: profileElement?.getAttribute("data-admin-profile") || "",
+            fonts_loaded: document.fonts ? document.fonts.status === "loaded" : false,
+            body_font: getComputedStyle(document.body).fontFamily,
+            heading_font: headingStyle?.fontFamily || "",
+            heading_color: headingStyle?.color || "",
+            canvas_background: rootStyle.backgroundColor,
+            palette: {
+              ink: rootStyle.getPropertyValue("--ax-ink").trim(),
+              surface: rootStyle.getPropertyValue("--ax-surface").trim(),
+              accent: rootStyle.getPropertyValue("--ax-accent").trim(),
+            },
+            marks: markElements.map((element) => ({
+              tag: element.tagName.toLowerCase(),
+              alt: element.getAttribute("alt") || element.getAttribute("aria-label") || "",
+              source: element.getAttribute("src") || element.getAttribute("data-brand-mark") || "inline-svg",
+              loaded: element.tagName.toLowerCase() !== "img" || element.complete && element.naturalWidth > 0,
+            })),
+          };
+        });
+        if (facts.profile !== "accrue") throw new Error(`selected preview profile is ${facts.profile || "missing"}; expected accrue`);
+        if (facts.visual_viewport_scale !== 1) throw new Error(`selected preview zoom is ${facts.visual_viewport_scale}; expected 1`);
+        if (!facts.fonts_loaded || facts.marks.some((mark) => !mark.loaded)) throw new Error("selected preview fonts or brand marks did not settle");
+        const rawDomainText = await marker.innerText();
+        if (!rawDomainText.trim()) throw new Error("selected preview has no visible domain text");
+        const caseId = `${pair.entry_id}::${pair.state}::${theme}::${width.name}`;
+        const filename = `${caseId.replace(/[^A-Za-z0-9._-]+/g, "_")}.png`;
+        const capturesDir = path.join(outputDir, "captures");
+        fs.mkdirSync(capturesDir, { recursive: true });
+        const absolutePath = path.join(capturesDir, filename);
+        const imageBytes = await targetPage.screenshot({ fullPage: true, animations: "disabled" });
+        fs.writeFileSync(absolutePath, imageBytes, { flag: "wx" });
+        const imageDigest = sha256(imageBytes);
+        const sourcePaths = (pair.source_refs || []).map((reference) => reference.path).filter(Boolean);
+        const sourceSha = sha256(Buffer.from(JSON.stringify(sourcePaths.map((sourcePath) => ({
+          path: sourcePath,
+          sha256: digestValues[sourcePath] || "missing",
+        })))));
+        const capture = {
+          id: caseId,
+          case_id: caseId,
+          run_id: runId,
+          path: path.relative(phase2571Dir, absolutePath).split(path.sep).join("/"),
+          sha256: imageDigest,
+          image_width: imageBytes.readUInt32BE(16),
+          image_height: imageBytes.readUInt32BE(20),
+          viewport_css_px: facts.viewport_css_px,
+          container_css_px: Number(bounds.width.toFixed(2)),
+          theme,
+          zoom: facts.visual_viewport_scale,
+          visual_viewport_scale: facts.visual_viewport_scale,
+          route: targetPage.url(),
+          scenario: `${pair.entry_id}/${pair.state}`,
+          as_of: "not applicable to this static source-backed catalog story",
+          fixture_identity: {
+            type: "fictional Phoenix Storybook catalog scenario",
+            provider: catalog.entries.find((entry) => entry.id === pair.entry_id)?.scenario_provider || "not declared",
+          },
+          renderer_identity: {
+            module: "AccrueAdmin.Storybook.AdminCatalogStory",
+            entrypoint: "render/1",
+            path: "storybook/_support/admin_catalog_story.ex",
+            sha256: digestValues["storybook/_support/admin_catalog_story.ex"] || "missing",
+          },
+          source_sha256: sourceSha,
+          source_paths: sourcePaths,
+          raw_domain_text: rawDomainText,
+          profile: {
+            name: facts.profile,
+            body_font: facts.body_font,
+            heading_font: facts.heading_font,
+            heading_color: facts.heading_color,
+            canvas_background: facts.canvas_background,
+            palette: facts.palette,
+            marks: facts.marks,
+          },
+          settled: { fonts: facts.fonts_loaded, images: facts.marks.every((mark) => mark.loaded), layout: true },
+          producer: producingCommand,
+          measured_property: row.measured_property,
+        };
+        row.review_capture = capture;
+        runManifest.captures.push({ id: caseId, case_id: caseId, path: capture.path, sha256: imageDigest });
+        persistReviewRunManifest();
       }
 
       function storyRoute(storyRef) {
@@ -464,7 +595,63 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
         );
       }
 
-      const { pairs, nonApplicable } = expectedPairs();
+      const { pairs: unfilteredPairs, nonApplicable } = expectedPairs();
+      const unfilteredExpectedCaseIds = unfilteredPairs.flatMap((pair) =>
+        themes.flatMap((theme) => widths.map((width) => `${pair.entry_id}::${pair.state}::${theme}::${width.name}`))
+      );
+      let runManifest = null;
+      let selectedPairs = unfilteredPairs;
+      let selectedExpectedCaseIds = unfilteredExpectedCaseIds;
+      if (reviewMode) {
+        const pilotPair = "flow.customer-subscription-investigation::journey";
+        let allowedPairIds;
+        if (reviewBatch === "pilot") {
+          allowedPairIds = [pilotPair];
+        } else {
+          const manifest = JSON.parse(fs.readFileSync(path.join(phase2571Dir, "257.1-BATCHES.json"), "utf8"));
+          const definition = (manifest.batches || []).find((batch) => batch.name === reviewBatch);
+          if (!definition) throw new Error(`Unknown Phase 257.1 batch selector: ${reviewBatch}`);
+          const slice = process.env.ADMIN_REVIEW_2571_SLICE || "all";
+          if (!["ordinary", "all"].includes(slice)) throw new Error("ADMIN_REVIEW_2571_SLICE must be ordinary or all");
+          const caseIds = slice === "ordinary" ? definition.ordinary_case_ids : definition.case_ids;
+          if (!Array.isArray(caseIds) || caseIds.length === 0) throw new Error(`${reviewBatch} ${slice} case selection is empty`);
+          allowedPairIds = [...new Set(caseIds.map((id) => id.split("::").slice(0, 2).join("::")))];
+        }
+        const explicit = process.env.ADMIN_REVIEW_2571_CASES
+          ? process.env.ADMIN_REVIEW_2571_CASES.split(",").map((item) => item.trim()).filter(Boolean)
+          : allowedPairIds;
+        const unknown = explicit.filter((id) => !allowedPairIds.includes(id));
+        if (unknown.length) throw new Error(`Unknown or out-of-batch Phase 257.1 case selector: ${unknown.join(", ")}`);
+        selectedPairs = unfilteredPairs.filter((pair) => explicit.includes(`${pair.entry_id}::${pair.state}`));
+        const selectedPairIds = selectedPairs.map((pair) => `${pair.entry_id}::${pair.state}`);
+        if (selectedPairIds.length !== new Set(explicit).size || selectedPairIds.length === 0) {
+          throw new Error("Phase 257.1 selection did not resolve to an exact non-empty catalog case set");
+        }
+        selectedExpectedCaseIds = selectedPairs.flatMap((pair) =>
+          themes.flatMap((theme) => widths.map((width) => `${pair.entry_id}::${pair.state}::${theme}::${width.name}`))
+        );
+        const inputIdentity = sha256(Buffer.from(JSON.stringify({
+          catalog: sha256(catalogBytes),
+          source_file_digests: catalog.source_file_digests || {},
+          batch: reviewBatch,
+          pair_ids: selectedPairIds,
+          themes,
+          widths,
+        })));
+        runManifest = {
+          schema_version: 1,
+          run_id: runId,
+          batch: reviewBatch,
+          status: "in_progress",
+          input_sha256: inputIdentity,
+          selected_case_ids: selectedExpectedCaseIds,
+          captures: [],
+          started_at: startedAt,
+          producer: producingCommand,
+        };
+        fs.writeFileSync(runManifestPath, JSON.stringify(runManifest, null, 2) + "\n", { flag: "wx" });
+      }
+      const pairs = selectedPairs;
       const digestValues = sourceDigests();
       const catalogDigest = sha256(catalogBytes);
       const digestMismatches = Object.entries(catalog.source_file_digests || {})
@@ -488,6 +675,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
         script_responses: [],
         websockets: [],
       };
+      if (reviewMode) await assertPhase2571OwnedLab(page);
       let axeScanCount = 0;
       let axeTargetCount = 0;
       page.on("console", (message) => {
@@ -770,6 +958,14 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
                     true
                   );
                   if (!row.error) row.result = "passed";
+                  if (
+                    reviewMode &&
+                    row.measured_property?.rendered === true &&
+                    row.measured_property?.geometry?.marker?.entry_id === pair.entry_id &&
+                    row.measured_property?.geometry?.marker?.state === pair.state
+                  ) {
+                    await captureReviewEvidence(scanPage, pair, width, theme, row);
+                  }
                 } catch (error) {
                   row.error = error.message;
                 }
@@ -824,8 +1020,20 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
       if (rowsWithLocators.some((row) => !hasCompleteCatalogMeasurement(row))) {
         failures.push("One or more catalog rows did not reach the rendered marker, keyboard and axe measurement gates");
       }
+      if (reviewMode) {
+        runManifest.status = failures.length > 0 || rowsWithLocators.length !== expectedCaseCount ? "incomplete" : "complete";
+        runManifest.finished_at = new Date().toISOString();
+        runManifest.row_count = rowsWithLocators.length;
+        runManifest.expected_selected_row_count = expectedCaseCount;
+        runManifest.failure_count = failures.length;
+        persistReviewRunManifest();
+      }
       const measurementDocument = { schema_version: 1, run_id: runId, rows: rowsWithLocators };
-      fs.writeFileSync(measurementsPath, JSON.stringify(measurementDocument, null, 2) + "\n");
+      fs.writeFileSync(
+        measurementsPath,
+        JSON.stringify(measurementDocument, null, 2) + "\n",
+        reviewMode ? { flag: "wx" } : undefined
+      );
       const finishedAt = new Date().toISOString();
       const receipt = {
         schema_version: 1,
@@ -858,6 +1066,9 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
         native_story_tabs: nativeStoryTabs,
         browser_diagnostics: browserDiagnostics,
         expected_case_count: expectedCaseCount,
+        unfiltered_expected_case_count: unfilteredExpectedCaseIds.length,
+        unfiltered_expected_case_ids: unfilteredExpectedCaseIds,
+        selected_case_ids: selectedExpectedCaseIds,
         axe_scan_count: axeScanCount,
         expected_axe_scan_count: expectedAxeScanCount,
         axe_scoped_catalog_row_count: axeTargetCount,
@@ -868,7 +1079,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
         output_files: [measurementsName],
         failures,
       };
-      fs.writeFileSync(receiptPath, JSON.stringify(receipt, null, 2) + "\n");
+      fs.writeFileSync(receiptPath, JSON.stringify(receipt, null, 2) + "\n", reviewMode ? { flag: "wx" } : undefined);
 
       expect(
         ["passed", "complete_with_findings"],
@@ -947,6 +1158,25 @@ async function seedAdminCatalogStorybook(page) {
       webhooks: 5,
     },
   });
+}
+
+async function assertPhase2571OwnedLab(page) {
+  expect(process.env.PHASE252_E2E_LANE, "Phase 257.1 fixture work must use the admin-test lane").toBe("admin-test");
+  expect(process.env.PHASE252_E2E_DATABASE, "launcher must name its fresh isolated database").toMatch(/^accrue_admin_test\d{8,16}$/);
+  await page.goto("/__e2e__/health");
+  const healthText = await page.locator("body").innerText();
+  const health = JSON.parse(healthText);
+  expect(health, "launcher health must match this owned browser process and partition").toMatchObject({
+    ok: true,
+    ready: true,
+    nonce: process.env.PHASE252_E2E_NONCE,
+    database: process.env.PHASE252_E2E_DATABASE,
+    role: process.env.PHASE252_E2E_ROLE,
+    address: process.env.PHASE252_E2E_ADDRESS,
+    port: Number(process.env.PHASE252_E2E_PORT),
+    partition: process.env.PHASE252_E2E_PARTITION,
+  });
+  expect(Number.isInteger(health.pid) && health.pid > 0, "health must identify the launcher-owned app process").toBeTruthy();
 }
 
 async function waitForStoryLiveView(page, route, browserDiagnostics) {

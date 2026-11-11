@@ -2,6 +2,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
   @moduledoc false
 
   @catalog_snapshot_path ".planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook/256.1-CATALOG.json"
+  @phase2571_catalog_snapshot_path ".planning/phases/257.1-admin-scenario-design-review-and-coverage/257.1-CATALOG.json"
 
   use ExUnit.Case, async: false
 
@@ -29,6 +30,15 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       )
 
     on_exit(fn -> Ecto.Adapters.SQL.Sandbox.stop_owner(owner) end)
+
+    if expected_database = System.get_env("PHASE252_E2E_DATABASE") do
+      [[database, role, _address]] =
+        TestRepo.query!("SELECT current_database(), current_user, host(inet_server_addr())", []).rows
+
+      unless database == expected_database and role == System.get_env("PHASE252_E2E_ROLE") do
+        raise "Phase 257.1 test database identity mismatch; refusing fixture reset"
+      end
+    end
 
     # The Playwright E2E server and ExUnit share the isolated TestRepo, which can
     # retain the fixed catalog IDs between lane runs. Start from the same reset
@@ -2932,14 +2942,60 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       requested_path ->
         cwd = File.cwd!()
         requested = Path.expand(requested_path, cwd)
-        allowed = Path.expand("../#{@catalog_snapshot_path}", cwd)
+        historical = Path.expand("../#{@catalog_snapshot_path}", cwd)
+        current = Path.expand("../#{@phase2571_catalog_snapshot_path}", cwd)
 
-        unless requested == allowed do
+        unless requested in [historical, current] do
           raise ArgumentError,
-                "ACCRUE_ADMIN_CATALOG_EXPORT must resolve to the phase CATALOG.json only; received #{inspect(requested_path)}"
+                "ACCRUE_ADMIN_CATALOG_EXPORT must resolve to an allowlisted phase CATALOG.json; received #{inspect(requested_path)}"
         end
 
-        File.write!(requested, Jason.encode!(json_safe(snapshot), pretty: true) <> "\n")
+        bytes = Jason.encode!(json_safe(snapshot), pretty: true) <> "\n"
+
+        if requested == current do
+          case File.read(requested) do
+            {:ok, ^bytes} ->
+              :ok
+
+            {:ok, _existing} ->
+              raise ArgumentError,
+                    "refusing to replace a differing immutable Phase 257.1 catalog snapshot: #{requested}"
+
+            {:error, :enoent} ->
+              case File.open(requested, [:write, :exclusive, :binary]) do
+                {:ok, file} ->
+                  try do
+                    :ok = IO.binwrite(file, bytes)
+                  after
+                    File.close(file)
+                  end
+
+                {:error, :eexist} ->
+                  case File.read(requested) do
+                    {:ok, ^bytes} ->
+                      :ok
+
+                    _ ->
+                      raise ArgumentError,
+                            "refusing to replace a concurrently-created differing Phase 257.1 catalog snapshot: #{requested}"
+                  end
+
+                {:error, reason} ->
+                  raise File.Error,
+                    reason: reason,
+                    action: "create immutable catalog snapshot",
+                    path: requested
+              end
+
+            {:error, reason} ->
+              raise File.Error,
+                reason: reason,
+                action: "read immutable catalog snapshot",
+                path: requested
+          end
+        else
+          File.write!(requested, bytes)
+        end
     end
   end
 
