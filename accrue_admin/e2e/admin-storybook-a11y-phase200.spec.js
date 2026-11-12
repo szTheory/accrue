@@ -291,6 +291,12 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
         "billing-records-invoice-detail-content",
         "billing-records-invoice-success-content",
         "recovery-primary-content",
+        "recovery-campaign-timeline-detail",
+        "recovery-overview-queue-detail",
+        "recovery-overview-funnel-detail",
+        "recovery-overview-wide-funnel-detail",
+        "recovery-overview-mobile-card-first",
+        "recovery-overview-mobile-card-second",
         "recovery-flow-overview",
         "recovery-flow-history",
         "recovery-flow-return",
@@ -486,14 +492,90 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           if (isCustomerMode && pair.entry_id !== "screen.customer.detail") {
             throw new Error("customer detail supplemental capture cannot select another catalog entry");
           }
-          const recoveryPrimaryPairs = [
+          const recoveryOrdinaryPrimaryPairs = [
             "area.recovery-analytics::catalog",
             "flow.recovery-campaign-investigation::journey",
             "screen.recovery.campaign::default",
             "screen.recovery.overview::default",
           ];
+          const recoveryRemainingPrimaryPairs = [
+            "screen.recovery.campaign::boundary",
+            "screen.recovery.campaign::empty",
+            "screen.recovery.campaign::long_content",
+            "screen.recovery.campaign::unknown_evidence",
+            "screen.recovery.overview::boundary",
+            "screen.recovery.overview::duplicate_labels",
+            "screen.recovery.overview::empty",
+            "screen.recovery.overview::failure",
+            "screen.recovery.overview::loading",
+            "screen.recovery.overview::long_content",
+            "screen.recovery.overview::unknown_evidence",
+          ];
+          const recoveryPrimaryPairs = reviewSlice === "ordinary"
+            ? recoveryOrdinaryPrimaryPairs
+            : recoveryRemainingPrimaryPairs;
           if (isRecoveryPrimaryContentMode && !recoveryPrimaryPairs.includes(`${pair.entry_id}::${pair.state}`)) {
             throw new Error(`recovery primary-content capture cannot select ${pair.entry_id}/${pair.state}`);
+          }
+          const recoveryCampaignTimelinePairs = [
+            "screen.recovery.campaign::boundary",
+            "screen.recovery.campaign::empty",
+            "screen.recovery.campaign::long_content",
+            "screen.recovery.campaign::unknown_evidence",
+          ];
+          if (
+            supplementalRegionMode === "recovery-campaign-timeline-detail" &&
+            !recoveryCampaignTimelinePairs.includes(`${pair.entry_id}::${pair.state}`)
+          ) {
+            throw new Error(`recovery campaign timeline capture cannot select ${pair.entry_id}/${pair.state}`);
+          }
+          const recoveryOverviewDetailPairs = [
+            "screen.recovery.overview::boundary",
+            "screen.recovery.overview::duplicate_labels",
+            "screen.recovery.overview::empty",
+            "screen.recovery.overview::failure",
+            "screen.recovery.overview::loading",
+            "screen.recovery.overview::long_content",
+            "screen.recovery.overview::unknown_evidence",
+          ];
+          if (
+            supplementalRegionMode === "recovery-overview-queue-detail" &&
+            !recoveryOverviewDetailPairs.includes(`${pair.entry_id}::${pair.state}`)
+          ) {
+            throw new Error(`${supplementalRegionMode} cannot select ${pair.entry_id}/${pair.state}`);
+          }
+          const recoveryOverviewFunnelPairs = recoveryOverviewDetailPairs.filter((pairId) => !pairId.endsWith("::failure"));
+          if (
+            supplementalRegionMode === "recovery-overview-funnel-detail" &&
+            !recoveryOverviewFunnelPairs.includes(`${pair.entry_id}::${pair.state}`)
+          ) {
+            throw new Error(`${supplementalRegionMode} cannot select ${pair.entry_id}/${pair.state}; the source suppresses the funnel for failed reads`);
+          }
+          const recoveryOverviewWideFunnelPairs = [
+            "screen.recovery.overview::boundary",
+            "screen.recovery.overview::unknown_evidence",
+          ];
+          if (
+            supplementalRegionMode === "recovery-overview-wide-funnel-detail" &&
+            !recoveryOverviewWideFunnelPairs.includes(`${pair.entry_id}::${pair.state}`)
+          ) {
+            throw new Error(`${supplementalRegionMode} cannot select ${pair.entry_id}/${pair.state}`);
+          }
+          const recoveryOverviewMobileCardPairs = [
+            "screen.recovery.overview::duplicate_labels",
+            "screen.recovery.overview::long_content",
+          ];
+          if (
+            supplementalRegionMode === "recovery-overview-mobile-card-first" &&
+            !recoveryOverviewMobileCardPairs.includes(`${pair.entry_id}::${pair.state}`)
+          ) {
+            throw new Error(`${supplementalRegionMode} cannot select ${pair.entry_id}/${pair.state}`);
+          }
+          if (
+            supplementalRegionMode === "recovery-overview-mobile-card-second" &&
+            `${pair.entry_id}::${pair.state}` !== "screen.recovery.overview::duplicate_labels"
+          ) {
+            throw new Error(`${supplementalRegionMode} only supports the second duplicate-label row`);
           }
           if (
             (supplementalRegionMode === "recovery-flow-overview" || supplementalRegionMode === "recovery-flow-history" || supplementalRegionMode === "recovery-flow-return") &&
@@ -528,6 +610,39 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
               "flow.recovery-campaign-investigation": '[data-flow-entry="flow.recovery-campaign-investigation"]',
               "screen.recovery.campaign": '.ax-page[aria-label="Payment retry history"]',
               "screen.recovery.overview": '.ax-page[data-ax-overview="recovery"]',
+            },
+            "recovery-campaign-timeline-detail": {
+              "screen.recovery.campaign": {
+                boundary: ".ax-campaign-timeline-terminal",
+                empty: '[data-role="empty-state"]',
+                long_content: ".ax-campaign-timeline-anchor",
+                unknown_evidence: ".ax-campaign-timeline-step",
+              }[pair.state],
+            },
+            "recovery-overview-queue-detail": {
+              "screen.recovery.overview": {
+                boundary: "[data-ax-recovery-work-queue]",
+                duplicate_labels: '[data-ax-recovery-work-queue] [data-role="card-list"]',
+                empty: '[data-ax-recovery-work-queue] [data-role="empty-state"]',
+                failure: '[data-ax-recovery-work-queue] [role="alert"]',
+                loading: '[data-ax-recovery-work-queue] [role="status"]',
+                long_content: '[data-ax-recovery-work-queue] [data-role="card-list"]',
+                unknown_evidence: '[data-ax-recovery-work-queue] [data-role="empty-state"]',
+              }[pair.state],
+            },
+            "recovery-overview-funnel-detail": {
+              "screen.recovery.overview": pair.state === "loading"
+                ? '[data-ax-recovery-supporting-funnel] [role="status"]'
+                : '[data-ax-recovery-supporting-funnel]',
+            },
+            "recovery-overview-wide-funnel-detail": {
+              "screen.recovery.overview": '[data-ax-recovery-supporting-funnel]',
+            },
+            "recovery-overview-mobile-card-first": {
+              "screen.recovery.overview": '[data-ax-recovery-work-queue] [data-role="card-list"] .ax-at-risk-card:nth-child(1)',
+            },
+            "recovery-overview-mobile-card-second": {
+              "screen.recovery.overview": '[data-ax-recovery-work-queue] [data-role="card-list"] .ax-at-risk-card:nth-child(2)',
             },
             "recovery-flow-overview": {
               "flow.recovery-campaign-investigation": '[data-flow-step="recovery-overview"]',
@@ -918,13 +1033,53 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           ) : supplementalRegionMode === "billing-records-action-band" ? [
             "screen.invoice.detail::default",
             "screen.payment.detail::questioned_payment",
-          ] : supplementalRegionMode === "recovery-primary-content" ? [
+          ] : supplementalRegionMode === "recovery-primary-content" ? (reviewSlice === "ordinary" ? [
             "area.recovery-analytics::catalog",
             "flow.recovery-campaign-investigation::journey",
             "screen.recovery.campaign::default",
             "screen.recovery.overview::default",
-          ] : supplementalRegionMode === "recovery-flow-overview" || supplementalRegionMode === "recovery-flow-history" || supplementalRegionMode === "recovery-flow-return" ? [
+          ] : [
+            "screen.recovery.campaign::boundary",
+            "screen.recovery.campaign::empty",
+            "screen.recovery.campaign::long_content",
+            "screen.recovery.campaign::unknown_evidence",
+            "screen.recovery.overview::boundary",
+            "screen.recovery.overview::duplicate_labels",
+            "screen.recovery.overview::empty",
+            "screen.recovery.overview::failure",
+            "screen.recovery.overview::loading",
+            "screen.recovery.overview::long_content",
+            "screen.recovery.overview::unknown_evidence",
+          ]) : supplementalRegionMode === "recovery-flow-overview" || supplementalRegionMode === "recovery-flow-history" || supplementalRegionMode === "recovery-flow-return" ? [
             "flow.recovery-campaign-investigation::journey",
+          ] : supplementalRegionMode === "recovery-campaign-timeline-detail" ? [
+            "screen.recovery.campaign::boundary",
+            "screen.recovery.campaign::empty",
+            "screen.recovery.campaign::long_content",
+            "screen.recovery.campaign::unknown_evidence",
+          ] : supplementalRegionMode === "recovery-overview-queue-detail" ? [
+            "screen.recovery.overview::boundary",
+            "screen.recovery.overview::duplicate_labels",
+            "screen.recovery.overview::empty",
+            "screen.recovery.overview::failure",
+            "screen.recovery.overview::loading",
+            "screen.recovery.overview::long_content",
+            "screen.recovery.overview::unknown_evidence",
+          ] : supplementalRegionMode === "recovery-overview-funnel-detail" ? [
+            "screen.recovery.overview::boundary",
+            "screen.recovery.overview::duplicate_labels",
+            "screen.recovery.overview::empty",
+            "screen.recovery.overview::loading",
+            "screen.recovery.overview::long_content",
+            "screen.recovery.overview::unknown_evidence",
+          ] : supplementalRegionMode === "recovery-overview-wide-funnel-detail" ? [
+            "screen.recovery.overview::boundary",
+            "screen.recovery.overview::unknown_evidence",
+          ] : supplementalRegionMode === "recovery-overview-mobile-card-first" ? [
+            "screen.recovery.overview::duplicate_labels",
+            "screen.recovery.overview::long_content",
+          ] : supplementalRegionMode === "recovery-overview-mobile-card-second" ? [
+            "screen.recovery.overview::duplicate_labels",
           ] : [
             "screen.customer.detail::action_failed",
             "screen.customer.detail::empty_records",
@@ -940,7 +1095,11 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           ].map((items) => items.sort());
           const isBillingMode = supplementalRegionMode.startsWith("billing-records-");
           const isRecoveryMode = supplementalRegionMode.startsWith("recovery-");
-          const recoveryWidthSets = [["embedded-320", "embedded-321", "viewport-1280", "viewport-320", "viewport-321"]].map((items) => items.sort());
+          const recoveryWidthSets = [
+            ["embedded-320", "embedded-321", "viewport-1280", "viewport-320", "viewport-321"],
+            ["viewport-320", "viewport-321"],
+            ["viewport-1280"],
+          ].map((items) => items.sort());
           const validRegionWidths = isBillingMode
             ? billingWidthSets.some((items) => JSON.stringify(items) === JSON.stringify(selectedWidthNames))
             : isRecoveryMode

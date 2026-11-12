@@ -983,8 +983,15 @@ function validateBatchLedger(catalog, manifest, definition, ledger, selected, re
       for (const item of finding.evidence) {
         if (item.capture_id) {
           const supplemental = (ledger.supplemental_evidence?.records || []).find((record) => record.capture.id === item.capture_id);
-          if (!supplemental || supplemental.capture.case_id !== item.case_id || supplemental.capture.path !== item.path || supplemental.capture.sha256 !== item.sha256) {
-            fail(`${finding.id} evidence references a missing or mismatched supplemental image`);
+          if (supplemental) {
+            if (supplemental.capture.case_id !== item.case_id || supplemental.capture.path !== item.path || supplemental.capture.sha256 !== item.sha256) {
+              fail(`${finding.id} evidence references a missing or mismatched supplemental image`);
+            }
+          } else {
+            const caseRow = item.case_id ? rowById.get(item.case_id) : undefined;
+            if (!caseRow || caseRow.capture.id !== item.capture_id || caseRow.capture.path !== item.path || caseRow.capture.sha256 !== item.sha256) {
+              fail(`${finding.id} evidence references a missing or mismatched exact image`);
+            }
           }
         } else if (item.case_id) {
           const caseRow = rowById.get(item.case_id);
