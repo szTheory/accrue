@@ -255,11 +255,11 @@ Plans:
   2. Repair selected hierarchy, language, disclosure, navigation, action/result and recovery issues through shared production sources while retaining exact evidence, authorization, supported behavior and host branding compatibility.
   3. Show matched before/after evidence, independently review the rendered complete tasks, and remeasure affected states/themes/widths and interactions with focused checks. Technical proof and actual operator/adopter evidence remain separate.
   4. Reconcile every finding: repaired and reverified, explicitly non-applicable/equivalent, or assigned to a bounded follow-up phase before 258. No known task blocker or unreviewed material flow is silently accepted; any genuine scope deferral records its consequence and required owner decision.
-**Plans:** 6 plans — owner-selected bounded remediation batch; residual assignment decision remains in Plan 06
+**Plans:** 1/6 plans complete — owner-selected bounded remediation batch; residual assignment decision remains in Plan 06
 
 Plans:
 **Wave 1**
-- [ ] 257.2-01-PLAN.md — Trace refund outcome truth and establish the source-bound case baseline.
+- [x] 257.2-01-PLAN.md — Trace refund outcome truth and establish the source-bound case baseline.
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 257.2-02-PLAN.md — Repair invoice action review and fresh challenge context.
@@ -311,7 +311,7 @@ Plans:
 | 256.1 Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map | 12/12 | Complete    | 2026-11-10 |
 | 257. Customer & Subscription Investigation Experience | 8/8 | Complete    | 2026-11-10 |
 | 257.1 Admin Scenario Design Review and Coverage | 12/12 | Complete    | 2026-11-12 |
-| 257.2 Admin Shared Pattern Remediation | 0/TBD | Approved; depends on review | — |
+| 257.2 Admin Shared Pattern Remediation | 1/6 | In progress | — |
 | 258. Audience-Led Demo & Developer Entry | 0/TBD | Not started | — |
 
 **Coverage:** 16/16 active requirements map to exactly one phase; no active requirement is deferred or duplicated.
