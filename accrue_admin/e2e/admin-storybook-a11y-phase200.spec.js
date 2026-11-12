@@ -725,7 +725,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
             "screen.webhook.collection::bulk_review": '[data-role="bulk-replay-confirm"]',
             "screen.webhook.collection::replay_result_unknown": '[data-role="bulk-replay-results"]',
             "screen.webhook.detail::default": "section[data-ax-action-band]",
-            "screen.webhook.detail::replay_confirmation": '[data-role="replay-confirm"]',
+            "screen.webhook.detail::replay_confirmation": '#webhook-replay-drawer [data-role="replay-confirm"]',
             "screen.webhook.detail::non_replayable": "section[data-ax-action-band]",
             "screen.webhook.detail::ambiguous": '[data-role="replay-blocked-copy"]',
             "screen.webhook.detail::unavailable": '[data-role="webhook-unavailable"]',
@@ -795,11 +795,14 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           ].includes(auditDeliveryPairKey);
           if ((isCustomerMode && evidenceStates.has(pair.state)) || (isBillingRecordsMode && pair.state === "questioned_payment") || auditDeliveryDisclosure) {
             if (!(await region.evaluate((element) => element.open))) {
-              await region.locator("summary").click();
+              const disclosureSummarySelector = auditDeliveryDisclosure
+                ? ":scope > summary.ax-disclosure-summary"
+                : "summary";
+              await region.locator(disclosureSummarySelector).click();
               await expect(region, `${pair.entry_id}/${pair.state} disclosure opens from its native summary`).toHaveAttribute("open", "");
               regionInteraction = {
                 kind: "native-details-disclosure-open",
-                selector: 'summary',
+                selector: disclosureSummarySelector,
                 meaning: "Reveals the existing static evidence facts for direct review; no replay, provider, or billing action is submitted.",
               };
             }
