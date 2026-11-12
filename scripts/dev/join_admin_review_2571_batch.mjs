@@ -116,6 +116,19 @@ function main(configPath) {
       if (capture.sha256 !== manifestCapture.sha256 || capture.path !== manifestCapture.path) {
         fail(`${caseId} receipt capture differs from its immutable run-manifest record`);
       }
+      const indexCardScope = capture.profile?.name === "storybook-accrue-admin-sandbox"
+        ? {
+            claim_scope: "state_identity_only",
+            claim_scope_provenance: {
+              source_profile: capture.profile.name,
+              source_field: "profile.host_context.specimen_scope",
+              specimen_scope: capture.profile.host_context?.specimen_scope,
+              rendered_control_count: capture.profile.host_context?.rendered_control_count,
+              source_bindings: capture.profile.host_context?.source_bindings,
+              resolution: "The selected aggregate registry row identifies family/state text only; no referenced component control or state change is rendered.",
+            },
+          }
+        : {};
       casesById.set(caseId, {
         case_id: caseId,
         entry_id: entryId,
@@ -131,6 +144,7 @@ function main(configPath) {
         technical_matrix: technicalMatrix(receiptRow, receipt),
         capture_id: capture.id,
         capture,
+        ...indexCardScope,
       });
     }
   }
@@ -160,13 +174,21 @@ function main(configPath) {
     const matches = (artifactsByCase.get(caseId) || []).filter((match) => match.reviewed.sha256 === row.capture.sha256);
     if (matches.length !== 1) fail(`${caseId} requires one reviewer record bound to its exact image hash; found ${matches.length}`);
     const { artifact, artifactSha256, artifactPath, reviewed } = matches[0];
+    if (row.claim_scope && reviewed.claim_scope !== row.claim_scope) {
+      fail(`${caseId} reviewer claim scope differs from its source-bound index-card disposition`);
+    }
     row.review = {
       independent_reviewer: {
         identity: artifact.reviewer,
         role: artifact.reviewer_role || artifact.role || "Independent visual and product-design reviewer; direct image inspection.",
       },
       verdict: artifact.verdict || "accepted_with_findings",
-      inspected_captures: [{ capture_id: row.capture.id, sha256: row.capture.sha256, content_specific_reason: reviewed.content_specific_reason }],
+      inspected_captures: [{
+        capture_id: row.capture.id,
+        sha256: row.capture.sha256,
+        content_specific_reason: reviewed.content_specific_reason,
+        ...(reviewed.claim_scope ? { claim_scope: reviewed.claim_scope } : {}),
+      }],
       assessment: artifact.assessment,
       ownership: artifact.ownership,
       evidence_labels: artifact.evidence_labels,

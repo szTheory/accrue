@@ -42,6 +42,12 @@ const NATIVE_AREA_DOCUMENTATION_ROUTES = new Map([
   ["area.recovery-analytics", "/billing/dev/storybook/areas/recovery"],
   ["area.audit-delivery", "/billing/dev/storybook/areas/audit_delivery"],
 ]);
+const COMPONENT_REGISTRY_STORY = "storybook/components/component_registry.story.exs";
+const COMPONENT_SANDBOX_PROFILE_SOURCES = [
+  "accrue_admin/lib/accrue_admin/dev/storybook.ex",
+  "accrue_admin/assets/css/theme.css",
+  "accrue_admin/assets/css/app.css",
+];
 
 export function phaseCatalogExportAllowed(requested, cwd) {
   const targets = [
@@ -491,6 +497,20 @@ function validateCapture(capture, runId, evidenceRoot = PHASE_DIR) {
       fail(`${capture.id} has an invalid native Storybook route`);
     }
     if (routePath !== nativeAreaRoute) fail(`${capture.id} does not use its exact source-confirmed native Storybook route`);
+  } else if (capture.profile?.name === "storybook-accrue-admin-sandbox") {
+    if (
+      capture.profile?.product_profile !== "not-present" ||
+      capture.profile?.host_context?.kind !== "phoenix-storybook-component-sandbox" ||
+      capture.profile?.host_context?.data_admin_profile_marker !== null ||
+      capture.presentation_scope?.kind !== "storybook-component-preview" ||
+      capture.presentation_scope?.product_ui_preview !== false ||
+      capture.presentation_scope?.profile !== "storybook-accrue-admin-sandbox"
+    ) {
+      fail(`${capture.id} does not preserve the component sandbox's claim limits`);
+    }
+    if (!capture.profile.host_context.claim_limit?.includes("no data-admin-profile marker, full AppShell")) {
+      fail(`${capture.id} overstates its Storybook component-sandbox claim`);
+    }
   } else {
     if (!capture.profile || capture.profile.name !== "accrue") fail(`${capture.id} does not record the explicit Accrue profile`);
     if (capture.presentation_scope?.kind === "storybook-area-documentation") {
@@ -501,6 +521,154 @@ function validateCapture(capture, runId, evidenceRoot = PHASE_DIR) {
     fail(`${capture.id} was not recorded as a settled capture`);
   }
   return { absolute, bytes, dimensions };
+}
+
+function validateComponentRegistryCompatibilityCapture(capture, entry) {
+  if (capture.profile?.name !== "storybook-accrue-admin-sandbox") return;
+  const host = capture.profile.host_context;
+  if (!entry.id.startsWith("primitive.") || !(entry.story_refs || []).includes(COMPONENT_REGISTRY_STORY)) {
+    fail(`${capture.id} uses the component sandbox lane outside its source-linked registry specimen`);
+  }
+  if (
+    !host.class_tokens?.includes("psb-sandbox") ||
+    !host.class_tokens?.includes("accrue-admin") ||
+    host.data_admin_profile_marker !== null
+  ) {
+    fail(`${capture.id} does not bind the actual Phoenix Storybook component host`);
+  }
+  const expectedTokens = capture.theme === "dark"
+    ? { base: "#17392D", elevated: "#1F4538", primary: "#F3EEDF", muted: "#A7BCAE", accent: "#8FCBAA" }
+    : { base: "#F3EEDF", elevated: "#FBF8F0", primary: "#17392D", muted: "#5B6A60", accent: "#17392D" };
+  for (const [name, expected] of Object.entries(expectedTokens)) {
+    if (String(host.tokens?.[name] || "").toUpperCase() !== expected) {
+      fail(`${capture.id} Storybook ${name} token differs from its settled ${capture.theme} theme`);
+    }
+  }
+  if (host.color_scheme !== capture.theme) fail(`${capture.id} Storybook color scheme differs from its selected theme`);
+  if (
+    !host.tokens?.font_sans?.includes("Public Sans") ||
+    !host.tokens?.font_display?.includes("Besley") ||
+    !host.tokens?.font_mono?.includes("IBM Plex Mono")
+  ) {
+    fail(`${capture.id} Storybook typography differs from the source-defined Accrue brand roles`);
+  }
+  for (const [label, style] of [["registry row", host.registry_row], ["state marker", host.state_marker]]) {
+    for (const field of ["font_family", "color", "background_color", "border_color"]) {
+      nonEmpty(style?.[field], `${capture.id} settled ${label} style ${field}`);
+    }
+    if (!style.font_family.includes("Public Sans")) fail(`${capture.id} settled ${label} font is not the source-defined Public Sans role`);
+  }
+  const expectedSettledStyles = capture.theme === "dark"
+    ? {
+        row_background: "rgb(31, 69, 56)",
+        row_color: "rgb(243, 238, 223)",
+        row_border: "rgba(242, 237, 222, 0.16)",
+        state_background: "rgba(0, 0, 0, 0)",
+        state_color: "rgb(243, 238, 223)",
+        state_border: "rgb(243, 238, 223)",
+      }
+    : {
+        row_background: "rgb(251, 248, 240)",
+        row_color: "rgb(23, 57, 45)",
+        row_border: "rgb(216, 208, 188)",
+        state_background: "rgba(0, 0, 0, 0)",
+        state_color: "rgb(23, 57, 45)",
+        state_border: "rgb(23, 57, 45)",
+      };
+  const actualSettledStyles = {
+    row_background: host.registry_row.background_color,
+    row_color: host.registry_row.color,
+    row_border: host.registry_row.border_color,
+    state_background: host.state_marker.background_color,
+    state_color: host.state_marker.color,
+    state_border: host.state_marker.border_color,
+  };
+  for (const [name, expected] of Object.entries(expectedSettledStyles)) {
+    if (actualSettledStyles[name] !== expected) {
+      fail(`${capture.id} settled Storybook component-registry ${name} differs from its ${capture.theme} Accrue role`);
+    }
+  }
+  if (host.registry_row?.family !== entry.id.replace(/^primitive\./, "")) fail(`${capture.id} registry row belongs to a different component family`);
+  if (host.state_marker?.state !== capture.id.split("::")[1]) fail(`${capture.id} registry state marker differs from its exact state`);
+  if (host.rendered_control_count !== 0 || host.specimen_scope !== "Aggregate registry row only; referenced component variations are not rendered in this page.") {
+    fail(`${capture.id} incorrectly claims the aggregate registry row renders its referenced component specimen`);
+  }
+  const [, state] = capture.id.split("::");
+  const family = entry.id.replace(/^primitive\./, "");
+  const expectedSelector = `[data-storybook-family="${family}"]`;
+  const expectedMarkerSelector = `${expectedSelector} [data-storybook-state="${state}"]`;
+  const region = capture.capture_region;
+  const regionIdentityMatches = region &&
+    region.selector === expectedSelector &&
+    region.marker_selector === expectedMarkerSelector &&
+    region.selected_marker_text === host.state_marker.text &&
+    region.selected_marker_visible_and_unobscured === true &&
+    region.bounds_css_px?.width === capture.container_css_px &&
+    region.bounds_css_px?.width >= 1 &&
+    region.bounds_css_px?.height >= 1 &&
+    region.viewport_bounds_css_px?.width === capture.viewport_css_px &&
+    region.viewport_bounds_css_px?.height >= 1 &&
+    region.bounds_css_px?.x >= 0 &&
+    region.bounds_css_px?.x + region.bounds_css_px?.width <= region.viewport_bounds_css_px?.width &&
+    region.selected_marker_bounds_css_px?.x >= region.bounds_css_px?.x &&
+    region.selected_marker_bounds_css_px?.x + region.selected_marker_bounds_css_px?.width <= region.bounds_css_px?.x + region.bounds_css_px?.width &&
+    region.selected_marker_bounds_css_px?.y >= region.bounds_css_px?.y &&
+    region.selected_marker_bounds_css_px?.y + region.selected_marker_bounds_css_px?.height <= region.bounds_css_px?.y + region.bounds_css_px?.height &&
+    region.selected_marker_bounds_css_px?.x >= 0 &&
+    region.selected_marker_bounds_css_px?.x + region.selected_marker_bounds_css_px?.width <= region.viewport_bounds_css_px?.width &&
+    region.selected_marker_bounds_css_px?.y >= 0 &&
+    region.selected_marker_bounds_css_px?.y + region.selected_marker_bounds_css_px?.height <= region.viewport_bounds_css_px?.height;
+  const completeRowCapture = region?.kind === "source-bound-index-card-row" &&
+    regionIdentityMatches &&
+    region.scroll_method === "Element.scrollIntoView({ block: center, inline: nearest, behavior: instant })" &&
+    region.bounds_css_px.y >= 0 &&
+    region.bounds_css_px.y + region.bounds_css_px.height <= region.viewport_bounds_css_px.height &&
+    (region.row_entirely_within_viewport === undefined || region.row_entirely_within_viewport === true) &&
+    (!region.capture_bounds_css_px || (
+      region.capture_bounds_css_px.x === region.bounds_css_px.x &&
+      region.capture_bounds_css_px.y === region.bounds_css_px.y &&
+      region.capture_bounds_css_px.width === region.bounds_css_px.width &&
+      region.capture_bounds_css_px.height === region.bounds_css_px.height
+    )) &&
+    (!region.capture_scope || region.capture_scope === "Complete registry index-card row; referenced component variations are not rendered in this page.");
+  const focusedStateBandCapture = region?.kind === "source-bound-index-card-state-band" &&
+    regionIdentityMatches &&
+    region.scroll_method === "Temporarily set 132px scroll-margin, scroll family row to start, restore style before capture" &&
+    region.row_entirely_within_viewport === false &&
+    region.capture_bounds_css_px?.x === region.bounds_css_px.x &&
+    region.capture_bounds_css_px?.y === region.bounds_css_px.y &&
+    region.capture_bounds_css_px?.width === region.bounds_css_px.width &&
+    region.capture_bounds_css_px?.height >= region.selected_marker_bounds_css_px?.y + region.selected_marker_bounds_css_px?.height - region.bounds_css_px?.y &&
+    region.capture_bounds_css_px?.x >= 0 &&
+    region.capture_bounds_css_px?.y >= 0 &&
+    region.capture_bounds_css_px?.x + region.capture_bounds_css_px?.width <= region.viewport_bounds_css_px?.width &&
+    region.capture_bounds_css_px?.y + region.capture_bounds_css_px?.height <= region.viewport_bounds_css_px?.height &&
+    region.heading_visible_and_unobscured === true &&
+    region.applicable_states_field_visible_and_unobscured === true &&
+    region.capture_scope === "Family heading, variants, and applicable states field through the selected static state label; remaining index-card content is outside this viewport crop.";
+  if (!completeRowCapture && !focusedStateBandCapture) {
+    fail(`${capture.id} does not show its exact selected state in a visible, source-bound index-card row capture`);
+  }
+  sameJson(host.source_bindings?.map((item) => item.path), COMPONENT_SANDBOX_PROFILE_SOURCES, `${capture.id} profile source binding paths`);
+  for (const binding of host.source_bindings) {
+    const sourcePath = resolveRepoSourceFile(binding.path, `${capture.id} profile source`);
+    const sourceBytes = readFileSync(sourcePath);
+    assertDigest(sourceBytes, binding.sha256, `${capture.id} profile source ${binding.path}`);
+  }
+  const storybookConfig = readFileSync(resolveRepoSourceFile(COMPONENT_SANDBOX_PROFILE_SOURCES[0], "Storybook configuration"), "utf8");
+  const themeCss = readFileSync(resolveRepoSourceFile(COMPONENT_SANDBOX_PROFILE_SOURCES[1], "theme tokens"), "utf8");
+  const appCss = readFileSync(resolveRepoSourceFile(COMPONENT_SANDBOX_PROFILE_SOURCES[2], "profile typography"), "utf8");
+  if (!storybookConfig.includes('sandbox_class: "accrue-admin"')) fail(`${capture.id} Storybook source no longer declares its branded sandbox`);
+  if (
+    !themeCss.includes('.psb-sandbox.accrue-admin {\n  --ax-font-sans: "Public Sans"') ||
+    !themeCss.includes(".psb-sandbox.accrue-admin") ||
+    !appCss.includes('.psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"]')
+  ) {
+    fail(`${capture.id} source no longer supports the recorded Storybook brand/shell boundary`);
+  }
+  if (!host.claim_limit?.includes("no data-admin-profile marker, full AppShell")) {
+    fail(`${capture.id} Storybook component-sandbox claim limit is missing`);
+  }
 }
 
 function validatePilot(catalog, pilot, { requireReview = false } = {}) {
@@ -560,6 +728,9 @@ function validateReview(review, captures, producer) {
     if (!capture || inspected.sha256 !== capture.sha256) fail("review references a missing or mismatched image");
     nonEmpty(inspected.content_specific_reason, `${inspected.capture_id} inspection reason`);
     if (inspected.content_specific_reason.trim().length < 40) fail(`${inspected.capture_id} inspection reason is not specific enough`);
+    if (capture.profile?.name === "storybook-accrue-admin-sandbox" && inspected.claim_scope !== "state_identity_only") {
+      fail(`${inspected.capture_id} reviewer scope overstates the aggregate registry index card`);
+    }
   }
   for (const field of ASSESSMENT_FIELDS) nonEmpty(review.assessment?.[field], `review assessment ${field}`);
   validateOwnershipRoles(review.ownership);
@@ -724,6 +895,7 @@ function validateCaptureProvenance(row, capture, run, captureProperty = "review_
   sameJson(adapted.source_paths, sourcePaths, `${row.case_id} source references`);
   const entry = readJson(CATALOG_PATH, "catalog").entries.find((item) => item.id === row.entry_id);
   if (!entry) fail(`${row.case_id} references an unknown catalog entry`);
+  validateComponentRegistryCompatibilityCapture(adapted, entry);
   sameJson(row.source_refs || [], entry.source_refs, `${row.case_id} catalog source references`);
   sameJson(row.story_refs || [], entry.story_refs, `${row.case_id} catalog story references`);
   if (adapted.scenario !== `${row.entry_id}/${row.state}`) fail(`${row.case_id} scenario identity differs`);
@@ -738,6 +910,22 @@ function validateCaptureProvenance(row, capture, run, captureProperty = "review_
   }
   const sourceDigest = sha256(Buffer.from(JSON.stringify(sourcePairs)));
   if (sourceDigest !== adapted.source_sha256) fail(`${row.case_id} source provenance hash is inconsistent`);
+  if (adapted.profile?.name === "storybook-accrue-admin-sandbox") {
+    const scope = row.claim_scope_provenance;
+    if (
+      row.claim_scope !== "state_identity_only" ||
+      scope?.source_profile !== adapted.profile.name ||
+      scope?.source_field !== "profile.host_context.specimen_scope" ||
+      scope?.specimen_scope !== "Aggregate registry row only; referenced component variations are not rendered in this page." ||
+      scope?.rendered_control_count !== 0 ||
+      scope?.resolution !== "The selected aggregate registry row identifies family/state text only; no referenced component control or state change is rendered."
+    ) {
+      fail(`${row.case_id} resolved claim promotes its aggregate index card beyond state identity only`);
+    }
+    sameJson(scope.source_bindings, adapted.profile.host_context.source_bindings, `${row.case_id} claim scope source provenance`);
+  } else if (row.claim_scope !== undefined || row.claim_scope_provenance !== undefined) {
+    fail(`${row.case_id} carries an index-card claim outside the source-supported Storybook registry lane`);
+  }
   const rendererPath = adapted.renderer_identity?.path;
   if (!rendererPath || !digestValues[rendererPath]) fail(`${row.case_id} renderer provenance is missing from the receipt`);
   const rendererFile = resolveRepoSourceFile(rendererPath, `${row.case_id} renderer file`);
@@ -762,6 +950,7 @@ function validateReviewerArtifact(review, caseId, capture) {
   if (!recorded || recorded.sha256 !== capture.sha256 || recorded.content_specific_reason !== inspected.content_specific_reason) {
     fail(`${caseId} independent reviewer hash/reason binding differs`);
   }
+  if (recorded.claim_scope !== inspected.claim_scope) fail(`${caseId} independent reviewer claim scope differs from the case ledger`);
   return artifact;
 }
 
@@ -1245,6 +1434,92 @@ async function selfTest() {
       profile: { name: "accrue" }, settled: { fonts: true, images: true, layout: true },
     };
     validateCapture(validCapture, "run-fixture", temporary);
+    const componentEntry = catalog.entries.find((item) => item.id === "primitive.input");
+    const componentSandboxCapture = {
+      ...validCapture,
+      id: "primitive.input::default::light::viewport-1280",
+      case_id: "primitive.input::default::light::viewport-1280",
+      theme: "light",
+      viewport_css_px: 1280,
+      profile: {
+        name: "storybook-accrue-admin-sandbox",
+        product_profile: "not-present",
+        host_context: {
+          kind: "phoenix-storybook-component-sandbox",
+          data_admin_profile_marker: null,
+          class_tokens: ["accrue-admin", "psb-sandbox"],
+          document_class_tokens: ["psb"],
+          color_scheme: "light",
+          tokens: {
+            base: "#F3EEDF", elevated: "#FBF8F0", primary: "#17392D", muted: "#5B6A60", accent: "#17392D",
+            font_sans: '"Public Sans", sans-serif', font_display: '"Besley", serif', font_mono: '"IBM Plex Mono", monospace',
+          },
+          registry_row: { family: "input", font_family: '"Public Sans", sans-serif', color: "rgb(23, 57, 45)", background_color: "rgb(251, 248, 240)", border_color: "rgb(216, 208, 188)" },
+          state_marker: { state: "default", text: "default", font_family: '"Public Sans", sans-serif', color: "rgb(23, 57, 45)", background_color: "rgba(0, 0, 0, 0)", border_color: "rgb(23, 57, 45)" },
+          rendered_control_count: 0,
+          specimen_scope: "Aggregate registry row only; referenced component variations are not rendered in this page.",
+          source_bindings: COMPONENT_SANDBOX_PROFILE_SOURCES.map((relative) => ({
+            path: relative,
+            sha256: sha256(readFileSync(resolveRepoSourceFile(relative, "fixture profile source"))),
+          })),
+          claim_limit: "This static specimen has no data-admin-profile marker, full AppShell or mounted saved-preference behavior.",
+        },
+      },
+      presentation_scope: {
+        kind: "storybook-component-preview",
+        product_ui_preview: false,
+        profile: "storybook-accrue-admin-sandbox",
+        claim_limit: "Static registry row only.",
+      },
+      capture_region: {
+        kind: "source-bound-index-card-row",
+        selector: '[data-storybook-family="input"]',
+        marker_selector: '[data-storybook-family="input"] [data-storybook-state="default"]',
+        scroll_method: "Element.scrollIntoView({ block: center, inline: nearest, behavior: instant })",
+        bounds_css_px: { x: 100, y: 200, width: 300, height: 180 },
+        capture_bounds_css_px: { x: 100, y: 200, width: 300, height: 180 },
+        selected_marker_bounds_css_px: { x: 120, y: 280, width: 50, height: 20 },
+        viewport_bounds_css_px: { width: 1280, height: 900 },
+        row_entirely_within_viewport: true,
+        capture_scope: "Complete registry index-card row; referenced component variations are not rendered in this page.",
+        selected_marker_text: "default",
+        selected_marker_visible_and_unobscured: true,
+      },
+    };
+    validateCapture(componentSandboxCapture, "run-fixture", temporary);
+    validateComponentRegistryCompatibilityCapture(componentSandboxCapture, componentEntry);
+    assert.throws(
+      () => validateComponentRegistryCompatibilityCapture({
+        ...componentSandboxCapture,
+        capture_region: { ...componentSandboxCapture.capture_region, selected_marker_visible_and_unobscured: false },
+      }, componentEntry),
+      /does not show its exact selected state in a visible, source-bound index-card row capture/
+    );
+    assert.throws(
+      () => validateComponentRegistryCompatibilityCapture(componentSandboxCapture, catalog.entries.find((item) => item.id === "screen.customer.collection")),
+      /outside its source-linked registry specimen/
+    );
+    assert.throws(
+      () => validateComponentRegistryCompatibilityCapture({
+        ...componentSandboxCapture,
+        profile: { ...componentSandboxCapture.profile, host_context: { ...componentSandboxCapture.profile.host_context, rendered_control_count: 1 } },
+      }, componentEntry),
+      /incorrectly claims the aggregate registry row renders/
+    );
+    assert.throws(
+      () => validateComponentRegistryCompatibilityCapture({
+        ...componentSandboxCapture,
+        profile: { ...componentSandboxCapture.profile, host_context: { ...componentSandboxCapture.profile.host_context, tokens: { ...componentSandboxCapture.profile.host_context.tokens, font_sans: '"Geist", sans-serif' } } },
+      }, componentEntry),
+      /typography differs from the source-defined Accrue brand roles/
+    );
+    assert.throws(
+      () => validateComponentRegistryCompatibilityCapture({
+        ...componentSandboxCapture,
+        profile: { ...componentSandboxCapture.profile, host_context: { ...componentSandboxCapture.profile.host_context, registry_row: { ...componentSandboxCapture.profile.host_context.registry_row, background_color: "rgb(255, 255, 255)" } } },
+      }, componentEntry),
+      /settled Storybook component-registry row_background differs from its light Accrue role/
+    );
     const validNativeAreaCapture = {
       ...validCapture,
       id: "area.activity-development::catalog::light::viewport-1280",

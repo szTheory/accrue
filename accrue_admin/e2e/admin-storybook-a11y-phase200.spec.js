@@ -1233,9 +1233,16 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
             ...regionFacts,
           };
         }
-        const facts = await targetPage.evaluate(() => {
+        const facts = await targetPage.evaluate(({ family, state }) => {
           const profileElement = document.querySelector("[data-admin-profile]");
           const heading = document.querySelector("h1, h2, [role=heading]");
+          const sandbox = document.querySelector(".psb-sandbox");
+          const sandboxStyle = sandbox ? getComputedStyle(sandbox) : null;
+          const stateMarker = document.querySelector(`[data-storybook-family="${family}"] [data-storybook-state="${state}"]`);
+          const registryRow = stateMarker?.closest("[data-storybook-family]");
+          const registryRowStyle = registryRow ? getComputedStyle(registryRow) : null;
+          const stateMarkerStyle = stateMarker ? getComputedStyle(stateMarker) : null;
+          const renderedControls = registryRow?.querySelectorAll("button, input, select, textarea, [role=checkbox], [role=radio]") || [];
           const markElements = [...document.querySelectorAll("img, svg[aria-label], [data-brand-mark]")];
           const rootStyle = getComputedStyle(document.documentElement);
           const headingStyle = heading ? getComputedStyle(heading) : null;
@@ -1243,6 +1250,39 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
             viewport_css_px: window.innerWidth,
             visual_viewport_scale: window.visualViewport?.scale ?? 1,
             profile: profileElement?.getAttribute("data-admin-profile") || "",
+            storybook_sandbox: sandbox && sandboxStyle ? {
+              class_tokens: [...sandbox.classList].sort(),
+              document_class_tokens: [...document.documentElement.classList].sort(),
+              color_scheme: sandboxStyle.colorScheme,
+              tokens: {
+                base: sandboxStyle.getPropertyValue("--ax-base").trim(),
+                elevated: sandboxStyle.getPropertyValue("--ax-elevated").trim(),
+                primary: sandboxStyle.getPropertyValue("--ax-primary").trim(),
+                muted: sandboxStyle.getPropertyValue("--ax-muted").trim(),
+                accent: sandboxStyle.getPropertyValue("--ax-accent").trim(),
+                font_sans: sandboxStyle.getPropertyValue("--ax-font-sans").trim(),
+                font_display: sandboxStyle.getPropertyValue("--ax-font-display").trim(),
+                font_mono: sandboxStyle.getPropertyValue("--ax-font-mono").trim(),
+              },
+              registry_row: registryRow && registryRowStyle ? {
+                family: registryRow.getAttribute("data-storybook-family"),
+                class_name: typeof registryRow.className === "string" ? registryRow.className : "",
+                text: registryRow.innerText,
+                background_color: registryRowStyle.backgroundColor,
+                color: registryRowStyle.color,
+                border_color: registryRowStyle.borderColor,
+                font_family: registryRowStyle.fontFamily,
+              } : null,
+              state_marker: stateMarker && stateMarkerStyle ? {
+                state: stateMarker.getAttribute("data-storybook-state"),
+                text: stateMarker.innerText,
+                background_color: stateMarkerStyle.backgroundColor,
+                color: stateMarkerStyle.color,
+                border_color: stateMarkerStyle.borderColor,
+                font_family: stateMarkerStyle.fontFamily,
+              } : null,
+              rendered_control_count: renderedControls.length,
+            } : null,
             fonts_loaded: document.fonts ? document.fonts.status === "loaded" : false,
             body_font: getComputedStyle(document.body).fontFamily,
             heading_font: headingStyle?.fontFamily || "",
@@ -1260,7 +1300,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
               loaded: element.tagName.toLowerCase() !== "img" || element.complete && element.naturalWidth > 0,
             })),
           };
-        });
+        }, { family: pair.entry_id.replace(/^primitive\./, ""), state: pair.state });
         const areaDocumentationRoutes = {
           // Activity/development uses the native area source map, not a product-profile preview.
           "area.activity-development": "/billing/dev/storybook/areas/activity_development",
@@ -1290,8 +1330,65 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
         if (nativeAreaDocumentation && facts.profile) {
           throw new Error("native Storybook area documentation unexpectedly has a product-profile marker");
         }
-        if (!nativeAreaDocumentation && facts.profile !== "accrue") {
+        const componentRegistryCompatibility =
+          pair.story_ref === "storybook/components/component_registry.story.exs" &&
+          !facts.profile &&
+          facts.storybook_sandbox?.class_tokens.includes("psb-sandbox") &&
+          facts.storybook_sandbox?.class_tokens.includes("accrue-admin");
+        if (!nativeAreaDocumentation && facts.profile !== "accrue" && !componentRegistryCompatibility) {
           throw new Error(`selected product preview profile is ${facts.profile || "missing"}; expected accrue`);
+        }
+        if (componentRegistryCompatibility) {
+          const expectedBase = theme === "dark" ? "#17392D" : "#F3EEDF";
+          const expectedSettledStyles = theme === "dark"
+            ? {
+                row_background: "rgb(31, 69, 56)",
+                row_color: "rgb(243, 238, 223)",
+                row_border: "rgba(242, 237, 222, 0.16)",
+                state_background: "rgba(0, 0, 0, 0)",
+                state_color: "rgb(243, 238, 223)",
+                state_border: "rgb(243, 238, 223)",
+              }
+            : {
+                row_background: "rgb(251, 248, 240)",
+                row_color: "rgb(23, 57, 45)",
+                row_border: "rgb(216, 208, 188)",
+                state_background: "rgba(0, 0, 0, 0)",
+                state_color: "rgb(23, 57, 45)",
+                state_border: "rgb(23, 57, 45)",
+              };
+          if (facts.storybook_sandbox.tokens.base.toUpperCase() !== expectedBase) {
+            throw new Error(`source-defined component sandbox base token is ${facts.storybook_sandbox.tokens.base || "missing"}; expected ${expectedBase}`);
+          }
+          if (
+            !facts.storybook_sandbox.tokens.font_sans.includes("Public Sans") ||
+            !facts.storybook_sandbox.tokens.font_display.includes("Besley") ||
+            !facts.storybook_sandbox.tokens.font_mono.includes("IBM Plex Mono")
+          ) {
+            throw new Error(`source-defined component sandbox fonts do not match the Accrue Storybook brand roles: ${JSON.stringify(facts.storybook_sandbox.tokens)}`);
+          }
+          if (!facts.storybook_sandbox.registry_row?.font_family || !facts.storybook_sandbox.state_marker?.font_family) {
+            throw new Error("source-defined component registry row has no settled font style");
+          }
+          if (
+            !facts.storybook_sandbox.registry_row.font_family.includes("Public Sans") ||
+            !facts.storybook_sandbox.state_marker.font_family.includes("Public Sans")
+          ) {
+            throw new Error("settled component-registry row/state typography is not the source-defined Public Sans role");
+          }
+          const settledStyleValues = {
+            row_background: facts.storybook_sandbox.registry_row.background_color,
+            row_color: facts.storybook_sandbox.registry_row.color,
+            row_border: facts.storybook_sandbox.registry_row.border_color,
+            state_background: facts.storybook_sandbox.state_marker.background_color,
+            state_color: facts.storybook_sandbox.state_marker.color,
+            state_border: facts.storybook_sandbox.state_marker.border_color,
+          };
+          for (const [name, expected] of Object.entries(expectedSettledStyles)) {
+            if (settledStyleValues[name] !== expected) {
+              throw new Error(`settled Storybook component-registry ${name} is ${settledStyleValues[name] || "missing"}; expected ${expected}`);
+            }
+          }
         }
         if (facts.visual_viewport_scale !== 1) throw new Error(`selected preview zoom is ${facts.visual_viewport_scale}; expected 1`);
         if (!facts.fonts_loaded || facts.marks.some((mark) => !mark.loaded)) throw new Error("selected preview fonts or brand marks did not settle");
@@ -1303,7 +1400,94 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
         const capturesDir = path.join(outputDir, "captures");
         fs.mkdirSync(capturesDir, { recursive: true });
         const absolutePath = path.join(capturesDir, filename);
-        const imageBytes = supplementalRegionMode.startsWith("billing-records-") || supplementalRegionMode.startsWith("recovery-") || supplementalRegionMode.startsWith("activity-development-") || supplementalRegionMode.startsWith("development-tool-") || supplementalRegionMode.startsWith("audit-delivery-") || supplementalRegionMode.startsWith("connected-accounts-") || supplementalRegionMode.startsWith("commercial-")
+        let componentRegistryRegion = null;
+        let captureContainerWidth = bounds.width;
+        if (componentRegistryCompatibility) {
+          const family = pair.entry_id.replace(/^primitive\./, "");
+          const state = pair.state;
+          const familySelector = `[data-storybook-family="${family}"]`;
+          const markerSelector = `${familySelector} [data-storybook-state="${state}"]`;
+          const familyRow = targetPage.locator(familySelector);
+          await familyRow.evaluate((element) => element.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" }));
+          await targetPage.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+          const initiallyFits = await familyRow.evaluate((element) => {
+            const row = element.getBoundingClientRect();
+            return row.top >= 0 && row.bottom <= window.innerHeight;
+          });
+          if (!initiallyFits) {
+            await familyRow.evaluate((element) => {
+              const priorScrollMargin = element.style.scrollMarginBlockStart;
+              element.style.scrollMarginBlockStart = "132px";
+              element.scrollIntoView({ block: "start", inline: "nearest", behavior: "instant" });
+              element.style.scrollMarginBlockStart = priorScrollMargin;
+            });
+            await targetPage.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+          }
+          componentRegistryRegion = await familyRow.evaluate((element, { markerSelector, familySelector }) => {
+            const marker = document.querySelector(markerSelector);
+            if (!marker || !element.contains(marker)) throw new Error("selected state marker is not inside its component-registry family row");
+            const row = element.getBoundingClientRect();
+            const state = marker.getBoundingClientRect();
+            const x = state.left + state.width / 2;
+            const y = state.top + state.height / 2;
+            const hit = document.elementFromPoint(x, y);
+            const markerVisible = row.width > 0 && row.height > 0 && state.width > 0 && state.height > 0 &&
+              row.left >= 0 && row.right <= window.innerWidth && state.left >= row.left && state.right <= row.right &&
+              state.top >= 0 && state.bottom <= window.innerHeight && state.top >= row.top && state.bottom <= row.bottom &&
+              Boolean(hit && (hit === marker || marker.contains(hit)));
+            const rect = (value) => ({ x: Number(value.x.toFixed(2)), y: Number(value.y.toFixed(2)), width: Number(value.width.toFixed(2)), height: Number(value.height.toFixed(2)) });
+            const rowWithinViewport = row.top >= 0 && row.bottom <= window.innerHeight;
+            const selectedMarker = rect(state);
+            const common = {
+              selector: element.matches(familySelector) ? familySelector : "",
+              marker_selector: markerSelector,
+              bounds_css_px: rect(row),
+              selected_marker_bounds_css_px: selectedMarker,
+              viewport_bounds_css_px: { width: window.innerWidth, height: window.innerHeight },
+              row_entirely_within_viewport: rowWithinViewport,
+              selected_marker_text: marker.innerText,
+              selected_marker_visible_and_unobscured: markerVisible,
+            };
+            if (!markerVisible) throw new Error("selected state marker is clipped or obscured after source-bound index-card scroll");
+            if (rowWithinViewport) {
+              return {
+                ...common,
+                kind: "source-bound-index-card-row",
+                scroll_method: "Element.scrollIntoView({ block: center, inline: nearest, behavior: instant })",
+                capture_bounds_css_px: rect(row),
+                capture_scope: "Complete registry index-card row; referenced component variations are not rendered in this page.",
+              };
+            }
+            const header = element.querySelector(":scope > header");
+            const stateField = element.querySelector("dl > div:nth-of-type(2)");
+            if (!header || !stateField) throw new Error("component-registry family row has no source-defined heading and applicable-state field");
+            const headingRect = header.getBoundingClientRect();
+            const fieldRect = stateField.getBoundingClientRect();
+            const headingCenter = document.elementFromPoint(headingRect.left + headingRect.width / 2, headingRect.top + headingRect.height / 2);
+            const fieldCenter = document.elementFromPoint(fieldRect.left + fieldRect.width / 2, fieldRect.top + fieldRect.height / 2);
+            const clip = { x: row.left, y: row.top, width: row.width, height: fieldRect.bottom - row.top + 8 };
+            const bandVisible = clip.x >= 0 && clip.y >= 0 && clip.x + clip.width <= window.innerWidth && clip.y + clip.height <= window.innerHeight &&
+              headingRect.top >= clip.y && headingRect.bottom <= clip.y + clip.height &&
+              fieldRect.top >= clip.y && fieldRect.bottom <= clip.y + clip.height &&
+              Boolean(headingCenter && header.contains(headingCenter)) && Boolean(fieldCenter && stateField.contains(fieldCenter));
+            if (!bandVisible) throw new Error("source-bound heading and applicable-state band is clipped or obscured after the fixed-host offset scroll");
+            return {
+              ...common,
+              kind: "source-bound-index-card-state-band",
+              scroll_method: "Temporarily set 132px scroll-margin, scroll family row to start, restore style before capture",
+              capture_bounds_css_px: rect(clip),
+              capture_scope: "Family heading, variants, and applicable states field through the selected static state label; remaining index-card content is outside this viewport crop.",
+              heading_visible_and_unobscured: true,
+              applicable_states_field_visible_and_unobscured: true,
+            };
+          }, { markerSelector, familySelector });
+          captureContainerWidth = componentRegistryRegion.bounds_css_px.width;
+        }
+        const imageBytes = componentRegistryCompatibility
+          ? componentRegistryRegion.kind === "source-bound-index-card-state-band"
+            ? await targetPage.screenshot({ clip: componentRegistryRegion.capture_bounds_css_px, animations: "disabled" })
+            : await targetPage.locator(componentRegistryRegion.selector).screenshot({ animations: "disabled" })
+          : supplementalRegionMode.startsWith("billing-records-") || supplementalRegionMode.startsWith("recovery-") || supplementalRegionMode.startsWith("activity-development-") || supplementalRegionMode.startsWith("development-tool-") || supplementalRegionMode.startsWith("audit-delivery-") || supplementalRegionMode.startsWith("connected-accounts-") || supplementalRegionMode.startsWith("commercial-")
           ? await targetPage.locator(supplementalRegion.selector).first().screenshot({ animations: "disabled" })
           : await targetPage.screenshot({ fullPage: !supplementalRegionMode, animations: "disabled" });
         fs.writeFileSync(absolutePath, imageBytes, { flag: "wx" });
@@ -1313,6 +1497,16 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           path: sourcePath,
           sha256: digestValues[sourcePath] || "missing",
         })))));
+        const componentRegistryProfileSources = componentRegistryCompatibility
+          ? [
+              "accrue_admin/lib/accrue_admin/dev/storybook.ex",
+              "accrue_admin/assets/css/theme.css",
+              "accrue_admin/assets/css/app.css",
+            ].map((sourcePath) => ({
+              path: sourcePath,
+              sha256: sha256(fs.readFileSync(path.join(repoRoot, sourcePath))),
+            }))
+          : undefined;
         const capture = {
           id: supplementalRegionMode ? `${caseId}::supplemental::${supplementalRegionMode}` : caseId,
           case_id: caseId,
@@ -1322,7 +1516,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           image_width: imageBytes.readUInt32BE(16),
           image_height: imageBytes.readUInt32BE(20),
           viewport_css_px: facts.viewport_css_px,
-          container_css_px: Number(bounds.width.toFixed(2)),
+          container_css_px: Number(captureContainerWidth.toFixed(2)),
           theme,
           zoom: facts.visual_viewport_scale,
           visual_viewport_scale: facts.visual_viewport_scale,
@@ -1343,13 +1537,37 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           source_paths: sourcePaths,
           raw_domain_text: rawDomainText,
           profile: {
-            name: nativeAreaDocumentation ? "storybook-native-shell" : facts.profile,
-            product_profile: nativeAreaDocumentation ? "not-present" : "accrue",
+            name: nativeAreaDocumentation
+              ? "storybook-native-shell"
+              : componentRegistryCompatibility
+                ? "storybook-accrue-admin-sandbox"
+                : facts.profile,
+            product_profile: nativeAreaDocumentation || componentRegistryCompatibility ? "not-present" : "accrue",
+            ...(componentRegistryCompatibility ? {
+              host_context: {
+                kind: "phoenix-storybook-component-sandbox",
+                data_admin_profile_marker: facts.profile || null,
+                class_tokens: facts.storybook_sandbox.class_tokens,
+                document_class_tokens: facts.storybook_sandbox.document_class_tokens,
+                color_scheme: facts.storybook_sandbox.color_scheme,
+                tokens: facts.storybook_sandbox.tokens,
+                registry_row: facts.storybook_sandbox.registry_row,
+                state_marker: facts.storybook_sandbox.state_marker,
+                rendered_control_count: facts.storybook_sandbox.rendered_control_count,
+                specimen_scope: "Aggregate registry row only; referenced component variations are not rendered in this page.",
+                source_bindings: componentRegistryProfileSources,
+                claim_limit: "Phoenix Storybook's source-defined accrue-admin sandbox applies Accrue's light/dark palette and typography to this static component specimen. It has no data-admin-profile marker, full AppShell, brand marks, or mounted saved-preference behavior, so it is not a product-page or mounted-theme claim.",
+              },
+            } : {}),
             body_font: facts.body_font,
             heading_font: facts.heading_font,
             heading_color: facts.heading_color,
-            canvas_background: facts.canvas_background,
-            palette: facts.palette,
+            canvas_background: componentRegistryCompatibility
+              ? facts.storybook_sandbox.tokens.base
+              : facts.canvas_background,
+            palette: componentRegistryCompatibility
+              ? facts.storybook_sandbox.tokens
+              : facts.palette,
             marks: facts.marks,
           },
           presentation_scope: nativeAreaDocumentation
@@ -1358,11 +1576,19 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
                 product_ui_preview: false,
                 claim_limit: "Native Storybook navigation/documentation only; no Accrue product component preview is present.",
               }
-            : { kind: "admin-product-preview", product_ui_preview: true, profile: "accrue" },
+            : componentRegistryCompatibility
+              ? {
+                  kind: "storybook-component-preview",
+                  product_ui_preview: false,
+                  profile: "storybook-accrue-admin-sandbox",
+                  claim_limit: "A source-backed static production-component specimen in Phoenix Storybook's explicitly branded sandbox; no full Admin page, data-admin-profile marker, brand marks, or mounted saved-preference behavior is present.",
+                }
+              : { kind: "admin-product-preview", product_ui_preview: true, profile: "accrue" },
           settled: { fonts: facts.fonts_loaded, images: facts.marks.every((mark) => mark.loaded), layout: true },
           producer: producingCommand,
           measured_property: row.measured_property,
           ...(supplementalRegion ? { capture_region: supplementalRegion } : {}),
+          ...(componentRegistryRegion ? { capture_region: componentRegistryRegion } : {}),
         };
         if (supplementalRegionMode) row.supplemental_capture = capture;
         else row.review_capture = capture;
@@ -2005,6 +2231,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
                     await captureReviewEvidence(scanPage, pair, width, theme, row);
                   }
                 } catch (error) {
+                  row.result = "failed";
                   row.error = error.message;
                 }
               }
