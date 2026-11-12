@@ -254,6 +254,7 @@ function main(configPath) {
 
   const assembledFindings = [];
   const findingIdsByCase = new Map();
+  const supplementalCapturesById = new Map(supplementalRecords.map((record) => [record.capture.id, record.capture]));
   const reviewerFindingSources = [
     ...reviewerArtifacts.map((item) => ({ ...item, supplemental: false })),
     ...supplementalArtifacts.map((item) => ({ ...item, supplemental: true })),
@@ -264,12 +265,27 @@ function main(configPath) {
     for (const [index, finding] of (artifact.findings || []).entries()) {
       const sourceId = finding.id || `finding-${index + 1}`;
       const findingId = `BR-${sourcePath.split("/").pop().replace(/\.json$/, "").toUpperCase().replace(/[^A-Z0-9]+/g, "-")}-${String(index + 1).padStart(2, "0")}`;
-      const evidence = (finding.evidence || []).map((item) => ({
-        ...(item.case_id ? { case_id: item.case_id } : {}),
-        ...((item.capture_id || item.supplemental_capture_id) ? { capture_id: item.capture_id || item.supplemental_capture_id } : {}),
-        path: item.path,
-        sha256: item.sha256,
-      }));
+      const evidence = (finding.evidence || []).map((item) => {
+        const suppliedCaptureId = item.capture_id || item.supplemental_capture_id;
+        const artifactSupplement = item.case_id
+          ? supplementalByArtifactAndCase.get(`${sourcePath}::${item.case_id}`)
+          : undefined;
+        const matchingSupplement = artifactSupplement &&
+          artifactSupplement.capture.path === item.path &&
+          artifactSupplement.capture.sha256 === item.sha256
+          ? artifactSupplement.capture
+          : undefined;
+        const supplementalCapture = suppliedCaptureId
+          ? supplementalCapturesById.get(suppliedCaptureId)
+          : matchingSupplement;
+        const captureId = suppliedCaptureId || supplementalCapture?.id;
+        return {
+          ...(item.case_id ? { case_id: item.case_id } : {}),
+          ...(captureId ? { capture_id: captureId } : {}),
+          path: item.path || supplementalCapture?.path,
+          sha256: item.sha256,
+        };
+      });
       const caseIds = [...new Set([
         ...(Array.isArray(finding.affected_cases) ? finding.affected_cases : []),
         ...(Array.isArray(finding.case_ids) ? finding.case_ids : []),

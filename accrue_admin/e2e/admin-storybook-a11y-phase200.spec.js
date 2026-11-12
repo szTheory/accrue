@@ -286,6 +286,10 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
         "customer-detail-outcome-and-evidence",
         "billing-records-content-and-outcomes",
         "billing-records-action-band",
+        "billing-records-outcome-feedback",
+        "billing-records-collection-content",
+        "billing-records-invoice-detail-content",
+        "billing-records-invoice-success-content",
       ]);
       if (supplementalRegionMode && !supplementalRegionModes.has(supplementalRegionMode)) {
         throw new Error("unsupported Phase 257.1 supplemental region capture mode");
@@ -425,16 +429,33 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           const isCustomerMode = supplementalRegionMode === "customer-detail-outcome-and-evidence";
           const isBillingRecordsMode = supplementalRegionMode === "billing-records-content-and-outcomes";
           const isBillingActionBandMode = supplementalRegionMode === "billing-records-action-band";
+          const isBillingFeedbackMode = supplementalRegionMode === "billing-records-outcome-feedback";
+          const isBillingCollectionContentMode = supplementalRegionMode === "billing-records-collection-content";
+          const isInvoiceDetailContentMode =
+            supplementalRegionMode === "billing-records-invoice-detail-content" ||
+            supplementalRegionMode === "billing-records-invoice-success-content";
           const resultStates = new Set(["result_confirmed", "result_pending", "result_failed", "result_unconfirmed"]);
           const billingStates = new Set(["scheduled_cancellation", "incomplete_evidence"]);
           const evidenceStates = new Set(["evidence_unavailable", "incomplete_evidence"]);
           if (
-            (isBillingRecordsMode || isBillingActionBandMode) &&
+            (isBillingRecordsMode || isBillingActionBandMode || isBillingFeedbackMode || isBillingCollectionContentMode || isInvoiceDetailContentMode) &&
             ![
               "screen.invoice.collection::default",
+              "screen.invoice.collection::duplicate_labels",
+              "screen.invoice.collection::filtered_empty",
+              "screen.invoice.collection::loading",
+              "screen.invoice.collection::long_content",
               "screen.invoice.detail::default",
+              "screen.invoice.detail::boundary",
+              "screen.invoice.detail::success",
+              "screen.invoice.detail::long_content",
+              "screen.invoice.detail::missing_evidence",
               "screen.invoice.detail::tax_failure",
               "screen.payment.collection::default",
+              "screen.payment.collection::duplicate_labels",
+              "screen.payment.collection::filtered_empty",
+              "screen.payment.collection::loading",
+              "screen.payment.collection::long_content",
               "screen.payment.detail::questioned_payment",
               "screen.payment.detail::result_confirmed",
               "screen.payment.detail::result_pending",
@@ -461,6 +482,12 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           }
           const billingRecordsSelector = isBillingActionBandMode
             ? "[data-ax-action-band]"
+            : isBillingFeedbackMode
+              ? '.ax-flash-group[aria-label="Notifications"]'
+              : isBillingCollectionContentMode && (pair.entry_id === "screen.invoice.collection" || pair.entry_id === "screen.payment.collection")
+                ? ".ax-page .ax-data-table"
+              : isInvoiceDetailContentMode && pair.entry_id === "screen.invoice.detail"
+                ? ".ax-page"
             : isBillingRecordsMode && pair.entry_id === "screen.invoice.collection"
             ? ".ax-page .ax-data-table"
             : isBillingRecordsMode && pair.entry_id === "screen.payment.collection"
@@ -530,7 +557,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
             throw new Error(`${pair.entry_id}/${pair.state} supplemental region has no measurable bounds`);
           }
           supplementalRegion = {
-            kind: isBillingRecordsMode || isBillingActionBandMode
+            kind: isBillingRecordsMode || isBillingActionBandMode || isBillingFeedbackMode || isBillingCollectionContentMode || isInvoiceDetailContentMode
               ? "source-bound-element-after-scroll"
               : "viewport-after-source-supported-scroll",
             selector,
@@ -811,6 +838,27 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
             "screen.subscription.detail::result_pending",
             "screen.subscription.detail::result_unconfirmed",
             "screen.subscription.detail::scheduled_cancellation",
+          ] : supplementalRegionMode === "billing-records-outcome-feedback" ? [
+            "screen.payment.detail::result_confirmed",
+            "screen.payment.detail::result_failed",
+            "screen.payment.detail::result_pending",
+            "screen.payment.detail::result_unconfirmed",
+          ] : supplementalRegionMode === "billing-records-collection-content" ? [
+            "screen.invoice.collection::duplicate_labels",
+            "screen.invoice.collection::filtered_empty",
+            "screen.invoice.collection::loading",
+            "screen.invoice.collection::long_content",
+            "screen.payment.collection::duplicate_labels",
+            "screen.payment.collection::filtered_empty",
+            "screen.payment.collection::loading",
+            "screen.payment.collection::long_content",
+          ] : supplementalRegionMode === "billing-records-invoice-detail-content" ? [
+            "screen.invoice.detail::boundary",
+            "screen.invoice.detail::long_content",
+            "screen.invoice.detail::missing_evidence",
+            "screen.invoice.detail::success",
+          ] : supplementalRegionMode === "billing-records-invoice-success-content" ? [
+            "screen.invoice.detail::success",
           ] : supplementalRegionMode === "billing-records-content-and-outcomes" ? (
             reviewSlice === "ordinary" ? [
               "screen.invoice.collection::default",
