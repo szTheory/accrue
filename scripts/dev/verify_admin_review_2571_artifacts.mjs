@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, linkSync, readFileSync, realpathSync, readdirSync, statSync } from "node:fs";
 import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -15,6 +16,7 @@ const CATALOG_PATH = path.join(PHASE_DIR, "257.1-CATALOG.json");
 const PILOT_PATH = path.join(PHASE_DIR, "257.1-PILOT-LEDGER.json");
 const BATCHES_PATH = path.join(PHASE_DIR, "257.1-BATCHES.json");
 const TRANSITIONS_PATH = path.join(PHASE_DIR, "257.1-TRANSITIONS.json");
+const PROBE_CROSSWALK_PATH = path.join(PHASE_DIR, "257.1-PROBE-CROSSWALK.json");
 const WIDTHS = ["viewport-320", "viewport-321", "viewport-1280", "embedded-320", "embedded-321"];
 const THEMES = ["light", "dark"];
 const ASSESSMENT_FIELDS = [
@@ -1584,31 +1586,316 @@ function validateBatchLedger(catalog, manifest, definition, ledger, selected, re
   }
 }
 
+function aggregateCaptureReference(capture) {
+  return {
+    id: capture.id,
+    path: capture.path,
+    sha256: capture.sha256,
+    run_id: capture.run_id,
+    route: capture.route,
+    scenario: capture.scenario,
+    viewport_css_px: capture.viewport_css_px,
+    container_css_px: capture.container_css_px,
+    theme: capture.theme,
+    zoom: capture.zoom,
+    visual_viewport_scale: capture.visual_viewport_scale,
+    fixture_identity: capture.fixture_identity,
+    renderer_identity: capture.renderer_identity,
+    source_sha256: capture.source_sha256,
+    source_paths: capture.source_paths,
+    presentation_scope: capture.presentation_scope,
+    claim_limits: capture.claim_limits,
+  };
+}
+
+function validateAggregateLinks(manifest) {
+  if (manifest.aggregate_review_ledger?.path !== "257.1-REVIEW-LEDGER.json") {
+    fail("batch manifest does not name the canonical aggregate review ledger");
+  }
+  nonEmpty(manifest.aggregate_review_ledger.purpose, "aggregate review ledger purpose");
+  const expected = [
+    { from: "257.1-BATCHES.json", to: "257.1-REVIEW-LEDGER.json", via: "Recomputed exact case and transition union with all exclusions retained.", pattern: "257[.]1-REVIEW-LEDGER[.]json" },
+    { from: "257.1-REVIEW-LEDGER.json", to: "257.1-DESIGN-REVIEW.md", via: "Independent whole-job judgments cite the aggregate's immutable case and transition evidence.", pattern: "257[.]1-REVIEW-LEDGER[.]json" },
+    { from: "257.1-DESIGN-REVIEW.md", to: "257.1-REMEDIATION.json", via: "Observed findings and owner feedback map to prioritized bounded proposals and accountable follow-up.", pattern: "257[.]1-REMEDIATION[.]json" },
+  ];
+  if (JSON.stringify(manifest.key_links) !== JSON.stringify(expected)) fail("batch manifest aggregate artifact links differ from the required three-link chain");
+  for (const link of manifest.key_links) {
+    const pattern = new RegExp(link.pattern);
+    if (!pattern.test(link.from) && !pattern.test(link.to)) fail(`${link.from} to ${link.to} does not match its declared artifact pattern`);
+  }
+}
+
+function validateAggregateReview(manifest, transitionManifest, crosswalk, ledgers) {
+  validateAggregateLinks(manifest);
+  const ledgerPath = resolvedInside(PHASE_DIR, manifest.aggregate_review_ledger.path, "aggregate review ledger");
+  const aggregate = readJson(ledgerPath, "aggregate review ledger");
+  if (aggregate.schema_version !== 1 || aggregate.artifact_kind !== "source-bound-admin-design-review-aggregate") {
+    fail("aggregate review ledger schema or artifact identity is invalid");
+  }
+  if (aggregate.status !== "current-source-reconciled") fail("aggregate review ledger is not marked current-source-reconciled");
+  if (aggregate.catalog?.path !== "257.1-CATALOG.json" || aggregate.catalog.revision !== manifest.catalog_revision || aggregate.catalog.sha256 !== manifest.catalog_sha256) {
+    fail("aggregate catalog revision or digest differs from the current batch manifest");
+  }
+  if (JSON.stringify(aggregate.exact_expected_case_ids) !== JSON.stringify(manifest.expected_case_ids)) fail("aggregate exact expected case IDs differ from the current source inventory");
+  if (JSON.stringify(aggregate.exact_expected_transition_ids) !== JSON.stringify(manifest.expected_transition_ids)) fail("aggregate exact expected transition IDs differ from the current source inventory");
+  if (JSON.stringify(aggregate.source_exclusions) !== JSON.stringify(manifest.source_exclusions)) fail("aggregate source exclusions differ from the current catalog");
+  if (JSON.stringify(aggregate.non_applicable_state_rows) !== JSON.stringify(manifest.state_exclusions)) fail("aggregate non-applicable source rows differ from the current catalog");
+  if (JSON.stringify(aggregate.uncovered_source_rows) !== JSON.stringify(manifest.uncovered)) fail("aggregate uncovered source rows differ from the current catalog");
+  if (JSON.stringify(aggregate.supplemental_expected_case_ids) !== JSON.stringify(manifest.supplemental_expected_case_ids)) fail("aggregate supplemental expected cases differ from the current source inventory");
+  if (JSON.stringify(aggregate.flow_edge_inventory) !== JSON.stringify(manifest.flow_edge_inventory)) fail("aggregate flow-edge inventory differs from the current source inventory");
+  if (JSON.stringify(aggregate.edge_criteria) !== JSON.stringify(crosswalk.edge_criteria) || JSON.stringify(aggregate.ui_backstops) !== JSON.stringify(crosswalk.ui_backstops)) {
+    fail("aggregate edge or UI-backstop crosswalk differs from the current probe records");
+  }
+  const sourceReconciliation = aggregate.source_reconciliation || {};
+  if (sourceReconciliation.report_path !== "257.1-SOURCE-RECONCILIATION.md" ||
+      sourceReconciliation.batch_manifest_path !== "257.1-BATCHES.json" ||
+      sourceReconciliation.transition_manifest_path !== "257.1-TRANSITIONS.json" ||
+      sourceReconciliation.probe_crosswalk_path !== "257.1-PROBE-CROSSWALK.json") {
+    fail("aggregate source reconciliation links are incomplete");
+  }
+  if (sourceReconciliation.batch_manifest_sha256 !== sha256(readFileSync(BATCHES_PATH)) ||
+      sourceReconciliation.transition_manifest_sha256 !== sha256(readFileSync(TRANSITIONS_PATH)) ||
+      sourceReconciliation.probe_crosswalk_sha256 !== sha256(readFileSync(PROBE_CROSSWALK_PATH)) ||
+      JSON.stringify(sourceReconciliation.source_file_digests) !== JSON.stringify(manifest.source_file_digests)) {
+    fail("aggregate source reconciliation digests are stale");
+  }
+  if (JSON.stringify(aggregate.downstream_artifacts) !== JSON.stringify({ design_review_path: "257.1-DESIGN-REVIEW.md", remediation_path: "257.1-REMEDIATION.json" })) {
+    fail("aggregate downstream artifact links are incomplete");
+  }
+
+  const expectedCaseIds = [];
+  const expectedTransitions = [];
+  const expectedFindings = [];
+  const expectedBatchSources = [];
+  const sourceFindingIdCounts = new Map();
+  let observedTransitionCount = 0;
+  let sourceOnlyGapCount = 0;
+  const expectedCasesByCanonicalId = new Map();
+  const expectedTransitionsByCanonicalId = new Map();
+  const expectedFindingsByCanonicalId = new Map();
+  const catalog = readJson(CATALOG_PATH, "catalog");
+  const expectedCoverageDetail = {
+    by_batch: {},
+    by_tier: {},
+    by_presentation_scope: {},
+    by_product_preview_claim: {},
+    by_case_review_status: {},
+    by_independent_verdict: {},
+    transitions: { expected: manifest.expected_transition_ids.length, observed: 0, source_only_gaps: 0 },
+  };
+  for (const definition of manifest.batches) {
+    const ledgerFile = resolvedInside(PHASE_DIR, definition.ledger_path, `${definition.name} ledger`);
+    const ledger = ledgers.get(definition.name) || readJson(ledgerFile, `${definition.name} ledger`);
+    const ledgerSha = sha256(readFileSync(ledgerFile));
+    const records = ledger.cases || [];
+    expectedCoverageDetail.by_batch[definition.name] = {
+      cases: records.length,
+      findings: (ledger.findings || []).length,
+      transitions: ledger.transitions?.records?.length || 0,
+      observed_transitions: ledger.transitions?.observed_narrow_proof_count || 0,
+      source_only_gaps: ledger.transitions?.reviewed_evidence_gap_count || 0,
+      ledger_path: definition.ledger_path,
+      report_path: definition.report_path,
+    };
+    expectedCoverageDetail.transitions.observed += ledger.transitions?.observed_narrow_proof_count || 0;
+    expectedCoverageDetail.transitions.source_only_gaps += ledger.transitions?.reviewed_evidence_gap_count || 0;
+    for (const record of records) {
+      const canonicalId = `${definition.name}::${record.case_id}`;
+      expectedCaseIds.push(canonicalId);
+      const review = record.review || {};
+      const scope = record.capture?.presentation_scope || {};
+      const tier = catalog.entries.find((entry) => entry.id === record.entry_id)?.tier || "unknown";
+      const presentation = scope.kind || "unspecified";
+      const previewClaim = scope.product_ui_preview === true ? "product-preview-declared" : scope.product_ui_preview === false ? "documentation-only-declared" : "scope-unspecified";
+      expectedCoverageDetail.by_tier[tier] = (expectedCoverageDetail.by_tier[tier] || 0) + 1;
+      expectedCoverageDetail.by_presentation_scope[presentation] = (expectedCoverageDetail.by_presentation_scope[presentation] || 0) + 1;
+      expectedCoverageDetail.by_product_preview_claim[previewClaim] = (expectedCoverageDetail.by_product_preview_claim[previewClaim] || 0) + 1;
+      expectedCoverageDetail.by_case_review_status[record.status] = (expectedCoverageDetail.by_case_review_status[record.status] || 0) + 1;
+      expectedCoverageDetail.by_independent_verdict[review.verdict] = (expectedCoverageDetail.by_independent_verdict[review.verdict] || 0) + 1;
+      const expectedRecord = {
+        canonical_case_id: canonicalId,
+        batch: definition.name,
+        source_case_id: record.case_id,
+        entry_id: record.entry_id,
+        state: record.state,
+        theme: record.theme,
+        width: record.width,
+        case_status: record.status,
+        source_ledger_path: definition.ledger_path,
+        source_ledger_sha256: ledgerSha,
+        source_record_pointer: { array: "cases", key: "case_id", value: record.case_id },
+        capture: aggregateCaptureReference(record.capture),
+        finding_refs: (record.finding_ids || []).map((sourceId) => `${definition.name}::${sourceId}`),
+        source_finding_ids: record.finding_ids || [],
+        independent_review: {
+          reviewer: review.independent_reviewer?.identity,
+          role: review.independent_reviewer?.role,
+          verdict: review.verdict,
+          assessment: review.assessment,
+          ownership: review.ownership,
+          evidence_labels: review.evidence_labels,
+          claim_limits: review.claim_limits,
+          reviewer_artifact_path: review.reviewer_artifact_path,
+          reviewer_artifact_sha256: review.reviewer_artifact_sha256,
+          claim_scope: review.claim_scope || record.claim_scope || "case-bound; see source record",
+          inspection_records: (review.inspected_captures || []).map((inspection) => ({ capture_id: inspection.capture_id, sha256: inspection.sha256, content_specific_reason: inspection.content_specific_reason, claim_scope: inspection.claim_scope })),
+        },
+        presentation_scope: scope,
+      };
+      expectedCasesByCanonicalId.set(canonicalId, expectedRecord);
+    }
+    const localTransitions = ledger.transitions?.records || [];
+    observedTransitionCount += ledger.transitions?.observed_narrow_proof_count || 0;
+    sourceOnlyGapCount += ledger.transitions?.reviewed_evidence_gap_count || 0;
+    for (const record of localTransitions) {
+      const canonicalId = `${definition.name}::${record.id}`;
+      expectedTransitions.push(canonicalId);
+      expectedTransitionsByCanonicalId.set(canonicalId, {
+        canonical_transition_id: canonicalId,
+        batch: definition.name,
+        source_transition_id: record.id,
+        source_ledger_path: definition.ledger_path,
+        source_ledger_sha256: ledgerSha,
+        source_record_pointer: { object: "transitions.records", key: "id", value: record.id },
+        record,
+      });
+    }
+    for (let index = 0; index < (ledger.findings || []).length; index += 1) {
+      const finding = ledger.findings[index];
+      sourceFindingIdCounts.set(finding.id, (sourceFindingIdCounts.get(finding.id) || 0) + 1);
+      const canonicalId = `${definition.name}::${finding.id}`;
+      expectedFindings.push(canonicalId);
+      expectedFindingsByCanonicalId.set(canonicalId, {
+        canonical_finding_id: canonicalId,
+        batch: definition.name,
+        source_finding_id: finding.id,
+        source_ledger_path: definition.ledger_path,
+        source_ledger_sha256: ledgerSha,
+        source_record_pointer: { array: "findings", index, key: "id", value: finding.id },
+        title: finding.title,
+        source: finding.source,
+        severity: finding.severity,
+        reach: finding.reach,
+        task_consequence: finding.task_consequence,
+        disposition: finding.disposition,
+        evidence: finding.evidence,
+      });
+    }
+    expectedBatchSources.push({
+      batch: definition.name,
+      ledger_path: definition.ledger_path,
+      ledger_sha256: ledgerSha,
+      report_path: definition.report_path,
+      task_context: ledger.task,
+      case_count: records.length,
+      finding_count: (ledger.findings || []).length,
+      transition_count: localTransitions.length,
+      supplemental_review_records: (ledger.supplemental_evidence?.records || []).map((record) => ({
+        capture_id: record.capture?.id,
+        case_id: record.capture?.case_id,
+        path: record.capture?.path,
+        sha256: record.capture?.sha256,
+        reviewer: record.review?.independent_reviewer?.identity || record.independent_reviewer?.identity,
+        claim_scope: record.review?.claim_scope || record.claim_scope,
+      })),
+      supplemental_reviewer_artifacts: (ledger.supplemental_evidence?.reviewer_artifacts || []).map((artifact) => ({ path: artifact.path, sha256: artifact.sha256, reviewer: artifact.reviewer })),
+    });
+  }
+
+  assertExactSet((aggregate.cases || []).map((record) => record.canonical_case_id), expectedCaseIds, "aggregate canonical case records");
+  for (const record of aggregate.cases) {
+    const expected = expectedCasesByCanonicalId.get(record.canonical_case_id);
+    if (JSON.stringify(record) !== JSON.stringify(expected)) fail(`${record.canonical_case_id} aggregate case pointer, capture hash, or judgment differs from its immutable source record`);
+  }
+  assertExactSet((aggregate.transitions || []).map((record) => record.canonical_transition_id), expectedTransitions, "aggregate canonical transition records");
+  for (const record of aggregate.transitions) {
+    const expected = expectedTransitionsByCanonicalId.get(record.canonical_transition_id);
+    if (JSON.stringify(record) !== JSON.stringify(expected)) fail(`${record.canonical_transition_id} aggregate transition differs from its immutable source record`);
+  }
+  assertExactSet((aggregate.findings || []).map((record) => record.canonical_finding_id), expectedFindings, "aggregate canonical finding records");
+  for (const record of aggregate.findings) {
+    const expected = expectedFindingsByCanonicalId.get(record.canonical_finding_id);
+    if (JSON.stringify(record) !== JSON.stringify(expected)) fail(`${record.canonical_finding_id} aggregate finding differs from its immutable source record`);
+  }
+  assertExactSet((aggregate.batch_sources || []).map((record) => record.batch), manifest.batches.map((definition) => definition.name), "aggregate batch sources");
+  for (const record of aggregate.batch_sources || []) {
+    const expected = expectedBatchSources.find((item) => item.batch === record.batch);
+    if (JSON.stringify(record) !== JSON.stringify(expected)) fail(`${record.batch} aggregate source context or supplemental-review pointers differ from its immutable ledger`);
+  }
+  const duplicateSourceIds = [...sourceFindingIdCounts.entries()].filter(([, count]) => count > 1).map(([source_finding_id, batch_count]) => ({ source_finding_id, batch_count }));
+  if (aggregate.coverage?.current_catalog_entries !== manifest.expected_entry_ids.length || aggregate.coverage?.applicable_visual_cases !== expectedCaseIds.length || aggregate.coverage?.material_transitions !== expectedTransitions.length ||
+      aggregate.coverage?.source_exclusions !== manifest.source_exclusions.length || aggregate.coverage?.non_applicable_state_rows !== manifest.state_exclusions.length ||
+      aggregate.coverage?.edge_criteria !== crosswalk.edge_criteria.length || aggregate.coverage?.ui_backstops !== crosswalk.ui_backstops.length ||
+      aggregate.coverage?.source_finding_ids !== sourceFindingIdCounts.size || aggregate.coverage?.canonical_finding_records !== expectedFindings.length || JSON.stringify(aggregate.coverage?.duplicate_source_finding_ids_require_batch_qualification) !== JSON.stringify(duplicateSourceIds) ||
+      JSON.stringify(aggregate.coverage?.detail) !== JSON.stringify(expectedCoverageDetail) ||
+      aggregate.coverage?.detail?.transitions?.observed !== observedTransitionCount || aggregate.coverage?.detail?.transitions?.source_only_gaps !== sourceOnlyGapCount ||
+      observedTransitionCount + sourceOnlyGapCount !== expectedTransitions.length) {
+    fail("aggregate coverage totals do not match the exact source-bound rows");
+  }
+  return { status: "aggregate_pass", case_count: expectedCaseIds.length, transition_count: expectedTransitions.length, finding_count: expectedFindings.length, observed_transition_count: observedTransitionCount, source_only_gap_count: sourceOnlyGapCount };
+}
+
+function validateIndependentSynthesis() {
+  const reportPath = resolvedInside(PHASE_DIR, "257.1-DESIGN-REVIEW.md", "independent synthesis report");
+  const report = readFileSync(reportPath, "utf8");
+  for (const required of [
+    "independent synthesis reviewer (Codex)",
+    "Operator/adopter comprehension remains unmeasured and nonblocking",
+    "No broad interaction claim follows from the 82-row inventory.",
+    "1,130 static registry/contract cases",
+    "should have been treated as explicit source-backed specimen gaps",
+  ]) {
+    if (!report.includes(required)) fail(`independent synthesis report omits required claim limit or review lesson: ${required}`);
+  }
+  const expectedJobs = [
+    "flow.customer-subscription-investigation", "flow.invoice-investigation", "flow.payment-investigation",
+    "flow.recovery-campaign-investigation", "flow.event-investigation", "flow.webhook-recovery",
+    "flow.connected-account-investigation", "flow.coupon-review", "flow.promotion-code-review",
+    "flow.activity-development-review", "flow.development-tool-inspection", "primitive.button",
+    "primitive.empty-state", "pattern.group.table-empty-loading-error-pagination",
+  ];
+  for (const job of expectedJobs) if (!report.includes(job)) fail(`independent synthesis report omits job or materially distinct family ${job}`);
+  const captureRows = [...report.matchAll(/^\| `([^`]+)` \| `([^`]+)` \| `([a-f0-9]{64})` \|$/gm)];
+  if (captureRows.length !== 35) fail(`independent synthesis report must retain 35 directly inspected image identities; found ${captureRows.length}`);
+  const identities = new Set();
+  for (const [, id, candidate, expectedHash] of captureRows) {
+    if (identities.has(id)) fail(`independent synthesis repeats direct image identity ${id}`);
+    identities.add(id);
+    const file = resolvedInside(PHASE_DIR, candidate, `independent inspected capture ${id}`);
+    if (sha256(readFileSync(file)) !== expectedHash) fail(`independent inspected capture ${id} has a stale SHA-256`);
+  }
+  return { status: "independent_synthesis_pass", directly_inspected_images: captureRows.length, jobs_and_families: expectedJobs.length };
+}
+
 function complete(options) {
   const catalog = readJson(CATALOG_PATH, "catalog");
   const mismatches = sourceMismatches(catalog);
   if (mismatches.length) fail(`catalog source digests are stale: ${JSON.stringify(mismatches.slice(0, 20))}`);
   const manifest = readJson(BATCHES_PATH, "batches manifest");
   const assignmentSummary = validateBatchManifest(catalog, manifest);
-  const crosswalk = readJson(path.join(PHASE_DIR, "257.1-PROBE-CROSSWALK.json"), "probe crosswalk");
+  const crosswalk = readJson(PROBE_CROSSWALK_PATH, "probe crosswalk");
   validateProbeCrosswalk(catalog, crosswalk, manifest);
   const transitions = readJson(TRANSITIONS_PATH, "transitions manifest");
   const ledgerResults = [];
+  const ledgers = new Map();
   for (const definition of manifest.batches) {
     const file = resolvedInside(PHASE_DIR, definition.ledger_path, `${definition.name} ledger`);
     const ledger = readJson(file, `${definition.name} ledger`);
     validateBatchLedger(catalog, manifest, definition, ledger, definition.case_ids, true);
+    ledgers.set(definition.name, ledger);
     ledgerResults.push({ batch: definition.name, reviewed: exactReviewedCases(ledger) });
   }
   const transitionIds = validateTransitionInventory(transitions.transitions, manifest.expected_transition_ids);
+  const aggregateSummary = validateAggregateReview(manifest, transitions, crosswalk, ledgers);
+  const synthesisSummary = validateIndependentSynthesis();
   if (options.stage === "assessments") {
-    return { status: "assessments_complete", assignments: assignmentSummary, batches: ledgerResults, transition_count: transitionIds.length, remediation_required: true };
+    return { status: "assessments_complete", assignments: assignmentSummary, batches: ledgerResults, transition_count: transitionIds.length, aggregate: aggregateSummary, independent_synthesis: synthesisSummary, remediation_required: true };
   }
   const remediationPath = path.join(PHASE_DIR, "257.1-REMEDIATION.json");
   if (!existsSync(remediationPath)) fail("final completion requires 257.1-REMEDIATION.json");
   const remediation = readJson(remediationPath, "remediation ledger");
   for (const finding of remediation.findings || []) nonEmpty(finding.disposition, `${finding.id} disposition`);
-  return { status: "complete", assignments: assignmentSummary, batches: ledgerResults, transition_count: transitionIds.length };
+  return { status: "complete", assignments: assignmentSummary, batches: ledgerResults, transition_count: transitionIds.length, aggregate: aggregateSummary, independent_synthesis: synthesisSummary };
 }
 
 function parseArgs(args) {
@@ -2065,7 +2352,72 @@ async function selfTest() {
         }
       }
     }
-    console.log(JSON.stringify({ status: "self_test_passed", controls: 30, batch_negative_controls: (existsSync(path.join(PHASE_DIR, manifest.batches.find((row) => row.name === "billing-records").ledger_path)) ? 8 : 6) + exactPrimaryNegativeControls + dispositionNegativeControls + baseIdentityNegativeControls + registryRouteNegativeControls + patternGeometryNegativeControls }));
+    const consumerRoot = path.join(phaseTemporary, "aggregate-consumer-root");
+    const consumerPhase = path.join(consumerRoot, ".planning/phases/257.1-admin-scenario-design-review-and-coverage");
+    await mkdir(consumerPhase, { recursive: true });
+    for (const entry of readdirSync(PHASE_DIR, { withFileTypes: true })) {
+      const source = path.join(PHASE_DIR, entry.name);
+      const destination = path.join(consumerPhase, entry.name);
+      if (entry.isFile()) {
+        copyFileSync(source, destination);
+      } else if (entry.isDirectory() && entry.name === "evidence") {
+        const linkEvidenceTree = async (sourceDir, destinationDir) => {
+          await mkdir(destinationDir, { recursive: true });
+          for (const child of readdirSync(sourceDir, { withFileTypes: true })) {
+            const from = path.join(sourceDir, child.name);
+            const to = path.join(destinationDir, child.name);
+            if (child.isDirectory()) await linkEvidenceTree(from, to);
+            else if (child.isFile()) {
+              try { linkSync(from, to); }
+              catch (error) {
+                if (error.code !== "EXDEV") throw error;
+                copyFileSync(from, to);
+              }
+            }
+          }
+        };
+        await linkEvidenceTree(source, destination);
+      }
+    }
+    const consumerCatalog = readJson(path.join(consumerPhase, "257.1-CATALOG.json"), "temporary consumer catalog");
+    for (const relative of Object.keys(consumerCatalog.source_file_digests)) {
+      const source = path.resolve(ROOT, relative);
+      const destination = path.resolve(consumerRoot, relative);
+      await mkdir(path.dirname(destination), { recursive: true });
+      try { linkSync(source, destination); }
+      catch (error) {
+        if (error.code !== "EXDEV") throw error;
+        copyFileSync(source, destination);
+      }
+    }
+    const runConsumer = (args) => {
+      const environment = { ...process.env, ADMIN_REVIEW_2571_ROOT: consumerRoot };
+      delete environment.NODE_TEST_CONTEXT;
+      return spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...args], {
+        cwd: consumerRoot,
+        env: environment,
+        encoding: "utf8",
+        timeout: 180000,
+        maxBuffer: 2 * 1024 * 1024,
+      });
+    };
+    const goodAggregate = readJson(path.join(consumerPhase, "257.1-REVIEW-LEDGER.json"), "temporary aggregate baseline");
+    const badAggregate = structuredClone(goodAggregate);
+    badAggregate.cases[0].capture.sha256 = "0".repeat(64);
+    await writeFile(path.join(consumerPhase, "257.1-REVIEW-LEDGER.json"), `${JSON.stringify(badAggregate, null, 2)}\n`);
+    const corruptedAssessmentConsumer = runConsumer(["--complete", "--require-independent", "--stage", "assessments"]);
+    assert.notEqual(corruptedAssessmentConsumer.status, 0, "required assessment consumer must reject a forged aggregate image hash");
+    assert.match(corruptedAssessmentConsumer.stderr, /aggregate case pointer, capture hash, or judgment differs/);
+    await writeFile(path.join(consumerPhase, "257.1-REVIEW-LEDGER.json"), `${JSON.stringify(goodAggregate, null, 2)}\n`);
+    const remediationPath = path.join(consumerPhase, "257.1-REMEDIATION.json");
+    const goodRemediation = readJson(remediationPath, "temporary remediation baseline");
+    const badRemediation = structuredClone(goodRemediation);
+    badRemediation.findings[0].disposition = "";
+    await writeFile(remediationPath, `${JSON.stringify(badRemediation, null, 2)}\n`);
+    const corruptedFinalConsumer = runConsumer(["--complete", "--require-independent"]);
+    assert.notEqual(corruptedFinalConsumer.status, 0, "required final consumer must reject a missing finding disposition");
+    assert.match(corruptedFinalConsumer.stderr, /disposition/);
+    console.log(JSON.stringify({ status: "self_test_passed", controls: 30, batch_negative_controls: (existsSync(path.join(PHASE_DIR, manifest.batches.find((row) => row.name === "billing-records").ledger_path)) ? 8 : 6) + exactPrimaryNegativeControls + dispositionNegativeControls + baseIdentityNegativeControls + registryRouteNegativeControls + patternGeometryNegativeControls, required_consumer_negative_controls: 2 }));
   } finally {
     await rm(phaseTemporary, { recursive: true, force: true });
     await rm(temporary, { recursive: true, force: true });
