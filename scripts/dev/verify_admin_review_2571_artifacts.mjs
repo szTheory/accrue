@@ -1196,7 +1196,22 @@ async function selfTest() {
       candidate.cases[0].capture.path = path.relative(PHASE_DIR, tamperedPath).split(path.sep).join("/");
       batchGate(candidate);
     }, /SHA-256 mismatch/);
-    console.log(JSON.stringify({ status: "self_test_passed", controls: 30, batch_negative_controls: existsSync(path.join(PHASE_DIR, manifest.batches.find((row) => row.name === "billing-records").ledger_path)) ? 8 : 6 }));
+    let exactPrimaryNegativeControls = 0;
+    const recoveryDefinition = manifest.batches.find((row) => row.name === "recovery");
+    const recoveryLedgerPath = path.join(PHASE_DIR, recoveryDefinition.ledger_path);
+    if (existsSync(recoveryLedgerPath)) {
+      const candidate = structuredClone(readJson(recoveryLedgerPath, "recovery ledger"));
+      const capturesByCase = new Map(candidate.cases.map((row) => [row.case_id, row.capture]));
+      const primaryEvidence = candidate.findings.flatMap((finding) => finding.evidence).find((item) =>
+        item.capture_id && capturesByCase.get(item.case_id)?.id === item.capture_id
+      );
+      assert.ok(primaryEvidence, "recovery fixture must exercise exact primary capture IDs");
+      primaryEvidence.capture_id = `forged-${primaryEvidence.capture_id}`;
+      assert.throws(() => validateBatchLedger(catalog, manifest, recoveryDefinition, candidate, recoveryDefinition.case_ids, true),
+        /missing or mismatched exact image/);
+      exactPrimaryNegativeControls = 1;
+    }
+    console.log(JSON.stringify({ status: "self_test_passed", controls: 30, batch_negative_controls: (existsSync(path.join(PHASE_DIR, manifest.batches.find((row) => row.name === "billing-records").ledger_path)) ? 8 : 6) + exactPrimaryNegativeControls }));
   } finally {
     await rm(phaseTemporary, { recursive: true, force: true });
     await rm(temporary, { recursive: true, force: true });

@@ -5,16 +5,16 @@ milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "257.1"
 current_phase_name: Admin Scenario Design Review and Coverage
 status: executing
-stopped_at: Phase 257.1 Plans 01–03 verified; continuing Plan 04 recovery review
-last_updated: "2026-11-12T00:13:57.847Z"
+stopped_at: Phase 257.1 Plans 01–04 verified; continuing Plan 05 events and webhook review
+last_updated: "2026-11-12T01:58:19.074Z"
 last_activity: 2026-11-11
-last_activity_desc: Phase 257.1 Plans 01–03 verified; continuing Plan 04 recovery review
-state_head: 4c487f609c9a62f82d67071c1431b918e0d368b2
+last_activity_desc: Phase 257.1 Plans 01–04 verified; continuing Plan 05 events and webhook review
+state_head: 8b1a9bc779827ca1d54dc8538a470a470eefd13d
 progress:
   total_phases: 7
   completed_phases: 4
   total_plans: 39
-  completed_plans: 30
+  completed_plans: 31
   percent: 57
 ---
 
@@ -31,14 +31,14 @@ See: .planning/PROJECT.md (updated 2026-11-10)
 **Review setup correction:** The owner found the initial mounted review used the legacy branding fallback. The server on port 42179 now runs with `ACCRUE_ADMIN_E2E_BRAND_PROFILE=accrue`, matching Phoenix Storybook. Focused headless checks verified the profile, fonts/marks, light/dark palettes, narrow reflow and scoped customer/subscription return. Use the corrected startup in `257-UAT-RUNBOOK.md`; operator comprehension remains unmeasured/non-blocking under the owner-revised acceptance.
 **Component-theme correction:** Subsequent owner screenshots found a saved-dark AppShell overriding the root profile with legacy tokens. The shared CSS now inherits mounted theme state correctly and applies the missing brandbook Admin type/shape/title-line roles. The saved-preference regression passes on desktop/mobile; detailed current checks are in `.planning/notes/2026-11-10-admin-brand-theme-correction.md`. This supersedes the earlier canvas-only evidence; the reported gap is now closed by independent automated/expert verification; the owner waived manual observation.
 **Progress:** [██████░░░░] 57%
-**Completed work:** Phase 257 Plan08 implementation, realistic ordinary data, source-safe known/unknown owner display, same-view tabs and primary/secondary hierarchy are verified. FullAdmin898, catalog36, DBfree8 and focusedbrowser10 pass. Independent source review and bounded visual finding closure are complete. The owner explicitly replaced manual UAT with automated/expert acceptance; real comprehension remains unmeasured/non-blocking. Independent phase verification passed and Phase 257 is complete. Phase 257.1 Plans 01–03 complete: customer/subscription and invoice/payment reviews have strict evidence gates and independent judgments. Design defects and source-only transition gaps remain open for remediation. Owner screenshot feedback is committed with six grouped todos and a scenario/provenance map. Plan04 recovery review is next; Phase258 remains downstream.
+**Completed work:** Phase 257 Plan08 implementation, realistic ordinary data, source-safe known/unknown owner display, same-view tabs and primary/secondary hierarchy are verified. FullAdmin898, catalog36, DBfree8 and focusedbrowser10 pass. Independent source review and bounded visual finding closure are complete. The owner explicitly replaced manual UAT with automated/expert acceptance; real comprehension remains unmeasured/non-blocking. Independent phase verification passed and Phase 257 is complete. Phase 257.1 Plans 01–04 complete: customer/subscription, invoice/payment and recovery reviews have strict evidence gates and independent judgments. Design defects, source-only transition gaps and missing quiet-queue scenario remain open for remediation. Owner screenshot feedback is committed with six grouped todos and a scenario/provenance map; recovery review corroborates its copy/funnel concerns. Plan05 events/webhook review is next; Phase258 remains downstream.
 
 ## Current Position
 
 Phase: 257.1 — Admin Scenario Design Review and Coverage
-Plan: 4 of 12; Plans 01–03 complete
+Plan: 5 of 12; Plans 01–04 complete
 Status: Executing
-Last activity: 2026-11-11 — Phase 257.1 Plans 01–03 verified; continuing Plan 04 recovery review
+Last activity: 2026-11-11 — Phase 257.1 Plans 01–04 verified; continuing Plan 05 events and webhook review
 
 
 ## Performance Metrics
@@ -824,8 +824,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 ## Session Continuity
 
 Last session: 2026-11-11T21:53:28.175Z
-Stopped at: Phase 257.1 Plans 01–03 verified; continuing Plan 04 recovery review
-Resume file: .planning/phases/257.1-admin-scenario-design-review-and-coverage/257.1-04-PLAN.md
+Stopped at: Phase 257.1 Plans 01–04 verified; continuing Plan 05 events and webhook review
+Resume file: .planning/phases/257.1-admin-scenario-design-review-and-coverage/257.1-05-PLAN.md
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
 
