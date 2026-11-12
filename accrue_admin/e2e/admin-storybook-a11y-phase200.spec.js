@@ -345,6 +345,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           "screen.development.webhook-fixtures::success",
         ],
         "activity-development-component-content": ["screen.development.component-kitchen::success"],
+        "activity-development-component-long-content": ["screen.development.component-kitchen::long_content"],
         "activity-development-exception-content": activityDevelopmentExceptionPairs,
         "activity-development-flow-overview": ["flow.activity-development-review::journey"],
         "activity-development-flow-event-detail": ["flow.activity-development-review::journey"],
@@ -816,6 +817,9 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
             "activity-development-component-content": {
               // ComponentKitchenLive portals this drawer outside the production renderer wrapper.
               "screen.development.component-kitchen::success": "#grp190-drawer-form-shell",
+            },
+            "activity-development-component-long-content": {
+              "screen.development.component-kitchen::long_content": '[data-catalog-entry="screen.development.component-kitchen"] [data-catalog-production-renderer] .ax-data-table-shell[data-group-state="long-content"]',
             },
             "activity-development-flow-overview": {
               "flow.activity-development-review::journey": '[data-flow-step="activity-overview"] > h2',

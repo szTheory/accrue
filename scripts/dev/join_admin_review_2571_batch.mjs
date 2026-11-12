@@ -347,7 +347,11 @@ function main(configPath) {
   const supplementalCoverageGaps = [];
   for (const { artifact, relative, artifactSha256, gap } of rawSupplementalCoverageGaps) {
     const disposition = supplementalCaptureDispositions.find((item) => item.capture.id === gap.supplemental_capture_id);
-    const related = supplementalRecords.find((item) => item.capture.id === gap.related_reviewed_region?.supplemental_capture_id);
+    const relatedSupplemental = supplementalRecords.find((item) => item.capture.id === gap.related_reviewed_region?.supplemental_capture_id);
+    const relatedBase = gap.related_reviewed_region?.capture_id
+      ? casesById.get(gap.related_reviewed_region.case_id)
+      : undefined;
+    const related = relatedSupplemental || relatedBase;
     if (
       !disposition ||
       disposition.case_id !== gap.case_id ||
@@ -361,9 +365,12 @@ function main(configPath) {
       related.case_id !== gap.related_reviewed_region.case_id ||
       related.case_id !== gap.case_id ||
       related.capture.path !== gap.related_reviewed_region.path ||
-      related.capture.sha256 !== gap.related_reviewed_region.sha256
+      related.capture.sha256 !== gap.related_reviewed_region.sha256 ||
+      (relatedSupplemental
+        ? relatedSupplemental.capture.id !== gap.related_reviewed_region.supplemental_capture_id
+        : relatedBase.capture_id !== gap.related_reviewed_region.capture_id || gap.related_reviewed_region.claim_scope !== "state_identity_only")
     ) {
-      fail(`${gap.supplemental_capture_id || "supplemental coverage gap"} is not tied to its exact unaccepted image and reviewed companion region`);
+      fail(`${gap.supplemental_capture_id || "supplemental coverage gap"} is not tied to its exact unaccepted image and reviewed same-state evidence`);
     }
     supplementalCoverageGaps.push({
       ...gap,

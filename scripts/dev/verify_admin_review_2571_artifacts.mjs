@@ -931,7 +931,14 @@ function validateSupplementalIndex(ledger, definition, runById, catalog, fullBat
   for (const gap of indexedCoverageGaps) {
     const sourceGap = artifactCoverageGaps.get(gap.supplemental_capture_id);
     const disposition = dispositionByCaptureId.get(gap.supplemental_capture_id);
-    const related = rowByCaptureId.get(gap.related_reviewed_region?.supplemental_capture_id);
+    const relatedSupplemental = rowByCaptureId.get(gap.related_reviewed_region?.supplemental_capture_id);
+    const relatedBase = gap.related_reviewed_region?.capture_id
+      ? rowById.get(gap.related_reviewed_region.case_id)
+      : undefined;
+    const related = relatedSupplemental || relatedBase;
+    const relatedCaptureIdentityMatches = relatedSupplemental
+      ? relatedSupplemental.capture.id === gap.related_reviewed_region?.supplemental_capture_id
+      : relatedBase?.capture_id === gap.related_reviewed_region?.capture_id && gap.related_reviewed_region?.claim_scope === "state_identity_only";
     if (
       !sourceGap || !disposition || !related ||
       sourceGap.relative !== gap.reviewer_artifact_path ||
@@ -949,6 +956,7 @@ function validateSupplementalIndex(ledger, definition, runById, catalog, fullBat
       disposition.duplicate_of.capture_id !== gap.duplicate_of?.supplemental_capture_id ||
       disposition.duplicate_of.path !== gap.duplicate_of?.path ||
       disposition.duplicate_of.sha256 !== gap.duplicate_of?.sha256 ||
+      !relatedCaptureIdentityMatches ||
       related.case_id !== gap.related_reviewed_region.case_id ||
       related.case_id !== gap.case_id ||
       related.capture.path !== gap.related_reviewed_region.path ||
