@@ -218,6 +218,10 @@ const aggregate = {
   schema_version: 1,
   artifact_kind: "source-bound-admin-design-review-aggregate",
   status: "current-source-reconciled",
+  artifact_links: {
+    design_review: ".planning/phases/257.1-admin-scenario-design-review-and-coverage/257.1-DESIGN-REVIEW.md",
+    remediation: ".planning/phases/257.1-admin-scenario-design-review-and-coverage/257.1-REMEDIATION.json",
+  },
   downstream_artifacts: {
     design_review_path: "257.1-DESIGN-REVIEW.md",
     remediation_path: "257.1-REMEDIATION.json",
