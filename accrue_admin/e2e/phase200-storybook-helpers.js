@@ -14,6 +14,11 @@ function phase200EvidencePath(fileName) {
   return path.join(PHASE200_EVIDENCE_DIR, fileName);
 }
 
+function loadPhase2571BatchManifest(reviewMode, reviewBatch, manifestPath) {
+  if (!reviewMode || reviewBatch === "pilot") return null;
+  return JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+}
+
 async function discoverStorybookStoryUrls(
   page,
   { rootPath = "/billing/dev/storybook", loginPath = "/__e2e__/login" } = {}
@@ -270,6 +275,7 @@ module.exports = {
   assertStorybookAssetsLoaded,
   axeFailureDetails,
   discoverStorybookStoryUrls,
+  loadPhase2571BatchManifest,
   phase200EvidencePath,
   setSettledThemeForScan,
   openStorybookPreviewRoute,

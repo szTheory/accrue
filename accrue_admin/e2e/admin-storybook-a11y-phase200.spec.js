@@ -32,6 +32,7 @@ const {
   assertStorybookAssetsLoaded,
   axeFailureDetails,
   discoverStorybookStoryUrls,
+  loadPhase2571BatchManifest,
   setSettledThemeForScan,
   openStorybookPreviewRoute,
   storybookPreviewRoutes,
@@ -304,8 +305,8 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
       const reviewOutput = process.env.ADMIN_REVIEW_2571_OUTPUT || "";
       const supplementalRegionMode = process.env.ADMIN_REVIEW_2571_SUPPLEMENTAL_REGION || "";
       const reviewManifestPath = path.join(phase2571Dir, "257.1-BATCHES.json");
-      const reviewManifest = reviewMode ? JSON.parse(fs.readFileSync(reviewManifestPath, "utf8")) : null;
-      const activityDevelopmentBatch = reviewMode
+      const reviewManifest = loadPhase2571BatchManifest(reviewMode, reviewBatch, reviewManifestPath);
+      const activityDevelopmentBatch = reviewManifest
         ? (reviewManifest.batches || []).find((batch) => batch.name === "activity-development")
         : null;
       const activityDevelopmentExceptionPairs = [...new Set((activityDevelopmentBatch?.remaining_case_ids || [])
