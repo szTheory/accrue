@@ -1,3 +1,97 @@
+defmodule AccrueAdmin.Dev.Phase252FixtureResetGuard do
+  @moduledoc false
+
+  @identity_fields [:database, :role, :address]
+
+  def reset_if_identity_matches!(expected, read_identity, reset_fixtures)
+      when is_function(read_identity, 0) and is_function(reset_fixtures, 0) do
+    expected_complete? =
+      Enum.all?(@identity_fields, fn field ->
+        case Map.get(expected, field) do
+          value when is_binary(value) -> String.trim(value) != ""
+          _ -> false
+        end
+      end)
+
+    unless expected_complete? do
+      raise "Phase 252 test database identity is incomplete; refusing fixture reset"
+    end
+
+    actual = read_identity.()
+
+    unless Enum.all?(@identity_fields, &(Map.get(actual, &1) == Map.get(expected, &1))) do
+      raise "Phase 257.1 test database identity mismatch; refusing fixture reset"
+    end
+
+    reset_fixtures.()
+  end
+end
+
+defmodule AccrueAdmin.Dev.Phase252FixtureResetGuardTest do
+  use ExUnit.Case, async: true
+
+  alias AccrueAdmin.Dev.Phase252FixtureResetGuard
+
+  @expected %{database: "accrue_admin_test12345678", role: "postgres", address: "127.0.0.1"}
+  @actual @expected
+
+  test "missing expected address refuses before querying identity or resetting fixtures" do
+    Process.put(:phase252_guard_events, [])
+
+    read_identity = fn ->
+      Process.put(:phase252_guard_events, [
+        {:read_identity, nil} | Process.get(:phase252_guard_events)
+      ])
+
+      @actual
+    end
+
+    reset_fixtures = fn ->
+      Process.put(:phase252_guard_events, [{:reset, nil} | Process.get(:phase252_guard_events)])
+      :ok
+    end
+
+    assert_raise RuntimeError, ~r/identity is incomplete/, fn ->
+      Phase252FixtureResetGuard.reset_if_identity_matches!(
+        Map.put(@expected, :address, ""),
+        read_identity,
+        reset_fixtures
+      )
+    end
+
+    assert Process.get(:phase252_guard_events) == []
+    Process.delete(:phase252_guard_events)
+  end
+
+  test "wrong queried address refuses before resetting fixtures" do
+    Process.put(:phase252_guard_events, [])
+
+    read_identity = fn ->
+      Process.put(:phase252_guard_events, [
+        {:read_identity, nil} | Process.get(:phase252_guard_events)
+      ])
+
+      Map.put(@actual, :address, "127.0.0.2")
+    end
+
+    reset_fixtures = fn ->
+      Process.put(:phase252_guard_events, [{:reset, nil} | Process.get(:phase252_guard_events)])
+      :ok
+    end
+
+    assert_raise RuntimeError, ~r/identity mismatch/, fn ->
+      Phase252FixtureResetGuard.reset_if_identity_matches!(
+        @expected,
+        read_identity,
+        reset_fixtures
+      )
+    end
+
+    assert Process.get(:phase252_guard_events) == [{:read_identity, nil}]
+    Process.delete(:phase252_guard_events)
+  end
+end
+
 defmodule AccrueAdmin.Dev.StorybookCoverageTest do
   @moduledoc false
 
@@ -31,20 +125,28 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     on_exit(fn -> Ecto.Adapters.SQL.Sandbox.stop_owner(owner) end)
 
-    if expected_database = System.get_env("PHASE252_E2E_DATABASE") do
-      [[database, role, _address]] =
-        TestRepo.query!("SELECT current_database(), current_user, host(inet_server_addr())", []).rows
+    expected_identity = %{
+      database: System.get_env("PHASE252_E2E_DATABASE"),
+      role: System.get_env("PHASE252_E2E_ROLE"),
+      address: System.get_env("PHASE252_E2E_ADDRESS")
+    }
 
-      unless database == expected_database and role == System.get_env("PHASE252_E2E_ROLE") do
-        raise "Phase 257.1 test database identity mismatch; refusing fixture reset"
+    AccrueAdmin.Dev.Phase252FixtureResetGuard.reset_if_identity_matches!(
+      expected_identity,
+      fn ->
+        [[database, role, address]] =
+          TestRepo.query!("SELECT current_database(), current_user, host(inet_server_addr())", []).rows
+
+        %{database: database, role: role, address: address}
+      end,
+      fn ->
+        # The Playwright E2E server and ExUnit share the isolated TestRepo, which can
+        # retain the fixed catalog IDs between lane runs. Start from the same reset
+        # boundary as the test-only E2E seed route before inserting this dataset.
+        :ok = AccrueAdmin.E2E.Fixtures.reset!()
+        _fixture_counts = AdminCatalogTestFixtures.seed!()
       end
-    end
-
-    # The Playwright E2E server and ExUnit share the isolated TestRepo, which can
-    # retain the fixed catalog IDs between lane runs. Start from the same reset
-    # boundary as the test-only E2E seed route before inserting this dataset.
-    :ok = AccrueAdmin.E2E.Fixtures.reset!()
-    _fixture_counts = AdminCatalogTestFixtures.seed!()
+    )
 
     on_exit(fn ->
       case previous_accrue_env do
