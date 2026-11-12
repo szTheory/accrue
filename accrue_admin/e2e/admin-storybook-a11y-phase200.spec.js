@@ -281,6 +281,50 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
       if (process.env.ADMIN_REVIEW_2571_WIDTHS && !reviewMode) {
         throw new Error("Phase 257.1 width selection requires review mode");
       }
+      const auditDeliverySupplementalPairs = {
+        "audit-delivery-primary-content": [
+          "area.audit-delivery::catalog",
+          "screen.event.collection::default",
+          "screen.event.collection::duplicate_labels",
+          "screen.event.collection::empty",
+          "screen.event.collection::loading",
+          "screen.event.collection::long_content",
+          "screen.event.collection::summary_unavailable",
+          "screen.event.detail::default",
+          "screen.event.detail::long_content",
+          "screen.event.detail::unavailable",
+          "screen.webhook.collection::bulk_review",
+          "screen.webhook.collection::default",
+          "screen.webhook.collection::duplicate_labels",
+          "screen.webhook.collection::empty",
+          "screen.webhook.collection::loading",
+          "screen.webhook.collection::long_content",
+          "screen.webhook.collection::queue_empty",
+          "screen.webhook.collection::replay_result_unknown",
+          "screen.webhook.detail::activity_empty",
+          "screen.webhook.detail::ambiguous",
+          "screen.webhook.detail::default",
+          "screen.webhook.detail::long_content",
+          "screen.webhook.detail::non_replayable",
+          "screen.webhook.detail::raw_payload",
+          "screen.webhook.detail::replay_confirmation",
+          "screen.webhook.detail::unavailable",
+        ],
+        "audit-delivery-area-source-sections": ["area.audit-delivery::catalog"],
+        "audit-delivery-event-detail-related": ["screen.event.detail::default"],
+        "audit-delivery-event-detail-payload": ["screen.event.detail::long_content"],
+        "audit-delivery-flow-event-entry": ["flow.event-investigation::journey"],
+        "audit-delivery-flow-event-review": ["flow.event-investigation::journey"],
+        "audit-delivery-flow-event-return": ["flow.event-investigation::journey"],
+        "audit-delivery-flow-webhook-entry": ["flow.webhook-recovery::journey"],
+        "audit-delivery-flow-webhook-review": ["flow.webhook-recovery::journey"],
+        "audit-delivery-flow-webhook-uncertainty": ["flow.webhook-recovery::journey"],
+        "audit-delivery-flow-webhook-return": ["flow.webhook-recovery::journey"],
+        "audit-delivery-flow-outcome-return": [
+          "flow.event-investigation::journey",
+          "flow.webhook-recovery::journey",
+        ],
+      };
       const supplementalRegionModes = new Set([
         "subscription-detail-outcome-and-billing",
         "customer-detail-outcome-and-evidence",
@@ -300,6 +344,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
         "recovery-flow-overview",
         "recovery-flow-history",
         "recovery-flow-return",
+        ...Object.keys(auditDeliverySupplementalPairs),
       ]);
       if (supplementalRegionMode && !supplementalRegionModes.has(supplementalRegionMode)) {
         throw new Error("unsupported Phase 257.1 supplemental region capture mode");
@@ -446,9 +491,14 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
             supplementalRegionMode === "billing-records-invoice-success-content";
           const isRecoveryPrimaryContentMode = supplementalRegionMode === "recovery-primary-content";
           const isRecoveryMode = supplementalRegionMode.startsWith("recovery-");
+          const isAuditDeliveryMode = Object.hasOwn(auditDeliverySupplementalPairs, supplementalRegionMode);
+          const auditDeliveryPairKey = `${pair.entry_id}::${pair.state}`;
           const resultStates = new Set(["result_confirmed", "result_pending", "result_failed", "result_unconfirmed"]);
           const billingStates = new Set(["scheduled_cancellation", "incomplete_evidence"]);
           const evidenceStates = new Set(["evidence_unavailable", "incomplete_evidence"]);
+          if (isAuditDeliveryMode && !auditDeliverySupplementalPairs[supplementalRegionMode].includes(auditDeliveryPairKey)) {
+            throw new Error(`${supplementalRegionMode} cannot select ${auditDeliveryPairKey}`);
+          }
           if (
             (isBillingRecordsMode || isBillingActionBandMode || isBillingFeedbackMode || isBillingCollectionContentMode || isInvoiceDetailContentMode) &&
             ![
@@ -654,8 +704,76 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
               "flow.recovery-campaign-investigation": 'section[aria-label="Recovery and return"]',
             },
           };
+          const auditDeliveryPrimarySelectors = {
+            "area.audit-delivery::catalog": 'section[aria-label="Audit and delivery flows"]',
+            ...Object.fromEntries(
+              ["default", "duplicate_labels", "empty", "loading", "long_content"].map((state) => [
+                `screen.event.collection::${state}`,
+                'section[data-catalog-production-renderer] .ax-data-table[data-ax-list="events"]',
+              ])
+            ),
+            "screen.event.collection::summary_unavailable": '[data-role="event-summary-unavailable"]',
+            "screen.event.detail::default": "section[data-catalog-production-renderer] .ax-event-facts",
+            "screen.event.detail::long_content": "section[data-catalog-production-renderer] .ax-event-facts",
+            "screen.event.detail::unavailable": '[data-role="event-unavailable"]',
+            ...Object.fromEntries(
+              ["default", "duplicate_labels", "empty", "loading", "long_content", "queue_empty"].map((state) => [
+                `screen.webhook.collection::${state}`,
+                'section[data-catalog-production-renderer] .ax-data-table[data-ax-list="webhooks"]',
+              ])
+            ),
+            "screen.webhook.collection::bulk_review": '[data-role="bulk-replay-confirm"]',
+            "screen.webhook.collection::replay_result_unknown": '[data-role="bulk-replay-results"]',
+            "screen.webhook.detail::default": "section[data-ax-action-band]",
+            "screen.webhook.detail::replay_confirmation": '[data-role="replay-confirm"]',
+            "screen.webhook.detail::non_replayable": "section[data-ax-action-band]",
+            "screen.webhook.detail::ambiguous": '[data-role="replay-blocked-copy"]',
+            "screen.webhook.detail::unavailable": '[data-role="webhook-unavailable"]',
+            "screen.webhook.detail::activity_empty": "details[data-ax-lazy-activity]",
+            "screen.webhook.detail::raw_payload": "details[data-ax-lazy-json]",
+            "screen.webhook.detail::long_content": '[data-role="webhook-page-header"]',
+          };
+          const auditDeliverySelectors = {
+            "audit-delivery-primary-content": auditDeliveryPrimarySelectors,
+            "audit-delivery-area-source-sections": {
+              "area.audit-delivery::catalog": 'section[aria-label="Audit and delivery sections"]',
+            },
+            "audit-delivery-event-detail-related": {
+              "screen.event.detail::default": "section[data-catalog-production-renderer] [data-ax-related-resources]",
+            },
+            "audit-delivery-event-detail-payload": {
+              "screen.event.detail::long_content": 'section[data-catalog-production-renderer] details[data-ax-event-payload]',
+            },
+            "audit-delivery-flow-event-entry": {
+              "flow.event-investigation::journey": '[data-flow-step="event-entry"]',
+            },
+            "audit-delivery-flow-event-review": {
+              "flow.event-investigation::journey": '[data-flow-step="event-review"]',
+            },
+            "audit-delivery-flow-event-return": {
+              "flow.event-investigation::journey": '[data-flow-step="event-return"]',
+            },
+            "audit-delivery-flow-webhook-entry": {
+              "flow.webhook-recovery::journey": '[data-flow-step="webhook-entry"]',
+            },
+            "audit-delivery-flow-webhook-review": {
+              "flow.webhook-recovery::journey": '[data-flow-step="webhook-review"]',
+            },
+            "audit-delivery-flow-webhook-uncertainty": {
+              "flow.webhook-recovery::journey": '[data-flow-step="webhook-uncertainty"]',
+            },
+            "audit-delivery-flow-webhook-return": {
+              "flow.webhook-recovery::journey": '[data-flow-step="webhook-return"]',
+            },
+            "audit-delivery-flow-outcome-return": {
+              "flow.event-investigation::journey": 'section[aria-label="Recovery and return"]',
+              "flow.webhook-recovery::journey": 'section[aria-label="Recovery and return"]',
+            },
+          };
           const selector = billingRecordsSelector || (isRecoveryMode
             ? recoverySelectors[supplementalRegionMode]?.[pair.entry_id]
+            : isAuditDeliveryMode
+              ? auditDeliverySelectors[supplementalRegionMode]?.[auditDeliveryPairKey]
             : isSubscriptionMode && resultStates.has(pair.state)
             ? '[data-role="subscription-action-result"]'
             : isSubscriptionMode && billingStates.has(pair.state)
@@ -671,14 +789,18 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           const region = targetPage.locator(selector).first();
           await expect(region, `${pair.entry_id}/${pair.state} exposes its source-backed review region`).toBeVisible();
           let regionInteraction = null;
-          if ((isCustomerMode && evidenceStates.has(pair.state)) || (isBillingRecordsMode && pair.state === "questioned_payment")) {
+          const auditDeliveryDisclosure = isAuditDeliveryMode && [
+            "screen.webhook.detail::activity_empty",
+            "screen.webhook.detail::raw_payload",
+          ].includes(auditDeliveryPairKey);
+          if ((isCustomerMode && evidenceStates.has(pair.state)) || (isBillingRecordsMode && pair.state === "questioned_payment") || auditDeliveryDisclosure) {
             if (!(await region.evaluate((element) => element.open))) {
               await region.locator("summary").click();
               await expect(region, `${pair.entry_id}/${pair.state} disclosure opens from its native summary`).toHaveAttribute("open", "");
               regionInteraction = {
                 kind: "native-details-disclosure-open",
                 selector: 'summary',
-                meaning: "Reveals the existing static evidence facts for direct review; no provider or billing action is invoked.",
+                meaning: "Reveals the existing static evidence facts for direct review; no replay, provider, or billing action is submitted.",
               };
             }
           }
@@ -712,7 +834,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
             throw new Error(`${pair.entry_id}/${pair.state} supplemental region has no measurable bounds`);
           }
           supplementalRegion = {
-            kind: isBillingRecordsMode || isBillingActionBandMode || isBillingFeedbackMode || isBillingCollectionContentMode || isInvoiceDetailContentMode || isRecoveryMode
+            kind: isBillingRecordsMode || isBillingActionBandMode || isBillingFeedbackMode || isBillingCollectionContentMode || isInvoiceDetailContentMode || isRecoveryMode || isAuditDeliveryMode
               ? "source-bound-element-after-scroll"
               : "viewport-after-source-supported-scroll",
             selector,
@@ -758,6 +880,9 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           // Recovery has the same native area-documentation route shape; its source is
           // storybook/areas/recovery.story.exs, so it must not claim the Accrue profile.
           "area.recovery-analytics": "/billing/dev/storybook/areas/recovery",
+          // Audit-delivery uses the same native area-documentation route shape; its
+          // source is storybook/areas/audit_delivery.story.exs, not an Accrue preview.
+          "area.audit-delivery": "/billing/dev/storybook/areas/audit_delivery",
         };
         const routePath = new URL(targetPage.url()).pathname;
         const nativeAreaDocumentation = pair.tier === "Area" && areaDocumentationRoutes[pair.entry_id] === routePath;
@@ -780,7 +905,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
         const capturesDir = path.join(outputDir, "captures");
         fs.mkdirSync(capturesDir, { recursive: true });
         const absolutePath = path.join(capturesDir, filename);
-        const imageBytes = supplementalRegionMode.startsWith("billing-records-") || supplementalRegionMode.startsWith("recovery-")
+        const imageBytes = supplementalRegionMode.startsWith("billing-records-") || supplementalRegionMode.startsWith("recovery-") || supplementalRegionMode.startsWith("audit-delivery-")
           ? await targetPage.locator(supplementalRegion.selector).first().screenshot({ animations: "disabled" })
           : await targetPage.screenshot({ fullPage: !supplementalRegionMode, animations: "disabled" });
         fs.writeFileSync(absolutePath, imageBytes, { flag: "wx" });
@@ -989,7 +1114,10 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           throw new Error("Phase 257.1 selection did not resolve to an exact non-empty catalog case set");
         }
         if (supplementalRegionMode) {
-          const expectedSupplementalPairIds = (supplementalRegionMode === "subscription-detail-outcome-and-billing" ? [
+          const isAuditDeliveryRegion = Object.hasOwn(auditDeliverySupplementalPairs, supplementalRegionMode);
+          const expectedSupplementalPairIds = (isAuditDeliveryRegion
+            ? auditDeliverySupplementalPairs[supplementalRegionMode]
+            : supplementalRegionMode === "subscription-detail-outcome-and-billing" ? [
             "screen.subscription.detail::incomplete_evidence",
             "screen.subscription.detail::result_confirmed",
             "screen.subscription.detail::result_failed",
@@ -1088,6 +1216,10 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           ]).sort();
           const selectedSupplementalPairIds = [...selectedPairIds].sort();
           const selectedWidthNames = widths.map((width) => width.name).sort();
+          const auditDeliveryWidthSets = [
+            ["embedded-320", "embedded-321", "viewport-1280", "viewport-320", "viewport-321"],
+            ["viewport-1280"],
+          ].map((items) => items.sort());
           const billingWidthSets = [
             ["viewport-1280"],
             ["embedded-320", "embedded-321", "viewport-320", "viewport-321"],
@@ -1100,13 +1232,20 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
             ["viewport-320", "viewport-321"],
             ["viewport-1280"],
           ].map((items) => items.sort());
+          const requireExactSupplementalPairSet =
+            supplementalRegionMode === "subscription-detail-outcome-and-billing" ||
+            isBillingMode ||
+            isRecoveryMode ||
+            isAuditDeliveryRegion && supplementalRegionMode !== "audit-delivery-primary-content";
           const validRegionWidths = isBillingMode
             ? billingWidthSets.some((items) => JSON.stringify(items) === JSON.stringify(selectedWidthNames))
             : isRecoveryMode
               ? recoveryWidthSets.some((items) => JSON.stringify(items) === JSON.stringify(selectedWidthNames))
+            : isAuditDeliveryRegion
+              ? auditDeliveryWidthSets.some((items) => JSON.stringify(items) === JSON.stringify(selectedWidthNames))
             : widths.length === 1 && widths[0].name === "viewport-1280";
           if (
-            supplementalRegionMode === "subscription-detail-outcome-and-billing" || isBillingMode || isRecoveryMode
+            requireExactSupplementalPairSet
               ? JSON.stringify(selectedSupplementalPairIds) !== JSON.stringify(expectedSupplementalPairIds)
               : selectedSupplementalPairIds.length === 0 || selectedSupplementalPairIds.some((id) => !expectedSupplementalPairIds.includes(id))
           ) {
