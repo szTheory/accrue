@@ -3,17 +3,17 @@ gsd_state_version: "1.0"
 milestone: v1.69
 milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "257.2"
-current_phase_name: Admin Shared Pattern Remediation
-status: planning
-stopped_at: Phase 257.1 complete, ready to plan Phase 257.2
-last_updated: "2026-11-12T16:10:34.505Z"
+current_phase_name: Admin Shared Pattern Remediation (INSERTED)
+status: executing
+stopped_at: Phase 257.2 UI-SPEC approved
+last_updated: "2026-11-12T19:05:57.438Z"
 last_activity: 2026-11-12
-last_activity_desc: Phase 257.1 complete, transitioned to Phase 257.2
-state_head: 9255af283546376d721b4d47af90c596fa2566b5
+last_activity_desc: Phase 257.2 six-plan set passed independent review; owner selection is next
+state_head: d8724f6b0dc9a42d741e116b34c32c9272a946ef
 progress:
   total_phases: 7
   completed_phases: 5
-  total_plans: 39
+  total_plans: 45
   completed_plans: 39
   percent: 71
 ---
@@ -26,8 +26,8 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 
 **Core value:** A Phoenix developer can install Accrue and its companion admin UI and launch a real SaaS with subscription billing on day one, without avoidable integration or release risk.
 
-**Current focus:** Phase 257.2 — Admin Shared Pattern Remediation (ready to plan; not activated)
-**Owner direction and next boundary:** Phase 257.1 is independently verified and complete. The next natural boundary is planning the bounded Phase 257.2 repair batch; Phase 258 remains downstream. No manual PASS is requested. Real operator comprehension remains unmeasured/nonblocking.
+**Current focus:** Phase 257.2 — proposed six-plan Admin Shared Pattern Remediation batch; owner selection is required before execution.
+**Owner direction and next boundary:** Phase 257.1 is independently verified and complete. Phase 257.2 planning is complete and independently reviewed; D-01's bounded candidate remains a proposal until owner plan review selects it. Phase 258 remains downstream. No manual PASS is requested. Real operator comprehension remains unmeasured/nonblocking.
 **Review setup correction:** The owner found the initial mounted review used the legacy branding fallback. The server on port 42179 now runs with `ACCRUE_ADMIN_E2E_BRAND_PROFILE=accrue`, matching Phoenix Storybook. Focused headless checks verified the profile, fonts/marks, light/dark palettes, narrow reflow and scoped customer/subscription return. Use the corrected startup in `257-UAT-RUNBOOK.md`; operator comprehension remains unmeasured/non-blocking under the owner-revised acceptance.
 **Component-theme correction:** Subsequent owner screenshots found a saved-dark AppShell overriding the root profile with legacy tokens. The shared CSS now inherits mounted theme state correctly and applies the missing brandbook Admin type/shape/title-line roles. The saved-preference regression passes on desktop/mobile; detailed current checks are in `.planning/notes/2026-11-10-admin-brand-theme-correction.md`. This supersedes the earlier canvas-only evidence; the reported gap is now closed by independent automated/expert verification; the owner waived manual observation.
 **Progress:** [███████░░░] 71%
@@ -35,9 +35,9 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 
 ## Current Position
 
-Phase: 257.2 — Admin Shared Pattern Remediation
+Phase: 257.2 (Admin Shared Pattern Remediation (INSERTED)) — READY TO EXECUTE
 Plan: Not started
-Status: Ready to plan
+Status: Ready to execute
 Last activity: 2026-11-12 — Phase 257.1 complete, transitioned to Phase 257.2
 
 
@@ -824,9 +824,9 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-12T16:10:33.889Z
-Stopped at: Phase 257.1 complete, ready to plan Phase 257.2
-Resume file: .planning/phases/257.1-admin-scenario-design-review-and-coverage/257.1-12-PLAN.md
+Last session: 2026-11-12T18:18:12.641Z
+Stopped at: Phase 257.2 UI-SPEC approved
+Resume file: .planning/phases/257.2-admin-shared-pattern-remediation/257.2-01-PLAN.md
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
 

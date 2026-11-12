@@ -255,7 +255,36 @@ Plans:
   2. Repair selected hierarchy, language, disclosure, navigation, action/result and recovery issues through shared production sources while retaining exact evidence, authorization, supported behavior and host branding compatibility.
   3. Show matched before/after evidence, independently review the rendered complete tasks, and remeasure affected states/themes/widths and interactions with focused checks. Technical proof and actual operator/adopter evidence remain separate.
   4. Reconcile every finding: repaired and reverified, explicitly non-applicable/equivalent, or assigned to a bounded follow-up phase before 258. No known task blocker or unreviewed material flow is silently accepted; any genuine scope deferral records its consequence and required owner decision.
-**Plans:** 0 plans — scope approved; depends on reviewed findings
+**Plans:** 6 plans — bounded remediation candidate; owner plan review required before execution
+
+Plans:
+**Wave 1**
+- [ ] 257.2-01-PLAN.md — Trace refund outcome truth and establish the source-bound case baseline.
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 257.2-02-PLAN.md — Repair invoice action review and fresh challenge context.
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 257.2-03-PLAN.md — Repair immediate subscription cancellation context and outcomes.
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 257.2-04-PLAN.md — Validate evidence and run mounted, expert, and security review.
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 257.2-05-PLAN.md — Reconcile findings and propose bounded follow-up assignments.
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 257.2-06-PLAN.md — Resolve the follow-up owner decision and close observable acceptance.
+
+**Cross-cutting constraints:** <!-- gsd:generated -->
+- Missing target or required evidence is labeled unavailable and blocks confirmation; no blank form or zero-result claim substitutes for it.
+- Step-up wait and dispatch are distinct; dispatch shows action-specific feedback and disables repeat confirmation.
+- Rejection and unconfirmed outcome remain separate states with truthful next steps and no automatic retry.
+- Missing decision-critical target, amount, status, or scope is identified and action remains unavailable until valid current data exists.
+- Action/result IDs and evidence remain identifiable at existing narrow viewport/container widths without clipping or page-level horizontal scrolling.
+- Long action labels and review controls wrap or disclose without hiding target, consequence, or control.
+- Long record/source-event IDs and result explanations wrap or disclose without losing identity or supported next steps.
+
 **UI hint:** yes
 
 ### Phase 258: Audience-Led Demo & Developer Entry
