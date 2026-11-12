@@ -347,6 +347,7 @@ function main(configPath) {
   const output = {
     schema_version: 1,
     batch: config.batch,
+    ...(config.artifact_links ? { artifact_links: config.artifact_links } : {}),
     catalog_revision: assignments.catalog_revision,
     catalog_sha256: assignments.catalog_sha256,
     task: config.task,
