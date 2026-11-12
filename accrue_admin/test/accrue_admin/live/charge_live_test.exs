@@ -476,6 +476,10 @@ defmodule AccrueAdmin.ChargeLiveTest do
     html = render_click(element(view, "[data-ax-action-drawer-confirm]", "Confirm refund"))
     assert html =~ "Step-up required"
 
+    step_up_html = view |> element("#accrue-admin-step-up-dialog") |> render()
+    assert step_up_html =~ "Refund for payment"
+    assert step_up_html =~ charge.processor_id
+
     html = render_submit(view, "step_up_submit", %{"code" => "123456"})
 
     assert html =~ Copy.charge_refund_created_info()
@@ -550,6 +554,46 @@ defmodule AccrueAdmin.ChargeLiveTest do
     refute html =~ "Refund created with fee-aware fields from the billing facade."
     refute html =~ "The provider declined the refund. No refund was accepted."
     assert has_element?(view, "[data-role='refund-outcome'][data-status='failed']")
+    assert Accrue.Processor.Fake.call_count(:create_refund) == 1
+  end
+
+  test "a definitive provider decline keeps the payment context and scoped activity next step", %{
+    conn: conn,
+    charge: charge,
+    customer: customer
+  } do
+    Accrue.Processor.Fake.scripted_response(:create_refund, {
+      :error,
+      %Accrue.CardError{code: "card_declined", message: "card declined"}
+    })
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    {:ok, view, _html} = live(conn, "/billing/payments/#{charge.id}")
+    open_refund_drawer(view)
+
+    render_submit(
+      element(view, "[data-ax-action-drawer-form][data-role='refund-form']"),
+      %{"amount_minor" => "4000", "reason" => "requested_by_customer"}
+    )
+
+    render_click(element(view, "[data-ax-action-drawer-confirm]"))
+    html = render_submit(view, "step_up_submit", %{"code" => "123456"})
+
+    assert has_element?(view, "[data-role='refund-outcome'][data-status='declined']")
+    assert html =~ "Refund declined"
+    assert html =~ "No refund was accepted"
+    assert html =~ charge.processor_id
+    assert html =~ customer.name
+    assert html =~ customer.owner_id
+    assert html =~ "Active authorization scope"
+
+    assert has_element?(
+             view,
+             "[data-role='refund-outcome'] a[href='#charge-activity']",
+             "View payment activity"
+           )
+
+    refute has_element?(view, "[data-role='confirm-refund']")
     assert Accrue.Processor.Fake.call_count(:create_refund) == 1
   end
 
@@ -1245,6 +1289,10 @@ defmodule AccrueAdmin.ChargeLiveTest do
 
     html = render(view)
     assert html =~ "Outcome not confirmed"
+    assert has_element?(view, "[data-role='refund-outcome'][data-status='unconfirmed']")
+    assert html =~ charge.processor_id
+    assert html =~ "Active authorization scope"
+    assert has_element?(view, "[data-role='refund-outcome'] a[href='#charge-activity']")
     refute has_element?(view, "[data-role='confirm-refund']")
     assert Accrue.Processor.Fake.call_count(:create_refund) == 1
 

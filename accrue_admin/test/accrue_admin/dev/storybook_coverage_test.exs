@@ -3555,6 +3555,23 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert Floki.text(Floki.find(review_html, "[data-role='confirm-panel']")) =~
              review.charge.processor_id
 
+    assert Floki.text(Floki.find(review_html, "[data-role='confirm-panel']")) =~
+             review.customer.name
+
+    assert Floki.text(Floki.find(review_html, "[data-role='confirm-panel']")) =~
+             "Remaining refundable before this request"
+
+    assert Floki.text(Floki.find(review_html, "[data-role='confirm-panel']")) =~
+             "Acting Admin"
+
+    assert Floki.text(Floki.find(review_html, "[data-role='confirm-panel']")) =~
+             "Organization Acme Research"
+
+    assert Floki.text(Floki.find(review_html, "[data-role='confirm-panel']")) =~ "$40.00"
+
+    assert Floki.text(Floki.find(review_html, "button[data-role='confirm-refund']")) =~
+             "Confirm refund"
+
     awaiting = PaymentPageScenarios.assigns!(PaymentPageScenarios.attributes(:awaiting_step_up))
     assert awaiting.step_up_pending
     assert awaiting.pending_refund.charge_id == awaiting.charge.id
@@ -3565,6 +3582,10 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       |> Floki.parse_document!()
 
     assert Floki.find(awaiting_html, "#accrue-admin-step-up-dialog") != []
+
+    step_up_text = Floki.text(Floki.find(awaiting_html, "#accrue-admin-step-up-dialog"))
+    assert step_up_text =~ "Refund for payment"
+    assert step_up_text =~ awaiting.charge.processor_id
 
     assert Floki.attribute(Floki.find(awaiting_html, "[data-role='confirm-refund']"), "disabled") !=
              []
@@ -3582,15 +3603,17 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert dispatching_variation.description =~ "before mounted dispatch"
 
     result_expectations = [
-      {:result_confirmed, :info, AccrueAdmin.Copy.charge_refund_created_info(), :succeeded},
-      {:result_pending, :info, AccrueAdmin.Copy.charge_refund_created_info(), :pending},
-      {:result_failed, :error, "The provider declined the refund. No refund was accepted.", nil},
-      {:result_unconfirmed, :warning,
-       "Outcome not confirmed. Check scoped charge activity before deciding whether another action is needed; Accrue will not retry automatically.",
-       nil}
+      {:result_confirmed, :info, AccrueAdmin.Copy.charge_refund_created_info(), :succeeded,
+       "succeeded"},
+      {:result_pending, :info, AccrueAdmin.Copy.charge_refund_pending_info(), :pending, "pending"},
+      {:result_failed, :error,
+       "The provider declined this refund. No refund was accepted. Check payment activity for the source-confirmed result.",
+       nil, "declined"},
+      {:result_unconfirmed, :warning, AccrueAdmin.Copy.charge_refund_unconfirmed_info(), nil,
+       "unconfirmed"}
     ]
 
-    for {scenario, kind, message, refund_status} <- result_expectations do
+    for {scenario, kind, message, refund_status, outcome_status} <- result_expectations do
       result = PaymentPageScenarios.assigns!(PaymentPageScenarios.attributes(scenario))
       assert [%{kind: ^kind, message: ^message}] = result.flashes
 
@@ -3608,6 +3631,17 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       [flash] = Floki.find(document, ".ax-flash")
       assert Floki.attribute(flash, "role") == ["status"]
       assert Floki.text(flash) =~ message
+
+      [outcome] = Floki.find(document, "[data-role='refund-outcome']")
+      assert Floki.attribute(outcome, "data-status") == [outcome_status]
+
+      outcome_text = Floki.text(outcome)
+      assert outcome_text =~ result.charge.processor_id
+      assert outcome_text =~ result.customer.name
+      assert outcome_text =~ result.customer.owner_id
+      assert outcome_text =~ "Active authorization scope"
+      assert outcome_text =~ "$40.00 (USD)"
+      assert Floki.find(outcome, "a[href='#charge-activity']") != []
     end
 
     unconfirmed_html =
