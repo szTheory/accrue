@@ -776,6 +776,12 @@ function validatePatternContractDocumentationCapture(capture, entry) {
   const taxonomyText = region.state_taxonomy_text ?? region.selected_marker_text;
   const taxonomyBounds = region.state_taxonomy_bounds_css_px || region.selected_marker_bounds_css_px;
   const imageRegionBounds = region.image_region_bounds_css_px || region.bounds_css_px;
+  if (![imageRegionBounds?.x, imageRegionBounds?.y, imageRegionBounds?.width, imageRegionBounds?.height].every(Number.isFinite) || imageRegionBounds.width < 1 || imageRegionBounds.height < 1) {
+    fail(`${capture.id} has invalid measured image region bounds`);
+  }
+  if (![region.viewport_bounds_css_px?.width, region.viewport_bounds_css_px?.height].every(Number.isFinite) || region.viewport_bounds_css_px.width < 1 || region.viewport_bounds_css_px.height < 1) {
+    fail(`${capture.id} has invalid measured viewport bounds`);
+  }
   const taxonomyWithinImageRegion = Boolean(
     taxonomyBounds && imageRegionBounds &&
     taxonomyBounds.x >= imageRegionBounds.x &&
@@ -2013,6 +2019,20 @@ async function selfTest() {
         }
       }
     }
+    async function mutateTemporaryRun(candidate, row, mutateCapture, prefix) {
+      mutateCapture(row.capture);
+      const run = candidate.runs.find((item) => item.id === row.capture.run_id);
+      for (const [pathField, hashField] of [["manifest_path", "manifest_sha256"], ["receipt_path", "receipt_sha256"], ["rendered_cases_path", "rendered_cases_sha256"]]) {
+        const source = readJson(resolvedInside(PHASE_DIR, run[pathField], "negative source"), "negative source");
+        for (const capture of source.captures || []) if (capture.case_id === row.case_id) mutateCapture(capture);
+        for (const capturedRow of source.rows || []) if (capturedRow.entry_id === row.entry_id && capturedRow.state === row.state && capturedRow.theme === row.theme && capturedRow.width === row.width) mutateCapture(capturedRow.review_capture);
+        const bytes = Buffer.from(JSON.stringify(source));
+        const destination = path.join(phaseTemporary, `${prefix}-${pathField}.json`);
+        await writeFile(destination, bytes, { flag: "wx" });
+        run[pathField] = path.relative(PHASE_DIR, destination).split(path.sep).join("/");
+        run[hashField] = sha256(bytes);
+      }
+    }
     let registryRouteNegativeControls = 0;
     const controlsDefinition = manifest.batches.find((row) => row.name === "shared-controls");
     const controlsLedgerPath = path.join(PHASE_DIR, controlsDefinition.ledger_path);
@@ -2020,25 +2040,32 @@ async function selfTest() {
       const candidate = structuredClone(readJson(controlsLedgerPath, "shared-controls ledger"));
       if (candidate.cases.length === controlsDefinition.case_ids.length) {
         const row = candidate.cases[0];
-        const run = candidate.runs.find((item) => item.id === row.capture.run_id);
-        const forgedRoute = "/billing/customers";
-        row.capture.route = forgedRoute;
-        for (const [pathField, hashField] of [["manifest_path", "manifest_sha256"], ["receipt_path", "receipt_sha256"], ["rendered_cases_path", "rendered_cases_sha256"]]) {
-          const source = readJson(resolvedInside(PHASE_DIR, run[pathField], "route negative source"), "route negative source");
-          for (const capture of source.captures || []) if (capture.case_id === row.case_id) capture.route = forgedRoute;
-          for (const capturedRow of source.rows || []) if (capturedRow.entry_id === row.entry_id && capturedRow.state === row.state && capturedRow.theme === row.theme && capturedRow.width === row.width) capturedRow.review_capture.route = forgedRoute;
-          const bytes = Buffer.from(JSON.stringify(source));
-          const destination = path.join(phaseTemporary, `registry-route-${pathField}.json`);
-          await writeFile(destination, bytes, { flag: "wx" });
-          run[pathField] = path.relative(PHASE_DIR, destination).split(path.sep).join("/");
-          run[hashField] = sha256(bytes);
-        }
+        await mutateTemporaryRun(candidate, row, (capture) => { capture.route = "/billing/customers"; }, "registry-route");
         assert.throws(() => validateBatchLedger(catalog, manifest, controlsDefinition, candidate, controlsDefinition.case_ids, true),
           /does not use the source-confirmed component-registry route/);
         registryRouteNegativeControls = 1;
       }
     }
-    console.log(JSON.stringify({ status: "self_test_passed", controls: 30, batch_negative_controls: (existsSync(path.join(PHASE_DIR, manifest.batches.find((row) => row.name === "billing-records").ledger_path)) ? 8 : 6) + exactPrimaryNegativeControls + dispositionNegativeControls + baseIdentityNegativeControls + registryRouteNegativeControls }));
+    let patternGeometryNegativeControls = 0;
+    const patternsDefinition = manifest.batches.find((row) => row.name === "shared-patterns");
+    const patternsLedgerPath = path.join(PHASE_DIR, patternsDefinition.ledger_path);
+    if (existsSync(patternsLedgerPath)) {
+      const patternsLedger = readJson(patternsLedgerPath, "shared-patterns ledger");
+      if (patternsLedger.cases.length === patternsDefinition.case_ids.length) {
+        for (const [regionField, field] of [["image_region_bounds_css_px", "x"], ["image_region_bounds_css_px", "y"], ["image_region_bounds_css_px", "width"], ["image_region_bounds_css_px", "height"], ["viewport_bounds_css_px", "height"]]) {
+          const candidate = structuredClone(patternsLedger);
+          const row = candidate.cases.find((item) => item.capture.capture_region?.state_taxonomy_visible_in_saved_image === false);
+          assert.ok(row, "pattern fixture must exercise conservative visibility metadata");
+          await mutateTemporaryRun(candidate, row, (capture) => {
+            if (capture.capture_region) delete capture.capture_region[regionField][field];
+          }, `pattern-missing-${regionField}-${field}`);
+          assert.throws(() => validateBatchLedger(catalog, manifest, patternsDefinition, candidate, patternsDefinition.case_ids, true),
+            /invalid measured (image region|viewport) bounds/);
+          patternGeometryNegativeControls += 1;
+        }
+      }
+    }
+    console.log(JSON.stringify({ status: "self_test_passed", controls: 30, batch_negative_controls: (existsSync(path.join(PHASE_DIR, manifest.batches.find((row) => row.name === "billing-records").ledger_path)) ? 8 : 6) + exactPrimaryNegativeControls + dispositionNegativeControls + baseIdentityNegativeControls + registryRouteNegativeControls + patternGeometryNegativeControls }));
   } finally {
     await rm(phaseTemporary, { recursive: true, force: true });
     await rm(temporary, { recursive: true, force: true });
