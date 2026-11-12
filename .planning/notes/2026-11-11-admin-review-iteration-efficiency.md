@@ -39,3 +39,11 @@ Before each family, source-confirm its native documentation route in both the re
 Reuse successful exact images inside incomplete attempts. Recovery retained 24 funnel views; only four failed-read region requests were source-suppressed, with error content independently captured in the queue. The existing joiner now assembles actual manifest captures rather than assuming every intended selected case completed; the strict union gate still rejects uncovered expected cases. Distinct card/region images for one case require distinct capture IDs and exact path/hash finding links.
 
 The shared validator now accepts a primary image capture ID only when the case, ID, path and hash all match, while separately resolving supplemental IDs. Root added a forged-primary-ID corruption through the real full batch validator; all 30 core and 9 batch-negative checks pass. Recovery, billing-records and customer-subscription full batch gates also pass after that shared change. No CI job or dependency was added.
+
+## Plan 05 handoff precision
+
+Keep executable capture variable names literal in handoffs: `ADMIN_REVIEW_2571_OUTPUT`, `ADMIN_REVIEW_2571_SLICE`, `ADMIN_REVIEW_2571_BATCH`, `ADMIN_REVIEW_2571_CASES`, and `ADMIN_REVIEW_2571_WIDTHS`. Root prompts that abbreviated them to OUTPUT/SLICE contributed to a failed no-capture invocation. Use full names or a complete runnable command; do not make the next agent reconstruct prefixes. The 180 valid semantic images in the partial run were reused; only 30 missing inputs resumed.
+
+Reviewer evidence labels must use explicit canonical prefixes such as `Observed:`, `Source inference:`, and `Unknown:`. An em dash instead of the observed-label colon caused a format-only rejection despite unchanged judgments. Supply the exact field names and prefixes before delegation; normalization may preserve wording but must never manufacture observations.
+
+A composed static flow's active modal can obscure every underlying step. More cropped images do not establish those hidden states; retain the visibility gap and source-specific disposition. Ordinary/default webhook data also included the named long-content fixture through the failed/dead queue predicate. Separate representative ordinary data from stress fixtures in later remediation without removing escaped-content coverage.

@@ -200,7 +200,7 @@ Plans:
   2. A review ledger links each scenario to its audience/job, trigger, question, supported next action, content purpose, ownership context, source/fixture identity and matched viewport/theme/zoom captures. Visual equivalence must be justified, not silently counted as reviewed.
   3. Assess hierarchy/grid, domain language, cognitive burden, interaction/recovery and brandbook fit against the whole task. Independent expert review can fail a technically passing design; it does not claim real operator comprehension.
   4. Group findings by shared source and task consequence, prioritize blockers and repeated issues, and define bounded remediation batches plus explicit remaining findings.
-**Plans:** 4/12 plans executed — independently checked; execution follows the source-bound review contract
+**Plans:** 5/12 plans executed — independently checked; execution follows the source-bound review contract
 
 Plans:
 **Wave 1**
@@ -216,7 +216,7 @@ Plans:
 - [x] 257.1-04-PLAN.md — Review payment recovery.
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 257.1-05-PLAN.md — Review events and webhook delivery.
+- [x] 257.1-05-PLAN.md — Review events and webhook delivery.
 
 **Wave 6** *(blocked on Wave 5 completion)*
 - [ ] 257.1-06-PLAN.md — Review connected accounts.
@@ -281,7 +281,7 @@ Plans:
 | 256. Brand-Aligned Admin Shell & Navigation | 6/6 | Complete    | 2026-11-05 |
 | 256.1 Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map | 12/12 | Complete    | 2026-11-10 |
 | 257. Customer & Subscription Investigation Experience | 8/8 | Complete    | 2026-11-10 |
-| 257.1 Admin Scenario Design Review and Coverage | 4/12 | Approved; not planned | — |
+| 257.1 Admin Scenario Design Review and Coverage | 5/12 | Approved; not planned | — |
 | 257.2 Admin Shared Pattern Remediation | 0/TBD | Approved; depends on review | — |
 | 258. Audience-Led Demo & Developer Entry | 0/TBD | Not started | — |
 
