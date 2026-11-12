@@ -418,10 +418,16 @@ function main(configPath) {
           ? supplementalCapturesById.get(suppliedCaptureId)
           : matchingSupplement;
         const captureId = suppliedCaptureId || supplementalCapture?.id;
+        const baseCase = item.case_id ? casesById.get(item.case_id) : undefined;
+        const matchingBaseCapture =
+          baseCase?.capture_id === captureId &&
+          baseCase.capture.sha256 === item.sha256
+            ? baseCase.capture
+            : undefined;
         return {
           ...(item.case_id ? { case_id: item.case_id } : {}),
           ...(captureId ? { capture_id: captureId } : {}),
-          path: item.path || supplementalCapture?.path,
+          path: matchingBaseCapture?.path || item.path || supplementalCapture?.path,
           sha256: item.sha256,
         };
       });

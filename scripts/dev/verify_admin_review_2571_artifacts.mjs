@@ -33,6 +33,7 @@ const ASSESSMENT_FIELDS = [
 ];
 const GENERIC_REASONS = new Set(["looks good", "looks fine", "good", "pass", "ok", "n/a", "reviewed"]);
 const NATIVE_AREA_DOCUMENTATION_ROUTES = new Map([
+  ["area.activity-development", "/billing/dev/storybook/areas/activity_development"],
   ["area.customer-billing", "/billing/dev/storybook/areas/customer_billing"],
   ["area.subscription-investigation", "/billing/dev/storybook/areas/investigation"],
   ["area.billing-records", "/billing/dev/storybook/areas/billing_records"],
@@ -1238,8 +1239,8 @@ async function selfTest() {
     validateCapture(validCapture, "run-fixture", temporary);
     const validNativeAreaCapture = {
       ...validCapture,
-      id: "area.customer-billing::catalog::light::viewport-1280",
-      route: "http://127.0.0.1:4000/billing/dev/storybook/areas/customer_billing",
+      id: "area.activity-development::catalog::light::viewport-1280",
+      route: "http://127.0.0.1:4000/billing/dev/storybook/areas/activity_development",
       profile: { name: "storybook-native-shell", product_profile: "not-present" },
       presentation_scope: { kind: "storybook-area-documentation", product_ui_preview: false },
     };
@@ -1249,7 +1250,7 @@ async function selfTest() {
       /does not record the explicit Accrue profile/
     );
     assert.throws(
-      () => validateCapture({ ...validNativeAreaCapture, route: "/billing/dev/storybook/areas/investigation" }, "run-fixture", temporary),
+      () => validateCapture({ ...validNativeAreaCapture, route: "/billing/dev/storybook/areas/activity-development" }, "run-fixture", temporary),
       /exact source-confirmed native Storybook route/
     );
     assert.throws(() => validateCapture({ ...validCapture, sha256: "0".repeat(64) }, "run-fixture", temporary), /SHA-256 mismatch/);

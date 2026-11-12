@@ -278,6 +278,15 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
       const reviewSlice = process.env.ADMIN_REVIEW_2571_SLICE || "all";
       const reviewOutput = process.env.ADMIN_REVIEW_2571_OUTPUT || "";
       const supplementalRegionMode = process.env.ADMIN_REVIEW_2571_SUPPLEMENTAL_REGION || "";
+      const reviewManifestPath = path.join(phase2571Dir, "257.1-BATCHES.json");
+      const reviewManifest = reviewMode ? JSON.parse(fs.readFileSync(reviewManifestPath, "utf8")) : null;
+      const activityDevelopmentBatch = reviewMode
+        ? (reviewManifest.batches || []).find((batch) => batch.name === "activity-development")
+        : null;
+      const activityDevelopmentExceptionPairs = [...new Set((activityDevelopmentBatch?.remaining_case_ids || [])
+        .map((id) => id.split("::").slice(0, 2).join("::")))]
+        .filter((id) => id.startsWith("screen."))
+        .sort();
       if (process.env.ADMIN_REVIEW_2571_WIDTHS && !reviewMode) {
         throw new Error("Phase 257.1 width selection requires review mode");
       }
@@ -324,6 +333,26 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           "flow.event-investigation::journey",
           "flow.webhook-recovery::journey",
         ],
+      };
+      const activityDevelopmentSupplementalPairs = {
+        "activity-development-primary-content": [
+          "area.activity-development::catalog",
+          "screen.activity-development.dashboard::success",
+          "screen.development.clock::success",
+          "screen.development.component-kitchen::success",
+          "screen.development.email-preview::success",
+          "screen.development.fake-inspect::success",
+          "screen.development.webhook-fixtures::success",
+        ],
+        "activity-development-component-content": ["screen.development.component-kitchen::success"],
+        "activity-development-exception-content": activityDevelopmentExceptionPairs,
+        "activity-development-flow-overview": ["flow.activity-development-review::journey"],
+        "activity-development-flow-event-detail": ["flow.activity-development-review::journey"],
+        "activity-development-flow-return": ["flow.activity-development-review::journey"],
+        "activity-development-flow-return-destination": ["flow.activity-development-review::journey"],
+        "development-tool-flow-selection": ["flow.development-tool-inspection::journey"],
+        "development-tool-flow-return": ["flow.development-tool-inspection::journey"],
+        "development-tool-flow-return-destination": ["flow.development-tool-inspection::journey"],
       };
       const connectedAccountsBatch = reviewMode
         ? (JSON.parse(fs.readFileSync(path.join(phase2571Dir, "257.1-BATCHES.json"), "utf8")).batches || [])
@@ -448,6 +477,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
         "recovery-flow-overview",
         "recovery-flow-history",
         "recovery-flow-return",
+        ...Object.keys(activityDevelopmentSupplementalPairs),
         ...Object.keys(auditDeliverySupplementalPairs),
         ...Object.keys(connectedAccountsSupplementalPairs),
         ...Object.keys(commercialSupplementalPairs),
@@ -597,6 +627,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
             supplementalRegionMode === "billing-records-invoice-success-content";
           const isRecoveryPrimaryContentMode = supplementalRegionMode === "recovery-primary-content";
           const isRecoveryMode = supplementalRegionMode.startsWith("recovery-");
+          const isActivityDevelopmentMode = Object.hasOwn(activityDevelopmentSupplementalPairs, supplementalRegionMode);
           const isAuditDeliveryMode = Object.hasOwn(auditDeliverySupplementalPairs, supplementalRegionMode);
           const isConnectedAccountsMode = Object.hasOwn(connectedAccountsSupplementalPairs, supplementalRegionMode);
           const isCommercialMode = Object.hasOwn(commercialSupplementalPairs, supplementalRegionMode);
@@ -611,6 +642,9 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
             throw new Error(`${supplementalRegionMode} cannot select ${auditDeliveryPairKey}`);
           }
           if (isCommercialMode && !commercialSupplementalPairs[supplementalRegionMode].includes(auditDeliveryPairKey)) {
+            throw new Error(`${supplementalRegionMode} cannot select ${auditDeliveryPairKey}`);
+          }
+          if (isActivityDevelopmentMode && !activityDevelopmentSupplementalPairs[supplementalRegionMode].includes(auditDeliveryPairKey)) {
             throw new Error(`${supplementalRegionMode} cannot select ${auditDeliveryPairKey}`);
           }
           if (
@@ -768,6 +802,55 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
                     : isBillingRecordsMode && pair.entry_id === "screen.payment.detail"
                       ? 'details[data-ax-drill-section="refunds"]'
                       : "";
+          const activityDevelopmentSelectors = {
+            "activity-development-primary-content": {
+              "area.activity-development::catalog": '[data-catalog-entry="area.activity-development"]',
+              "screen.activity-development.dashboard::success": '[data-catalog-entry="screen.activity-development.dashboard"] [data-catalog-production-renderer] .ax-home-section[aria-label="Recent billing activity"]',
+              "screen.development.clock::success": '[data-catalog-entry="screen.development.clock"] [data-catalog-production-renderer] .ax-page',
+              // The open drawer is portaled to the overlay root outside the renderer wrapper.
+              "screen.development.component-kitchen::success": "#grp190-drawer-form-shell",
+              "screen.development.email-preview::success": '[data-catalog-entry="screen.development.email-preview"] [data-catalog-production-renderer] .ax-page',
+              "screen.development.fake-inspect::success": '[data-catalog-entry="screen.development.fake-inspect"] [data-catalog-production-renderer] .ax-page',
+              "screen.development.webhook-fixtures::success": '[data-catalog-entry="screen.development.webhook-fixtures"] [data-catalog-production-renderer] .ax-page',
+            },
+            "activity-development-component-content": {
+              // ComponentKitchenLive portals this drawer outside the production renderer wrapper.
+              "screen.development.component-kitchen::success": "#grp190-drawer-form-shell",
+            },
+            "activity-development-flow-overview": {
+              "flow.activity-development-review::journey": '[data-flow-step="activity-overview"] > h2',
+            },
+            "activity-development-flow-event-detail": {
+              "flow.activity-development-review::journey": '[data-flow-step="event-detail"]',
+            },
+            "activity-development-flow-return": {
+              "flow.activity-development-review::journey": '[data-flow-step="activity-return"] > h2',
+            },
+            "activity-development-flow-return-destination": {
+              "flow.activity-development-review::journey": 'section[aria-label="Recovery and return"]',
+            },
+            "development-tool-flow-selection": {
+              // This step embeds five full tool specimens, so capture its decision heading
+              // separately from the already source-bound tool specimen regions.
+              "flow.development-tool-inspection::journey": '[data-flow-step="select-one-development-tool"] > h2',
+            },
+            "development-tool-flow-return": {
+              "flow.development-tool-inspection::journey": '[data-flow-step="return-to-admin"] > h2',
+            },
+            "development-tool-flow-return-destination": {
+              "flow.development-tool-inspection::journey": 'section[aria-label="Recovery and return"]',
+            },
+            "activity-development-exception-content": Object.fromEntries(
+              activityDevelopmentExceptionPairs.map((pairKey) => {
+                const [entryId] = pairKey.split("::");
+                const renderer = `[data-catalog-entry="${entryId}"] [data-catalog-production-renderer]`;
+                const selector = entryId === "screen.activity-development.dashboard"
+                  ? `${renderer} .ax-home-section[aria-label="Recent billing activity"]`
+                  : `${renderer} .ax-page`;
+                return [pairKey, selector];
+              }),
+            ),
+          };
           const recoverySelectors = {
             "recovery-primary-content": {
               "area.recovery-analytics": '[data-catalog-entry="area.recovery-analytics"]',
@@ -1013,6 +1096,8 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           };
           const selector = billingRecordsSelector || (isRecoveryMode
             ? recoverySelectors[supplementalRegionMode]?.[pair.entry_id]
+            : isActivityDevelopmentMode
+              ? activityDevelopmentSelectors[supplementalRegionMode]?.[auditDeliveryPairKey]
             : isAuditDeliveryMode
               ? auditDeliverySelectors[supplementalRegionMode]?.[auditDeliveryPairKey]
               : isConnectedAccountsMode
@@ -1099,7 +1184,11 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
               }
             }
           }
-          await region.scrollIntoViewIfNeeded();
+          if (isActivityDevelopmentMode && supplementalRegionMode.includes("flow-")) {
+            await region.evaluate((element) => element.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" }));
+          } else {
+            await region.scrollIntoViewIfNeeded();
+          }
           await targetPage.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
           const regionFacts = await region.evaluate((element) => {
             const rect = element.getBoundingClientRect();
@@ -1129,11 +1218,13 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
             throw new Error(`${pair.entry_id}/${pair.state} supplemental region has no measurable bounds`);
           }
           supplementalRegion = {
-            kind: isBillingRecordsMode || isBillingActionBandMode || isBillingFeedbackMode || isBillingCollectionContentMode || isInvoiceDetailContentMode || isRecoveryMode || isAuditDeliveryMode || isConnectedAccountsMode || isCommercialMode
+            kind: isBillingRecordsMode || isBillingActionBandMode || isBillingFeedbackMode || isBillingCollectionContentMode || isInvoiceDetailContentMode || isRecoveryMode || isActivityDevelopmentMode || isAuditDeliveryMode || isConnectedAccountsMode || isCommercialMode
               ? "source-bound-element-after-scroll"
               : "viewport-after-source-supported-scroll",
             selector,
-            scroll_method: "Playwright locator.scrollIntoViewIfNeeded()",
+            scroll_method: isActivityDevelopmentMode && supplementalRegionMode.includes("flow-")
+              ? "Element.scrollIntoView({ block: center, inline: nearest, behavior: instant })"
+              : "Playwright locator.scrollIntoViewIfNeeded()",
             ...(regionInteraction ? { interaction: regionInteraction } : {}),
             ...regionFacts,
           };
@@ -1167,6 +1258,8 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           };
         });
         const areaDocumentationRoutes = {
+          // Activity/development uses the native area source map, not a product-profile preview.
+          "area.activity-development": "/billing/dev/storybook/areas/activity_development",
           "area.customer-billing": "/billing/dev/storybook/areas/customer_billing",
           "area.subscription-investigation": "/billing/dev/storybook/areas/investigation",
           // This source-linked area is native Phoenix Storybook documentation, not a
@@ -1206,7 +1299,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
         const capturesDir = path.join(outputDir, "captures");
         fs.mkdirSync(capturesDir, { recursive: true });
         const absolutePath = path.join(capturesDir, filename);
-        const imageBytes = supplementalRegionMode.startsWith("billing-records-") || supplementalRegionMode.startsWith("recovery-") || supplementalRegionMode.startsWith("audit-delivery-") || supplementalRegionMode.startsWith("connected-accounts-") || supplementalRegionMode.startsWith("commercial-")
+        const imageBytes = supplementalRegionMode.startsWith("billing-records-") || supplementalRegionMode.startsWith("recovery-") || supplementalRegionMode.startsWith("activity-development-") || supplementalRegionMode.startsWith("development-tool-") || supplementalRegionMode.startsWith("audit-delivery-") || supplementalRegionMode.startsWith("connected-accounts-") || supplementalRegionMode.startsWith("commercial-")
           ? await targetPage.locator(supplementalRegion.selector).first().screenshot({ animations: "disabled" })
           : await targetPage.screenshot({ fullPage: !supplementalRegionMode, animations: "disabled" });
         fs.writeFileSync(absolutePath, imageBytes, { flag: "wx" });
@@ -1415,12 +1508,15 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           throw new Error("Phase 257.1 selection did not resolve to an exact non-empty catalog case set");
         }
         if (supplementalRegionMode) {
+          const isActivityDevelopmentRegion = Object.hasOwn(activityDevelopmentSupplementalPairs, supplementalRegionMode);
           const isAuditDeliveryRegion = Object.hasOwn(auditDeliverySupplementalPairs, supplementalRegionMode);
           const isCommercialRegion = Object.hasOwn(commercialSupplementalPairs, supplementalRegionMode);
           const expectedSupplementalPairIds = (isAuditDeliveryRegion
             ? auditDeliverySupplementalPairs[supplementalRegionMode]
             : isCommercialRegion
               ? commercialSupplementalPairs[supplementalRegionMode]
+            : isActivityDevelopmentRegion
+              ? activityDevelopmentSupplementalPairs[supplementalRegionMode]
             : supplementalRegionMode === "subscription-detail-outcome-and-billing" ? [
             "screen.subscription.detail::incomplete_evidence",
             "screen.subscription.detail::result_confirmed",
@@ -1542,6 +1638,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
             supplementalRegionMode === "subscription-detail-outcome-and-billing" ||
             isBillingMode ||
             isRecoveryMode ||
+            isActivityDevelopmentRegion ||
             isCommercialRegion ||
             isAuditDeliveryRegion && supplementalRegionMode !== "audit-delivery-primary-content";
           const validRegionWidths = isBillingMode
