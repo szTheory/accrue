@@ -52,7 +52,7 @@ v1.69 has 16 requirements and seven active phases. Phases 255, 256 and 256.1 are
 - [x] **Phase 256: Brand-Aligned Admin Shell & Navigation** — Make priority work discoverable in the new visual system while retaining branding compatibility. (completed 2026-11-05)
 - [x] **Phase 256.1: Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map (INSERTED)** (completed 2026-11-10)
 - [x] **Phase 257: Customer & Subscription Investigation Experience** — Deliver the redesigned investigation journey, precise copy and production-shared Storybook situations. (completed 2026-11-10)
-- [ ] **Phase 257.1: Admin Scenario Design Review and Coverage (INSERTED)** — Review every existing Admin job and applicable state against a concrete design contract.
+- [x] **Phase 257.1: Admin Scenario Design Review and Coverage (INSERTED)** — Review every existing Admin job and applicable state against a concrete design contract. (completed 2026-11-12)
 - [ ] **Phase 257.2: Admin Shared Pattern Remediation (INSERTED)** — Repair repeated issues selected from the scenario review ledger; split remaining flow work into bounded phases.
 - [ ] **Phase 258: Audience-Led Demo & Developer Entry** — Align the demo identity, product pitch and first-hour path with the audience and implemented experience.
 
@@ -200,7 +200,7 @@ Plans:
   2. A review ledger links each scenario to its audience/job, trigger, question, supported next action, content purpose, ownership context, source/fixture identity and matched viewport/theme/zoom captures. Visual equivalence must be justified, not silently counted as reviewed.
   3. Assess hierarchy/grid, domain language, cognitive burden, interaction/recovery and brandbook fit against the whole task. Independent expert review can fail a technically passing design; it does not claim real operator comprehension.
   4. Group findings by shared source and task consequence, prioritize blockers and repeated issues, and define bounded remediation batches plus explicit remaining findings.
-**Plans:** 12/12 plans executed — independently checked; execution follows the source-bound review contract
+**Plans:** 12/12 plans complete — independently checked; execution follows the source-bound review contract
 
 Plans:
 **Wave 1**
@@ -281,7 +281,7 @@ Plans:
 | 256. Brand-Aligned Admin Shell & Navigation | 6/6 | Complete    | 2026-11-05 |
 | 256.1 Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map | 12/12 | Complete    | 2026-11-10 |
 | 257. Customer & Subscription Investigation Experience | 8/8 | Complete    | 2026-11-10 |
-| 257.1 Admin Scenario Design Review and Coverage | 12/12 | Approved; not planned | — |
+| 257.1 Admin Scenario Design Review and Coverage | 12/12 | Complete    | 2026-11-12 |
 | 257.2 Admin Shared Pattern Remediation | 0/TBD | Approved; depends on review | — |
 | 258. Audience-Led Demo & Developer Entry | 0/TBD | Not started | — |
 

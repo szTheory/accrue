@@ -2,50 +2,50 @@
 gsd_state_version: "1.0"
 milestone: v1.69
 milestone_name: Audience & Brand-Aligned Admin Experience
-current_phase: "257.1"
-current_phase_name: Admin Scenario Design Review and Coverage
-status: executing
-stopped_at: Phase 257.1 plan execution complete; closing reviews and goal verification pending
-last_updated: "2026-11-12T14:26:24.486Z"
+current_phase: "257.2"
+current_phase_name: Admin Shared Pattern Remediation
+status: planning
+stopped_at: Phase 257.1 complete, ready to plan Phase 257.2
+last_updated: "2026-11-12T16:10:34.505Z"
 last_activity: 2026-11-12
-last_activity_desc: Phase 257.1 plan execution complete; closing reviews and goal verification pending
-state_head: 0c65734c145b55e0224adc0b595d3ba613bb66eb
+last_activity_desc: Phase 257.1 complete, transitioned to Phase 257.2
+state_head: 9255af283546376d721b4d47af90c596fa2566b5
 progress:
   total_phases: 7
-  completed_phases: 4
+  completed_phases: 5
   total_plans: 39
   completed_plans: 39
-  percent: 57
+  percent: 71
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-10)
+See: .planning/PROJECT.md (updated 2026-11-12)
 
 **Core value:** A Phoenix developer can install Accrue and its companion admin UI and launch a real SaaS with subscription billing on day one, without avoidable integration or release risk.
 
-**Current focus:** Phase 257.1 — Admin Scenario Design Review and Coverage
-**Owner direction and next boundary:** The owner explicitly declined manual UAT, requested realistic business scenarios and authorized useful automated/expert sanity checks and continuing. The bounded Phase 257 pilot repairs are verified; new cross-flow review findings remain open for 257.2. No manual PASS is requested. Real operator comprehension remains unmeasured/non-blocking. Independent verification passed and Phase 257 is complete; the approved 257.1 systematic review is executing.
+**Current focus:** Phase 257.2 — Admin Shared Pattern Remediation (ready to plan; not activated)
+**Owner direction and next boundary:** Phase 257.1 is independently verified and complete. The next natural boundary is planning the bounded Phase 257.2 repair batch; Phase 258 remains downstream. No manual PASS is requested. Real operator comprehension remains unmeasured/nonblocking.
 **Review setup correction:** The owner found the initial mounted review used the legacy branding fallback. The server on port 42179 now runs with `ACCRUE_ADMIN_E2E_BRAND_PROFILE=accrue`, matching Phoenix Storybook. Focused headless checks verified the profile, fonts/marks, light/dark palettes, narrow reflow and scoped customer/subscription return. Use the corrected startup in `257-UAT-RUNBOOK.md`; operator comprehension remains unmeasured/non-blocking under the owner-revised acceptance.
 **Component-theme correction:** Subsequent owner screenshots found a saved-dark AppShell overriding the root profile with legacy tokens. The shared CSS now inherits mounted theme state correctly and applies the missing brandbook Admin type/shape/title-line roles. The saved-preference regression passes on desktop/mobile; detailed current checks are in `.planning/notes/2026-11-10-admin-brand-theme-correction.md`. This supersedes the earlier canvas-only evidence; the reported gap is now closed by independent automated/expert verification; the owner waived manual observation.
-**Progress:** [██████░░░░] 57%
-**Completed work:** Phase 257 Plan08 implementation, realistic ordinary data, source-safe known/unknown owner display, same-view tabs and primary/secondary hierarchy are verified. FullAdmin898, catalog36, DBfree8 and focusedbrowser10 pass. Independent source review and bounded visual finding closure are complete. The owner explicitly replaced manual UAT with automated/expert acceptance; real comprehension remains unmeasured/non-blocking. Independent phase verification passed and Phase 257 is complete. Phase 257.1 Plans 01–12 executed: customer/subscription, invoice/payment, recovery, event/webhook, connected-account, commercial and recent-activity/development reviews have strict evidence gates and independent judgments. Design defects, transition/scenario gaps and ordinary/stress fixture leakage remain open for remediation. Commercial has six unaccepted duplicate projection crops with explicit gaps; completed-family gates pass after provenance-guard regressions. Owner feedback remains in six grouped todos and the provenance/scenario map. Activity/development adds explicit source-only return and visibility gaps; its strict gate and new identity-reference corruption checks pass. Shared-controls reconciles all440 cases as registry-card identity/taxonomy evidence only; missing direct specimens, visual state selection and theme persistence remain open. Shared-evidence adds150 identity-only case reviews and a ten-entry Phase257.2 gap matrix; actual records/status/amount/empty/timeline specimens and outcomes remain open. Shared-patterns adds540 static contract-card case reviews and an eight-entry/54-state Phase257.2 gap matrix; actual compositions and outcomes remain unassessed. All ten batch gates pass; finite geometry regression is closed. Plan12 reconciles2970 case records,267 findings and all16 owner observations into inactive repair proposals. Full completion/self-test pass; closing reviews and goal verification remain. Efficiency correction is in AGENTS and the iteration note. Phase257.2/258 remain downstream.
+**Progress:** [███████░░░] 71%
+**Completed work:** Phase 257.1 completed all twelve plans and passed independent goal verification. The source-bound audit preserves every finding and all sixteen owner observations, with explicit rendered/documentation and observed/source-only limits. Five audit-tooling review defects are fixed, focused regressions pass and the independent recheck is clean. Matching parent evidence was reused and its test-only stale report refreshed. See the design review, verification, remediation and regression records. Product repairs remain open; the proposed first batch addresses truthful billing-action review/results before scaling shared-pattern changes. The efficiency correction is durable in AGENTS and the iteration note: prove useful states before expanding capture, reuse unchanged evidence and bound closeout.
 
 ## Current Position
 
-Phase: 257.1 — Admin Scenario Design Review and Coverage
-Plan: 12 of 12; Plans 01–12 executed; phase verification pending
-Status: Executing
-Last activity: 2026-11-12 — Phase 257.1 plan execution complete; closing reviews and goal verification pending
+Phase: 257.2 — Admin Shared Pattern Remediation
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-11-12 — Phase 257.1 complete, transitioned to Phase 257.2
 
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 191
+- Total plans completed: 203
 - Average duration: —
 - Total execution time: —
 
@@ -83,6 +83,7 @@ Last activity: 2026-11-12 — Phase 257.1 plan execution complete; closing revie
 | 256 | 6 | - | - |
 | 256.1 | 12 | - | - |
 | 257 | 8 | - | - |
+| 257.1 | 12 | - | - |
 **Per-Plan Metrics:**
 
 | Plan | Duration | Tasks | Files |
@@ -823,8 +824,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-11T21:53:28.175Z
-Stopped at: Phase 257.1 plan execution complete; closing reviews and goal verification pending
+Last session: 2026-11-12T16:10:33.889Z
+Stopped at: Phase 257.1 complete, ready to plan Phase 257.2
 Resume file: .planning/phases/257.1-admin-scenario-design-review-and-coverage/257.1-12-PLAN.md
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
@@ -954,5 +955,5 @@ any published package. Closed -- no decision pending, no remediation warranted.
 
 ## Operator Next Steps
 
-- No user walkthrough or manual PASS is required. The owner explicitly authorized automated/expert acceptance and continuing. Phase 257 is independently verified and complete. The next agent action is planning the approved systematic program at Phase 257.1. Real adopter/operator comprehension remains unmeasured/non-blocking.
+- No user walkthrough or manual PASS is required. Phase 257.1 is verified and complete. The next agent action is planning Phase 257.2 at the phase boundary, using its bounded proposal and the complete owner-feedback map. Real adopter/operator comprehension remains unmeasured/nonblocking.
 - Preserve current checks and their source/claim limits; reopen only for a new concrete defect, regression or materially new consequential evidence need. Keep further remediation bounded by the catalog ledger before Phase258.
