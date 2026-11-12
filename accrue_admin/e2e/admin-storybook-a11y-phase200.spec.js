@@ -325,6 +325,21 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           "flow.webhook-recovery::journey",
         ],
       };
+      const connectedAccountsBatch = reviewMode
+        ? (JSON.parse(fs.readFileSync(path.join(phase2571Dir, "257.1-BATCHES.json"), "utf8")).batches || [])
+          .find((batch) => batch.name === "connected-accounts")
+        : null;
+      const connectedAccountPairs = new Set(((reviewSlice === "ordinary"
+        ? connectedAccountsBatch?.ordinary_case_ids
+        : connectedAccountsBatch?.case_ids) || [])
+        .map((id) => id.split("::").slice(0, 2).join("::")));
+      const connectedAccountsSupplementalPairs = {
+        "connected-accounts-primary-content": [...connectedAccountPairs],
+        "connected-accounts-collection-rows": ["screen.connected-account.collection::default"],
+        "connected-accounts-flow-evidence": ["flow.connected-account-investigation::journey"],
+        "connected-accounts-flow-override-review": ["flow.connected-account-investigation::journey"],
+        "connected-accounts-flow-return": ["flow.connected-account-investigation::journey"],
+      };
       const supplementalRegionModes = new Set([
         "subscription-detail-outcome-and-billing",
         "customer-detail-outcome-and-evidence",
@@ -345,6 +360,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
         "recovery-flow-history",
         "recovery-flow-return",
         ...Object.keys(auditDeliverySupplementalPairs),
+        ...Object.keys(connectedAccountsSupplementalPairs),
       ]);
       if (supplementalRegionMode && !supplementalRegionModes.has(supplementalRegionMode)) {
         throw new Error("unsupported Phase 257.1 supplemental region capture mode");
@@ -492,11 +508,15 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           const isRecoveryPrimaryContentMode = supplementalRegionMode === "recovery-primary-content";
           const isRecoveryMode = supplementalRegionMode.startsWith("recovery-");
           const isAuditDeliveryMode = Object.hasOwn(auditDeliverySupplementalPairs, supplementalRegionMode);
+          const isConnectedAccountsMode = Object.hasOwn(connectedAccountsSupplementalPairs, supplementalRegionMode);
           const auditDeliveryPairKey = `${pair.entry_id}::${pair.state}`;
           const resultStates = new Set(["result_confirmed", "result_pending", "result_failed", "result_unconfirmed"]);
           const billingStates = new Set(["scheduled_cancellation", "incomplete_evidence"]);
           const evidenceStates = new Set(["evidence_unavailable", "incomplete_evidence"]);
           if (isAuditDeliveryMode && !auditDeliverySupplementalPairs[supplementalRegionMode].includes(auditDeliveryPairKey)) {
+            throw new Error(`${supplementalRegionMode} cannot select ${auditDeliveryPairKey}`);
+          }
+          if (isConnectedAccountsMode && !connectedAccountsSupplementalPairs[supplementalRegionMode].includes(auditDeliveryPairKey)) {
             throw new Error(`${supplementalRegionMode} cannot select ${auditDeliveryPairKey}`);
           }
           if (
@@ -770,10 +790,32 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
               "flow.webhook-recovery::journey": 'section[aria-label="Recovery and return"]',
             },
           };
+          const connectedAccountsSelectors = {
+            "connected-accounts-primary-content": {
+              "area.connected-accounts": '[data-catalog-entry="area.connected-accounts"]',
+              "flow.connected-account-investigation": '[data-flow-step="connected-account-entry"]',
+              "screen.connected-account.collection": ".ax-page",
+              "screen.connected-account.detail": ".ax-page",
+            },
+            "connected-accounts-collection-rows": {
+              "screen.connected-account.collection::default": '#connect-accounts tbody',
+            },
+            "connected-accounts-flow-evidence": {
+              "flow.connected-account-investigation::journey": '[data-flow-step="connected-account-evidence"]',
+            },
+            "connected-accounts-flow-override-review": {
+              "flow.connected-account-investigation::journey": '[data-flow-step="connected-account-review-override"]',
+            },
+            "connected-accounts-flow-return": {
+              "flow.connected-account-investigation::journey": 'section[aria-label="Recovery and return"]',
+            },
+          };
           const selector = billingRecordsSelector || (isRecoveryMode
             ? recoverySelectors[supplementalRegionMode]?.[pair.entry_id]
             : isAuditDeliveryMode
               ? auditDeliverySelectors[supplementalRegionMode]?.[auditDeliveryPairKey]
+              : isConnectedAccountsMode
+                ? connectedAccountsSelectors[supplementalRegionMode]?.[supplementalRegionMode === "connected-accounts-primary-content" ? pair.entry_id : auditDeliveryPairKey]
             : isSubscriptionMode && resultStates.has(pair.state)
             ? '[data-role="subscription-action-result"]'
             : isSubscriptionMode && billingStates.has(pair.state)
@@ -793,6 +835,9 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
             "screen.webhook.detail::activity_empty",
             "screen.webhook.detail::raw_payload",
           ].includes(auditDeliveryPairKey);
+          const connectedAccountPolicyDisclosure = isConnectedAccountsMode &&
+            supplementalRegionMode === "connected-accounts-primary-content" &&
+            pair.entry_id === "screen.connected-account.detail";
           if ((isCustomerMode && evidenceStates.has(pair.state)) || (isBillingRecordsMode && pair.state === "questioned_payment") || auditDeliveryDisclosure) {
             if (!(await region.evaluate((element) => element.open))) {
               const disclosureSummarySelector = auditDeliveryDisclosure
@@ -804,6 +849,19 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
                 kind: "native-details-disclosure-open",
                 selector: disclosureSummarySelector,
                 meaning: "Reveals the existing static evidence facts for direct review; no replay, provider, or billing action is submitted.",
+              };
+            }
+          }
+          if (connectedAccountPolicyDisclosure) {
+            const policy = region.locator('details[data-ax-drill-section="platform-fee-policy"]').first();
+            if (!(await policy.evaluate((element) => element.open))) {
+              const disclosureSummarySelector = ":scope > summary";
+              await policy.locator(disclosureSummarySelector).click();
+              await expect(policy, `${pair.entry_id}/${pair.state} local fee-policy disclosure opens from its native summary`).toHaveAttribute("open", "");
+              regionInteraction = {
+                kind: "native-details-disclosure-open",
+                selector: disclosureSummarySelector,
+                meaning: "Reveals the existing local fee-policy facts for direct review; no save, step-up, provider request, or billing action is submitted.",
               };
             }
           }
@@ -837,7 +895,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
             throw new Error(`${pair.entry_id}/${pair.state} supplemental region has no measurable bounds`);
           }
           supplementalRegion = {
-            kind: isBillingRecordsMode || isBillingActionBandMode || isBillingFeedbackMode || isBillingCollectionContentMode || isInvoiceDetailContentMode || isRecoveryMode || isAuditDeliveryMode
+            kind: isBillingRecordsMode || isBillingActionBandMode || isBillingFeedbackMode || isBillingCollectionContentMode || isInvoiceDetailContentMode || isRecoveryMode || isAuditDeliveryMode || isConnectedAccountsMode
               ? "source-bound-element-after-scroll"
               : "viewport-after-source-supported-scroll",
             selector,
@@ -880,6 +938,9 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           // This source-linked area is native Phoenix Storybook documentation, not a
           // product-profile preview. Keep its claim limit explicit in the capture receipt.
           "area.billing-records": "/billing/dev/storybook/areas/billing_records",
+          // Connected-account area documentation is the native Phoenix Storybook
+          // source map, not an Accrue product-profile preview.
+          "area.connected-accounts": "/billing/dev/storybook/areas/connected_accounts",
           // Recovery has the same native area-documentation route shape; its source is
           // storybook/areas/recovery.story.exs, so it must not claim the Accrue profile.
           "area.recovery-analytics": "/billing/dev/storybook/areas/recovery",
@@ -908,7 +969,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
         const capturesDir = path.join(outputDir, "captures");
         fs.mkdirSync(capturesDir, { recursive: true });
         const absolutePath = path.join(capturesDir, filename);
-        const imageBytes = supplementalRegionMode.startsWith("billing-records-") || supplementalRegionMode.startsWith("recovery-") || supplementalRegionMode.startsWith("audit-delivery-")
+        const imageBytes = supplementalRegionMode.startsWith("billing-records-") || supplementalRegionMode.startsWith("recovery-") || supplementalRegionMode.startsWith("audit-delivery-") || supplementalRegionMode.startsWith("connected-accounts-")
           ? await targetPage.locator(supplementalRegion.selector).first().screenshot({ animations: "disabled" })
           : await targetPage.screenshot({ fullPage: !supplementalRegionMode, animations: "disabled" });
         fs.writeFileSync(absolutePath, imageBytes, { flag: "wx" });
@@ -1211,6 +1272,8 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
             "screen.recovery.overview::long_content",
           ] : supplementalRegionMode === "recovery-overview-mobile-card-second" ? [
             "screen.recovery.overview::duplicate_labels",
+          ] : Object.hasOwn(connectedAccountsSupplementalPairs, supplementalRegionMode) ? [
+            ...connectedAccountsSupplementalPairs[supplementalRegionMode],
           ] : [
             "screen.customer.detail::action_failed",
             "screen.customer.detail::empty_records",
