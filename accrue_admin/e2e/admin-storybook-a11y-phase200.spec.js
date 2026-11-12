@@ -333,9 +333,21 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
         ? connectedAccountsBatch?.ordinary_case_ids
         : connectedAccountsBatch?.case_ids) || [])
         .map((id) => id.split("::").slice(0, 2).join("::")));
+      const collectionStatePairs = [...connectedAccountPairs].filter((id) => id.startsWith("screen.connected-account.collection::"));
+      const detailStatePairs = [...connectedAccountPairs].filter((id) => id.startsWith("screen.connected-account.detail::"));
       const connectedAccountsSupplementalPairs = {
         "connected-accounts-primary-content": [...connectedAccountPairs],
-        "connected-accounts-collection-rows": ["screen.connected-account.collection::default"],
+        "connected-accounts-collection-rows": collectionStatePairs.filter((id) =>
+          ["default", "boundary", "duplicate_labels", "long_content", "stale_unknown"].includes(id.split("::")[1]),
+        ),
+        "connected-accounts-collection-outcomes": collectionStatePairs.filter((id) =>
+          ["first_run_empty", "filtered_empty", "loading", "queue_empty"].includes(id.split("::")[1]),
+        ),
+        "connected-accounts-collection-lens": collectionStatePairs.filter((id) =>
+          ["filtered_empty", "queue_empty"].includes(id.split("::")[1]),
+        ),
+        "connected-accounts-detail-core-content": detailStatePairs,
+        "connected-accounts-detail-review-preview": ["screen.connected-account.detail::review_override"],
         "connected-accounts-flow-evidence": ["flow.connected-account-investigation::journey"],
         "connected-accounts-flow-override-review": ["flow.connected-account-investigation::journey"],
         "connected-accounts-flow-return": ["flow.connected-account-investigation::journey"],
@@ -798,7 +810,23 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
               "screen.connected-account.detail": ".ax-page",
             },
             "connected-accounts-collection-rows": {
-              "screen.connected-account.collection::default": '#connect-accounts tbody',
+              ...Object.fromEntries(connectedAccountsSupplementalPairs["connected-accounts-collection-rows"].map((id) => [id, '#connect-accounts tbody'])),
+            },
+            "connected-accounts-collection-outcomes": {
+              "screen.connected-account.collection::first_run_empty": '#connect-accounts [data-role="empty-state"]',
+              "screen.connected-account.collection::filtered_empty": '#connect-accounts [data-role="empty-state"]',
+              "screen.connected-account.collection::queue_empty": '#connect-accounts [data-role="empty-state"]',
+              "screen.connected-account.collection::loading": '#connect-accounts [data-role="loading-skeleton"]',
+            },
+            "connected-accounts-collection-lens": {
+              "screen.connected-account.collection::filtered_empty": 'section[aria-label="Connect account view"]',
+              "screen.connected-account.collection::queue_empty": 'section[aria-label="Connect account view"]',
+            },
+            "connected-accounts-detail-core-content": {
+              ...Object.fromEntries(connectedAccountsSupplementalPairs["connected-accounts-detail-core-content"].map((id) => [id, 'section.ax-stack-xl[aria-label]'])),
+            },
+            "connected-accounts-detail-review-preview": {
+              "screen.connected-account.detail::review_override": '[data-role="storybook-fee-review-preview"]',
             },
             "connected-accounts-flow-evidence": {
               "flow.connected-account-investigation::journey": '[data-flow-step="connected-account-evidence"]',
@@ -838,6 +866,8 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           const connectedAccountPolicyDisclosure = isConnectedAccountsMode &&
             supplementalRegionMode === "connected-accounts-primary-content" &&
             pair.entry_id === "screen.connected-account.detail";
+          const connectedAccountCoreDisclosure = isConnectedAccountsMode &&
+            supplementalRegionMode === "connected-accounts-detail-core-content";
           if ((isCustomerMode && evidenceStates.has(pair.state)) || (isBillingRecordsMode && pair.state === "questioned_payment") || auditDeliveryDisclosure) {
             if (!(await region.evaluate((element) => element.open))) {
               const disclosureSummarySelector = auditDeliveryDisclosure
@@ -863,6 +893,20 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
                 selector: disclosureSummarySelector,
                 meaning: "Reveals the existing local fee-policy facts for direct review; no save, step-up, provider request, or billing action is submitted.",
               };
+            }
+          }
+          if (connectedAccountCoreDisclosure) {
+            for (const sectionName of ["capabilities-requirements", "platform-fee-policy"]) {
+              const disclosure = region.locator(`details[data-ax-drill-section="${sectionName}"]`).first();
+              if (!(await disclosure.evaluate((element) => element.open))) {
+                await disclosure.locator(":scope > summary").click();
+                await expect(disclosure, `${pair.entry_id}/${pair.state} ${sectionName} disclosure opens from its native summary`).toHaveAttribute("open", "");
+                regionInteraction = {
+                  kind: "native-details-disclosure-open",
+                  selector: ":scope > summary",
+                  meaning: "Reveals existing stored account or local fee-policy facts for direct review; no save, step-up, provider request, or billing action is submitted.",
+                };
+              }
             }
           }
           await region.scrollIntoViewIfNeeded();
