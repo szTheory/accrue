@@ -5,16 +5,16 @@ milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "257.1"
 current_phase_name: Admin Scenario Design Review and Coverage
 status: executing
-stopped_at: Phase 257.1 Plans 01–07 verified; continuing Plan 08 recent-activity and development review
-last_updated: "2026-11-12T06:24:15.500Z"
+stopped_at: Phase 257.1 Plans 01–08 verified; continuing Plan 09 shared controls and foundations review
+last_updated: "2026-11-12T08:31:38.032Z"
 last_activity: 2026-11-12
-last_activity_desc: Phase 257.1 Plans 01–07 verified; continuing Plan 08 recent-activity and development review
-state_head: ae977e35e1e843f431f99affcd1176e22ac87ab8
+last_activity_desc: Phase 257.1 Plans 01–08 verified; continuing Plan 09 shared controls and foundations review
+state_head: 7efd1239e0c768c25cdb044a6e60a707c9233b80
 progress:
   total_phases: 7
   completed_phases: 4
   total_plans: 39
-  completed_plans: 34
+  completed_plans: 35
   percent: 57
 ---
 
@@ -31,14 +31,14 @@ See: .planning/PROJECT.md (updated 2026-11-10)
 **Review setup correction:** The owner found the initial mounted review used the legacy branding fallback. The server on port 42179 now runs with `ACCRUE_ADMIN_E2E_BRAND_PROFILE=accrue`, matching Phoenix Storybook. Focused headless checks verified the profile, fonts/marks, light/dark palettes, narrow reflow and scoped customer/subscription return. Use the corrected startup in `257-UAT-RUNBOOK.md`; operator comprehension remains unmeasured/non-blocking under the owner-revised acceptance.
 **Component-theme correction:** Subsequent owner screenshots found a saved-dark AppShell overriding the root profile with legacy tokens. The shared CSS now inherits mounted theme state correctly and applies the missing brandbook Admin type/shape/title-line roles. The saved-preference regression passes on desktop/mobile; detailed current checks are in `.planning/notes/2026-11-10-admin-brand-theme-correction.md`. This supersedes the earlier canvas-only evidence; the reported gap is now closed by independent automated/expert verification; the owner waived manual observation.
 **Progress:** [██████░░░░] 57%
-**Completed work:** Phase 257 Plan08 implementation, realistic ordinary data, source-safe known/unknown owner display, same-view tabs and primary/secondary hierarchy are verified. FullAdmin898, catalog36, DBfree8 and focusedbrowser10 pass. Independent source review and bounded visual finding closure are complete. The owner explicitly replaced manual UAT with automated/expert acceptance; real comprehension remains unmeasured/non-blocking. Independent phase verification passed and Phase 257 is complete. Phase 257.1 Plans 01–07 complete: customer/subscription, invoice/payment, recovery, event/webhook, connected-account and commercial reviews have strict evidence gates and independent judgments. Design defects, transition/scenario gaps and ordinary/stress fixture leakage remain open for remediation. Commercial has six unaccepted duplicate projection crops with explicit gaps; completed-family gates pass after provenance-guard regressions. Owner feedback remains in six grouped todos and the provenance/scenario map. Plan08 Recent activity/development review is next; Phase258 remains downstream.
+**Completed work:** Phase 257 Plan08 implementation, realistic ordinary data, source-safe known/unknown owner display, same-view tabs and primary/secondary hierarchy are verified. FullAdmin898, catalog36, DBfree8 and focusedbrowser10 pass. Independent source review and bounded visual finding closure are complete. The owner explicitly replaced manual UAT with automated/expert acceptance; real comprehension remains unmeasured/non-blocking. Independent phase verification passed and Phase 257 is complete. Phase 257.1 Plans 01–08 complete: customer/subscription, invoice/payment, recovery, event/webhook, connected-account, commercial and recent-activity/development reviews have strict evidence gates and independent judgments. Design defects, transition/scenario gaps and ordinary/stress fixture leakage remain open for remediation. Commercial has six unaccepted duplicate projection crops with explicit gaps; completed-family gates pass after provenance-guard regressions. Owner feedback remains in six grouped todos and the provenance/scenario map. Activity/development adds explicit source-only return and visibility gaps; its strict gate and new identity-reference corruption checks pass. Plan09 shared controls/foundations review is next; Phase258 remains downstream.
 
 ## Current Position
 
 Phase: 257.1 — Admin Scenario Design Review and Coverage
-Plan: 8 of 12; Plans 01–07 complete
+Plan: 9 of 12; Plans 01–08 complete
 Status: Executing
-Last activity: 2026-11-12 — Phase 257.1 Plans 01–07 verified; continuing Plan 08 recent-activity and development review
+Last activity: 2026-11-12 — Phase 257.1 Plans 01–08 verified; continuing Plan 09 shared controls and foundations review
 
 
 ## Performance Metrics
@@ -824,8 +824,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 ## Session Continuity
 
 Last session: 2026-11-11T21:53:28.175Z
-Stopped at: Phase 257.1 Plans 01–07 verified; continuing Plan 08 recent-activity and development review
-Resume file: .planning/phases/257.1-admin-scenario-design-review-and-coverage/257.1-08-PLAN.md
+Stopped at: Phase 257.1 Plans 01–08 verified; continuing Plan 09 shared controls and foundations review
+Resume file: .planning/phases/257.1-admin-scenario-design-review-and-coverage/257.1-09-PLAN.md
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
 

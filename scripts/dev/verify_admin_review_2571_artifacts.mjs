@@ -1392,7 +1392,25 @@ async function selfTest() {
         dispositionNegativeControls = 4;
       }
     }
-    console.log(JSON.stringify({ status: "self_test_passed", controls: 30, batch_negative_controls: (existsSync(path.join(PHASE_DIR, manifest.batches.find((row) => row.name === "billing-records").ledger_path)) ? 8 : 6) + exactPrimaryNegativeControls + dispositionNegativeControls }));
+    let baseIdentityNegativeControls = 0;
+    const activityDefinition = manifest.batches.find((row) => row.name === "activity-development");
+    const activityLedgerPath = path.join(PHASE_DIR, activityDefinition.ledger_path);
+    if (existsSync(activityLedgerPath)) {
+      const activityLedger = readJson(activityLedgerPath, "activity-development ledger");
+      if (activityLedger.cases.length === activityDefinition.case_ids.length) {
+        const identityGapIndex = activityLedger.supplemental_evidence.coverage_gaps.findIndex((gap) => gap.related_reviewed_region?.capture_id);
+        assert.ok(identityGapIndex >= 0, "activity fixture must exercise an identity-only base reference");
+        const activityGate = (candidate) => validateBatchLedger(catalog, manifest, activityDefinition, candidate, activityDefinition.case_ids, true);
+        for (const field of ["path", "capture_id", "case_id", "claim_scope"]) {
+          const candidate = structuredClone(activityLedger);
+          const reference = candidate.supplemental_evidence.coverage_gaps[identityGapIndex].related_reviewed_region;
+          reference[field] = `forged-${reference[field]}`;
+          assert.throws(() => activityGate(candidate), /coverage gap differs from its source-bound duplicate and reviewed companion/);
+          baseIdentityNegativeControls += 1;
+        }
+      }
+    }
+    console.log(JSON.stringify({ status: "self_test_passed", controls: 30, batch_negative_controls: (existsSync(path.join(PHASE_DIR, manifest.batches.find((row) => row.name === "billing-records").ledger_path)) ? 8 : 6) + exactPrimaryNegativeControls + dispositionNegativeControls + baseIdentityNegativeControls }));
   } finally {
     await rm(phaseTemporary, { recursive: true, force: true });
     await rm(temporary, { recursive: true, force: true });
