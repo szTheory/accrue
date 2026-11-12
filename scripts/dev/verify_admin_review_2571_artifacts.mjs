@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { constants as bufferConstants } from "node:buffer";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, linkSync, readFileSync, realpathSync, readdirSync, statSync } from "node:fs";
@@ -7,6 +8,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
+import { deflateSync, inflateSync } from "node:zlib";
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_ROOT = path.resolve(SCRIPT_DIR, "../..");
@@ -468,10 +470,228 @@ function sourceMismatches(catalog) {
   });
 }
 
+const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+const PNG_CRC_TABLE = Uint32Array.from({ length: 256 }, (_, index) => {
+  let value = index;
+  for (let bit = 0; bit < 8; bit += 1) value = (value & 1) ? (0xedb88320 ^ (value >>> 1)) : (value >>> 1);
+  return value >>> 0;
+});
+
+function pngChunkCrc(typeBytes, data) {
+  let crc = 0xffffffff;
+  for (const part of [typeBytes, data]) {
+    for (const byte of part) crc = PNG_CRC_TABLE[(crc ^ byte) & 0xff] ^ (crc >>> 8);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function pngBytesPerRow(width, bitDepth, channels) {
+  return Math.ceil((width * bitDepth * channels) / 8);
+}
+
+function pngPasses(width, height, interlace) {
+  if (interlace === 0) return [{ startX: 0, startY: 0, stepX: 1, stepY: 1, width, height }];
+  const startsX = [0, 4, 0, 2, 0, 1, 0];
+  const startsY = [0, 0, 4, 0, 2, 0, 1];
+  const stepsX = [8, 8, 4, 4, 2, 2, 1];
+  const stepsY = [8, 8, 8, 4, 4, 2, 2];
+  return startsX.map((startX, index) => ({
+    startX,
+    startY: startsY[index],
+    stepX: stepsX[index],
+    stepY: stepsY[index],
+    width: width <= startX ? 0 : Math.ceil((width - startX) / stepsX[index]),
+    height: height <= startsY[index] ? 0 : Math.ceil((height - startsY[index]) / stepsY[index]),
+  }));
+}
+
+function pngExpectedPayloadLength(width, height, bitDepth, channels, interlace) {
+  return pngPasses(width, height, interlace).reduce((total, pass) => {
+    if (pass.width === 0 || pass.height === 0) return total;
+    return total + (pngBytesPerRow(pass.width, bitDepth, channels) + 1) * pass.height;
+  }, 0);
+}
+
+function pngPaeth(left, up, upLeft) {
+  const estimate = left + up - upLeft;
+  const leftDistance = Math.abs(estimate - left);
+  const upDistance = Math.abs(estimate - up);
+  const upLeftDistance = Math.abs(estimate - upLeft);
+  if (leftDistance <= upDistance && leftDistance <= upLeftDistance) return left;
+  return upDistance <= upLeftDistance ? up : upLeft;
+}
+
+function validatePngRows(decoded, width, height, bitDepth, colorType, interlace, paletteEntries, label) {
+  const channels = ({ 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 })[colorType];
+  const bytesPerPixel = Math.max(1, Math.ceil((bitDepth * channels) / 8));
+  let offset = 0;
+
+  for (const pass of pngPasses(width, height, interlace)) {
+    if (pass.width === 0 || pass.height === 0) continue;
+    const rowBytes = pngBytesPerRow(pass.width, bitDepth, channels);
+    let previous = Buffer.alloc(rowBytes);
+    let current = Buffer.allocUnsafe(rowBytes);
+    for (let rowIndex = 0; rowIndex < pass.height; rowIndex += 1) {
+      const filter = decoded[offset];
+      offset += 1;
+      if (filter > 4) fail(`${label} PNG scanline uses an invalid filter`);
+      const rawRow = decoded.subarray(offset, offset + rowBytes);
+      if (rawRow.length !== rowBytes) fail(`${label} PNG scanline payload is truncated`);
+      for (let index = 0; index < rowBytes; index += 1) {
+        const left = index >= bytesPerPixel ? current[index - bytesPerPixel] : 0;
+        const up = previous[index];
+        const upLeft = index >= bytesPerPixel ? previous[index - bytesPerPixel] : 0;
+        let predictor = 0;
+        if (filter === 1) predictor = left;
+        else if (filter === 2) predictor = up;
+        else if (filter === 3) predictor = Math.floor((left + up) / 2);
+        else if (filter === 4) predictor = pngPaeth(left, up, upLeft);
+        current[index] = (rawRow[index] + predictor) & 0xff;
+      }
+      if (colorType === 3) {
+        const mask = (1 << bitDepth) - 1;
+        for (let pixel = 0; pixel < pass.width; pixel += 1) {
+          const bitOffset = pixel * bitDepth;
+          const paletteIndex = (current[Math.floor(bitOffset / 8)] >> (8 - bitDepth - (bitOffset % 8))) & mask;
+          if (paletteIndex >= paletteEntries) fail(`${label} PNG pixel references a missing palette entry`);
+        }
+      }
+      offset += rowBytes;
+      [previous, current] = [current, previous];
+    }
+  }
+  if (offset !== decoded.length) fail(`${label} PNG decompressed payload has trailing bytes`);
+}
+
 function pngInfo(bytes, label) {
-  const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-  if (bytes.length < 24 || !bytes.subarray(0, 8).equals(signature)) fail(`${label} is not a PNG`);
-  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+  if (!Buffer.isBuffer(bytes) || bytes.length < PNG_SIGNATURE.length || !bytes.subarray(0, 8).equals(PNG_SIGNATURE)) {
+    fail(`${label} is not a PNG`);
+  }
+
+  let offset = PNG_SIGNATURE.length;
+  let chunkIndex = 0;
+  let width = 0;
+  let height = 0;
+  let bitDepth = 0;
+  let colorType = -1;
+  let interlace = -1;
+  let paletteEntries = null;
+  let seenPalette = false;
+  let sawImageData = false;
+  let imageDataClosed = false;
+  let sawEnd = false;
+  const imageDataChunks = [];
+
+  while (offset < bytes.length) {
+    if (bytes.length - offset < 12) fail(`${label} PNG contains a truncated chunk`);
+    const length = bytes.readUInt32BE(offset);
+    const typeBytes = bytes.subarray(offset + 4, offset + 8);
+    const type = typeBytes.toString("ascii");
+    if (!/^[A-Za-z]{4}$/.test(type) || typeBytes[2] < 65 || typeBytes[2] > 90) {
+      fail(`${label} PNG contains an invalid chunk type`);
+    }
+    if (chunkIndex === 0 && (type !== "IHDR" || length !== 13)) fail(`${label} PNG must begin with a 13-byte IHDR`);
+    if (length > bytes.length - offset - 12) fail(`${label} PNG contains a truncated ${type} chunk`);
+
+    const dataStart = offset + 8;
+    const crcOffset = dataStart + length;
+    const data = bytes.subarray(dataStart, crcOffset);
+    if (bytes.readUInt32BE(crcOffset) !== pngChunkCrc(typeBytes, data)) fail(`${label} PNG ${type} chunk checksum is invalid`);
+    const nextOffset = crcOffset + 4;
+
+    if (type === "IHDR") {
+      if (chunkIndex !== 0 || length !== 13) fail(`${label} PNG IHDR is duplicated or malformed`);
+      width = data.readUInt32BE(0);
+      height = data.readUInt32BE(4);
+      bitDepth = data[8];
+      colorType = data[9];
+      if (width < 1 || height < 1 || width > 0x7fffffff || height > 0x7fffffff) {
+        fail(`${label} PNG dimensions must be positive and within the format limit`);
+      }
+      const allowedDepths = ({ 0: [1, 2, 4, 8, 16], 2: [8, 16], 3: [1, 2, 4, 8], 4: [8, 16], 6: [8, 16] })[colorType];
+      if (!allowedDepths?.includes(bitDepth)) fail(`${label} PNG color type and bit depth are invalid`);
+      if (data[10] !== 0 || data[11] !== 0 || ![0, 1].includes(data[12])) {
+        fail(`${label} PNG compression, filter, or interlace method is invalid`);
+      }
+      interlace = data[12];
+    } else {
+      if (chunkIndex === 0 || width === 0) fail(`${label} PNG is missing its initial IHDR`);
+      if (type === "PLTE") {
+        if (seenPalette || sawImageData || colorType === 0 || colorType === 4 || length < 3 || length > 768 || length % 3 !== 0) {
+          fail(`${label} PNG palette is malformed or out of order`);
+        }
+        paletteEntries = length / 3;
+        if (colorType === 3 && paletteEntries > (1 << bitDepth)) fail(`${label} PNG palette exceeds its indexed bit depth`);
+        seenPalette = true;
+      } else if (type === "IDAT") {
+        if (imageDataClosed) fail(`${label} PNG IDAT chunks are not consecutive`);
+        if (colorType === 3 && !seenPalette) fail(`${label} indexed PNG is missing its palette`);
+        sawImageData = true;
+        imageDataChunks.push(data);
+      } else if (type === "IEND") {
+        if (length !== 0 || !sawImageData) fail(`${label} PNG IEND is malformed or precedes image data`);
+        sawEnd = true;
+        offset = nextOffset;
+        if (offset !== bytes.length) fail(`${label} PNG has trailing bytes after IEND`);
+        break;
+      } else if (sawImageData) {
+        imageDataClosed = true;
+      }
+
+      if (!["PLTE", "IDAT", "IEND"].includes(type) && type[0] === type[0].toUpperCase()) {
+        fail(`${label} PNG contains an unknown critical ${type} chunk`);
+      }
+    }
+
+    offset = nextOffset;
+    chunkIndex += 1;
+  }
+
+  if (!sawEnd) fail(`${label} PNG is missing IEND`);
+  if (!imageDataChunks.length) fail(`${label} PNG has no image data`);
+  const channels = ({ 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 })[colorType];
+  const expectedLength = pngExpectedPayloadLength(width, height, bitDepth, channels, interlace);
+  if (!Number.isSafeInteger(expectedLength) || expectedLength < 1 || expectedLength > bufferConstants.MAX_LENGTH) {
+    fail(`${label} PNG decompressed payload exceeds safe limits`);
+  }
+
+  let inflated;
+  const compressed = Buffer.concat(imageDataChunks);
+  try {
+    inflated = inflateSync(compressed, { maxOutputLength: expectedLength, info: true });
+  } catch {
+    fail(`${label} PNG image payload is empty, corrupt, or inconsistent with its dimensions`);
+  }
+  if (inflated.engine.bytesWritten !== compressed.length) fail(`${label} PNG image payload has trailing compressed data`);
+  if (inflated.buffer.length !== expectedLength) fail(`${label} PNG image payload length does not match its dimensions`);
+  if (colorType === 3 && !seenPalette) fail(`${label} indexed PNG is missing its palette`);
+  validatePngRows(inflated.buffer, width, height, bitDepth, colorType, interlace, paletteEntries, label);
+  return { width, height };
+}
+
+function makeTestPng({ width = 1, height = 1, idatPayload } = {}) {
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header[8] = 8;
+  header[9] = 6;
+  const pixels = Buffer.from([0, 25, 80, 140, 255]);
+  const imageData = idatPayload ?? deflateSync(pixels);
+  const chunk = (type, data) => {
+    const typeBytes = Buffer.from(type, "ascii");
+    const prefix = Buffer.alloc(8);
+    prefix.writeUInt32BE(data.length, 0);
+    typeBytes.copy(prefix, 4);
+    const checksum = Buffer.alloc(4);
+    checksum.writeUInt32BE(pngChunkCrc(typeBytes, data), 0);
+    return Buffer.concat([prefix, data, checksum]);
+  };
+  return Buffer.concat([
+    PNG_SIGNATURE,
+    chunk("IHDR", header),
+    chunk("IDAT", imageData),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
 }
 
 function validateCapture(capture, runId, evidenceRoot = PHASE_DIR) {
@@ -2119,12 +2339,13 @@ function parseArgs(args) {
 async function selfTest() {
   const temporary = await mkdtemp(path.join(os.tmpdir(), "admin-review-2571-"));
   const phaseTemporary = await mkdtemp(path.join(PHASE_DIR, ".review-self-test-"));
+  let pngValidationNegativeControls = 0;
   try {
     const catalog = readJson(CATALOG_PATH, "catalog");
     const manifest = readJson(BATCHES_PATH, "batches manifest");
     const crosswalk = readJson(path.join(PHASE_DIR, "257.1-PROBE-CROSSWALK.json"), "probe crosswalk");
     const outside = path.join(temporary, "outside.png");
-    const pngBytes = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1]);
+    const pngBytes = makeTestPng();
     await writeFile(outside, pngBytes);
     assert.equal(phaseCatalogExportAllowed("../.planning/phases/257.1-admin-scenario-design-review-and-coverage/257.1-CATALOG.json", path.resolve("accrue_admin")), true);
     assert.equal(phaseCatalogExportAllowed("../.planning/elsewhere.json", path.resolve("accrue_admin")), false);
@@ -2153,6 +2374,30 @@ async function selfTest() {
       profile: { name: "accrue" }, settled: { fonts: true, images: true, layout: true },
     };
     validateCapture(validCapture, "run-fixture", temporary);
+    const malformedHeader = Buffer.from(pngBytes);
+    malformedHeader.writeUInt32BE(12, 8);
+    const invalidCrc = Buffer.from(pngBytes);
+    invalidCrc[invalidCrc.length - 1] ^= 1;
+    const malformedPngs = [
+      ["truncated", pngBytes.subarray(0, pngBytes.length - 5)],
+      ["malformed-ihdr", malformedHeader],
+      ["empty-idat", makeTestPng({ idatPayload: Buffer.alloc(0) })],
+      ["invalid-idat", makeTestPng({ idatPayload: Buffer.from("not a zlib stream") })],
+      ["zero-width", makeTestPng({ width: 0 })],
+      ["zero-height", makeTestPng({ height: 0 })],
+      ["invalid-crc", invalidCrc],
+    ];
+    for (const [name, invalidBytes] of malformedPngs) {
+      assert.throws(() => pngInfo(invalidBytes, name), /PNG/);
+      const invalidPath = `${name}.png`;
+      await writeFile(path.join(temporary, invalidPath), invalidBytes, { flag: "wx" });
+      assert.throws(() => validateCapture({
+        ...validCapture,
+        path: invalidPath,
+        sha256: sha256(invalidBytes),
+      }, "run-fixture", temporary), /PNG/);
+      pngValidationNegativeControls += 1;
+    }
     const componentEntry = catalog.entries.find((item) => item.id === "primitive.input");
     const componentSandboxCapture = {
       ...validCapture,
@@ -2674,7 +2919,7 @@ async function selfTest() {
     const corruptedFinalConsumer = runConsumer(["--complete", "--require-independent"]);
     assert.notEqual(corruptedFinalConsumer.status, 0, "required final consumer must reject a missing finding disposition");
     assert.match(corruptedFinalConsumer.stderr, /disposition/);
-    console.log(JSON.stringify({ status: "self_test_passed", controls: 30, batch_negative_controls: (existsSync(path.join(PHASE_DIR, manifest.batches.find((row) => row.name === "billing-records").ledger_path)) ? 8 : 6) + exactPrimaryNegativeControls + dispositionNegativeControls + baseIdentityNegativeControls + registryRouteNegativeControls + patternGeometryNegativeControls, required_consumer_negative_controls: 3 }));
+    console.log(JSON.stringify({ status: "self_test_passed", controls: 30, png_validation_negative_controls: pngValidationNegativeControls, batch_negative_controls: (existsSync(path.join(PHASE_DIR, manifest.batches.find((row) => row.name === "billing-records").ledger_path)) ? 8 : 6) + exactPrimaryNegativeControls + dispositionNegativeControls + baseIdentityNegativeControls + registryRouteNegativeControls + patternGeometryNegativeControls, required_consumer_negative_controls: 3 }));
   } finally {
     await rm(phaseTemporary, { recursive: true, force: true });
     await rm(temporary, { recursive: true, force: true });
