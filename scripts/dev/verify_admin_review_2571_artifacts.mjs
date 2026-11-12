@@ -531,6 +531,10 @@ function validateCapture(capture, runId, evidenceRoot = PHASE_DIR) {
 function validateComponentRegistryCompatibilityCapture(capture, entry) {
   if (capture.profile?.name !== "storybook-accrue-admin-sandbox") return;
   const host = capture.profile.host_context;
+  const routePath = new URL(capture.route, "http://phase.invalid").pathname;
+  if (routePath !== "/billing/dev/storybook/components/component_registry") {
+    fail(`${capture.id} does not use the source-confirmed component-registry route`);
+  }
   if (!entry.id.startsWith("primitive.") || !(entry.story_refs || []).includes(COMPONENT_REGISTRY_STORY)) {
     fail(`${capture.id} uses the component sandbox lane outside its source-linked registry specimen`);
   }
@@ -1446,6 +1450,7 @@ async function selfTest() {
     const componentEntry = catalog.entries.find((item) => item.id === "primitive.input");
     const componentSandboxCapture = {
       ...validCapture,
+      route: "http://127.0.0.1:4000/billing/dev/storybook/components/component_registry",
       id: "primitive.input::default::light::viewport-1280",
       case_id: "primitive.input::default::light::viewport-1280",
       theme: "light",
@@ -1497,6 +1502,10 @@ async function selfTest() {
     };
     validateCapture(componentSandboxCapture, "run-fixture", temporary);
     validateComponentRegistryCompatibilityCapture(componentSandboxCapture, componentEntry);
+    assert.throws(
+      () => validateComponentRegistryCompatibilityCapture({ ...componentSandboxCapture, route: "/billing/customers" }, componentEntry),
+      /does not use the source-confirmed component-registry route/
+    );
     assert.throws(
       () => validateComponentRegistryCompatibilityCapture({
         ...componentSandboxCapture,
@@ -1694,7 +1703,32 @@ async function selfTest() {
         }
       }
     }
-    console.log(JSON.stringify({ status: "self_test_passed", controls: 30, batch_negative_controls: (existsSync(path.join(PHASE_DIR, manifest.batches.find((row) => row.name === "billing-records").ledger_path)) ? 8 : 6) + exactPrimaryNegativeControls + dispositionNegativeControls + baseIdentityNegativeControls }));
+    let registryRouteNegativeControls = 0;
+    const controlsDefinition = manifest.batches.find((row) => row.name === "shared-controls");
+    const controlsLedgerPath = path.join(PHASE_DIR, controlsDefinition.ledger_path);
+    if (existsSync(controlsLedgerPath)) {
+      const candidate = structuredClone(readJson(controlsLedgerPath, "shared-controls ledger"));
+      if (candidate.cases.length === controlsDefinition.case_ids.length) {
+        const row = candidate.cases[0];
+        const run = candidate.runs.find((item) => item.id === row.capture.run_id);
+        const forgedRoute = "/billing/customers";
+        row.capture.route = forgedRoute;
+        for (const [pathField, hashField] of [["manifest_path", "manifest_sha256"], ["receipt_path", "receipt_sha256"], ["rendered_cases_path", "rendered_cases_sha256"]]) {
+          const source = readJson(resolvedInside(PHASE_DIR, run[pathField], "route negative source"), "route negative source");
+          for (const capture of source.captures || []) if (capture.case_id === row.case_id) capture.route = forgedRoute;
+          for (const capturedRow of source.rows || []) if (capturedRow.entry_id === row.entry_id && capturedRow.state === row.state && capturedRow.theme === row.theme && capturedRow.width === row.width) capturedRow.review_capture.route = forgedRoute;
+          const bytes = Buffer.from(JSON.stringify(source));
+          const destination = path.join(phaseTemporary, `registry-route-${pathField}.json`);
+          await writeFile(destination, bytes, { flag: "wx" });
+          run[pathField] = path.relative(PHASE_DIR, destination).split(path.sep).join("/");
+          run[hashField] = sha256(bytes);
+        }
+        assert.throws(() => validateBatchLedger(catalog, manifest, controlsDefinition, candidate, controlsDefinition.case_ids, true),
+          /does not use the source-confirmed component-registry route/);
+        registryRouteNegativeControls = 1;
+      }
+    }
+    console.log(JSON.stringify({ status: "self_test_passed", controls: 30, batch_negative_controls: (existsSync(path.join(PHASE_DIR, manifest.batches.find((row) => row.name === "billing-records").ledger_path)) ? 8 : 6) + exactPrimaryNegativeControls + dispositionNegativeControls + baseIdentityNegativeControls + registryRouteNegativeControls }));
   } finally {
     await rm(phaseTemporary, { recursive: true, force: true });
     await rm(temporary, { recursive: true, force: true });
