@@ -204,7 +204,12 @@ function validateClaimLimits(limits) {
 }
 
 function validateTransitionInventory(transitions, expectedIds) {
-  if (!Array.isArray(transitions) || transitions.length === 0) fail("material transition inventory is empty");
+  if (!Array.isArray(transitions)) fail("material transition inventory is not an array");
+  if (expectedIds.length === 0) {
+    if (transitions.length > 0) fail("unexpected material transitions are present");
+    return [];
+  }
+  if (transitions.length === 0) fail("material transition inventory is empty");
   const actualIds = assertUnique(transitions.map((row) => row.id), "material transition IDs");
   assertExactSet(actualIds, expectedIds, "current material transition assignments");
   for (const transition of transitions) {
@@ -918,7 +923,9 @@ function validateCaptureProvenance(row, capture, run, captureProperty = "review_
       scope?.source_field !== "profile.host_context.specimen_scope" ||
       scope?.specimen_scope !== "Aggregate registry row only; referenced component variations are not rendered in this page." ||
       scope?.rendered_control_count !== 0 ||
-      scope?.resolution !== "The selected aggregate registry row identifies family/state text only; no referenced component control or state change is rendered."
+      scope?.visible_state_evidence !== "family_and_applicable_state_taxonomy_only" ||
+      scope?.requested_state_identity_basis !== "case_id/source/receipt metadata; not a visually selected state" ||
+      scope?.resolution !== "Pixels establish the family and listed applicable-state taxonomy; requested case/state identity comes from source/receipt metadata, not a visually selected state; no component control or state change is rendered."
     ) {
       fail(`${row.case_id} resolved claim promotes its aggregate index card beyond state identity only`);
     }
@@ -1417,6 +1424,8 @@ async function selfTest() {
     assert.throws(() => validateBatchAssignments({ batches: [{ name: "empty", case_ids: [] }] }, []), /expected case inventory is empty/);
     assert.throws(() => assertUnique(["case-a", "case-a"], "fixture"), /duplicate IDs/);
     assert.throws(() => assertExactSet(["screen-x::empty"], ["screen-x::failure"], "same-count semantic substitution"), /differs/);
+    assert.deepEqual(validateTransitionInventory([], []), []);
+    assert.throws(() => validateTransitionInventory([{ id: "unassigned-transition" }], []), /unexpected material transitions/);
     assert.throws(() => assertDigest(Buffer.from("altered image"), sha256(pngBytes), "fixture image"), /SHA-256 mismatch/);
     assert.throws(() => assertDigest(Buffer.from("e\u0301"), sha256(Buffer.from("\u00e9")), "Unicode bytes"), /SHA-256 mismatch/);
     assert.throws(() => resolvedInside(temporary, "../outside.png", "fixture"), /escapes/);

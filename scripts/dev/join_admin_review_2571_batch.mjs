@@ -125,7 +125,9 @@ function main(configPath) {
               specimen_scope: capture.profile.host_context?.specimen_scope,
               rendered_control_count: capture.profile.host_context?.rendered_control_count,
               source_bindings: capture.profile.host_context?.source_bindings,
-              resolution: "The selected aggregate registry row identifies family/state text only; no referenced component control or state change is rendered.",
+              visible_state_evidence: "family_and_applicable_state_taxonomy_only",
+              requested_state_identity_basis: "case_id/source/receipt metadata; not a visually selected state",
+              resolution: "Pixels establish the family and listed applicable-state taxonomy; requested case/state identity comes from source/receipt metadata, not a visually selected state; no component control or state change is rendered.",
             },
           }
         : {};
