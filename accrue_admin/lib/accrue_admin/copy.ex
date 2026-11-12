@@ -1053,6 +1053,17 @@ defmodule AccrueAdmin.Copy do
   def charge_refund_created_info,
     do: "Refund created with fee-aware fields from the billing facade."
 
+  def charge_refund_pending_info,
+    do: "Refund pending. Check payment activity for updates; Accrue will not retry automatically."
+
+  def charge_refund_unconfirmed_info,
+    do:
+      "Refund status is not confirmed. Check scoped payment activity before taking further action; Accrue will not retry automatically."
+
+  def charge_refund_created_heading, do: "Refund created"
+  def charge_refund_pending_heading, do: "Refund pending"
+  def charge_refund_unconfirmed_heading, do: "Refund status not confirmed"
+
   def charge_refund_braintree_eligibility_info,
     do: "Refunds apply to settled or settling transactions. Pre-settlement voids are separate."
 

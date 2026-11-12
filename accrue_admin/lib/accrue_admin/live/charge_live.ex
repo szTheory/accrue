@@ -61,6 +61,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
          )
          |> assign(:flashes, [])
          |> assign(:pending_refund, nil)
+         |> assign(:refund_outcome, nil)
          |> assign(:refund_drawer_open?, false)}
     end
   end
@@ -101,7 +102,8 @@ defmodule AccrueAdmin.Live.ChargeLive do
      socket
      |> ensure_timeline_events()
      |> assign(:refund_drawer_open?, true)
-     |> assign(:pending_refund, nil)}
+     |> assign(:pending_refund, nil)
+     |> assign(:refund_outcome, nil)}
   end
 
   def handle_event("prepare_refund", params, socket) do
@@ -281,6 +283,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
   attr(:return_label, :string, required: true)
   attr(:related_items, :list, default: [])
   attr(:flashes, :list, default: [])
+  attr(:refund_outcome, :map, default: nil)
   attr(:refunds, :list, required: true)
   attr(:timeline_events, :list, default: [])
   attr(:timeline_events_loaded?, :boolean, default: false)
@@ -302,6 +305,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
       |> assign_new(:step_up_pending, fn -> false end)
       |> assign_new(:step_up_challenge, fn -> nil end)
       |> assign_new(:step_up_error, fn -> nil end)
+      |> assign_new(:refund_outcome, fn -> nil end)
       |> assign(:breakdown, fee_breakdown(assigns.charge))
 
     ~H"""
@@ -343,7 +347,23 @@ defmodule AccrueAdmin.Live.ChargeLive do
 
         <Detail.summary_list rows={summary_rows(@charge, @customer, @breakdown, @current_owner_scope)} />
 
-        <FlashGroup.flash_group flashes={@flashes} />
+        <FlashGroup.flash_group :if={is_nil(@refund_outcome)} flashes={@flashes} />
+
+        <section
+          :if={@refund_outcome}
+          class="ax-card ax-refund-outcome"
+          data-role="refund-outcome"
+          data-status={@refund_outcome.status}
+        >
+          <h2 class="ax-heading"><%= refund_outcome_heading(@refund_outcome.kind) %></h2>
+          <FlashGroup.flash_group flashes={@flashes} />
+          <Detail.summary_list
+            rows={refund_outcome_rows(@refund_outcome, @customer, @current_owner_scope)}
+          />
+          <p class="ax-body">
+            <a class="ax-link" href="#charge-activity" phx-click="load_activity">View payment activity</a>
+          </p>
+        </section>
 
         <section :if={refund_eligible?(@charge, @refunds)} class="ax-card ax-detail-action-band" data-ax-action-band>
           <header class="ax-page-header">
@@ -434,6 +454,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
 
         <details
           class="ax-detail-section"
+          id="charge-activity"
           data-ax-lazy-activity
           aria-busy={if(@timeline_events_loading?, do: "true", else: "false")}
           phx-click="load_activity"
@@ -825,10 +846,16 @@ defmodule AccrueAdmin.Live.ChargeLive do
 
         case result do
           {:ok, %Refund{} = refund} ->
+            result_kind = refund_outcome_kind(refund.status)
+
             socket
             |> record_admin_audit(action, refund.id)
             |> refresh_charge(charge.id)
-            |> push_flash(:info, Copy.charge_refund_created_info())
+            |> assign(:refund_outcome, refund_outcome(refund, action, result_kind))
+            |> push_flash(
+              refund_outcome_flash_kind(result_kind),
+              refund_outcome_message(result_kind)
+            )
 
           {:error, %Accrue.CardError{}} ->
             push_flash(
@@ -1191,6 +1218,53 @@ defmodule AccrueAdmin.Live.ChargeLive do
 
   defp refund_drawer_title(nil), do: "Confirm refund"
   defp refund_drawer_title(_pending_refund), do: "Confirm refund"
+
+  defp refund_outcome(refund, action, kind) do
+    %{
+      kind: kind,
+      status: refund.status,
+      payment_identity: action.charge_identity,
+      payment_record_id: action.charge_id,
+      requested_amount_minor: action.amount_minor,
+      requested_currency: action.currency,
+      recorded_amount_minor: refund.amount_minor,
+      recorded_currency: refund.currency
+    }
+  end
+
+  defp refund_outcome_rows(outcome, customer, owner_scope) do
+    [
+      %{label: "Payment", value: outcome.payment_identity},
+      %{label: "Payment record ID", value: outcome.payment_record_id},
+      %{label: "Refund status", value: humanize(outcome.status)},
+      %{
+        label: "Requested amount",
+        value: qualified_money_text(outcome.requested_amount_minor, outcome.requested_currency)
+      },
+      %{
+        label: "Recorded refund amount",
+        value: qualified_money_text(outcome.recorded_amount_minor, outcome.recorded_currency)
+      },
+      %{label: "Billed customer", value: customer_label(customer)},
+      %{label: "Billed owner", value: charge_owner_summary(customer)},
+      %{label: Copy.charge_scope_label(), value: charge_scope_summary(owner_scope)}
+    ]
+  end
+
+  defp refund_outcome_kind(:succeeded), do: :created
+  defp refund_outcome_kind(:pending), do: :pending
+  defp refund_outcome_kind(_status), do: :unconfirmed
+
+  defp refund_outcome_heading(:created), do: Copy.charge_refund_created_heading()
+  defp refund_outcome_heading(:pending), do: Copy.charge_refund_pending_heading()
+  defp refund_outcome_heading(:unconfirmed), do: Copy.charge_refund_unconfirmed_heading()
+
+  defp refund_outcome_message(:created), do: Copy.charge_refund_created_info()
+  defp refund_outcome_message(:pending), do: Copy.charge_refund_pending_info()
+  defp refund_outcome_message(:unconfirmed), do: Copy.charge_refund_unconfirmed_info()
+
+  defp refund_outcome_flash_kind(:unconfirmed), do: :warning
+  defp refund_outcome_flash_kind(_kind), do: :info
 
   defp fee_breakdown(charge) do
     stripe_fee = charge.stripe_fee_amount_minor

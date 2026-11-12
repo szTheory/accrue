@@ -6,10 +6,10 @@ current_phase: "257.2"
 current_phase_name: Admin Shared Pattern Remediation (INSERTED)
 status: executing
 stopped_at: Phase 257.2 UI-SPEC approved
-last_updated: "2026-11-12T19:05:57.438Z"
+last_updated: "2026-11-12T19:45:19.677Z"
 last_activity: 2026-11-12
-last_activity_desc: Owner selected Phase 257.2 D-01; Phase 257.2 execution authorized
-state_head: d8724f6b0dc9a42d741e116b34c32c9272a946ef
+last_activity_desc: Phase 257.2 execution started
+state_head: 2dea6a22b7b0dd799fd40a53d28af94600a0cc0c
 progress:
   total_phases: 7
   completed_phases: 5
@@ -26,7 +26,7 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 
 **Core value:** A Phoenix developer can install Accrue and its companion admin UI and launch a real SaaS with subscription billing on day one, without avoidable integration or release risk.
 
-**Current focus:** Phase 257.2 — executing the owner-selected six-plan Admin Shared Pattern Remediation batch.
+**Current focus:** Phase 257.2 — Admin Shared Pattern Remediation (INSERTED)
 **Owner direction and next boundary:** Phase 257.1 is independently verified and complete. The owner selected D-01's bounded money-action batch on 2026-11-12. Phase 257.2 execution may proceed within its recorded exclusions; residual follow-up assignments still require the explicit Plan 06 decision. Phase 258 remains downstream. No manual PASS is requested. Real operator comprehension remains unmeasured/nonblocking.
 **Review setup correction:** The owner found the initial mounted review used the legacy branding fallback. The server on port 42179 now runs with `ACCRUE_ADMIN_E2E_BRAND_PROFILE=accrue`, matching Phoenix Storybook. Focused headless checks verified the profile, fonts/marks, light/dark palettes, narrow reflow and scoped customer/subscription return. Use the corrected startup in `257-UAT-RUNBOOK.md`; operator comprehension remains unmeasured/non-blocking under the owner-revised acceptance.
 **Component-theme correction:** Subsequent owner screenshots found a saved-dark AppShell overriding the root profile with legacy tokens. The shared CSS now inherits mounted theme state correctly and applies the missing brandbook Admin type/shape/title-line roles. The saved-preference regression passes on desktop/mobile; detailed current checks are in `.planning/notes/2026-11-10-admin-brand-theme-correction.md`. This supersedes the earlier canvas-only evidence; the reported gap is now closed by independent automated/expert verification; the owner waived manual observation.
@@ -35,10 +35,10 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 
 ## Current Position
 
-Phase: 257.2 (Admin Shared Pattern Remediation (INSERTED)) — READY TO EXECUTE
-Plan: Not started
-Status: Ready to execute
-Last activity: 2026-11-12 — Phase 257.1 complete, transitioned to Phase 257.2
+Phase: 257.2 (Admin Shared Pattern Remediation (INSERTED)) — EXECUTING
+Plan: 1 of 6
+Status: Executing Phase 257.2
+Last activity: 2026-11-12 — Phase 257.2 execution started
 
 
 ## Performance Metrics

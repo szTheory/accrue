@@ -71,6 +71,7 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
       return_label: destination.label,
       related_items: related_items(charge, customer, mount_path, scope, destination.path),
       refunds: refunds,
+      refund_outcome: refund_outcome(scenario, charge, refunds),
       flashes: flashes(scenario),
       timeline_events: timeline_events(scenario, charge),
       timeline_events_loaded?: scenario == :long_content,
@@ -246,6 +247,24 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
 
   defp refunds_for(_scenario, _charge), do: []
 
+  defp refund_outcome(scenario, charge, [refund])
+       when scenario in [:result_confirmed, :result_pending] do
+    kind = if refund.status == :succeeded, do: :created, else: :pending
+
+    %{
+      kind: kind,
+      status: refund.status,
+      payment_identity: charge.processor_id || charge.id,
+      payment_record_id: charge.id,
+      requested_amount_minor: refund.amount_minor,
+      requested_currency: refund.currency,
+      recorded_amount_minor: refund.amount_minor,
+      recorded_currency: refund.currency
+    }
+  end
+
+  defp refund_outcome(_scenario, _charge, _refunds), do: nil
+
   defp refund(charge, id, attrs) do
     %Refund{}
     |> Refund.changeset(
@@ -304,7 +323,7 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
     do: [%{kind: :info, message: AccrueAdmin.Copy.charge_refund_created_info()}]
 
   defp flashes(:result_pending),
-    do: [%{kind: :info, message: AccrueAdmin.Copy.charge_refund_created_info()}]
+    do: [%{kind: :info, message: AccrueAdmin.Copy.charge_refund_pending_info()}]
 
   defp flashes(:result_failed),
     do: [%{kind: :error, message: "The provider declined the refund. No refund was accepted."}]
