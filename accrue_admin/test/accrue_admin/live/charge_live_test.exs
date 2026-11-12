@@ -479,6 +479,9 @@ defmodule AccrueAdmin.ChargeLiveTest do
     html = render_submit(view, "step_up_submit", %{"code" => "123456"})
 
     assert html =~ Copy.charge_refund_created_info()
+    assert html =~ "Refund created"
+    refute html =~ "Refund pending"
+    assert has_element?(view, "[data-role='refund-outcome'][data-status='succeeded']")
     refute html =~ ~s(id="charge-data")
     assert html =~ "Open this section to load the escaped charge payload."
 
@@ -503,6 +506,132 @@ defmodule AccrueAdmin.ChargeLiveTest do
       )
 
     assert refund.amount_minor == 4_000
+  end
+
+  test "a non-success refund status remains unconfirmed without claiming provider rejection", %{
+    conn: conn,
+    charge: charge,
+    source_event: source_event
+  } do
+    Accrue.Processor.Fake.scripted_response(:create_refund, {
+      :ok,
+      %{
+        id: "re_scripted_failed_#{System.unique_integer([:positive])}",
+        object: "refund",
+        charge: charge.processor_id,
+        amount: 4_000,
+        currency: charge.currency,
+        status: "failed",
+        reason: "requested_by_customer"
+      }
+    })
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    {:ok, view, _html} = live(conn, "/billing/payments/#{charge.id}")
+    open_refund_drawer(view)
+
+    render_submit(
+      element(view, "[data-ax-action-drawer-form][data-role='refund-form']"),
+      %{
+        "amount_minor" => "4000",
+        "reason" => "requested_by_customer",
+        "source_event_id" => Integer.to_string(source_event.id)
+      }
+    )
+
+    render_click(element(view, "[data-ax-action-drawer-confirm]", "Confirm refund"))
+    html = render_submit(view, "step_up_submit", %{"code" => "123456"})
+
+    assert html =~ "Refund status not confirmed"
+
+    assert html =~
+             "Refund status is not confirmed. Check scoped payment activity before taking further action; Accrue will not retry automatically."
+
+    refute html =~ "Refund created with fee-aware fields from the billing facade."
+    refute html =~ "The provider declined the refund. No refund was accepted."
+    assert has_element?(view, "[data-role='refund-outcome'][data-status='failed']")
+    assert Accrue.Processor.Fake.call_count(:create_refund) == 1
+  end
+
+  test "pending refund outcome stays pending and remains tied to reviewed payment context", %{
+    conn: conn,
+    charge: charge,
+    customer: customer,
+    source_event: source_event
+  } do
+    refund_id = "re_scripted_pending_#{System.unique_integer([:positive])}"
+
+    Accrue.Processor.Fake.scripted_response(:create_refund, {
+      :ok,
+      %{
+        id: refund_id,
+        object: "refund",
+        charge: charge.processor_id,
+        amount: 4_000,
+        currency: charge.currency,
+        status: "pending",
+        reason: "requested_by_customer"
+      }
+    })
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    {:ok, view, _html} = live(conn, "/billing/payments/#{charge.id}")
+    open_refund_drawer(view)
+
+    render_submit(
+      element(view, "[data-ax-action-drawer-form][data-role='refund-form']"),
+      %{
+        "amount_minor" => "4000",
+        "reason" => "requested_by_customer",
+        "source_event_id" => Integer.to_string(source_event.id)
+      }
+    )
+
+    render_click(element(view, "[data-ax-action-drawer-confirm]", "Confirm refund"))
+    html = render_submit(view, "step_up_submit", %{"code" => "123456"})
+
+    assert has_element?(view, "[data-role='refund-outcome']")
+    assert html =~ "Refund pending"
+    refute html =~ "Refund created with fee-aware fields from the billing facade."
+
+    outcome_html = view |> element("[data-role='refund-outcome']") |> render()
+    assert outcome_html =~ charge.processor_id
+    assert outcome_html =~ "$40.00 (USD)"
+    assert outcome_html =~ customer.name
+    assert outcome_html =~ customer.owner_id
+    assert outcome_html =~ "Active authorization scope"
+
+    assert has_element?(
+             view,
+             "[data-role='refund-outcome'] a[href='#charge-activity']",
+             "View payment activity"
+           )
+
+    persisted_refund =
+      TestRepo.one!(from(refund in Refund, where: refund.processor_id == ^refund_id))
+
+    assert persisted_refund.status == :pending
+    assert persisted_refund.amount_minor == 4_000
+    assert persisted_refund.currency == "usd"
+    assert Accrue.Processor.Fake.call_count(:create_refund) == 1
+  end
+
+  test "pending payment scenario uses pending wording in the production renderer" do
+    alias AccrueAdmin.Live.ChargeLive
+    alias AccrueAdmin.Storybook.PaymentPageScenarios
+
+    assigns = PaymentPageScenarios.assigns!(PaymentPageScenarios.attributes(:result_pending))
+
+    html =
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &ChargeLive.payment_page/1,
+        assigns,
+        []
+      )
+
+    assert html =~ "Refund pending"
+    refute html =~ "Refund created with fee-aware fields from the billing facade."
   end
 
   test "step-up modal shows Verify identity and dismiss clears challenge", %{
