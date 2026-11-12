@@ -1779,6 +1779,7 @@ function validateAggregateReview(manifest, transitionManifest, crosswalk, ledger
         task_consequence: finding.task_consequence,
         disposition: finding.disposition,
         evidence: finding.evidence,
+        source_record: finding,
       });
     }
     expectedBatchSources.push({
@@ -1867,6 +1868,152 @@ function validateIndependentSynthesis() {
   return { status: "independent_synthesis_pass", directly_inspected_images: captureRows.length, jobs_and_families: expectedJobs.length };
 }
 
+function validateRemediation(remediation, aggregate) {
+  if (remediation.schema_version !== 1 || remediation.artifact_kind !== "source-qualified-admin-remediation-proposals" || remediation.status !== "proposal-only-not-activated") {
+    fail("remediation ledger schema, identity, or non-activation status is invalid");
+  }
+  const aggregatePath = resolvedInside(PHASE_DIR, "257.1-REVIEW-LEDGER.json", "remediation source aggregate");
+  if (remediation.source_aggregate_path !== "257.1-REVIEW-LEDGER.json" || remediation.source_aggregate_sha256 !== sha256(readFileSync(aggregatePath))) {
+    fail("remediation source aggregate pointer or digest is stale");
+  }
+  if (remediation.design_review_path !== "257.1-DESIGN-REVIEW.md" || !/Do not activate Phase 257\.2 or Phase 258/.test(remediation.phase_boundary || "")) {
+    fail("remediation does not preserve the design-review link and phase boundary");
+  }
+  nonEmpty(remediation.recommendation, "remediation recommendation");
+
+  const groupRows = remediation.priority_groups || [];
+  const groupsById = new Map(groupRows.map((group) => [group.id, group]));
+  assertExactSet([...groupsById.keys()], [
+    "money-action-truth-context", "shared-collection-controls-identity-empty", "recovery-queue-outcome-truth",
+    "activity-actor-return-context", "integration-failure-reachability", "customer-job-coherence",
+    "storybook-specimen-and-contract-gaps", "billing-detail-evidence-and-legibility",
+  ], "remediation priority groups");
+  assertUnique(groupRows.map((group) => group.rank), "remediation priority ranks");
+  for (const group of groupRows) {
+    nonEmpty(group.title, `${group.id} title`);
+    nonEmpty(group.task_consequence, `${group.id} task consequence`);
+    nonEmpty(group.accountable_role, `${group.id} accountable role`);
+    nonEmpty(group.target, `${group.id} target`);
+  }
+
+  const expectedFindings = aggregate.findings || [];
+  const remediationFindings = remediation.findings || [];
+  assertExactSet(remediationFindings.map((finding) => finding.canonical_finding_id), expectedFindings.map((finding) => finding.canonical_finding_id), "source-qualified remediation finding union");
+  const aggregateCases = new Map((aggregate.cases || []).map((record) => [record.canonical_case_id, record]));
+  const catalog = readJson(CATALOG_PATH, "catalog");
+  const catalogById = new Map(catalog.entries.map((entry) => [entry.id, entry]));
+  const flows = new Set(catalog.entries.filter((entry) => entry.tier === "Flow").map((entry) => entry.id));
+  for (const finding of remediationFindings) {
+    const original = expectedFindings.find((record) => record.canonical_finding_id === finding.canonical_finding_id);
+    if (!original) fail(`${finding.canonical_finding_id} has no aggregate finding source`);
+    for (const [actual, expected, label] of [
+      [finding.batch, original.batch, "batch"],
+      [finding.source_finding_id, original.source_finding_id, "source finding ID"],
+      [finding.source_ledger_path, original.source_ledger_path, "source ledger path"],
+      [finding.source_ledger_sha256, original.source_ledger_sha256, "source ledger digest"],
+      [finding.title, original.title, "title"],
+      [finding.source, original.source, "source"],
+      [finding.severity, original.severity, "severity"],
+      [JSON.stringify(finding.reach), JSON.stringify(original.reach), "reach"],
+      [finding.task_consequence, original.task_consequence, "task consequence"],
+      [JSON.stringify(finding.exact_evidence), JSON.stringify(original.evidence), "exact image evidence"],
+      [finding.source_disposition, original.disposition, "source disposition"],
+      [finding.source_status, original.source_record?.status || "open", "source status"],
+      [JSON.stringify(finding.source_record), JSON.stringify(original.source_record), "complete source finding record"],
+    ]) if (actual !== expected) fail(`${finding.canonical_finding_id} remediation ${label} differs from the immutable aggregate source`);
+    nonEmpty(finding.source_record_pointer?.value, `${finding.canonical_finding_id} source pointer`);
+    nonEmpty(finding.source_record_pointer?.key, `${finding.canonical_finding_id} source pointer key`);
+    const group = groupsById.get(finding.followup_group_id);
+    if (!group) fail(`${finding.canonical_finding_id} has no accountable follow-up group`);
+    if (finding.followup_rank !== group.rank || finding.followup_accountable_role !== group.accountable_role || finding.followup_target !== group.target) {
+      fail(`${finding.canonical_finding_id} follow-up rank, owner, or target differs from its reviewed group`);
+    }
+    if (![
+      "preserved-source-bound-limit", "evidence-gap-open", "product-or-review-finding-open",
+    ].includes(finding.followup_status)) fail(`${finding.canonical_finding_id} has an invalid follow-up status`);
+    nonEmpty(finding.disposition, `${finding.canonical_finding_id} disposition`);
+    for (const caseId of finding.affected_case_ids || []) if (!aggregateCases.has(caseId)) fail(`${finding.canonical_finding_id} points to unknown affected case ${caseId}`);
+    for (const entryId of finding.affected_catalog_entries || []) if (!catalogById.has(entryId)) fail(`${finding.canonical_finding_id} points to unknown catalog entry ${entryId}`);
+    for (const jobId of finding.affected_jobs || []) if (!flows.has(jobId)) fail(`${finding.canonical_finding_id} points to unknown current job ${jobId}`);
+  }
+
+  const observationIds = Array.from({ length: 16 }, (_, index) => `F${String(index + 1).padStart(2, "0")}`);
+  const observations = remediation.owner_feedback || [];
+  assertExactSet(observations.map((observation) => observation.ref), observationIds, "owner feedback observations");
+  const ownerDirectory = path.join(ROOT, ".planning/todos/evidence/2026-11-11-admin-collection-feedback");
+  const ownerIndexPath = resolvedInside(ROOT, ".planning/todos/evidence/2026-11-11-admin-collection-feedback/INDEX.json", "owner screenshot index");
+  if (remediation.owner_feedback_source_index !== ".planning/todos/evidence/2026-11-11-admin-collection-feedback/INDEX.json") fail("remediation owner feedback source index is missing");
+  const ownerIndex = readJson(ownerIndexPath, "owner screenshot index");
+  for (const observation of observations) {
+    if (observation.status !== "open-for-257.2-disposition-and-source-bound-follow-up" || observation.comprehension_status !== "unmeasured; waived manual gate remains nonblocking") {
+      fail(`${observation.ref} owner feedback status or comprehension limit is incorrect`);
+    }
+    nonEmpty(observation.owner_observation, `${observation.ref} owner observation`);
+    nonEmpty(observation.proposed_remediation, `${observation.ref} proposed remediation`);
+    if (observation.source_feedback_note !== ".planning/notes/2026-11-11-admin-ui-owner-feedback.md") fail(`${observation.ref} does not cite the owner feedback note`);
+    const group = groupsById.get(observation.proposed_followup_group_id);
+    if (!group || observation.proposed_followup_rank !== group.rank) fail(`${observation.ref} has no ranked accountable follow-up group`);
+    if (!Array.isArray(observation.catalog_entries) || observation.catalog_entries.length === 0) fail(`${observation.ref} is not mapped to a current catalog entry`);
+    for (const entryId of observation.catalog_entries) if (!catalogById.has(entryId)) fail(`${observation.ref} points to unknown catalog entry ${entryId}`);
+    if (!Array.isArray(observation.jobs) || observation.jobs.length === 0) fail(`${observation.ref} is not mapped to a current Admin job`);
+    for (const jobId of observation.jobs) if (!flows.has(jobId)) fail(`${observation.ref} points to unknown current job ${jobId}`);
+    if (!Array.isArray(observation.shared_source_owners) || observation.shared_source_owners.length === 0) fail(`${observation.ref} has no source owner`);
+    for (const source of observation.shared_source_owners) resolveRepoSourceFile(source, `${observation.ref} source owner`);
+    for (const image of observation.owner_image_refs || []) {
+      const source = ownerIndex.images.find((row) => row.file === image.file);
+      if (!source || JSON.stringify(image) !== JSON.stringify({ file: source.file, sha256: source.sha256, image_pixels: source.image_pixels, theme_observed: source.theme_observed, css_viewport: source.css_viewport, browser_zoom: source.browser_zoom, provenance: source.source })) {
+        fail(`${observation.ref} owner screenshot reference differs from its original index`);
+      }
+      const file = resolvedInside(ownerDirectory, image.file, `${observation.ref} owner screenshot`);
+      if (sha256(readFileSync(file)) !== image.sha256) fail(`${observation.ref} owner screenshot hash differs from the original`);
+    }
+    if (["F01", "F16"].includes(observation.ref) && !/not establish|not established|unknown/i.test(observation.proposed_remediation)) fail(`${observation.ref} overstates owner screenshot evidence`);
+    if (observation.ref === "F04" && !/Invoices/.test(observation.proposed_remediation)) fail("F04 delegated naming recommendation is missing");
+    if (observation.ref === "F14" && !/without a small copy icon/.test(observation.proposed_remediation)) fail("F14 owner copy interaction is missing");
+  }
+
+  const primary = remediation.primary_257_2_batch;
+  if (primary?.proposal_id !== "money-action-truth-context" || primary.status !== "proposed-not-activated") fail("bounded Phase 257.2 primary batch is missing or activated");
+  const primaryCases = (aggregate.cases || []).filter((record) =>
+    ["screen.invoice.detail", "screen.payment.detail", "screen.subscription.detail"].includes(record.entry_id) &&
+    /^(review_|awaiting_step_up|dispatching|result_|void|refund|confirmed|pending|failed|unconfirmed|uncertain)/i.test(record.state));
+  assertExactSet(primary.source_case_ids || [], primaryCases.map((record) => record.canonical_case_id), "primary Phase 257.2 source cases");
+  assertExactSet(primary.distinct_states || [], [...new Set(primaryCases.map((record) => record.state))], "primary Phase 257.2 states");
+  const expectedBindings = [...new Map(primaryCases.map((record) => {
+    const capture = record.capture;
+    const binding = { entry_id: record.entry_id, state: record.state, route: capture.route, scenario: capture.scenario, theme: capture.theme, viewport_css_px: capture.viewport_css_px, container_css_px: capture.container_css_px, zoom: capture.zoom };
+    return [JSON.stringify(binding), binding];
+  })).values()].sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+  if (JSON.stringify(primary.route_scenario_state_bindings) !== JSON.stringify(expectedBindings)) fail("primary Phase 257.2 route/scenario/state and capture dimensions differ from the selected aggregate cases");
+  const requiredSourceFiles = [
+    "accrue_admin/lib/accrue_admin/live/invoice_live.ex", "accrue_admin/lib/accrue_admin/live/charge_live.ex",
+    "accrue_admin/lib/accrue_admin/live/subscription_live.ex", "accrue_admin/lib/accrue_admin/components/overlay.ex",
+    "accrue_admin/lib/accrue_admin/components/step_up_auth_modal.ex", "accrue_admin/lib/accrue_admin/copy.ex",
+    "accrue_admin/assets/css/theme.css", "accrue_admin/assets/css/app.css",
+  ];
+  assertExactSet(primary.production_source_owners || [], requiredSourceFiles, "primary Phase 257.2 production source owners");
+  for (const file of [...primary.production_source_owners, ...(primary.story_sources || []), ...(primary.focused_existing_test_owners || [])]) resolveRepoSourceFile(file, "primary Phase 257.2 source, story, or focused test");
+  for (const required of ["A pending result is not confirmed", "dismiss/back does not dispatch", "authorization", "scoped activity evidence"]) {
+    if (!(primary.preserve || []).some((item) => item.includes(required))) fail(`primary Phase 257.2 proposal omits preserved behavior: ${required}`);
+  }
+  nonEmpty(primary.independent_rendered_acceptance, "primary Phase 257.2 independent rendered acceptance");
+  const confirmedPending = primary.inspected_payment_result_evidence || [];
+  if (confirmedPending.length !== 2 || confirmedPending[0].sha256 !== confirmedPending[1].sha256 || confirmedPending[0].path === confirmedPending[1].path) {
+    fail("primary Phase 257.2 proposal must retain the distinct confirmed/pending identities and their byte-identical evidence");
+  }
+  for (const image of confirmedPending) {
+    const file = resolvedInside(PHASE_DIR, image.path, "primary payment outcome image");
+    if (sha256(readFileSync(file)) !== image.sha256) fail(`${image.case_id} primary proposal image hash is stale`);
+  }
+  const remaining = remediation.remaining_ranked_followups || [];
+  assertExactSet(remaining.map((proposal) => proposal.proposal_id), groupRows.filter((group) => group.id !== primary.proposal_id).map((group) => group.id), "remaining ranked follow-up proposals");
+  for (const proposal of remaining) {
+    const group = groupsById.get(proposal.proposal_id);
+    if (proposal.rank !== group.rank || proposal.status !== "open-and-accountable; no phase slot assigned") fail(`${proposal.proposal_id} follow-up ranking or phase-slot status is invalid`);
+  }
+  return { status: "remediation_pass", finding_count: remediationFindings.length, owner_observation_count: observations.length, primary_case_count: primaryCases.length, remaining_group_count: remaining.length };
+}
+
 function complete(options) {
   const catalog = readJson(CATALOG_PATH, "catalog");
   const mismatches = sourceMismatches(catalog);
@@ -1894,8 +2041,8 @@ function complete(options) {
   const remediationPath = path.join(PHASE_DIR, "257.1-REMEDIATION.json");
   if (!existsSync(remediationPath)) fail("final completion requires 257.1-REMEDIATION.json");
   const remediation = readJson(remediationPath, "remediation ledger");
-  for (const finding of remediation.findings || []) nonEmpty(finding.disposition, `${finding.id} disposition`);
-  return { status: "complete", assignments: assignmentSummary, batches: ledgerResults, transition_count: transitionIds.length, aggregate: aggregateSummary, independent_synthesis: synthesisSummary };
+  const remediationSummary = validateRemediation(remediation, readJson(resolvedInside(PHASE_DIR, manifest.aggregate_review_ledger.path, "aggregate review ledger"), "aggregate review ledger"));
+  return { status: "complete", assignments: assignmentSummary, batches: ledgerResults, transition_count: transitionIds.length, aggregate: aggregateSummary, independent_synthesis: synthesisSummary, remediation: remediationSummary };
 }
 
 function parseArgs(args) {
@@ -2390,6 +2537,56 @@ async function selfTest() {
         copyFileSync(source, destination);
       }
     }
+    const ownerSourceDirectory = path.join(ROOT, ".planning/todos/evidence/2026-11-11-admin-collection-feedback");
+    const ownerConsumerDirectory = path.join(consumerRoot, ".planning/todos/evidence/2026-11-11-admin-collection-feedback");
+    await mkdir(ownerConsumerDirectory, { recursive: true });
+    for (const entry of readdirSync(ownerSourceDirectory, { withFileTypes: true })) {
+      if (!entry.isFile()) continue;
+      const source = path.join(ownerSourceDirectory, entry.name);
+      const destination = path.join(ownerConsumerDirectory, entry.name);
+      try { linkSync(source, destination); }
+      catch (error) {
+        if (error.code !== "EXDEV") throw error;
+        copyFileSync(source, destination);
+      }
+    }
+    const goodAggregate = readJson(path.join(consumerPhase, "257.1-REVIEW-LEDGER.json"), "temporary aggregate baseline");
+    const consumerRemediationBaseline = readJson(path.join(consumerPhase, "257.1-REMEDIATION.json"), "temporary consumer remediation baseline");
+    const sourcePathReferences = new Set();
+    const collectSourcePathReferences = (value) => {
+      if (!value || typeof value !== "object") return;
+      if (Array.isArray(value.source_paths)) for (const item of value.source_paths) if (typeof item === "string") sourcePathReferences.add(item);
+      if (typeof value.renderer_identity?.path === "string") sourcePathReferences.add(value.renderer_identity.path);
+      if (Array.isArray(value.source_bindings)) for (const binding of value.source_bindings) if (typeof binding?.path === "string") sourcePathReferences.add(binding.path);
+      for (const child of Object.values(value)) collectSourcePathReferences(child);
+    };
+    collectSourcePathReferences(goodAggregate);
+    collectSourcePathReferences(consumerRemediationBaseline);
+    collectSourcePathReferences(readJson(path.join(consumerPhase, "257.1-TRANSITIONS.json"), "temporary transition source bindings"));
+    collectSourcePathReferences(readJson(path.join(consumerPhase, "257.1-PROBE-CROSSWALK.json"), "temporary probe source bindings"));
+    for (const definition of manifest.batches) {
+      const originalLedger = readJson(path.join(PHASE_DIR, definition.ledger_path), `${definition.name} source closure ledger`);
+      collectSourcePathReferences(originalLedger);
+    }
+    for (const observation of consumerRemediationBaseline.owner_feedback || []) {
+      for (const source of observation.shared_source_owners || []) sourcePathReferences.add(source);
+    }
+    for (const source of [
+      ...(consumerRemediationBaseline.primary_257_2_batch?.production_source_owners || []),
+      ...(consumerRemediationBaseline.primary_257_2_batch?.story_sources || []),
+      ...(consumerRemediationBaseline.primary_257_2_batch?.focused_existing_test_owners || []),
+    ]) sourcePathReferences.add(source);
+    for (const relative of sourcePathReferences) {
+      const source = resolveRepoSourceFile(relative, "temporary consumer source closure");
+      const destination = path.resolve(consumerRoot, relative);
+      if (existsSync(destination)) continue;
+      await mkdir(path.dirname(destination), { recursive: true });
+      try { linkSync(source, destination); }
+      catch (error) {
+        if (error.code !== "EXDEV") throw error;
+        copyFileSync(source, destination);
+      }
+    }
     const runConsumer = (args) => {
       const environment = { ...process.env, ADMIN_REVIEW_2571_ROOT: consumerRoot };
       delete environment.NODE_TEST_CONTEXT;
@@ -2401,7 +2598,8 @@ async function selfTest() {
         maxBuffer: 2 * 1024 * 1024,
       });
     };
-    const goodAggregate = readJson(path.join(consumerPhase, "257.1-REVIEW-LEDGER.json"), "temporary aggregate baseline");
+    const cleanBaselineConsumer = runConsumer(["--complete", "--require-independent", "--stage", "assessments"]);
+    assert.equal(cleanBaselineConsumer.status, 0, `temporary clean baseline must pass the required assessment consumer: ${cleanBaselineConsumer.stderr}`);
     const badAggregate = structuredClone(goodAggregate);
     badAggregate.cases[0].capture.sha256 = "0".repeat(64);
     await writeFile(path.join(consumerPhase, "257.1-REVIEW-LEDGER.json"), `${JSON.stringify(badAggregate, null, 2)}\n`);

@@ -203,6 +203,7 @@ for (const definition of manifest.batches) {
       task_consequence: finding.task_consequence,
       disposition: finding.disposition,
       evidence: finding.evidence,
+      source_record: finding,
     });
   }
 }
