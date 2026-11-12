@@ -17,6 +17,7 @@ const {
   assertNoHorizontalClip,
   phase191CoverageRows,
   normalizeTag,
+  validatePhase191ResumeInterruption,
 } = require("./phase191-page-flow-helpers.js");
 
 test.use({ trace: "retain-on-failure" });
@@ -334,11 +335,12 @@ test.describe("Phase 257.1 selected material transitions", () => {
       expect(runManifest.fixtures).toEqual(fixtureIds);
       expect(fs.existsSync(interruptionPath), "resume requires the retained interruption record").toBeTruthy();
       const interruption = JSON.parse(fs.readFileSync(interruptionPath, "utf8"));
-      expect(interruption.run_id).toBe(runId);
-      expect(interruption.input_sha256).toBe(inputSha256);
-      for (const file of fs.readdirSync(progressDir).filter((name) => name.endsWith(".json")).sort()) {
-        const row = JSON.parse(fs.readFileSync(path.join(progressDir, file), "utf8"));
-        expect(row.input_sha256).toBe(inputSha256);
+      const progressRows = fs.readdirSync(progressDir)
+        .filter((name) => name.endsWith(".json"))
+        .sort()
+        .map((file) => JSON.parse(fs.readFileSync(path.join(progressDir, file), "utf8")));
+      validatePhase191ResumeInterruption(interruption, progressRows, { runId, inputSha256 });
+      for (const row of progressRows) {
         const capturePath = path.resolve(phase2571Dir, row.path);
         const relativeCapture = path.relative(runDir, capturePath);
         expect(relativeCapture.startsWith(`captures${path.sep}`), "resumed capture must stay inside its run").toBeTruthy();
@@ -346,9 +348,6 @@ test.describe("Phase 257.1 selected material transitions", () => {
         expect(sha256(bytes), `${row.id} retained image hash`).toBe(row.sha256);
         priorCaptures.push(row);
       }
-      expect(priorCaptures.map((row) => row.id), "prior progress entries must be unique").toEqual([
-        ...new Set(priorCaptures.map((row) => row.id)),
-      ]);
       expect(priorCaptures.length, "resume must continue an actual partial capture").toBeGreaterThan(0);
     }
 

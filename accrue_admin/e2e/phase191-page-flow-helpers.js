@@ -482,6 +482,69 @@ function phase191CoverageRows(defects = loadPhase191Defects()) {
   }));
 }
 
+function validatePhase191ResumeInterruption(interruption, progressRows, expected) {
+  const validSha256 = (value) => typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
+  const nonEmpty = (value) => typeof value === "string" && value.trim().length > 0;
+
+  if (!interruption || interruption.schema_version !== 1 || interruption.status !== "interrupted") {
+    throw new Error("resume interruption record schema or status is invalid");
+  }
+  if (!nonEmpty(expected?.runId) || interruption.run_id !== expected.runId) {
+    throw new Error("resume interruption run ID is invalid");
+  }
+  if (!validSha256(expected?.inputSha256) || interruption.input_sha256 !== expected.inputSha256) {
+    throw new Error("resume interruption input hash is invalid");
+  }
+  if (!nonEmpty(interruption.interruption_point) || !nonEmpty(interruption.interrupted_at)) {
+    throw new Error("resume interruption metadata is invalid");
+  }
+  const interruptedAt = new Date(interruption.interrupted_at);
+  if (Number.isNaN(interruptedAt.getTime()) || interruptedAt.toISOString() !== interruption.interrupted_at) {
+    throw new Error("resume interruption timestamp is invalid");
+  }
+
+  const retainedIds = interruption.retained_capture_ids;
+  const retainedHashes = interruption.retained_capture_sha256;
+  if (!Array.isArray(retainedIds) || retainedIds.length === 0 || !retainedIds.every(nonEmpty) || new Set(retainedIds).size !== retainedIds.length) {
+    throw new Error("resume interruption retained capture IDs are invalid");
+  }
+  if (!Array.isArray(retainedHashes) || retainedHashes.length !== retainedIds.length) {
+    throw new Error("resume interruption retained capture hashes are invalid");
+  }
+  const interruptionHashes = retainedHashes.map((row) => {
+    if (!row || !nonEmpty(row.id) || !validSha256(row.sha256)) {
+      throw new Error("resume interruption retained capture hash row is invalid");
+    }
+    return { id: row.id, sha256: row.sha256 };
+  }).sort((left, right) => left.id.localeCompare(right.id));
+  if (new Set(interruptionHashes.map((row) => row.id)).size !== interruptionHashes.length) {
+    throw new Error("resume interruption contains duplicate retained capture hashes");
+  }
+
+  if (!Array.isArray(progressRows) || progressRows.length === 0) {
+    throw new Error("resume requires retained progress rows");
+  }
+  const progressHashes = progressRows.map((row) => {
+    if (!row || !nonEmpty(row.id) || !nonEmpty(row.path) || !validSha256(row.sha256) || row.input_sha256 !== expected.inputSha256) {
+      throw new Error("resume progress capture row is invalid");
+    }
+    return { id: row.id, sha256: row.sha256 };
+  }).sort((left, right) => left.id.localeCompare(right.id));
+  if (new Set(progressHashes.map((row) => row.id)).size !== progressHashes.length) {
+    throw new Error("resume progress contains duplicate capture IDs");
+  }
+
+  const sortedRetainedIds = [...retainedIds].sort((left, right) => left.localeCompare(right));
+  const sortedProgressIds = progressHashes.map((row) => row.id);
+  if (JSON.stringify(sortedProgressIds) !== JSON.stringify(sortedRetainedIds)) {
+    throw new Error("resume progress capture IDs differ from the retained interruption set");
+  }
+  if (JSON.stringify(progressHashes) !== JSON.stringify(interruptionHashes)) {
+    throw new Error("resume progress ID/hash set differs from retained interruption hashes");
+  }
+  return true;
+}
+
 module.exports = {
   PHASE191_VIEWPORTS,
   PHASE191_STATES,
@@ -500,6 +563,7 @@ module.exports = {
   assertNoStaleOverlayState,
   assertFloatingAdjacentToTrigger,
   phase191CoverageRows,
+  validatePhase191ResumeInterruption,
   normalizeTag,
   cellsForSurface,
 };
