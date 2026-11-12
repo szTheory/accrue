@@ -886,7 +886,9 @@ function validateSupplementalIndex(ledger, definition, runById, catalog, fullBat
       sourceRow.disposition.path !== capture.path ||
       sourceRow.disposition.sha256 !== capture.sha256 ||
       sourceRow.disposition.case_id !== record.case_id ||
-      sourceRow.disposition.status !== record.status
+      sourceRow.disposition.status !== record.status ||
+      sourceRow.disposition.reason !== record.reason ||
+      sourceRow.artifact.reviewer !== record.disposition_reviewer
     ) {
       fail(`${capture.id} disposition differs from its source reviewer artifact`);
     }
@@ -1350,7 +1352,38 @@ async function selfTest() {
         /missing or mismatched exact image/);
       exactPrimaryNegativeControls = 1;
     }
-    console.log(JSON.stringify({ status: "self_test_passed", controls: 30, batch_negative_controls: (existsSync(path.join(PHASE_DIR, manifest.batches.find((row) => row.name === "billing-records").ledger_path)) ? 8 : 6) + exactPrimaryNegativeControls }));
+    let dispositionNegativeControls = 0;
+    const commercialDefinition = manifest.batches.find((row) => row.name === "commercial");
+    const commercialLedgerPath = path.join(PHASE_DIR, commercialDefinition.ledger_path);
+    if (existsSync(commercialLedgerPath)) {
+      const commercialLedger = readJson(commercialLedgerPath, "commercial ledger");
+      if (commercialLedger.cases.length === commercialDefinition.case_ids.length) {
+        assert.ok(commercialLedger.supplemental_evidence.capture_dispositions.length, "commercial fixture must exercise unaccepted duplicates");
+        const commercialGate = (candidate) => validateBatchLedger(catalog, manifest, commercialDefinition, candidate, commercialDefinition.case_ids, true);
+        assert.throws(() => {
+          const candidate = structuredClone(commercialLedger);
+          candidate.supplemental_evidence.capture_dispositions[0].reason = "Passing independent observation";
+          commercialGate(candidate);
+        }, /disposition differs from its source reviewer artifact/);
+        assert.throws(() => {
+          const candidate = structuredClone(commercialLedger);
+          candidate.supplemental_evidence.capture_dispositions[0].disposition_reviewer = "capture-producer";
+          commercialGate(candidate);
+        }, /disposition differs from its source reviewer artifact/);
+        assert.throws(() => {
+          const candidate = structuredClone(commercialLedger);
+          candidate.supplemental_evidence.coverage_gaps.pop();
+          commercialGate(candidate);
+        }, /supplemental state-specific coverage gaps differs/);
+        assert.throws(() => {
+          const candidate = structuredClone(commercialLedger);
+          candidate.supplemental_evidence.records.push(structuredClone(candidate.supplemental_evidence.capture_dispositions[0]));
+          commercialGate(candidate);
+        }, /supplemental independent image reviews differs/);
+        dispositionNegativeControls = 4;
+      }
+    }
+    console.log(JSON.stringify({ status: "self_test_passed", controls: 30, batch_negative_controls: (existsSync(path.join(PHASE_DIR, manifest.batches.find((row) => row.name === "billing-records").ledger_path)) ? 8 : 6) + exactPrimaryNegativeControls + dispositionNegativeControls }));
   } finally {
     await rm(phaseTemporary, { recursive: true, force: true });
     await rm(temporary, { recursive: true, force: true });
