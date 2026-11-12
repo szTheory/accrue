@@ -352,6 +352,29 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
         "connected-accounts-flow-override-review": ["flow.connected-account-investigation::journey"],
         "connected-accounts-flow-return": ["flow.connected-account-investigation::journey"],
       };
+      const commercialSupplementalPairs = {
+        "commercial-area-source-sections": ["area.commercial::catalog"],
+        "commercial-collection-results": [
+          "screen.coupon.collection::default",
+          "screen.promotion-code.collection::default",
+        ],
+        "commercial-coupon-related-codes": ["screen.coupon.detail::default"],
+        "commercial-coupon-projection-terms": ["screen.coupon.detail::default"],
+        "commercial-promotion-parent-coupon": ["screen.promotion-code.detail::default"],
+        "commercial-promotion-redemption-boundaries": ["screen.promotion-code.detail::default"],
+        "commercial-flow-entry": [
+          "flow.coupon-review::journey",
+          "flow.promotion-code-review::journey",
+        ],
+        "commercial-flow-review": [
+          "flow.coupon-review::journey",
+          "flow.promotion-code-review::journey",
+        ],
+        "commercial-flow-return": [
+          "flow.coupon-review::journey",
+          "flow.promotion-code-review::journey",
+        ],
+      };
       const supplementalRegionModes = new Set([
         "subscription-detail-outcome-and-billing",
         "customer-detail-outcome-and-evidence",
@@ -373,6 +396,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
         "recovery-flow-return",
         ...Object.keys(auditDeliverySupplementalPairs),
         ...Object.keys(connectedAccountsSupplementalPairs),
+        ...Object.keys(commercialSupplementalPairs),
       ]);
       if (supplementalRegionMode && !supplementalRegionModes.has(supplementalRegionMode)) {
         throw new Error("unsupported Phase 257.1 supplemental region capture mode");
@@ -521,6 +545,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           const isRecoveryMode = supplementalRegionMode.startsWith("recovery-");
           const isAuditDeliveryMode = Object.hasOwn(auditDeliverySupplementalPairs, supplementalRegionMode);
           const isConnectedAccountsMode = Object.hasOwn(connectedAccountsSupplementalPairs, supplementalRegionMode);
+          const isCommercialMode = Object.hasOwn(commercialSupplementalPairs, supplementalRegionMode);
           const auditDeliveryPairKey = `${pair.entry_id}::${pair.state}`;
           const resultStates = new Set(["result_confirmed", "result_pending", "result_failed", "result_unconfirmed"]);
           const billingStates = new Set(["scheduled_cancellation", "incomplete_evidence"]);
@@ -529,6 +554,9 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
             throw new Error(`${supplementalRegionMode} cannot select ${auditDeliveryPairKey}`);
           }
           if (isConnectedAccountsMode && !connectedAccountsSupplementalPairs[supplementalRegionMode].includes(auditDeliveryPairKey)) {
+            throw new Error(`${supplementalRegionMode} cannot select ${auditDeliveryPairKey}`);
+          }
+          if (isCommercialMode && !commercialSupplementalPairs[supplementalRegionMode].includes(auditDeliveryPairKey)) {
             throw new Error(`${supplementalRegionMode} cannot select ${auditDeliveryPairKey}`);
           }
           if (
@@ -838,12 +866,47 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
               "flow.connected-account-investigation::journey": 'section[aria-label="Recovery and return"]',
             },
           };
+          const commercialSelectors = {
+            "commercial-area-source-sections": {
+              "area.commercial::catalog": '[data-catalog-entry="area.commercial"]',
+            },
+            "commercial-collection-results": {
+              "screen.coupon.collection::default": '[data-catalog-production-renderer] #coupons',
+              "screen.promotion-code.collection::default": '[data-catalog-production-renderer] #promotion-codes',
+            },
+            "commercial-coupon-related-codes": {
+              "screen.coupon.detail::default": '[data-catalog-production-renderer] details[data-ax-drill-section="promotion-codes"]',
+            },
+            "commercial-coupon-projection-terms": {
+              "screen.coupon.detail::default": '[data-catalog-production-renderer] details[data-ax-drill-section="projection-details"]',
+            },
+            "commercial-promotion-parent-coupon": {
+              "screen.promotion-code.detail::default": '[data-catalog-production-renderer] details[data-ax-drill-section="parent-coupon"]',
+            },
+            "commercial-promotion-redemption-boundaries": {
+              "screen.promotion-code.detail::default": '[data-catalog-production-renderer] details[data-ax-drill-section="redemption-boundaries"]',
+            },
+            "commercial-flow-entry": {
+              "flow.coupon-review::journey": '[data-flow-step="coupon-entry"]',
+              "flow.promotion-code-review::journey": '[data-flow-step="promotion-code-entry"]',
+            },
+            "commercial-flow-review": {
+              "flow.coupon-review::journey": '[data-flow-step="coupon-review"]',
+              "flow.promotion-code-review::journey": '[data-flow-step="promotion-code-review"]',
+            },
+            "commercial-flow-return": {
+              "flow.coupon-review::journey": '[data-flow-step="coupon-return"]',
+              "flow.promotion-code-review::journey": '[data-flow-step="promotion-code-return"]',
+            },
+          };
           const selector = billingRecordsSelector || (isRecoveryMode
             ? recoverySelectors[supplementalRegionMode]?.[pair.entry_id]
             : isAuditDeliveryMode
               ? auditDeliverySelectors[supplementalRegionMode]?.[auditDeliveryPairKey]
               : isConnectedAccountsMode
                 ? connectedAccountsSelectors[supplementalRegionMode]?.[supplementalRegionMode === "connected-accounts-primary-content" ? pair.entry_id : auditDeliveryPairKey]
+              : isCommercialMode
+                ? commercialSelectors[supplementalRegionMode]?.[auditDeliveryPairKey]
             : isSubscriptionMode && resultStates.has(pair.state)
             ? '[data-role="subscription-action-result"]'
             : isSubscriptionMode && billingStates.has(pair.state)
@@ -868,6 +931,10 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
             pair.entry_id === "screen.connected-account.detail";
           const connectedAccountCoreDisclosure = isConnectedAccountsMode &&
             supplementalRegionMode === "connected-accounts-detail-core-content";
+          const commercialDisclosure = isCommercialMode && [
+            "commercial-coupon-projection-terms",
+            "commercial-promotion-redemption-boundaries",
+          ].includes(supplementalRegionMode);
           if ((isCustomerMode && evidenceStates.has(pair.state)) || (isBillingRecordsMode && pair.state === "questioned_payment") || auditDeliveryDisclosure) {
             if (!(await region.evaluate((element) => element.open))) {
               const disclosureSummarySelector = auditDeliveryDisclosure
@@ -881,6 +948,15 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
                 meaning: "Reveals the existing static evidence facts for direct review; no replay, provider, or billing action is submitted.",
               };
             }
+          }
+          if (commercialDisclosure && !(await region.evaluate((element) => element.open))) {
+            await region.locator(":scope > summary").click();
+            await expect(region, `${pair.entry_id}/${pair.state} disclosure opens from its native summary`).toHaveAttribute("open", "");
+            regionInteraction = {
+              kind: "native-details-disclosure-open",
+              selector: ":scope > summary",
+              meaning: "Reveals the existing static coupon or promotion-code fields for direct review; no mounted event or provider action is submitted.",
+            };
           }
           if (connectedAccountPolicyDisclosure) {
             const policy = region.locator('details[data-ax-drill-section="platform-fee-policy"]').first();
@@ -939,7 +1015,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
             throw new Error(`${pair.entry_id}/${pair.state} supplemental region has no measurable bounds`);
           }
           supplementalRegion = {
-            kind: isBillingRecordsMode || isBillingActionBandMode || isBillingFeedbackMode || isBillingCollectionContentMode || isInvoiceDetailContentMode || isRecoveryMode || isAuditDeliveryMode || isConnectedAccountsMode
+            kind: isBillingRecordsMode || isBillingActionBandMode || isBillingFeedbackMode || isBillingCollectionContentMode || isInvoiceDetailContentMode || isRecoveryMode || isAuditDeliveryMode || isConnectedAccountsMode || isCommercialMode
               ? "source-bound-element-after-scroll"
               : "viewport-after-source-supported-scroll",
             selector,
@@ -982,6 +1058,9 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           // This source-linked area is native Phoenix Storybook documentation, not a
           // product-profile preview. Keep its claim limit explicit in the capture receipt.
           "area.billing-records": "/billing/dev/storybook/areas/billing_records",
+          // Commercial's catalog area is rendered from the native
+          // storybook/areas/commercial.story.exs source reference.
+          "area.commercial": "/billing/dev/storybook/areas/commercial",
           // Connected-account area documentation is the native Phoenix Storybook
           // source map, not an Accrue product-profile preview.
           "area.connected-accounts": "/billing/dev/storybook/areas/connected_accounts",
@@ -1013,7 +1092,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
         const capturesDir = path.join(outputDir, "captures");
         fs.mkdirSync(capturesDir, { recursive: true });
         const absolutePath = path.join(capturesDir, filename);
-        const imageBytes = supplementalRegionMode.startsWith("billing-records-") || supplementalRegionMode.startsWith("recovery-") || supplementalRegionMode.startsWith("audit-delivery-") || supplementalRegionMode.startsWith("connected-accounts-")
+        const imageBytes = supplementalRegionMode.startsWith("billing-records-") || supplementalRegionMode.startsWith("recovery-") || supplementalRegionMode.startsWith("audit-delivery-") || supplementalRegionMode.startsWith("connected-accounts-") || supplementalRegionMode.startsWith("commercial-")
           ? await targetPage.locator(supplementalRegion.selector).first().screenshot({ animations: "disabled" })
           : await targetPage.screenshot({ fullPage: !supplementalRegionMode, animations: "disabled" });
         fs.writeFileSync(absolutePath, imageBytes, { flag: "wx" });
@@ -1223,8 +1302,11 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
         }
         if (supplementalRegionMode) {
           const isAuditDeliveryRegion = Object.hasOwn(auditDeliverySupplementalPairs, supplementalRegionMode);
+          const isCommercialRegion = Object.hasOwn(commercialSupplementalPairs, supplementalRegionMode);
           const expectedSupplementalPairIds = (isAuditDeliveryRegion
             ? auditDeliverySupplementalPairs[supplementalRegionMode]
+            : isCommercialRegion
+              ? commercialSupplementalPairs[supplementalRegionMode]
             : supplementalRegionMode === "subscription-detail-outcome-and-billing" ? [
             "screen.subscription.detail::incomplete_evidence",
             "screen.subscription.detail::result_confirmed",
@@ -1346,6 +1428,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
             supplementalRegionMode === "subscription-detail-outcome-and-billing" ||
             isBillingMode ||
             isRecoveryMode ||
+            isCommercialRegion ||
             isAuditDeliveryRegion && supplementalRegionMode !== "audit-delivery-primary-content";
           const validRegionWidths = isBillingMode
             ? billingWidthSets.some((items) => JSON.stringify(items) === JSON.stringify(selectedWidthNames))

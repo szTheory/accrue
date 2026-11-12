@@ -36,6 +36,7 @@ const NATIVE_AREA_DOCUMENTATION_ROUTES = new Map([
   ["area.customer-billing", "/billing/dev/storybook/areas/customer_billing"],
   ["area.subscription-investigation", "/billing/dev/storybook/areas/investigation"],
   ["area.billing-records", "/billing/dev/storybook/areas/billing_records"],
+  ["area.commercial", "/billing/dev/storybook/areas/commercial"],
   ["area.connected-accounts", "/billing/dev/storybook/areas/connected_accounts"],
   ["area.recovery-analytics", "/billing/dev/storybook/areas/recovery"],
   ["area.audit-delivery", "/billing/dev/storybook/areas/audit_delivery"],
