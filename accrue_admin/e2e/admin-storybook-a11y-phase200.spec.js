@@ -3,6 +3,31 @@ const path = require("path");
 const { test, expect } = require("@playwright/test");
 const AxeBuilder = require("@axe-core/playwright").default;
 
+const PATTERN_CONTRACT_STORY = "storybook/groups/component_groups.story.exs";
+const PATTERN_CONTRACT_ROUTE = "/billing/dev/storybook/groups/component_groups";
+const PATTERN_CONTRACT_STYLE_SOURCES = [
+  PATTERN_CONTRACT_STORY,
+  "accrue_admin/lib/accrue_admin/dev/component_registry.ex",
+  "accrue_admin/assets/css/theme.css",
+  "accrue_admin/assets/css/app.css",
+];
+
+function matchesPatternContractDocumentation(pair, routePath, facts) {
+  const slug = pair.entry_id.startsWith("pattern.group.")
+    ? pair.entry_id.slice("pattern.group.".length)
+    : "";
+  return Boolean(
+    pair.tier === "Pattern" &&
+    pair.story_ref === PATTERN_CONTRACT_STORY &&
+    (pair.source_refs || []).some((reference) => reference.path === "accrue_admin/lib/accrue_admin/dev/component_registry.ex") &&
+    routePath === PATTERN_CONTRACT_ROUTE &&
+    facts.pattern_contract?.page_marker === true &&
+    facts.pattern_contract?.group_slug === slug &&
+    facts.pattern_contract?.state_marker === pair.state &&
+    facts.pattern_contract?.rendered_control_count === 0
+  );
+}
+
 const {
   assertStorybookAssetsLoaded,
   axeFailureDetails,
@@ -1233,7 +1258,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
             ...regionFacts,
           };
         }
-        const facts = await targetPage.evaluate(({ family, state }) => {
+        const facts = await targetPage.evaluate(({ family, patternSlug, state }) => {
           const profileElement = document.querySelector("[data-admin-profile]");
           const heading = document.querySelector("h1, h2, [role=heading]");
           const sandbox = document.querySelector(".psb-sandbox");
@@ -1243,6 +1268,16 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           const registryRowStyle = registryRow ? getComputedStyle(registryRow) : null;
           const stateMarkerStyle = stateMarker ? getComputedStyle(stateMarker) : null;
           const renderedControls = registryRow?.querySelectorAll("button, input, select, textarea, [role=checkbox], [role=radio]") || [];
+          const patternPage = document.querySelector("[data-storybook-component-groups]");
+          const patternGroup = [...document.querySelectorAll("[data-component-group]")]
+            .find((element) => element.getAttribute("data-component-group") === patternSlug);
+          const patternState = [...(patternGroup?.querySelectorAll("[data-group-state]") || [])]
+            .find((element) => element.getAttribute("data-group-state") === state);
+          const patternGroupStyle = patternGroup ? getComputedStyle(patternGroup) : null;
+          const patternStateStyle = patternState ? getComputedStyle(patternState) : null;
+          const patternHeading = patternGroup?.querySelector("h2");
+          const patternHeadingStyle = patternHeading ? getComputedStyle(patternHeading) : null;
+          const patternControls = patternGroup?.querySelectorAll("button, input, select, textarea, [role=checkbox], [role=radio]") || [];
           const markElements = [...document.querySelectorAll("img, svg[aria-label], [data-brand-mark]")];
           const rootStyle = getComputedStyle(document.documentElement);
           const headingStyle = heading ? getComputedStyle(heading) : null;
@@ -1283,6 +1318,34 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
               } : null,
               rendered_control_count: renderedControls.length,
             } : null,
+            pattern_contract: patternGroup && patternGroupStyle && patternState && patternStateStyle ? {
+              page_marker: patternPage !== null,
+              group_slug: patternGroup.getAttribute("data-component-group"),
+              group_text: patternGroup.innerText,
+              state_marker: patternState.getAttribute("data-group-state"),
+              state_text: patternState.innerText.trim(),
+              group: {
+                class_name: typeof patternGroup.className === "string" ? patternGroup.className : "",
+                background_color: patternGroupStyle.backgroundColor,
+                color: patternGroupStyle.color,
+                border_color: patternGroupStyle.borderColor,
+                font_family: patternGroupStyle.fontFamily,
+              },
+              heading: patternHeading && patternHeadingStyle ? {
+                text: patternHeading.innerText,
+                font_family: patternHeadingStyle.fontFamily,
+                color: patternHeadingStyle.color,
+              } : null,
+              state_style: {
+                background_color: patternStateStyle.backgroundColor,
+                color: patternStateStyle.color,
+                border_color: patternStateStyle.borderColor,
+                font_family: patternStateStyle.fontFamily,
+              },
+              color_scheme: rootStyle.colorScheme,
+              document_class_tokens: [...document.documentElement.classList].sort(),
+              rendered_control_count: patternControls.length,
+            } : null,
             fonts_loaded: document.fonts ? document.fonts.status === "loaded" : false,
             body_font: getComputedStyle(document.body).fontFamily,
             heading_font: headingStyle?.fontFamily || "",
@@ -1300,7 +1363,11 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
               loaded: element.tagName.toLowerCase() !== "img" || element.complete && element.naturalWidth > 0,
             })),
           };
-        }, { family: pair.entry_id.replace(/^primitive\./, ""), state: pair.state });
+        }, {
+          family: pair.entry_id.replace(/^primitive\./, ""),
+          patternSlug: pair.entry_id.replace(/^pattern\.group\./, ""),
+          state: pair.state,
+        });
         const areaDocumentationRoutes = {
           // Activity/development uses the native area source map, not a product-profile preview.
           "area.activity-development": "/billing/dev/storybook/areas/activity_development",
@@ -1324,6 +1391,79 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
         };
         const routePath = new URL(targetPage.url()).pathname;
         const nativeAreaDocumentation = pair.tier === "Area" && areaDocumentationRoutes[pair.entry_id] === routePath;
+        const patternContractDocumentation = matchesPatternContractDocumentation(pair, routePath, facts);
+        if (pair.tier === "Pattern" && !patternContractDocumentation) {
+          throw new Error("pattern capture is not the exact source-linked component-group contract documentation route");
+        }
+        if (patternContractDocumentation) {
+          const wrongEntryId = pair.entry_id === "pattern.group.tabs-subviews"
+            ? "pattern.group.toolbar-search-filter-sort"
+            : "pattern.group.tabs-subviews";
+          if (wrongEntryId === pair.entry_id) {
+            throw new Error("pattern documentation wrong-entry control must differ from the selected group");
+          }
+          const negativeCases = [
+            { name: "wrong route", candidate: pair, route: "/billing/dev/storybook/groups/subscriptions_collection", facts },
+            { name: "wrong entry", candidate: { ...pair, entry_id: wrongEntryId }, route: routePath, facts },
+            { name: "wrong story", candidate: { ...pair, story_ref: "storybook/groups/subscriptions_collection.story.exs" }, route: routePath, facts },
+            { name: "missing source", candidate: { ...pair, source_refs: [] }, route: routePath, facts },
+            { name: "rendered controls", candidate: pair, route: routePath, facts: { pattern_contract: { ...facts.pattern_contract, rendered_control_count: 1 } } },
+            { name: "wrong state", candidate: { ...pair, state: `${pair.state}-other` }, route: routePath, facts },
+          ];
+          const acceptedNegatives = negativeCases
+            .filter(({ candidate, route, facts: candidateFacts }) => matchesPatternContractDocumentation(candidate, route, candidateFacts))
+            .map(({ name }) => name);
+          if (acceptedNegatives.length > 0) {
+            throw new Error(`pattern documentation lane accepted mismatched negative control(s): ${acceptedNegatives.join(", ")}`);
+          }
+          if (facts.profile || facts.pattern_contract.state_marker !== pair.state) {
+            throw new Error("pattern contract documentation unexpectedly claims a product profile or a different state token");
+          }
+          const expectedThemeStyle = theme === "dark"
+            ? {
+                background_color: "rgb(31, 69, 56)",
+                color: "rgb(243, 238, 223)",
+                border_color: "rgba(242, 237, 222, 0.16)",
+              }
+            : {
+                background_color: "rgb(251, 248, 240)",
+                color: "rgb(23, 57, 45)",
+                border_color: "rgb(216, 208, 188)",
+              };
+          if (
+            facts.pattern_contract.group.background_color !== expectedThemeStyle.background_color ||
+            facts.pattern_contract.group.color !== expectedThemeStyle.color ||
+            facts.pattern_contract.group.border_color !== expectedThemeStyle.border_color ||
+            facts.pattern_contract.heading.color !== expectedThemeStyle.color ||
+            facts.pattern_contract.state_style.color !== expectedThemeStyle.color ||
+            facts.pattern_contract.state_style.border_color !== expectedThemeStyle.color ||
+            facts.pattern_contract.state_style.background_color !== "rgba(0, 0, 0, 0)" ||
+            facts.pattern_contract.document_class_tokens.includes("psb:dark") !== (theme === "dark")
+          ) {
+            throw new Error("pattern documentation settled theme classes and card/text colors do not match the exact source-defined light/dark cascade");
+          }
+          for (const [name, value] of Object.entries({
+            group_background: facts.pattern_contract.group?.background_color,
+            group_color: facts.pattern_contract.group?.color,
+            group_border: facts.pattern_contract.group?.border_color,
+            group_font: facts.pattern_contract.group?.font_family,
+            heading_font: facts.pattern_contract.heading?.font_family,
+            heading_color: facts.pattern_contract.heading?.color,
+            state_background: facts.pattern_contract.state_style?.background_color,
+            state_color: facts.pattern_contract.state_style?.color,
+            state_border: facts.pattern_contract.state_style?.border_color,
+            state_font: facts.pattern_contract.state_style?.font_family,
+          })) {
+            if (typeof value !== "string" || !value.trim()) throw new Error(`pattern documentation has no settled ${name} style`);
+          }
+          if (
+            !facts.fonts_loaded ||
+            !facts.pattern_contract.group.font_family.includes("Public Sans") ||
+            !facts.pattern_contract.heading.font_family.includes("Public Sans")
+          ) {
+            throw new Error("pattern documentation has not settled the source-confirmed Public Sans font cascade");
+          }
+        }
         if (pair.tier === "Area" && !nativeAreaDocumentation) {
           throw new Error("area capture is not one of the source-confirmed native Storybook documentation routes");
         }
@@ -1335,7 +1475,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           !facts.profile &&
           facts.storybook_sandbox?.class_tokens.includes("psb-sandbox") &&
           facts.storybook_sandbox?.class_tokens.includes("accrue-admin");
-        if (!nativeAreaDocumentation && facts.profile !== "accrue" && !componentRegistryCompatibility) {
+        if (!nativeAreaDocumentation && !patternContractDocumentation && facts.profile !== "accrue" && !componentRegistryCompatibility) {
           throw new Error(`selected product preview profile is ${facts.profile || "missing"}; expected accrue`);
         }
         if (componentRegistryCompatibility) {
@@ -1445,7 +1585,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
               selected_marker_bounds_css_px: selectedMarker,
               viewport_bounds_css_px: { width: window.innerWidth, height: window.innerHeight },
               row_entirely_within_viewport: rowWithinViewport,
-              selected_marker_text: marker.innerText,
+              selected_marker_text: marker.innerText.trim(),
               selected_marker_visible_and_unobscured: markerVisible,
             };
             if (!markerVisible) throw new Error("selected state marker is clipped or obscured after source-bound index-card scroll");
@@ -1483,13 +1623,155 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           }, { markerSelector, familySelector });
           captureContainerWidth = componentRegistryRegion.bounds_css_px.width;
         }
+        let patternContractRegion = null;
+        if (patternContractDocumentation) {
+          const slug = pair.entry_id.slice("pattern.group.".length);
+          const selector = `[data-component-group="${slug}"]`;
+          const markerSelector = `${selector} [data-group-state="${pair.state}"]`;
+          const groupCard = targetPage.locator(selector);
+          if (await groupCard.count() !== 1) throw new Error("pattern contract route does not render exactly one matching group card");
+          await groupCard.evaluate((element) => element.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" }));
+          await targetPage.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+          patternContractRegion = await groupCard.evaluate((element, { selector, markerSelector, state }) => {
+            const marker = [...element.querySelectorAll("[data-group-state]")]
+              .find((candidate) => candidate.getAttribute("data-group-state") === state);
+            const heading = element.querySelector("h2");
+            if (!marker || !heading || !element.contains(marker)) throw new Error("pattern card has no exact state taxonomy marker and heading");
+            const rect = (value) => {
+              const bounds = value.getBoundingClientRect();
+              return {
+                x: Number(bounds.x.toFixed(2)), y: Number(bounds.y.toFixed(2)),
+                width: Number(bounds.width.toFixed(2)), height: Number(bounds.height.toFixed(2)),
+              };
+            };
+            const markerBounds = marker.getBoundingClientRect();
+            const headingBounds = heading.getBoundingClientRect();
+            const cardBounds = element.getBoundingClientRect();
+            const markerStyle = getComputedStyle(marker);
+            const headingStyle = getComputedStyle(heading);
+            const rendered = markerBounds.width > 0 && markerBounds.height > 0 && headingBounds.width > 0 && headingBounds.height > 0 &&
+              markerStyle.display !== "none" && markerStyle.visibility !== "hidden" &&
+              headingStyle.display !== "none" && headingStyle.visibility !== "hidden" &&
+              marker.getClientRects().length > 0 && heading.getClientRects().length > 0;
+            if (!rendered) throw new Error("pattern contract heading or exact static state label is not rendered in the source-bound card");
+            const inViewport = (bounds) => bounds.left >= 0 && bounds.top >= 0 &&
+              bounds.right <= window.innerWidth && bounds.bottom <= window.innerHeight;
+            const unobscuredInViewport = (element, bounds) => fullyUnobscured(element, bounds);
+            const imageRegion = { x: 0, y: 0, width: window.innerWidth, height: window.innerHeight };
+            const fullyInsideImageRegion = (bounds) =>
+              bounds.left >= imageRegion.x && bounds.right <= imageRegion.width &&
+              bounds.top >= imageRegion.y && bounds.bottom <= imageRegion.height;
+            const fullyUnobscured = (target, bounds) => {
+              if (!fullyInsideImageRegion(bounds)) return false;
+              const insetX = Math.min(1, bounds.width / 4);
+              const insetY = Math.min(1, bounds.height / 4);
+              const points = [
+                [bounds.left + insetX, bounds.top + insetY],
+                [bounds.left + bounds.width / 2, bounds.top + insetY],
+                [bounds.right - insetX, bounds.top + insetY],
+                [bounds.left + insetX, bounds.top + bounds.height / 2],
+                [bounds.left + bounds.width / 2, bounds.top + bounds.height / 2],
+                [bounds.right - insetX, bounds.top + bounds.height / 2],
+                [bounds.left + insetX, bounds.bottom - insetY],
+                [bounds.left + bounds.width / 2, bounds.bottom - insetY],
+                [bounds.right - insetX, bounds.bottom - insetY],
+              ];
+              return points.every(([x, y]) => {
+                const hit = document.elementFromPoint(x, y);
+                return Boolean(hit && (hit === target || target.contains(hit)));
+              });
+            };
+            const scrollableAncestors = [];
+            for (let node = element.parentElement; node; node = node.parentElement) {
+              const style = getComputedStyle(node);
+              if (node.scrollHeight > node.clientHeight + 1 || node.scrollWidth > node.clientWidth + 1) {
+                scrollableAncestors.push({
+                  tag: node.tagName.toLowerCase(), id: node.id || null,
+                  class_name: typeof node.className === "string" ? node.className : null,
+                  scroll_top: node.scrollTop, scroll_left: node.scrollLeft,
+                  client_width: node.clientWidth, client_height: node.clientHeight,
+                  scroll_width: node.scrollWidth, scroll_height: node.scrollHeight,
+                  overflow_x: style.overflowX, overflow_y: style.overflowY,
+                });
+              }
+            }
+            const overlappingFixedOrSticky = [...document.querySelectorAll("body *")]
+              .map((candidate) => ({
+                element: candidate,
+                style: getComputedStyle(candidate),
+                bounds: candidate.getBoundingClientRect(),
+              }))
+              .filter(({ style, bounds }) =>
+                ["fixed", "sticky"].includes(style.position) &&
+                bounds.width > 0 && bounds.height > 0 &&
+                bounds.left < cardBounds.right && bounds.right > cardBounds.left &&
+                bounds.top < cardBounds.bottom && bounds.bottom > cardBounds.top
+              )
+              .map(({ element: candidate, style, bounds }) => ({
+                tag: candidate.tagName.toLowerCase(), id: candidate.id || null,
+                class_name: typeof candidate.className === "string" ? candidate.className : null,
+                position: style.position, z_index: style.zIndex,
+                bounds_css_px: rect(candidate),
+              }));
+            return {
+              kind: "source-bound-pattern-contract-card",
+              selector,
+              state_taxonomy_selector: markerSelector,
+              scroll_method: "Element.scrollIntoView({ block: center, inline: nearest, behavior: instant })",
+              bounds_css_px: rect(element),
+              image_region_bounds_css_px: {
+                x: imageRegion.x, y: imageRegion.y,
+                width: imageRegion.width, height: imageRegion.height,
+              },
+              document_scroll_css_px: { x: window.scrollX, y: window.scrollY },
+              visual_viewport_page_css_px: {
+                x: window.visualViewport?.pageLeft ?? window.scrollX,
+                y: window.visualViewport?.pageTop ?? window.scrollY,
+              },
+              scrollable_ancestors: scrollableAncestors,
+              overlapping_fixed_or_sticky: overlappingFixedOrSticky,
+              state_taxonomy_bounds_css_px: rect(marker),
+              heading_bounds_css_px: rect(heading),
+              viewport_bounds_css_px: { width: window.innerWidth, height: window.innerHeight },
+              viewport_visibility: {
+                heading_fully_visible_and_unobscured: unobscuredInViewport(heading, headingBounds),
+                state_taxonomy_fully_visible_and_unobscured: unobscuredInViewport(marker, markerBounds),
+                heading_fully_in_saved_image: fullyInsideImageRegion(headingBounds),
+                state_taxonomy_fully_in_saved_image: fullyInsideImageRegion(markerBounds),
+                heading_nine_point_hit_test_unobscured: fullyUnobscured(heading, headingBounds),
+                state_taxonomy_nine_point_hit_test_unobscured: fullyUnobscured(marker, markerBounds),
+                fixed_overlay_limit: "Visibility is measured after the explicit centered scroll. The saved image is the full viewport, including any fixed or sticky chrome that overlaps the group card; off-viewport content is not captured.",
+              },
+              full_card_image: fullyInsideImageRegion(cardBounds) && overlappingFixedOrSticky.length === 0,
+              card_bounds_fully_in_saved_image: fullyInsideImageRegion(cardBounds),
+              card_fully_unobscured_in_viewport: overlappingFixedOrSticky.length === 0,
+              state_taxonomy_text: marker.innerText.trim(),
+              state_taxonomy_visible_in_saved_image: fullyUnobscured(marker, markerBounds),
+              visibility_basis: "Unmodified full-viewport page screenshot after an explicit centered scroll. Image-region bounds are the full CSS viewport; card, heading, taxonomy and any overlapping chrome are measured separately.",
+              capture_scope: "Complete viewport after an explicit centered scroll, including the static group-contract card and any visible Storybook chrome. Off-viewport content is not captured. The token is listed taxonomy, not an active control, rendered outcome, or observed behavior.",
+            };
+          }, { selector, markerSelector, state: pair.state });
+          captureContainerWidth = Number(row.measured_property.geometry.container_width) || patternContractRegion.bounds_css_px.width;
+          patternContractRegion.host_container_css_px = captureContainerWidth;
+        }
         const imageBytes = componentRegistryCompatibility
           ? componentRegistryRegion.kind === "source-bound-index-card-state-band"
             ? await targetPage.screenshot({ clip: componentRegistryRegion.capture_bounds_css_px, animations: "disabled" })
             : await targetPage.locator(componentRegistryRegion.selector).screenshot({ animations: "disabled" })
+          : patternContractDocumentation
+          ? await targetPage.screenshot({ animations: "disabled" })
           : supplementalRegionMode.startsWith("billing-records-") || supplementalRegionMode.startsWith("recovery-") || supplementalRegionMode.startsWith("activity-development-") || supplementalRegionMode.startsWith("development-tool-") || supplementalRegionMode.startsWith("audit-delivery-") || supplementalRegionMode.startsWith("connected-accounts-") || supplementalRegionMode.startsWith("commercial-")
           ? await targetPage.locator(supplementalRegion.selector).first().screenshot({ animations: "disabled" })
           : await targetPage.screenshot({ fullPage: !supplementalRegionMode, animations: "disabled" });
+        if (patternContractDocumentation) {
+          const imageWidth = imageBytes.readUInt32BE(16);
+          const imageHeight = imageBytes.readUInt32BE(20);
+          const imageRegion = patternContractRegion.image_region_bounds_css_px;
+          if (imageWidth !== imageRegion.width || imageHeight !== imageRegion.height) {
+            throw new Error(`pattern contract viewport clip dimensions differ from measured image region: image ${imageWidth}x${imageHeight}, region ${imageRegion.width}x${imageRegion.height}`);
+          }
+          patternContractRegion.saved_image_bounds_px = { width: imageWidth, height: imageHeight };
+        }
         fs.writeFileSync(absolutePath, imageBytes, { flag: "wx" });
         const imageDigest = sha256(imageBytes);
         const sourcePaths = (pair.source_refs || []).map((reference) => reference.path).filter(Boolean);
@@ -1503,6 +1785,12 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
               "accrue_admin/assets/css/theme.css",
               "accrue_admin/assets/css/app.css",
             ].map((sourcePath) => ({
+              path: sourcePath,
+              sha256: sha256(fs.readFileSync(path.join(repoRoot, sourcePath))),
+            }))
+          : undefined;
+        const patternContractStyleSources = patternContractDocumentation
+          ? PATTERN_CONTRACT_STYLE_SOURCES.map((sourcePath) => ({
               path: sourcePath,
               sha256: sha256(fs.readFileSync(path.join(repoRoot, sourcePath))),
             }))
@@ -1539,10 +1827,40 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           profile: {
             name: nativeAreaDocumentation
               ? "storybook-native-shell"
-              : componentRegistryCompatibility
+              : patternContractDocumentation
+                ? "storybook-pattern-contract-documentation"
+                : componentRegistryCompatibility
                 ? "storybook-accrue-admin-sandbox"
                 : facts.profile,
-            product_profile: nativeAreaDocumentation || componentRegistryCompatibility ? "not-present" : "accrue",
+            product_profile: nativeAreaDocumentation || componentRegistryCompatibility || patternContractDocumentation ? "not-present" : "accrue",
+            ...(patternContractDocumentation ? {
+              host_context: {
+                kind: "phoenix-storybook-pattern-contract-index",
+                data_admin_profile_marker: facts.profile || null,
+                route: routePath,
+                story_ref: pair.story_ref,
+                group_slug: facts.pattern_contract.group_slug,
+                state_marker: {
+                  state: facts.pattern_contract.state_marker,
+                  text: facts.pattern_contract.state_text,
+                  background_color: facts.pattern_contract.state_style.background_color,
+                  color: facts.pattern_contract.state_style.color,
+                  border_color: facts.pattern_contract.state_style.border_color,
+                  font_family: facts.pattern_contract.state_style.font_family,
+                },
+                group_style: facts.pattern_contract.group,
+                heading_style: facts.pattern_contract.heading,
+                color_scheme: facts.pattern_contract.color_scheme,
+                document_class_tokens: facts.pattern_contract.document_class_tokens,
+                container_css_px: captureContainerWidth,
+                card_css_bounds_px: patternContractRegion.bounds_css_px,
+                viewport_visibility: patternContractRegion.viewport_visibility,
+                rendered_control_count: facts.pattern_contract.rendered_control_count,
+                specimen_scope: "Static component-group contract card; no component controls, selected state, outcome, or interaction are rendered on this page.",
+                source_bindings: patternContractStyleSources,
+                claim_limit: "Phoenix Storybook documentation only. Pixels show the static registry contract card and its listed state taxonomy; they do not preview the Accrue product, render the referenced components, or establish state behavior, branding, or mounted preferences.",
+              },
+            } : {}),
             ...(componentRegistryCompatibility ? {
               host_context: {
                 kind: "phoenix-storybook-component-sandbox",
@@ -1576,6 +1894,13 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
                 product_ui_preview: false,
                 claim_limit: "Native Storybook navigation/documentation only; no Accrue product component preview is present.",
               }
+            : patternContractDocumentation
+              ? {
+                  kind: "storybook-pattern-contract-documentation",
+                  product_ui_preview: false,
+                  profile: "storybook-pattern-contract-documentation",
+                  claim_limit: "Static Phoenix Storybook contract documentation only; no real component state, control, task outcome, or Accrue product preview is present.",
+                }
             : componentRegistryCompatibility
               ? {
                   kind: "storybook-component-preview",
@@ -1589,6 +1914,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           measured_property: row.measured_property,
           ...(supplementalRegion ? { capture_region: supplementalRegion } : {}),
           ...(componentRegistryRegion ? { capture_region: componentRegistryRegion } : {}),
+          ...(patternContractRegion ? { capture_region: patternContractRegion } : {}),
         };
         if (supplementalRegionMode) row.supplemental_capture = capture;
         else row.review_capture = capture;

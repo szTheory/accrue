@@ -130,6 +130,20 @@ function main(configPath) {
               resolution: "Pixels establish the family and listed applicable-state taxonomy; requested case/state identity comes from source/receipt metadata, not a visually selected state; no component control or state change is rendered.",
             },
           }
+        : capture.profile?.name === "storybook-pattern-contract-documentation"
+          ? {
+              claim_scope: "state_identity_only",
+              claim_scope_provenance: {
+                source_profile: capture.profile.name,
+                source_field: "profile.host_context.specimen_scope",
+                specimen_scope: capture.profile.host_context?.specimen_scope,
+                rendered_control_count: capture.profile.host_context?.rendered_control_count,
+                source_bindings: capture.profile.host_context?.source_bindings,
+                visible_state_evidence: "group_contract_state_taxonomy_only",
+                requested_state_identity_basis: "case_id/source/receipt metadata; not a visually selected state",
+                resolution: "Pixels establish the static group contract and listed state taxonomy only; requested case/state identity comes from source/receipt metadata; no product control, outcome, or state change is rendered.",
+              },
+            }
         : {};
       casesById.set(caseId, {
         case_id: caseId,

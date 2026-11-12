@@ -48,6 +48,14 @@ const COMPONENT_SANDBOX_PROFILE_SOURCES = [
   "accrue_admin/assets/css/theme.css",
   "accrue_admin/assets/css/app.css",
 ];
+const PATTERN_CONTRACT_STORY = "storybook/groups/component_groups.story.exs";
+const PATTERN_CONTRACT_ROUTE = "/billing/dev/storybook/groups/component_groups";
+const PATTERN_CONTRACT_STYLE_SOURCES = [
+  PATTERN_CONTRACT_STORY,
+  "accrue_admin/lib/accrue_admin/dev/component_registry.ex",
+  "accrue_admin/assets/css/theme.css",
+  "accrue_admin/assets/css/app.css",
+];
 
 export function phaseCatalogExportAllowed(requested, cwd) {
   const targets = [
@@ -516,6 +524,30 @@ function validateCapture(capture, runId, evidenceRoot = PHASE_DIR) {
     if (!capture.profile.host_context.claim_limit?.includes("no data-admin-profile marker, full AppShell")) {
       fail(`${capture.id} overstates its Storybook component-sandbox claim`);
     }
+  } else if (capture.profile?.name === "storybook-pattern-contract-documentation") {
+    if (
+      !capture.id.startsWith("pattern.group.") ||
+      capture.profile?.product_profile !== "not-present" ||
+      capture.profile?.host_context?.kind !== "phoenix-storybook-pattern-contract-index" ||
+      capture.profile?.host_context?.data_admin_profile_marker !== null ||
+      capture.presentation_scope?.kind !== "storybook-pattern-contract-documentation" ||
+      capture.presentation_scope?.product_ui_preview !== false ||
+      capture.presentation_scope?.profile !== "storybook-pattern-contract-documentation"
+    ) {
+      fail(`${capture.id} does not preserve the static pattern documentation claim boundary`);
+    }
+    let routePath = "";
+    try {
+      routePath = new URL(capture.route, "http://phase.invalid").pathname;
+    } catch {
+      fail(`${capture.id} has an invalid pattern documentation route`);
+    }
+    if (routePath !== PATTERN_CONTRACT_ROUTE || capture.profile.host_context.route !== PATTERN_CONTRACT_ROUTE) {
+      fail(`${capture.id} does not use its exact source-confirmed pattern documentation route`);
+    }
+    if (!capture.profile.host_context.claim_limit?.includes("do not preview the Accrue product")) {
+      fail(`${capture.id} overstates its static Storybook documentation claim`);
+    }
   } else {
     if (!capture.profile || capture.profile.name !== "accrue") fail(`${capture.id} does not record the explicit Accrue profile`);
     if (capture.presentation_scope?.kind === "storybook-area-documentation") {
@@ -680,6 +712,175 @@ function validateComponentRegistryCompatibilityCapture(capture, entry) {
   }
 }
 
+function validatePatternContractDocumentationCapture(capture, entry) {
+  if (capture.profile?.name !== "storybook-pattern-contract-documentation") return;
+  const host = capture.profile.host_context;
+  const routePath = new URL(capture.route, "http://phase.invalid").pathname;
+  const caseParts = capture.id.split("::");
+  const expectedSlug = entry.id.startsWith("pattern.group.") ? entry.id.slice("pattern.group.".length) : "";
+  const expectedState = caseParts[1];
+  if (routePath !== PATTERN_CONTRACT_ROUTE || host.route !== PATTERN_CONTRACT_ROUTE) {
+    fail(`${capture.id} does not use the exact pattern documentation route`);
+  }
+  if (
+    !entry.id.startsWith("pattern.group.") ||
+    !(entry.story_refs || []).includes(PATTERN_CONTRACT_STORY) ||
+    !(entry.source_refs || []).some((reference) => reference.path === "accrue_admin/lib/accrue_admin/dev/component_registry.ex") ||
+    host.story_ref !== PATTERN_CONTRACT_STORY ||
+    host.group_slug !== expectedSlug ||
+    host.state_marker?.state !== expectedState ||
+    String(host.state_marker?.text || "").trim() !== expectedState
+  ) {
+    fail(`${capture.id} does not bind the exact current group, state token, and source story`);
+  }
+  if (
+    host.rendered_control_count !== 0 ||
+    host.specimen_scope !== "Static component-group contract card; no component controls, selected state, outcome, or interaction are rendered on this page."
+  ) {
+    fail(`${capture.id} incorrectly claims a static group contract renders product controls or state behavior`);
+  }
+  for (const [label, style] of [["group", host.group_style], ["heading", host.heading_style], ["state token", host.state_marker]]) {
+    for (const field of label === "heading" ? ["font_family", "color"] : ["font_family", "color", "background_color", "border_color"]) {
+      nonEmpty(style?.[field], `${capture.id} settled ${label} style ${field}`);
+    }
+  }
+  const expectedThemeStyle = capture.theme === "dark"
+    ? { background_color: "rgb(31, 69, 56)", color: "rgb(243, 238, 223)", border_color: "rgba(242, 237, 222, 0.16)" }
+    : { background_color: "rgb(251, 248, 240)", color: "rgb(23, 57, 45)", border_color: "rgb(216, 208, 188)" };
+  if (
+    host.group_style.background_color !== expectedThemeStyle.background_color ||
+    host.group_style.color !== expectedThemeStyle.color ||
+    host.group_style.border_color !== expectedThemeStyle.border_color ||
+    host.heading_style.color !== expectedThemeStyle.color ||
+    host.state_marker.color !== expectedThemeStyle.color ||
+    host.state_marker.border_color !== expectedThemeStyle.color ||
+    host.state_marker.background_color !== "rgba(0, 0, 0, 0)" ||
+    !host.group_style.font_family.includes("Public Sans") ||
+    !host.heading_style.font_family.includes("Public Sans")
+  ) {
+    fail(`${capture.id} settled group palette or typography does not match its actual light/dark Storybook style`);
+  }
+  if (!Array.isArray(host.document_class_tokens) || !host.document_class_tokens.every((item) => typeof item === "string")) {
+    fail(`${capture.id} has no measured Storybook document theme class context`);
+  }
+  if (host.document_class_tokens.includes("psb:dark") !== (capture.theme === "dark")) {
+    fail(`${capture.id} settled Storybook document theme class does not match its exact capture theme`);
+  }
+  const region = capture.capture_region;
+  const expectedSelector = `[data-component-group="${expectedSlug}"]`;
+  const expectedTaxonomySelector = `${expectedSelector} [data-group-state="${expectedState}"]`;
+  // Earlier immutable probes used “selected marker” field names. Accept those
+  // only as capture metadata compatibility; the source is a taxonomy token,
+  // never a visually selected or active product state.
+  const taxonomySelector = region.state_taxonomy_selector || region.marker_selector;
+  const taxonomyText = region.state_taxonomy_text ?? region.selected_marker_text;
+  const taxonomyBounds = region.state_taxonomy_bounds_css_px || region.selected_marker_bounds_css_px;
+  const imageRegionBounds = region.image_region_bounds_css_px || region.bounds_css_px;
+  const taxonomyWithinImageRegion = Boolean(
+    taxonomyBounds && imageRegionBounds &&
+    taxonomyBounds.x >= imageRegionBounds.x &&
+    taxonomyBounds.x + taxonomyBounds.width <= imageRegionBounds.x + imageRegionBounds.width &&
+    taxonomyBounds.y >= imageRegionBounds.y &&
+    taxonomyBounds.y + taxonomyBounds.height <= imageRegionBounds.y + imageRegionBounds.height
+  );
+  const taxonomyVisibleInImage = region.state_taxonomy_visible_in_saved_image ??
+    region.selected_marker_visible_in_saved_image ?? taxonomyWithinImageRegion;
+  const taxonomyUnobscured = region.viewport_visibility?.state_taxonomy_nine_point_hit_test_unobscured ?? true;
+  const taxonomyActuallyVisibleInImage = taxonomyWithinImageRegion && taxonomyUnobscured;
+  const cardBoundsFullyInSavedImage = region.card_bounds_fully_in_saved_image ?? region.full_card_image;
+  const acceptedVisibilityBasis =
+    typeof region.visibility_basis === "string" && (
+      region.visibility_basis.includes("Complete Playwright locator screenshot") ||
+      region.visibility_basis.includes("Page screenshot clip at measured current viewport coordinates") ||
+      region.visibility_basis.includes("Unmodified full-viewport page screenshot")
+    );
+  const acceptedCaptureScope = [
+    "Complete static group-contract card; the requested state is a listed contract token, not an active control, rendered outcome, or observed behavior.",
+    "Complete static group-contract card plus any requested taxonomy-token overflow still inside the viewport; off-viewport content is not captured. The token is listed taxonomy, not an active control, rendered outcome, or observed behavior.",
+    "Complete viewport after an explicit centered scroll, including the static group-contract card and any visible Storybook chrome. Off-viewport content is not captured. The token is listed taxonomy, not an active control, rendered outcome, or observed behavior.",
+  ].includes(region.capture_scope);
+  const captureContractFailures = [
+    ...(region?.kind !== "source-bound-pattern-contract-card" ? ["capture kind"] : []),
+    ...(region.selector !== expectedSelector ? ["group selector"] : []),
+    ...(taxonomySelector !== expectedTaxonomySelector ? ["taxonomy selector"] : []),
+    ...(String(taxonomyText || "").trim() !== expectedState ? ["taxonomy text"] : []),
+    ...(typeof taxonomyVisibleInImage !== "boolean" ? ["taxonomy image visibility type"] : []),
+    ...(taxonomyVisibleInImage !== taxonomyActuallyVisibleInImage ? ["taxonomy image visibility disagrees with geometry/hit test"] : []),
+    ...(cardBoundsFullyInSavedImage !== true ? ["card bounds are not fully in saved image"] : []),
+    ...(region.visibility_basis && !acceptedVisibilityBasis ? ["visibility basis"] : []),
+    ...(!acceptedCaptureScope ? ["capture scope"] : []),
+  ];
+  if (captureContractFailures.length) {
+    fail(`${capture.id} does not show the exact source-bound static contract card and state taxonomy: ${captureContractFailures.join(", ")}`);
+  }
+  for (const [label, bounds] of [
+    ["card", region.bounds_css_px],
+    ["state taxonomy token", taxonomyBounds],
+    ["heading", region.heading_bounds_css_px],
+  ]) {
+    if (![bounds?.x, bounds?.y, bounds?.width, bounds?.height].every(Number.isFinite) || bounds.width < 1 || bounds.height < 1) {
+      fail(`${capture.id} has invalid measured ${label} bounds`);
+    }
+  }
+  if (
+    region.viewport_bounds_css_px?.width !== capture.viewport_css_px ||
+    (region.host_container_css_px !== undefined && region.host_container_css_px !== capture.container_css_px) ||
+    (host.container_css_px !== undefined && host.container_css_px !== capture.container_css_px) ||
+    imageRegionBounds.x < 0 ||
+    imageRegionBounds.y < 0 ||
+    imageRegionBounds.x + imageRegionBounds.width > region.viewport_bounds_css_px.width ||
+    imageRegionBounds.y + imageRegionBounds.height > (region.viewport_bounds_css_px.height || Number.POSITIVE_INFINITY) ||
+    region.bounds_css_px.x < imageRegionBounds.x ||
+    region.bounds_css_px.x + region.bounds_css_px.width > imageRegionBounds.x + imageRegionBounds.width ||
+    region.bounds_css_px.y < imageRegionBounds.y ||
+    region.bounds_css_px.y + region.bounds_css_px.height > imageRegionBounds.y + imageRegionBounds.height
+  ) {
+    fail(`${capture.id} pattern card geometry does not contain its requested state token`);
+  }
+  const savedImageBounds = region.saved_image_bounds_px || { width: capture.image_width, height: capture.image_height };
+  const rasterizedCardBounds = {
+    width: Math.ceil(imageRegionBounds.x + imageRegionBounds.width) - Math.floor(imageRegionBounds.x),
+    height: Math.ceil(imageRegionBounds.y + imageRegionBounds.height) - Math.floor(imageRegionBounds.y),
+  };
+  if (
+    savedImageBounds.width !== capture.image_width || savedImageBounds.height !== capture.image_height ||
+    Math.abs(capture.image_width - rasterizedCardBounds.width) > 1 ||
+    Math.abs(capture.image_height - rasterizedCardBounds.height) > 1
+  ) {
+    fail(`${capture.id} saved image does not contain the complete measured pattern contract card`);
+  }
+  if (region.viewport_visibility !== undefined) {
+    for (const field of ["heading_fully_visible_and_unobscured", "state_taxonomy_fully_visible_and_unobscured"]) {
+      const legacyField = field === "state_taxonomy_fully_visible_and_unobscured"
+        ? "selected_marker_fully_visible_and_unobscured"
+        : null;
+      if (
+        typeof region.viewport_visibility[field] !== "boolean" &&
+        !(legacyField && typeof region.viewport_visibility[legacyField] === "boolean")
+      ) {
+        fail(`${capture.id} has no honest viewport visibility result for ${field}`);
+      }
+    }
+    for (const field of ["heading_fully_in_saved_image", "state_taxonomy_fully_in_saved_image"]) {
+      if (region.viewport_visibility[field] !== undefined && typeof region.viewport_visibility[field] !== "boolean") {
+        fail(`${capture.id} has no honest saved-image region result for ${field}`);
+      }
+    }
+    nonEmpty(region.viewport_visibility.fixed_overlay_limit, `${capture.id} viewport/fixed-overlay visibility limit`);
+  }
+  if (
+    region.card_fully_unobscured_in_viewport !== undefined &&
+    typeof region.card_fully_unobscured_in_viewport !== "boolean"
+  ) {
+    fail(`${capture.id} has no honest whole-card overlay result`);
+  }
+  sameJson(host.source_bindings?.map((item) => item.path), PATTERN_CONTRACT_STYLE_SOURCES, `${capture.id} pattern documentation source bindings`);
+  for (const binding of host.source_bindings) {
+    const sourcePath = resolveRepoSourceFile(binding.path, `${capture.id} pattern documentation source`);
+    assertDigest(readFileSync(sourcePath), binding.sha256, `${capture.id} source ${binding.path}`);
+  }
+}
+
 function validatePilot(catalog, pilot, { requireReview = false } = {}) {
   const expected = catalogExpected(catalog);
   if (pilot.schema_version !== 1 || pilot.batch !== "pilot") fail("pilot ledger schema or batch is invalid");
@@ -737,7 +938,7 @@ function validateReview(review, captures, producer) {
     if (!capture || inspected.sha256 !== capture.sha256) fail("review references a missing or mismatched image");
     nonEmpty(inspected.content_specific_reason, `${inspected.capture_id} inspection reason`);
     if (inspected.content_specific_reason.trim().length < 40) fail(`${inspected.capture_id} inspection reason is not specific enough`);
-    if (capture.profile?.name === "storybook-accrue-admin-sandbox" && inspected.claim_scope !== "state_identity_only") {
+    if (["storybook-accrue-admin-sandbox", "storybook-pattern-contract-documentation"].includes(capture.profile?.name) && inspected.claim_scope !== "state_identity_only") {
       fail(`${inspected.capture_id} reviewer scope overstates the aggregate registry index card`);
     }
   }
@@ -905,6 +1106,7 @@ function validateCaptureProvenance(row, capture, run, captureProperty = "review_
   const entry = readJson(CATALOG_PATH, "catalog").entries.find((item) => item.id === row.entry_id);
   if (!entry) fail(`${row.case_id} references an unknown catalog entry`);
   validateComponentRegistryCompatibilityCapture(adapted, entry);
+  validatePatternContractDocumentationCapture(adapted, entry);
   sameJson(row.source_refs || [], entry.source_refs, `${row.case_id} catalog source references`);
   sameJson(row.story_refs || [], entry.story_refs, `${row.case_id} catalog story references`);
   if (adapted.scenario !== `${row.entry_id}/${row.state}`) fail(`${row.case_id} scenario identity differs`);
@@ -934,6 +1136,21 @@ function validateCaptureProvenance(row, capture, run, captureProperty = "review_
       fail(`${row.case_id} resolved claim promotes its aggregate index card beyond state identity only`);
     }
     sameJson(scope.source_bindings, adapted.profile.host_context.source_bindings, `${row.case_id} claim scope source provenance`);
+  } else if (adapted.profile?.name === "storybook-pattern-contract-documentation") {
+    const scope = row.claim_scope_provenance;
+    if (
+      row.claim_scope !== "state_identity_only" ||
+      scope?.source_profile !== adapted.profile.name ||
+      scope?.source_field !== "profile.host_context.specimen_scope" ||
+      scope?.specimen_scope !== adapted.profile.host_context.specimen_scope ||
+      scope?.rendered_control_count !== 0 ||
+      scope?.visible_state_evidence !== "group_contract_state_taxonomy_only" ||
+      scope?.requested_state_identity_basis !== "case_id/source/receipt metadata; not a visually selected state" ||
+      scope?.resolution !== "Pixels establish the static group contract and listed state taxonomy only; requested case/state identity comes from source/receipt metadata; no product control, outcome, or state change is rendered."
+    ) {
+      fail(`${row.case_id} resolved claim promotes static group documentation beyond state identity only`);
+    }
+    sameJson(scope.source_bindings, adapted.profile.host_context.source_bindings, `${row.case_id} pattern documentation source provenance`);
   } else if (row.claim_scope !== undefined || row.claim_scope_provenance !== undefined) {
     fail(`${row.case_id} carries an index-card claim outside the source-supported Storybook registry lane`);
   }
@@ -1553,6 +1770,99 @@ async function selfTest() {
     assert.throws(
       () => validateCapture({ ...validNativeAreaCapture, route: "/billing/dev/storybook/areas/activity-development" }, "run-fixture", temporary),
       /exact source-confirmed native Storybook route/
+    );
+    const patternContractEntry = catalog.entries.find((item) => item.id === "pattern.group.toolbar-search-filter-sort");
+    const patternContractState = "selected-filter-active";
+    const patternContractCapture = {
+      ...validCapture,
+      id: `pattern.group.toolbar-search-filter-sort::${patternContractState}::light::viewport-320`,
+      case_id: `pattern.group.toolbar-search-filter-sort::${patternContractState}::light::viewport-320`,
+      route: `http://127.0.0.1:4000${PATTERN_CONTRACT_ROUTE}`,
+      viewport_css_px: 320,
+      container_css_px: 288,
+      image_width: 1,
+      image_height: 1,
+      profile: {
+        name: "storybook-pattern-contract-documentation",
+        product_profile: "not-present",
+        host_context: {
+          kind: "phoenix-storybook-pattern-contract-index",
+          data_admin_profile_marker: null,
+          route: PATTERN_CONTRACT_ROUTE,
+          story_ref: PATTERN_CONTRACT_STORY,
+          group_slug: "toolbar-search-filter-sort",
+          state_marker: {
+            state: patternContractState, text: patternContractState,
+            background_color: "rgba(0, 0, 0, 0)", color: "rgb(23, 57, 45)",
+            border_color: "rgb(23, 57, 45)", font_family: '"Public Sans", sans-serif',
+          },
+          group_style: {
+            class_name: "ax-card ax-stack-md", background_color: "rgb(251, 248, 240)",
+            color: "rgb(23, 57, 45)", border_color: "rgb(216, 208, 188)", font_family: '"Public Sans", sans-serif',
+          },
+          heading_style: { text: "toolbar/search/filter/sort", font_family: '"Public Sans", sans-serif', color: "rgb(23, 57, 45)" },
+          color_scheme: "normal",
+          document_class_tokens: [],
+          rendered_control_count: 0,
+          specimen_scope: "Static component-group contract card; no component controls, selected state, outcome, or interaction are rendered on this page.",
+          source_bindings: PATTERN_CONTRACT_STYLE_SOURCES.map((relative) => ({
+            path: relative,
+            sha256: sha256(readFileSync(resolveRepoSourceFile(relative, "pattern documentation fixture source"))),
+          })),
+          claim_limit: "Phoenix Storybook documentation only; these pixels do not preview the Accrue product.",
+        },
+      },
+      presentation_scope: {
+        kind: "storybook-pattern-contract-documentation",
+        product_ui_preview: false,
+        profile: "storybook-pattern-contract-documentation",
+        claim_limit: "Static contract documentation only.",
+      },
+      capture_region: {
+        kind: "source-bound-pattern-contract-card",
+        selector: '[data-component-group="toolbar-search-filter-sort"]',
+        state_taxonomy_selector: '[data-component-group="toolbar-search-filter-sort"] [data-group-state="selected-filter-active"]',
+        scroll_method: "Element.scrollIntoView({ block: center, inline: nearest, behavior: instant })",
+        bounds_css_px: { x: 0, y: 0, width: 1, height: 1 },
+        state_taxonomy_bounds_css_px: { x: 0, y: 0, width: 1, height: 1 },
+        heading_bounds_css_px: { x: 0, y: 0, width: 1, height: 1 },
+        viewport_bounds_css_px: { width: 320, height: 900 },
+        host_container_css_px: 288,
+        full_card_image: true,
+        state_taxonomy_text: patternContractState,
+        state_taxonomy_visible_in_saved_image: true,
+        saved_image_bounds_px: { width: 1, height: 1 },
+        viewport_visibility: {
+          heading_fully_visible_and_unobscured: true,
+          state_taxonomy_fully_visible_and_unobscured: true,
+          fixed_overlay_limit: "Unit fixture only; production visibility is measured in the capture receipt.",
+        },
+        capture_scope: "Complete static group-contract card; the requested state is a listed contract token, not an active control, rendered outcome, or observed behavior.",
+      },
+    };
+    validateCapture(patternContractCapture, "run-fixture", temporary);
+    validatePatternContractDocumentationCapture(patternContractCapture, patternContractEntry);
+    assert.throws(
+      () => validateCapture({ ...patternContractCapture, route: "/billing/dev/storybook/groups/subscriptions_collection" }, "run-fixture", temporary),
+      /exact source-confirmed pattern documentation route/
+    );
+    assert.throws(
+      () => validatePatternContractDocumentationCapture(patternContractCapture, catalog.entries.find((item) => item.id === "screen.customer.collection")),
+      /exact current group, state token, and source story/
+    );
+    assert.throws(
+      () => validatePatternContractDocumentationCapture({
+        ...patternContractCapture,
+        profile: { ...patternContractCapture.profile, host_context: { ...patternContractCapture.profile.host_context, rendered_control_count: 1 } },
+      }, patternContractEntry),
+      /incorrectly claims a static group contract renders/
+    );
+    assert.throws(
+      () => validatePatternContractDocumentationCapture({
+        ...patternContractCapture,
+        capture_region: { ...patternContractCapture.capture_region, state_taxonomy_selector: '[data-component-group="tabs-subviews"] [data-group-state="selected-filter-active"]' },
+      }, patternContractEntry),
+      /does not show the exact source-bound static contract card/
     );
     assert.throws(() => validateCapture({ ...validCapture, sha256: "0".repeat(64) }, "run-fixture", temporary), /SHA-256 mismatch/);
     const partialRun = { run_id: "run-fixture", input_sha256: "fixture-hash", status: "partial", selected_case_ids: ["a", "b"], captures: [{ case_id: "a" }] };
