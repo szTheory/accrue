@@ -255,7 +255,7 @@ Plans:
   2. Repair selected hierarchy, language, disclosure, navigation, action/result and recovery issues through shared production sources while retaining exact evidence, authorization, supported behavior and host branding compatibility.
   3. Show matched before/after evidence, independently review the rendered complete tasks, and remeasure affected states/themes/widths and interactions with focused checks. Technical proof and actual operator/adopter evidence remain separate.
   4. Reconcile every finding: repaired and reverified, explicitly non-applicable/equivalent, or assigned to a bounded follow-up phase before 258. No known task blocker or unreviewed material flow is silently accepted; any genuine scope deferral records its consequence and required owner decision.
-**Plans:** 6 plans — bounded remediation candidate; owner plan review required before execution
+**Plans:** 6 plans — owner-selected bounded remediation batch; residual assignment decision remains in Plan 06
 
 Plans:
 **Wave 1**

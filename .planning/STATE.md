@@ -8,7 +8,7 @@ status: executing
 stopped_at: Phase 257.2 UI-SPEC approved
 last_updated: "2026-11-12T19:05:57.438Z"
 last_activity: 2026-11-12
-last_activity_desc: Phase 257.2 six-plan set passed independent review; owner selection is next
+last_activity_desc: Owner selected Phase 257.2 D-01; Phase 257.2 execution authorized
 state_head: d8724f6b0dc9a42d741e116b34c32c9272a946ef
 progress:
   total_phases: 7
@@ -26,8 +26,8 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 
 **Core value:** A Phoenix developer can install Accrue and its companion admin UI and launch a real SaaS with subscription billing on day one, without avoidable integration or release risk.
 
-**Current focus:** Phase 257.2 — proposed six-plan Admin Shared Pattern Remediation batch; owner selection is required before execution.
-**Owner direction and next boundary:** Phase 257.1 is independently verified and complete. Phase 257.2 planning is complete and independently reviewed; D-01's bounded candidate remains a proposal until owner plan review selects it. Phase 258 remains downstream. No manual PASS is requested. Real operator comprehension remains unmeasured/nonblocking.
+**Current focus:** Phase 257.2 — executing the owner-selected six-plan Admin Shared Pattern Remediation batch.
+**Owner direction and next boundary:** Phase 257.1 is independently verified and complete. The owner selected D-01's bounded money-action batch on 2026-11-12. Phase 257.2 execution may proceed within its recorded exclusions; residual follow-up assignments still require the explicit Plan 06 decision. Phase 258 remains downstream. No manual PASS is requested. Real operator comprehension remains unmeasured/nonblocking.
 **Review setup correction:** The owner found the initial mounted review used the legacy branding fallback. The server on port 42179 now runs with `ACCRUE_ADMIN_E2E_BRAND_PROFILE=accrue`, matching Phoenix Storybook. Focused headless checks verified the profile, fonts/marks, light/dark palettes, narrow reflow and scoped customer/subscription return. Use the corrected startup in `257-UAT-RUNBOOK.md`; operator comprehension remains unmeasured/non-blocking under the owner-revised acceptance.
 **Component-theme correction:** Subsequent owner screenshots found a saved-dark AppShell overriding the root profile with legacy tokens. The shared CSS now inherits mounted theme state correctly and applies the missing brandbook Admin type/shape/title-line roles. The saved-preference regression passes on desktop/mobile; detailed current checks are in `.planning/notes/2026-11-10-admin-brand-theme-correction.md`. This supersedes the earlier canvas-only evidence; the reported gap is now closed by independent automated/expert verification; the owner waived manual observation.
 **Progress:** [███████░░░] 71%
