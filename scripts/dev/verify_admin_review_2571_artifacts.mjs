@@ -1836,7 +1836,53 @@ function validateAggregateReview(manifest, transitionManifest, crosswalk, ledger
   return { status: "aggregate_pass", case_count: expectedCaseIds.length, transition_count: expectedTransitions.length, finding_count: expectedFindings.length, observed_transition_count: observedTransitionCount, source_only_gap_count: sourceOnlyGapCount };
 }
 
-function validateIndependentSynthesis() {
+function captureBindingKey(id, capturePath, captureHash) {
+  return JSON.stringify([id, capturePath, captureHash]);
+}
+
+function assertSynthesisCapturesBoundToCurrentEvidence(captureRows, currentCaptureBindings) {
+  for (const { id, path: capturePath, sha256: captureHash } of captureRows) {
+    if (!currentCaptureBindings.has(captureBindingKey(id, capturePath, captureHash))) {
+      fail(`independent inspected capture ${id} is not bound to a current batch, supplemental, or transition capture`);
+    }
+  }
+}
+
+function addValidatedCaptureBindings(bindings, capture, caseId = null) {
+  if (!capture || typeof capture.path !== "string" || typeof capture.sha256 !== "string") return;
+  for (const id of new Set([capture.id, capture.case_id, caseId].filter((value) => typeof value === "string" && value.length > 0))) {
+    bindings.add(captureBindingKey(id, capture.path, capture.sha256));
+  }
+}
+
+function currentValidatedCaptureBindings(manifest, ledgers) {
+  const bindings = new Set();
+  for (const definition of manifest.batches) {
+    const ledger = ledgers.get(definition.name);
+    if (!ledger) fail(`${definition.name} validated ledger is missing for independent synthesis`);
+    for (const row of ledger.cases || []) addValidatedCaptureBindings(bindings, row.capture, row.case_id);
+    for (const row of ledger.supplemental_evidence?.records || []) {
+      addValidatedCaptureBindings(bindings, row.capture, row.case_id);
+    }
+    for (const transition of ledger.transitions?.records || []) {
+      if (transition.status !== "observed_narrow_proof" || !transition.proof?.receipt_path) continue;
+      const receiptPath = resolvedInside(PHASE_DIR, transition.proof.receipt_path, `${transition.id} synthesis transition receipt`);
+      assertDigest(readFileSync(receiptPath), transition.proof.receipt_sha256, `${transition.id} synthesis transition receipt`);
+      const receipt = readJson(receiptPath, `${transition.id} synthesis transition receipt`);
+      if (receipt.status !== "complete" || receipt.run_id !== transition.proof.run_id || !Array.isArray(receipt.captures)) {
+        fail(`${transition.id} synthesis transition receipt is incomplete or mismatched`);
+      }
+      for (const capture of receipt.captures) {
+        const capturePath = resolvedInside(PHASE_DIR, capture.path, `${transition.id} synthesis transition image`);
+        assertDigest(readFileSync(capturePath), capture.sha256, `${transition.id} synthesis transition image`);
+        addValidatedCaptureBindings(bindings, capture);
+      }
+    }
+  }
+  return bindings;
+}
+
+function validateIndependentSynthesis(manifest, ledgers) {
   const reportPath = resolvedInside(PHASE_DIR, "257.1-DESIGN-REVIEW.md", "independent synthesis report");
   const report = readFileSync(reportPath, "utf8");
   for (const required of [
@@ -1859,12 +1905,15 @@ function validateIndependentSynthesis() {
   const captureRows = [...report.matchAll(/^\| `([^`]+)` \| `([^`]+)` \| `([a-f0-9]{64})` \|$/gm)];
   if (captureRows.length !== 35) fail(`independent synthesis report must retain 35 directly inspected image identities; found ${captureRows.length}`);
   const identities = new Set();
+  const inspectedCaptures = [];
   for (const [, id, candidate, expectedHash] of captureRows) {
     if (identities.has(id)) fail(`independent synthesis repeats direct image identity ${id}`);
     identities.add(id);
     const file = resolvedInside(PHASE_DIR, candidate, `independent inspected capture ${id}`);
     if (sha256(readFileSync(file)) !== expectedHash) fail(`independent inspected capture ${id} has a stale SHA-256`);
+    inspectedCaptures.push({ id, path: candidate, sha256: expectedHash });
   }
+  assertSynthesisCapturesBoundToCurrentEvidence(inspectedCaptures, currentValidatedCaptureBindings(manifest, ledgers));
   return { status: "independent_synthesis_pass", directly_inspected_images: captureRows.length, jobs_and_families: expectedJobs.length };
 }
 
@@ -2034,7 +2083,7 @@ function complete(options) {
   }
   const transitionIds = validateTransitionInventory(transitions.transitions, manifest.expected_transition_ids);
   const aggregateSummary = validateAggregateReview(manifest, transitions, crosswalk, ledgers);
-  const synthesisSummary = validateIndependentSynthesis();
+  const synthesisSummary = validateIndependentSynthesis(manifest, ledgers);
   if (options.stage === "assessments") {
     return { status: "assessments_complete", assignments: assignmentSummary, batches: ledgerResults, transition_count: transitionIds.length, aggregate: aggregateSummary, independent_synthesis: synthesisSummary, remediation_required: true };
   }
@@ -2600,6 +2649,16 @@ async function selfTest() {
     };
     const cleanBaselineConsumer = runConsumer(["--complete", "--require-independent", "--stage", "assessments"]);
     assert.equal(cleanBaselineConsumer.status, 0, `temporary clean baseline must pass the required assessment consumer: ${cleanBaselineConsumer.stderr}`);
+    const synthesisReportPath = path.join(consumerPhase, "257.1-DESIGN-REVIEW.md");
+    const cleanSynthesisReport = readFileSync(synthesisReportPath, "utf8");
+    const firstSynthesisImage = /^(\| `)([^`]+)(` \| `[^`]+` \| `[a-f0-9]{64}` \|)$/m;
+    assert.match(cleanSynthesisReport, firstSynthesisImage, "consumer fixture must include a directly inspected image row");
+    const forgedSynthesisReport = cleanSynthesisReport.replace(firstSynthesisImage, (_row, prefix, id, suffix) => `${prefix}forged::${id}${suffix}`);
+    await writeFile(synthesisReportPath, forgedSynthesisReport);
+    const corruptedSynthesisConsumer = runConsumer(["--complete", "--require-independent"]);
+    assert.notEqual(corruptedSynthesisConsumer.status, 0, "required complete consumer must reject an unbound synthesis capture tuple");
+    assert.match(corruptedSynthesisConsumer.stderr, /not bound to a current batch, supplemental, or transition capture/);
+    await writeFile(synthesisReportPath, cleanSynthesisReport);
     const badAggregate = structuredClone(goodAggregate);
     badAggregate.cases[0].capture.sha256 = "0".repeat(64);
     await writeFile(path.join(consumerPhase, "257.1-REVIEW-LEDGER.json"), `${JSON.stringify(badAggregate, null, 2)}\n`);
@@ -2615,7 +2674,7 @@ async function selfTest() {
     const corruptedFinalConsumer = runConsumer(["--complete", "--require-independent"]);
     assert.notEqual(corruptedFinalConsumer.status, 0, "required final consumer must reject a missing finding disposition");
     assert.match(corruptedFinalConsumer.stderr, /disposition/);
-    console.log(JSON.stringify({ status: "self_test_passed", controls: 30, batch_negative_controls: (existsSync(path.join(PHASE_DIR, manifest.batches.find((row) => row.name === "billing-records").ledger_path)) ? 8 : 6) + exactPrimaryNegativeControls + dispositionNegativeControls + baseIdentityNegativeControls + registryRouteNegativeControls + patternGeometryNegativeControls, required_consumer_negative_controls: 2 }));
+    console.log(JSON.stringify({ status: "self_test_passed", controls: 30, batch_negative_controls: (existsSync(path.join(PHASE_DIR, manifest.batches.find((row) => row.name === "billing-records").ledger_path)) ? 8 : 6) + exactPrimaryNegativeControls + dispositionNegativeControls + baseIdentityNegativeControls + registryRouteNegativeControls + patternGeometryNegativeControls, required_consumer_negative_controls: 3 }));
   } finally {
     await rm(phaseTemporary, { recursive: true, force: true });
     await rm(temporary, { recursive: true, force: true });
@@ -2675,6 +2734,21 @@ if (process.env.NODE_TEST_CONTEXT) {
       () => validateBatchAssignments({ batches: [{ name: "one", case_ids: ["case-a"] }] }, ["case-a", "case-b"]),
       /differs/
     );
+  });
+  test("independent synthesis capture identities bind exact current ID, path, and hash tuples", () => {
+    const current = new Set([captureBindingKey("case-a", "evidence/current.png", "a".repeat(64))]);
+    assert.doesNotThrow(() => assertSynthesisCapturesBoundToCurrentEvidence([
+      { id: "case-a", path: "evidence/current.png", sha256: "a".repeat(64) },
+    ], current));
+    assert.throws(() => assertSynthesisCapturesBoundToCurrentEvidence([
+      { id: "forged-case", path: "evidence/current.png", sha256: "a".repeat(64) },
+    ], current), /not bound to a current batch, supplemental, or transition capture/);
+    assert.throws(() => assertSynthesisCapturesBoundToCurrentEvidence([
+      { id: "case-a", path: "evidence/other.png", sha256: "a".repeat(64) },
+    ], current), /not bound to a current batch, supplemental, or transition capture/);
+    assert.throws(() => assertSynthesisCapturesBoundToCurrentEvidence([
+      { id: "case-a", path: "evidence/current.png", sha256: "b".repeat(64) },
+    ], current), /not bound to a current batch, supplemental, or transition capture/);
   });
 } else {
   await main();
