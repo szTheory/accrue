@@ -71,15 +71,16 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
       return_label: destination.label,
       related_items: related_items(charge, customer, mount_path, scope, destination.path),
       refunds: refunds,
-      refund_outcome: refund_outcome(scenario, charge, refunds),
+      refund_outcome: refund_outcome(scenario, charge, customer, refunds),
       flashes: flashes(scenario),
       timeline_events: timeline_events(scenario, charge),
       timeline_events_loaded?: scenario == :long_content,
       raw_json_loaded?: false,
       pending_refund: pending_refund,
       refund_drawer_open?: refund_drawer_open?(scenario),
+      refund_dispatching?: scenario == :dispatching,
       step_up_pending: scenario == :awaiting_step_up,
-      step_up_challenge: step_up_challenge(scenario),
+      step_up_challenge: step_up_challenge(scenario, charge),
       step_up_error: nil
     }
   end
@@ -247,7 +248,7 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
 
   defp refunds_for(_scenario, _charge), do: []
 
-  defp refund_outcome(scenario, charge, [refund])
+  defp refund_outcome(scenario, charge, _customer, [refund])
        when scenario in [:result_confirmed, :result_pending] do
     kind = if refund.status == :succeeded, do: :created, else: :pending
 
@@ -263,7 +264,24 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
     }
   end
 
-  defp refund_outcome(_scenario, _charge, _refunds), do: nil
+  defp refund_outcome(scenario, charge, customer, [])
+       when scenario in [:result_failed, :result_unconfirmed] do
+    action = refund_action(charge, customer, 4_000)
+    kind = if scenario == :result_failed, do: :declined, else: :unconfirmed
+
+    %{
+      kind: kind,
+      status: kind,
+      payment_identity: action.charge_identity,
+      payment_record_id: action.charge_id,
+      requested_amount_minor: action.amount_minor,
+      requested_currency: action.currency,
+      recorded_amount_minor: nil,
+      recorded_currency: action.currency
+    }
+  end
+
+  defp refund_outcome(_scenario, _charge, _customer, _refunds), do: nil
 
   defp refund(charge, id, attrs) do
     %Refund{}
@@ -326,14 +344,13 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
     do: [%{kind: :info, message: AccrueAdmin.Copy.charge_refund_pending_info()}]
 
   defp flashes(:result_failed),
-    do: [%{kind: :error, message: "The provider declined the refund. No refund was accepted."}]
+    do: [%{kind: :error, message: AccrueAdmin.Copy.charge_refund_declined_info()}]
 
   defp flashes(:result_unconfirmed),
     do: [
       %{
         kind: :warning,
-        message:
-          "Outcome not confirmed. Check scoped charge activity before deciding whether another action is needed; Accrue will not retry automatically."
+        message: AccrueAdmin.Copy.charge_refund_unconfirmed_info()
       }
     ]
 
@@ -364,10 +381,13 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
         :dispatching
       ]
 
-  defp step_up_challenge(:awaiting_step_up),
-    do: %{kind: :totp, message: "Verify admin action"}
+  defp step_up_challenge(:awaiting_step_up, charge),
+    do: %{
+      kind: :totp,
+      message: AccrueAdmin.Copy.charge_refund_step_up_message(charge.processor_id || charge.id)
+    }
 
-  defp step_up_challenge(_scenario), do: nil
+  defp step_up_challenge(_scenario, _charge), do: nil
 
   defp default_brand do
     AccrueAdmin.Storybook.PreviewBrand.brand()

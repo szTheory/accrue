@@ -7032,6 +7032,39 @@ details[open] > .ax-record-disclosure-summary .ax-record-disclosure-chevron {
   padding: 0 var(--ax-space-md);
 }
 
+.ax-refund-confirm-panel {
+  display: grid;
+  gap: var(--ax-space-xs);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+.ax-refund-confirm-panel__title {
+  margin: 0;
+  color: var(--ax-primary);
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+}
+
+.ax-refund-confirm-panel :where(section, div, h3, p, dl, dt, dd, span, strong),
+.ax-refund-outcome :where(div, h2, p, dl, dt, dd, span, strong, a) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+#ax-overlay-root #charge-refund-drawer .ax-detail-drawer-footer {
+  flex-wrap: wrap;
+}
+
+#ax-overlay-root #charge-refund-drawer .ax-detail-drawer-footer .ax-button {
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .ax-activity-audit-strip {
   display: grid;
   gap: var(--ax-space-2xs);

@@ -97,6 +97,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
   @catalog_snapshot_path ".planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook/256.1-CATALOG.json"
   @phase2571_catalog_snapshot_path ".planning/phases/257.1-admin-scenario-design-review-and-coverage/257.1-CATALOG.json"
+  @phase2572_catalog_snapshot_path ".planning/phases/257.2-admin-shared-pattern-remediation/257.2-CATALOG.json"
 
   use ExUnit.Case, async: false
 
@@ -837,7 +838,9 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert length(coverage_rows) == Enum.sum(Enum.map(entries, &length(&1.state_matrix)))
 
     for entry <- entries do
-      assert AdminCatalogStory.metadata(entry.id) == entry
+      # Keep this broad render loop on its canonical rows. ID lookup is covered separately;
+      # resolving every ID here would rebuild the complete source catalog for each row.
+      assert AdminCatalogStory.metadata(entry) == entry
       assert entry.state_matrix != []
       first_applicable_state = Enum.find(entry.state_matrix, & &1.applicable)
 
@@ -3017,7 +3020,9 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     if is_nil(export_path) do
       root = Path.expand("../../../../", __DIR__)
-      snapshot_file = Path.join(root, @catalog_snapshot_path)
+      # Historical phase snapshots describe their original source state. Compare current
+      # catalog output only with this phase's snapshot once the selected repairs are complete.
+      snapshot_file = Path.join(root, @phase2572_catalog_snapshot_path)
 
       if File.regular?(snapshot_file) do
         committed = snapshot_file |> File.read!() |> Jason.decode!()
@@ -3046,8 +3051,9 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
         requested = Path.expand(requested_path, cwd)
         historical = Path.expand("../#{@catalog_snapshot_path}", cwd)
         current = Path.expand("../#{@phase2571_catalog_snapshot_path}", cwd)
+        phase2572 = Path.expand("../#{@phase2572_catalog_snapshot_path}", cwd)
 
-        unless requested in [historical, current] do
+        unless requested in [historical, current, phase2572] do
           raise ArgumentError,
                 "ACCRUE_ADMIN_CATALOG_EXPORT must resolve to an allowlisted phase CATALOG.json; received #{inspect(requested_path)}"
         end
@@ -3096,6 +3102,8 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
                 path: requested
           end
         else
+          # The Phase 257.2 snapshot tracks the latest selected source changes in this
+          # active phase. Older phase snapshots remain untouched.
           File.write!(requested, bytes)
         end
     end
@@ -3584,7 +3592,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert Floki.find(awaiting_html, "#accrue-admin-step-up-dialog") != []
 
     step_up_text = Floki.text(Floki.find(awaiting_html, "#accrue-admin-step-up-dialog"))
-    assert step_up_text =~ "Refund for payment"
+    assert step_up_text =~ "refund for payment"
     assert step_up_text =~ awaiting.charge.processor_id
 
     assert Floki.attribute(Floki.find(awaiting_html, "[data-role='confirm-refund']"), "disabled") !=
@@ -3599,13 +3607,28 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       |> Floki.parse_document!()
 
     assert Floki.text(Floki.find(dispatching_html, "[data-role='confirm-panel']")) =~ "$0.01"
+
+    assert Floki.text(Floki.find(dispatching_html, "[data-role='refund-dispatch-status']")) =~
+             "Submitting refund for payment"
+
+    assert Floki.text(Floki.find(dispatching_html, "[data-role='refund-dispatch-status']")) =~
+             dispatching.charge.processor_id
+
+    dispatching_confirm = Floki.find(dispatching_html, "button[data-role='confirm-refund']")
+    assert Floki.text(dispatching_confirm) =~ "Submitting refund"
+    assert Floki.attribute(dispatching_confirm, "disabled") != []
+
+    assert Floki.text(Floki.find(dispatching_html, "[data-role='confirm-panel']")) =~
+             dispatching.charge.processor_id
+
     dispatching_variation = Enum.find(variations, &(&1.id == :dispatching))
     assert dispatching_variation.description =~ "before mounted dispatch"
 
     result_expectations = [
       {:result_confirmed, :info, AccrueAdmin.Copy.charge_refund_created_info(), :succeeded,
        "succeeded"},
-      {:result_pending, :info, AccrueAdmin.Copy.charge_refund_pending_info(), :pending, "pending"},
+      {:result_pending, :info, AccrueAdmin.Copy.charge_refund_pending_info(), :pending,
+       "pending"},
       {:result_failed, :error,
        "The provider declined this refund. No refund was accepted. Check payment activity for the source-confirmed result.",
        nil, "declined"},
@@ -3642,6 +3665,10 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       assert outcome_text =~ "Active authorization scope"
       assert outcome_text =~ "$40.00 (USD)"
       assert Floki.find(outcome, "a[href='#charge-activity']") != []
+
+      if scenario in [:result_failed, :result_unconfirmed] do
+        refute outcome_text =~ AccrueAdmin.Copy.charge_refund_created_info()
+      end
     end
 
     unconfirmed_html =
@@ -3649,6 +3676,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       |> Phoenix.HTML.safe_to_string()
 
     assert unconfirmed_html =~ "Outcome not confirmed"
+    assert unconfirmed_html =~ "may have reached the provider"
     assert unconfirmed_html =~ "will not retry automatically"
 
     long = PaymentPageScenarios.assigns!(PaymentPageScenarios.attributes(:long_content))

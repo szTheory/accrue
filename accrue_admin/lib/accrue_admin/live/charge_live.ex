@@ -182,7 +182,18 @@ defmodule AccrueAdmin.Live.ChargeLive do
           {:noreply, socket}
 
         {:challenge, socket} ->
-          {:noreply, socket}
+          challenge = socket.assigns.step_up_challenge || %{}
+
+          {:noreply,
+           assign(
+             socket,
+             :step_up_challenge,
+             Map.put(
+               challenge,
+               :message,
+               Copy.charge_refund_step_up_message(action.charge_identity)
+             )
+           )}
 
         {:error, _reason, socket} ->
           {:noreply, push_flash(socket, :error, charge_refund_error_copy(socket))}
@@ -284,6 +295,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
   attr(:related_items, :list, default: [])
   attr(:flashes, :list, default: [])
   attr(:refund_outcome, :map, default: nil)
+  attr(:refund_dispatching?, :boolean, default: false)
   attr(:refunds, :list, required: true)
   attr(:timeline_events, :list, default: [])
   attr(:timeline_events_loaded?, :boolean, default: false)
@@ -306,6 +318,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
       |> assign_new(:step_up_challenge, fn -> nil end)
       |> assign_new(:step_up_error, fn -> nil end)
       |> assign_new(:refund_outcome, fn -> nil end)
+      |> assign_new(:refund_dispatching?, fn -> false end)
       |> assign(:breakdown, fee_breakdown(assigns.charge))
 
     ~H"""
@@ -509,6 +522,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
               customer={@customer}
               current_admin={@current_admin}
               current_owner_scope={@current_owner_scope}
+              dispatching?={@refund_dispatching?}
             />
           <% else %>
             <.refund_form
@@ -526,10 +540,10 @@ defmodule AccrueAdmin.Live.ChargeLive do
               class="ax-button ax-button-primary"
               data-role="confirm-refund"
               data-ax-action-drawer-confirm
-              disabled={@step_up_pending}
+              disabled={@step_up_pending or @refund_dispatching?}
               phx-disable-with="Submitting refund..."
             >
-              Confirm refund
+              <%= if @refund_dispatching?, do: "Submitting refund…", else: "Confirm refund" %>
             </button>
             <button phx-click="cancel_pending_refund" class="ax-button ax-button-ghost">Back to payment</button>
           </:footer>
@@ -549,15 +563,16 @@ defmodule AccrueAdmin.Live.ChargeLive do
                 customer={@customer}
                 current_admin={@current_admin}
                 current_owner_scope={@current_owner_scope}
+                dispatching?={@refund_dispatching?}
               />
               <button
                 phx-click="confirm_refund"
                 class="ax-button ax-button-primary"
                 data-role="confirm-refund"
                 data-ax-action-drawer-confirm
-                disabled={@step_up_pending}
+                disabled={@step_up_pending or @refund_dispatching?}
               >
-                Confirm refund
+                <%= if @refund_dispatching?, do: "Submitting refund…", else: "Confirm refund" %>
               </button>
             <% else %>
               <.refund_form
@@ -617,12 +632,22 @@ defmodule AccrueAdmin.Live.ChargeLive do
   attr(:customer, :map, required: true)
   attr(:current_admin, :any, default: nil)
   attr(:current_owner_scope, :any, default: nil)
+  attr(:dispatching?, :boolean, default: false)
 
   defp refund_confirm_panel(assigns) do
     ~H"""
-    <section class="ax-stack-md" data-role="confirm-panel">
-      <p class="ax-label">Confirm refund</p>
+    <section class="ax-refund-confirm-panel" data-role="confirm-panel">
+      <h3 class="ax-refund-confirm-panel__title">Review refund</h3>
       <p class="ax-body ax-measure"><%= refund_copy(@pending_refund, @charge) %></p>
+      <p
+        :if={@dispatching?}
+        class="ax-body"
+        role="status"
+        aria-live="polite"
+        data-role="refund-dispatch-status"
+      >
+        <%= Copy.charge_refund_dispatching_info(@pending_refund.charge_identity) %>
+      </p>
       <Detail.detail_field_list
         fields={refund_review_fields(@pending_refund, @charge, @customer, @current_admin, @current_owner_scope)}
       />
@@ -858,18 +883,14 @@ defmodule AccrueAdmin.Live.ChargeLive do
             )
 
           {:error, %Accrue.CardError{}} ->
-            push_flash(
-              socket,
-              :error,
-              "The provider declined the refund. No refund was accepted."
-            )
+            socket
+            |> assign(:refund_outcome, refund_outcome(nil, action, :declined))
+            |> push_flash(:error, refund_outcome_message(:declined))
 
           {:error, _reason} ->
-            push_flash(
-              socket,
-              :warning,
-              "Outcome not confirmed. Check scoped charge activity before deciding whether another action is needed; Accrue will not retry automatically."
-            )
+            socket
+            |> assign(:refund_outcome, refund_outcome(nil, action, :unconfirmed))
+            |> push_flash(:warning, refund_outcome_message(:unconfirmed))
         end
 
       {:changed, charge} ->
@@ -1219,7 +1240,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
   defp refund_drawer_title(nil), do: "Confirm refund"
   defp refund_drawer_title(_pending_refund), do: "Confirm refund"
 
-  defp refund_outcome(refund, action, kind) do
+  defp refund_outcome(%Refund{} = refund, action, kind) do
     %{
       kind: kind,
       status: refund.status,
@@ -1229,6 +1250,19 @@ defmodule AccrueAdmin.Live.ChargeLive do
       requested_currency: action.currency,
       recorded_amount_minor: refund.amount_minor,
       recorded_currency: refund.currency
+    }
+  end
+
+  defp refund_outcome(nil, action, kind) when kind in [:declined, :unconfirmed] do
+    %{
+      kind: kind,
+      status: kind,
+      payment_identity: action.charge_identity,
+      payment_record_id: action.charge_id,
+      requested_amount_minor: action.amount_minor,
+      requested_currency: action.currency,
+      recorded_amount_minor: nil,
+      recorded_currency: action.currency
     }
   end
 
@@ -1257,10 +1291,12 @@ defmodule AccrueAdmin.Live.ChargeLive do
 
   defp refund_outcome_heading(:created), do: Copy.charge_refund_created_heading()
   defp refund_outcome_heading(:pending), do: Copy.charge_refund_pending_heading()
+  defp refund_outcome_heading(:declined), do: Copy.charge_refund_declined_heading()
   defp refund_outcome_heading(:unconfirmed), do: Copy.charge_refund_unconfirmed_heading()
 
   defp refund_outcome_message(:created), do: Copy.charge_refund_created_info()
   defp refund_outcome_message(:pending), do: Copy.charge_refund_pending_info()
+  defp refund_outcome_message(:declined), do: Copy.charge_refund_declined_info()
   defp refund_outcome_message(:unconfirmed), do: Copy.charge_refund_unconfirmed_info()
 
   defp refund_outcome_flash_kind(:unconfirmed), do: :warning

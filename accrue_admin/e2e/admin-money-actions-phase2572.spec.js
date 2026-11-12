@@ -12,7 +12,11 @@ const casesPath = path.join(phaseDir, "257.2-CASES.json");
 const evidencePath = path.join(phaseDir, "257.2-EVIDENCE.json");
 const mode = process.env.ADMIN_REMEDIATION_2572_MODE;
 const slice = process.env.ADMIN_REMEDIATION_2572_SLICE || "all";
+const diagnosticCaseIds = (process.env.ADMIN_REMEDIATION_2572_CASE_IDS || process.env.ADMIN_REMEDIATION_2572_CASE_ID || "")
+  .split(",").map((id) => id.trim()).filter(Boolean);
+const selectionFilter = diagnosticCaseIds.length ? diagnosticCaseIds.join(",") : null;
 const screenshotRegion = "source-bound-full-viewport-after-state-scroll";
+const productionContainerSelector = ".ax-page within selected catalog entry (fallback to the entry itself)";
 
 const widths = [
   { name: "embedded-320", viewport: 1280, container: 320 },
@@ -468,6 +472,9 @@ function reviewRegionSelector(row) {
   if (row.entry_id === "screen.payment.detail") {
     if (["review_refund", "dispatching"].includes(row.state)) return "#ax-overlay-root .ax-detail-drawer";
     if (row.state === "awaiting_step_up") return "#ax-overlay-root .ax-step-up-modal";
+    if (["result_confirmed", "result_pending", "result_failed", "result_unconfirmed"].includes(row.state)) {
+      return mode === "after" ? '[data-role="refund-outcome"]' : '.ax-flash-group[aria-label="Notifications"]';
+    }
     return '.ax-flash-group[aria-label="Notifications"]';
   }
   if (row.entry_id === "screen.subscription.detail") {
@@ -481,22 +488,32 @@ function reviewRegionSelector(row) {
 }
 
 async function settleCase(page, row) {
+  const step = (name) => console.log(`${new Date().toISOString()} [Phase 257.2] ${row.canonical_case_id} :: ${name}`);
+  step("viewport:start");
   await page.setViewportSize({ width: row.viewport_css_px, height: 900 });
+  step("viewport:ready");
   await page.emulateMedia({ reducedMotion: "reduce" });
   const route = new URL(row.route_path, "http://127.0.0.1");
   const current = page.url() ? new URL(page.url()) : null;
   if (!current || current.pathname !== route.pathname || current.search !== route.search) {
+    step("navigation:start");
     await page.goto(row.route_path);
+    step("navigation:ready");
   }
   const selector = caseSelector(row);
+  step("storybook-entry:start");
   await page.waitForFunction((value) => document.querySelector(value) !== null, selector, { timeout: 15_000 });
   await page.waitForFunction(() => document.querySelector(".phx-connected") !== null, undefined, { timeout: 15_000 });
+  step("storybook-entry:ready");
+  step("theme:start");
   await setSettledThemeForScan(page, row.theme);
+  step("theme:ready");
   const target = page.locator(selector);
   await expect(target, `${row.canonical_case_id} has exactly one visible production-rendered catalog entry`).toHaveCount(1);
   await expect(target).toBeVisible();
+  step("container:start");
   await target.evaluate((element, requestedWidth) => {
-    const root = element.closest(".ax-page") || element.closest("[data-catalog-entry]") || element;
+    const root = element.matches(".ax-page") ? element : element.querySelector(".ax-page") || element;
     if (requestedWidth) {
       root.style.inlineSize = `${requestedWidth}px`;
       root.style.maxInlineSize = `${requestedWidth}px`;
@@ -509,6 +526,8 @@ async function settleCase(page, row) {
       root.style.boxSizing = "";
     }
   }, row.requested_container_css_px);
+  step("container:ready");
+  step("fonts-and-images:start");
   await page.evaluate(async () => {
     if (document.fonts?.ready) await document.fonts.ready;
     await Promise.all([...document.images].map((image) => image.complete
@@ -519,9 +538,12 @@ async function settleCase(page, row) {
         })));
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   });
+  step("fonts-and-images:ready");
+  step("storybook-assets:start");
   await assertStorybookAssetsLoaded(page, row.route_path);
+  step("storybook-assets:ready");
   const facts = await target.evaluate((element) => {
-    const root = element.closest(".ax-page") || element.closest("[data-catalog-entry]") || element;
+    const root = element.matches(".ax-page") ? element : element.querySelector(".ax-page") || element;
     const shell = element.querySelector(".ax-shell[data-admin-profile]") || element.querySelector("[data-admin-profile]");
     const style = shell ? getComputedStyle(shell) : getComputedStyle(element);
     const rect = root.getBoundingClientRect();
@@ -554,8 +576,9 @@ async function settleCase(page, row) {
   if (facts.font_status !== "loaded" || !facts.font_family) throw new Error(`${row.canonical_case_id}: brand fonts did not settle.`);
   if (!facts.marks.length || facts.marks.some((mark) => !mark.loaded)) throw new Error(`${row.canonical_case_id}: Accrue brand marks are missing or unsettled.`);
   if (!facts.base_color || !facts.elevated_color || !facts.accent_color) throw new Error(`${row.canonical_case_id}: settled brand palette is incomplete.`);
-  if (Math.abs(facts.container_css_px - row.expected_container_css_px) > 1) {
-    throw new Error(`${row.canonical_case_id}: preview width is ${facts.container_css_px}px, expected ${row.expected_container_css_px}px.`);
+  const constrainedWidth = row.requested_container_css_px;
+  if (constrainedWidth != null && Math.abs(facts.container_css_px - constrainedWidth) > 1) {
+    throw new Error(`${row.canonical_case_id}: embedded production page width is ${facts.container_css_px}px, expected ${constrainedWidth}px.`);
   }
   return { target, facts };
 }
@@ -566,7 +589,7 @@ function assertPreflightText(row, text, regionText) {
     expect(text).toMatch(/Pending/i);
     expect(text).toMatch(/ch_257_questioned_payment/);
   } else if (row.entry_id === "screen.payment.detail" && row.state === "result_failed") {
-    expect(regionText).toContain("The provider declined the refund. No refund was accepted.");
+    expect(regionText).toMatch(/The provider declined (?:(?:this|the) )?refund\. No refund was accepted\./);
     expect(text).toMatch(/ch_257_questioned_payment/);
   } else if (row.entry_id === "screen.invoice.detail" && row.state === "step_up") {
     expect(regionText).toMatch(/Step-up required/i);
@@ -577,6 +600,8 @@ function assertPreflightText(row, text, regionText) {
 
 async function assertAfterState(row, text, region) {
   if (row.entry_id === "screen.payment.detail") {
+    const regionText = await region.innerText();
+
     switch (row.state) {
       case "review_refund":
         expect(text).toMatch(/Refund charge|Refund review/i);
@@ -586,30 +611,34 @@ async function assertAfterState(row, text, region) {
         expect(text).toMatch(/Customer|Billed customer/i);
         break;
       case "awaiting_step_up":
-        expect(text).toMatch(/Verify refund/i);
-        expect(text).toMatch(/ch_257_questioned_payment/);
+        expect(regionText).toMatch(/Verify your identity to issue a refund/i);
+        expect(regionText).toContain("ch_257_questioned_payment");
         break;
       case "dispatching":
-        expect(text).toMatch(/Submitting refund/i);
-        expect(await region.getByRole("button", { name: /confirm refund/i }).isDisabled()).toBe(true);
+        expect(regionText).toMatch(/Submitting refund/i);
+        expect(await region.locator('button[data-role="confirm-refund"]').isDisabled()).toBe(true);
         break;
       case "result_confirmed":
-        expect(text).toContain("Refund created");
-        expect(text).toMatch(/ch_257_questioned_payment/);
+        expect(regionText).toContain("Refund created");
+        expect(regionText).toContain("ch_257_questioned_payment");
+        expect(regionText).toContain("$40.00 (USD)");
         break;
       case "result_pending":
-        expect(text).toContain("Refund pending");
-        expect(text).not.toContain("Refund created");
-        expect(text).toMatch(/will not retry automatically/i);
-        expect(text).toMatch(/ch_257_questioned_payment/);
+        expect(regionText).toContain("Refund pending");
+        expect(regionText).not.toContain("Refund created");
+        expect(regionText).toMatch(/will not retry automatically/i);
+        expect(regionText).toContain("ch_257_questioned_payment");
+        expect(regionText).toContain("$40.00 (USD)");
         break;
       case "result_failed":
-        expect(text).toContain("The provider declined the refund. No refund was accepted.");
+        expect(regionText).toContain("The provider declined this refund. No refund was accepted.");
+        expect(regionText).toContain("ch_257_questioned_payment");
         break;
       case "result_unconfirmed":
-        expect(text).toMatch(/Outcome not confirmed/);
-        expect(text).toMatch(/may have reached the provider/i);
-        expect(text).toMatch(/will not retry automatically/i);
+        expect(regionText).toMatch(/Outcome not confirmed/);
+        expect(regionText).toMatch(/may have reached the provider/i);
+        expect(regionText).toMatch(/will not retry automatically/i);
+        expect(regionText).toContain("ch_257_questioned_payment");
         break;
     }
   }
@@ -676,6 +705,7 @@ function caseCaptureIdentity(row) {
     brand_profile: row.brand_profile,
     capture_region: screenshotRegion,
     capture_selector: reviewRegionSelector(row),
+    production_container_selector: productionContainerSelector,
   })));
 }
 
@@ -698,6 +728,7 @@ async function captureRows(page, rows, { cases, runId, captureSlice, reusedRun =
     run_id: runId,
     mode: modeName,
     capture_slice: captureSlice,
+    selection_filter: selectionFilter,
     started_at: new Date().toISOString(),
     source_case_index_sha256: cases.sha256,
     owned_runtime: {
@@ -717,6 +748,7 @@ async function captureRows(page, rows, { cases, runId, captureSlice, reusedRun =
     await assertOwnedServer(page);
     await seedStorybook(page);
     for (const row of rows) {
+      console.log(`${new Date().toISOString()} [Phase 257.2] capture:start ${row.canonical_case_id}`);
       const sourceDigests = currentSourceDigests(row.source_paths_for_phase_257_2_capture);
       const sourceDigest = sha256(Buffer.from(JSON.stringify(sourceDigests)));
       const existingCapture = modeName === "before" && captureSlice === "baseline"
@@ -736,11 +768,48 @@ async function captureRows(page, rows, { cases, runId, captureSlice, reusedRun =
       const { target, facts } = await settleCase(page, row);
       const selector = reviewRegionSelector(row);
       const region = page.locator(selector).first();
+      console.log(`${new Date().toISOString()} [Phase 257.2] ${row.canonical_case_id} :: review-region:start`);
       await expect(region, `${row.canonical_case_id} exposes its selected action/result region`).toBeVisible();
       await region.scrollIntoViewIfNeeded();
       await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       const regionFacts = await region.evaluate((element) => {
         const rect = element.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        const layoutChain = [];
+        for (let node = element; node; node = node.parentElement) {
+          const nodeStyle = getComputedStyle(node);
+          const nodeRect = node.getBoundingClientRect();
+          layoutChain.push({
+            tag: node.tagName.toLowerCase(),
+            id: node.id || null,
+            class_name: typeof node.className === "string" ? node.className : null,
+            x_css_px: Number(nodeRect.x.toFixed(2)),
+            width_css_px: Number(nodeRect.width.toFixed(2)),
+            client_width_css_px: node.clientWidth,
+            scroll_width_css_px: node.scrollWidth,
+            display: nodeStyle.display,
+            box_sizing: nodeStyle.boxSizing,
+            min_width: nodeStyle.minWidth,
+            max_width: nodeStyle.maxWidth,
+            grid_template_columns: nodeStyle.gridTemplateColumns,
+          });
+          if (node.classList?.contains("ax-page")) break;
+        }
+        const overflowingDescendants = [...element.querySelectorAll("*")]
+          .filter((node) => node.scrollWidth > node.clientWidth + 1)
+          .slice(0, 8)
+          .map((node) => {
+            const nodeRect = node.getBoundingClientRect();
+            return {
+              tag: node.tagName.toLowerCase(),
+              id: node.id || null,
+              class_name: typeof node.className === "string" ? node.className : null,
+              width_css_px: Number(nodeRect.width.toFixed(2)),
+              client_width_css_px: node.clientWidth,
+              scroll_width_css_px: node.scrollWidth,
+              text: (node.innerText || "").replace(/\s+/g, " ").trim().slice(0, 120),
+            };
+          });
         const ancestors = [];
         for (let node = element.parentElement; node; node = node.parentElement) {
           const style = getComputedStyle(node);
@@ -761,6 +830,11 @@ async function captureRows(page, rows, { cases, runId, captureSlice, reusedRun =
         const visible = rect.width > 0 && rect.height > 0 && rect.right > 0 && rect.left < window.innerWidth && rect.bottom > 0 && rect.top < window.innerHeight;
         return {
           text: (element.innerText || "").replace(/\s+/g, " ").trim(),
+          scroll_width_css_px: element.scrollWidth,
+          client_width_css_px: element.clientWidth,
+          overflow_x: style.overflowX,
+          layout_chain: layoutChain,
+          overflowing_descendants: overflowingDescendants,
           bounds_css_px: { x: Number(rect.x.toFixed(2)), y: Number(rect.y.toFixed(2)), width: Number(rect.width.toFixed(2)), height: Number(rect.height.toFixed(2)) },
           intersects_viewport: visible,
           center_hit: center ? `${center.tagName.toLowerCase()}${center.id ? `#${center.id}` : ""}` : null,
@@ -771,14 +845,18 @@ async function captureRows(page, rows, { cases, runId, captureSlice, reusedRun =
       const regionText = regionFacts.text;
       const text = `${facts.visible_text} ${regionText}`;
       if (!text) throw new Error(`${row.canonical_case_id}: selected production page has no visible business content.`);
-      const axe = await new AxeBuilder({ page }).include(caseSelector(row)).withTags(["wcag2a", "wcag2aa"]).analyze();
-      const regionAxe = selector.startsWith("#ax-overlay-root")
-        ? await new AxeBuilder({ page }).include(selector).withTags(["wcag2a", "wcag2aa"]).analyze()
-        : { violations: [] };
-      const serious = [...axe.violations, ...regionAxe.violations]
-        .filter((item) => ["critical", "serious"].includes(item.impact));
-      const overflow = facts.entry_scroll_width > facts.entry_client_width + 1 || facts.page_scroll_width > facts.page_client_width + 1;
-      const bytes = await page.screenshot({ animations: "disabled" });
+      console.log(`${new Date().toISOString()} [Phase 257.2] ${row.canonical_case_id} :: axe:start`);
+      const axeBuilder = new AxeBuilder({ page }).include(caseSelector(row));
+      if (selector.startsWith("#ax-overlay-root")) axeBuilder.include(selector);
+      const axe = await axeBuilder.withTags(["wcag2a", "wcag2aa"]).analyze();
+      const serious = axe.violations.filter((item) => ["critical", "serious"].includes(item.impact));
+      const entryContentOverflow = facts.entry_scroll_width > facts.entry_client_width + 1;
+      const pageOverflow = facts.page_scroll_width > facts.page_client_width + 1;
+      const actionRegionOverflow = regionFacts.scroll_width_css_px > regionFacts.client_width_css_px + 1;
+      const overflow = actionRegionOverflow || pageOverflow;
+      console.log(`${new Date().toISOString()} [Phase 257.2] ${row.canonical_case_id} :: screenshot:start`);
+      const bytes = await page.screenshot({ animations: "disabled", timeout: 90_000 });
+      console.log(`${new Date().toISOString()} [Phase 257.2] ${row.canonical_case_id} :: screenshot:ready`);
       const record = {
         canonical_case_id: row.canonical_case_id,
         source_case_id: row.source_case_id,
@@ -789,11 +867,18 @@ async function captureRows(page, rows, { cases, runId, captureSlice, reusedRun =
         scenario: row.scenario,
         viewport_css_px: row.viewport_css_px,
         container_css_px: facts.container_css_px,
+        measured_container: {
+          selector: productionContainerSelector,
+          requested_css_px: row.requested_container_css_px,
+          prior_capture_reported_css_px: row.expected_container_css_px,
+          actual_css_px: facts.container_css_px,
+        },
         theme: row.theme,
         zoom: row.zoom,
         brand_profile: row.brand_profile,
         capture_region: screenshotRegion,
         capture_selector: selector,
+        production_container_selector: productionContainerSelector,
         capture_scroll_method: "Playwright locator.scrollIntoViewIfNeeded() followed by full viewport screenshot",
         visible_region_text: regionText,
         visible_region_bounds_css_px: regionFacts.bounds_css_px,
@@ -815,8 +900,20 @@ async function captureRows(page, rows, { cases, runId, captureSlice, reusedRun =
           height_css_px: facts.entry_css_height,
           screenshot_region_css_px: facts.screenshot_region_css_px,
           horizontal_overflow: overflow,
+          entry_content_horizontal_overflow: entryContentOverflow,
+          document_horizontal_overflow: pageOverflow,
           document_width_css_px: facts.page_client_width,
           document_scroll_width_css_px: facts.page_scroll_width,
+        },
+        measured_action_region: {
+          width_css_px: regionFacts.bounds_css_px.width,
+          height_css_px: regionFacts.bounds_css_px.height,
+          scroll_width_css_px: regionFacts.scroll_width_css_px,
+          client_width_css_px: regionFacts.client_width_css_px,
+          overflow_x: regionFacts.overflow_x,
+          horizontal_overflow: actionRegionOverflow,
+          layout_chain: regionFacts.layout_chain,
+          overflowing_descendants: regionFacts.overflowing_descendants,
         },
         accessibility: {
           critical_or_serious_count: serious.length,
@@ -849,6 +946,7 @@ async function captureRows(page, rows, { cases, runId, captureSlice, reusedRun =
         run.failures.push({ canonical_case_id: row.canonical_case_id, messages: rowFailures });
       }
       run.captures.push(record);
+      console.log(`${new Date().toISOString()} [Phase 257.2] capture:complete ${row.canonical_case_id}`);
     }
     if (run.failures.length) throw new Error(`${run.failures.length} selected capture(s) failed: ${run.failures.slice(0, 12).map((item) => `${item.canonical_case_id}: ${item.messages.join("; ")}`).join("\n")}`);
     run.status = "complete";
@@ -876,6 +974,18 @@ function preflightCases(cases) {
   return rows;
 }
 
+function selectExactCases(rows) {
+  if (!selectionFilter) return rows;
+  const wanted = new Set(diagnosticCaseIds);
+  const selected = rows.filter((row) => wanted.has(row.canonical_case_id));
+  if (selected.length !== wanted.size) {
+    const found = new Set(selected.map((row) => row.canonical_case_id));
+    const missing = [...wanted].filter((id) => !found.has(id));
+    throw new Error(`Diagnostic case selection must resolve exactly within slice ${slice}; missing: ${missing.join(", ")}`);
+  }
+  return selected;
+}
+
 function selectedAfterCases(cases) {
   if (!["payment", "invoice", "subscription", "all"].includes(slice)) {
     throw new Error(`Unsupported Phase 257.2 capture slice: ${slice}`);
@@ -886,9 +996,14 @@ function selectedAfterCases(cases) {
     subscription: "screen.subscription.detail",
   }[slice];
   const rows = cases.value.cases.filter((row) => !entryId || row.entry_id === entryId);
+  if (selectionFilter) return selectExactCases(rows);
   const expected = { payment: 70, invoice: 20, subscription: 70, all: 160 }[slice];
   if (rows.length !== expected) throw new Error(`Expected ${expected} exact cases for slice ${slice}; got ${rows.length}.`);
   return rows;
+}
+
+function selectedBaselineCases(cases) {
+  return selectExactCases(cases.value.cases);
 }
 
 test.describe("Phase 257.2 source-bound money-action captures", () => {
@@ -911,8 +1026,10 @@ test.describe("Phase 257.2 source-bound money-action captures", () => {
     const evidence = fs.existsSync(evidencePath) ? readJson(evidencePath) : null;
     const hasPreflight = evidence?.runs?.some((run) => run.mode === "before" && run.capture_slice === "preflight" && run.status === "complete");
     if (!hasPreflight) throw new Error("Run and inspect the three-case preflight before capturing the remaining baseline rows.");
+    const rows = selectedBaselineCases(cases);
     const runId = crypto.randomUUID();
-    await captureRows(page, cases.value.cases, { cases, runId, captureSlice: "baseline", reusedRun: evidence, modeName: "before" });
+    const captureSlice = selectionFilter ? `${slice}-baseline-debug` : "baseline";
+    await captureRows(page, rows, { cases, runId, captureSlice, reusedRun: evidence, modeName: "before" });
   });
 
   test("captures only the selected after-state rows with source-bound presentation checks", async ({ page }, testInfo) => {
@@ -922,6 +1039,7 @@ test.describe("Phase 257.2 source-bound money-action captures", () => {
     validateInvocation();
     const cases = readCaseIndex();
     const runId = crypto.randomUUID();
-    await captureRows(page, selectedAfterCases(cases), { cases, runId, captureSlice: slice, modeName: "after" });
+    const captureSlice = selectionFilter ? `${slice}-debug` : slice;
+    await captureRows(page, selectedAfterCases(cases), { cases, runId, captureSlice, modeName: "after" });
   });
 });

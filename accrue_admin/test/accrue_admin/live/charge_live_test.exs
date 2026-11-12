@@ -475,10 +475,8 @@ defmodule AccrueAdmin.ChargeLiveTest do
 
     html = render_click(element(view, "[data-ax-action-drawer-confirm]", "Confirm refund"))
     assert html =~ "Step-up required"
-
-    step_up_html = view |> element("#accrue-admin-step-up-dialog") |> render()
-    assert step_up_html =~ "Refund for payment"
-    assert step_up_html =~ charge.processor_id
+    assert html =~ "refund for payment"
+    assert html =~ charge.processor_id
 
     html = render_submit(view, "step_up_submit", %{"code" => "123456"})
 
@@ -548,8 +546,8 @@ defmodule AccrueAdmin.ChargeLiveTest do
 
     assert html =~ "Refund status not confirmed"
 
-    assert html =~
-             "Refund status is not confirmed. Check scoped payment activity before taking further action; Accrue will not retry automatically."
+    assert html =~ Copy.charge_refund_unconfirmed_info()
+    assert html =~ "may have reached the provider"
 
     refute html =~ "Refund created with fee-aware fields from the billing facade."
     refute html =~ "The provider declined the refund. No refund was accepted."

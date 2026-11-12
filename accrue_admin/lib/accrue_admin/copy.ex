@@ -1056,12 +1056,24 @@ defmodule AccrueAdmin.Copy do
   def charge_refund_pending_info,
     do: "Refund pending. Check payment activity for updates; Accrue will not retry automatically."
 
+  def charge_refund_declined_info,
+    do:
+      "The provider declined this refund. No refund was accepted. Check payment activity for the source-confirmed result."
+
   def charge_refund_unconfirmed_info,
     do:
-      "Refund status is not confirmed. Check scoped payment activity before taking further action; Accrue will not retry automatically."
+      "Outcome not confirmed. The request may have reached the provider. Check scoped payment activity before deciding whether another action is needed; Accrue will not retry automatically."
+
+  def charge_refund_step_up_message(payment_identity),
+    do: "Verify your identity to issue a refund for payment #{payment_identity}."
+
+  def charge_refund_dispatching_info(payment_identity),
+    do:
+      "Submitting refund for payment #{payment_identity}. Keep this record open while it is processed."
 
   def charge_refund_created_heading, do: "Refund created"
   def charge_refund_pending_heading, do: "Refund pending"
+  def charge_refund_declined_heading, do: "Refund declined"
   def charge_refund_unconfirmed_heading, do: "Refund status not confirmed"
 
   def charge_refund_braintree_eligibility_info,
