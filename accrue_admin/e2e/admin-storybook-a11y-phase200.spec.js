@@ -290,6 +290,10 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
         "billing-records-collection-content",
         "billing-records-invoice-detail-content",
         "billing-records-invoice-success-content",
+        "recovery-primary-content",
+        "recovery-flow-overview",
+        "recovery-flow-history",
+        "recovery-flow-return",
       ]);
       if (supplementalRegionMode && !supplementalRegionModes.has(supplementalRegionMode)) {
         throw new Error("unsupported Phase 257.1 supplemental region capture mode");
@@ -434,6 +438,8 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           const isInvoiceDetailContentMode =
             supplementalRegionMode === "billing-records-invoice-detail-content" ||
             supplementalRegionMode === "billing-records-invoice-success-content";
+          const isRecoveryPrimaryContentMode = supplementalRegionMode === "recovery-primary-content";
+          const isRecoveryMode = supplementalRegionMode.startsWith("recovery-");
           const resultStates = new Set(["result_confirmed", "result_pending", "result_failed", "result_unconfirmed"]);
           const billingStates = new Set(["scheduled_cancellation", "incomplete_evidence"]);
           const evidenceStates = new Set(["evidence_unavailable", "incomplete_evidence"]);
@@ -480,6 +486,21 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           if (isCustomerMode && pair.entry_id !== "screen.customer.detail") {
             throw new Error("customer detail supplemental capture cannot select another catalog entry");
           }
+          const recoveryPrimaryPairs = [
+            "area.recovery-analytics::catalog",
+            "flow.recovery-campaign-investigation::journey",
+            "screen.recovery.campaign::default",
+            "screen.recovery.overview::default",
+          ];
+          if (isRecoveryPrimaryContentMode && !recoveryPrimaryPairs.includes(`${pair.entry_id}::${pair.state}`)) {
+            throw new Error(`recovery primary-content capture cannot select ${pair.entry_id}/${pair.state}`);
+          }
+          if (
+            (supplementalRegionMode === "recovery-flow-overview" || supplementalRegionMode === "recovery-flow-history" || supplementalRegionMode === "recovery-flow-return") &&
+            `${pair.entry_id}::${pair.state}` !== "flow.recovery-campaign-investigation::journey"
+          ) {
+            throw new Error(`${supplementalRegionMode} capture only supports the recovery investigation journey`);
+          }
           const billingRecordsSelector = isBillingActionBandMode
             ? "[data-ax-action-band]"
             : isBillingFeedbackMode
@@ -501,7 +522,26 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
                     : isBillingRecordsMode && pair.entry_id === "screen.payment.detail"
                       ? 'details[data-ax-drill-section="refunds"]'
                       : "";
-          const selector = billingRecordsSelector || (isSubscriptionMode && resultStates.has(pair.state)
+          const recoverySelectors = {
+            "recovery-primary-content": {
+              "area.recovery-analytics": '[data-catalog-entry="area.recovery-analytics"]',
+              "flow.recovery-campaign-investigation": '[data-flow-entry="flow.recovery-campaign-investigation"]',
+              "screen.recovery.campaign": '.ax-page[aria-label="Payment retry history"]',
+              "screen.recovery.overview": '.ax-page[data-ax-overview="recovery"]',
+            },
+            "recovery-flow-overview": {
+              "flow.recovery-campaign-investigation": '[data-flow-step="recovery-overview"]',
+            },
+            "recovery-flow-history": {
+              "flow.recovery-campaign-investigation": '[data-flow-step="campaign-history"]',
+            },
+            "recovery-flow-return": {
+              "flow.recovery-campaign-investigation": 'section[aria-label="Recovery and return"]',
+            },
+          };
+          const selector = billingRecordsSelector || (isRecoveryMode
+            ? recoverySelectors[supplementalRegionMode]?.[pair.entry_id]
+            : isSubscriptionMode && resultStates.has(pair.state)
             ? '[data-role="subscription-action-result"]'
             : isSubscriptionMode && billingStates.has(pair.state)
               ? '[aria-label="Subscription details"] [data-ax-drill-section="billing-items"]'
@@ -557,7 +597,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
             throw new Error(`${pair.entry_id}/${pair.state} supplemental region has no measurable bounds`);
           }
           supplementalRegion = {
-            kind: isBillingRecordsMode || isBillingActionBandMode || isBillingFeedbackMode || isBillingCollectionContentMode || isInvoiceDetailContentMode
+            kind: isBillingRecordsMode || isBillingActionBandMode || isBillingFeedbackMode || isBillingCollectionContentMode || isInvoiceDetailContentMode || isRecoveryMode
               ? "source-bound-element-after-scroll"
               : "viewport-after-source-supported-scroll",
             selector,
@@ -600,6 +640,9 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           // This source-linked area is native Phoenix Storybook documentation, not a
           // product-profile preview. Keep its claim limit explicit in the capture receipt.
           "area.billing-records": "/billing/dev/storybook/areas/billing_records",
+          // Recovery has the same native area-documentation route shape; its source is
+          // storybook/areas/recovery.story.exs, so it must not claim the Accrue profile.
+          "area.recovery-analytics": "/billing/dev/storybook/areas/recovery",
         };
         const routePath = new URL(targetPage.url()).pathname;
         const nativeAreaDocumentation = pair.tier === "Area" && areaDocumentationRoutes[pair.entry_id] === routePath;
@@ -622,7 +665,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
         const capturesDir = path.join(outputDir, "captures");
         fs.mkdirSync(capturesDir, { recursive: true });
         const absolutePath = path.join(capturesDir, filename);
-        const imageBytes = supplementalRegionMode.startsWith("billing-records-")
+        const imageBytes = supplementalRegionMode.startsWith("billing-records-") || supplementalRegionMode.startsWith("recovery-")
           ? await targetPage.locator(supplementalRegion.selector).first().screenshot({ animations: "disabled" })
           : await targetPage.screenshot({ fullPage: !supplementalRegionMode, animations: "disabled" });
         fs.writeFileSync(absolutePath, imageBytes, { flag: "wx" });
@@ -875,6 +918,13 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           ) : supplementalRegionMode === "billing-records-action-band" ? [
             "screen.invoice.detail::default",
             "screen.payment.detail::questioned_payment",
+          ] : supplementalRegionMode === "recovery-primary-content" ? [
+            "area.recovery-analytics::catalog",
+            "flow.recovery-campaign-investigation::journey",
+            "screen.recovery.campaign::default",
+            "screen.recovery.overview::default",
+          ] : supplementalRegionMode === "recovery-flow-overview" || supplementalRegionMode === "recovery-flow-history" || supplementalRegionMode === "recovery-flow-return" ? [
+            "flow.recovery-campaign-investigation::journey",
           ] : [
             "screen.customer.detail::action_failed",
             "screen.customer.detail::empty_records",
@@ -889,11 +939,15 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
             ["embedded-320", "embedded-321", "viewport-1280", "viewport-320", "viewport-321"],
           ].map((items) => items.sort());
           const isBillingMode = supplementalRegionMode.startsWith("billing-records-");
+          const isRecoveryMode = supplementalRegionMode.startsWith("recovery-");
+          const recoveryWidthSets = [["embedded-320", "embedded-321", "viewport-1280", "viewport-320", "viewport-321"]].map((items) => items.sort());
           const validRegionWidths = isBillingMode
             ? billingWidthSets.some((items) => JSON.stringify(items) === JSON.stringify(selectedWidthNames))
+            : isRecoveryMode
+              ? recoveryWidthSets.some((items) => JSON.stringify(items) === JSON.stringify(selectedWidthNames))
             : widths.length === 1 && widths[0].name === "viewport-1280";
           if (
-            supplementalRegionMode === "subscription-detail-outcome-and-billing" || isBillingMode
+            supplementalRegionMode === "subscription-detail-outcome-and-billing" || isBillingMode || isRecoveryMode
               ? JSON.stringify(selectedSupplementalPairIds) !== JSON.stringify(expectedSupplementalPairIds)
               : selectedSupplementalPairIds.length === 0 || selectedSupplementalPairIds.some((id) => !expectedSupplementalPairIds.includes(id))
           ) {

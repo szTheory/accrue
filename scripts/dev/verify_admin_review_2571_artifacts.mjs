@@ -36,6 +36,7 @@ const NATIVE_AREA_DOCUMENTATION_ROUTES = new Map([
   ["area.customer-billing", "/billing/dev/storybook/areas/customer_billing"],
   ["area.subscription-investigation", "/billing/dev/storybook/areas/investigation"],
   ["area.billing-records", "/billing/dev/storybook/areas/billing_records"],
+  ["area.recovery-analytics", "/billing/dev/storybook/areas/recovery"],
 ]);
 
 export function phaseCatalogExportAllowed(requested, cwd) {

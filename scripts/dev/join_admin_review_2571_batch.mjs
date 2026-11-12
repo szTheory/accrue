@@ -99,13 +99,16 @@ function main(configPath) {
       .filter((item) => !String(item.id).includes("::supplemental::"))
       .map((item) => [item.case_id, item]));
 
-    for (const caseId of manifest.selected_case_ids || []) {
+    // A partial attempt can list the full intended selection while retaining
+    // only the exact captures that completed. Join those immutable rows and
+    // let the consumer's exact-set gate reject any uncovered case after the
+    // matching resumption runs have been assembled.
+    for (const [caseId, manifestCapture] of captures) {
       if (!expectedCaseIds.includes(caseId)) continue;
       const [entryId, state, theme, width] = caseId.split("::");
       const receiptRow = receiptRows.get(caseId);
       const renderedRow = renderedRows.get(caseId);
       const capture = receiptRow?.review_capture;
-      const manifestCapture = captures.get(caseId);
       const entry = catalog.entries.find((item) => item.id === entryId);
       if (!entry || !capture || !renderedRow?.review_capture || !manifestCapture) {
         fail(`${caseId} is missing exact capture metadata from the run receipt, rendered rows, or manifest`);
@@ -351,6 +354,7 @@ function main(configPath) {
     catalog_revision: assignments.catalog_revision,
     catalog_sha256: assignments.catalog_sha256,
     task: config.task,
+    ...(config.partial_attempts?.length ? { partial_attempts: config.partial_attempts } : {}),
     coverage: {
       expected_case_count: expectedCaseIds.length,
       reviewed_case_count: orderedCases.length,
