@@ -178,6 +178,8 @@ function main(configPath) {
 
   const supplementalArtifacts = [];
   const supplementalRecords = [];
+  const rawSupplementalDispositions = [];
+  const rawSupplementalCoverageGaps = [];
   const supplementalByArtifactAndCase = new Map();
   for (const artifactPath of config.supplemental_reviewer_artifacts || []) {
     const { value: artifact, fullPath } = readJson(artifactPath, "supplemental reviewer artifact");
@@ -253,6 +255,140 @@ function main(configPath) {
       supplementalRecords.push(record);
       supplementalByArtifactAndCase.set(`${relative}::${reviewed.case_id}`, record);
     }
+    for (const disposition of artifact.capture_dispositions || []) {
+      rawSupplementalDispositions.push({ artifact, relative, artifactSha256, disposition });
+    }
+    for (const gap of artifact.coverage_gaps || []) {
+      rawSupplementalCoverageGaps.push({ artifact, relative, artifactSha256, gap });
+    }
+  }
+
+  const supplementalCaptureDispositions = [];
+  const dispositionIds = new Set();
+  for (const { artifact, relative, artifactSha256, disposition } of rawSupplementalDispositions) {
+    const captureId = disposition.supplemental_capture_id;
+    if (!captureId || disposition.status !== "duplicate_unaccepted") {
+      fail(`${relative} capture disposition must identify a duplicate_unaccepted supplemental capture`);
+    }
+    if (dispositionIds.has(captureId)) fail(`${captureId} has more than one capture disposition`);
+    dispositionIds.add(captureId);
+    if (supplementalRecords.some((record) => record.capture.id === captureId)) {
+      fail(`${captureId} cannot be both independently reviewed and dispositioned`);
+    }
+    const baseCase = casesById.get(disposition.case_id);
+    if (!baseCase) fail(`${relative} capture disposition references an unassembled base case: ${disposition.case_id}`);
+    if (!disposition.reason) fail(`${captureId} capture disposition has no reason`);
+    const matchingRuns = [];
+    for (const [runId, runData] of runDataById) {
+      const [entryId, state, theme, width] = disposition.case_id.split("::");
+      const receiptRow = (runData.receipt.rows || []).find((row) =>
+        `${row.entry_id}::${row.state}::${row.theme}::${row.width}` === `${entryId}::${state}::${theme}::${width}`
+      );
+      const capture = receiptRow?.supplemental_capture;
+      const manifestCapture = (runData.manifest.captures || []).find((item) => item.id === captureId);
+      const renderedRow = (runData.rendered.rows || []).find((row) =>
+        `${row.entry_id}::${row.state}::${row.theme}::${row.width}` === disposition.case_id
+      );
+      if (
+        capture?.id === captureId &&
+        capture.case_id === disposition.case_id &&
+        capture.path === disposition.path &&
+        capture.sha256 === disposition.sha256 &&
+        manifestCapture?.case_id === disposition.case_id &&
+        manifestCapture?.path === capture.path &&
+        manifestCapture?.sha256 === capture.sha256 &&
+        renderedRow?.supplemental_capture?.id === capture.id &&
+        renderedRow?.supplemental_capture?.path === capture.path &&
+        renderedRow?.supplemental_capture?.sha256 === capture.sha256
+      ) {
+        matchingRuns.push({ runId, capture });
+      }
+    }
+    if (matchingRuns.length !== 1) fail(`${captureId} disposition must match one exact receipt/render/manifest run; found ${matchingRuns.length}`);
+    const { runId, capture } = matchingRuns[0];
+    const captureFullPath = path.resolve(PHASE_DIR, capture.path);
+    const captureRelativePath = path.relative(PHASE_DIR, captureFullPath);
+    if (captureRelativePath === ".." || captureRelativePath.startsWith(`..${path.sep}`) || path.isAbsolute(captureRelativePath)) {
+      fail(`${captureId} disposition path escapes the Phase 257.1 evidence root`);
+    }
+    if (digest(readFileSync(captureFullPath)) !== capture.sha256) fail(`${captureId} disposition image hash differs from its retained bytes`);
+    const representativeId = disposition.duplicate_of?.supplemental_capture_id;
+    const representative = supplementalRecords.find((record) => record.capture.id === representativeId);
+    const captureIdentity = disposition.case_id.split("::");
+    const representativeIdentity = representative?.case_id.split("::") || [];
+    if (
+      !representative ||
+      representative.capture.path !== disposition.duplicate_of?.path ||
+      representative.capture.sha256 !== disposition.duplicate_of?.sha256 ||
+      representative.capture.sha256 !== capture.sha256 ||
+      captureIdentity[0] !== representativeIdentity[0] ||
+      captureIdentity[2] !== representativeIdentity[2] ||
+      captureIdentity[3] !== representativeIdentity[3]
+    ) {
+      fail(`${captureId} duplicate disposition has no exact independently reviewed image representative`);
+    }
+    supplementalCaptureDispositions.push({
+      case_id: disposition.case_id,
+      capture,
+      status: "duplicate_unaccepted",
+      reason: disposition.reason,
+      duplicate_of: {
+        capture_id: representative.capture.id,
+        path: representative.capture.path,
+        sha256: representative.capture.sha256,
+      },
+      reviewer_artifact_path: relative,
+      reviewer_artifact_sha256: artifactSha256,
+      disposition_reviewer: artifact.reviewer,
+    });
+    if (supplementalCaptureDispositions.at(-1).capture.run_id !== runId) fail(`${captureId} disposition run identity differs`);
+  }
+
+  const supplementalCoverageGaps = [];
+  for (const { artifact, relative, artifactSha256, gap } of rawSupplementalCoverageGaps) {
+    const disposition = supplementalCaptureDispositions.find((item) => item.capture.id === gap.supplemental_capture_id);
+    const related = supplementalRecords.find((item) => item.capture.id === gap.related_reviewed_region?.supplemental_capture_id);
+    if (
+      !disposition ||
+      disposition.case_id !== gap.case_id ||
+      disposition.capture.path !== gap.path ||
+      disposition.capture.sha256 !== gap.sha256 ||
+      gap.status !== "state_specific_projection_region_unverified" ||
+      gap.duplicate_of?.supplemental_capture_id !== disposition.duplicate_of.capture_id ||
+      gap.duplicate_of?.path !== disposition.duplicate_of.path ||
+      gap.duplicate_of?.sha256 !== disposition.duplicate_of.sha256 ||
+      !related ||
+      related.case_id !== gap.related_reviewed_region.case_id ||
+      related.case_id !== gap.case_id ||
+      related.capture.path !== gap.related_reviewed_region.path ||
+      related.capture.sha256 !== gap.related_reviewed_region.sha256
+    ) {
+      fail(`${gap.supplemental_capture_id || "supplemental coverage gap"} is not tied to its exact unaccepted image and reviewed companion region`);
+    }
+    supplementalCoverageGaps.push({
+      ...gap,
+      reviewer: artifact.reviewer,
+      reviewer_artifact_path: relative,
+      reviewer_artifact_sha256: artifactSha256,
+    });
+  }
+
+  const supplementalCaptureIds = [];
+  for (const runData of runDataById.values()) {
+    for (const capture of runData.manifest.captures || []) {
+      if (String(capture.id).includes("::supplemental::")) supplementalCaptureIds.push(capture.id);
+    }
+  }
+  const accountedSupplementalIds = [
+    ...supplementalRecords.map((record) => record.capture.id),
+    ...supplementalCaptureDispositions.map((record) => record.capture.id),
+  ];
+  const sortIds = (values) => [...values].sort();
+  if (new Set(supplementalCaptureIds).size !== supplementalCaptureIds.length) {
+    fail("supplemental capture runs contain duplicate exact capture IDs");
+  }
+  if (JSON.stringify(sortIds(supplementalCaptureIds)) !== JSON.stringify(sortIds(accountedSupplementalIds))) {
+    fail("supplemental capture runs are not fully reconciled to independent reviews or explicit dispositions");
   }
 
   const assembledFindings = [];
@@ -373,9 +509,12 @@ function main(configPath) {
         ? {
             supplemental_evidence: {
               expected_capture_count: supplementalRecords.length,
+            captured_image_count: supplementalCaptureIds.length,
               purpose: config.supplemental_purpose || "Source-bound scrolled/disclosed regions add content visibility to exact base cases; they do not create duplicate case judgments.",
               reviewer_artifacts: supplementalArtifacts,
               records: supplementalRecords,
+            capture_dispositions: supplementalCaptureDispositions,
+            coverage_gaps: supplementalCoverageGaps,
             },
           }
         : {}),

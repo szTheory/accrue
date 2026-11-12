@@ -358,10 +358,64 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           "screen.coupon.collection::default",
           "screen.promotion-code.collection::default",
         ],
+        "commercial-collection-outcomes": [
+          "screen.coupon.collection::queue_empty",
+          "screen.coupon.collection::filtered_empty",
+          "screen.coupon.collection::loading",
+          "screen.coupon.collection::boundary",
+          "screen.coupon.collection::long_content",
+          "screen.coupon.collection::duplicate_labels",
+          "screen.promotion-code.collection::queue_empty",
+          "screen.promotion-code.collection::filtered_empty",
+          "screen.promotion-code.collection::loading",
+          "screen.promotion-code.collection::boundary",
+          "screen.promotion-code.collection::long_content",
+          "screen.promotion-code.collection::duplicate_labels",
+        ],
         "commercial-coupon-related-codes": ["screen.coupon.detail::default"],
+        "commercial-coupon-empty-relation": ["screen.coupon.detail::no_promotion_codes"],
         "commercial-coupon-projection-terms": ["screen.coupon.detail::default"],
+        "commercial-coupon-projection-outcomes": [
+          "screen.coupon.detail::missing_evidence",
+          "screen.coupon.detail::boundary",
+          "screen.coupon.detail::long_content",
+        ],
+        "commercial-coupon-detail-summary-card": [
+          "screen.coupon.detail::no_promotion_codes",
+          "screen.coupon.detail::missing_evidence",
+          "screen.coupon.detail::boundary",
+          "screen.coupon.detail::long_content",
+        ],
+        "commercial-coupon-detail-summary-list": [
+          "screen.coupon.detail::no_promotion_codes",
+          "screen.coupon.detail::missing_evidence",
+          "screen.coupon.detail::boundary",
+          "screen.coupon.detail::long_content",
+        ],
         "commercial-promotion-parent-coupon": ["screen.promotion-code.detail::default"],
+        "commercial-promotion-no-parent": ["screen.promotion-code.detail::no_coupon"],
         "commercial-promotion-redemption-boundaries": ["screen.promotion-code.detail::default"],
+        "commercial-promotion-boundary-outcomes": [
+          "screen.promotion-code.detail::missing_evidence",
+          "screen.promotion-code.detail::boundary",
+          "screen.promotion-code.detail::long_content",
+        ],
+        "commercial-promotion-detail-summary-card": [
+          "screen.promotion-code.detail::no_coupon",
+          "screen.promotion-code.detail::missing_evidence",
+          "screen.promotion-code.detail::boundary",
+          "screen.promotion-code.detail::long_content",
+        ],
+        "commercial-promotion-detail-summary-list": [
+          "screen.promotion-code.detail::no_coupon",
+          "screen.promotion-code.detail::missing_evidence",
+          "screen.promotion-code.detail::boundary",
+          "screen.promotion-code.detail::long_content",
+        ],
+        "commercial-detail-read-unavailable": [
+          "screen.coupon.detail::read_unavailable",
+          "screen.promotion-code.detail::read_unavailable",
+        ],
         "commercial-flow-entry": [
           "flow.coupon-review::journey",
           "flow.promotion-code-review::journey",
@@ -874,17 +928,75 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
               "screen.coupon.collection::default": '[data-catalog-production-renderer] #coupons',
               "screen.promotion-code.collection::default": '[data-catalog-production-renderer] #promotion-codes',
             },
+            "commercial-collection-outcomes": {
+              "screen.coupon.collection::queue_empty": '[data-catalog-production-renderer] #coupons',
+              "screen.coupon.collection::filtered_empty": '[data-catalog-production-renderer] #coupons',
+              "screen.coupon.collection::loading": '[data-catalog-production-renderer] #coupons',
+              "screen.coupon.collection::boundary": '[data-catalog-production-renderer] #coupons',
+              "screen.coupon.collection::long_content": '[data-catalog-production-renderer] #coupons',
+              "screen.coupon.collection::duplicate_labels": '[data-catalog-production-renderer] #coupons',
+              "screen.promotion-code.collection::queue_empty": '[data-catalog-production-renderer] #promotion-codes',
+              "screen.promotion-code.collection::filtered_empty": '[data-catalog-production-renderer] #promotion-codes',
+              "screen.promotion-code.collection::loading": '[data-catalog-production-renderer] #promotion-codes',
+              "screen.promotion-code.collection::boundary": '[data-catalog-production-renderer] #promotion-codes',
+              "screen.promotion-code.collection::long_content": '[data-catalog-production-renderer] #promotion-codes',
+              "screen.promotion-code.collection::duplicate_labels": '[data-catalog-production-renderer] #promotion-codes',
+            },
             "commercial-coupon-related-codes": {
               "screen.coupon.detail::default": '[data-catalog-production-renderer] details[data-ax-drill-section="promotion-codes"]',
+            },
+            "commercial-coupon-empty-relation": {
+              "screen.coupon.detail::no_promotion_codes": '[data-catalog-production-renderer] details[data-ax-drill-section="promotion-codes"]',
             },
             "commercial-coupon-projection-terms": {
               "screen.coupon.detail::default": '[data-catalog-production-renderer] details[data-ax-drill-section="projection-details"]',
             },
+            "commercial-coupon-projection-outcomes": {
+              "screen.coupon.detail::missing_evidence": '[data-catalog-production-renderer] details[data-ax-drill-section="projection-details"]',
+              "screen.coupon.detail::boundary": '[data-catalog-production-renderer] details[data-ax-drill-section="projection-details"]',
+              "screen.coupon.detail::long_content": '[data-catalog-production-renderer] details[data-ax-drill-section="projection-details"]',
+            },
+            "commercial-coupon-detail-summary-card": {
+              "screen.coupon.detail::no_promotion_codes": '[data-catalog-production-renderer] .ax-summary-card',
+              "screen.coupon.detail::missing_evidence": '[data-catalog-production-renderer] .ax-summary-card',
+              "screen.coupon.detail::boundary": '[data-catalog-production-renderer] .ax-summary-card',
+              "screen.coupon.detail::long_content": '[data-catalog-production-renderer] .ax-summary-card',
+            },
+            "commercial-coupon-detail-summary-list": {
+              "screen.coupon.detail::no_promotion_codes": '[data-catalog-production-renderer] [data-ax-summary-list]',
+              "screen.coupon.detail::missing_evidence": '[data-catalog-production-renderer] [data-ax-summary-list]',
+              "screen.coupon.detail::boundary": '[data-catalog-production-renderer] [data-ax-summary-list]',
+              "screen.coupon.detail::long_content": '[data-catalog-production-renderer] [data-ax-summary-list]',
+            },
             "commercial-promotion-parent-coupon": {
               "screen.promotion-code.detail::default": '[data-catalog-production-renderer] details[data-ax-drill-section="parent-coupon"]',
             },
+            "commercial-promotion-no-parent": {
+              "screen.promotion-code.detail::no_coupon": '[data-catalog-production-renderer] details[data-ax-drill-section="parent-coupon"]',
+            },
             "commercial-promotion-redemption-boundaries": {
               "screen.promotion-code.detail::default": '[data-catalog-production-renderer] details[data-ax-drill-section="redemption-boundaries"]',
+            },
+            "commercial-promotion-boundary-outcomes": {
+              "screen.promotion-code.detail::missing_evidence": '[data-catalog-production-renderer] details[data-ax-drill-section="redemption-boundaries"]',
+              "screen.promotion-code.detail::boundary": '[data-catalog-production-renderer] details[data-ax-drill-section="redemption-boundaries"]',
+              "screen.promotion-code.detail::long_content": '[data-catalog-production-renderer] details[data-ax-drill-section="redemption-boundaries"]',
+            },
+            "commercial-promotion-detail-summary-card": {
+              "screen.promotion-code.detail::no_coupon": '[data-catalog-production-renderer] .ax-summary-card',
+              "screen.promotion-code.detail::missing_evidence": '[data-catalog-production-renderer] .ax-summary-card',
+              "screen.promotion-code.detail::boundary": '[data-catalog-production-renderer] .ax-summary-card',
+              "screen.promotion-code.detail::long_content": '[data-catalog-production-renderer] .ax-summary-card',
+            },
+            "commercial-promotion-detail-summary-list": {
+              "screen.promotion-code.detail::no_coupon": '[data-catalog-production-renderer] [data-ax-summary-list]',
+              "screen.promotion-code.detail::missing_evidence": '[data-catalog-production-renderer] [data-ax-summary-list]',
+              "screen.promotion-code.detail::boundary": '[data-catalog-production-renderer] [data-ax-summary-list]',
+              "screen.promotion-code.detail::long_content": '[data-catalog-production-renderer] [data-ax-summary-list]',
+            },
+            "commercial-detail-read-unavailable": {
+              "screen.coupon.detail::read_unavailable": '[data-catalog-production-renderer] [data-role="coupon-unavailable"]',
+              "screen.promotion-code.detail::read_unavailable": '[data-catalog-production-renderer] [data-role="promotion-code-unavailable"]',
             },
             "commercial-flow-entry": {
               "flow.coupon-review::journey": '[data-flow-step="coupon-entry"]',
@@ -933,7 +1045,9 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
             supplementalRegionMode === "connected-accounts-detail-core-content";
           const commercialDisclosure = isCommercialMode && [
             "commercial-coupon-projection-terms",
+            "commercial-coupon-projection-outcomes",
             "commercial-promotion-redemption-boundaries",
+            "commercial-promotion-boundary-outcomes",
           ].includes(supplementalRegionMode);
           if ((isCustomerMode && evidenceStates.has(pair.state)) || (isBillingRecordsMode && pair.state === "questioned_payment") || auditDeliveryDisclosure) {
             if (!(await region.evaluate((element) => element.open))) {

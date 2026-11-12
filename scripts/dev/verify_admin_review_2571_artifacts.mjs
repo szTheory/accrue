@@ -772,6 +772,10 @@ function validateSupplementalIndex(ledger, definition, runById, catalog, fullBat
   const index = ledger.supplemental_evidence;
   const records = index.records || [];
   const expectedIds = [];
+  const dispositionIds = [];
+  const coverageGapIds = [];
+  const artifactDispositions = new Map();
+  const artifactCoverageGaps = new Map();
   const artifacts = new Map();
   const artifactReferences = index.reviewer_artifacts || [];
   if (!Array.isArray(artifactReferences)) fail(`${definition.name} supplemental reviewer artifacts must be an array`);
@@ -787,9 +791,50 @@ function validateSupplementalIndex(ledger, definition, runById, catalog, fullBat
     for (const reviewed of artifact.reviewed_cases || []) {
       if (reviewed.supplemental_capture_id) expectedIds.push(reviewed.supplemental_capture_id);
     }
+    for (const disposition of artifact.capture_dispositions || []) {
+      if (disposition.supplemental_capture_id) {
+        dispositionIds.push(disposition.supplemental_capture_id);
+        artifactDispositions.set(disposition.supplemental_capture_id, { disposition, artifact, relative });
+      }
+    }
+    for (const gap of artifact.coverage_gaps || []) {
+      if (gap.supplemental_capture_id) {
+        coverageGapIds.push(gap.supplemental_capture_id);
+        artifactCoverageGaps.set(gap.supplemental_capture_id, { gap, artifact, relative });
+      }
+    }
   }
   assertUnique(expectedIds, `${definition.name} supplemental reviewer capture IDs`);
+  assertUnique(dispositionIds, `${definition.name} supplemental capture disposition IDs`);
+  if (expectedIds.some((id) => dispositionIds.includes(id))) fail(`${definition.name} supplemental capture cannot be both reviewed and dispositioned`);
   assertExactSet(records.map((row) => row.capture.id), expectedIds, "supplemental independent image reviews");
+  const indexedDispositions = index.capture_dispositions || [];
+  assertUnique(indexedDispositions.map((row) => row.capture?.id), `${definition.name} ledger capture disposition IDs`);
+  assertExactSet(indexedDispositions.map((row) => row.capture?.id), dispositionIds, "supplemental capture dispositions");
+  assertUnique(coverageGapIds, `${definition.name} supplemental coverage gap IDs`);
+  const indexedCoverageGaps = index.coverage_gaps || [];
+  assertUnique(indexedCoverageGaps.map((row) => row.supplemental_capture_id), `${definition.name} ledger coverage gap IDs`);
+  assertExactSet(indexedCoverageGaps.map((row) => row.supplemental_capture_id), coverageGapIds, "supplemental state-specific coverage gaps");
+  if (runById.size) {
+    const capturedSupplementalIds = [];
+    for (const run of runById.values()) {
+      for (const capture of run.manifest.captures || []) {
+        if (String(capture.id).includes("::supplemental::")) capturedSupplementalIds.push(capture.id);
+      }
+    }
+    assertUnique(capturedSupplementalIds, `${definition.name} captured supplemental IDs`);
+    assertExactSet(
+      [...expectedIds, ...dispositionIds],
+      capturedSupplementalIds,
+      "captured supplemental images reconciled to independent reviews or explicit dispositions",
+    );
+    if (index.captured_image_count !== undefined && index.captured_image_count !== capturedSupplementalIds.length) {
+      fail(`${definition.name} supplemental captured-image count differs from its retained manifests`);
+    }
+    if (index.expected_capture_count !== undefined && index.expected_capture_count !== records.length) {
+      fail(`${definition.name} supplemental reviewed-image count differs from its retained reviews`);
+    }
+  }
   if (fullBatch && definition.name === "customer-subscription" && expectedIds.length !== 20) {
     fail(`customer-subscription supplemental review set expected 20 images, found ${expectedIds.length}`);
   }
@@ -817,6 +862,97 @@ function validateSupplementalIndex(ledger, definition, runById, catalog, fullBat
     const captureReview = record.review;
     validateReview(captureReviewAdapter(captureReview), [record.capture], run.record.producer);
     validateReviewerArtifact(captureReview, record.case_id, record.capture);
+  }
+  const rowByCaptureId = new Map(records.map((record) => [record.capture.id, record]));
+  const dispositionByCaptureId = new Map(indexedDispositions.map((record) => [record.capture.id, record]));
+  for (const record of indexedDispositions) {
+    if (record.status !== "duplicate_unaccepted") fail(`${record.capture?.id || "supplemental disposition"} has an unsupported disposition`);
+    nonEmpty(record.reason, `${record.capture?.id} disposition reason`);
+    const capture = record.capture;
+    const base = rowById.get(record.case_id);
+    if (!base || !definition.case_ids.includes(record.case_id)) fail(`${record.case_id} disposition has no exact main case`);
+    if (capture?.case_id !== record.case_id || !capture.id.includes("::supplemental::")) {
+      fail(`${record.case_id} disposition capture identity differs`);
+    }
+    const run = runById.get(capture.run_id);
+    if (!run) fail(`${capture.id} disposition references an unknown capture run`);
+    const artifactReference = artifactReferences.find((reference) => reference.path === record.reviewer_artifact_path);
+    const source = artifacts.get(record.reviewer_artifact_path);
+    const sourceRow = artifactDispositions.get(capture.id);
+    if (
+      !artifactReference || !source || !sourceRow ||
+      record.reviewer_artifact_sha256 !== artifactReference.sha256 ||
+      sourceRow.relative !== record.reviewer_artifact_path ||
+      sourceRow.disposition.path !== capture.path ||
+      sourceRow.disposition.sha256 !== capture.sha256 ||
+      sourceRow.disposition.case_id !== record.case_id ||
+      sourceRow.disposition.status !== record.status
+    ) {
+      fail(`${capture.id} disposition differs from its source reviewer artifact`);
+    }
+    const representative = rowByCaptureId.get(record.duplicate_of?.capture_id);
+    if (
+      !representative ||
+      representative.capture.path !== record.duplicate_of?.path ||
+      representative.capture.sha256 !== record.duplicate_of?.sha256 ||
+      representative.capture.sha256 !== capture.sha256
+    ) {
+      fail(`${capture.id} duplicate disposition has no exact independently reviewed representative`);
+    }
+    const caseIdentityParts = record.case_id.split("::");
+    const representativeCaseParts = representative.case_id.split("::");
+    if (
+      caseIdentityParts[0] !== representativeCaseParts[0] ||
+      caseIdentityParts[2] !== representativeCaseParts[2] ||
+      caseIdentityParts[3] !== representativeCaseParts[3]
+    ) {
+      fail(`${capture.id} duplicate disposition crosses entry/theme/width identity`);
+    }
+    const adapted = validateCaptureProvenance(
+      { ...base, capture_id: capture.id, capture, source_sha256: capture.source_sha256, source_paths: capture.source_paths },
+      capture,
+      run,
+      "supplemental_capture",
+    );
+    if (sourceRow.disposition.duplicate_of?.supplemental_capture_id !== representative.capture.id) {
+      fail(`${capture.id} duplicate representative differs from its source reviewer artifact`);
+    }
+    if (
+      sourceRow.disposition.duplicate_of?.path !== representative.capture.path ||
+      sourceRow.disposition.duplicate_of?.sha256 !== representative.capture.sha256
+    ) {
+      fail(`${capture.id} duplicate path/hash differs from its source reviewer artifact`);
+    }
+    if (adapted.sha256 !== record.duplicate_of.sha256) fail(`${capture.id} duplicate hash differs from its exact representative`);
+  }
+  for (const gap of indexedCoverageGaps) {
+    const sourceGap = artifactCoverageGaps.get(gap.supplemental_capture_id);
+    const disposition = dispositionByCaptureId.get(gap.supplemental_capture_id);
+    const related = rowByCaptureId.get(gap.related_reviewed_region?.supplemental_capture_id);
+    if (
+      !sourceGap || !disposition || !related ||
+      sourceGap.relative !== gap.reviewer_artifact_path ||
+      sourceGap.gap.case_id !== gap.case_id ||
+      sourceGap.gap.path !== gap.path ||
+      sourceGap.gap.sha256 !== gap.sha256 ||
+      sourceGap.gap.status !== gap.status ||
+      sourceGap.gap.reason !== gap.reason ||
+      sourceGap.gap.source_region_selector !== gap.source_region_selector ||
+      sourceGap.artifact.reviewer !== gap.reviewer ||
+      gap.reviewer_artifact_sha256 !== artifactReferences.find((reference) => reference.path === gap.reviewer_artifact_path)?.sha256 ||
+      disposition.case_id !== gap.case_id ||
+      disposition.capture.path !== gap.path ||
+      disposition.capture.sha256 !== gap.sha256 ||
+      disposition.duplicate_of.capture_id !== gap.duplicate_of?.supplemental_capture_id ||
+      disposition.duplicate_of.path !== gap.duplicate_of?.path ||
+      disposition.duplicate_of.sha256 !== gap.duplicate_of?.sha256 ||
+      related.case_id !== gap.related_reviewed_region.case_id ||
+      related.case_id !== gap.case_id ||
+      related.capture.path !== gap.related_reviewed_region.path ||
+      related.capture.sha256 !== gap.related_reviewed_region.sha256
+    ) {
+      fail(`${gap.supplemental_capture_id} coverage gap differs from its source-bound duplicate and reviewed companion`);
+    }
   }
 }
 
