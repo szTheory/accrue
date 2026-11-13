@@ -5,16 +5,16 @@ milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "257.2"
 current_phase_name: Admin Shared Pattern Remediation (INSERTED)
 status: executing
-stopped_at: Phase 257.2 Plan 03 complete; continuing with Plan 04
-last_updated: "2026-11-13T01:30:03Z"
+stopped_at: Phase 257.2 Plan 04 complete; continue with Plan 05
+last_updated: "2026-11-13T03:32:44Z"
 last_activity: 2026-11-12
-last_activity_desc: Phase 257.2 subscription cancellation review and matched 70-row evidence complete; independent review next
-state_head: 2a892a75c
+last_activity_desc: Phase 257.2 Plan 04 safety repairs, 160-row evidence reconciliation, independent expert/security reviews, and full verification complete
+state_head: 177adcb58
 progress:
   total_phases: 7
   completed_phases: 5
   total_plans: 45
-  completed_plans: 41
+  completed_plans: 42
   percent: 71
 ---
 
@@ -31,14 +31,14 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 **Review setup correction:** The owner found the initial mounted review used the legacy branding fallback. The server on port 42179 was launched with `ACCRUE_ADMIN_E2E_BRAND_PROFILE=accrue`, matching Phoenix Storybook. Its current Storybook JavaScript asset is now older than the checked-in bundle, so restart it before presenting a later review. Focused headless checks verified the profile, fonts/marks, light/dark palettes, narrow reflow and scoped customer/subscription return. Use the corrected startup in `257-UAT-RUNBOOK.md`; operator comprehension remains unmeasured/non-blocking under the owner-revised acceptance.
 **Component-theme correction:** Subsequent owner screenshots found a saved-dark AppShell overriding the root profile with legacy tokens. The shared CSS now inherits mounted theme state correctly and applies the missing brandbook Admin type/shape/title-line roles. The saved-preference regression passes on desktop/mobile; detailed current checks are in `.planning/notes/2026-11-10-admin-brand-theme-correction.md`. This supersedes the earlier canvas-only evidence; the reported gap is now closed by independent automated/expert verification; the owner waived manual observation.
 **Progress:** [███████░░░] 71%
-**Completed work:** Phase 257.1 completed all twelve plans and passed independent goal verification. The source-bound audit preserves every finding and all sixteen owner observations, with explicit rendered/documentation and observed/source-only limits. For Phase 257.2, the owner approved the bounded money-action batch; payment, invoice and subscription review/result repairs now have matched selected-state evidence. Plan 04 will independently review the complete tasks and security safeguards; residual scope still requires the explicit Plan 06 owner decision before Phase 258. See the phase summaries and evidence for current limits. The efficiency correction is durable in AGENTS and the iteration note: prove useful states before expanding capture, reuse unchanged evidence and bound closeout.
+**Completed work:** Phase 257.1 completed all twelve plans and passed independent goal verification. The source-bound audit preserves every finding and all sixteen owner observations, with explicit rendered/documentation and observed/source-only limits. For Phase 257.2, the owner approved the bounded money-action batch; payment, invoice and subscription flows now have selected-state evidence, and Plan 04's unconfirmed-action repairs passed the full ExUnit and mounted checks plus independent expert/security review. Evidence retains explicit width and historical-image limits. Plans 05 and 06 remain; Plan 06 preserves the owner decision before residual assignments or Phase 258. See the phase summaries and evidence. The efficiency correction is durable in AGENTS and the iteration note: prove useful states before expanding capture, reuse unchanged evidence and bound closeout.
 
 ## Current Position
 
 Phase: 257.2 (Admin Shared Pattern Remediation (INSERTED)) — EXECUTING
-Plan: 3 of 6 complete; Plan 04 next
+Plan: 4 of 6 complete; Plan 05 next
 Status: Executing Phase 257.2
-Last activity: 2026-11-12 — Subscription cancellation review and matched state evidence complete
+Last activity: 2026-11-12 — Plan 04 repairs, review, and verification complete
 
 
 ## Performance Metrics

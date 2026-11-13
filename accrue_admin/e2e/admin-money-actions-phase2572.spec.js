@@ -430,7 +430,7 @@ function readCaseIndex() {
 }
 
 function validateInvocation() {
-  if (!["before", "after"].includes(mode)) throw new Error("Set ADMIN_REMEDIATION_2572_MODE=before or after.");
+  if (!["before", "after", "mounted"].includes(mode)) throw new Error("Set ADMIN_REMEDIATION_2572_MODE=before, after, or mounted.");
   const legacy = Object.keys(process.env).filter((name) => name.startsWith("ADMIN_REVIEW_2571_"));
   if (legacy.length) throw new Error(`Legacy Phase 257.1 browser variables must be unset: ${legacy.join(", ")}`);
   if (process.env.ACCRUE_ADMIN_E2E_BRAND_PROFILE !== "accrue") {
@@ -462,6 +462,64 @@ async function seedStorybook(page) {
     return { status: response.status, body: await response.json() };
   });
   expect(result.status, "The phase-owned deterministic Storybook seed succeeds").toBe(200);
+}
+
+async function seedMountedScenario(page, scenario) {
+  const response = await page.request.post(`/__e2e__/seed/${scenario}`);
+  expect(response.ok(), `The owned disposable ${scenario} fixture seeds successfully`).toBeTruthy();
+  return response.json();
+}
+
+async function login(page, target = "/billing") {
+  await page.goto(`/__e2e__/login?to=${encodeURIComponent(target)}`);
+  await expect(page.locator("#main-content, main").first()).toBeVisible();
+  await page.waitForFunction(() => document.querySelector(".phx-connected") !== null, undefined, { timeout: 15_000 });
+}
+
+async function clickActionTrigger(page, { name, trigger, preferMenu = false }) {
+  const direct = page.getByRole("button", { name: trigger }).first();
+  if (!preferMenu && (await direct.count()) > 0 && (await direct.isVisible().catch(() => false))) {
+    await direct.click();
+    return;
+  }
+
+  const menu = page.locator("[data-ax-action-overflow-menu]").first();
+  await expect(menu, `${name}: overflow action menu`).toBeVisible();
+  await menu.locator("summary").click();
+
+  const item = page.getByRole("menuitem", { name: trigger }).first();
+  await expect(item, `${name}: menu item`).toBeVisible();
+  await item.click();
+}
+
+async function visibleDrawer(page, label) {
+  const drawer = page.locator("#ax-overlay-root [data-presentation='drawer']").first();
+  await expect(drawer, `${label}: drawer`).toBeVisible();
+  return drawer;
+}
+
+async function expectFocusWithin(page, selector) {
+  await expect.poll(
+    () => page.evaluate((value) => {
+      const root = document.querySelector(value);
+      return Boolean(root && document.activeElement && root.contains(document.activeElement));
+    }, selector),
+    { message: `keyboard focus remains inside ${selector}`, timeout: 5_000 },
+  ).toBe(true);
+}
+
+async function expectReturnRoute(page, label, expectedPath, expectedQuery) {
+  const link = page.getByRole("link", { name: label });
+  await expect(link, "the source-supported return link remains visible").toBeVisible();
+  const href = await link.getAttribute("href");
+  const target = new URL(href, page.url());
+  expect(target.pathname).toBe(expectedPath);
+  for (const [key, value] of Object.entries(expectedQuery)) expect(target.searchParams.get(key)).toBe(value);
+  await link.click();
+  await expect.poll(() => {
+    const url = new URL(page.url());
+    return url.pathname === expectedPath && Object.entries(expectedQuery).every(([key, value]) => url.searchParams.get(key) === value);
+  }).toBe(true);
 }
 
 function caseSelector(row) {
@@ -919,6 +977,7 @@ async function captureRows(page, rows, { cases, runId, captureSlice, reusedRun =
         theme: row.theme,
         zoom: row.zoom,
         brand_profile: row.brand_profile,
+        evidence_authority: "static-phoenix-storybook",
         capture_region: screenshotRegion,
         capture_selector: selector,
         production_container_selector: productionContainerSelector,
@@ -1086,5 +1145,114 @@ test.describe("Phase 257.2 source-bound money-action captures", () => {
     const runId = crypto.randomUUID();
     const captureSlice = selectionFilter ? `${slice}-debug` : slice;
     await captureRows(page, selectedAfterCases(cases), { cases, runId, captureSlice, modeName: "after" });
+  });
+
+  test("@phase2572-mounted stages the selected billing actions and proves safe dismissal and scoped return", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "chromium-desktop", "Run the owned mounted flow once in the desktop project.");
+    test.skip(mode !== "mounted", "Mounted interaction proof uses mounted mode.");
+    test.setTimeout(240_000);
+    validateInvocation();
+    await assertOwnedServer(page);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const fixtures = await seedMountedScenario(page, "phase241-review-matrix");
+    const profile = page.locator(".ax-shell[data-admin-profile]");
+
+    const paymentReturn = `/billing/customers/${fixtures.customer_id}?tab=payments`;
+    const paymentRoute = `/billing/payments/${fixtures.charge_id}?return_to=${encodeURIComponent(paymentReturn)}`;
+    await login(page, paymentRoute);
+    await expect(profile).toHaveAttribute("data-admin-profile", "accrue");
+    await expect(page.locator(".ax-page")).toContainText(fixtures.charge_id);
+    await expect(page.getByRole("button", { name: "Refund charge" })).toBeVisible();
+    const paymentRefunds = page.locator('[data-ax-drill-section="refunds"]');
+    const existingRefunds = await paymentRefunds.innerText();
+    expect(existingRefunds).toContain("re_e2e_phase199_seeded");
+    await page.getByRole("button", { name: "Refund charge" }).click();
+    const paymentDrawer = await visibleDrawer(page, "payment refund");
+    await expectFocusWithin(page, "#ax-overlay-root .ax-detail-drawer");
+    const paymentForm = paymentDrawer.locator("[data-ax-action-drawer-form][data-role='refund-form']");
+    await paymentForm.locator('[name="amount_minor"]').fill("2000");
+    await paymentForm.locator('[name="reason"]').fill("requested_by_customer");
+    await paymentForm.getByRole("button", { name: "Review refund" }).click();
+    await expect(paymentDrawer).toContainText("$20.00");
+    await expect(paymentDrawer).toContainText(fixtures.customer_id);
+    const paymentConfirm = paymentDrawer.getByRole("button", { name: "Confirm refund" });
+    await expect(paymentConfirm).toBeEnabled();
+    await paymentConfirm.click();
+    const paymentChallenge = page.locator("#ax-overlay-root .ax-step-up-modal");
+    await expect(paymentChallenge).toBeVisible();
+    await expect(paymentChallenge).toContainText("ch_e2e_phase199_refund");
+    await expect(paymentChallenge.locator("#step-up-code")).toBeFocused();
+    await expectFocusWithin(page, "#ax-overlay-root .ax-step-up-modal");
+    await page.keyboard.press("Escape");
+    await expect(paymentChallenge).toBeHidden();
+    await expect(paymentDrawer).toBeVisible();
+    await expect(paymentConfirm).toBeFocused();
+    await paymentDrawer.getByRole("button", { name: "Back to payment" }).click();
+    await expect(paymentDrawer).toBeHidden();
+    await page.reload();
+    await expect(page.locator('[data-ax-drill-section="refunds"]')).toContainText("re_e2e_phase199_seeded");
+    expect(await page.locator('[data-ax-drill-section="refunds"]').innerText()).toBe(existingRefunds);
+    await expectReturnRoute(page, "Back to customer payments", `/billing/customers/${fixtures.customer_id}`, { tab: "payments" });
+
+    const invoiceReturn = `/billing/customers/${fixtures.customer_id}?tab=invoices`;
+    const invoiceRoute = `/billing/invoices/${fixtures.invoice_id}?return_to=${encodeURIComponent(invoiceReturn)}`;
+    await login(page, invoiceRoute);
+    await expect(profile).toHaveAttribute("data-admin-profile", "accrue");
+    await expect(page.locator(".ax-page")).toContainText("Open");
+    await clickActionTrigger(page, { name: "invoice void", trigger: /Void invoice/i, preferMenu: true });
+    const invoiceDrawer = await visibleDrawer(page, "invoice void");
+    await expect(invoiceDrawer).toContainText(fixtures.invoice_id);
+    await expectFocusWithin(page, "#ax-overlay-root .ax-detail-drawer");
+    await invoiceDrawer.locator("form[data-action-type='void']").getByRole("button", { name: "Void invoice" }).click();
+    const invoiceConfirm = invoiceDrawer.locator('[data-role="confirm-action"]');
+    await expect(invoiceConfirm).toBeVisible();
+    await expect(invoiceConfirm).toContainText("Void invoice");
+    await invoiceConfirm.click();
+    const invoiceChallenge = page.locator("#ax-overlay-root .ax-step-up-modal");
+    await expect(invoiceChallenge).toBeVisible();
+    await expect(invoiceChallenge).toContainText(fixtures.invoice_id);
+    await expect(invoiceChallenge.locator("#step-up-code")).toBeFocused();
+    await invoiceChallenge.getByRole("button", { name: "Cancel" }).click();
+    await expect(invoiceChallenge).toBeHidden();
+    await expect(invoiceDrawer).toBeVisible();
+    await expect(invoiceConfirm).toBeFocused();
+    await invoiceDrawer.getByRole("button", { name: "Back to invoice" }).click();
+    await expect(invoiceDrawer).toBeHidden();
+    await page.reload();
+    await expect(page.locator(".ax-page")).toContainText("Open");
+    await expectReturnRoute(page, "Back to customer invoices", `/billing/customers/${fixtures.customer_id}`, { tab: "invoices" });
+
+    const subscriptionReturn = `/billing/subscriptions?customer_id=${encodeURIComponent(fixtures.customer_id)}&view=all`;
+    const subscriptionRoute = `/billing/subscriptions/${fixtures.subscription_id}?return_to=${encodeURIComponent(subscriptionReturn)}`;
+    await login(page, subscriptionRoute);
+    await expect(profile).toHaveAttribute("data-admin-profile", "accrue");
+    const subscriptionPage = page.locator(".ax-subscription-detail-page");
+    await expect(subscriptionPage).toContainText("Active");
+    await clickActionTrigger(page, { name: "subscription cancel_now", trigger: /Cancel immediately/i, preferMenu: true });
+    const subscriptionDrawer = await visibleDrawer(page, "subscription cancel_now");
+    await expect(subscriptionDrawer).toContainText(fixtures.subscription_id);
+    const subscriptionForm = subscriptionDrawer.locator("form[phx-submit='prepare_action']");
+    await expect(subscriptionForm).toBeVisible();
+    await subscriptionForm.evaluate((form) => form.requestSubmit());
+    const subscriptionConfirm = subscriptionDrawer.locator('[data-role="confirm-action"]');
+    await expect(subscriptionConfirm).toBeVisible();
+    await expect(subscriptionDrawer).toContainText("Cancel immediately");
+    await subscriptionConfirm.click();
+    const subscriptionChallenge = page.locator("#ax-overlay-root .ax-step-up-modal");
+    await expect(subscriptionChallenge).toBeVisible();
+    await expect(subscriptionChallenge).toContainText(fixtures.subscription_id);
+    await expect(subscriptionChallenge.locator("#step-up-code")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(subscriptionChallenge).toBeHidden();
+    await expect(subscriptionDrawer).toBeVisible();
+    await expect(subscriptionConfirm).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(subscriptionDrawer).toBeHidden();
+    await page.reload();
+    await expect(subscriptionPage).toContainText("Active");
+    await expectReturnRoute(page, /^Back to (?:customer )?subscriptions$/, "/billing/subscriptions", {
+      customer_id: fixtures.customer_id,
+      view: "all",
+    });
   });
 });

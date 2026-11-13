@@ -263,7 +263,8 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
         assigns.subscription,
         assigns.customer,
         assigns.admin_mount_path,
-        assigns.current_owner_scope
+        assigns.current_owner_scope,
+        assigns.action_result
       )
 
     {primary, supporting} =
@@ -303,7 +304,11 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
 
       <%= render_slot(@between_facts_and_actions) %>
 
-      <section class="ax-card ax-detail-action-band" data-ax-action-band>
+      <section
+        :if={!unconfirmed_action_result?(@action_result)}
+        class="ax-card ax-detail-action-band"
+        data-ax-action-band
+      >
         <header class="ax-page-header">
           <div>
             <h2 class="ax-heading">Subscription actions</h2>
@@ -983,7 +988,7 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
     |> assign(:timeline_events_loaded?, true)
   end
 
-  defp investigation_summary_rows(subscription, customer, mount_path, scope) do
+  defp investigation_summary_rows(subscription, customer, mount_path, scope, action_result) do
     subscription_label = subscription.processor_id || subscription.id
 
     base_rows =
@@ -1018,23 +1023,26 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
             label: "Plan / price",
             value: current_price_id(subscription) || not_projected_copy(:price)
           }
-          |> maybe_put_summary_action(swap_plan_available?(subscription), %{
-            action_label: "Change",
-            action_context:
-              Copy.action_hidden_context("Change",
-                resource: "plan",
-                object: "subscription #{subscription_label}"
-              ),
-            action_event: "open_action_drawer",
-            action_value: "swap_plan"
-          }),
+          |> maybe_put_summary_action(
+            swap_plan_available?(subscription) and not unconfirmed_action_result?(action_result),
+            %{
+              action_label: "Change",
+              action_context:
+                Copy.action_hidden_context("Change",
+                  resource: "plan",
+                  object: "subscription #{subscription_label}"
+                ),
+              action_event: "open_action_drawer",
+              action_value: "swap_plan"
+            }
+          ),
           %{label: "Current period", value: current_period_summary(subscription, :summary)},
           %{label: "Cancellation", value: cancellation_summary(subscription)},
-          renews_or_ends_row(subscription)
+          renews_or_ends_row(subscription, action_result)
         ]
 
     base_rows
-    |> maybe_add_quantity_row(subscription, subscription_label)
+    |> maybe_add_quantity_row(subscription, subscription_label, action_result)
     |> maybe_add_dunning_row(subscription, subscription_label)
   end
 
@@ -1063,7 +1071,7 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
     customer_label(customer) || subscription.processor_id || subscription.id
   end
 
-  defp maybe_add_quantity_row(rows, subscription, subscription_label) do
+  defp maybe_add_quantity_row(rows, subscription, subscription_label, action_result) do
     if single_item_subscription?(subscription) do
       rows ++
         [
@@ -1075,16 +1083,20 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
               |> Map.get(:quantity, 1)
               |> to_string()
           }
-          |> maybe_put_summary_action(quantity_change_available?(subscription), %{
-            action_label: "Change",
-            action_context:
-              Copy.action_hidden_context("Change",
-                resource: "quantity",
-                object: "subscription #{subscription_label}"
-              ),
-            action_event: "open_action_drawer",
-            action_value: "update_quantity"
-          })
+          |> maybe_put_summary_action(
+            quantity_change_available?(subscription) and
+              not unconfirmed_action_result?(action_result),
+            %{
+              action_label: "Change",
+              action_context:
+                Copy.action_hidden_context("Change",
+                  resource: "quantity",
+                  object: "subscription #{subscription_label}"
+                ),
+              action_event: "open_action_drawer",
+              action_value: "update_quantity"
+            }
+          )
         ]
     else
       rows
@@ -1199,10 +1211,13 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
     end
   end
 
-  defp renews_or_ends_row(subscription) do
-    %{
+  defp renews_or_ends_row(subscription, action_result) do
+    row = %{
       label: "Renews / ends",
-      value: renews_or_ends_summary(subscription, :summary),
+      value: renews_or_ends_summary(subscription, :summary)
+    }
+
+    maybe_put_summary_action(row, not unconfirmed_action_result?(action_result), %{
       action_label: renews_or_ends_action_label(subscription),
       action_context:
         Copy.action_hidden_context("Change",
@@ -1211,7 +1226,7 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
         ),
       action_event: renews_or_ends_action_event(subscription),
       action_value: renews_or_ends_action_value(subscription)
-    }
+    })
   end
 
   defp renews_or_ends_action_label(subscription) do
@@ -2332,6 +2347,10 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
 
   defp outcome_requires_reconciliation?(socket) do
     match?(%{kind: :unconfirmed}, socket.assigns[:action_result])
+  end
+
+  defp unconfirmed_action_result?(result) do
+    match?(%{kind: :unconfirmed}, result)
   end
 
   defp require_outcome_review(socket) do

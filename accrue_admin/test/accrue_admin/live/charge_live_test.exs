@@ -483,6 +483,10 @@ defmodule AccrueAdmin.ChargeLiveTest do
     assert html =~ Copy.charge_refund_created_info()
     assert html =~ "Refund created"
     refute html =~ "Refund pending"
+    assert html =~ "Refund recorded from the provider response"
+    assert html =~ "settlement updates"
+    refute html =~ "fee-aware fields"
+    refute html =~ "billing facade"
     assert has_element?(view, "[data-role='refund-outcome'][data-status='succeeded']")
     refute html =~ ~s(id="charge-data")
     assert html =~ "Open this section to load the escaped charge payload."
@@ -1292,10 +1296,26 @@ defmodule AccrueAdmin.ChargeLiveTest do
     assert html =~ "Active authorization scope"
     assert has_element?(view, "[data-role='refund-outcome'] a[href='#charge-activity']")
     refute has_element?(view, "[data-role='confirm-refund']")
+    refute has_element?(view, "[data-ax-action-band]")
+    refute has_element?(view, "[data-ax-primary-action]")
     assert Accrue.Processor.Fake.call_count(:create_refund) == 1
 
-    html = render_click(view, "confirm_refund", %{})
+    html = render_click(view, "open_refund_drawer", %{})
     assert html =~ "Outcome not confirmed"
+    assert html =~ "Review scoped payment activity"
+    refute has_element?(view, "[data-role='refund-form']")
+
+    html =
+      render_submit(view, "prepare_refund", %{
+        "amount_minor" => "4000",
+        "reason" => "requested_by_customer"
+      })
+
+    assert html =~ "Outcome not confirmed"
+    refute has_element?(view, "[data-role='refund-form']")
+
+    render_click(view, "confirm_refund", %{})
+    render_submit(view, "step_up_submit", %{"code" => "123456"})
     assert Accrue.Processor.Fake.call_count(:create_refund) == 1
   end
 

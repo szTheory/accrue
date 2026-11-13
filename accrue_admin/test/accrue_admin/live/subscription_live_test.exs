@@ -849,13 +849,17 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
 
     assert html =~ "Outcome not confirmed"
     assert html =~ "Open scoped subscription activity"
+    assert html =~ "reload this subscription"
     assert html =~ "org=uncertain-org"
     refute has_element?(view, "[data-role='confirm-action']")
+    refute has_element?(view, "[data-ax-action-band]")
+    refute has_element?(view, "[data-ax-primary-action]")
     refute html =~ ":timeout"
     assert Accrue.Processor.Fake.call_count(:cancel_subscription) == 1
 
     blocked = render_click(view, "open_action_drawer", %{"action_type" => "cancel_now"})
     assert blocked =~ "Check scoped subscription activity before starting another action"
+    refute has_element?(view, "[data-ax-action-band]")
     refute has_element?(view, "[data-role='confirm-action']")
 
     html = render_click(view, "cancel_pending_action")

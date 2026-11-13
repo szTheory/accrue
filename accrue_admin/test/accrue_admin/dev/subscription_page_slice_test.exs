@@ -237,6 +237,31 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
     failed = Floki.parse_document!(html_by_id.result_failed)
     unconfirmed = Floki.parse_document!(html_by_id.result_unconfirmed)
 
+    refute Floki.find(unconfirmed, "[data-ax-action-band]") != []
+    refute Floki.find(unconfirmed, "[data-ax-primary-action]") != []
+
+    unconfirmed_plan_row =
+      unconfirmed
+      |> Floki.find("[data-ax-summary-list] .ax-summary-list-row")
+      |> Enum.find(&(Floki.text(Floki.find(&1, "dt")) == "Plan / price"))
+
+    assert unconfirmed_plan_row
+    assert Floki.find(unconfirmed_plan_row, ".ax-summary-list-actions") == []
+
+    assert(
+      Floki.find(
+        unconfirmed,
+        "[data-ax-summary-list] button.ax-summary-list-action[aria-label^=\"Change\"]"
+      ) == []
+    )
+
+    active_plan_row =
+      review
+      |> Floki.find("[data-ax-summary-list] .ax-summary-list-row")
+      |> Enum.find(&(Floki.text(Floki.find(&1, "dt")) == "Plan / price"))
+
+    assert Floki.find(active_plan_row, ".ax-summary-list-actions") != []
+
     review_assigns =
       SubscriptionPageScenarios.assigns!(
         SubscriptionPageScenarios.attributes(:active, :review_cancel_now)

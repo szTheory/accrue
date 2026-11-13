@@ -1051,7 +1051,8 @@ defmodule AccrueAdmin.Copy do
   end
 
   def charge_refund_created_info,
-    do: "Refund created with fee-aware fields from the billing facade."
+    do:
+      "Refund recorded from the provider response. Check payment activity for settlement updates."
 
   def charge_refund_pending_info,
     do: "Refund pending. Check payment activity for updates; Accrue will not retry automatically."
@@ -1062,7 +1063,11 @@ defmodule AccrueAdmin.Copy do
 
   def charge_refund_unconfirmed_info,
     do:
-      "Outcome not confirmed. The request may have reached the provider. Check scoped payment activity before deciding whether another action is needed; Accrue will not retry automatically."
+      "Outcome not confirmed. The request may have reached the provider. Check scoped payment activity before deciding whether another action is needed. After reviewing it, reload payment details before preparing another refund. Accrue will not retry automatically."
+
+  def charge_refund_reconciliation_required_info,
+    do:
+      "Review scoped payment activity before preparing another refund. Reload payment details after that review to see the current refund records."
 
   def charge_refund_step_up_message(payment_identity),
     do: "Verify your identity to issue a refund for payment #{payment_identity}."

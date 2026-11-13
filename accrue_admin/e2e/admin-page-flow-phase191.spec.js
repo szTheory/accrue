@@ -77,7 +77,7 @@ const PHASE191_HANDOFF_SOURCE_MARKERS = Object.freeze({
 });
 
 const COPY_RECOVERY_PATTERN =
-  /No billing records yet|No records match these filters|Access restricted|Connection lost|This .* could not load|Retry|Clear filters|owner scope/i;
+  /No billing records yet|No records match these filters|No customers found|Try a different search|reset the filters|Access restricted|Connection lost|This .* could not load|Retry|Clear filters|owner scope/i;
 const GENERIC_ERROR_COPY_PATTERN = /\boops\b|\bforbidden\b|\binvalid (request|state|input)\b/i;
 const PHASE191_THEMES = Object.freeze(["light", "dark"]);
 
@@ -618,8 +618,8 @@ test.describe("Phase 191 page-flow regression harness", () => {
       const review = drawer.locator('[data-role="subscription-action-review-facts"]');
       await expect(review, `${action.type}: review facts`).toBeVisible();
       await expect(review).toContainText(`Subscription ID: ${fixtures.subscription_id}`);
-      await expect(review).toContainText(action.type === "swap_plan" ? "price_phase241_review_next" : /Current state/);
-      await expect(review).toContainText(/Back to subscription|Current state/);
+      await expect(review).toContainText(action.type === "swap_plan" ? "price_phase241_review_next" : /Current (?:state|status)/);
+      await expect(review).toContainText(/Back to subscription|Current (?:state|status)/);
       await drawer.getByRole("button", { name: "Back to subscription" }).first().click();
       await expect(drawer.locator("[data-ax-action-drawer-form]")).toBeHidden();
     }
@@ -635,10 +635,17 @@ test.describe("Phase 191 page-flow regression harness", () => {
     await drawer.getByRole("button", { name: "Back to subscription" }).first().click();
 
     await login(page, `/billing/customers/${fixtures.customer_id}?tab=payment_methods`);
+    const paymentMethods = page.locator('[data-ax-drill-section="payment-methods"]');
+    await paymentMethods.locator("summary").click();
+    await expect(paymentMethods).toHaveJSProperty("open", true);
     for (const [role, action, effect] of [
       ["open-set-default-payment-method", "set default", /future billing/i],
       ["open-delete-payment-method", "delete", /removes the selected payment method from the customer/i],
     ]) {
+      if (!(await paymentMethods.evaluate((element) => element.open))) {
+        await paymentMethods.locator("summary").click();
+        await expect(paymentMethods).toHaveJSProperty("open", true);
+      }
       const trigger = page.locator(`[data-role="${role}"][phx-value-payment_method_id="${fixtures.payment_method_id}"]`);
       await expect(trigger, `${action}: seeded non-default payment method control`).toBeVisible();
       await trigger.click();
@@ -960,7 +967,7 @@ test.describe("Phase 191 page-flow regression harness", () => {
         expect(completed.ok()).toBeTruthy();
         return (await completed.json()).status;
       }).toBe("canceled");
-      await expect(page.getByText("Subscription action recorded.", { exact: true })).toBeVisible();
+      await expect(page.getByText(/Subscription action recorded\./)).toBeVisible();
       await expect(page.getByText("Canceled", { exact: true }).first()).toBeVisible();
       await expect(stepUp).toBeHidden();
       await expect(page.locator(".ax-button-spinner")).toHaveCount(0);
@@ -1004,8 +1011,8 @@ test.describe("Phase 191 page-flow regression harness", () => {
     await subscriptionDrawer.locator('[data-role="cancel-now-form"]').evaluate((form) => form.requestSubmit());
     confirmPanel = subscriptionDrawer.locator('[data-role="confirm-panel"]');
     await expect(confirmPanel).toBeVisible();
-    await expect(confirmPanel).toContainText(/subscription sub_e2e_phase191_active/i);
-    await expect(confirmPanel).toContainText(/billing period|billing schedule/i);
+    await expect(confirmPanel).toContainText(/Processor subscription ID:\s*sub_e2e_phase191_active/i);
+    await expect(confirmPanel).toContainText(/current period in place/i);
     await expect(confirmPanel).toContainText(/admin audit row/i);
 
     const chargeRoute = resolvePhase191Route("charge-detail", fixtureData);

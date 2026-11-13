@@ -98,31 +98,39 @@ defmodule AccrueAdmin.Live.ChargeLive do
 
   @impl true
   def handle_event("open_refund_drawer", _params, socket) do
-    {:noreply,
-     socket
-     |> ensure_timeline_events()
-     |> assign(:refund_drawer_open?, true)
-     |> assign(:pending_refund, nil)
-     |> assign(:refund_outcome, nil)}
+    if refund_outcome_requires_reconciliation?(socket) do
+      {:noreply, require_refund_outcome_review(socket)}
+    else
+      {:noreply,
+       socket
+       |> ensure_timeline_events()
+       |> assign(:refund_drawer_open?, true)
+       |> assign(:pending_refund, nil)
+       |> assign(:refund_outcome, nil)}
+    end
   end
 
   def handle_event("prepare_refund", params, socket) do
-    socket = ensure_timeline_events(socket)
+    if refund_outcome_requires_reconciliation?(socket) do
+      {:noreply, require_refund_outcome_review(socket)}
+    else
+      socket = ensure_timeline_events(socket)
 
-    case build_refund_action(
-           params,
-           socket.assigns.charge,
-           socket.assigns.refunds,
-           socket.assigns.timeline_events
-         ) do
-      {:ok, action} ->
-        {:noreply,
-         socket
-         |> assign(:refund_drawer_open?, true)
-         |> assign(:pending_refund, action)}
+      case build_refund_action(
+             params,
+             socket.assigns.charge,
+             socket.assigns.refunds,
+             socket.assigns.timeline_events
+           ) do
+        {:ok, action} ->
+          {:noreply,
+           socket
+           |> assign(:refund_drawer_open?, true)
+           |> assign(:pending_refund, action)}
 
-      {:error, reason} ->
-        {:noreply, push_flash(socket, :error, reason)}
+        {:error, reason} ->
+          {:noreply, push_flash(socket, :error, reason)}
+      end
     end
   end
 
@@ -174,37 +182,45 @@ defmodule AccrueAdmin.Live.ChargeLive do
   def handle_event("confirm_refund", _params, socket) do
     action = socket.assigns.pending_refund
 
-    if is_nil(action) do
-      {:noreply, push_flash(socket, :warning, Copy.charge_prepare_refund_warning())}
+    if refund_outcome_requires_reconciliation?(socket) do
+      {:noreply, require_refund_outcome_review(socket)}
     else
-      case StepUp.require_fresh(socket, step_up_action(action), &execute_refund(&1, action)) do
-        {:ok, socket} ->
-          {:noreply, socket}
+      if is_nil(action) do
+        {:noreply, push_flash(socket, :warning, Copy.charge_prepare_refund_warning())}
+      else
+        case StepUp.require_fresh(socket, step_up_action(action), &execute_refund(&1, action)) do
+          {:ok, socket} ->
+            {:noreply, socket}
 
-        {:challenge, socket} ->
-          challenge = socket.assigns.step_up_challenge || %{}
+          {:challenge, socket} ->
+            challenge = socket.assigns.step_up_challenge || %{}
 
-          {:noreply,
-           assign(
-             socket,
-             :step_up_challenge,
-             Map.put(
-               challenge,
-               :message,
-               Copy.charge_refund_step_up_message(action.charge_identity)
-             )
-           )}
+            {:noreply,
+             assign(
+               socket,
+               :step_up_challenge,
+               Map.put(
+                 challenge,
+                 :message,
+                 Copy.charge_refund_step_up_message(action.charge_identity)
+               )
+             )}
 
-        {:error, _reason, socket} ->
-          {:noreply, push_flash(socket, :error, charge_refund_error_copy(socket))}
+          {:error, _reason, socket} ->
+            {:noreply, push_flash(socket, :error, charge_refund_error_copy(socket))}
+        end
       end
     end
   end
 
   def handle_event("step_up_submit", params, socket) do
-    case StepUp.verify(socket, params) do
-      {:ok, socket} -> {:noreply, socket}
-      {:error, _reason, socket} -> {:noreply, socket}
+    if refund_outcome_requires_reconciliation?(socket) do
+      {:noreply, require_refund_outcome_review(socket)}
+    else
+      case StepUp.verify(socket, params) do
+        {:ok, socket} -> {:noreply, socket}
+        {:error, _reason, socket} -> {:noreply, socket}
+      end
     end
   end
 
@@ -378,7 +394,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
           </p>
         </section>
 
-        <section :if={refund_eligible?(@charge, @refunds)} class="ax-card ax-detail-action-band" data-ax-action-band>
+        <section :if={refund_action_available?(@charge, @refunds, @refund_outcome)} class="ax-card ax-detail-action-band" data-ax-action-band>
           <header class="ax-page-header">
             <div>
               <h2 class="ax-heading">Refund payment</h2>
@@ -388,7 +404,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
             </div>
             <div class="ax-page-actions">
               <button
-                :if={refund_eligible?(@charge, @refunds)}
+                :if={refund_action_available?(@charge, @refunds, @refund_outcome)}
                 type="button"
                 class="ax-button ax-button-primary"
                 phx-click="open_refund_drawer"
@@ -1501,6 +1517,14 @@ defmodule AccrueAdmin.Live.ChargeLive do
     assign(socket, :flashes, [%{kind: kind, message: message} | socket.assigns.flashes])
   end
 
+  defp refund_outcome_requires_reconciliation?(socket) do
+    match?(%{kind: :unconfirmed}, socket.assigns[:refund_outcome])
+  end
+
+  defp require_refund_outcome_review(socket) do
+    push_flash(socket, :warning, Copy.charge_refund_reconciliation_required_info())
+  end
+
   defp blank_to_nil(nil), do: nil
   defp blank_to_nil(""), do: nil
   defp blank_to_nil(value), do: value
@@ -1511,6 +1535,10 @@ defmodule AccrueAdmin.Live.ChargeLive do
       is_integer(charge.amount_cents) and
       is_integer(refundable_minor(charge, refunds)) and
       MoneyFormatter.format_money(charge.amount_cents, charge.currency) != "--"
+  end
+
+  defp refund_action_available?(charge, refunds, outcome) do
+    refund_eligible?(charge, refunds) and not match?(%{kind: :unconfirmed}, outcome)
   end
 
   defp refundable_minor(charge, refunds) do

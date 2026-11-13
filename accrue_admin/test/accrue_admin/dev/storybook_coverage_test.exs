@@ -2456,14 +2456,22 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       assert assigns.customer.owner_type == "Organization"
       assert assigns.customer.owner_id == "b7c77d8c-c167-4eac-b977-4f835a5947bd"
 
+      if variation.id == :result_unconfirmed do
+        refute production_page_html =~ "Subscription actions"
+        refute production_page_html =~ "data-ax-action-band"
+        refute production_page_html =~ "Change plan for subscription"
+        refute production_page_html =~ "Change quantity for subscription"
+        refute production_page_html =~ "Change renewal for subscription"
+      else
+        assert production_page_html =~ "Subscription actions"
+      end
+
       {scope, _} = :binary.match(production_page_html, "Active authorization scope")
       {owner, _} = :binary.match(production_page_html, "Billed owner")
-      {answer, _} = :binary.match(production_page_html, "Subscription actions")
       {technical_details, _} = :binary.match(production_page_html, "Billing and record details")
 
       assert scope < owner
-      assert owner < answer
-      assert answer < technical_details
+      assert owner < technical_details
     end
 
     assert_raise ArgumentError, ~r/unsupported fields/, fn ->
@@ -3712,6 +3720,19 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       if scenario in [:result_failed, :result_unconfirmed] do
         refute outcome_text =~ AccrueAdmin.Copy.charge_refund_created_info()
       end
+
+      if scenario == :result_unconfirmed do
+        refute Floki.find(document, "[data-ax-action-band]") != []
+        refute Floki.find(document, "[data-ax-primary-action]") != []
+      end
+
+      if scenario == :result_confirmed do
+        rendered_text = Floki.text(document)
+        assert rendered_text =~ "Refund recorded from the provider response"
+        assert rendered_text =~ "settlement updates"
+        refute rendered_text =~ "fee-aware fields"
+        refute rendered_text =~ "billing facade"
+      end
     end
 
     unconfirmed_html =
@@ -3720,6 +3741,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     assert unconfirmed_html =~ "Outcome not confirmed"
     assert unconfirmed_html =~ "may have reached the provider"
+    assert unconfirmed_html =~ "reload payment details"
     assert unconfirmed_html =~ "will not retry automatically"
 
     long = PaymentPageScenarios.assigns!(PaymentPageScenarios.attributes(:long_content))

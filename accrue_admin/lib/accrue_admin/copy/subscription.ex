@@ -24,7 +24,7 @@ defmodule AccrueAdmin.Copy.Subscription do
 
   def subscription_action_result_message(:unconfirmed),
     do:
-      "Outcome not confirmed. The request may have reached the provider. Check scoped subscription activity before deciding whether another action is needed; Accrue will not retry automatically."
+      "Outcome not confirmed. The request may have reached the provider. Check scoped subscription activity before deciding whether another action is needed. After reviewing it, reload this subscription before starting another action. Accrue will not retry automatically."
 
   def subscription_action_result_heading(:confirmed), do: "Subscription change confirmed"
   def subscription_action_result_heading(:pending), do: "Subscription change pending"
