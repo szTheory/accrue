@@ -183,7 +183,7 @@ defmodule AccrueAdmin.Live.InvoiceLive do
                   {:noreply, socket}
 
                 {:challenge, socket} ->
-                  {:noreply, socket}
+                  {:noreply, target_invoice_step_up_challenge(socket, action, fresh_invoice)}
 
                 {:error, _reason, socket} ->
                   {:noreply,
@@ -549,6 +549,7 @@ defmodule AccrueAdmin.Live.InvoiceLive do
               invoice={@invoice}
               customer={@customer}
               owner_scope={@current_owner_scope}
+              current_admin={@current_admin}
             />
           <% else %>
             <.invoice_action_form
@@ -589,6 +590,7 @@ defmodule AccrueAdmin.Live.InvoiceLive do
                 invoice={@invoice}
                 customer={@customer}
                 owner_scope={@current_owner_scope}
+                current_admin={@current_admin}
               />
               <button
                 phx-click="confirm_action"
@@ -710,6 +712,7 @@ defmodule AccrueAdmin.Live.InvoiceLive do
   attr(:invoice, :map, required: true)
   attr(:customer, :map, required: true)
   attr(:owner_scope, :map, required: true)
+  attr(:current_admin, :any, default: nil)
 
   defp pending_action_content(assigns) do
     assigns =
@@ -717,6 +720,7 @@ defmodule AccrueAdmin.Live.InvoiceLive do
       |> assign(:requires_step_up?, assigns.pending_action.type in @destructive_actions)
       |> assign(:reviewed_money, reviewed_money_copy(assigns.pending_action))
       |> assign(:owner_scope_label, owner_scope_copy(assigns.owner_scope))
+      |> assign(:current_admin_summary, current_admin_summary(assigns.current_admin))
 
     ~H"""
     <section class="ax-stack-md" data-role="confirm-panel">
@@ -736,6 +740,14 @@ defmodule AccrueAdmin.Live.InvoiceLive do
           %{
             label: Copy.Invoice.invoice_review_owner_scope_label(),
             value: @owner_scope_label
+          },
+          %{
+            label: Copy.Invoice.invoice_review_status_label(),
+            value: humanize(@invoice.status)
+          },
+          %{
+            label: Copy.Invoice.invoice_review_admin_label(),
+            value: @current_admin_summary
           }
         ]}
       />
@@ -1236,6 +1248,37 @@ defmodule AccrueAdmin.Live.InvoiceLive do
     }
   end
 
+  defp target_invoice_step_up_challenge(socket, action, invoice) do
+    challenge = socket.assigns[:step_up_challenge] || %{}
+
+    target_message =
+      Copy.Invoice.invoice_step_up_challenge_message(action.type, invoice.id)
+
+    provider_message = Map.get(challenge, :message)
+
+    message =
+      if is_binary(provider_message) and String.trim(provider_message) != "" and
+           provider_message not in [
+             "Verify invoice action",
+             Copy.step_up_default_challenge_message()
+           ] do
+        "#{target_message}. #{provider_message}"
+      else
+        target_message
+      end
+
+    assign(socket, :step_up_challenge, Map.put(challenge, :message, message))
+  end
+
+  defp current_admin_summary(nil), do: "Signed-in Admin"
+
+  defp current_admin_summary(admin) do
+    case Auth.actor_id(admin) do
+      id when is_binary(id) and id != "" -> "Admin user #{id}"
+      _ -> "Signed-in Admin"
+    end
+  end
+
   defp execute_action(socket, action) do
     case validate_review(socket, action) do
       {:ok, fresh_socket, _fresh_invoice} -> execute_reviewed_action(fresh_socket, action)
@@ -1542,7 +1585,7 @@ defmodule AccrueAdmin.Live.InvoiceLive do
     do: "attempt manual payment through the existing invoice workflow"
 
   defp invoice_billing_effect("void"),
-    do: "move the invoice status to void without contacting the processor"
+    do: "set the Accrue invoice state to void without contacting the processor"
 
   defp invoice_billing_effect("mark_uncollectible"),
     do: "move the invoice status to uncollectible and stop normal collection"

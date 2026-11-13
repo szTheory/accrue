@@ -204,6 +204,19 @@ defmodule AccrueAdmin.Copy.Invoice do
 
   def invoice_review_owner_scope_label, do: "Owner scope"
 
+  def invoice_review_status_label, do: "Current status"
+
+  def invoice_review_admin_label, do: "Current Admin"
+
+  def invoice_step_up_challenge_message("void", invoice_id),
+    do: "Verify void invoice #{invoice_id}"
+
+  def invoice_step_up_challenge_message("mark_uncollectible", invoice_id),
+    do: "Verify marking invoice #{invoice_id} uncollectible"
+
+  def invoice_step_up_challenge_message(action_type, invoice_id),
+    do: "Verify #{action_type} action for invoice #{invoice_id}"
+
   def invoice_confirm_workflow_message(action_label, source_suffix),
     do:
       invoice_confirm_workflow_message(

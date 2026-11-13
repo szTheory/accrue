@@ -1069,7 +1069,7 @@ defmodule AccrueAdmin.Copy do
 
   def charge_refund_dispatching_info(payment_identity),
     do:
-      "Submitting refund for payment #{payment_identity}. Keep this record open while it is processed."
+      "Refund request for payment #{payment_identity} is processing. Wait for the status here; duplicate confirmation is blocked."
 
   def charge_refund_created_heading, do: "Refund created"
   def charge_refund_pending_heading, do: "Refund pending"

@@ -907,8 +907,31 @@ defmodule AccrueAdmin.InvoiceLiveTest do
 
     assert html =~ AccrueAdmin.Copy.Invoice.invoice_confirm_panel_label()
 
+    review =
+      html
+      |> Floki.parse_document!()
+      |> Floki.find("[data-role='confirm-panel']")
+      |> Floki.text(sep: " ")
+
+    customer = TestRepo.get!(Customer, invoice.customer_id)
+
+    assert review =~ invoice.id
+    assert review =~ "Invoice Detail"
+    assert review =~ invoice.customer_id
+    assert review =~ "#{customer.owner_type} · #{customer.owner_id}"
+    assert review =~ "global owner scope"
+    assert review =~ "Current status"
+    assert review =~ "Draft"
+    assert review =~ "Current Admin"
+    assert review =~ "Admin user admin_1"
+    assert review =~ "99.00"
+    assert review =~ "(usd)"
+    assert review =~ "Accrue invoice state to void without contacting the processor"
+
     html = render_click(element(view, "[data-role='confirm-action']"))
     assert html =~ Copy.step_up_title()
+    assert html =~ "Verify void invoice #{invoice.id}"
+    refute html =~ "Verify invoice action"
 
     html = render_submit(view, "step_up_submit", %{"code" => "123456"})
 

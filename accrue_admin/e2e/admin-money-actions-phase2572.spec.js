@@ -749,7 +749,12 @@ async function captureRows(page, rows, { cases, runId, captureSlice, reusedRun =
     await seedStorybook(page);
     for (const row of rows) {
       console.log(`${new Date().toISOString()} [Phase 257.2] capture:start ${row.canonical_case_id}`);
-      const sourceDigests = currentSourceDigests(row.source_paths_for_phase_257_2_capture);
+      const sourcePaths = [
+        ...row.source_paths_for_phase_257_2_capture,
+        "accrue_admin/assets/js/storybook_hooks.js",
+        "accrue_admin/priv/static/storybook.js",
+      ];
+      const sourceDigests = currentSourceDigests([...new Set(sourcePaths)]);
       const sourceDigest = sha256(Buffer.from(JSON.stringify(sourceDigests)));
       const existingCapture = modeName === "before" && captureSlice === "baseline"
         ? priorPreflightCapture(row, sourceDigest, reusedRun)
@@ -775,6 +780,21 @@ async function captureRows(page, rows, { cases, runId, captureSlice, reusedRun =
       const regionFacts = await region.evaluate((element) => {
         const rect = element.getBoundingClientRect();
         const style = getComputedStyle(element);
+        const overlayRoot = document.querySelector("#ax-overlay-root");
+        const brandShell = document.querySelector(
+          '.psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"]'
+        );
+        const overlayRootStyle = overlayRoot ? getComputedStyle(overlayRoot) : null;
+        const brandShellStyle = brandShell ? getComputedStyle(brandShell) : null;
+        const overlayThemeValues = Object.fromEntries(
+          ["--ax-base", "--ax-elevated", "--ax-primary"].map((property) => [
+            property,
+            {
+              overlay: overlayRootStyle?.getPropertyValue(property).trim() || null,
+              shell: brandShellStyle?.getPropertyValue(property).trim() || null,
+            },
+          ])
+        );
         const layoutChain = [];
         for (let node = element; node; node = node.parentElement) {
           const nodeStyle = getComputedStyle(node);
@@ -833,6 +853,18 @@ async function captureRows(page, rows, { cases, runId, captureSlice, reusedRun =
           scroll_width_css_px: element.scrollWidth,
           client_width_css_px: element.clientWidth,
           overflow_x: style.overflowX,
+          foreground_css_color: style.color,
+          overlay_root_matches_brand_sandbox: Boolean(
+            overlayRootStyle &&
+              brandShellStyle &&
+              overlayRootStyle.color === brandShellStyle.color &&
+              ["--ax-base", "--ax-elevated", "--ax-primary"].every(
+                (property) =>
+                  overlayRootStyle.getPropertyValue(property).trim() ===
+                  brandShellStyle.getPropertyValue(property).trim()
+              )
+          ),
+          overlay_theme_values: overlayThemeValues,
           layout_chain: layoutChain,
           overflowing_descendants: overflowingDescendants,
           bounds_css_px: { x: Number(rect.x.toFixed(2)), y: Number(rect.y.toFixed(2)), width: Number(rect.width.toFixed(2)), height: Number(rect.height.toFixed(2)) },
@@ -842,6 +874,17 @@ async function captureRows(page, rows, { cases, runId, captureSlice, reusedRun =
         };
       });
       if (!regionFacts.intersects_viewport) throw new Error(`${row.canonical_case_id}: selected action/result region did not settle into the screenshot viewport.`);
+      if (modeName === "after") {
+        const expectedForeground = row.theme === "dark" ? "rgb(243, 238, 223)" : "rgb(23, 57, 45)";
+        expect(
+          regionFacts.overlay_root_matches_brand_sandbox,
+          `${row.canonical_case_id} overlay carries the selected Accrue theme values: ${JSON.stringify(regionFacts.overlay_theme_values)}`
+        ).toBe(true);
+        expect(
+          regionFacts.foreground_css_color,
+          `${row.canonical_case_id} overlay text uses the selected Accrue foreground`
+        ).toBe(expectedForeground);
+      }
       const regionText = regionFacts.text;
       const text = `${facts.visible_text} ${regionText}`;
       if (!text) throw new Error(`${row.canonical_case_id}: selected production page has no visible business content.`);
@@ -882,6 +925,8 @@ async function captureRows(page, rows, { cases, runId, captureSlice, reusedRun =
         capture_scroll_method: "Playwright locator.scrollIntoViewIfNeeded() followed by full viewport screenshot",
         visible_region_text: regionText,
         visible_region_bounds_css_px: regionFacts.bounds_css_px,
+        visible_region_foreground_css_color: regionFacts.foreground_css_color,
+        overlay_root_matches_brand_sandbox: regionFacts.overlay_root_matches_brand_sandbox,
         visible_region_scrollable_ancestors: regionFacts.scrollable_ancestors,
         capture_identity_sha256: caseCaptureIdentity(row),
         source_sha256: sourceDigest,

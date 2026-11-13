@@ -109,6 +109,7 @@ if Mix.env() != :prod do
             theme: "system",
             active_organization_name: scope.organization_display_name,
             current_owner_scope: scope,
+            current_admin: scope.current_admin,
             invoice: invoice,
             customer: invoice.customer,
             line_items: invoice.items,
@@ -130,7 +131,14 @@ if Mix.env() != :prod do
             return_path: return.path,
             step_up_challenge:
               if(state == "step_up",
-                do: %{kind: :totp, message: "Verify invoice action"},
+                do: %{
+                  kind: :totp,
+                  message:
+                    AccrueAdmin.Copy.Invoice.invoice_step_up_challenge_message(
+                      "void",
+                      invoice.id
+                    )
+                },
                 else: nil
               ),
             step_up_error: nil,

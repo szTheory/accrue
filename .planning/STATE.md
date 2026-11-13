@@ -5,16 +5,16 @@ milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "257.2"
 current_phase_name: Admin Shared Pattern Remediation (INSERTED)
 status: executing
-stopped_at: Phase 257.2 Plan 01 complete; continuing with Plan 02
-last_updated: "2026-11-12T22:47:36Z"
+stopped_at: Phase 257.2 Plan 02 complete; continuing with Plan 03
+last_updated: "2026-11-12T23:57:45Z"
 last_activity: 2026-11-12
-last_activity_desc: Phase 257.2 payment remediation and matched evidence complete; invoice plan next
+last_activity_desc: Phase 257.2 invoice remediation and refreshed payment/invoice evidence complete; subscription plan next
 state_head: 58076e25eee1fb8cd9fb47582ed9ca2866393406
 progress:
   total_phases: 7
   completed_phases: 5
   total_plans: 45
-  completed_plans: 40
+  completed_plans: 41
   percent: 71
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 
 **Current focus:** Phase 257.2 — Admin Shared Pattern Remediation (INSERTED)
 **Owner direction and next boundary:** Phase 257.1 is independently verified and complete. The owner selected D-01's bounded money-action batch on 2026-11-12. Phase 257.2 execution may proceed within its recorded exclusions; residual follow-up assignments still require the explicit Plan 06 decision. Phase 258 remains downstream. No manual PASS is requested. Real operator comprehension remains unmeasured/nonblocking.
-**Review setup correction:** The owner found the initial mounted review used the legacy branding fallback. The server on port 42179 now runs with `ACCRUE_ADMIN_E2E_BRAND_PROFILE=accrue`, matching Phoenix Storybook. Focused headless checks verified the profile, fonts/marks, light/dark palettes, narrow reflow and scoped customer/subscription return. Use the corrected startup in `257-UAT-RUNBOOK.md`; operator comprehension remains unmeasured/non-blocking under the owner-revised acceptance.
+**Review setup correction:** The owner found the initial mounted review used the legacy branding fallback. The server on port 42179 was launched with `ACCRUE_ADMIN_E2E_BRAND_PROFILE=accrue`, matching Phoenix Storybook. Its current Storybook JavaScript asset is now older than the checked-in bundle, so restart it before presenting a later review. Focused headless checks verified the profile, fonts/marks, light/dark palettes, narrow reflow and scoped customer/subscription return. Use the corrected startup in `257-UAT-RUNBOOK.md`; operator comprehension remains unmeasured/non-blocking under the owner-revised acceptance.
 **Component-theme correction:** Subsequent owner screenshots found a saved-dark AppShell overriding the root profile with legacy tokens. The shared CSS now inherits mounted theme state correctly and applies the missing brandbook Admin type/shape/title-line roles. The saved-preference regression passes on desktop/mobile; detailed current checks are in `.planning/notes/2026-11-10-admin-brand-theme-correction.md`. This supersedes the earlier canvas-only evidence; the reported gap is now closed by independent automated/expert verification; the owner waived manual observation.
 **Progress:** [███████░░░] 71%
 **Completed work:** Phase 257.1 completed all twelve plans and passed independent goal verification. The source-bound audit preserves every finding and all sixteen owner observations, with explicit rendered/documentation and observed/source-only limits. Five audit-tooling review defects are fixed, focused regressions pass and the independent recheck is clean. Matching parent evidence was reused and its test-only stale report refreshed. See the design review, verification, remediation and regression records. Product repairs remain open; the proposed first batch addresses truthful billing-action review/results before scaling shared-pattern changes. The efficiency correction is durable in AGENTS and the iteration note: prove useful states before expanding capture, reuse unchanged evidence and bound closeout.
@@ -36,9 +36,9 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 ## Current Position
 
 Phase: 257.2 (Admin Shared Pattern Remediation (INSERTED)) — EXECUTING
-Plan: 1 of 6
+Plan: 2 of 6 complete; Plan 03 next
 Status: Executing Phase 257.2
-Last activity: 2026-11-12 — Phase 257.2 execution started
+Last activity: 2026-11-12 — Invoice void review and targeted step-up context complete
 
 
 ## Performance Metrics

@@ -1193,6 +1193,41 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert flow_html =~ "Admin preview"
   end
 
+  test "invoice void review and step-up stories name the current decision context" do
+    invoice_id =
+      AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios.invoice_id()
+
+    review_html = render_catalog("screen.invoice.detail", "action_review")
+    challenge_html = render_catalog("screen.invoice.detail", "step_up")
+
+    review =
+      review_html
+      |> Floki.parse_document!()
+      |> Floki.find("[data-role='confirm-panel']")
+      |> Floki.text(sep: " ")
+
+    challenge =
+      challenge_html
+      |> Floki.parse_document!()
+      |> Floki.find(".ax-step-up-modal")
+      |> Floki.text(sep: " ")
+
+    assert review =~ "Void invoice"
+    assert review =~ invoice_id
+    assert review =~ "Riverside Dental"
+    assert review =~ "Customer ID"
+    assert review =~ "Owner target"
+    assert review =~ "Owner scope"
+    assert review =~ "Current status Open"
+    assert review =~ "Current Admin Admin user storybook-support-actor"
+    assert review =~ "$125.00"
+    assert review =~ "(usd)"
+    assert review =~ "Accrue invoice state to void without contacting the processor"
+
+    assert challenge =~ "Verify void invoice #{invoice_id}"
+    refute challenge =~ "Verify invoice action"
+  end
+
   test "payment investigation catalog preserves refund states, legacy routes and return context" do
     alias AccrueAdmin.Dev.AdminCatalog
 
@@ -3608,11 +3643,14 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     assert Floki.text(Floki.find(dispatching_html, "[data-role='confirm-panel']")) =~ "$0.01"
 
-    assert Floki.text(Floki.find(dispatching_html, "[data-role='refund-dispatch-status']")) =~
-             "Submitting refund for payment"
+    dispatching_status =
+      Floki.text(Floki.find(dispatching_html, "[data-role='refund-dispatch-status']"))
 
-    assert Floki.text(Floki.find(dispatching_html, "[data-role='refund-dispatch-status']")) =~
-             dispatching.charge.processor_id
+    assert dispatching_status =~ "Refund request for payment"
+    assert dispatching_status =~ "is processing"
+    assert dispatching_status =~ "duplicate confirmation is blocked"
+
+    assert dispatching_status =~ dispatching.charge.processor_id
 
     dispatching_confirm = Floki.find(dispatching_html, "button[data-role='confirm-refund']")
     assert Floki.text(dispatching_confirm) =~ "Submitting refund"
