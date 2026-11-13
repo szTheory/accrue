@@ -12,6 +12,7 @@ const PHASE_REL = ".planning/phases/257.2-admin-shared-pattern-remediation";
 const CASES_REL = `${PHASE_REL}/257.2-CASES.json`;
 const EVIDENCE_REL = `${PHASE_REL}/257.2-EVIDENCE.json`;
 const DISPOSITIONS_REL = `${PHASE_REL}/257.2-DISPOSITIONS.json`;
+const REMEDIATION_REL = ".planning/phases/257.1-admin-scenario-design-review-and-coverage/257.1-REMEDIATION.json";
 const VERIFIER = path.join(SCRIPT_DIR, "verify_admin_remediation_2572.mjs");
 
 function latestRows(evidence, mode) {
@@ -39,7 +40,7 @@ function copyBoundFile(sourceRoot, targetRoot, relativePath) {
   copyFileSync(source, target);
 }
 
-function createBindingCopy() {
+function createBindingCopy({ includeSourceReconciliation = false } = {}) {
   const tempRoot = mkdtempSync(path.join(os.tmpdir(), "phase2572-evidence-"));
   const cases = JSON.parse(readFileSync(path.join(ROOT, CASES_REL), "utf8"));
   const evidence = JSON.parse(readFileSync(path.join(ROOT, EVIDENCE_REL), "utf8"));
@@ -48,6 +49,7 @@ function createBindingCopy() {
   copyBoundFile(ROOT, tempRoot, CASES_REL);
   copyBoundFile(ROOT, tempRoot, EVIDENCE_REL);
   copyBoundFile(ROOT, tempRoot, DISPOSITIONS_REL);
+  copyBoundFile(ROOT, tempRoot, REMEDIATION_REL);
   copyBoundFile(ROOT, tempRoot, `${PHASE_REL}/${cases.aggregate_source.path}`);
   for (const source of Object.values(cases.immutable_source_ledgers)) {
     copyBoundFile(ROOT, tempRoot, `.planning/phases/257.1-admin-scenario-design-review-and-coverage/${source.path}`);
@@ -72,6 +74,26 @@ function createBindingCopy() {
     copyBoundFile(ROOT, tempRoot, sourceLedgerRoot);
   }
   for (const sourcePath of sourcePaths) copyBoundFile(ROOT, tempRoot, sourcePath);
+
+  if (includeSourceReconciliation) {
+    const dispositions = JSON.parse(readFileSync(path.join(ROOT, DISPOSITIONS_REL), "utf8"));
+    const sourceRoot = ".planning/phases/257.1-admin-scenario-design-review-and-coverage";
+    for (const ledger of new Set(dispositions.source_findings.map((row) => row.source_ledger_path))) {
+      copyBoundFile(ROOT, tempRoot, `${sourceRoot}/${ledger}`);
+    }
+    for (const relativePath of [
+      `${PHASE_REL}/257.2-EXPERT-REVIEW.md`,
+      `${PHASE_REL}/257.2-FOLLOWUPS.md`,
+      dispositions.source_reconciliation.owner_feedback_note_path,
+      dispositions.source_reconciliation.owner_feedback_index_path,
+      dispositions.source_reconciliation.specimen_case_source_path,
+    ]) copyBoundFile(ROOT, tempRoot, relativePath);
+
+    const source = JSON.parse(readFileSync(path.join(ROOT, REMEDIATION_REL), "utf8"));
+    for (const image of new Set(source.owner_feedback.flatMap((row) => (row.owner_image_refs || []).map((ref) => ref.file)))) {
+      copyBoundFile(ROOT, tempRoot, `${path.dirname(dispositions.source_reconciliation.owner_feedback_index_path)}/${image}`);
+    }
+  }
 
   return { tempRoot, before, after, cases, evidence };
 }
@@ -244,4 +266,96 @@ test("phase evidence verifier checks a full clean source/image binding copy and 
     }
     assert.fail("full source-bound evidence copy must contain two equal-pixel adjacent-width cases for the path-alias negative control");
   });
+});
+
+test("phase verifier enforces complete source reconciliation and exact follow-up sets through the real CLI", async (t) => {
+  const fixture = createBindingCopy({ includeSourceReconciliation: true });
+  const { tempRoot } = fixture;
+  try {
+    const dispositionFile = path.join(tempRoot, DISPOSITIONS_REL);
+    const followupsFile = path.join(tempRoot, `${PHASE_REL}/257.2-FOLLOWUPS.md`);
+    const originalDispositions = readFileSync(dispositionFile);
+    const originalFollowups = readFileSync(followupsFile);
+    const runCli = () => spawnSync(process.execPath, [
+      VERIFIER,
+      "--root", tempRoot,
+      "--cases", CASES_REL,
+      "--evidence", EVIDENCE_REL,
+      "--dispositions", DISPOSITIONS_REL,
+      "--followups", `${PHASE_REL}/257.2-FOLLOWUPS.md`,
+      "--allow-proposed-followups",
+    ], { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
+    const reject = (label, mutation, expectation, file = dispositionFile, original = originalDispositions) => {
+      const value = JSON.parse(original.toString("utf8"));
+      mutation(value);
+      writeFileSync(file, JSON.stringify(value, null, 2));
+      try {
+        const result = runCli();
+        assert.notEqual(result.status, 0, `${label} must fail through the real CLI`);
+        assert.match(`${result.stdout}${result.stderr}`, expectation, label);
+      } finally {
+        writeFileSync(file, original);
+      }
+    };
+
+    t.after(() => rmSync(tempRoot, { recursive: true, force: true }));
+    await t.test("accepts the clean complete reconciliation", () => {
+      const result = runCli();
+      assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
+      assert.match(result.stdout, /267 canonical findings.*16 owner observations/i);
+    });
+    await t.test("rejects an omitted canonical finding", () => reject(
+      "missing finding", (value) => { value.source_findings.pop(); }, /source finding dispositions count differs.*expected 267/i,
+    ));
+    await t.test("rejects a missing F16 owner observation", () => reject(
+      "missing F16", (value) => { value.owner_feedback_dispositions = value.owner_feedback_dispositions.filter((row) => row.ref !== "F16"); }, /owner feedback disposition count differs.*expected 16/i,
+    ));
+    await t.test("rejects a cross-batch finding merge", () => reject(
+      "cross-batch merge", (value) => { value.source_findings[0].batch = "billing-records"; }, /customer-subscription::CS-01 batch differs/i,
+    ));
+    await t.test("rejects an unsupported repaired status", () => reject(
+      "unsupported repaired status", (value) => {
+        const row = value.source_findings.find((item) => item.terminal_status === "follow-up-proposed");
+        row.terminal_status = "repaired";
+        row.followup_proposal_id = null;
+      }, /cannot be marked repaired because its complete source case set is not in the selected 160/i,
+    ));
+    await t.test("rejects hash-only equivalent evidence", () => reject(
+      "hash-only equivalence", (value) => {
+        const row = value.source_findings.find((item) => item.terminal_status === "source-backed-equivalent");
+        row.equivalence_evidence.rationale = "The evidence screenshots have matching hashes, so this finding is equivalent.";
+      }, /cannot claim equivalence from matching image hashes alone/i,
+    ));
+    await t.test("rejects a proposed follow-up labeled approved", () => {
+      const manifest = JSON.parse(originalFollowups.toString("utf8").split("<!-- phase-257.2-followups-json:start -->")[1].split("<!-- phase-257.2-followups-json:end -->")[0]);
+      manifest.proposals[0].decision_status = "OWNER-APPROVED";
+      const text = `${originalFollowups.toString("utf8").split("<!-- phase-257.2-followups-json:start -->")[0]}<!-- phase-257.2-followups-json:start -->\n${JSON.stringify(manifest, null, 2)}\n<!-- phase-257.2-followups-json:end -->${originalFollowups.toString("utf8").split("<!-- phase-257.2-followups-json:end -->")[1]}`;
+      writeFileSync(followupsFile, text);
+      try {
+        const result = runCli();
+        assert.notEqual(result.status, 0, "a proposed-as-approved slot must fail through the real CLI");
+        assert.match(`${result.stdout}${result.stderr}`, /257\.3 cannot claim owner approval/i);
+      } finally {
+        writeFileSync(followupsFile, originalFollowups);
+      }
+    });
+    await t.test("rejects a proposal with a cross-batch case omission", () => {
+      const source = originalFollowups.toString("utf8");
+      const start = "<!-- phase-257.2-followups-json:start -->";
+      const end = "<!-- phase-257.2-followups-json:end -->";
+      const manifest = JSON.parse(source.slice(source.indexOf(start) + start.length, source.indexOf(end)));
+      manifest.proposals[0].case_ids.pop();
+      const text = `${source.slice(0, source.indexOf(start) + start.length)}\n${JSON.stringify(manifest, null, 2)}\n${source.slice(source.indexOf(end))}`;
+      writeFileSync(followupsFile, text);
+      try {
+        const result = runCli();
+        assert.notEqual(result.status, 0, "an incomplete proposal case set must fail through the real CLI");
+        assert.match(`${result.stdout}${result.stderr}`, /257\.3 affected case ID set differs/i);
+      } finally {
+        writeFileSync(followupsFile, originalFollowups);
+      }
+    });
+  } finally {
+    rmSync(fixture.tempRoot, { recursive: true, force: true });
+  }
 });

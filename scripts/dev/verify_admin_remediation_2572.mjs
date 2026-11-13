@@ -9,6 +9,7 @@ const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_ROOT = path.resolve(SCRIPT_DIR, "../..");
 const PHASE_REL = ".planning/phases/257.2-admin-shared-pattern-remediation";
 const SOURCE_PHASE_REL = ".planning/phases/257.1-admin-scenario-design-review-and-coverage";
+const SOURCE_REMEDIATION_REL = `${SOURCE_PHASE_REL}/257.1-REMEDIATION.json`;
 const SOURCE_CAPTURE_REGION = "source-bound-full-viewport-after-state-scroll";
 const SOURCE_CONTAINER_SELECTOR = ".ax-page within selected catalog entry (fallback to the entry itself)";
 
@@ -64,6 +65,10 @@ function readJson(file, label) {
 
 function compare(actual, expected, label) {
   if (actual !== expected) fail(`${label} differs: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+}
+
+function compareJson(actual, expected, label) {
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) fail(`${label} differs from its immutable source record`);
 }
 
 function sourceCasePath(root, artifactName) {
@@ -434,6 +439,339 @@ function validateDispositions(root, options, changedRows, before, after, selecte
   }
 }
 
+function validateSourceReconciliation(root, document, selectedCases, after, options) {
+  const sourcePath = inside(root, SOURCE_REMEDIATION_REL, "canonical remediation source");
+  if (!existsSync(sourcePath)) fail(`canonical remediation source is missing: ${SOURCE_REMEDIATION_REL}`);
+  const sourceBytes = readFileSync(sourcePath);
+  const source = readJson(sourcePath, "canonical remediation source");
+  const reconciliation = document.source_reconciliation;
+  if (!reconciliation || !Array.isArray(document.source_findings)) {
+    fail("source finding dispositions are missing");
+  }
+  compare(reconciliation.path, SOURCE_REMEDIATION_REL, "canonical remediation source path");
+  compare(reconciliation.sha256, sha256(sourceBytes), "canonical remediation source SHA-256");
+  if (!Array.isArray(source.findings)) fail("canonical remediation source has no findings array");
+  const findingsById = new Map(source.findings.map((finding) => [finding.canonical_finding_id, finding]));
+  if (findingsById.size !== source.findings.length) fail("canonical remediation source contains duplicate finding IDs");
+  if (document.source_findings.length !== source.findings.length) {
+    fail(`source finding dispositions count differs: expected ${source.findings.length}, got ${document.source_findings.length}`);
+  }
+
+  const batchFiles = new Map();
+  const aliasToSelected = new Map();
+  const normalizeCaseAlias = (value) => value.replace(/^(?:billing-records|customer-subscription)::/, "");
+  const addAlias = (alias, row) => {
+    if (!alias) return;
+    const normalized = normalizeCaseAlias(alias);
+    const values = aliasToSelected.get(normalized) || new Map();
+    values.set(row.canonical_case_id, row);
+    aliasToSelected.set(normalized, values);
+  };
+  for (const row of selectedCases.values()) {
+    addAlias(row.canonical_case_id, row);
+    addAlias(row.source_case_id, row);
+    addAlias(row.bare_case_id, row);
+  }
+
+  const sourceIndexes = new Map();
+  for (const row of source.findings) {
+    if (!row.source_ledger_path || !row.source_ledger_sha256 || !row.source_record_pointer) {
+      fail(`${row.canonical_finding_id} canonical source pointer is incomplete`);
+    }
+    const ledgerFile = inside(root, path.join(SOURCE_PHASE_REL, row.source_ledger_path), "canonical finding source ledger");
+    if (!existsSync(ledgerFile)) fail(`${row.canonical_finding_id} source ledger is missing: ${row.source_ledger_path}`);
+    let ledger = sourceIndexes.get(row.source_ledger_path);
+    if (!ledger) {
+      const bytes = readFileSync(ledgerFile);
+      compare(sha256(bytes), row.source_ledger_sha256, `${row.source_ledger_path} source ledger SHA-256`);
+      ledger = readJson(ledgerFile, `${row.source_ledger_path} source ledger`);
+      sourceIndexes.set(row.source_ledger_path, ledger);
+      batchFiles.set(row.source_ledger_path, row.source_ledger_sha256);
+    }
+    const pointer = row.source_record_pointer;
+    const originalRecord = ledger[pointer.array]?.[pointer.index];
+    if (!originalRecord) fail(`${row.canonical_finding_id} source pointer does not resolve`);
+    compare(originalRecord[pointer.key], pointer.value, `${row.canonical_finding_id} source pointer identity`);
+    compareJson(row.source_record, originalRecord, `${row.canonical_finding_id} source record`);
+  }
+
+  const proposalIds = new Set(Array.from({ length: 11 }, (_, index) => `257.${index + 3}`));
+  const seen = new Set();
+  for (const row of document.source_findings) {
+    const id = row.canonical_finding_id;
+    if (typeof id !== "string" || !id) fail("source finding disposition has a blank canonical ID");
+    if (seen.has(id)) fail(`duplicate source finding disposition: ${id}`);
+    seen.add(id);
+    const original = findingsById.get(id);
+    if (!original) fail(`orphan source finding disposition: ${id}`);
+    for (const key of [
+      "batch", "source_finding_id", "source_ledger_path", "source_ledger_sha256",
+      "source_record_pointer", "source_record", "source_disposition", "affected_case_ids",
+    ]) compareJson(row[key], original[key], `${id} ${key}`);
+    if (!Array.isArray(row.residual_case_ids) || !Array.isArray(row.selected_case_overlap)) {
+      fail(`${id} lacks explicit selected and residual case identities`);
+    }
+    const sourceCases = original.affected_case_ids || [];
+    const matched = sourceCases.map((sourceCaseId) => {
+      const aliases = aliasToSelected.get(normalizeCaseAlias(sourceCaseId));
+      if (!aliases || aliases.size !== 1) return null;
+      return { source_case_id: sourceCaseId, row: [...aliases.values()][0] };
+    });
+    const overlap = matched.filter(Boolean).map((item) => item.source_case_id);
+    compareJson(row.selected_case_overlap, overlap, `${id} selected case overlap`);
+
+    if (row.terminal_status === "repaired") {
+      if (!sourceCases.length || overlap.length !== sourceCases.length) {
+        fail(`${id} cannot be marked repaired because its complete source case set is not in the selected 160 cases`);
+      }
+      const repair = row.repair_evidence;
+      if (!repair || !Array.isArray(repair.case_ids) || !Array.isArray(repair.capture_refs)) {
+        fail(`${id} repaired disposition lacks current selected case evidence`);
+      }
+      compareJson(repair.case_ids, sourceCases, `${id} repaired case IDs`);
+      compare(repair.capture_refs.length, sourceCases.length, `${id} repaired capture count`);
+      for (let index = 0; index < sourceCases.length; index += 1) {
+        const selected = matched[index]?.row;
+        const current = selected && after.get(selected.canonical_case_id);
+        if (!current) fail(`${id} repaired case has no current after receipt: ${sourceCases[index]}`);
+        const reference = repair.capture_refs[index];
+        compare(reference?.source_case_id, sourceCases[index], `${id} repaired source case ID`);
+        compare(reference?.canonical_case_id, selected.canonical_case_id, `${id} repaired canonical case ID`);
+        compare(reference?.run_id, current.run.run_id, `${id} repaired current run ID`);
+        compare(reference?.screenshot_path, current.capture.capture.path, `${id} repaired current screenshot path`);
+        compare(reference?.screenshot_sha256, current.capture.capture.sha256, `${id} repaired current screenshot SHA-256`);
+      }
+      const report = repair.independent_review;
+      const expertPath = inside(root, `${PHASE_REL}/257.2-EXPERT-REVIEW.md`, "independent expert review");
+      if (!report || report.path !== `${PHASE_REL}/257.2-EXPERT-REVIEW.md` || !existsSync(expertPath)) {
+        fail(`${id} repaired disposition lacks the current independent expert review`);
+      }
+      compare(report.sha256, sha256(readFileSync(expertPath)), `${id} independent expert review SHA-256`);
+      if (!/no material blocker/i.test(readFileSync(expertPath, "utf8"))) fail(`${id} expert review does not accept the selected after-state`);
+      if (row.followup_proposal_id) fail(`${id} repaired disposition cannot also claim a residual follow-up`);
+      if (row.residual_case_ids.length) fail(`${id} repaired disposition has residual case IDs`);
+    } else if (row.terminal_status === "source-backed-equivalent") {
+      const sourceAllowsEquivalence = original.severity === "strength"
+        || ["preserve", "dispositioned_provenance_note"].includes(original.source_status);
+      if (!sourceAllowsEquivalence) fail(`${id} cannot be marked equivalent without a source-backed strength or dispositioned provenance note`);
+      const equivalence = row.equivalence_evidence;
+      if (!equivalence || typeof equivalence.rationale !== "string" || equivalence.rationale.trim().length < 40) {
+        fail(`${id} equivalent disposition lacks a source-grounded rationale`);
+      }
+      if (/hash/i.test(equivalence.rationale) && !/source (?:record|status|finding)/i.test(equivalence.rationale)) {
+        fail(`${id} cannot claim equivalence from matching image hashes alone`);
+      }
+      compare(equivalence.source_status, original.source_status, `${id} equivalent source status`);
+      compare(equivalence.source_severity, original.severity, `${id} equivalent source severity`);
+      compareJson(equivalence.exact_evidence, original.exact_evidence || [], `${id} source evidence references`);
+      if (row.followup_proposal_id) fail(`${id} equivalent disposition cannot also claim a residual follow-up`);
+      if (row.residual_case_ids.length) fail(`${id} equivalent disposition has residual case IDs`);
+    } else if (row.terminal_status === "follow-up-proposed") {
+      if (!proposalIds.has(row.followup_proposal_id)) fail(`${id} has no bounded proposed follow-up slot`);
+      if (row.decision_status !== "PROPOSED—NOT OWNER-APPROVED") fail(`${id} follow-up proposal is falsely marked approved`);
+      compareJson(row.residual_case_ids, sourceCases, `${id} residual source case IDs`);
+    } else {
+      fail(`${id} has an unsupported terminal disposition: ${row.terminal_status}`);
+    }
+  }
+  for (const id of findingsById.keys()) {
+    if (!seen.has(id)) fail(`missing source finding disposition: ${id}`);
+  }
+  if (!Array.isArray(document.owner_feedback_dispositions)) fail("owner feedback dispositions are missing");
+  if (!Array.isArray(source.owner_feedback)) fail("canonical remediation source has no owner feedback array");
+  compare(document.owner_feedback_dispositions.length, source.owner_feedback.length, "owner feedback disposition count");
+  const sourceOwners = new Map(source.owner_feedback.map((row) => [row.ref, row]));
+  const seenOwners = new Set();
+  for (const row of document.owner_feedback_dispositions) {
+    const ref = row.ref;
+    if (typeof ref !== "string" || !ref) fail("owner feedback disposition has a blank reference");
+    if (seenOwners.has(ref)) fail(`duplicate owner feedback disposition: ${ref}`);
+    seenOwners.add(ref);
+    const original = sourceOwners.get(ref);
+    if (!original) fail(`orphan owner feedback disposition: ${ref}`);
+    compareJson(row.source_record, original, `${ref} owner feedback source record`);
+    if (row.terminal_status !== "follow-up-proposed") fail(`${ref} owner feedback must retain a bounded follow-up proposal`);
+    if (!proposalIds.has(row.followup_proposal_id)) fail(`${ref} owner feedback has no bounded proposed follow-up slot`);
+    if (row.decision_status !== "PROPOSED—NOT OWNER-APPROVED") fail(`${ref} owner follow-up is falsely marked approved`);
+  }
+  for (const ref of sourceOwners.keys()) {
+    if (!seenOwners.has(ref)) fail(`missing owner feedback disposition: ${ref}`);
+  }
+
+  const notePath = inside(root, reconciliation.owner_feedback_note_path, "owner feedback note");
+  if (!existsSync(notePath)) fail("owner feedback note is missing");
+  compare(reconciliation.owner_feedback_note_sha256, sha256(readFileSync(notePath)), "owner feedback note SHA-256");
+  const indexPath = inside(root, reconciliation.owner_feedback_index_path, "owner feedback image index");
+  if (!existsSync(indexPath)) fail("owner feedback image index is missing");
+  compare(reconciliation.owner_feedback_index_sha256, sha256(readFileSync(indexPath)), "owner feedback image index SHA-256");
+  const imageIndex = readJson(indexPath, "owner feedback image index");
+  const indexDir = path.dirname(reconciliation.owner_feedback_index_path);
+  const imagesByName = new Map((imageIndex.images || []).map((image) => [image.file, image]));
+  for (const owner of source.owner_feedback) {
+    for (const image of owner.owner_image_refs || []) {
+      const indexed = imagesByName.get(image.file);
+      if (!indexed) fail(`${owner.ref} owner image is absent from the source index: ${image.file}`);
+      compare(indexed.sha256, image.sha256, `${owner.ref} owner image index SHA-256`);
+      const imagePath = inside(root, path.join(indexDir, image.file), "owner feedback image");
+      if (!existsSync(imagePath)) fail(`${owner.ref} owner feedback image is missing: ${image.file}`);
+      compare(sha256(readFileSync(imagePath)), image.sha256, `${owner.ref} owner feedback image SHA-256`);
+    }
+  }
+
+  const batchesPath = inside(root, reconciliation.specimen_case_source_path, "specimen case source");
+  if (!existsSync(batchesPath)) fail("shared specimen case source is missing");
+  compare(reconciliation.specimen_case_source_sha256, sha256(readFileSync(batchesPath)), "shared specimen case source SHA-256");
+  const batches = readJson(batchesPath, "shared specimen case source");
+  const specimenBatchNames = ["shared-controls", "shared-evidence", "shared-patterns"];
+  compareJson(reconciliation.specimen_batch_names, specimenBatchNames, "shared documentation specimen batch names");
+  const specimenBatches = specimenBatchNames.map((name) => batches.batches.find((batch) => batch.name === name));
+  if (specimenBatches.some((batch) => !batch)) fail("one or more shared documentation specimen batches are missing");
+  const specimenIds = specimenBatches.flatMap((batch) => batch.case_ids || []);
+  if (new Set(specimenIds).size !== specimenIds.length) fail("shared documentation specimen case IDs are duplicated");
+  const followupPath = `${PHASE_REL}/257.2-FOLLOWUPS.md`;
+  if (options.followups || options.require_assigned_followups) {
+    validateFollowups(root, options, document, source, specimenIds, followupPath);
+  }
+  return {
+    findingCount: source.findings.length,
+    ownerCount: source.owner_feedback.length,
+    repairedCount: document.source_findings.filter((row) => row.terminal_status === "repaired").length,
+    equivalentCount: document.source_findings.filter((row) => row.terminal_status === "source-backed-equivalent").length,
+    proposedCount: document.source_findings.filter((row) => row.terminal_status === "follow-up-proposed").length,
+    specimenCount: specimenIds.length,
+    ledgerCount: batchFiles.size,
+  };
+}
+
+function parseFollowups(text, file) {
+  const start = "<!-- phase-257.2-followups-json:start -->";
+  const end = "<!-- phase-257.2-followups-json:end -->";
+  const startIndex = text.indexOf(start);
+  const endIndex = text.indexOf(end);
+  if (startIndex === -1 || endIndex <= startIndex) fail(`follow-up proposal manifest is missing from ${file}`);
+  try {
+    return JSON.parse(text.slice(startIndex + start.length, endIndex).trim());
+  } catch (error) {
+    fail(`follow-up proposal manifest is invalid JSON: ${error.message}`);
+  }
+}
+
+function validateFollowups(root, options, dispositions, source, specimenIds, followupPath) {
+  const file = inside(root, options.followups || followupPath, "bounded follow-up proposals");
+  if (!existsSync(file)) fail(`bounded follow-up proposals are missing: ${options.followups || followupPath}`);
+  const manifest = parseFollowups(readFileSync(file, "utf8"), options.followups || followupPath);
+  compare(manifest.schema_version, 1, "follow-up proposal schema version");
+  compare(manifest.artifact_kind, "phase-257.2-proposed-followups", "follow-up proposal artifact kind");
+  compare(manifest.source_reconciliation?.remediation_path, SOURCE_REMEDIATION_REL, "follow-up source remediation path");
+  compare(manifest.source_reconciliation?.remediation_sha256, dispositions.source_reconciliation.sha256, "follow-up source remediation SHA-256");
+  compare(manifest.source_reconciliation?.batches_path, dispositions.source_reconciliation.specimen_case_source_path, "follow-up specimen source path");
+  compare(manifest.source_reconciliation?.batches_sha256, dispositions.source_reconciliation.specimen_case_source_sha256, "follow-up specimen source SHA-256");
+  if (!Array.isArray(manifest.proposals)) fail("follow-up proposal manifest has no proposals array");
+  const proposalById = new Map();
+  for (const proposal of manifest.proposals) {
+    if (proposalById.has(proposal.proposal_id)) fail(`duplicate proposed follow-up slot: ${proposal.proposal_id}`);
+    proposalById.set(proposal.proposal_id, proposal);
+    if (proposal.decision_status !== "PROPOSED—NOT OWNER-APPROVED") {
+      fail(`${proposal.proposal_id} cannot claim owner approval in the proposal-only plan`);
+    }
+    if (proposal.owner_decision !== null) fail(`${proposal.proposal_id} proposal already contains an owner decision`);
+    for (const key of ["scope", "task_consequence", "accountable_role", "acceptance", "dependencies"]) {
+      if (!proposal[key] || (Array.isArray(proposal[key]) && proposal[key].length === 0)) fail(`${proposal.proposal_id} lacks ${key}`);
+    }
+    for (const dependency of proposal.dependencies) {
+      if (dependency !== "257.2" && !/^257\.(?:[3-9]|1[0-3])$/.test(dependency)) {
+        fail(`${proposal.proposal_id} has an unsupported dependency: ${dependency}`);
+      }
+    }
+  }
+  compare(proposalById.size, 11, "proposed follow-up slot count");
+  for (const proposalId of Array.from({ length: 11 }, (_, index) => `257.${index + 3}`)) {
+    if (!proposalById.has(proposalId)) fail(`missing bounded follow-up proposal: ${proposalId}`);
+  }
+
+  const dispositionsByFinding = new Map(dispositions.source_findings.map((row) => [row.canonical_finding_id, row]));
+  const canonicalByFinding = new Map(source.findings.map((row) => [row.canonical_finding_id, row]));
+  const ownerSourceByRef = new Map(source.owner_feedback.map((row) => [row.ref, row]));
+  const expectedFindings = new Map(dispositions.source_findings
+    .filter((row) => row.terminal_status === "follow-up-proposed")
+    .map((row) => [row.canonical_finding_id, row.followup_proposal_id]));
+  const expectedOwners = new Map(dispositions.owner_feedback_dispositions
+    .map((row) => [row.ref, row.followup_proposal_id]));
+  const seenFindings = new Set();
+  const seenOwners = new Set();
+  for (const proposal of proposalById.values()) {
+    for (const id of proposal.canonical_finding_ids || []) {
+      if (seenFindings.has(id)) fail(`source finding is assigned to multiple proposals: ${id}`);
+      seenFindings.add(id);
+      if (expectedFindings.get(id) !== proposal.proposal_id) fail(`${id} proposal assignment differs from its disposition`);
+    }
+    for (const ref of proposal.owner_feedback_refs || []) {
+      if (seenOwners.has(ref)) fail(`owner feedback is assigned to multiple proposals: ${ref}`);
+      seenOwners.add(ref);
+      if (expectedOwners.get(ref) !== proposal.proposal_id) fail(`${ref} proposal assignment differs from its disposition`);
+    }
+    for (const key of ["canonical_finding_ids", "owner_feedback_refs", "secondary_owner_feedback_refs", "source_batches", "catalog_entries", "jobs", "source_paths", "case_ids"]) {
+      if (!Array.isArray(proposal[key])) fail(`${proposal.proposal_id} lacks its exact ${key} set`);
+    }
+
+    const assignedRows = (proposal.canonical_finding_ids || []).map((id) => {
+      const canonical = canonicalByFinding.get(id);
+      const disposition = dispositionsByFinding.get(id);
+      if (!canonical || !disposition) fail(`${proposal.proposal_id} contains an unknown canonical finding: ${id}`);
+      return { canonical, disposition };
+    });
+    const assignedOwnerRows = proposal.owner_feedback_refs.map((ref) => {
+      const owner = ownerSourceByRef.get(ref);
+      if (!owner) fail(`${proposal.proposal_id} contains an unknown owner feedback reference: ${ref}`);
+      return owner;
+    });
+    const exactSet = (values) => [...values].sort();
+    for (const key of ["canonical_finding_ids", "owner_feedback_refs", "secondary_owner_feedback_refs", "source_batches", "catalog_entries", "jobs", "source_paths", "case_ids"]) {
+      const values = proposal[key];
+      if (new Set(values).size !== values.length) fail(`${proposal.proposal_id} contains duplicate values in ${key}`);
+    }
+    compareJson(exactSet(proposal.source_batches), exactSet(new Set(assignedRows.map(({ canonical }) => canonical.batch))), `${proposal.proposal_id} source batch set`);
+    compareJson(exactSet(proposal.catalog_entries), exactSet(new Set([
+      ...assignedRows.flatMap(({ canonical }) => canonical.affected_catalog_entries || []),
+      ...assignedOwnerRows.flatMap((owner) => owner.catalog_entries || []),
+    ])), `${proposal.proposal_id} catalog entry set`);
+    compareJson(exactSet(proposal.jobs), exactSet(new Set([
+      ...assignedRows.flatMap(({ canonical }) => canonical.affected_jobs || []),
+      ...assignedOwnerRows.flatMap((owner) => owner.jobs || []),
+    ])), `${proposal.proposal_id} job set`);
+    compareJson(exactSet(proposal.source_paths), exactSet(new Set([
+      ...assignedRows.flatMap(({ canonical }) => canonical.source_paths || []),
+      ...assignedOwnerRows.flatMap((owner) => owner.shared_source_owners || []),
+    ])), `${proposal.proposal_id} source path set`);
+    compareJson(exactSet(proposal.case_ids), exactSet(new Set(assignedRows.flatMap(({ disposition }) => disposition.residual_case_ids || []))), `${proposal.proposal_id} affected case ID set`);
+    compare(proposal.case_count, new Set(assignedRows.flatMap(({ disposition }) => disposition.residual_case_ids || [])).size, `${proposal.proposal_id} affected case count`);
+    const severityCounts = {};
+    for (const { canonical } of assignedRows) severityCounts[canonical.severity] = (severityCounts[canonical.severity] || 0) + 1;
+    compareJson(
+      Object.fromEntries(Object.entries(proposal.severity_counts || {}).sort(([left], [right]) => left.localeCompare(right))),
+      Object.fromEntries(Object.entries(severityCounts).sort(([left], [right]) => left.localeCompare(right))),
+      `${proposal.proposal_id} source severity counts`,
+    );
+    const expectedSecondaryOwners = dispositions.owner_feedback_dispositions
+      .filter((row) => (row.secondary_dependencies || []).length > 0
+        && (row.followup_proposal_id === proposal.proposal_id
+          || row.secondary_dependencies.includes(proposal.proposal_id)))
+      .map((row) => row.ref)
+      .sort();
+    compareJson(exactSet(proposal.secondary_owner_feedback_refs), expectedSecondaryOwners, `${proposal.proposal_id} secondary owner feedback refs`);
+  }
+  compareJson([...seenFindings].sort(), [...expectedFindings.keys()].sort(), "follow-up finding ID set");
+  compareJson([...seenOwners].sort(), [...expectedOwners.keys()].sort(), "follow-up owner observation set");
+  const specimenProposal = proposalById.get("257.12");
+  compareJson(specimenProposal.documentation_case_ids, specimenIds, "1,130 shared registry/contract case identities");
+  if (!options.allow_proposed_followups && !options.require_assigned_followups) {
+    fail("proposed follow-up slots require --allow-proposed-followups");
+  }
+  if (options.require_assigned_followups) {
+    fail("follow-up assignments remain proposed and require the distinct owner decision");
+  }
+}
+
 function main(argv) {
   const options = parseArgs(argv);
   const root = path.resolve(options.root);
@@ -476,6 +814,12 @@ function main(argv) {
     .map(([entry, rows]) => `${entry}: ${rows.length}`)
     .join(", ") || "none";
   validateDispositions(root, options, changedContainerRows, before, after, validated.byId);
+  if (options.allow_proposed_followups || options.require_assigned_followups || options.followups) {
+    const dispositionFile = inside(root, options.dispositions, "visual and source dispositions");
+    const dispositionDocument = readJson(dispositionFile, "visual and source dispositions");
+    const sourceSummary = validateSourceReconciliation(root, dispositionDocument, validated.byId, after, options);
+    if (sourceSummary) console.log(`Source reconciliation: ${sourceSummary.findingCount} canonical findings, ${sourceSummary.ownerCount} owner observations; ${sourceSummary.repairedCount} repaired, ${sourceSummary.equivalentCount} source-backed, ${sourceSummary.proposedCount} proposed across ${sourceSummary.ledgerCount} source ledgers; ${sourceSummary.specimenCount} static registry/contract IDs retained.`);
+  }
   validateReviewFiles(root, options);
   console.log(`Verified 160 selected cases with before/after screenshot coverage, current source bindings, Accrue settled profile, and separate static Storybook authority. Exact measured widths are available for ${assessableExactPairs}/160 visually assessable pairs; ${changedContainerPairs} pairs have different before/after container widths (${changedByEntry}), and ${unassessedBaselineCount} historical subscription embedded result images omit the selected result region and remain unassessed.`);
   return 0;

@@ -5,16 +5,16 @@ milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "257.2"
 current_phase_name: Admin Shared Pattern Remediation (INSERTED)
 status: executing
-stopped_at: Phase 257.2 Plan 04 complete; continue with Plan 05
-last_updated: "2026-11-13T03:32:44Z"
+stopped_at: Phase 257.2 Plan 05 complete; Plan 06 owner decision pending
+last_updated: "2026-11-13T04:12:24Z"
 last_activity: 2026-11-12
-last_activity_desc: Phase 257.2 Plan 04 safety repairs, 160-row evidence reconciliation, independent expert/security reviews, and full verification complete
-state_head: 177adcb58
+last_activity_desc: Phase 257.2 Plan 05 source reconciliation, exact residual allocation, and real-CLI verifier checks complete; Plan 06 owner decision pending
+state_head: bab0de7c3
 progress:
   total_phases: 7
   completed_phases: 5
   total_plans: 45
-  completed_plans: 42
+  completed_plans: 43
   percent: 71
 ---
 
@@ -31,14 +31,14 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 **Review setup correction:** The owner found the initial mounted review used the legacy branding fallback. The server on port 42179 was launched with `ACCRUE_ADMIN_E2E_BRAND_PROFILE=accrue`, matching Phoenix Storybook. Its current Storybook JavaScript asset is now older than the checked-in bundle, so restart it before presenting a later review. Focused headless checks verified the profile, fonts/marks, light/dark palettes, narrow reflow and scoped customer/subscription return. Use the corrected startup in `257-UAT-RUNBOOK.md`; operator comprehension remains unmeasured/non-blocking under the owner-revised acceptance.
 **Component-theme correction:** Subsequent owner screenshots found a saved-dark AppShell overriding the root profile with legacy tokens. The shared CSS now inherits mounted theme state correctly and applies the missing brandbook Admin type/shape/title-line roles. The saved-preference regression passes on desktop/mobile; detailed current checks are in `.planning/notes/2026-11-10-admin-brand-theme-correction.md`. This supersedes the earlier canvas-only evidence; the reported gap is now closed by independent automated/expert verification; the owner waived manual observation.
 **Progress:** [███████░░░] 71%
-**Completed work:** Phase 257.1 completed all twelve plans and passed independent goal verification. The source-bound audit preserves every finding and all sixteen owner observations, with explicit rendered/documentation and observed/source-only limits. For Phase 257.2, the owner approved the bounded money-action batch; payment, invoice and subscription flows now have selected-state evidence, and Plan 04's unconfirmed-action repairs passed the full ExUnit and mounted checks plus independent expert/security review. Evidence retains explicit width and historical-image limits. Plans 05 and 06 remain; Plan 06 preserves the owner decision before residual assignments or Phase 258. See the phase summaries and evidence. The efficiency correction is durable in AGENTS and the iteration note: prove useful states before expanding capture, reuse unchanged evidence and bound closeout.
+**Completed work:** Phase 257.1 completed all twelve plans and passed independent goal verification. The source-bound audit preserves every finding and all sixteen owner observations, with explicit rendered/documentation and observed/source-only limits. For Phase 257.2, the owner approved the bounded money-action batch; payment, invoice and subscription flows now have selected-state evidence, and Plan 04's unconfirmed-action repairs passed the full ExUnit and mounted checks plus independent expert/security review. Plan 05 accounts for all 267 findings and F01–F16, validates 16 repaired, 9 source-backed equivalents, and 242 findings across eleven proposed residual slots; its CLI and corruption checks pass. Evidence retains explicit width and historical-image limits. Only Plan 06's distinct owner decision on those proposed assignments remains. Phase 258 stays downstream. See the phase summaries and evidence. The efficiency correction is durable in AGENTS and the iteration note: prove useful states before expanding capture, reuse unchanged evidence and bound closeout.
 
 ## Current Position
 
 Phase: 257.2 (Admin Shared Pattern Remediation (INSERTED)) — EXECUTING
-Plan: 4 of 6 complete; Plan 05 next
+Plan: 5 of 6 complete; Plan 06 owner decision pending
 Status: Executing Phase 257.2
-Last activity: 2026-11-12 — Plan 04 repairs, review, and verification complete
+Last activity: 2026-11-12 — Plan 05 reconciliation and verification complete
 
 
 ## Performance Metrics
