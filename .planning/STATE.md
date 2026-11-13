@@ -5,11 +5,11 @@ milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "257.2"
 current_phase_name: Admin Shared Pattern Remediation (INSERTED)
 status: executing
-stopped_at: Phase 257.2 Plan 02 complete; continuing with Plan 03
-last_updated: "2026-11-13T00:01:37Z"
+stopped_at: Phase 257.2 Plan 03 complete; continuing with Plan 04
+last_updated: "2026-11-13T01:30:03Z"
 last_activity: 2026-11-12
-last_activity_desc: Phase 257.2 invoice remediation and refreshed payment/invoice evidence complete; subscription plan next
-state_head: 1dc027498
+last_activity_desc: Phase 257.2 subscription cancellation review and matched 70-row evidence complete; independent review next
+state_head: 2a892a75c
 progress:
   total_phases: 7
   completed_phases: 5
@@ -31,14 +31,14 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 **Review setup correction:** The owner found the initial mounted review used the legacy branding fallback. The server on port 42179 was launched with `ACCRUE_ADMIN_E2E_BRAND_PROFILE=accrue`, matching Phoenix Storybook. Its current Storybook JavaScript asset is now older than the checked-in bundle, so restart it before presenting a later review. Focused headless checks verified the profile, fonts/marks, light/dark palettes, narrow reflow and scoped customer/subscription return. Use the corrected startup in `257-UAT-RUNBOOK.md`; operator comprehension remains unmeasured/non-blocking under the owner-revised acceptance.
 **Component-theme correction:** Subsequent owner screenshots found a saved-dark AppShell overriding the root profile with legacy tokens. The shared CSS now inherits mounted theme state correctly and applies the missing brandbook Admin type/shape/title-line roles. The saved-preference regression passes on desktop/mobile; detailed current checks are in `.planning/notes/2026-11-10-admin-brand-theme-correction.md`. This supersedes the earlier canvas-only evidence; the reported gap is now closed by independent automated/expert verification; the owner waived manual observation.
 **Progress:** [███████░░░] 71%
-**Completed work:** Phase 257.1 completed all twelve plans and passed independent goal verification. The source-bound audit preserves every finding and all sixteen owner observations, with explicit rendered/documentation and observed/source-only limits. Five audit-tooling review defects are fixed, focused regressions pass and the independent recheck is clean. Matching parent evidence was reused and its test-only stale report refreshed. See the design review, verification, remediation and regression records. Product repairs remain open; the proposed first batch addresses truthful billing-action review/results before scaling shared-pattern changes. The efficiency correction is durable in AGENTS and the iteration note: prove useful states before expanding capture, reuse unchanged evidence and bound closeout.
+**Completed work:** Phase 257.1 completed all twelve plans and passed independent goal verification. The source-bound audit preserves every finding and all sixteen owner observations, with explicit rendered/documentation and observed/source-only limits. For Phase 257.2, the owner approved the bounded money-action batch; payment, invoice and subscription review/result repairs now have matched selected-state evidence. Plan 04 will independently review the complete tasks and security safeguards; residual scope still requires the explicit Plan 06 owner decision before Phase 258. See the phase summaries and evidence for current limits. The efficiency correction is durable in AGENTS and the iteration note: prove useful states before expanding capture, reuse unchanged evidence and bound closeout.
 
 ## Current Position
 
 Phase: 257.2 (Admin Shared Pattern Remediation (INSERTED)) — EXECUTING
-Plan: 2 of 6 complete; Plan 03 next
+Plan: 3 of 6 complete; Plan 04 next
 Status: Executing Phase 257.2
-Last activity: 2026-11-12 — Invoice void review and targeted step-up context complete
+Last activity: 2026-11-12 — Subscription cancellation review and matched state evidence complete
 
 
 ## Performance Metrics
