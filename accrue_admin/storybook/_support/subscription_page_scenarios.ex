@@ -139,7 +139,14 @@ defmodule AccrueAdmin.Storybook.SubscriptionPageScenarios do
     |> put_review(:awaiting_step_up)
     |> Map.merge(%{
       step_up_pending: true,
-      step_up_challenge: %{kind: :totp, message: "Verify admin action"}
+      step_up_challenge: %{
+        kind: :totp,
+        message:
+          Copy.Subscription.subscription_step_up_challenge_message(
+            "cancel_now",
+            page.subscription.id
+          )
+      }
     })
   end
 

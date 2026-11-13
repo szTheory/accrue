@@ -72,6 +72,36 @@ defmodule AccrueAdmin.SubscriptionActionCopyTest do
     end
   end
 
+  test "phase 257 cancellation review, step-up, dispatch and result headings name their state and target" do
+    subscription_id = "sub_reviewed_cancellation"
+
+    assert SubscriptionCopy.subscription_action_confirm_cancel_now() == "Cancel subscription now"
+
+    assert SubscriptionCopy.subscription_action_review_heading(subscription_id) ==
+             "Cancel subscription #{subscription_id} now"
+
+    assert String.downcase(SubscriptionCopy.subscription_action_cancel_now_consequence()) =~
+             "canceling renewal at period end"
+
+    assert SubscriptionCopy.subscription_step_up_challenge_message("cancel_now", subscription_id) ==
+             "Verify canceling subscription #{subscription_id} now"
+
+    assert SubscriptionCopy.subscription_action_dispatching_label() ==
+             "Requesting immediate cancellation…"
+
+    assert SubscriptionCopy.subscription_action_dispatch_message(subscription_id) ==
+             "Sending cancellation for subscription #{subscription_id}. Duplicate confirmation is blocked."
+
+    headings =
+      Map.new([:confirmed, :pending, :rejected, :failed, :unconfirmed], fn kind ->
+        {kind, SubscriptionCopy.subscription_action_result_heading(kind)}
+      end)
+
+    assert headings.pending == "Subscription change pending"
+    assert headings.rejected == "Subscription action not submitted"
+    assert MapSet.size(MapSet.new(Map.values(headings))) == 5
+  end
+
   test "phase 257 production result wrapper delegates to the subscription copy owner" do
     live = repo_file!("accrue_admin/lib/accrue_admin/live/subscription_live.ex")
 

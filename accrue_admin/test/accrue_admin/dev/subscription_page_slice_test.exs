@@ -22,9 +22,27 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
   alias AccrueAdmin.Storybook.SubscriptionPageScenarios
   alias PhoenixStorybook.Stories.Variation
 
+  def handle_story_repo_query(event, _measurements, _metadata, owner) do
+    if self() == owner, do: send(owner, {:subscription_page_slice_repo_query, event})
+  end
+
   setup do
     {:ok, _started} = Application.ensure_all_started(:localize)
     Application.put_env(:localize, :default_locale, :en)
+
+    test_process = self()
+    telemetry_id = {__MODULE__, test_process, make_ref()}
+    query_event = AccrueAdmin.TestRepo.config()[:telemetry_prefix] ++ [:query]
+
+    :ok =
+      :telemetry.attach(
+        telemetry_id,
+        query_event,
+        &__MODULE__.handle_story_repo_query/4,
+        test_process
+      )
+
+    on_exit(fn -> :telemetry.detach(telemetry_id) end)
     :ok
   end
 
@@ -34,8 +52,6 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
   end
 
   test "the active page variation preserves production markup and provides the Storybook overlay target" do
-    assert Process.whereis(AccrueAdmin.TestRepo) == nil
-
     variation = Enum.find(Subscription.variations(), &(&1.id == :active))
     assert %Variation{} = variation
 
@@ -121,7 +137,7 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
     assert length(Floki.find(drawer_document, "#subscription-action-drawer")) == 1
     assert length(Floki.find(drawer_document, "#accrue-admin-step-up-dialog")) == 1
     assert function_exported?(SubscriptionLive, :handle_event, 3)
-    assert Process.whereis(AccrueAdmin.TestRepo) == nil
+    assert_no_story_repo_queries()
   end
 
   test "subscription owner uses matching scoped organization name and retains exact record evidence" do
@@ -142,8 +158,6 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
   end
 
   test "PhoenixStorybook navigation tabs select the exact compiled whole-page presentation" do
-    assert Process.whereis(AccrueAdmin.TestRepo) == nil
-
     active = Enum.find(Subscription.variations(), &(&1.id == :active))
 
     assert render_story(%{}) == render_story(active.attributes)
@@ -155,6 +169,8 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
       assert tab_html == direct_html,
              "the #{variation.id} page-story tab must render its compiled scenario and snapshot"
     end
+
+    assert_no_story_repo_queries()
   end
 
   test "canonical whole-page variations retain the active cancellation and incomplete facts" do
@@ -169,8 +185,6 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
 
         {id, render_story(variation.attributes), assigns.subscription}
       end)
-
-    assert Process.whereis(AccrueAdmin.TestRepo) == nil
 
     {_id, active_html, active} = Enum.find(rendered, &(elem(&1, 0) == :active))
 
@@ -189,7 +203,7 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
     assert incomplete_html =~ "Price unavailable"
     assert incomplete_html =~ "Charge amount unavailable"
     assert active_html =~ "Subscription actions"
-    assert Process.whereis(AccrueAdmin.TestRepo) == nil
+    assert_no_story_repo_queries()
   end
 
   test "the compiled page story declares supported review and result snapshots" do
@@ -223,14 +237,35 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
     failed = Floki.parse_document!(html_by_id.result_failed)
     unconfirmed = Floki.parse_document!(html_by_id.result_unconfirmed)
 
-    expected_review_copy =
-      AccrueAdmin.Copy.subscription_confirm_workflow_message("cancel_now",
-        subscription_id: "sub_cadence_active",
-        customer_id: "Acme Research",
-        source_event_id: nil
-      ) <> " This cancels the subscription immediately."
+    review_assigns =
+      SubscriptionPageScenarios.assigns!(
+        SubscriptionPageScenarios.attributes(:active, :review_cancel_now)
+      )
 
-    assert Floki.text(Floki.find(review, "[data-role='confirm-panel']")) =~ expected_review_copy
+    review_text = Floki.text(Floki.find(review, "[data-role='confirm-panel']"))
+
+    assert review_text =~ "Cancel subscription #{review_assigns.subscription.id} now"
+    assert review_text =~ "Subscription ID: #{review_assigns.subscription.id}"
+    assert review_text =~ "Customer ID: #{review_assigns.customer.id}"
+    assert review_text =~ "Current status"
+    assert review_text =~ "Current Admin"
+    assert review_text =~ "Admin user #{review_assigns.current_owner_scope.current_admin.id}"
+    assert review_text =~ "Current period"
+    assert Floki.find(review, "[data-role='subscription-action-review-facts'] time") != []
+
+    assert Floki.text(Floki.find(review, "[data-role='confirm-action']")) =~
+             "Cancel subscription now"
+
+    assert String.downcase(review_text) =~ "canceling renewal at period end"
+
+    expected_review_copy =
+      AccrueAdmin.Copy.Subscription.subscription_action_audit_message(nil)
+
+    assert review_text =~ expected_review_copy
+
+    assert review_text =~
+             AccrueAdmin.Copy.Subscription.subscription_action_cancel_now_consequence()
+
     assert Floki.attribute(Floki.find(review, "[data-role='confirm-action']"), "disabled") == []
 
     assert Floki.attribute(
@@ -242,7 +277,7 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
     assert Floki.text(Floki.find(review, "#subscription-action-drawer")) =~ "Back to subscription"
 
     assert Floki.text(Floki.find(awaiting, "#accrue-admin-step-up-dialog")) =~
-             "Verify admin action"
+             "Verify canceling subscription #{review_assigns.subscription.id} now"
 
     awaiting_buttons = Floki.find(awaiting, "[data-role='confirm-action']")
     assert awaiting_buttons != []
@@ -258,6 +293,13 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
     assert dispatching_buttons != []
     assert Enum.all?(dispatching_buttons, &(Floki.attribute(&1, "disabled") != []))
 
+    [dispatch_status | _] =
+      Floki.find(dispatching, "[data-role='subscription-action-dispatch-status']")
+
+    assert Floki.attribute(dispatch_status, "role") == ["status"]
+    assert Floki.text(dispatch_status) =~ review_assigns.subscription.id
+    assert Floki.text(dispatch_status) =~ "Duplicate confirmation is blocked"
+
     for {document, kind} <- [
           {confirmed, :confirmed},
           {pending, :pending},
@@ -267,11 +309,17 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
       [result] = Floki.find(document, "[data-role='subscription-action-result']")
       assert Floki.attribute(result, "role") == ["status"]
       assert Floki.attribute(result, "aria-live") == ["polite"]
+
+      assert Floki.text(Floki.find(result, "[data-role='subscription-action-result-heading']"))
+             |> String.trim() ==
+               AccrueAdmin.Copy.Subscription.subscription_action_result_heading(kind)
+
       assert Floki.text(result) =~ SubscriptionLive.action_result_message(kind)
       assert Floki.find(result, "a") != []
     end
 
     assert Floki.text(pending) =~ "The subscription change remains pending"
+    assert Floki.text(pending) =~ "Subscription change pending"
 
     assert Floki.attribute(
              Floki.find(pending, "[data-role='subscription-action-result'] a"),
@@ -322,7 +370,7 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
              snapshot: :result_unconfirmed
            }
 
-    assert Process.whereis(AccrueAdmin.TestRepo) == nil
+    assert_no_story_repo_queries()
   end
 
   test "lazy disclosures and zero, one, and many related/item groups follow production omission rules" do
@@ -401,13 +449,17 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
       assert "Seats / quantity" in summary_labels == has_single_quantity_summary?
     end
 
-    assert Process.whereis(AccrueAdmin.TestRepo) == nil
+    assert_no_story_repo_queries()
   end
 
   defp render_story(assigns) do
     assigns
     |> Subscription.render()
     |> Phoenix.HTML.safe_to_string()
+  end
+
+  defp assert_no_story_repo_queries do
+    refute_received {:subscription_page_slice_repo_query, _event}
   end
 
   defp assert_story_adapter_matches_production(story_html, page_html) do

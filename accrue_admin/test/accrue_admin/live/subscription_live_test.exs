@@ -552,6 +552,8 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
     assert review =~ "Customer ID: #{subscription.customer_id}"
     assert review =~ "Current plan / price"
     assert review =~ "Price unavailable"
+    assert review =~ "Current period"
+    assert review =~ "Current period unavailable"
     assert review =~ "Current charge amount"
     assert review =~ "Unavailable; no estimate is shown."
     refute review =~ "0 usd"
@@ -563,6 +565,16 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
     subscription: subscription,
     source_event: source_event
   } do
+    now = DateTime.utc_now()
+
+    subscription =
+      subscription
+      |> Subscription.changeset(%{
+        current_period_start: DateTime.add(now, -86_400, :second),
+        current_period_end: DateTime.add(now, 86_400, :second)
+      })
+      |> TestRepo.update!()
+
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
     Application.put_env(:accrue_admin, :expected_step_up_subject_id, subscription.id)
 
@@ -585,6 +597,21 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
       )
 
     assert html =~ "Confirm action"
+    assert html =~ "Cancel subscription #{subscription.id} now"
+    assert html =~ "Cancel subscription now"
+    assert html =~ "Current status"
+    assert html =~ "Current Admin"
+    assert html =~ "Admin user admin_1"
+    assert html =~ "Customer ID: #{subscription.customer_id}"
+    assert html =~ "Current period"
+
+    assert Floki.find(
+             Floki.parse_document!(html),
+             "[data-role='subscription-action-review-facts'] time"
+           ) != []
+
+    assert html =~ "Current charge amount"
+    assert html =~ "Unavailable; no estimate is shown."
 
     assert has_element?(
              view,
@@ -600,6 +627,7 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
       )
 
     assert html =~ "Step-up required"
+    assert html =~ "Verify canceling subscription #{subscription.id} now"
     assert has_element?(view, "[data-role='confirm-action']:disabled")
 
     html =
@@ -1194,7 +1222,7 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
       assert html =~ "subscription-action-review-facts"
       assert html =~ "Subscription ID: #{subscription.id}"
       assert html =~ "Customer ID: #{subscription.customer_id}"
-      assert html =~ "Current state"
+      assert html =~ "Current status"
       assert html =~ "global owner scope"
       assert html =~ "Current charge amount"
       assert html =~ "Unavailable; no estimate is shown."
@@ -1210,7 +1238,8 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
       end
 
       if action_type == "cancel_now" do
-        assert html =~ "cancels the subscription immediately"
+        assert html =~ "This requests immediate cancellation"
+        assert String.downcase(html) =~ "canceling renewal at period end"
       end
 
       if action_type == "swap_plan" do

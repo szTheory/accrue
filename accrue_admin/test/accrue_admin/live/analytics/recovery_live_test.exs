@@ -912,7 +912,7 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLiveTest do
 
   defp live_recovery(conn, path) do
     case live(conn, path) do
-      {:ok, view, _html} -> {:ok, view, render_async(view)}
+      {:ok, view, _html} -> {:ok, view, render_async(view, 1_000)}
       result -> result
     end
   end

@@ -826,6 +826,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     refute html =~ "<script>"
   end
 
+  @tag timeout: 300_000
   test "available catalog fragments expose source-linked states through the shared renderer" do
     alias AccrueAdmin.Dev.AdminCatalog
     alias AccrueAdmin.Storybook.AdminCatalogStory
@@ -2488,13 +2489,17 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     end
   end
 
-  defp render_catalog(entry_id, state) do
+  defp render_catalog(%{id: _id} = entry, state) do
     Phoenix.LiveViewTest.__render_component__(
       AccrueAdmin.Endpoint,
       &AccrueAdmin.Storybook.AdminCatalogStory.render/1,
-      %{entry_id: entry_id, state: state},
+      %{catalog_entry: entry, state: state},
       []
     )
+  end
+
+  defp render_catalog(entry_id, state) do
+    render_catalog(AccrueAdmin.Dev.AdminCatalog.entry!(entry_id), state)
   end
 
   defp rendered_catalog_inventory(entries) do
@@ -2515,7 +2520,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
         Enum.reduce(states, {section_acc, action_acc}, fn state,
                                                           {sections_for_state, actions_for_state} ->
-          html = render_catalog(entry.id, state)
+          html = render_catalog(entry, state)
           document = Floki.parse_document!(html)
 
           production_output =

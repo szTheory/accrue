@@ -230,7 +230,8 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
                 {:noreply, socket}
 
               {:challenge, socket} ->
-                {:noreply, socket}
+                {:noreply,
+                 target_subscription_step_up_challenge(socket, action, fresh_subscription)}
 
               {:error, _reason, socket} ->
                 {:noreply,
@@ -370,6 +371,7 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
   attr(:subscription, :any, required: true)
   attr(:customer, :any, required: true)
   attr(:current_owner_scope, :any, default: nil)
+  attr(:current_admin, :any, default: nil)
   attr(:return_path, :string, required: true)
   attr(:return_label, :string, required: true)
   attr(:related_items, :list, default: [])
@@ -438,6 +440,9 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
               role="status"
               aria-live="polite"
             >
+              <p class="ax-label" data-role="subscription-action-result-heading">
+                <%= Copy.Subscription.subscription_action_result_heading(@action_result.kind) %>
+              </p>
               <p class="ax-body"><%= @action_result.message %></p>
               <a :if={@action_result.href} class="ax-link" href={@action_result.href}>
                 <%= @action_result.link_label %>
@@ -599,6 +604,9 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
               subscription={@subscription}
               customer={@customer}
               owner_scope={@current_owner_scope}
+              current_admin={@current_admin}
+              dispatch_state={@dispatch_state}
+              surface="drawer"
             />
           <% else %>
             <.action_form
@@ -618,9 +626,9 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
               data-role="confirm-action"
               data-ax-action-drawer-confirm
               disabled={@dispatch_state in [:awaiting_step_up, :dispatching, :submitted]}
-              phx-disable-with={"Submitting " <> action_label(@pending_action.type)}
+              phx-disable-with={dispatching_action_label(@pending_action.type)}
             >
-              Confirm <%= action_label(@pending_action.type) %>
+              <%= confirmation_action_label(@pending_action.type) %>
             </button>
             <button phx-click="cancel_pending_action" class="ax-button ax-button-ghost">
               <%= Copy.subscription_action_back_to_subscription() %>
@@ -641,6 +649,9 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
                 subscription={@subscription}
                 customer={@customer}
                 owner_scope={@current_owner_scope}
+                current_admin={@current_admin}
+                dispatch_state={@dispatch_state}
+                surface="test-mirror"
               />
               <button
                 phx-click="confirm_action"
@@ -648,9 +659,9 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
                 data-role="confirm-action"
                 data-ax-action-drawer-confirm
                 disabled={@dispatch_state in [:awaiting_step_up, :dispatching, :submitted]}
-                phx-disable-with={"Submitting " <> action_label(@pending_action.type)}
+                phx-disable-with={dispatching_action_label(@pending_action.type)}
               >
-                Confirm <%= action_label(@pending_action.type) %>
+                <%= confirmation_action_label(@pending_action.type) %>
               </button>
             <% else %>
               <.action_form
@@ -686,15 +697,36 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
   attr(:subscription, :map, required: true)
   attr(:customer, :map, required: true)
   attr(:owner_scope, :map, required: true)
+  attr(:current_admin, :any, default: nil)
+  attr(:dispatch_state, :atom, default: :idle)
+  attr(:surface, :string, default: "drawer")
 
   defp pending_action_content(assigns) do
+    current_admin = assigns.current_admin || Map.get(assigns.owner_scope, :current_admin)
+    assigns = assign(assigns, :current_admin_summary, current_admin_summary(current_admin))
+
     ~H"""
     <section class="ax-stack-md" data-role="confirm-panel">
-      <p class="ax-label">Confirm action · <%= action_label(@pending_action.type) %></p>
+      <p class="ax-label">
+        Confirm action · <%= action_label(@pending_action.type) %>
+      </p>
+      <h3
+        :if={@pending_action.type == "cancel_now"}
+        class="ax-heading"
+        data-role="subscription-action-review-heading"
+      >
+        <%= Copy.Subscription.subscription_action_review_heading(@subscription.id) %>
+      </h3>
+      <p
+        :if={@pending_action.type == "cancel_now"}
+        class="ax-body"
+        data-role="subscription-action-consequence"
+      >
+        <%= review_consequence(@pending_action, @subscription) %>
+      </p>
       <dl class="ax-detail-field-list" data-role="subscription-action-review-facts">
         <div>
           <dt class="ax-label">Subscription</dt>
-          <dd class="ax-body"><%= customer_label(@customer) %></dd>
           <dd class="ax-body">Subscription ID: <%= @subscription.id %></dd>
           <dd :if={@subscription.processor_id} class="ax-body">
             Processor subscription ID: <%= @subscription.processor_id %>
@@ -712,7 +744,7 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
           </dd>
         </div>
         <div>
-          <dt class="ax-label">Current state</dt>
+          <dt class="ax-label">Current status</dt>
           <dd class="ax-body"><%= lifecycle_health_label(@subscription) %></dd>
         </div>
         <div>
@@ -720,8 +752,18 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
           <dd class="ax-body"><%= current_price_id(@subscription) || "Price unavailable" %></dd>
         </div>
         <div>
+          <dt class="ax-label">Current period</dt>
+          <dd class="ax-body">
+            <%= current_period_summary(@subscription, "review-#{@surface}") %>
+          </dd>
+        </div>
+        <div>
           <dt class="ax-label">Current charge amount</dt>
           <dd class="ax-body">Unavailable; no estimate is shown.</dd>
+        </div>
+        <div>
+          <dt class="ax-label">Current Admin</dt>
+          <dd class="ax-body"><%= @current_admin_summary %></dd>
         </div>
         <div :if={@pending_action[:item_id]}>
           <dt class="ax-label">Selected subscription item</dt>
@@ -737,6 +779,15 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
         </div>
       </dl>
       <p class="ax-body"><%= confirm_copy(@pending_action, @subscription, @customer) %></p>
+      <p
+        :if={@pending_action.type == "cancel_now" and @dispatch_state == :dispatching}
+        class="ax-body"
+        role="status"
+        aria-live="polite"
+        data-role="subscription-action-dispatch-status"
+      >
+        <%= Copy.Subscription.subscription_action_dispatch_message(@subscription.id) %>
+      </p>
       <section
         :if={match?(%UpcomingInvoice{}, @pending_action[:preview])}
         class="ax-stack-md"
@@ -1372,6 +1423,16 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
   defp drawer_title(_drawer_action_type, %{type: type}), do: action_label(type)
   defp drawer_title(action_type, _pending_action), do: action_label(action_type)
 
+  defp confirmation_action_label("cancel_now"),
+    do: Copy.Subscription.subscription_action_confirm_cancel_now()
+
+  defp confirmation_action_label(action_type), do: "Confirm " <> action_label(action_type)
+
+  defp dispatching_action_label("cancel_now"),
+    do: Copy.Subscription.subscription_action_dispatching_label()
+
+  defp dispatching_action_label(action_type), do: "Submitting " <> action_label(action_type)
+
   defp action_aria_label(action_type, subscription),
     do:
       "#{action_label(action_type)} for subscription #{subscription.processor_id || subscription.id}"
@@ -1714,6 +1775,34 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
       caused_by_webhook_event_id: action.source_webhook_event_id
     }
   end
+
+  defp target_subscription_step_up_challenge(
+         socket,
+         %{type: "cancel_now"} = action,
+         subscription
+       ) do
+    challenge = socket.assigns[:step_up_challenge] || %{}
+
+    target_message =
+      Copy.Subscription.subscription_step_up_challenge_message(action.type, subscription.id)
+
+    provider_message = Map.get(challenge, :message)
+
+    message =
+      if is_binary(provider_message) and String.trim(provider_message) != "" and
+           provider_message not in [
+             "Verify admin action",
+             Copy.step_up_default_challenge_message()
+           ] do
+        "#{target_message}. #{provider_message}"
+      else
+        target_message
+      end
+
+    assign(socket, :step_up_challenge, Map.put(challenge, :message, message))
+  end
+
+  defp target_subscription_step_up_challenge(socket, _action, _subscription), do: socket
 
   defp execute_pending_action(socket, action) do
     current_action = socket.assigns[:pending_action]
@@ -2302,6 +2391,10 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
   defp present?(value) when value in [nil, ""], do: false
   defp present?(_value), do: true
 
+  defp confirm_copy(%{type: "cancel_now"} = action, _subscription, _customer) do
+    Copy.Subscription.subscription_action_audit_message(action.source_event_id)
+  end
+
   defp confirm_copy(action, subscription, customer) do
     base =
       Copy.subscription_confirm_workflow_message(action.type,
@@ -2314,7 +2407,7 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
   end
 
   defp review_consequence(%{type: "cancel_now"}, _subscription),
-    do: "This cancels the subscription immediately."
+    do: Copy.Subscription.subscription_action_cancel_now_consequence()
 
   defp review_consequence(%{type: "cancel_at_period_end"}, _subscription),
     do: "This schedules cancellation at period end."
@@ -2573,6 +2666,15 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
 
   defp owner_scope_copy(%{mode: :global}), do: "global owner scope"
   defp owner_scope_copy(_owner_scope), do: "the active organization scope"
+
+  defp current_admin_summary(nil), do: "Signed-in Admin"
+
+  defp current_admin_summary(admin) do
+    case Auth.actor_id(admin) do
+      id when is_binary(id) and id != "" -> "Admin user #{id}"
+      _ -> "Signed-in Admin"
+    end
+  end
 
   defp customer_label(customer),
     do: customer.name || customer.email || customer.processor_id || customer.id
