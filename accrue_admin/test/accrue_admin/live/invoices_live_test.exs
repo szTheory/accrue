@@ -174,19 +174,99 @@ defmodule AccrueAdmin.InvoicesLiveTest do
     assert {:ok, view, html} =
              live(
                conn,
-               "/billing/invoices?org=invoice-owner&view=all&status=open,uncollectible&q=INV-SCOPED"
+               "/billing/invoices?org=invoice-owner&view=all&status=open,paid&q=INV-SCOPED&customer_id=#{owner_customer.id}&collection_method=charge_automatically"
              )
 
     assert html =~ "INV-SCOPED-OPEN-OWNER"
+    assert html =~ "INV-SCOPED-PAID-OWNER"
+    refute html =~ "INV-SCOPED-PAID-FOREIGN"
+
+    invoice_form = element(view, "[data-role='filter-form']")
+
+    html =
+      render_change(invoice_form, %{
+        "_target" => ["q"],
+        "_csrf_token" => "transport-csrf",
+        "_unused_customer_id" => "stale-transport-value",
+        "status" => ["open", "paid", ""],
+        "q" => "INV-SCOPED-PAID",
+        "customer_id" => owner_customer.id,
+        "collection_method" => "charge_automatically",
+        "view" => "all"
+      })
+
+    q_patch = assert_patch_kind(view, :replace)
+    q_params = q_patch |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+
+    assert q_params == %{
+             "org" => "invoice-owner",
+             "view" => "all",
+             "status" => "open,paid",
+             "q" => "INV-SCOPED-PAID",
+             "customer_id" => owner_customer.id,
+             "collection_method" => "charge_automatically"
+           }
+
+    refute Map.has_key?(q_params, "_target")
+    refute Map.has_key?(q_params, "_csrf_token")
+    refute Map.has_key?(q_params, "_unused_customer_id")
+    assert html =~ "INV-SCOPED-PAID-OWNER"
+    refute html =~ "INV-SCOPED-PAID-FOREIGN"
+
+    document = Floki.parse_document!(html)
+    [query] = Floki.find(document, "#invoices-filter-q")
+    assert Floki.attribute(query, "value") == ["INV-SCOPED-PAID"]
+    [customer_id] = Floki.find(document, "#invoices-filter-customer_id")
+    assert Floki.attribute(customer_id, "value") == [owner_customer.id]
+    [collection_method] = Floki.find(document, "#invoices-filter-collection_method option[selected]")
+    assert Floki.attribute(collection_method, "value") == ["charge_automatically"]
+
+    selected_statuses =
+      document
+      |> Floki.find("input[name='status[]'][type='checkbox'][checked]")
+      |> Enum.map(&(Floki.attribute(&1, "value") |> hd()))
+      |> Enum.sort()
+
+    assert selected_statuses == ["open", "paid"]
+
+    html =
+      render_change(invoice_form, %{
+        "_target" => ["status[]"],
+        "_csrf_token" => "transport-csrf",
+        "_unused_customer_id" => "stale-transport-value",
+        "status" => ["paid", ""],
+        "q" => "INV-SCOPED",
+        "customer_id" => owner_customer.id,
+        "collection_method" => "charge_automatically",
+        "view" => "all"
+      })
+
+    status_patch = assert_patch_kind(view, :push)
+    status_params = status_patch |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+    assert status_params["status"] == "paid"
+    assert status_params["q"] == "INV-SCOPED"
+    assert status_params["org"] == "invoice-owner"
+    assert status_params["view"] == "all"
+    refute Map.has_key?(status_params, "_unused_customer_id")
+    assert html =~ "INV-SCOPED-PAID-OWNER"
     refute html =~ "INV-SCOPED-PAID-FOREIGN"
 
     html =
-      view
-      |> element("[data-role='filter-form']")
-      |> render_change(%{"status" => ["paid", ""], "q" => "INV-SCOPED", "view" => "all"})
+      render_submit(invoice_form, %{
+        "status" => ["paid", ""],
+        "q" => "INV-SCOPED",
+        "customer_id" => owner_customer.id,
+        "collection_method" => "charge_automatically",
+        "view" => "all"
+      })
 
-    assert_patch(view, "/billing/invoices?org=invoice-owner&q=INV-SCOPED&status=paid&view=all")
+    submit_patch = assert_patch_kind(view, :push)
+    submit_params = submit_patch |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+    assert submit_params["status"] == "paid"
+    assert submit_params["org"] == "invoice-owner"
+    assert submit_params["view"] == "all"
     assert html =~ "INV-SCOPED-PAID-OWNER"
+    refute html =~ "INV-SCOPED-PAID-FOREIGN"
 
     visible_row_ids =
       html
@@ -851,6 +931,14 @@ defmodule AccrueAdmin.InvoicesLiveTest do
       platform_admin?: true,
       admin_org_ids: []
     }
+  end
+
+  defp assert_patch_kind(view, expected_kind) do
+    {ref, topic, _proxy_pid} = view.proxy
+
+    assert_receive {^ref, {:patch, ^topic, %{to: to, kind: ^expected_kind}}}
+
+    to
   end
 
   defp assert_page_header_contract(html, contract) do
