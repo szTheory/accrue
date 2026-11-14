@@ -108,6 +108,172 @@ defmodule AccrueAdmin.ChargesLiveTest do
     assert html =~ "All fee states"
   end
 
+  test "mounted filter changes preserve Payment history, All view, criteria, and owner scope", %{
+    conn: conn
+  } do
+    organization_id = Ecto.UUID.generate()
+    foreign_organization_id = Ecto.UUID.generate()
+
+    owner_customer =
+      insert_customer(%{
+        name: "Payment Scope Customer",
+        email: "payment-scope-owner@example.com",
+        owner_type: "Organization",
+        owner_id: organization_id
+      })
+
+    owner_subscription = insert_subscription(owner_customer)
+
+    insert_charge(owner_customer, owner_subscription, %{
+      processor_id: "ch_payment_scope_owner",
+      status: "succeeded",
+      amount_cents: 5_000,
+      stripe_fee_amount_minor: 125,
+      fees_settled_at: DateTime.utc_now()
+    })
+
+    foreign_customer =
+      insert_customer(%{
+        name: "Payment Scope Customer",
+        email: "payment-scope-foreign@example.com",
+        owner_type: "Organization",
+        owner_id: foreign_organization_id
+      })
+
+    foreign_subscription = insert_subscription(foreign_customer)
+
+    insert_charge(foreign_customer, foreign_subscription, %{
+      processor_id: "ch_payment_scope_foreign",
+      status: "succeeded",
+      amount_cents: 5_000,
+      stripe_fee_amount_minor: 125,
+      fees_settled_at: DateTime.utc_now()
+    })
+
+    conn =
+      Phoenix.ConnTest.init_test_session(conn,
+        admin_token: "admin",
+        active_organization_id: organization_id,
+        active_organization_slug: "payment-owner",
+        admin_organization_ids: [organization_id]
+      )
+
+    assert {:ok, view, html} =
+             live(
+               conn,
+               "/billing/payments?org=payment-owner&view=all&status=succeeded&fees_settled=true"
+             )
+
+    assert html =~ "ch_payment_scope_owner"
+    refute html =~ "ch_payment_scope_foreign"
+
+    initial_document = Floki.parse_document!(html)
+    [clear_link] = Floki.find(initial_document, "a[data-ax-clear-all]")
+    assert Floki.attribute(clear_link, "href") == ["/billing/payments?org=payment-owner"]
+
+    payment_form = element(view, "[data-role='filter-form']")
+
+    html =
+      render_change(payment_form, %{
+        "_target" => ["q"],
+        "_csrf_token" => "transport-csrf",
+        "_unused_customer_id" => "stale-transport-value",
+        "status" => "succeeded",
+        "q" => "Payment Scope",
+        "customer_id" => owner_customer.id,
+        "fees_settled" => "true",
+        "view" => "all"
+      })
+
+    q_patch = assert_patch_kind(view, :replace)
+    q_params = q_patch |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+
+    assert q_params == %{
+             "org" => "payment-owner",
+             "view" => "all",
+             "status" => "succeeded",
+             "q" => "Payment Scope",
+             "customer_id" => owner_customer.id,
+             "fees_settled" => "true"
+           }
+
+    refute Map.has_key?(q_params, "_target")
+    refute Map.has_key?(q_params, "_csrf_token")
+    refute Map.has_key?(q_params, "_unused_customer_id")
+    assert html =~ "ch_payment_scope_owner"
+    refute html =~ "ch_payment_scope_foreign"
+
+    document = Floki.parse_document!(html)
+    [query] = Floki.find(document, "#payments-filter-q")
+    assert Floki.attribute(query, "value") == ["Payment Scope"]
+    [customer_id] = Floki.find(document, "#payments-filter-customer_id")
+    assert Floki.attribute(customer_id, "value") == [owner_customer.id]
+    [status] = Floki.find(document, "#payments-filter-status option[selected]")
+    assert Floki.attribute(status, "value") == ["succeeded"]
+    [fees_settled] = Floki.find(document, "#payments-filter-fees_settled option[selected]")
+    assert Floki.attribute(fees_settled, "value") == ["true"]
+    [view_input] = Floki.find(document, "input[name='view']")
+    assert Floki.attribute(view_input, "value") == ["all"]
+
+    html =
+      render_change(payment_form, %{
+        "_target" => ["status"],
+        "_csrf_token" => "transport-csrf",
+        "_unused_customer_id" => "stale-transport-value",
+        "status" => "failed",
+        "q" => "Payment Scope",
+        "customer_id" => owner_customer.id,
+        "fees_settled" => "true",
+        "view" => "all"
+      })
+
+    status_patch = assert_patch_kind(view, :push)
+    status_params = status_patch |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+    assert status_params["status"] == "failed"
+    assert status_params["view"] == "all"
+    assert status_params["org"] == "payment-owner"
+    assert html =~ "All payments"
+    refute html =~ "ch_payment_scope_owner"
+    refute html =~ "ch_payment_scope_foreign"
+
+    html =
+      render_change(payment_form, %{
+        "_target" => ["fees_settled"],
+        "_csrf_token" => "transport-csrf",
+        "_unused_customer_id" => "stale-transport-value",
+        "status" => "failed",
+        "q" => "Payment Scope",
+        "customer_id" => owner_customer.id,
+        "fees_settled" => "false",
+        "view" => "all"
+      })
+
+    fees_patch = assert_patch_kind(view, :push)
+    fees_params = fees_patch |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+    assert fees_params["fees_settled"] == "false"
+    assert fees_params["view"] == "all"
+    assert fees_params["org"] == "payment-owner"
+    refute html =~ "ch_payment_scope_owner"
+    refute html =~ "ch_payment_scope_foreign"
+
+    html =
+      render_submit(payment_form, %{
+        "status" => "succeeded",
+        "q" => "Payment Scope",
+        "customer_id" => owner_customer.id,
+        "fees_settled" => "true",
+        "view" => "all"
+      })
+
+    submit_patch = assert_patch_kind(view, :push)
+    submit_params = submit_patch |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+    assert submit_params["status"] == "succeeded"
+    assert submit_params["view"] == "all"
+    assert submit_params["org"] == "payment-owner"
+    assert html =~ "ch_payment_scope_owner"
+    refute html =~ "ch_payment_scope_foreign"
+  end
+
   test "renders Copy-backed filtered empty index when search excludes all payments", %{conn: conn} do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
 
@@ -400,6 +566,14 @@ defmodule AccrueAdmin.ChargesLiveTest do
     %Refund{}
     |> Refund.changeset(Map.merge(defaults, attrs))
     |> TestRepo.insert!()
+  end
+
+  defp assert_patch_kind(view, expected_kind) do
+    {ref, topic, _proxy_pid} = view.proxy
+
+    assert_receive {^ref, {:patch, ^topic, %{to: to, kind: ^expected_kind}}}
+
+    to
   end
 
   defp assert_page_header_contract(html, contract) do
