@@ -338,10 +338,18 @@ Plans:
   2. Primary and secondary controls remain stable and usable at existing narrow widths and keyboard focus states.
   3. Customer, owner, processor, and local record identities have readable labels and clear destinations, with truthful copy success and denied/unavailable feedback.
   4. Exact affected shared consumers and owner reproductions are rechecked without expanding the visual matrix.
-**Plans:** Not planned yet
+**Plans:** 4 plans
 
 Plans:
-- [ ] TBD (run $gsd-plan-phase 257.4 to break down)
+**Wave 1**
+- [ ] 257.4-01-PLAN.md — Prove the Webhook identity, truthful copy/recovery and scoped detail-return tracer.
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 257.4-02-PLAN.md — Clarify customer/subscription identities, distinct destinations and billed-owner context.
+- [ ] 257.4-03-PLAN.md — Resolve the exact invoice embedded, payment duplicate-row and connected-account long-identity findings.
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 257.4-04-PLAN.md — Reconcile the 32 canonical cases and owner feedback, independently review the job and close observable acceptance.
 
 ### Phase 257.5: Collection summaries and empty/loading/error states (INSERTED)
 
