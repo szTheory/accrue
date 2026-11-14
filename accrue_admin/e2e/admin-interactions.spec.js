@@ -2097,3 +2097,96 @@ test.describe("Phase 257.3 Customer filter history", () => {
   });
 });
 
+test.describe("Phase 257.3 Connect filter history", () => {
+  test.describe.configure({ timeout: 120_000 });
+
+  test.beforeEach(async ({ request }) => {
+    await reset(request);
+  });
+
+  test("257.3 filter Connect: keeps presets, readiness, Reset and detail return aligned", async ({ page, request }) => {
+    const fixture = await seed(request, "phase191-matrix");
+    await login(page, "/billing/connect");
+    await page.waitForFunction(() => Boolean(window.liveSocket && window.liveSocket.isConnected()), null, { timeout: 15_000 });
+    await expect.poll(() => new URL(page.url()).searchParams.get("needs_attention")).toBe("true");
+
+    const rows = page.locator('[data-ax-list="connect-accounts"] [data-row-id]:visible');
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toHaveAttribute("data-row-id", String(fixture.phase191_connect_account_id));
+
+    const presets = page.getByRole("navigation", { name: "Connect presets" });
+    await expect(presets).toHaveCount(1);
+    await expect(presets.getByRole("link", { name: "Needs attention" })).toHaveAttribute("aria-current", "page");
+    await expect(presets.getByRole("link", { name: "All accounts" })).not.toHaveAttribute("aria-current", "page");
+
+    const search = page.locator("#connect-accounts-filter-q");
+    await search.fill("acct");
+    await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("acct");
+    await search.fill("acct_e2e_phase191");
+    await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("acct_e2e_phase191");
+    await expect(search).toBeFocused();
+    expect(await page.evaluate(() => document.activeElement.matches(":focus-visible"))).toBe(true);
+
+    await presets.getByRole("link", { name: "All accounts" }).click();
+    await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe("all");
+    await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe(null);
+    await expect(presets.getByRole("link", { name: "All accounts" })).toHaveAttribute("aria-current", "page");
+    await expect(presets.getByRole("link", { name: "Needs attention" })).not.toHaveAttribute("aria-current", "page");
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toHaveAttribute("data-row-id", String(fixture.phase191_connect_account_id));
+
+    const disclosure = page.locator("#connect-accounts-filter-secondary");
+    await disclosure.locator("summary").click();
+    await expect(disclosure).toHaveJSProperty("open", true);
+    const charges = page.locator("#connect-accounts-filter-charges_enabled");
+    await charges.selectOption("false");
+    await expect.poll(() => new URL(page.url()).searchParams.get("charges_enabled")).toBe("false");
+    await expect(charges).toHaveValue("false");
+    await expect(charges).toBeFocused();
+    expect(await page.evaluate(() => document.activeElement.matches(":focus-visible"))).toBe(true);
+    const authorization = page.locator("#connect-accounts-filter-deauthorized");
+    await authorization.selectOption("false");
+    await expect.poll(() => new URL(page.url()).searchParams.get("deauthorized")).toBe("false");
+    await expect(authorization).toHaveValue("false");
+    await expect(disclosure).toHaveJSProperty("open", true);
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toHaveAttribute("data-row-id", String(fixture.phase191_connect_account_id));
+
+    const account = page.locator('[data-ax-list="connect-accounts"] a[href*="/connect/"]').first();
+    await account.click();
+    await expect(page).toHaveURL(new RegExp(`/billing/connect/${fixture.phase191_connect_account_id}`));
+    const returnLink = page.getByRole("link", { name: "Back to Connect accounts" });
+    await expect(returnLink).toHaveAttribute("href", /view=all/);
+    await expect(returnLink).toHaveAttribute("href", /charges_enabled=false/);
+    await expect(returnLink).toHaveAttribute("href", /deauthorized=false/);
+    await returnLink.click();
+    await expect.poll(() => new URL(page.url()).searchParams.get("charges_enabled")).toBe("false");
+    await expect.poll(() => new URL(page.url()).searchParams.get("deauthorized")).toBe("false");
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toHaveAttribute("data-row-id", String(fixture.phase191_connect_account_id));
+
+    await page.getByRole("link", { name: "Reset filters" }).click();
+    await expect.poll(() => new URL(page.url()).searchParams.get("needs_attention")).toBe("true");
+    await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe(null);
+    await expect.poll(() => new URL(page.url()).searchParams.get("charges_enabled")).toBe(null);
+    await expect.poll(() => new URL(page.url()).searchParams.get("deauthorized")).toBe(null);
+    await expect(presets.getByRole("link", { name: "Needs attention" })).toHaveAttribute("aria-current", "page");
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toHaveAttribute("data-row-id", String(fixture.phase191_connect_account_id));
+
+    await page.evaluate(() => window.history.back());
+    await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe("all");
+    await expect.poll(() => new URL(page.url()).searchParams.get("charges_enabled")).toBe("false");
+    await expect.poll(() => new URL(page.url()).searchParams.get("deauthorized")).toBe("false");
+    await expect(presets.getByRole("link", { name: "All accounts" })).toHaveAttribute("aria-current", "page");
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toHaveAttribute("data-row-id", String(fixture.phase191_connect_account_id));
+    await page.goForward({ waitUntil: "commit", timeout: 10_000 });
+    await expect.poll(() => new URL(page.url()).searchParams.get("needs_attention")).toBe("true");
+    await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe(null);
+    await expect(presets.getByRole("link", { name: "Needs attention" })).toHaveAttribute("aria-current", "page");
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toHaveAttribute("data-row-id", String(fixture.phase191_connect_account_id));
+  });
+});
+

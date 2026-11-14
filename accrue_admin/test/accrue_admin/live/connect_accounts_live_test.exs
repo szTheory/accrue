@@ -4,6 +4,7 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
   alias Accrue.Connect.Account
   alias AccrueAdmin.Copy
   alias AccrueAdmin.ListContracts
+  alias AccrueAdmin.Live.ConnectAccountsLive
   alias AccrueAdmin.TestRepo
 
   defmodule AuthAdapter do
@@ -129,6 +130,14 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
     assert html =~ "acct_other"
     assert html =~ "acct_one_signal"
     refute html =~ "acct_match"
+
+    document = Floki.parse_document!(html)
+    navs = Floki.find(document, "nav[data-ax-view-nav][aria-label='Connect presets']")
+    assert length(navs) == 1
+
+    [nav] = navs
+    [current] = Floki.find(nav, "a[aria-current='page']")
+    assert Floki.text(current) |> String.trim() == "Needs attention"
   end
 
   test "connect all-accounts lens keeps healthy accounts visible", %{conn: conn} do
@@ -163,8 +172,15 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
     assert html =~ ~s(data-ax-clear-all)
     assert html =~ ~s(href="/billing/connect?org=allowed-org&amp;view=all")
     refute html =~ "type=express"
-    refute html =~ "needs_attention=true"
     refute html =~ "phase197_state=loading-skeleton"
+
+    [reset] =
+      Floki.find(
+        Floki.parse_document!(html),
+        "[data-role='filter-form'] [data-role='clear-filters']"
+      )
+
+    assert Floki.attribute(reset, "href") == ["/billing/connect?org=allowed-org"]
   end
 
   test "connect organization scope limits rows and KPI counts", %{conn: conn} do
@@ -317,7 +333,8 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
     parsed = Floki.parse_document!(html)
     form = Floki.find(parsed, "[data-role='filter-form']") |> hd()
 
-    assert html =~ "Search Connect by Stripe account ID, email, or owner ID"
+    [search_label] = Floki.find(form, "label[for='connect-accounts-filter-q']")
+    assert Floki.text(search_label) |> String.trim() == "Search connected accounts"
     assert html =~ "Charges"
     assert html =~ "Payouts"
     assert html =~ "Account type"
@@ -325,9 +342,127 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
     assert html =~ "Authorization"
     assert Floki.find(form, "input#connect-accounts-filter-type[list]") |> length() == 1
 
+    [primary] = Floki.find(form, "[data-role='filter-primary']")
+    [secondary] = Floki.find(form, "#connect-accounts-filter-secondary-content")
+    assert length(Floki.find(primary, "#connect-accounts-filter-q")) == 1
+    assert length(Floki.find(primary, "#connect-accounts-filter-type")) == 1
+    assert length(Floki.find(primary, "#connect-accounts-filter-charges_enabled")) == 0
+    assert length(Floki.find(secondary, "#connect-accounts-filter-charges_enabled")) == 1
+    assert length(Floki.find(secondary, "#connect-accounts-filter-payouts_enabled")) == 1
+    assert length(Floki.find(secondary, "#connect-accounts-filter-details_submitted")) == 1
+    assert length(Floki.find(secondary, "#connect-accounts-filter-deauthorized")) == 1
+
+    [nav] = Floki.find(parsed, "nav[data-ax-view-nav][aria-label='Connect presets']")
+
+    assert Enum.map(Floki.find(nav, "a"), &(Floki.text(&1) |> String.trim())) == [
+             "Needs attention",
+             "All accounts"
+           ]
+
+    [current_preset] = Floki.find(nav, "a[aria-current='page']")
+    assert Floki.text(current_preset) |> String.trim() == "All accounts"
+
+    assert Floki.attribute(hd(Floki.find(form, "#connect-accounts-filter-q")), "placeholder") == [
+             "Stripe account ID, email, or owner ID"
+           ]
+
     assert Floki.attribute(hd(Floki.find(form, "#connect-accounts-filter-type")), "value") == [
              "partner"
            ]
+  end
+
+  test "Connect readiness and authorization controls are secondary to search and type", %{
+    conn: conn
+  } do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    assert {:ok, _view, html} = live(conn, "/billing/connect?view=all")
+    form = html |> Floki.parse_document!() |> Floki.find("[data-role='filter-form']") |> hd()
+
+    assert length(Floki.find(form, "#connect-accounts-filter-secondary")) == 1
+
+    [primary] = Floki.find(form, "[data-role='filter-primary']")
+    [secondary] = Floki.find(form, "#connect-accounts-filter-secondary-content")
+    assert length(Floki.find(primary, "#connect-accounts-filter-q")) == 1
+    assert length(Floki.find(primary, "#connect-accounts-filter-type")) == 1
+
+    for id <- [
+          "charges_enabled",
+          "payouts_enabled",
+          "details_submitted",
+          "deauthorized"
+        ] do
+      assert length(Floki.find(primary, "#connect-accounts-filter-#{id}")) == 0
+      assert length(Floki.find(secondary, "#connect-accounts-filter-#{id}")) == 1
+    end
+  end
+
+  test "Connect presets are explicit and current state follows the selected lens", %{conn: conn} do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+
+    for {path, expected_current} <- [
+          {"/billing/connect", "Needs attention"},
+          {"/billing/connect?view=all", "All accounts"}
+        ] do
+      assert {:ok, _view, html} = live(conn, path)
+      document = Floki.parse_document!(html)
+      navs = Floki.find(document, "nav[data-ax-view-nav][aria-label='Connect presets']")
+      assert length(navs) == 1
+      [nav] = navs
+
+      assert Enum.map(Floki.find(nav, "a"), &(Floki.text(&1) |> String.trim())) == [
+               "Needs attention",
+               "All accounts"
+             ]
+
+      [current] = Floki.find(nav, "a[aria-current='page']")
+      assert Floki.text(current) |> String.trim() == expected_current
+    end
+  end
+
+  test "raw Connect filter targets choose history before transport metadata is removed" do
+    socket = %Phoenix.LiveView.Socket{
+      assigns: %{table_path: "/billing/connect?org=allowed-org"}
+    }
+
+    {:noreply, q_socket} =
+      ConnectAccountsLive.handle_event(
+        "data_table_filter",
+        %{
+          "_target" => ["q"],
+          "_csrf_token" => "csrf",
+          "_unused_type" => "stale",
+          "org" => "allowed-org",
+          "q" => "acct_match",
+          "type" => "express"
+        },
+        socket
+      )
+
+    assert {:live, :patch, %{kind: :replace, to: q_path}} = q_socket.redirected
+    q_params = q_path |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+    assert q_params == %{"org" => "allowed-org", "q" => "acct_match", "type" => "express"}
+
+    {:noreply, readiness_socket} =
+      ConnectAccountsLive.handle_event(
+        "data_table_filter",
+        %{
+          "_target" => ["charges_enabled"],
+          "_csrf_token" => "csrf",
+          "_unused_type" => "stale",
+          "charges_enabled" => "false",
+          "type" => "express"
+        },
+        socket
+      )
+
+    assert {:live, :patch, %{kind: :push, to: readiness_path}} = readiness_socket.redirected
+    readiness_params = readiness_path |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+
+    assert readiness_params == %{
+             "org" => "allowed-org",
+             "charges_enabled" => "false",
+             "type" => "express"
+           }
   end
 
   test "account detail return keeps the exact Connect lens and filters", %{
