@@ -54,11 +54,19 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
 
   @impl true
   def handle_event("data_table_filter", params, socket) do
+    patch_options = AccrueAdmin.DataTableNav.filter_patch_options(params)
+
+    filters =
+      params
+      |> Map.drop(["_target", "_csrf_token"])
+      |> Map.reject(fn {key, _value} -> String.starts_with?(key, "_unused_") end)
+
     {:noreply,
      AccrueAdmin.DataTableNav.patch_with_filters(
        socket,
        socket.assigns.table_path,
-       Map.drop(params, ["_target", "_csrf_token"])
+       filters,
+       patch_options
      )}
   end
 
@@ -73,7 +81,7 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
       to = AccrueAdmin.DataTableNav.merge_query(socket.assigns.table_path, default)
 
       if connected?(socket) do
-        {:noreply, push_patch(socket, to: to)}
+        {:noreply, push_patch(socket, to: to, replace: true)}
       else
         {:noreply, assign(socket, :params, default)}
       end
@@ -129,7 +137,8 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
               filter_fields={connect_filter_fields(@params)}
               filter_params={filter_params(@params)}
               path={@table_path}
-              clear_href={@table_path}
+              preserve_params={Map.take(@params, ["view"])}
+              clear_href={attention_href(@table_path)}
               clear_visible={filter_active?(@params)}
             />
           </:filter_toolbar>
@@ -148,7 +157,7 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
           loading_fixture={phase197_loading_fixture?(@params)}
           loading_label={list_state_copy(:loading).heading}
           render_filter_toolbar={false}
-          clear_href={@table_path}
+          clear_href={attention_href(@table_path)}
           row_label={Copy.connect_accounts_list_result_label_pair()}
           filter_submit_label={Copy.connect_accounts_apply_filters()}
           columns={[
@@ -169,7 +178,7 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
             %{label: Copy.connect_accounts_table_column_status(), render: &status_summary/1}
           ]}
           filter_fields={connect_filter_fields(@params)}
-          empty_action_href={if empty_reason(@params, @summary) == "queue", do: clear_all_href(@params, @table_path), else: @table_path}
+          empty_action_href={if empty_reason(@params, @summary) == "queue", do: clear_all_href(@params, @table_path), else: attention_href(@table_path)}
           empty_action_label={if empty_reason(@params, @summary) == "queue", do: "View all " <> elem(Copy.connect_accounts_list_result_label_pair(), 1), else: "Reset filters"}
           empty_title={empty_title(@params, @summary)}
           empty_copy={empty_copy(@params, @summary)}
@@ -177,10 +186,28 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
           filtered_empty_copy={empty_copy(@params, @summary)}
         >
           <:list_status :let={status}>
+            <div class="ax-stack-sm">
+              <span class="ax-label">Connect presets</span>
+              <DataTable.view_nav
+                label="Connect presets"
+                items={[
+                  %{
+                    label: "Needs attention",
+                    current: queue_active?(@params),
+                    href: attention_href(@table_path)
+                  },
+                  %{
+                    label: "All accounts",
+                    current: Map.get(@params, "view") == "all",
+                    href: clear_all_href(@params, @table_path)
+                  }
+                ]}
+              />
+            </div>
             <FilterChipBar.filter_chip_bar
               compact={true}
-              items={connect_lens_chips(@params, @table_path)}
-              label="Connect account view"
+              items={connect_filter_chips(@params, @table_path)}
+              label="Connect account filters"
               result_count={status.visible_count}
               result_label={Copy.connect_accounts_list_result_label_pair()}
               clear_all_label={Copy.data_table_clear_filters_label()}
@@ -209,7 +236,7 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
     [
       %{
         id: :q,
-        label: "Search Connect by Stripe account ID, email, or owner ID",
+        label: "Search connected accounts",
         placeholder: "Stripe account ID, email, or owner ID"
       },
       %{
@@ -225,6 +252,7 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
       %{
         id: :charges_enabled,
         label: "Charges enabled",
+        secondary: true,
         type: :select,
         all_label: "All charge settings",
         options: [
@@ -235,6 +263,7 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
       %{
         id: :payouts_enabled,
         label: "Payouts enabled",
+        secondary: true,
         type: :select,
         all_label: "All payout settings",
         options: [
@@ -245,6 +274,7 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
       %{
         id: :details_submitted,
         label: "Details submitted",
+        secondary: true,
         type: :select,
         all_label: "All verification states",
         options: [
@@ -255,6 +285,7 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
       %{
         id: :deauthorized,
         label: "Authorization",
+        secondary: true,
         type: :select,
         all_label: "All authorization states",
         options: [
@@ -286,47 +317,25 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
     |> Map.new(fn {key, value} -> {to_string(key), to_string(value)} end)
   end
 
-  defp connect_lens_chips(params, table_path) do
-    queue_active? = queue_active?(params)
-    all_active? = Map.get(params, "view") == "all"
-    clear_href = clear_all_href(params, table_path)
-
-    filter_chips =
-      params
-      |> filter_params()
-      |> Enum.reject(fn {key, value} -> key == "needs_attention" and value == "true" end)
-      |> Enum.map(fn {key, value} ->
-        %{
-          id: String.to_atom(key),
-          label: filter_chip_label(key),
-          value: filter_chip_value(key, value),
-          tone: :slate,
-          active: true,
-          remove_href:
-            AccrueAdmin.DataTableNav.merge_query(table_path, %{
-              key => nil,
-              "cursor" => nil,
-              "phase197_state" => nil
-            })
-        }
-      end)
-
-    [
+  defp connect_filter_chips(params, table_path) do
+    params
+    |> filter_params()
+    |> Enum.reject(fn {key, value} -> key == "needs_attention" and value == "true" end)
+    |> Enum.map(fn {key, value} ->
       %{
-        id: :needs_attention,
-        label: Copy.connect_accounts_list_default_lens_label(),
-        tone: if(queue_active?, do: :cobalt, else: :slate),
+        id: String.to_atom(key),
+        label: filter_chip_label(key),
+        value: filter_chip_value(key, value),
+        tone: :slate,
         active: true,
-        remove_href: if(queue_active?, do: clear_href)
-      },
-      %{
-        id: :all_accounts,
-        label: Copy.connect_accounts_list_all_lens_label(),
-        tone: if(all_active? and !queue_active?, do: :cobalt, else: :slate),
-        active: true,
-        href: if(queue_active? or filter_active?(params), do: clear_href)
+        remove_href:
+          AccrueAdmin.DataTableNav.merge_query(table_path, %{
+            key => nil,
+            "cursor" => nil,
+            "phase197_state" => nil
+          })
       }
-    ] ++ filter_chips
+    end)
   end
 
   defp filter_chip_label("q"), do: Copy.connect_accounts_filter_label_search()
@@ -374,6 +383,21 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
       "details_submitted" => nil,
       "deauthorized" => nil,
       "needs_attention" => nil,
+      "cursor" => nil,
+      "phase197_state" => nil
+    })
+  end
+
+  defp attention_href(table_path) do
+    AccrueAdmin.DataTableNav.merge_query(table_path, %{
+      "view" => nil,
+      "needs_attention" => @default_attention,
+      "q" => nil,
+      "type" => nil,
+      "charges_enabled" => nil,
+      "payouts_enabled" => nil,
+      "details_submitted" => nil,
+      "deauthorized" => nil,
       "cursor" => nil,
       "phase197_state" => nil
     })
