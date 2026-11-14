@@ -308,8 +308,8 @@ defmodule AccrueAdmin.EventsLiveTest do
         "_unused_type" => "stale-transport-value",
         "q" => "",
         "type" => "",
-        "actor_type" => "admin",
-        "subject_type" => "WebhookEvent",
+        "actor_type" => "",
+        "subject_type" => "Invoice",
         "source_webhook_event_id" => webhook_id,
         "view" => "all"
       })
@@ -320,15 +320,18 @@ defmodule AccrueAdmin.EventsLiveTest do
     assert actor_params == %{
              "org" => "allowed-org",
              "view" => "all",
-             "actor_type" => "admin",
-             "subject_type" => "WebhookEvent",
+             "subject_type" => "Invoice",
              "source_webhook_event_id" => webhook_id
            }
 
     refute Map.has_key?(actor_params, "_unused_type")
-    assert html =~ "admin.webhook.replay.completed"
-    assert html =~ webhook_id
-    refute html =~ "invoice.payment_failed.in_scope"
+    assert html =~ in_scope_invoice.id
+    refute html =~ "invoice.payment_failed.out_of_scope"
+    refute html =~ out_scope_invoice.id
+
+    [actor_select] = Floki.find(Floki.parse_document!(html), "#events-filter-actor_type")
+    [anyone_option | _options] = Floki.find(actor_select, "option")
+    assert Floki.attribute(anyone_option, "value") == [""]
 
     html =
       render_submit(event_form, %{

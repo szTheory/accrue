@@ -51,11 +51,21 @@ defmodule AccrueAdmin.Live.EventsLive do
 
   @impl true
   def handle_event("data_table_filter", params, socket) do
+    patch_options = AccrueAdmin.DataTableNav.filter_patch_options(params)
+
+    filter_params =
+      params
+      |> Map.drop(["_target", "_csrf_token"])
+      |> Map.reject(fn {key, _value} ->
+        is_binary(key) and String.starts_with?(key, "_unused_")
+      end)
+
     {:noreply,
      AccrueAdmin.DataTableNav.patch_with_filters(
        socket,
        socket.assigns.table_path,
-       Map.drop(params, ["_target", "_csrf_token"])
+       filter_params,
+       patch_options
      )}
   end
 
@@ -118,6 +128,7 @@ defmodule AccrueAdmin.Live.EventsLive do
               filter_fields={event_filter_fields()}
               filter_params={filter_params(@params)}
               path={@table_path}
+              preserve_params={Map.take(@params, ["view"])}
               clear_href={clear_all_href(@params, @table_path)}
               clear_visible={filter_active?(@params)}
               clear_label="Reset filters"
