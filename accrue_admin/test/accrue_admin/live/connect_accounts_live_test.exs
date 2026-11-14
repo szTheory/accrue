@@ -180,7 +180,9 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
         "[data-role='filter-form'] [data-role='clear-filters']"
       )
 
-    assert Floki.attribute(reset, "href") == ["/billing/connect?org=allowed-org"]
+    [reset_href] = Floki.attribute(reset, "href")
+    reset_params = reset_href |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+    assert reset_params == %{"needs_attention" => "true", "org" => "allowed-org"}
   end
 
   test "connect organization scope limits rows and KPI counts", %{conn: conn} do
@@ -450,6 +452,7 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
           "_csrf_token" => "csrf",
           "_unused_type" => "stale",
           "charges_enabled" => "false",
+          "view" => "all",
           "type" => "express"
         },
         socket
@@ -461,6 +464,7 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
     assert readiness_params == %{
              "org" => "allowed-org",
              "charges_enabled" => "false",
+             "view" => "all",
              "type" => "express"
            }
   end
