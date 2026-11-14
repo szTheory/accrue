@@ -5,16 +5,16 @@ milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "257.3"
 current_phase_name: Shared filter and toolbar stability
 status: executing
-stopped_at: Phase 257.3 planned; ready to execute
-last_updated: "2026-11-14T01:53:17Z"
+stopped_at: Completed 257.3-01-PLAN.md
+last_updated: "2026-11-14T03:43:41.254Z"
 last_activity: 2026-11-14
-last_activity_desc: Phase 257.3 planning complete; six reviewed plans in six serialized waves
-state_head: d8e50d4a7e49eb82daf80bb7afe5f42629de9806
+last_activity_desc: Phase 257.3 Plan 01 complete; Plan 02 ready to execute
+state_head: 123a277cbe044bb0da9a11af7529b7b1f118f1d9
 progress:
   total_phases: 18
   completed_phases: 6
   total_plans: 51
-  completed_plans: 45
+  completed_plans: 46
   percent: 33
 ---
 
@@ -26,7 +26,7 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 
 **Core value:** A Phoenix developer can install Accrue and its companion admin UI and launch a real SaaS with subscription billing on day one, without avoidable integration or release risk.
 
-**Current focus:** Phase 257.3 — Shared filter and toolbar stability (six plans verified; ready to execute)
+**Current focus:** Phase 257.3 — Shared filter and toolbar stability
 **Owner direction and next boundary:** Phase 257.2 is complete; the owner approved follow-ups 257.3–257.13 in order with recorded dependencies. Execute Phase 257.3 within its plan boundary. Phase 258 stays downstream until required follow-up work is complete or the owner explicitly accepts a specific deferral consequence. Operator comprehension remains unmeasured and nonblocking.
 **Review setup correction:** The owner found the initial mounted review used the legacy branding fallback. The server on port 42179 was launched with `ACCRUE_ADMIN_E2E_BRAND_PROFILE=accrue`, matching Phoenix Storybook. Its current Storybook JavaScript asset is now older than the checked-in bundle, so restart it before presenting a later review. Focused headless checks verified the profile, fonts/marks, light/dark palettes, narrow reflow and scoped customer/subscription return. Use the corrected startup in `257-UAT-RUNBOOK.md`; operator comprehension remains unmeasured/non-blocking under the owner-revised acceptance.
 **Component-theme correction:** Subsequent owner screenshots found a saved-dark AppShell overriding the root profile with legacy tokens. The shared CSS now inherits mounted theme state correctly and applies the missing brandbook Admin type/shape/title-line roles. The saved-preference regression passes on desktop/mobile; detailed current checks are in `.planning/notes/2026-11-10-admin-brand-theme-correction.md`. This supersedes the earlier canvas-only evidence; the reported gap is now closed by independent automated/expert verification; the owner waived manual observation.
@@ -35,10 +35,10 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 
 ## Current Position
 
-Phase: 257.3 (Shared filter and toolbar stability) — READY TO EXECUTE
-Plan: 0 of 6 complete; all six plans independently verified
-Status: Ready to execute
-Last activity: 2026-11-14 — Phase 257.3 planning complete; six plans in six serialized waves
+Phase: 257.3 (Shared filter and toolbar stability) — EXECUTING
+Plan: 2 of 6
+Status: Plan 02 ready to execute
+Last activity: 2026-11-13 — Phase 257.3 execution started
 
 
 ## Performance Metrics
@@ -285,6 +285,7 @@ Last activity: 2026-11-14 — Phase 257.3 planning complete; six plans in six se
 | Phase 256.1 P07 | 36min | 2 tasks | 9 files |
 | Phase 256.1 P08 | 41min | 2 tasks | 7 files |
 | Phase 256.1 P09 | 512min | 2 tasks | 15 files |
+| Phase 257.3 P01 | 1h 35m | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -710,6 +711,7 @@ Last activity: 2026-11-14 — Phase 257.3 planning complete; six plans in six se
 - [Phase 256.1]: Use Phoenix Storybook's five recognized `.index.exs` paths; preserve existing Area, Screen, and Flow symlinks and story paths.
 - [Phase 256.1]: Keep ordinary ExUnit runs read-only and allow snapshot writes only to the phase CATALOG.json artifact.
 - [Phase 256.1]: Compare Area DOM IDs and data-catalog-section identities against source-backed anchors and records.
+- [Phase 257.3]: Customer filters replace history only for a single q change target; deliberate criteria and Reset push. — This keeps transient typing out of Back history while preserving explicit filter states, and query context remains separate from server authorization scope.
 
 ### Pending Todos
 
@@ -849,9 +851,9 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-14T00:29:02.518Z
-Stopped at: Phase 257.3 ready to plan
-Resume file: .planning/phases/257.2-admin-shared-pattern-remediation/257.2-06-PLAN.md
+Last session: 2026-11-14T03:41:59.112Z
+Stopped at: Completed 257.3-01-PLAN.md
+Resume file: Ready for 257.3-02-PLAN.md
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
 

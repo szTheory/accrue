@@ -307,11 +307,11 @@ Plans:
   1. Supported filter, preset, and query state survives navigation, reset, and browser history.
   2. Primary and secondary controls remain stable and usable at existing narrow widths and keyboard focus states.
   3. Exact affected shared consumers and owner reproductions are rechecked without expanding the visual matrix.
-**Plans:** 6/6 plans verified; ready to execute in six serialized waves.
+**Plans:** 1/6 plans executed verified; ready to execute in six serialized waves.
 
 Plans:
 **Wave 1**
-- [ ] 257.3-01-PLAN.md — Prove the Customer same-result filter/reset path, shared search history, scoped return and stable geometry.
+- [x] 257.3-01-PLAN.md — Prove the Customer same-result filter/reset path, shared search history, scoped return and stable geometry.
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 257.3-02-PLAN.md — Stabilize Subscription primary/secondary controls, presets and URL history.
@@ -501,7 +501,7 @@ Plans:
 | 257. Customer & Subscription Investigation Experience | 8/8 | Complete    | 2026-11-10 |
 | 257.1 Admin Scenario Design Review and Coverage | 12/12 | Complete    | 2026-11-12 |
 | 257.2 Admin Shared Pattern Remediation | 6/6 | Complete    | 2026-11-13 |
-| 257.3 Shared filter and toolbar stability | 0/6 | Planned     | — |
+| 257.3 Shared filter and toolbar stability | 1/6 | In Progress | — |
 | 257.4 Record identity and copy affordances | 0/TBD | Not started | — |
 | 257.5 Collection summaries and empty/loading/error states | 0/TBD | Not started | — |
 | 257.6 Recovery queue and recorded-outcome truth | 0/TBD | Not started | — |
