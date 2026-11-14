@@ -6,6 +6,7 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
   alias Accrue.Repo
   alias Accrue.Test.Factory
   alias AccrueAdmin.Copy
+  alias AccrueAdmin.Live.SubscriptionsLive
 
   defmodule AuthAdapter do
     @behaviour Accrue.Auth
@@ -121,6 +122,145 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
       Floki.parse_document!(all_html) |> Floki.find("[data-filter-group='status'] input")
 
     refute Enum.any?(all_controls, &(Floki.attribute(&1, "checked") != []))
+  end
+
+  test "Subscription preset links have a purpose label and truthful exclusive current state", %{
+    conn: conn
+  } do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+
+    cases = [
+      {"/billing/subscriptions?status=past_due,canceling", ["Past due or ending"],
+       ["canceling", "past_due"]},
+      {"/billing/subscriptions?view=all", ["All subscriptions"], []},
+      {"/billing/subscriptions?view=all&status=active,paused", [], ["active", "paused"]}
+    ]
+
+    Enum.each(cases, fn {path, expected_current, expected_statuses} ->
+      assert {:ok, _view, html} = live(conn, path)
+      document = Floki.parse_document!(html)
+      [nav] = Floki.find(document, "nav[data-ax-view-nav]")
+
+      assert Floki.attribute(nav, "aria-label") == ["Subscription presets"]
+
+      links = Floki.find(nav, "a")
+
+      assert Enum.map(links, &(Floki.text(&1) |> String.trim())) == [
+               "Past due or ending",
+               "All subscriptions"
+             ]
+
+      current_links = Enum.filter(links, &(Floki.attribute(&1, "aria-current") != []))
+      assert Enum.map(current_links, &(Floki.text(&1) |> String.trim())) == expected_current
+
+      selected_statuses =
+        document
+        |> Floki.find("[data-filter-group='status'] input")
+        |> Enum.filter(&(Floki.attribute(&1, "checked") != []))
+        |> Enum.map(&(Floki.attribute(&1, "value") |> hd()))
+        |> Enum.sort()
+
+      assert selected_statuses == expected_statuses
+    end)
+  end
+
+  test "raw Subscription filter targets choose history kind before normalization and keep empty status as All" do
+    socket = %Phoenix.LiveView.Socket{
+      assigns: %{table_path: "/billing/subscriptions?org=allowed-org"}
+    }
+
+    {:noreply, q_socket} =
+      SubscriptionsLive.handle_event(
+        "data_table_filter",
+        %{
+          "_target" => ["q"],
+          "_csrf_token" => "csrf",
+          "org" => "allowed-org",
+          "q" => "E2E Phase 191",
+          "status" => ["paused", "active"],
+          "customer_id" => "customer-191"
+        },
+        socket
+      )
+
+    assert {:live, :patch, %{kind: :replace, to: q_path}} = q_socket.redirected
+    q_params = q_path |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+
+    assert q_params == %{
+             "org" => "allowed-org",
+             "q" => "E2E Phase 191",
+             "status" => "active,paused",
+             "customer_id" => "customer-191"
+           }
+
+    {:noreply, status_socket} =
+      SubscriptionsLive.handle_event(
+        "data_table_filter",
+        %{
+          "_target" => ["status[]"],
+          "_csrf_token" => "csrf",
+          "q" => "E2E Phase 191",
+          "status" => ["paused", "active"]
+        },
+        socket
+      )
+
+    assert {:live, :patch, %{kind: :push, to: status_path}} = status_socket.redirected
+    status_params = status_path |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+    assert status_params["status"] == "active,paused"
+    assert status_params["q"] == "E2E Phase 191"
+
+    {:noreply, all_socket} =
+      SubscriptionsLive.handle_event(
+        "data_table_filter",
+        %{"_target" => ["status[]"], "q" => "E2E Phase 191", "status" => []},
+        socket
+      )
+
+    assert {:live, :patch, %{kind: :push, to: all_path}} = all_socket.redirected
+    all_params = all_path |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+    assert all_params == %{"q" => "E2E Phase 191", "view" => "all"}
+  end
+
+  test "organization-scoped Subscription reset preserves scope and still excludes foreign owners",
+       %{conn: conn} do
+    org_id = Ecto.UUID.generate()
+    foreign_org_id = Ecto.UUID.generate()
+
+    %{subscription: scoped_subscription} =
+      Factory.active_subscription(%{
+        owner_type: "Organization",
+        owner_id: org_id,
+        email: "subscription-scope-#{org_id}@example.com"
+      })
+
+    %{subscription: foreign_subscription} =
+      Factory.active_subscription(%{
+        owner_type: "Organization",
+        owner_id: foreign_org_id,
+        email: "subscription-foreign-#{foreign_org_id}@example.com"
+      })
+
+    conn =
+      Phoenix.ConnTest.init_test_session(
+        conn,
+        admin_token: "admin",
+        active_organization_id: org_id,
+        active_organization_slug: "allowed-org",
+        admin_organization_ids: [org_id]
+      )
+
+    assert {:ok, _view, html} =
+             live(conn, "/billing/subscriptions?org=allowed-org&view=all&status=active")
+
+    assert html =~ scoped_subscription.processor_id
+    refute html =~ foreign_subscription.processor_id
+
+    [reset_link] = Floki.find(Floki.parse_document!(html), "[data-role='clear-filters']")
+    assert Floki.attribute(reset_link, "href") == ["/billing/subscriptions?org=allowed-org"]
+
+    assert {:ok, _view, reset_html} = live(conn, "/billing/subscriptions?org=allowed-org")
+    refute reset_html =~ foreign_subscription.processor_id
   end
 
   test "renders Subscriptions through PageHeader with exactly one h1", %{conn: conn} do
