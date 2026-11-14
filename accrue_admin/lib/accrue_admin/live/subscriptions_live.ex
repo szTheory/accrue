@@ -57,9 +57,12 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
 
   @impl true
   def handle_event("data_table_filter", params, socket) do
+    patch_options = DataTableNav.filter_patch_options(params)
+
     params =
       params
       |> Map.drop(["_target", "_csrf_token"])
+      |> Map.reject(fn {key, _value} -> String.starts_with?(key, "_unused_") end)
       |> Map.update("status", nil, &Subscriptions.normalize_status_selection/1)
 
     params = if is_nil(params["status"]), do: Map.put(params, "view", "all"), else: params
@@ -68,7 +71,8 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
      AccrueAdmin.DataTableNav.patch_with_filters(
        socket,
        socket.assigns.table_path,
-       params
+       params,
+       patch_options
      )}
   end
 
@@ -102,7 +106,7 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
       to = AccrueAdmin.DataTableNav.merge_query(socket.assigns.table_path, default)
 
       if connected?(socket) do
-        {:noreply, push_patch(socket, to: to)}
+        {:noreply, push_patch(socket, to: to, replace: true)}
       else
         {:noreply, assign(socket, :params, default)}
       end
@@ -230,10 +234,13 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
       filtered_empty_copy={empty_copy(@params, @summary)}
     >
       <:list_status :let={status}>
-        <DataTable.view_nav label="Subscription view" items={[
-          %{label: "Past due or ending", current: queue_active?(@params), href: view_href(@params, @table_path, default_queue_status())},
-          %{label: "All subscriptions", current: is_nil(@params["status"]), href: view_href(@params, @table_path, nil)}
-        ]} />
+        <div class="ax-subscription-presets">
+          <span class="ax-label">Subscription presets</span>
+          <DataTable.view_nav label="Subscription presets" items={[
+            %{label: "Past due or ending", current: queue_active?(@params), href: view_href(@params, @table_path, default_queue_status())},
+            %{label: "All subscriptions", current: is_nil(@params["status"]), href: view_href(@params, @table_path, nil)}
+          ]} />
+        </div>
         <FilterChipBar.filter_chip_bar
           items={work_queue_chips(@params, @table_path, @summary)}
           label="Work queue" compact={true}
@@ -500,7 +507,8 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
     if connected?(socket) and canonical != params do
       {:noreply,
        Phoenix.LiveView.push_patch(socket,
-         to: AccrueAdmin.DataTableNav.merge_query(socket.assigns.table_path, canonical)
+         to: AccrueAdmin.DataTableNav.merge_query(socket.assigns.table_path, canonical),
+         replace: true
        )}
     else
       {:noreply, assign(socket, :params, canonical)}

@@ -178,7 +178,9 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
           "org" => "allowed-org",
           "q" => "E2E Phase 191",
           "status" => ["paused", "active"],
-          "customer_id" => "customer-191"
+          "customer_id" => "customer-191",
+          "_unused_status" => ["", "", ""],
+          "_unused_customer_id" => ""
         },
         socket
       )
@@ -192,6 +194,9 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
              "status" => "active,paused",
              "customer_id" => "customer-191"
            }
+
+    refute Map.has_key?(q_params, "_unused_status")
+    refute Map.has_key?(q_params, "_unused_customer_id")
 
     {:noreply, status_socket} =
       SubscriptionsLive.handle_event(
@@ -219,7 +224,7 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
 
     assert {:live, :patch, %{kind: :push, to: all_path}} = all_socket.redirected
     all_params = all_path |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
-    assert all_params == %{"q" => "E2E Phase 191", "view" => "all"}
+    assert all_params == %{"org" => "allowed-org", "q" => "E2E Phase 191", "view" => "all"}
   end
 
   test "organization-scoped Subscription reset preserves scope and still excludes foreign owners",
