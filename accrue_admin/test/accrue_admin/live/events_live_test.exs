@@ -231,6 +231,133 @@ defmodule AccrueAdmin.EventsLiveTest do
     assert custom_html =~ Copy.events_list_filtered_empty_title()
   end
 
+  test "mounted event filters preserve history, audit criteria, and owner scope", %{
+    conn: conn,
+    webhook_id: webhook_id,
+    in_scope_invoice: in_scope_invoice,
+    out_scope_invoice: out_scope_invoice
+  } do
+    conn =
+      Phoenix.ConnTest.init_test_session(conn,
+        admin_token: "admin",
+        active_organization_id: "org_allowed",
+        active_organization_slug: "allowed-org",
+        admin_organization_ids: ["org_allowed"]
+      )
+
+    assert {:ok, view, html} = live(conn, "/billing/events?org=allowed-org&view=all")
+    assert html =~ "invoice.payment_failed.in_scope"
+    assert html =~ in_scope_invoice.id
+    refute html =~ "invoice.payment_failed.out_of_scope"
+    refute html =~ out_scope_invoice.id
+
+    event_form = element(view, "[data-role='filter-form']")
+
+    html =
+      render_change(event_form, %{
+        "_target" => ["q"],
+        "_csrf_token" => "transport-csrf",
+        "_unused_source_webhook_event_id" => "stale-transport-value",
+        "q" => "invoice.payment_failed.in_scope",
+        "type" => "invoice.payment_failed.in_scope",
+        "actor_type" => "admin",
+        "subject_type" => "Invoice",
+        "source_webhook_event_id" => webhook_id,
+        "view" => "all"
+      })
+
+    q_patch = assert_patch_kind(view, :replace)
+    q_params = q_patch |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+
+    assert q_params == %{
+             "org" => "allowed-org",
+             "view" => "all",
+             "q" => "invoice.payment_failed.in_scope",
+             "type" => "invoice.payment_failed.in_scope",
+             "actor_type" => "admin",
+             "subject_type" => "Invoice",
+             "source_webhook_event_id" => webhook_id
+           }
+
+    refute Map.has_key?(q_params, "_target")
+    refute Map.has_key?(q_params, "_csrf_token")
+    refute Map.has_key?(q_params, "_unused_source_webhook_event_id")
+    assert html =~ "invoice.payment_failed.in_scope"
+    assert html =~ in_scope_invoice.id
+    refute html =~ "invoice.payment_failed.out_of_scope"
+    refute html =~ out_scope_invoice.id
+
+    document = Floki.parse_document!(html)
+    [query] = Floki.find(document, "#events-filter-q")
+    assert Floki.attribute(query, "value") == ["invoice.payment_failed.in_scope"]
+    [event_type] = Floki.find(document, "#events-filter-type")
+    assert Floki.attribute(event_type, "value") == ["invoice.payment_failed.in_scope"]
+    [actor_type] = Floki.find(document, "#events-filter-actor_type option[selected]")
+    assert Floki.attribute(actor_type, "value") == ["admin"]
+    [subject_type] = Floki.find(document, "#events-filter-subject_type")
+    assert Floki.attribute(subject_type, "value") == ["Invoice"]
+    [source_webhook_event_id] = Floki.find(document, "#events-filter-source_webhook_event_id")
+    assert Floki.attribute(source_webhook_event_id, "value") == [webhook_id]
+    [view_input] = Floki.find(document, "input[name='view']")
+    assert Floki.attribute(view_input, "value") == ["all"]
+
+    html =
+      render_change(event_form, %{
+        "_target" => ["actor_type"],
+        "_csrf_token" => "transport-csrf",
+        "_unused_type" => "stale-transport-value",
+        "q" => "",
+        "type" => "",
+        "actor_type" => "admin",
+        "subject_type" => "WebhookEvent",
+        "source_webhook_event_id" => webhook_id,
+        "view" => "all"
+      })
+
+    actor_patch = assert_patch_kind(view, :push)
+    actor_params = actor_patch |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+
+    assert actor_params == %{
+             "org" => "allowed-org",
+             "view" => "all",
+             "actor_type" => "admin",
+             "subject_type" => "WebhookEvent",
+             "source_webhook_event_id" => webhook_id
+           }
+
+    refute Map.has_key?(actor_params, "_unused_type")
+    assert html =~ "admin.webhook.replay.completed"
+    assert html =~ webhook_id
+    refute html =~ "invoice.payment_failed.in_scope"
+
+    html =
+      render_submit(event_form, %{
+        "q" => "invoice.payment_failed.in_scope",
+        "type" => "",
+        "actor_type" => "admin",
+        "subject_type" => "Invoice",
+        "source_webhook_event_id" => webhook_id,
+        "view" => "all"
+      })
+
+    submit_patch = assert_patch_kind(view, :push)
+    submit_params = submit_patch |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+
+    assert submit_params == %{
+             "org" => "allowed-org",
+             "view" => "all",
+             "q" => "invoice.payment_failed.in_scope",
+             "actor_type" => "admin",
+             "subject_type" => "Invoice",
+             "source_webhook_event_id" => webhook_id
+           }
+
+    assert html =~ "invoice.payment_failed.in_scope"
+    assert html =~ in_scope_invoice.id
+    refute html =~ "invoice.payment_failed.out_of_scope"
+    refute html =~ out_scope_invoice.id
+  end
+
   test "events clear-all drops filters and preserves organization scope", %{conn: conn} do
     org_id = Ecto.UUID.generate()
 
@@ -559,6 +686,14 @@ defmodule AccrueAdmin.EventsLiveTest do
     refute html =~ denied_charge.id
     refute html =~ Copy.events_list_first_run_empty_title()
     assert stat_value(html, Copy.billing_events_kpi_label_ledger_rows()) == "1"
+  end
+
+  defp assert_patch_kind(view, expected_kind) do
+    {ref, topic, _proxy_pid} = view.proxy
+
+    assert_receive {^ref, {:patch, ^topic, %{to: to, kind: ^expected_kind}}}
+
+    to
   end
 
   defp assert_page_header_contract(html, contract) do
