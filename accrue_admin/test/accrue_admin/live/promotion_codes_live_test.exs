@@ -68,6 +68,121 @@ defmodule AccrueAdmin.PromotionCodesLiveTest do
     refute html =~ "BUNDLEOLD"
   end
 
+  test "mounted promotion-code filters preserve history, All view, and Coupon ID context", %{
+    conn: conn
+  } do
+    coupon = TestRepo.get_by!(Coupon, processor_id: "coupon_bundle")
+    org_id = Ecto.UUID.generate()
+
+    conn =
+      Phoenix.ConnTest.init_test_session(conn,
+        admin_token: "admin",
+        active_organization_id: org_id,
+        active_organization_slug: "allowed-org",
+        admin_organization_ids: [org_id]
+      )
+
+    assert {:ok, view, html} =
+             live(
+               conn,
+               "/billing/promotion-codes?org=allowed-org&view=all&active=true&coupon_id=#{coupon.id}&q=BUNDLE"
+             )
+
+    assert html =~ "BUNDLE10"
+    refute html =~ "BUNDLEOLD"
+
+    promotion_code_form = element(view, "[data-role='filter-form']")
+
+    html =
+      render_change(promotion_code_form, %{
+        "_target" => ["q"],
+        "_csrf_token" => "transport-csrf",
+        "_unused_coupon_id" => "stale-transport-value",
+        "q" => "BUNDLE10",
+        "active" => "true",
+        "coupon_id" => coupon.id,
+        "view" => "all"
+      })
+
+    q_patch = assert_patch_kind(view, :replace)
+    q_params = q_patch |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+
+    assert q_params == %{
+             "org" => "allowed-org",
+             "view" => "all",
+             "active" => "true",
+             "coupon_id" => coupon.id,
+             "q" => "BUNDLE10"
+           }
+
+    refute Map.has_key?(q_params, "_target")
+    refute Map.has_key?(q_params, "_csrf_token")
+    refute Map.has_key?(q_params, "_unused_coupon_id")
+    assert html =~ "BUNDLE10"
+    refute html =~ "BUNDLEOLD"
+
+    document = Floki.parse_document!(html)
+    [query] = Floki.find(document, "#promotion-codes-filter-q")
+    assert Floki.attribute(query, "value") == ["BUNDLE10"]
+    [coupon_id] = Floki.find(document, "#promotion-codes-filter-coupon_id")
+    assert Floki.attribute(coupon_id, "value") == [coupon.id]
+
+    selected_activity =
+      document
+      |> Floki.find("[role='radiogroup'] input[type='radio'][checked]")
+      |> hd()
+
+    assert Floki.attribute(selected_activity, "value") == ["true"]
+    [view_input] = Floki.find(document, "input[name='view']")
+    assert Floki.attribute(view_input, "value") == ["all"]
+
+    html =
+      render_change(promotion_code_form, %{
+        "_target" => ["active"],
+        "_csrf_token" => "transport-csrf",
+        "q" => "BUNDLE",
+        "active" => "false",
+        "coupon_id" => coupon.id,
+        "view" => "all"
+      })
+
+    activity_patch = assert_patch_kind(view, :push)
+    activity_params = activity_patch |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+    assert activity_params["org"] == "allowed-org"
+    assert activity_params["view"] == "all"
+    assert activity_params["q"] == "BUNDLE"
+    assert activity_params["active"] == "false"
+    assert activity_params["coupon_id"] == coupon.id
+    assert html =~ "BUNDLEOLD"
+    refute html =~ "BUNDLE10"
+
+    selected_activity =
+      html
+      |> Floki.parse_document!()
+      |> Floki.find("[role='radiogroup'] input[type='radio'][checked]")
+      |> hd()
+
+    assert Floki.attribute(selected_activity, "value") == ["false"]
+
+    html =
+      render_submit(promotion_code_form, %{
+        "q" => "BUNDLEOLD",
+        "active" => "false",
+        "coupon_id" => coupon.id,
+        "view" => "all"
+      })
+
+    submit_patch = assert_patch_kind(view, :push)
+    submit_params = submit_patch |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+    assert submit_params["org"] == "allowed-org"
+    assert submit_params["view"] == "all"
+    assert submit_params["q"] == "BUNDLEOLD"
+    assert submit_params["active"] == "false"
+    assert submit_params["coupon_id"] == coupon.id
+    assert html =~ "BUNDLEOLD"
+    refute html =~ "BUNDLE10"
+  end
+
   test "filtered promotion code links retain q, activity, parent and all lens context", %{
     conn: conn
   } do
@@ -267,6 +382,14 @@ defmodule AccrueAdmin.PromotionCodesLiveTest do
     %PromotionCode{}
     |> PromotionCode.changeset(Map.merge(defaults, attrs))
     |> TestRepo.insert!()
+  end
+
+  defp assert_patch_kind(view, expected_kind) do
+    {ref, topic, _proxy_pid} = view.proxy
+
+    assert_receive {^ref, {:patch, ^topic, %{to: to, kind: ^expected_kind}}}
+
+    to
   end
 
   defp assert_page_header_contract(html, contract) do
