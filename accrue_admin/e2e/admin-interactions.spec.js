@@ -2191,3 +2191,101 @@ test.describe("Phase 257.3 Connect filter history", () => {
   });
 });
 
+test.describe("Phase 257.3 Webhooks filter history", () => {
+  test.describe.configure({ timeout: 120_000 });
+
+  test.beforeEach(async ({ request }) => {
+    await reset(request);
+  });
+
+  test("257.3 filter Webhooks: keeps queue, All, criteria, Reset and replay availability aligned", async ({ page, request }) => {
+    const fixture = await seed(request, "phase191-matrix");
+    await login(page, "/billing/webhooks");
+    await page.waitForFunction(() => Boolean(window.liveSocket && window.liveSocket.isConnected()), null, { timeout: 15_000 });
+    await expect.poll(() => new URL(page.url()).searchParams.get("status")).toBe("failed,dead");
+
+    const rows = page.locator('[data-ax-list="webhooks"] tr[data-row-id]:visible, [data-ax-list="webhooks"] article[data-row-id]:visible');
+    const row = rows.filter({ has: page.getByText("evt_e2e_phase191_dead", { exact: true }) });
+    const presets = page.getByRole("navigation", { name: "Webhook presets" });
+    const queue = presets.getByRole("link", { name: "Needs replay" });
+    const all = presets.getByRole("link", { name: "All deliveries" });
+    const replayAction = page.getByRole("button", { name: "Replay selected deliveries" });
+
+    await expect(presets).toHaveCount(1);
+    await expect(queue).toHaveAttribute("aria-current", "page");
+    await expect(all).not.toHaveAttribute("aria-current", "page");
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toHaveAttribute("data-row-id", String(fixture.phase191_webhook_id));
+
+    const verifyReplayAvailabilityWithoutInvoking = async () => {
+      const checkbox = row.locator('[data-role="toggle-row"]');
+      await checkbox.check();
+      await expect(replayAction).toBeVisible();
+      await expect(page.getByRole("dialog", { name: "Confirm webhook replay" })).toHaveCount(0);
+      await checkbox.uncheck();
+      await expect(replayAction).toHaveCount(0);
+    };
+
+    await verifyReplayAvailabilityWithoutInvoking();
+
+    await all.click();
+    await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe("all");
+    await expect.poll(() => new URL(page.url()).searchParams.get("status")).toBe(null);
+    await expect(all).toHaveAttribute("aria-current", "page");
+    await expect(queue).not.toHaveAttribute("aria-current", "page");
+    await expect(row).toHaveAttribute("data-row-id", String(fixture.phase191_webhook_id));
+
+    const status = page.locator("#webhooks-filter-status");
+    await status.selectOption("dead");
+    await expect.poll(() => new URL(page.url()).searchParams.get("status")).toBe("dead");
+    await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe("all");
+    await expect(status).toHaveValue("dead");
+    await expect(status).toBeFocused();
+
+    const type = page.locator("#webhooks-filter-type");
+    await type.fill("invoice.payment_failed");
+    await expect.poll(() => new URL(page.url()).searchParams.get("type")).toBe("invoice.payment_failed");
+    await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe("all");
+    await expect(type).toHaveValue("invoice.payment_failed");
+    await expect(type).toBeFocused();
+
+    const testMode = page.getByRole("radio", { name: "Test" });
+    await testMode.check();
+    await expect.poll(() => new URL(page.url()).searchParams.get("livemode")).toBe("false");
+    await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe("all");
+    await expect(testMode).toBeChecked();
+    await expect(testMode).toBeFocused();
+    await expect(row).toHaveAttribute("data-row-id", String(fixture.phase191_webhook_id));
+    await verifyReplayAvailabilityWithoutInvoking();
+
+    await page.locator('[data-role="filter-form"] [data-role="clear-filters"]').click();
+    await expect.poll(() => new URL(page.url()).searchParams.get("status")).toBe("failed,dead");
+    await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe(null);
+    await expect.poll(() => new URL(page.url()).searchParams.get("type")).toBe(null);
+    await expect.poll(() => new URL(page.url()).searchParams.get("livemode")).toBe(null);
+    await expect(queue).toHaveAttribute("aria-current", "page");
+    await expect(all).not.toHaveAttribute("aria-current", "page");
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toHaveAttribute("data-row-id", String(fixture.phase191_webhook_id));
+
+    await page.goBack({ waitUntil: "commit", timeout: 10_000 });
+    await expect.poll(() => new URL(page.url()).searchParams.get("status")).toBe("dead");
+    await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe("all");
+    await expect.poll(() => new URL(page.url()).searchParams.get("type")).toBe("invoice.payment_failed");
+    await expect.poll(() => new URL(page.url()).searchParams.get("livemode")).toBe("false");
+    await expect(all).toHaveAttribute("aria-current", "page");
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toHaveAttribute("data-row-id", String(fixture.phase191_webhook_id));
+    await expect(status).toHaveValue("dead");
+    await expect(type).toHaveValue("invoice.payment_failed");
+    await expect(testMode).toBeChecked();
+
+    await page.goForward({ waitUntil: "commit", timeout: 10_000 });
+    await expect.poll(() => new URL(page.url()).searchParams.get("status")).toBe("failed,dead");
+    await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe(null);
+    await expect(queue).toHaveAttribute("aria-current", "page");
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toHaveAttribute("data-row-id", String(fixture.phase191_webhook_id));
+  });
+});
+

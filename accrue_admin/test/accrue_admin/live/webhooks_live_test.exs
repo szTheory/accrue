@@ -111,18 +111,29 @@ defmodule AccrueAdmin.WebhooksLiveTest do
     assert Floki.attribute(hd(row_timestamp), "id") != Floki.attribute(hd(card_timestamp), "id")
   end
 
-  test "bare webhooks route represents the Needs replay queue", %{conn: conn} do
+  test "Webhook presets expose exclusive current state for the default queue and All", %{conn: conn} do
     contract = ListContracts.fetch!(:webhooks)
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
 
-    assert {:ok, _view, html} = live(conn, contract.route)
+    for {path, expected_current} <- [
+          {contract.route, contract.default_lens.label},
+          {contract.route <> "?view=all", "All deliveries"}
+        ] do
+      assert {:ok, _view, html} = live(conn, path)
+      document = Floki.parse_document!(html)
+      navs = Floki.find(document, "nav[data-ax-view-nav][aria-label='Webhook presets']")
+      assert length(navs) == 1
+      [nav] = navs
 
-    assert html =~ ~s(data-ax-filter-chips)
-    assert html =~ contract.default_lens.label
-    assert html =~ "All deliveries"
-    assert html =~ ~s(data-ax-result-count)
-    assert html =~ "Showing"
-    assert html =~ "webhook deliveries"
+      assert Enum.map(Floki.find(nav, "a"), &(Floki.text(&1) |> String.trim())) == [
+               contract.default_lens.label,
+               "All deliveries"
+             ]
+
+      current_links = Floki.find(nav, "a[aria-current='page']")
+      assert length(current_links) == 1
+      assert Floki.text(hd(current_links)) |> String.trim() == expected_current
+    end
   end
 
   test "webhook reset restores the default view and preserves organization scope", %{conn: conn} do
@@ -145,9 +156,80 @@ defmodule AccrueAdmin.WebhooksLiveTest do
 
     document = Floki.parse_document!(html)
     [reset] = Floki.find(document, "[data-role='filter-form'] [data-role='clear-filters']")
-    assert Floki.attribute(reset, "href") == ["/billing/webhooks?org=allowed-org"]
+    [reset_href] = Floki.attribute(reset, "href")
+    reset_uri = URI.parse(reset_href)
+    assert reset_uri.path == "/billing/webhooks"
+    assert URI.decode_query(reset_uri.query) == %{
+             "org" => "allowed-org",
+             "status" => "failed,dead"
+           }
     assert Floki.text(reset) |> String.trim() == "Reset filters"
     assert length(Floki.find(document, "[data-ax-clear-all]")) == 1
+  end
+
+  test "custom status, type, and live filters stay selected while zero-count current statuses remain available",
+       %{conn: conn} do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+
+    assert {:ok, _view, html} =
+             live(
+               conn,
+               "/billing/webhooks?view=all&status=dead&type=invoice.payment_failed&livemode=true"
+             )
+
+    document = Floki.parse_document!(html)
+    [status] = Floki.find(document, "#webhooks-filter-status")
+    [dead] = Floki.find(status, "option[value='dead']")
+    assert Floki.attribute(dead, "selected") == [""]
+    refute Floki.attribute(dead, "disabled") != []
+    assert Floki.attribute(hd(Floki.find(document, "#webhooks-filter-type")), "value") == [
+             "invoice.payment_failed"
+           ]
+
+    [live_mode] = Floki.find(document, "[data-phase191-focus='filter-livemode'] input[value='true']")
+    assert Floki.attribute(live_mode, "checked") == [""]
+
+    [received] = Floki.find(status, "option[value='received']")
+    assert Floki.attribute(received, "disabled") == [""]
+
+    assert {:ok, _view, zero_count_html} = live(conn, "/billing/webhooks?view=all&status=received")
+    zero_count_document = Floki.parse_document!(zero_count_html)
+    [selected_received] = Floki.find(zero_count_document, "#webhooks-filter-status option[value='received']")
+    assert Floki.attribute(selected_received, "selected") == [""]
+    refute Floki.attribute(selected_received, "disabled") != []
+  end
+
+  test "raw Webhook filter submissions push and remove transport metadata before URL encoding" do
+    socket = %Phoenix.LiveView.Socket{
+      assigns: %{table_path: "/billing/webhooks?org=allowed-org"}
+    }
+
+    {:noreply, filtered_socket} =
+      AccrueAdmin.Live.WebhooksLive.handle_event(
+        "data_table_filter",
+        %{
+          "_target" => ["status"],
+          "_csrf_token" => "csrf",
+          "_unused_livemode" => ["", "", ""],
+          "org" => "allowed-org",
+          "view" => "all",
+          "status" => "dead",
+          "type" => "invoice.payment_failed",
+          "livemode" => "true"
+        },
+        socket
+      )
+
+    assert {:live, :patch, %{kind: :push, to: filtered_path}} = filtered_socket.redirected
+    filtered_params = filtered_path |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+    assert filtered_params == %{
+             "org" => "allowed-org",
+             "view" => "all",
+             "status" => "dead",
+             "type" => "invoice.payment_failed",
+             "livemode" => "true"
+           }
+    refute Map.has_key?(filtered_params, "_unused_livemode")
   end
 
   test "distinguishes webhook populated, first-run-empty, filtered-empty, queue-empty, and loading states",
