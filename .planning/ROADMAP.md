@@ -36,7 +36,7 @@ Deferred StoreKit, Crosswake physical-device, and Admin UI ratchet work must be 
 
 ## Current Position
 
-v1.69 has 16 requirements and seven active phases. Phases 255, 256 and 256.1 are complete. Inventory/audit completion does not close retained UI findings or establish design quality. Phase 257 is repairing the owner-reported customer investigation defects. The owner approved expanding v1.69 with systematic design review (257.1), shared-pattern remediation (257.2), and further bounded flow phases selected from findings before Phase 258. See the [approved program](notes/2026-11-10-admin-design-review-program-proposal.md).
+v1.69 has 16 requirements and 18 roadmap phases. Phases 255, 256, 256.1, 257, 257.1, and 257.2 are complete. Inventory/audit completion does not by itself close retained UI findings or establish design quality. The owner approved bounded follow-up phases 257.3–257.13 from the reviewed findings; Phase 258 remains downstream until required remediation is complete or a specific deferral consequence is explicitly accepted. See the [approved program](notes/2026-11-10-admin-design-review-program-proposal.md) and the [257.2 owner-approved assignment ledger](phases/257.2-admin-shared-pattern-remediation/257.2-FOLLOWUPS.md).
 
 ## v1.69 — Audience & Brand-Aligned Admin Experience
 
@@ -53,7 +53,18 @@ v1.69 has 16 requirements and seven active phases. Phases 255, 256 and 256.1 are
 - [x] **Phase 256.1: Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map (INSERTED)** (completed 2026-11-10)
 - [x] **Phase 257: Customer & Subscription Investigation Experience** — Deliver the redesigned investigation journey, precise copy and production-shared Storybook situations. (completed 2026-11-10)
 - [x] **Phase 257.1: Admin Scenario Design Review and Coverage (INSERTED)** — Review every existing Admin job and applicable state against a concrete design contract. (completed 2026-11-12)
-- [ ] **Phase 257.2: Admin Shared Pattern Remediation (INSERTED)** — Repair repeated issues selected from the scenario review ledger; split remaining flow work into bounded phases.
+- [x] **Phase 257.2: Admin Shared Pattern Remediation (INSERTED)** — Repair repeated issues selected from the scenario review ledger; split remaining flow work into bounded phases. (completed 2026-11-13)
+- [ ] **Phase 257.3: Shared filter and toolbar stability** — Preserve useful filters, focus, ordering, and primary actions across collection jobs.
+- [ ] **Phase 257.4: Record identity and copy affordances** — Make record/customer/owner identities, destinations, and copy feedback clear.
+- [ ] **Phase 257.5: Collection summaries and empty/loading/error states** — Make counts, empty states, loading, retry, and completion summaries truthful.
+- [ ] **Phase 257.6: Recovery queue and recorded-outcome truth** — Separate current retry work from recorded recovery outcomes and reporting.
+- [ ] **Phase 257.7: Activity, actor, and return context** — Clarify event/actor context and distinguish Recent activity from Audit Events.
+- [ ] **Phase 257.8: Webhook failure and replay reachability** — Make supported delivery recovery and replay outcomes reachable.
+- [ ] **Phase 257.9: Connected-account readiness and attention** — Clarify account readiness, attention, filters, and detail recovery.
+- [ ] **Phase 257.10: Commercial coupon and promotion-code recovery** — Clarify commercial identities, validity, results, and recovery states.
+- [ ] **Phase 257.11: Coherent customer-to-subscription investigation** — Connect representative customer search results to subscription investigation.
+- [ ] **Phase 257.12: Phoenix Storybook specimens and contract documentation** — Map inventoried JTBD Areas and Screens to useful, realistic specimens or explicit gaps.
+- [ ] **Phase 257.13: Residual billing detail evidence and legibility** — Improve remaining billing detail realism, hierarchy, spacing, contrast, and actions.
 - [ ] **Phase 258: Audience-Led Demo & Developer Entry** — Align the demo identity, product pitch and first-hour path with the audience and implemented experience.
 
 ## Phase Details
@@ -255,26 +266,26 @@ Plans:
   2. Repair selected hierarchy, language, disclosure, navigation, action/result and recovery issues through shared production sources while retaining exact evidence, authorization, supported behavior and host branding compatibility.
   3. Show matched before/after evidence, independently review the rendered complete tasks, and remeasure affected states/themes/widths and interactions with focused checks. Technical proof and actual operator/adopter evidence remain separate.
   4. Reconcile every finding: repaired and reverified, explicitly non-applicable/equivalent, or assigned to a bounded follow-up phase before 258. No known task blocker or unreviewed material flow is silently accepted; any genuine scope deferral records its consequence and required owner decision.
-**Plans:** 1/6 plans complete — owner-selected bounded remediation batch; residual assignment decision remains in Plan 06
+**Plans:** 6/6 plans complete — owner-selected bounded remediation batch; all residual findings and owner feedback have approved follow-up assignments.
 
 Plans:
 **Wave 1**
 - [x] 257.2-01-PLAN.md — Trace refund outcome truth and establish the source-bound case baseline.
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 257.2-02-PLAN.md — Repair invoice action review and fresh challenge context.
+- [x] 257.2-02-PLAN.md — Repair invoice action review and fresh challenge context.
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 257.2-03-PLAN.md — Repair immediate subscription cancellation context and outcomes.
+- [x] 257.2-03-PLAN.md — Repair immediate subscription cancellation context and outcomes.
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 257.2-04-PLAN.md — Validate evidence and run mounted, expert, and security review.
+- [x] 257.2-04-PLAN.md — Validate evidence and run mounted, expert, and security review.
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 257.2-05-PLAN.md — Reconcile findings and propose bounded follow-up assignments.
+- [x] 257.2-05-PLAN.md — Reconcile findings and propose bounded follow-up assignments.
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 257.2-06-PLAN.md — Resolve the follow-up owner decision and close observable acceptance.
+- [x] 257.2-06-PLAN.md — Resolve the follow-up owner decision and close observable acceptance.
 
 **Cross-cutting constraints:** <!-- gsd:generated -->
 - Missing target or required evidence is labeled unavailable and blocks confirmation; no blank form or zero-result claim substitutes for it.
@@ -287,10 +298,188 @@ Plans:
 
 **UI hint:** yes
 
+### Phase 257.3: Shared filter and toolbar stability (INSERTED)
+
+**Goal:** Admin operators can move across existing collection jobs without losing useful filter state, focus, responsive ordering, or access to primary actions.
+**Planning authority:** Owner-approved Phase 257.2 follow-up assignment supporting DES-02.
+**Depends on:** Phase 257.2
+**Success Criteria**:
+  1. Supported filter, preset, and query state survives navigation, reset, and browser history.
+  2. Primary and secondary controls remain stable and usable at existing narrow widths and keyboard focus states.
+  3. Exact affected shared consumers and owner reproductions are rechecked without expanding the visual matrix.
+**Plans:** 6/6 plans verified; ready to execute in six serialized waves.
+
+Plans:
+**Wave 1**
+- [ ] 257.3-01-PLAN.md — Prove the Customer same-result filter/reset path, shared search history, scoped return and stable geometry.
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 257.3-02-PLAN.md — Stabilize Subscription primary/secondary controls, presets and URL history.
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 257.3-03-PLAN.md — Apply the shared toolbar contract to Connect and Webhooks while preserving readiness, authorization and replay meaning.
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 257.3-04-PLAN.md — Apply search history behavior to Invoice and Payment without changing their filters.
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 257.3-05-PLAN.md — Apply consistent search history behavior to Coupon, Promotion code and Event collections.
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 257.3-06-PLAN.md — Reconcile source assignments and close observable acceptance with independent review.
+
+### Phase 257.4: Record identity and copy affordances (INSERTED)
+
+**Goal:** Admin operators can distinguish customer, owner, processor, and local record identities, reach the intended detail, and copy identifiers with truthful feedback.
+**Planning authority:** Owner-approved Phase 257.2 follow-up assignment supporting DES-02.
+**Depends on:** Phase 257.3
+**Success Criteria**:
+  1. Supported filter, preset, and query state survives navigation, reset, and browser history across affected consumers.
+  2. Primary and secondary controls remain stable and usable at existing narrow widths and keyboard focus states.
+  3. Customer, owner, processor, and local record identities have readable labels and clear destinations, with truthful copy success and denied/unavailable feedback.
+  4. Exact affected shared consumers and owner reproductions are rechecked without expanding the visual matrix.
+**Plans:** Not planned yet
+
+Plans:
+- [ ] TBD (run $gsd-plan-phase 257.4 to break down)
+
+### Phase 257.5: Collection summaries and empty/loading/error states (INSERTED)
+
+**Goal:** Admin operators can tell whether a collection has results, is loading, is empty for a meaningful reason, or needs recovery.
+**Planning authority:** Owner-approved Phase 257.2 follow-up assignment supporting DES-02.
+**Depends on:** Phase 257.3, 257.4
+**Success Criteria**:
+  1. Populated lists show one truthful results summary; loading collections do not announce zero results.
+  2. First-use, quiet, filtered-empty, error, retry, and missing-access states are purposeful and distinct.
+  3. Pagination, invoice naming, attention counts, and screen-reader announcements match the actual list job.
+  4. Adjacent consumers of shared collection summaries and state rendering are rechecked.
+**Plans:** Not planned yet
+
+Plans:
+- [ ] TBD (run $gsd-plan-phase 257.5 to break down)
+
+### Phase 257.6: Recovery queue and recorded-outcome truth (INSERTED)
+
+**Goal:** Recovery operators can distinguish the current retryable queue from recorded campaign outcomes and understand the reporting window and uncertain amounts.
+**Planning authority:** Owner-approved Phase 257.2 follow-up assignment supporting DES-02.
+**Depends on:** Phase 257.3, 257.5
+**Success Criteria**:
+  1. Live retryable work is separate from recorded outcomes, and unknown values remain distinct from zero.
+  2. Reporting window and UTC boundaries are visible, with supported annual MRR conversion defined.
+  3. Meaningful empty/error/retry states and the complete recovery job are reviewed.
+**Plans:** Not planned yet
+
+Plans:
+- [ ] TBD (run $gsd-plan-phase 257.6 to break down)
+
+### Phase 257.7: Activity, actor, and return context (INSERTED)
+
+**Goal:** Admin operators can identify what happened, to which record, by whom and when, and return to the correct scoped task.
+**Planning authority:** Owner-approved Phase 257.2 follow-up assignment supporting DES-02.
+**Depends on:** Phase 257.4, 257.5
+**Success Criteria**:
+  1. Event, record, actor, time, link purpose, activity result visibility, and scoped return paths are clear.
+  2. Recent activity and Audit Events have distinct recognizable navigation cues while preserving their destinations and jobs.
+  3. Affected activity and event navigation consumers in the shared shell are rechecked.
+**Plans:** Not planned yet
+
+Plans:
+- [ ] TBD (run $gsd-plan-phase 257.7 to break down)
+
+### Phase 257.8: Webhook failure and replay reachability (INSERTED)
+
+**Goal:** Admin operators can reach the supported recovery path for failed webhook deliveries and distinguish replay review, queueing, failure, and completion.
+**Planning authority:** Owner-approved Phase 257.2 follow-up assignment supporting DES-02.
+**Depends on:** Phase 257.3, 257.4, 257.5
+**Success Criteria**:
+  1. Reachable review states show exact event/delivery identity and the supported recovery action.
+  2. Replay remains authorized and distinct from queued, failed, or completed outcomes.
+  3. Clipboard and narrow/long-ID behavior use source-backed current evidence.
+**Plans:** Not planned yet
+
+Plans:
+- [ ] TBD (run $gsd-plan-phase 257.8 to break down)
+
+### Phase 257.9: Connected-account readiness and attention (INSERTED)
+
+**Goal:** Admin operators can assess connected-account readiness, authorization, and attention, then reach the correct scoped detail recovery path.
+**Planning authority:** Owner-approved Phase 257.2 follow-up assignment supporting DES-02.
+**Depends on:** Phase 257.3, 257.5
+**Success Criteria**:
+  1. Readiness, authorization, and attention meanings remain distinct and source-supported.
+  2. Filters, summaries, empty/error states, and account identity remain useful and stable.
+  3. Owner screenshot viewport/zoom limits are retained; unmeasured geometry is not inferred.
+**Plans:** Not planned yet
+
+Plans:
+- [ ] TBD (run $gsd-plan-phase 257.9 to break down)
+
+### Phase 257.10: Commercial coupon and promotion-code recovery (INSERTED)
+
+**Goal:** Admin operators can identify coupons and promotion codes, understand their validity and results, and recover from missing evidence or errors.
+**Planning authority:** Owner-approved Phase 257.2 follow-up assignment supporting DES-02.
+**Depends on:** Phase 257.3, 257.4, 257.5
+**Success Criteria**:
+  1. Coupon and promotion-code identities and parent/detail destinations remain distinct.
+  2. Validity, missing-evidence, loading, error, and query-result states are truthful.
+  3. Redundant count/completion noise is removed while real result and pagination behavior is preserved.
+**Plans:** Not planned yet
+
+Plans:
+- [ ] TBD (run $gsd-plan-phase 257.10 to break down)
+
+### Phase 257.11: Coherent customer-to-subscription investigation (INSERTED)
+
+**Goal:** Admin operators can move from a matching customer search to coherent subscription facts, action/result context, and a scoped return.
+**Planning authority:** Owner-approved Phase 257.2 follow-up assignment supporting DES-02.
+**Depends on:** Phase 257.2, 257.3, 257.4
+**Success Criteria**:
+  1. One coherent customer identity connects lookup, detail, subscription facts, action/result, and scoped return.
+  2. Ordinary Find one and Long text customer stories return meaningful query-matching fixture rows and are verified from a fresh served source.
+  3. Ordinary business examples remain representative of the named job; stress cases stay separate.
+  4. The full customer-to-subscription task and affected customer collection/detail consumers are rechecked.
+**Plans:** Not planned yet
+
+Plans:
+- [ ] TBD (run $gsd-plan-phase 257.11 to break down)
+
+### Phase 257.12: Phoenix Storybook specimens and contract documentation (INSERTED)
+
+**Goal:** Maintainers can review every inventoried JTBD Area and Screen through useful production-shared Phoenix Storybook compositions or explicit source-backed gaps, using realistic task-relative examples.
+**Planning authority:** Owner-approved Phase 257.2 follow-up assignment supporting DES-02.
+**Depends on:** Phase 257.3
+**Success Criteria**:
+  1. Each inventoried Area and Screen links audience/job, domain language, ownership/authorization context, useful states, and production-shared source; its disposition identifies a useful story, missing useful story, or explicit source-backed gap.
+  2. The Commercial area route is verified from a fresh Storybook server, distinguishing stale served bundles from missing checked-in source.
+  3. Business names, amounts, statuses, provider-shaped identifiers, and scenarios fit the job; scenario keys are not shown as domain data.
+  4. Overlays and interactions use Phoenix Storybook-supported page/component/live-component/container composition while preserving workbench navigation and return behavior.
+  5. Existing useful Screen stories are retained and only job-relevant states are added; no placeholder or Cartesian capture matrix is created.
+**Plans:** Not planned yet
+
+Plans:
+- [ ] TBD (run $gsd-plan-phase 257.12 to break down)
+
+### Phase 257.13: Residual billing detail evidence and legibility (INSERTED)
+
+**Goal:** Billing operators can inspect remaining payment and invoice details through realistic examples, coherent hierarchy, legible evidence, and useful actions.
+**Planning authority:** Owner-approved Phase 257.2 follow-up assignment supporting DES-02.
+**Depends on:** Phase 257.2, 257.3, 257.4
+**Success Criteria**:
+  1. Payment scenarios use realistic, task-relevant provider and internal identifiers and distinguish customer/owner names from technical IDs.
+  2. Payment identity, amount/status, fee/refund evidence, related records, stored provider evidence, and primary next action have coherent reading order, brand-aligned spacing, typography, and contrast.
+  3. Every consumer of shared detail/related-resource presentation is scanned and all affected in-scope consumers are fixed.
+  4. Activity and Raw JSON affordances work in their story context or are presented as truthful static samples without dead controls.
+  5. Zero-refundable and fully-refunded scenarios do not open refund confirmation; awaiting-step-up remains intentional, scoped, and returnable.
+  6. Confirmed-result, missing-evidence, zero-refund, step-up, and refund states are rechecked on a fresh rendered route.
+**Plans:** Not planned yet
+
+Plans:
+- [ ] TBD (run $gsd-plan-phase 257.13 to break down)
+
 ### Phase 258: Audience-Led Demo & Developer Entry
 
 **Goal**: Developers and evaluators can understand Accrue's value, recognize the demo's task-tracking domain and follow an accurate path to their first supported billing result.
-**Depends on**: Phase 257.2 and any remediation flow phases inserted from its reviewed findings
+**Depends on**: Phase 257.2 and Phases 257.3, 257.4, 257.5, 257.6, 257.7, 257.8, 257.9, 257.10, 257.11, 257.12, and 257.13; required residual remediation must finish or receive explicit owner acceptance of a specific deferral consequence before this phase begins.
 **Requirements**: JRN-01, COPY-02, DEMO-01
 **Success Criteria** (what must be TRUE):
   1. A developer/evaluator can identify the audience-specific value, supported capabilities, host responsibilities and next step from the product pitch and onboarding entry points, with trust and support claims traceable to current evidence.
@@ -302,7 +491,7 @@ Plans:
 
 ## Progress
 
-**Execution order:** 255 → 256 → 256.1 → 257 → 257.1 → 257.2 → additional bounded flow remediation as needed → 258. Phase 257's original implementation predates the inserted catalog phase; its unresolved UAT gap remains open until inventory-led gap closure completes. Each phase has one owning completion mapping for its requirements; preparatory design inputs do not claim delivery of later user journeys.
+**Execution order:** 255 → 256 → 256.1 → 257 → 257.1 → 257.2 → approved follow-up phases 257.3–257.13 → 258. Phase 257's original implementation predates the inserted catalog phase; its unresolved UAT gap remains open until inventory-led gap closure completes. Each phase has one owning completion mapping for its requirements; preparatory design inputs do not claim delivery of later user journeys.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
@@ -311,7 +500,18 @@ Plans:
 | 256.1 Comprehensive JTBD-Led Admin Inventory and Phoenix Storybook Map | 12/12 | Complete    | 2026-11-10 |
 | 257. Customer & Subscription Investigation Experience | 8/8 | Complete    | 2026-11-10 |
 | 257.1 Admin Scenario Design Review and Coverage | 12/12 | Complete    | 2026-11-12 |
-| 257.2 Admin Shared Pattern Remediation | 1/6 | In progress | — |
+| 257.2 Admin Shared Pattern Remediation | 6/6 | Complete    | 2026-11-13 |
+| 257.3 Shared filter and toolbar stability | 0/6 | Planned     | — |
+| 257.4 Record identity and copy affordances | 0/TBD | Not started | — |
+| 257.5 Collection summaries and empty/loading/error states | 0/TBD | Not started | — |
+| 257.6 Recovery queue and recorded-outcome truth | 0/TBD | Not started | — |
+| 257.7 Activity, actor, and return context | 0/TBD | Not started | — |
+| 257.8 Webhook failure and replay reachability | 0/TBD | Not started | — |
+| 257.9 Connected-account readiness and attention | 0/TBD | Not started | — |
+| 257.10 Commercial coupon and promotion-code recovery | 0/TBD | Not started | — |
+| 257.11 Coherent customer-to-subscription investigation | 0/TBD | Not started | — |
+| 257.12 Phoenix Storybook specimens and contract documentation | 0/TBD | Not started | — |
+| 257.13 Residual billing detail evidence and legibility | 0/TBD | Not started | — |
 | 258. Audience-Led Demo & Developer Entry | 0/TBD | Not started | — |
 
 **Coverage:** 16/16 active requirements map to exactly one phase; no active requirement is deferred or duplicated.
@@ -337,4 +537,4 @@ Plans:
 
 ## Next
 
-The current Phase 257 pilot is implemented and verified; real support/billing operator comprehension remains the acceptance boundary. The owner approved the systematic program within v1.69; 257.1 and 257.2 are inserted, not started. After Phase 257 acceptance, plan 257.1 using the [approved review contract](notes/2026-11-10-admin-design-review-program-proposal.md). Additional flow batches follow reviewed consequences and dependencies. Phase 258 stays downstream of review and remediation. Preserve valid technical evidence within its source/scenario scope; inventory coverage and audits with open findings do not establish design acceptance.
+The Phase 257 investigation pilot, Phase 257.1 source-bound design review, and Phase 257.2 selected shared-pattern batch are implemented and verified within their stated evidence limits. Real support/billing operator comprehension remains unmeasured and nonblocking under the owner-revised acceptance. The owner approved Phases 257.3–257.13 in order with recorded dependencies and bounded acceptance criteria; plan 257.3 next. Phase 257.12 owns systematic Phoenix Storybook Area/Screen specimens and job-relative scenario realism. Phase 258 stays downstream of required remediation. Preserve valid technical evidence within its source/scenario scope; inventory coverage and audits with open findings do not establish design acceptance.
