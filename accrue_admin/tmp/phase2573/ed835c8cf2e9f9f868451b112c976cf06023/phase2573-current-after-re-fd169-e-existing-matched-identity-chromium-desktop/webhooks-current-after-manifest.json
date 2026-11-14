@@ -1,0 +1,64 @@
+{
+  "source_revision": "8b2cf24cf1f4b75b525a152932ffb2a3f155f246",
+  "execution_head": "8b2cf24cf1f4b75b525a152932ffb2a3f155f246",
+  "source_sha256": {
+    "lib/accrue_admin/live/webhooks_live.ex": "239c13c19cd852e4eb55625fdc2bd63f1959503da0cf82aa6a30372eecf8c0d3",
+    "lib/accrue_admin/data_table_nav.ex": "1f0bf8955261e9302d054f008e7104efa57ef0148248e9f84ecacc9fdc707402",
+    "lib/accrue_admin/components/data_table.ex": "f00a6a4a24bbf4aaedb0a856d7d5a36e5045181c8b4f42cbffdf056a82189b11",
+    "assets/css/app.css": "4b2932d1e79e0f056c597b10b77f4d2f87915ce9ea1fa61a9a27bc17fc60ccca",
+    "priv/static/accrue_admin.css": "dc597a034c6c74b6e46d9c98f01b02455bd62f10d4a490aa3a71c1afcfb40be4",
+    "assets/css/theme.css": "a9d63bd6bf3ddf226bdab21a620c01c4a1eb98369812fb6e712bec3e75e6a4ce",
+    "e2e/admin-interactions.spec.js": "893b8415458117a20896e4df22a1e680a685ba1d73c1149b0b2b9bce59d858ff"
+  },
+  "captures": [
+    {
+      "path": "tmp/phase2573/ed835c8cf2e9f9f868451b112c976cf06023/phase2573-current-after-re-fd169-e-existing-matched-identity-chromium-desktop/webhooks-current-after-light-1280x900.png",
+      "sha256": "baf479eff2b4c6ac5191278975dee8e1bb09645548fa19fdbe596b633b7a95e0",
+      "source_revision": "8b2cf24cf1f4b75b525a152932ffb2a3f155f246",
+      "execution_head": "8b2cf24cf1f4b75b525a152932ffb2a3f155f246",
+      "route": "/billing/webhooks?status=failed%2Cdead",
+      "scenario": "phase191-matrix / Webhooks failed/dead queue with one dead delivery",
+      "fixture_record_id": "19100000-0000-4000-8000-000000000008",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "theme": "light",
+      "saved_theme": "system",
+      "zoom": 1,
+      "visible_region": "Full Admin shell with Webhooks title, primary queue/filter controls, result summary, and a visible in-scope row.",
+      "container_css_px": 1280,
+      "shell_layout": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 900,
+        "display": "grid",
+        "visibility": "visible",
+        "opacity": "1"
+      },
+      "measurements": {
+        "profile": "accrue",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "devicePixelRatio": 1
+        },
+        "document_scroll_width": 1280,
+        "shell": {
+          "x": 0,
+          "y": 0,
+          "width": 1280,
+          "height": 900
+        },
+        "main": {
+          "x": 240,
+          "y": 53,
+          "width": 1040,
+          "height": 786
+        },
+        "theme": "system"
+      }
+    }
+  ]
+}

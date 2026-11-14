@@ -1,0 +1,640 @@
+{
+  "source_revision": "0a621ab65491e596867a6fab94661b7fc93c5c7e",
+  "source_sha256": {
+    "lib/accrue_admin/data_table_nav.ex": "a41cd0a5f2cbd388e72c7a60680d5e4a2ab53abe46fbedbe1db7ac37cede343a",
+    "lib/accrue_admin/live/customers_live.ex": "7afa2034e7ddedb2a1a0087e8c67045ae4d51023958ecc498b8ed45662584259",
+    "assets/css/app.css": "e6fb8ccf95ff1c7ca733d55d18fdd51c999e3e7180f59a9d2695ac796e7988db"
+  },
+  "captures": [
+    {
+      "path": "tmp/phase2573/4004533298b616c700fa21d0844970b42797/admin-interactions-Phase-2-6a766--at-the-fixed-review-inputs-chromium-desktop/customer-all-light-1280x900.png",
+      "sha256": "998a451f040d5bc7c7b20897e5e1d845345bd59a38c5dbb1e95dd5435c94bddd",
+      "route": "/billing/customers?org=cadence-launch",
+      "scenario": "customer-investigation / scoped Northstar Research billing customer",
+      "state": "all",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "theme": "light",
+      "saved_theme": "system",
+      "zoom": 1,
+      "fixture_customer_id": "de3dc25b-3034-4804-8d65-a53baa62b43e",
+      "phase191_fixture_customer_id": "19100000-0000-4000-8000-000000000001",
+      "anchors": {
+        "search": {
+          "x": 272,
+          "y": 251,
+          "width": 589.40625,
+          "height": 44
+        },
+        "payment_method": {
+          "x": 877.40625,
+          "y": 251,
+          "width": 226.59375,
+          "height": 44
+        },
+        "results": {
+          "x": 272,
+          "y": 311,
+          "width": 976,
+          "height": 20
+        },
+        "result_count": {
+          "x": 272,
+          "y": 311,
+          "width": 134.28125,
+          "height": 20
+        },
+        "reset": null,
+        "first_result": {
+          "x": 297,
+          "y": 401,
+          "width": 926,
+          "height": 108
+        }
+      },
+      "claim": "observation-only baseline; no behavior or design pass claimed"
+    },
+    {
+      "path": "tmp/phase2573/4004533298b616c700fa21d0844970b42797/admin-interactions-Phase-2-6a766--at-the-fixed-review-inputs-chromium-desktop/customer-on-file-light-1280x900.png",
+      "sha256": "b0b93230c12077bf2473c9fbcd72583aa4c6bebcf7ac0f46b5f4334d7a543255",
+      "route": "/billing/customers?has_default_payment_method=true&org=cadence-launch",
+      "scenario": "customer-investigation / scoped Northstar Research billing customer",
+      "state": "on-file",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "theme": "light",
+      "saved_theme": "system",
+      "zoom": 1,
+      "fixture_customer_id": "de3dc25b-3034-4804-8d65-a53baa62b43e",
+      "phase191_fixture_customer_id": "19100000-0000-4000-8000-000000000001",
+      "anchors": {
+        "search": {
+          "x": 272,
+          "y": 251,
+          "width": 589.40625,
+          "height": 44
+        },
+        "payment_method": {
+          "x": 877.40625,
+          "y": 251,
+          "width": 226.59375,
+          "height": 44
+        },
+        "results": {
+          "x": 272,
+          "y": 311,
+          "width": 976,
+          "height": 38
+        },
+        "result_count": {
+          "x": 272,
+          "y": 320,
+          "width": 134.28125,
+          "height": 20
+        },
+        "reset": {
+          "x": 1133.3125,
+          "y": 311,
+          "width": 114.6875,
+          "height": 38
+        },
+        "first_result": {
+          "x": 297,
+          "y": 419,
+          "width": 926,
+          "height": 108
+        }
+      },
+      "claim": "observation-only baseline; no behavior or design pass claimed"
+    },
+    {
+      "path": "tmp/phase2573/4004533298b616c700fa21d0844970b42797/admin-interactions-Phase-2-6a766--at-the-fixed-review-inputs-chromium-desktop/customer-all-light-320x900.png",
+      "sha256": "cadf42f32be69d2d17d74b4b0aef7d2762203c1323f090f44c2c23199eb08711",
+      "route": "/billing/customers?org=cadence-launch",
+      "scenario": "customer-investigation / scoped Northstar Research billing customer",
+      "state": "all",
+      "viewport": {
+        "width": 320,
+        "height": 900
+      },
+      "theme": "light",
+      "saved_theme": "system",
+      "zoom": 1,
+      "fixture_customer_id": "de3dc25b-3034-4804-8d65-a53baa62b43e",
+      "phase191_fixture_customer_id": "19100000-0000-4000-8000-000000000001",
+      "anchors": {
+        "search": {
+          "x": 20,
+          "y": 355,
+          "width": 280,
+          "height": 44
+        },
+        "payment_method": {
+          "x": 20,
+          "y": 427,
+          "width": 280,
+          "height": 44
+        },
+        "results": {
+          "x": 20,
+          "y": 487,
+          "width": 280,
+          "height": 20
+        },
+        "result_count": {
+          "x": 20,
+          "y": 487,
+          "width": 134.28125,
+          "height": 20
+        },
+        "reset": null,
+        "first_result": {
+          "x": 20,
+          "y": 515,
+          "width": 280,
+          "height": 166
+        }
+      },
+      "claim": "observation-only baseline; no behavior or design pass claimed"
+    },
+    {
+      "path": "tmp/phase2573/4004533298b616c700fa21d0844970b42797/admin-interactions-Phase-2-6a766--at-the-fixed-review-inputs-chromium-desktop/customer-on-file-light-320x900.png",
+      "sha256": "391fb62561c59a17be37156bf429fd7f1cdb3a1b48e0796117c7935deba9c81f",
+      "route": "/billing/customers?has_default_payment_method=true&org=cadence-launch",
+      "scenario": "customer-investigation / scoped Northstar Research billing customer",
+      "state": "on-file",
+      "viewport": {
+        "width": 320,
+        "height": 900
+      },
+      "theme": "light",
+      "saved_theme": "system",
+      "zoom": 1,
+      "fixture_customer_id": "de3dc25b-3034-4804-8d65-a53baa62b43e",
+      "phase191_fixture_customer_id": "19100000-0000-4000-8000-000000000001",
+      "anchors": {
+        "search": {
+          "x": 20,
+          "y": 355,
+          "width": 280,
+          "height": 44
+        },
+        "payment_method": {
+          "x": 20,
+          "y": 427,
+          "width": 280,
+          "height": 44
+        },
+        "results": {
+          "x": 20,
+          "y": 487,
+          "width": 280,
+          "height": 46
+        },
+        "result_count": {
+          "x": 20,
+          "y": 500,
+          "width": 134.28125,
+          "height": 20
+        },
+        "reset": {
+          "x": 185.3125,
+          "y": 487,
+          "width": 114.6875,
+          "height": 46
+        },
+        "first_result": {
+          "x": 20,
+          "y": 541,
+          "width": 280,
+          "height": 166
+        }
+      },
+      "claim": "observation-only baseline; no behavior or design pass claimed"
+    },
+    {
+      "path": "tmp/phase2573/4004533298b616c700fa21d0844970b42797/admin-interactions-Phase-2-6a766--at-the-fixed-review-inputs-chromium-desktop/customer-all-light-321x900.png",
+      "sha256": "c1630102193cc863d67d3b774c5cfabb438b30b0c2a6b4ffac675f0848b95098",
+      "route": "/billing/customers?org=cadence-launch",
+      "scenario": "customer-investigation / scoped Northstar Research billing customer",
+      "state": "all",
+      "viewport": {
+        "width": 321,
+        "height": 900
+      },
+      "theme": "light",
+      "saved_theme": "system",
+      "zoom": 1,
+      "fixture_customer_id": "de3dc25b-3034-4804-8d65-a53baa62b43e",
+      "phase191_fixture_customer_id": "19100000-0000-4000-8000-000000000001",
+      "anchors": {
+        "search": {
+          "x": 20,
+          "y": 355,
+          "width": 281,
+          "height": 44
+        },
+        "payment_method": {
+          "x": 20,
+          "y": 427,
+          "width": 281,
+          "height": 44
+        },
+        "results": {
+          "x": 20,
+          "y": 487,
+          "width": 281,
+          "height": 20
+        },
+        "result_count": {
+          "x": 20,
+          "y": 487,
+          "width": 134.28125,
+          "height": 20
+        },
+        "reset": null,
+        "first_result": {
+          "x": 20,
+          "y": 515,
+          "width": 281,
+          "height": 166
+        }
+      },
+      "claim": "observation-only baseline; no behavior or design pass claimed"
+    },
+    {
+      "path": "tmp/phase2573/4004533298b616c700fa21d0844970b42797/admin-interactions-Phase-2-6a766--at-the-fixed-review-inputs-chromium-desktop/customer-on-file-light-321x900.png",
+      "sha256": "4fac99f87a861f3cc9e9954220fe080bce26d9f5877cb9f1d8194f7bc4931d64",
+      "route": "/billing/customers?has_default_payment_method=true&org=cadence-launch",
+      "scenario": "customer-investigation / scoped Northstar Research billing customer",
+      "state": "on-file",
+      "viewport": {
+        "width": 321,
+        "height": 900
+      },
+      "theme": "light",
+      "saved_theme": "system",
+      "zoom": 1,
+      "fixture_customer_id": "de3dc25b-3034-4804-8d65-a53baa62b43e",
+      "phase191_fixture_customer_id": "19100000-0000-4000-8000-000000000001",
+      "anchors": {
+        "search": {
+          "x": 20,
+          "y": 355,
+          "width": 281,
+          "height": 44
+        },
+        "payment_method": {
+          "x": 20,
+          "y": 427,
+          "width": 281,
+          "height": 44
+        },
+        "results": {
+          "x": 20,
+          "y": 487,
+          "width": 281,
+          "height": 46
+        },
+        "result_count": {
+          "x": 20,
+          "y": 500,
+          "width": 134.28125,
+          "height": 20
+        },
+        "reset": {
+          "x": 186.3125,
+          "y": 487,
+          "width": 114.6875,
+          "height": 46
+        },
+        "first_result": {
+          "x": 20,
+          "y": 541,
+          "width": 281,
+          "height": 166
+        }
+      },
+      "claim": "observation-only baseline; no behavior or design pass claimed"
+    },
+    {
+      "path": "tmp/phase2573/4004533298b616c700fa21d0844970b42797/admin-interactions-Phase-2-6a766--at-the-fixed-review-inputs-chromium-desktop/customer-all-dark-1280x900.png",
+      "sha256": "4bcbbde2d673dc5575d3527bd67615f8f8b909f2f326720b1fcdb4f71765c04b",
+      "route": "/billing/customers?org=cadence-launch",
+      "scenario": "customer-investigation / scoped Northstar Research billing customer",
+      "state": "all",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "theme": "dark",
+      "saved_theme": "system",
+      "zoom": 1,
+      "fixture_customer_id": "de3dc25b-3034-4804-8d65-a53baa62b43e",
+      "phase191_fixture_customer_id": "19100000-0000-4000-8000-000000000001",
+      "anchors": {
+        "search": {
+          "x": 272,
+          "y": 251,
+          "width": 589.40625,
+          "height": 44
+        },
+        "payment_method": {
+          "x": 877.40625,
+          "y": 251,
+          "width": 226.59375,
+          "height": 44
+        },
+        "results": {
+          "x": 272,
+          "y": 311,
+          "width": 976,
+          "height": 20
+        },
+        "result_count": {
+          "x": 272,
+          "y": 311,
+          "width": 134.28125,
+          "height": 20
+        },
+        "reset": null,
+        "first_result": {
+          "x": 297,
+          "y": 401,
+          "width": 926,
+          "height": 108
+        }
+      },
+      "claim": "observation-only baseline; no behavior or design pass claimed"
+    },
+    {
+      "path": "tmp/phase2573/4004533298b616c700fa21d0844970b42797/admin-interactions-Phase-2-6a766--at-the-fixed-review-inputs-chromium-desktop/customer-on-file-dark-1280x900.png",
+      "sha256": "53a6e787fb721d738c1235a44cbff58bc3aa742f1061a7edd6007eae3756d589",
+      "route": "/billing/customers?has_default_payment_method=true&org=cadence-launch",
+      "scenario": "customer-investigation / scoped Northstar Research billing customer",
+      "state": "on-file",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "theme": "dark",
+      "saved_theme": "system",
+      "zoom": 1,
+      "fixture_customer_id": "de3dc25b-3034-4804-8d65-a53baa62b43e",
+      "phase191_fixture_customer_id": "19100000-0000-4000-8000-000000000001",
+      "anchors": {
+        "search": {
+          "x": 272,
+          "y": 251,
+          "width": 589.40625,
+          "height": 44
+        },
+        "payment_method": {
+          "x": 877.40625,
+          "y": 251,
+          "width": 226.59375,
+          "height": 44
+        },
+        "results": {
+          "x": 272,
+          "y": 311,
+          "width": 976,
+          "height": 38
+        },
+        "result_count": {
+          "x": 272,
+          "y": 320,
+          "width": 134.28125,
+          "height": 20
+        },
+        "reset": {
+          "x": 1133.3125,
+          "y": 311,
+          "width": 114.6875,
+          "height": 38
+        },
+        "first_result": {
+          "x": 297,
+          "y": 419,
+          "width": 926,
+          "height": 108
+        }
+      },
+      "claim": "observation-only baseline; no behavior or design pass claimed"
+    },
+    {
+      "path": "tmp/phase2573/4004533298b616c700fa21d0844970b42797/admin-interactions-Phase-2-6a766--at-the-fixed-review-inputs-chromium-desktop/customer-all-dark-320x900.png",
+      "sha256": "53f82b222ffe22eeac34df656b0b89f55c1be8734da2038320e22978a36472e7",
+      "route": "/billing/customers?org=cadence-launch",
+      "scenario": "customer-investigation / scoped Northstar Research billing customer",
+      "state": "all",
+      "viewport": {
+        "width": 320,
+        "height": 900
+      },
+      "theme": "dark",
+      "saved_theme": "system",
+      "zoom": 1,
+      "fixture_customer_id": "de3dc25b-3034-4804-8d65-a53baa62b43e",
+      "phase191_fixture_customer_id": "19100000-0000-4000-8000-000000000001",
+      "anchors": {
+        "search": {
+          "x": 20,
+          "y": 355,
+          "width": 280,
+          "height": 44
+        },
+        "payment_method": {
+          "x": 20,
+          "y": 427,
+          "width": 280,
+          "height": 44
+        },
+        "results": {
+          "x": 20,
+          "y": 487,
+          "width": 280,
+          "height": 20
+        },
+        "result_count": {
+          "x": 20,
+          "y": 487,
+          "width": 134.28125,
+          "height": 20
+        },
+        "reset": null,
+        "first_result": {
+          "x": 20,
+          "y": 515,
+          "width": 280,
+          "height": 166
+        }
+      },
+      "claim": "observation-only baseline; no behavior or design pass claimed"
+    },
+    {
+      "path": "tmp/phase2573/4004533298b616c700fa21d0844970b42797/admin-interactions-Phase-2-6a766--at-the-fixed-review-inputs-chromium-desktop/customer-on-file-dark-320x900.png",
+      "sha256": "4abf8949ceef1474a4b6f0d2cdf380352ec5a3023daee40bb3ea09e777a10c68",
+      "route": "/billing/customers?has_default_payment_method=true&org=cadence-launch",
+      "scenario": "customer-investigation / scoped Northstar Research billing customer",
+      "state": "on-file",
+      "viewport": {
+        "width": 320,
+        "height": 900
+      },
+      "theme": "dark",
+      "saved_theme": "system",
+      "zoom": 1,
+      "fixture_customer_id": "de3dc25b-3034-4804-8d65-a53baa62b43e",
+      "phase191_fixture_customer_id": "19100000-0000-4000-8000-000000000001",
+      "anchors": {
+        "search": {
+          "x": 20,
+          "y": 355,
+          "width": 280,
+          "height": 44
+        },
+        "payment_method": {
+          "x": 20,
+          "y": 427,
+          "width": 280,
+          "height": 44
+        },
+        "results": {
+          "x": 20,
+          "y": 487,
+          "width": 280,
+          "height": 46
+        },
+        "result_count": {
+          "x": 20,
+          "y": 500,
+          "width": 134.28125,
+          "height": 20
+        },
+        "reset": {
+          "x": 185.3125,
+          "y": 487,
+          "width": 114.6875,
+          "height": 46
+        },
+        "first_result": {
+          "x": 20,
+          "y": 541,
+          "width": 280,
+          "height": 166
+        }
+      },
+      "claim": "observation-only baseline; no behavior or design pass claimed"
+    },
+    {
+      "path": "tmp/phase2573/4004533298b616c700fa21d0844970b42797/admin-interactions-Phase-2-6a766--at-the-fixed-review-inputs-chromium-desktop/customer-all-dark-321x900.png",
+      "sha256": "ff77b55b8b9970eb3f5c92d36f95b323416e01c9fc8b1a457912e2a944db9123",
+      "route": "/billing/customers?org=cadence-launch",
+      "scenario": "customer-investigation / scoped Northstar Research billing customer",
+      "state": "all",
+      "viewport": {
+        "width": 321,
+        "height": 900
+      },
+      "theme": "dark",
+      "saved_theme": "system",
+      "zoom": 1,
+      "fixture_customer_id": "de3dc25b-3034-4804-8d65-a53baa62b43e",
+      "phase191_fixture_customer_id": "19100000-0000-4000-8000-000000000001",
+      "anchors": {
+        "search": {
+          "x": 20,
+          "y": 355,
+          "width": 281,
+          "height": 44
+        },
+        "payment_method": {
+          "x": 20,
+          "y": 427,
+          "width": 281,
+          "height": 44
+        },
+        "results": {
+          "x": 20,
+          "y": 487,
+          "width": 281,
+          "height": 20
+        },
+        "result_count": {
+          "x": 20,
+          "y": 487,
+          "width": 134.28125,
+          "height": 20
+        },
+        "reset": null,
+        "first_result": {
+          "x": 20,
+          "y": 515,
+          "width": 281,
+          "height": 166
+        }
+      },
+      "claim": "observation-only baseline; no behavior or design pass claimed"
+    },
+    {
+      "path": "tmp/phase2573/4004533298b616c700fa21d0844970b42797/admin-interactions-Phase-2-6a766--at-the-fixed-review-inputs-chromium-desktop/customer-on-file-dark-321x900.png",
+      "sha256": "d8a88231a6759ddd1d61ed3da0158fdacc71c1dc31939542f511afc498ab3f3b",
+      "route": "/billing/customers?has_default_payment_method=true&org=cadence-launch",
+      "scenario": "customer-investigation / scoped Northstar Research billing customer",
+      "state": "on-file",
+      "viewport": {
+        "width": 321,
+        "height": 900
+      },
+      "theme": "dark",
+      "saved_theme": "system",
+      "zoom": 1,
+      "fixture_customer_id": "de3dc25b-3034-4804-8d65-a53baa62b43e",
+      "phase191_fixture_customer_id": "19100000-0000-4000-8000-000000000001",
+      "anchors": {
+        "search": {
+          "x": 20,
+          "y": 355,
+          "width": 281,
+          "height": 44
+        },
+        "payment_method": {
+          "x": 20,
+          "y": 427,
+          "width": 281,
+          "height": 44
+        },
+        "results": {
+          "x": 20,
+          "y": 487,
+          "width": 281,
+          "height": 46
+        },
+        "result_count": {
+          "x": 20,
+          "y": 500,
+          "width": 134.28125,
+          "height": 20
+        },
+        "reset": {
+          "x": 186.3125,
+          "y": 487,
+          "width": 114.6875,
+          "height": 46
+        },
+        "first_result": {
+          "x": 20,
+          "y": 541,
+          "width": 281,
+          "height": 166
+        }
+      },
+      "claim": "observation-only baseline; no behavior or design pass claimed"
+    }
+  ]
+}

@@ -1,0 +1,717 @@
+{
+  "phase": "before Webhooks preset/history edits",
+  "source_revision": "ea3745c77ad37a672b866936a494e96d70125588",
+  "source_sha256": {
+    "lib/accrue_admin/live/webhooks_live.ex": "0b58d56c662610c53b7468b36f315b3dced3e32a8a6eda0de8b75d520b659363",
+    "lib/accrue_admin/components/data_table.ex": "f00a6a4a24bbf4aaedb0a856d7d5a36e5045181c8b4f42cbffdf056a82189b11",
+    "lib/accrue_admin/components/filter_chip_bar.ex": "96704ae7a94f08f2de613bb2d8967d46c4509149707a85def80b4260cae7b5e9",
+    "assets/css/app.css": "4b2932d1e79e0f056c597b10b77f4d2f87915ce9ea1fa61a9a27bc17fc60ccca"
+  },
+  "observations": [
+    {
+      "theme": "light",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "zoom": 1,
+      "geometry": {
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "devicePixelRatio": 1
+        },
+        "document_scroll_width": 1280,
+        "filter_controls": {
+          "status": {
+            "x": 272,
+            "y": 278,
+            "width": 150,
+            "height": 46
+          },
+          "status_options": [
+            {
+              "value": "",
+              "label": "All statuses",
+              "selected": true,
+              "disabled": false
+            },
+            {
+              "value": "received",
+              "label": "Received (0)",
+              "selected": false,
+              "disabled": true
+            },
+            {
+              "value": "processing",
+              "label": "Processing (0)",
+              "selected": false,
+              "disabled": true
+            },
+            {
+              "value": "succeeded",
+              "label": "Succeeded (0)",
+              "selected": false,
+              "disabled": true
+            },
+            {
+              "value": "failed",
+              "label": "Failed (0)",
+              "selected": false,
+              "disabled": true
+            },
+            {
+              "value": "dead",
+              "label": "Dead (1)",
+              "selected": false,
+              "disabled": false
+            },
+            {
+              "value": "replayed",
+              "label": "Replayed (0)",
+              "selected": false,
+              "disabled": true
+            }
+          ],
+          "type": {
+            "x": 438,
+            "y": 278,
+            "width": 195,
+            "height": 46
+          },
+          "livemode": {
+            "x": 649,
+            "y": 280,
+            "width": 144.234375,
+            "height": 44
+          },
+          "reset": null
+        },
+        "active_filter_chips": [
+          {
+            "key": "status_queue",
+            "text": "Needs replay\n  \n  \n    ×"
+          },
+          {
+            "key": "view_all",
+            "text": "All deliveries"
+          }
+        ],
+        "result": {
+          "row_count": 1,
+          "row_id": "19100000-0000-4000-8000-000000000008",
+          "row_rect": {
+            "x": 297,
+            "y": 596,
+            "width": 926,
+            "height": 84
+          },
+          "row_intersects_viewport": true,
+          "row_fully_visible_in_viewport": true
+        }
+      }
+    },
+    {
+      "theme": "light",
+      "viewport": {
+        "width": 320,
+        "height": 900
+      },
+      "zoom": 1,
+      "geometry": {
+        "viewport": {
+          "width": 320,
+          "height": 900,
+          "devicePixelRatio": 1
+        },
+        "document_scroll_width": 320,
+        "filter_controls": {
+          "status": {
+            "x": 20,
+            "y": 464,
+            "width": 280,
+            "height": 46
+          },
+          "status_options": [
+            {
+              "value": "",
+              "label": "All statuses",
+              "selected": true,
+              "disabled": false
+            },
+            {
+              "value": "received",
+              "label": "Received (0)",
+              "selected": false,
+              "disabled": true
+            },
+            {
+              "value": "processing",
+              "label": "Processing (0)",
+              "selected": false,
+              "disabled": true
+            },
+            {
+              "value": "succeeded",
+              "label": "Succeeded (0)",
+              "selected": false,
+              "disabled": true
+            },
+            {
+              "value": "failed",
+              "label": "Failed (0)",
+              "selected": false,
+              "disabled": true
+            },
+            {
+              "value": "dead",
+              "label": "Dead (1)",
+              "selected": false,
+              "disabled": false
+            },
+            {
+              "value": "replayed",
+              "label": "Replayed (0)",
+              "selected": false,
+              "disabled": true
+            }
+          ],
+          "type": {
+            "x": 20,
+            "y": 538,
+            "width": 280,
+            "height": 46
+          },
+          "livemode": {
+            "x": 20,
+            "y": 612,
+            "width": 280,
+            "height": 44
+          },
+          "reset": null
+        },
+        "active_filter_chips": [
+          {
+            "key": "status_queue",
+            "text": "Needs replay\n  \n  \n    ×"
+          },
+          {
+            "key": "view_all",
+            "text": "All deliveries"
+          }
+        ],
+        "result": {
+          "row_count": 1,
+          "row_id": "19100000-0000-4000-8000-000000000008",
+          "row_rect": {
+            "x": 20,
+            "y": 996,
+            "width": 280,
+            "height": 262
+          },
+          "row_intersects_viewport": false,
+          "row_fully_visible_in_viewport": false
+        }
+      }
+    },
+    {
+      "theme": "light",
+      "viewport": {
+        "width": 321,
+        "height": 900
+      },
+      "zoom": 1,
+      "geometry": {
+        "viewport": {
+          "width": 321,
+          "height": 900,
+          "devicePixelRatio": 1
+        },
+        "document_scroll_width": 321,
+        "filter_controls": {
+          "status": {
+            "x": 20,
+            "y": 464,
+            "width": 281,
+            "height": 46
+          },
+          "status_options": [
+            {
+              "value": "",
+              "label": "All statuses",
+              "selected": true,
+              "disabled": false
+            },
+            {
+              "value": "received",
+              "label": "Received (0)",
+              "selected": false,
+              "disabled": true
+            },
+            {
+              "value": "processing",
+              "label": "Processing (0)",
+              "selected": false,
+              "disabled": true
+            },
+            {
+              "value": "succeeded",
+              "label": "Succeeded (0)",
+              "selected": false,
+              "disabled": true
+            },
+            {
+              "value": "failed",
+              "label": "Failed (0)",
+              "selected": false,
+              "disabled": true
+            },
+            {
+              "value": "dead",
+              "label": "Dead (1)",
+              "selected": false,
+              "disabled": false
+            },
+            {
+              "value": "replayed",
+              "label": "Replayed (0)",
+              "selected": false,
+              "disabled": true
+            }
+          ],
+          "type": {
+            "x": 20,
+            "y": 538,
+            "width": 281,
+            "height": 46
+          },
+          "livemode": {
+            "x": 20,
+            "y": 612,
+            "width": 281,
+            "height": 44
+          },
+          "reset": null
+        },
+        "active_filter_chips": [
+          {
+            "key": "status_queue",
+            "text": "Needs replay\n  \n  \n    ×"
+          },
+          {
+            "key": "view_all",
+            "text": "All deliveries"
+          }
+        ],
+        "result": {
+          "row_count": 1,
+          "row_id": "19100000-0000-4000-8000-000000000008",
+          "row_rect": {
+            "x": 20,
+            "y": 996,
+            "width": 281,
+            "height": 262
+          },
+          "row_intersects_viewport": false,
+          "row_fully_visible_in_viewport": false
+        }
+      }
+    },
+    {
+      "theme": "dark",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "zoom": 1,
+      "geometry": {
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "devicePixelRatio": 1
+        },
+        "document_scroll_width": 1280,
+        "filter_controls": {
+          "status": {
+            "x": 272,
+            "y": 278,
+            "width": 150,
+            "height": 46
+          },
+          "status_options": [
+            {
+              "value": "",
+              "label": "All statuses",
+              "selected": true,
+              "disabled": false
+            },
+            {
+              "value": "received",
+              "label": "Received (0)",
+              "selected": false,
+              "disabled": true
+            },
+            {
+              "value": "processing",
+              "label": "Processing (0)",
+              "selected": false,
+              "disabled": true
+            },
+            {
+              "value": "succeeded",
+              "label": "Succeeded (0)",
+              "selected": false,
+              "disabled": true
+            },
+            {
+              "value": "failed",
+              "label": "Failed (0)",
+              "selected": false,
+              "disabled": true
+            },
+            {
+              "value": "dead",
+              "label": "Dead (1)",
+              "selected": false,
+              "disabled": false
+            },
+            {
+              "value": "replayed",
+              "label": "Replayed (0)",
+              "selected": false,
+              "disabled": true
+            }
+          ],
+          "type": {
+            "x": 438,
+            "y": 278,
+            "width": 195,
+            "height": 46
+          },
+          "livemode": {
+            "x": 649,
+            "y": 280,
+            "width": 144.234375,
+            "height": 44
+          },
+          "reset": null
+        },
+        "active_filter_chips": [
+          {
+            "key": "status_queue",
+            "text": "Needs replay\n  \n  \n    ×"
+          },
+          {
+            "key": "view_all",
+            "text": "All deliveries"
+          }
+        ],
+        "result": {
+          "row_count": 1,
+          "row_id": "19100000-0000-4000-8000-000000000008",
+          "row_rect": {
+            "x": 297,
+            "y": 596,
+            "width": 926,
+            "height": 84
+          },
+          "row_intersects_viewport": true,
+          "row_fully_visible_in_viewport": true
+        }
+      }
+    },
+    {
+      "theme": "dark",
+      "viewport": {
+        "width": 320,
+        "height": 900
+      },
+      "zoom": 1,
+      "geometry": {
+        "viewport": {
+          "width": 320,
+          "height": 900,
+          "devicePixelRatio": 1
+        },
+        "document_scroll_width": 320,
+        "filter_controls": {
+          "status": {
+            "x": 20,
+            "y": 464,
+            "width": 280,
+            "height": 46
+          },
+          "status_options": [
+            {
+              "value": "",
+              "label": "All statuses",
+              "selected": true,
+              "disabled": false
+            },
+            {
+              "value": "received",
+              "label": "Received (0)",
+              "selected": false,
+              "disabled": true
+            },
+            {
+              "value": "processing",
+              "label": "Processing (0)",
+              "selected": false,
+              "disabled": true
+            },
+            {
+              "value": "succeeded",
+              "label": "Succeeded (0)",
+              "selected": false,
+              "disabled": true
+            },
+            {
+              "value": "failed",
+              "label": "Failed (0)",
+              "selected": false,
+              "disabled": true
+            },
+            {
+              "value": "dead",
+              "label": "Dead (1)",
+              "selected": false,
+              "disabled": false
+            },
+            {
+              "value": "replayed",
+              "label": "Replayed (0)",
+              "selected": false,
+              "disabled": true
+            }
+          ],
+          "type": {
+            "x": 20,
+            "y": 538,
+            "width": 280,
+            "height": 46
+          },
+          "livemode": {
+            "x": 20,
+            "y": 612,
+            "width": 280,
+            "height": 44
+          },
+          "reset": null
+        },
+        "active_filter_chips": [
+          {
+            "key": "status_queue",
+            "text": "Needs replay\n  \n  \n    ×"
+          },
+          {
+            "key": "view_all",
+            "text": "All deliveries"
+          }
+        ],
+        "result": {
+          "row_count": 1,
+          "row_id": "19100000-0000-4000-8000-000000000008",
+          "row_rect": {
+            "x": 20,
+            "y": 996,
+            "width": 280,
+            "height": 262
+          },
+          "row_intersects_viewport": false,
+          "row_fully_visible_in_viewport": false
+        }
+      }
+    },
+    {
+      "theme": "dark",
+      "viewport": {
+        "width": 321,
+        "height": 900
+      },
+      "zoom": 1,
+      "geometry": {
+        "viewport": {
+          "width": 321,
+          "height": 900,
+          "devicePixelRatio": 1
+        },
+        "document_scroll_width": 321,
+        "filter_controls": {
+          "status": {
+            "x": 20,
+            "y": 464,
+            "width": 281,
+            "height": 46
+          },
+          "status_options": [
+            {
+              "value": "",
+              "label": "All statuses",
+              "selected": true,
+              "disabled": false
+            },
+            {
+              "value": "received",
+              "label": "Received (0)",
+              "selected": false,
+              "disabled": true
+            },
+            {
+              "value": "processing",
+              "label": "Processing (0)",
+              "selected": false,
+              "disabled": true
+            },
+            {
+              "value": "succeeded",
+              "label": "Succeeded (0)",
+              "selected": false,
+              "disabled": true
+            },
+            {
+              "value": "failed",
+              "label": "Failed (0)",
+              "selected": false,
+              "disabled": true
+            },
+            {
+              "value": "dead",
+              "label": "Dead (1)",
+              "selected": false,
+              "disabled": false
+            },
+            {
+              "value": "replayed",
+              "label": "Replayed (0)",
+              "selected": false,
+              "disabled": true
+            }
+          ],
+          "type": {
+            "x": 20,
+            "y": 538,
+            "width": 281,
+            "height": 46
+          },
+          "livemode": {
+            "x": 20,
+            "y": 612,
+            "width": 281,
+            "height": 44
+          },
+          "reset": null
+        },
+        "active_filter_chips": [
+          {
+            "key": "status_queue",
+            "text": "Needs replay\n  \n  \n    ×"
+          },
+          {
+            "key": "view_all",
+            "text": "All deliveries"
+          }
+        ],
+        "result": {
+          "row_count": 1,
+          "row_id": "19100000-0000-4000-8000-000000000008",
+          "row_rect": {
+            "x": 20,
+            "y": 996,
+            "width": 281,
+            "height": 262
+          },
+          "row_intersects_viewport": false,
+          "row_fully_visible_in_viewport": false
+        }
+      }
+    }
+  ],
+  "captures": [
+    {
+      "path": "tmp/phase2573/fe847a2c1aa7ca4f7ef310ce99274c661312/webhooks-visual-phase2573--5e567-hooks-before-preset-history-chromium-desktop/webhooks-before-light-1280x900.png",
+      "sha256": "1fb274ee78eb400a3929e14b6fef589f0d661824ad03f9b87ec6bbb5ad0c7499",
+      "route": "/billing/webhooks?status=failed%2Cdead",
+      "scenario": "phase191-matrix / Webhooks failed/dead queue with one dead delivery",
+      "fixture_webhook_id": "19100000-0000-4000-8000-000000000008",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "theme": "light",
+      "zoom": 1,
+      "capture_mode": "viewport screenshot"
+    },
+    {
+      "path": "tmp/phase2573/fe847a2c1aa7ca4f7ef310ce99274c661312/webhooks-visual-phase2573--5e567-hooks-before-preset-history-chromium-desktop/webhooks-before-light-320x900.png",
+      "sha256": "c326ec1a69a489c1d0e36939f19e2aaabcaee472990e15d3140278c9f85849dc",
+      "route": "/billing/webhooks?status=failed%2Cdead",
+      "scenario": "phase191-matrix / Webhooks failed/dead queue with one dead delivery",
+      "fixture_webhook_id": "19100000-0000-4000-8000-000000000008",
+      "viewport": {
+        "width": 320,
+        "height": 900
+      },
+      "theme": "light",
+      "zoom": 1,
+      "capture_mode": "viewport screenshot"
+    },
+    {
+      "path": "tmp/phase2573/fe847a2c1aa7ca4f7ef310ce99274c661312/webhooks-visual-phase2573--5e567-hooks-before-preset-history-chromium-desktop/webhooks-before-light-321x900.png",
+      "sha256": "41837193c450e2c3fa32c5b72f2f892b0774c0cf75ce5ce70574ae6276f8fd78",
+      "route": "/billing/webhooks?status=failed%2Cdead",
+      "scenario": "phase191-matrix / Webhooks failed/dead queue with one dead delivery",
+      "fixture_webhook_id": "19100000-0000-4000-8000-000000000008",
+      "viewport": {
+        "width": 321,
+        "height": 900
+      },
+      "theme": "light",
+      "zoom": 1,
+      "capture_mode": "viewport screenshot"
+    },
+    {
+      "path": "tmp/phase2573/fe847a2c1aa7ca4f7ef310ce99274c661312/webhooks-visual-phase2573--5e567-hooks-before-preset-history-chromium-desktop/webhooks-before-dark-1280x900.png",
+      "sha256": "6ee932606aaffdb728b59b758badedd7407b419695e1243d5d61c00c58ef60e1",
+      "route": "/billing/webhooks?status=failed%2Cdead",
+      "scenario": "phase191-matrix / Webhooks failed/dead queue with one dead delivery",
+      "fixture_webhook_id": "19100000-0000-4000-8000-000000000008",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "theme": "dark",
+      "zoom": 1,
+      "capture_mode": "viewport screenshot"
+    },
+    {
+      "path": "tmp/phase2573/fe847a2c1aa7ca4f7ef310ce99274c661312/webhooks-visual-phase2573--5e567-hooks-before-preset-history-chromium-desktop/webhooks-before-dark-320x900.png",
+      "sha256": "41534b909c67960942ef064dc3b9dff05b5a4bb275bf69c7c9fb06d3ba570ca2",
+      "route": "/billing/webhooks?status=failed%2Cdead",
+      "scenario": "phase191-matrix / Webhooks failed/dead queue with one dead delivery",
+      "fixture_webhook_id": "19100000-0000-4000-8000-000000000008",
+      "viewport": {
+        "width": 320,
+        "height": 900
+      },
+      "theme": "dark",
+      "zoom": 1,
+      "capture_mode": "viewport screenshot"
+    },
+    {
+      "path": "tmp/phase2573/fe847a2c1aa7ca4f7ef310ce99274c661312/webhooks-visual-phase2573--5e567-hooks-before-preset-history-chromium-desktop/webhooks-before-dark-321x900.png",
+      "sha256": "ce8fc7582cd18978cc060e1115af75df870a0a607686a752832999f238851cfe",
+      "route": "/billing/webhooks?status=failed%2Cdead",
+      "scenario": "phase191-matrix / Webhooks failed/dead queue with one dead delivery",
+      "fixture_webhook_id": "19100000-0000-4000-8000-000000000008",
+      "viewport": {
+        "width": 321,
+        "height": 900
+      },
+      "theme": "dark",
+      "zoom": 1,
+      "capture_mode": "viewport screenshot"
+    }
+  ],
+  "claim": "bounded viewport evidence; desktop images show the complete Webhooks toolbar and one row; narrow captures record the same controls and explicitly bound below-fold result visibility"
+}
