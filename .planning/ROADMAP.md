@@ -54,7 +54,7 @@ v1.69 has 16 requirements and 18 roadmap phases. Phases 255, 256, 256.1, 257, 25
 - [x] **Phase 257: Customer & Subscription Investigation Experience** — Deliver the redesigned investigation journey, precise copy and production-shared Storybook situations. (completed 2026-11-10)
 - [x] **Phase 257.1: Admin Scenario Design Review and Coverage (INSERTED)** — Review every existing Admin job and applicable state against a concrete design contract. (completed 2026-11-12)
 - [x] **Phase 257.2: Admin Shared Pattern Remediation (INSERTED)** — Repair repeated issues selected from the scenario review ledger; split remaining flow work into bounded phases. (completed 2026-11-13)
-- [ ] **Phase 257.3: Shared filter and toolbar stability** — Preserve useful filters, focus, ordering, and primary actions across collection jobs.
+- [x] **Phase 257.3: Shared filter and toolbar stability** — Preserve useful filters, focus, ordering, and primary actions across collection jobs. (completed 2026-11-14)
 - [ ] **Phase 257.4: Record identity and copy affordances** — Make record/customer/owner identities, destinations, and copy feedback clear.
 - [ ] **Phase 257.5: Collection summaries and empty/loading/error states** — Make counts, empty states, loading, retry, and completion summaries truthful.
 - [ ] **Phase 257.6: Recovery queue and recorded-outcome truth** — Separate current retry work from recorded recovery outcomes and reporting.
@@ -307,7 +307,7 @@ Plans:
   1. Supported filter, preset, and query state survives navigation, reset, and browser history.
   2. Primary and secondary controls remain stable and usable at existing narrow widths and keyboard focus states.
   3. Exact affected shared consumers and owner reproductions are rechecked without expanding the visual matrix.
-**Plans:** 5/6 plans executed and verified; Plan 06 is ready in serialized wave 6.
+**Plans:** 6/6 plans complete and verified; Plan 06 is ready in serialized wave 6.
 
 Plans:
 **Wave 1**
@@ -326,7 +326,7 @@ Plans:
 - [x] 257.3-05-PLAN.md — Apply consistent search history behavior to Coupon, Promotion code and Event collections.
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 257.3-06-PLAN.md — Reconcile source assignments and close observable acceptance with independent review.
+- [x] 257.3-06-PLAN.md — Reconcile source assignments and close observable acceptance with independent review.
 
 ### Phase 257.4: Record identity and copy affordances (INSERTED)
 
@@ -501,7 +501,7 @@ Plans:
 | 257. Customer & Subscription Investigation Experience | 8/8 | Complete    | 2026-11-10 |
 | 257.1 Admin Scenario Design Review and Coverage | 12/12 | Complete    | 2026-11-12 |
 | 257.2 Admin Shared Pattern Remediation | 6/6 | Complete    | 2026-11-13 |
-| 257.3 Shared filter and toolbar stability | 5/6 | In Progress | — |
+| 257.3 Shared filter and toolbar stability | 6/6 | Complete    | 2026-11-14 |
 | 257.4 Record identity and copy affordances | 0/TBD | Not started | — |
 | 257.5 Collection summaries and empty/loading/error states | 0/TBD | Not started | — |
 | 257.6 Recovery queue and recorded-outcome truth | 0/TBD | Not started | — |

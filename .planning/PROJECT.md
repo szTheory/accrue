@@ -33,7 +33,7 @@ v1.49 **Realistic Demo App & Adoption Evidence** shipped on **2026-06-02**. The 
 
 ## Current State
 
-**Latest completed milestone: v1.68 — UI Storybook Stress Testing, completed 2026-11-04.** All 22 requirements are complete across Phases 252–254 (34 plans). The approved milestone **v1.69 — Audience & Brand-Aligned Admin Experience** is in progress with 16 requirements and seven phases: Phases 255, 256, 256.1, 257 and 257.1 are complete; the inventory and customer/subscription pilot passed automated verification with retained broader UI findings. Phase 257 closes the reported hierarchy, theme, navigation and scenario-data defects under the owner-revised automated/expert contract; real operator comprehension remains unmeasured/non-blocking. On 2026-11-10 the owner approved systematic Admin scenario review and remediation within v1.69: Phases 257.1 and 257.2 now precede Phase 258. Phase 257.1 completed its source-bound whole-Admin design audit on 2026-11-12; findings and missing rendered/behavior specimens remain accountable open work for Phase 257.2. Audit completion does not establish product readiness or operator comprehension. v1.68 established production-backed subscription stories and scenarios, a real collection-to-detail operator journey, and recurring source-bound browser, accessibility, visual, cost and curation checks. What it delivered:
+**Latest completed milestone: v1.68 — UI Storybook Stress Testing, completed 2026-11-04.** All 22 requirements are complete across Phases 252–254 (34 plans). The approved milestone **v1.69 — Audience & Brand-Aligned Admin Experience** is in progress with 16 requirements and 18 phases. Phases 255, 256, 256.1, 257, 257.1, 257.2 and 257.3 are complete; Phases 257.4–257.13 and 258 remain. Phase 257 closes the reported hierarchy, theme, navigation and scenario-data defects under the owner-revised automated/expert contract; real operator comprehension remains unmeasured and nonblocking. On 2026-11-10 the owner approved systematic Admin scenario review and remediation within v1.69. Phase 257.1 completed its source-bound whole-Admin design audit on 2026-11-12; Phase 257.2 repaired the selected shared patterns and assigned remaining work to bounded follow-up phases. Phase 257.3 verified filter history, focus, responsive ordering and primary-action access across nine collection jobs using current source-bound checks and independent review. The Webhooks wording and Connect Status-column findings remain assigned to Phases 257.8 and 257.9. These reviews do not establish operator comprehension or live-provider outcomes. v1.68 established production-backed subscription stories and scenarios, a real collection-to-detail operator journey, and recurring source-bound browser, accessibility, visual, cost and curation checks. What it delivered:
 - Phase 252 added production-backed component/area stories, realistic shared scenario facts, an isolated review lab, production package boundaries and required CI coverage.
 - Phase 253 shared production collection and detail rendering with Storybook and proved the authorized subscription journey, including exact target, fresh authority, inert dismissal and truthful results.
 - Phase 254 added conservative recurring selection, 151 source-bound browser cells, accessibility and deep probes, reviewed corrections, cost budgets and next-job curation.
@@ -70,7 +70,7 @@ See [v1.68 archive](milestones/v1.68-ROADMAP.md), [requirements](milestones/v1.6
 
 **Selected seed context:** SEED-004 contributes its bounded Admin information-architecture direction; SEED-009 contributes only still-relevant realistic Storybook and composition guardrails already built on in v1.68. SEED-003 remains a separate repository-hygiene checklist. Seed files remain unchanged.
 
-**Sequence:** Phases **255**, **256** and **256.1** are complete. Phase **257** is independently verified and complete; Phases **257.1** (scenario design review) and **257.2** (shared-pattern remediation) now precede **258**. Additional bounded flow phases are selected from review findings before demo work begins. Phase 257's original implementation predates the insertion; its inventory-led gap closure now includes realistic shared business facts, matching-scope organization names, same-view tabs and a primary/secondary information hierarchy. Phase 255's design-input artifact preserves the evidence and ownership boundaries for the redesign.
+**Sequence:** Phases **255**, **256**, **256.1**, **257**, **257.1**, **257.2** and **257.3** are complete. Phases **257.4–257.13** continue the owner-approved bounded remediation before **258**. Phase 257's original implementation predates the insertion; its inventory-led gap closure now includes realistic shared business facts, matching-scope organization names, same-view tabs and a primary/secondary information hierarchy. Phase 255's design-input artifact preserves the evidence and ownership boundaries for the redesign.
 
 ## Planning Context for v1.69
 
@@ -843,9 +843,14 @@ The v1.50→v1.54 arc (Admin UI Foundation → Depth Pass → Brand System → D
 
 ### Active
 
-v1.69 now has 14 approved requirements across audience evidence, journeys, information architecture, brand compatibility, Admin UX, Storybook, language, and demo naming. See [active requirements](REQUIREMENTS.md) and the updated phase traceability in [the roadmap](ROADMAP.md).
+v1.69 comprises 16 approved requirements across audience evidence, journeys, information architecture, brand compatibility, Admin UX, Storybook, language, and demo naming. See [requirements](REQUIREMENTS.md) and the updated phase traceability in [the roadmap](ROADMAP.md).
 
 Canonical atomic requirements and traceability: [v1.68 requirements archive](milestones/v1.68-REQUIREMENTS.md). Phases 252–254 are complete.
+
+### Validated v1.69 (through Phase 257.3)
+
+- ✓ **DES-01** — The source-bound Admin job and state catalog/review is complete — Phase 257.1.
+- ✓ **DES-02** — Selected shared-pattern repairs and assigned follow-up ownership are complete — Phases 257.2–257.3. Automated evidence and independent expert review pass; operator comprehension remains unmeasured and nonblocking.
 
 ### Validated v1.68 (Phases 252–254 complete 2026-11-04)
 
@@ -1103,6 +1108,8 @@ Phase 254 decisions: reuse the identity-bound third-party build cache in Browser
 
 Phase 255 decisions: keep owner direction, repository behavior, synthetic scenarios, inference, and adopter research distinct; claim no validated adopter research; preserve host ownership of Portal identity, account selection, authorization, and branding; and keep the phase limited to design inputs. All six UAT checks passed from the recorded source review and verification evidence; no recurring CI job was added for this one-time Markdown deliverable.
 
+Phase 257.3 decisions: keep filter state in navigable URLs while server-side owner scope remains the authorization boundary; replace history for transient single-field search and push deliberate criteria, presets, submit and Reset; derive history intent before removing `_target`, CSRF and `_unused_*` transport metadata. Keep Coupon and PromotionCode as global catalogs, and distinguish automated UI evidence from unmeasured operator comprehension and provider outcomes.
+
 Phase 244 decisions: use explicit producer-confirmed labels, keep unknown outcomes neutral, preserve exact evidence and native disclosure intent through patches, and associate bulk outcomes only with already-authorized delivery reads. Reuse existing test owners and bind each result to the revision tested.
 
 | Decision | Outcome |
@@ -1164,4 +1171,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-12 after Phase 257.1 independent verification and completion.*
+*Last updated: 2026-11-14 after Phase 257.3 verification and completion.*

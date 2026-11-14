@@ -2,50 +2,51 @@
 gsd_state_version: "1.0"
 milestone: v1.69
 milestone_name: Audience & Brand-Aligned Admin Experience
-current_phase: "257.3"
-current_phase_name: Shared filter and toolbar stability
-status: executing
-stopped_at: Completed 257.3-05-PLAN.md
-last_updated: "2026-11-14T08:34:57Z"
+current_phase: "257.4"
+current_phase_name: Record identity and copy affordances
+status: planning
+stopped_at: Phase 257.3 complete, ready to plan Phase 257.4
+last_updated: "2026-11-14T11:41:15.180Z"
 last_activity: 2026-11-14
-last_activity_desc: Phase 257.3 Plan 05 complete; Plan 06 ready to execute
-state_head: a9e35901c68b9045a5db37ecb3fa6dd5fb166a36
+last_activity_desc: Phase 257.3 complete, transitioned to Phase 257.4
+state_head: e808d991c02464ce8171041b9015970547a0edfe
 progress:
   total_phases: 18
-  completed_phases: 6
+  completed_phases: 7
   total_plans: 51
-  completed_plans: 50
-  percent: 33
+  completed_plans: 51
+  percent: 39
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-12)
+See: .planning/PROJECT.md (updated 2026-11-14)
 
 **Core value:** A Phoenix developer can install Accrue and its companion admin UI and launch a real SaaS with subscription billing on day one, without avoidable integration or release risk.
 
-**Current focus:** Phase 257.3 — Shared filter and toolbar stability
-**Owner direction and next boundary:** Phase 257.2 is complete; the owner approved follow-ups 257.3–257.13 in order with recorded dependencies. Execute Phase 257.3 within its plan boundary. Phase 258 stays downstream until required follow-up work is complete or the owner explicitly accepts a specific deferral consequence. Operator comprehension remains unmeasured and nonblocking.
+**Current focus:** Phase 257.4 — Record identity and copy affordances
+**Owner direction and next boundary:** Phase 257.3 is complete; the owner approved follow-ups 257.4–257.13 in order with recorded dependencies. Phase 257.4 is ready for its normal owner-led handoff; it has not started. Phase 258 stays downstream until required follow-up work is complete or the owner explicitly accepts a specific deferral consequence. Operator comprehension remains unmeasured and nonblocking.
 **Review setup correction:** The owner found the initial mounted review used the legacy branding fallback. The server on port 42179 was launched with `ACCRUE_ADMIN_E2E_BRAND_PROFILE=accrue`, matching Phoenix Storybook. Its current Storybook JavaScript asset is now older than the checked-in bundle, so restart it before presenting a later review. Focused headless checks verified the profile, fonts/marks, light/dark palettes, narrow reflow and scoped customer/subscription return. Use the corrected startup in `257-UAT-RUNBOOK.md`; operator comprehension remains unmeasured/non-blocking under the owner-revised acceptance.
 **Component-theme correction:** Subsequent owner screenshots found a saved-dark AppShell overriding the root profile with legacy tokens. The shared CSS now inherits mounted theme state correctly and applies the missing brandbook Admin type/shape/title-line roles. The saved-preference regression passes on desktop/mobile; detailed current checks are in `.planning/notes/2026-11-10-admin-brand-theme-correction.md`. This supersedes the earlier canvas-only evidence; the reported gap is now closed by independent automated/expert verification; the owner waived manual observation.
-**Progress:** [███░░░░░░░] 33%
+**Progress:** [████░░░░░░] 39%
 **Completed work:** Phase 257.2 completed all six plans. The selected 160-case payment/invoice/subscription batch has focused, full, mounted, matched-rendered, expert, and security evidence with stated limits. The 267-row source ledger accounts for 16 repaired, 9 source-backed equivalents, and 242 owner-approved assignments across Phases 257.3–257.13; new Phoenix Storybook feedback and screenshot hashes are source-mapped. No manual comprehension PASS or live-provider result is claimed.
+**Phase 257.3:** All six plans are complete and the goal verifier passed 22/22 truths. Nine collection jobs preserve filter history and primary-action access, with visible focus and responsive toolbar behavior. The current-source Admin suite passed 925 tests, mounted filter checks passed 11/11, and prior-phase Node regression checks passed 32/32 in a fixture bound to the historical source CSS. The independent expert, security, UI and code reviews are recorded; Webhooks and Connect follow-ups remain assigned to Phases 257.8 and 257.9. Operator comprehension and provider outcomes remain unmeasured.
 
 ## Current Position
 
-Phase: 257.3 (Shared filter and toolbar stability) — EXECUTING
-Plan: 6 of 6
-Status: Plan 06 ready to execute
-Last activity: 2026-11-14 — Phase 257.3 Plan 05 complete; Plan 06 ready
+Phase: 257.4 — Record identity and copy affordances
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-11-14 — Phase 257.3 complete, transitioned to Phase 257.4
 
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 209
+- Total plans completed: 215
 - Average duration: —
 - Total execution time: —
 
@@ -85,6 +86,7 @@ Last activity: 2026-11-14 — Phase 257.3 Plan 05 complete; Plan 06 ready
 | 257 | 8 | - | - |
 | 257.1 | 12 | - | - |
 | 257.2 | 6 | - | - |
+| 257.3 | 6 | - | - |
 **Per-Plan Metrics:**
 
 | Plan | Duration | Tasks | Files |
@@ -716,6 +718,8 @@ Last activity: 2026-11-14 — Phase 257.3 Plan 05 complete; Plan 06 ready
 - [Phase 256.1]: Keep ordinary ExUnit runs read-only and allow snapshot writes only to the phase CATALOG.json artifact.
 - [Phase 256.1]: Compare Area DOM IDs and data-catalog-section identities against source-backed anchors and records.
 - [Phase 257.3]: Customer filters replace history only for a single q change target; deliberate criteria and Reset push. — This keeps transient typing out of Back history while preserving explicit filter states, and query context remains separate from server authorization scope.
+- [Phase 257.3]: Derive filter-history intent before removing `_target`, CSRF and `_unused_*` transport metadata; public URL context never replaces server-side owner authorization.
+- [Phase 257.3]: Keep Coupon and PromotionCode as global catalog projections; do not treat organization query context as tenant ownership.
 
 ### Pending Todos
 
@@ -744,6 +748,8 @@ Last activity: 2026-11-14 — Phase 257.3 Plan 05 complete; Plan 06 ready
   unfixed and belongs to whoever owns that gate. Recorded in `230-REVIEW.md` as an observation.
 
 ### Blockers/Concerns
+
+- **Phase 257.3 nonblocking UI findings:** Clarify the Webhooks queue status wording in Phase 257.8 and correct the Connect Status column in Phase 257.9. The full-pane focus outline remains a visual warning; the edited filters retain visible keyboard focus. No operator-comprehension result is claimed.
 
 - **Workflow metadata follow-up:** The broader executable-UAT contract flags unchanged Phase 255 document-review coverage as human judgment. Phase 256.1's scoped contract and canonical completion pass. Preserve the completed Phase 255 review; reconcile metadata separately instead of repeating UAT. See the current reconciliation note.
 
@@ -855,9 +861,9 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-14T08:34:57Z
-Stopped at: Completed 257.3-05-PLAN.md
-Resume file: Ready for 257.3-06-PLAN.md
+Last session: 2026-11-14T11:41:15Z
+Stopped at: Phase 257.3 complete; Phase 257.4 is ready for owner-led planning
+Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
 
