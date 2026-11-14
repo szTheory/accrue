@@ -185,6 +185,81 @@ defmodule AccrueAdmin.CustomersLiveTest do
     assert has_element?(view, "[data-ax-result-count]", "Showing 1 customer")
   end
 
+  test "Customer reset is singular and preserves the one-result organization scope", %{conn: conn} do
+    org_id = Ecto.UUID.generate()
+    foreign_org_id = Ecto.UUID.generate()
+
+    %{customer: scoped_customer} =
+      Factory.customer(%{
+        owner_type: "Organization",
+        owner_id: org_id,
+        name: "Northstar Research",
+        email: "billing@northstar-research.example"
+      })
+
+    %{customer: foreign_customer} =
+      Factory.customer(%{
+        owner_type: "Organization",
+        owner_id: foreign_org_id,
+        name: "Foreign research account",
+        email: "foreign@example.test"
+      })
+
+    payment_method =
+      TestRepo.insert!(
+        PaymentMethod.changeset(%PaymentMethod{}, %{
+          customer_id: scoped_customer.id,
+          processor: "fake",
+          processor_id: "pm_northstar_default",
+          type: "card",
+          card_brand: "visa",
+          card_last4: "4242",
+          exp_month: 11,
+          exp_year: 2029
+        })
+      )
+
+    scoped_customer
+    |> Customer.changeset(%{default_payment_method_id: payment_method.id})
+    |> TestRepo.update!()
+
+    conn =
+      Phoenix.ConnTest.init_test_session(conn,
+        admin_token: "admin",
+        active_organization_id: org_id,
+        active_organization_slug: "customer-filter-scope",
+        active_organization_name: "Northstar Research",
+        admin_organization_ids: [org_id]
+      )
+
+    route = "/billing/customers?org=customer-filter-scope"
+    {:ok, view, _html} = live_list(conn, route)
+    assert has_element?(view, "[data-row-id='#{scoped_customer.id}']")
+    refute has_element?(view, "[data-row-id='#{foreign_customer.id}']")
+    assert has_element?(view, "[data-ax-result-count][role='status']", "Showing 1 customer")
+    refute has_element?(view, "[data-role='clear-filters']")
+
+    render_patch(view, route <> "&has_default_payment_method=true")
+    assert_patch(view, route <> "&has_default_payment_method=true")
+    assert has_element?(view, "input[name='has_default_payment_method'][value='true'][checked]")
+    assert has_element?(view, "[data-row-id='#{scoped_customer.id}']")
+    refute has_element?(view, "[data-row-id='#{foreign_customer.id}']")
+    assert has_element?(view, "[data-ax-result-count][role='status']", "Showing 1 customer")
+    assert has_element?(view, "[data-role='list-status'] [data-role='clear-filters']")
+
+    rendered = view |> render() |> Floki.parse_document!()
+    assert length(Floki.find(rendered, "[data-ax-result-count]")) == 1
+    assert length(Floki.find(rendered, "[data-role='clear-filters']")) == 1
+    refute has_element?(view, "[data-role='filter-form'] [data-role='clear-filters']")
+
+    view |> element("[data-role='list-status'] [data-role='clear-filters']") |> render_click()
+    assert_patch(view, route)
+    assert has_element?(view, "[data-row-id='#{scoped_customer.id}']")
+    refute has_element?(view, "[data-row-id='#{foreign_customer.id}']")
+    assert has_element?(view, "[data-ax-result-count][role='status']", "Showing 1 customer")
+    refute has_element?(view, "[data-role='clear-filters']")
+  end
+
   test "customer search guidance matches email, name, owner ID, and processor ID predicates", %{
     conn: conn
   } do

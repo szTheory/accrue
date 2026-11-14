@@ -4011,6 +4011,18 @@ html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] .ax-button-pri
   margin-inline-start: auto;
 }
 
+/* Match the Customer status row to the shared button's block size so the
+   conditional Reset control does not push the result anchors down. */
+.ax-customer-page .ax-data-table-list-status {
+  min-block-size: calc(2.25rem + 2px);
+}
+
+@media (max-width: 599.98px) { /* --ax-bp-sm ↓ */
+  .ax-customer-page .ax-data-table-list-status {
+    min-block-size: calc(2.75rem + 2px);
+  }
+}
+
 .ax-data-table-loading {
   display: grid;
   gap: var(--ax-space-md);
