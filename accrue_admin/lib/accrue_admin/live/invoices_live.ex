@@ -55,9 +55,14 @@ defmodule AccrueAdmin.Live.InvoicesLive do
 
   @impl true
   def handle_event("data_table_filter", params, socket) do
+    patch_options = AccrueAdmin.DataTableNav.filter_patch_options(params)
+
     params =
       params
       |> Map.drop(["_target", "_csrf_token"])
+      |> Map.reject(fn {key, _value} ->
+        is_binary(key) and String.starts_with?(key, "_unused_")
+      end)
       |> Map.update("status", "", fn value -> Invoices.normalize_status_selection(value) || "" end)
 
     params = if params["status"] == "", do: Map.put(params, "view", "all"), else: params
@@ -66,7 +71,8 @@ defmodule AccrueAdmin.Live.InvoicesLive do
      AccrueAdmin.DataTableNav.patch_with_filters(
        socket,
        socket.assigns.table_path,
-       params
+       params,
+       patch_options
      )}
   end
 

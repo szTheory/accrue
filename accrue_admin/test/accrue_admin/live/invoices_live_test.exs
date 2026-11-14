@@ -218,7 +218,10 @@ defmodule AccrueAdmin.InvoicesLiveTest do
     assert Floki.attribute(query, "value") == ["INV-SCOPED-PAID"]
     [customer_id] = Floki.find(document, "#invoices-filter-customer_id")
     assert Floki.attribute(customer_id, "value") == [owner_customer.id]
-    [collection_method] = Floki.find(document, "#invoices-filter-collection_method option[selected]")
+
+    [collection_method] =
+      Floki.find(document, "#invoices-filter-collection_method option[selected]")
+
     assert Floki.attribute(collection_method, "value") == ["charge_automatically"]
 
     selected_statuses =
