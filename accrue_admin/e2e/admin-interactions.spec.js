@@ -39,8 +39,9 @@ async function seed(request, fixture) {
   return response.json();
 }
 
-async function login(page, target = "/billing") {
-  await page.goto(`/__e2e__/login?to=${encodeURIComponent(target)}`);
+async function login(page, target = "/billing", scenario = null) {
+  const scenarioParam = scenario ? `&scenario=${encodeURIComponent(scenario)}` : "";
+  await page.goto(`/__e2e__/login?to=${encodeURIComponent(target)}${scenarioParam}`);
 }
 
 async function loginMember(page, target = "/billing") {
@@ -1517,3 +1518,143 @@ test.describe("D-29 mounted keyboard journey", () => {
     expect(fs.existsSync(outputPath)).toBe(true);
   });
 });
+
+test.describe("Phase 257.3 Customer filter history", () => {
+  test.describe.configure({ timeout: 120_000 });
+
+  test.beforeEach(async ({ request }) => {
+    await reset(request);
+  });
+
+  test("257.3 filter Customer: keeps All, On file, Reset and organization access aligned", async ({ page, request }) => {
+    const phase191 = await seed(request, "phase191-matrix");
+    const investigation = await seed(request, "customer-investigation");
+    const route = `/billing/customers?org=${encodeURIComponent(investigation.organization.slug)}`;
+
+    await login(page, "/billing", "customer-investigation");
+    await page.goto(route);
+    await expect(page.locator(".ax-active-org-name")).toHaveText("Northstar Research");
+    await expect(page.locator('[name="owner_type"]')).toHaveCount(0);
+
+    const visibleRows = page.locator('[data-ax-list="customers"] [data-row-id]:visible');
+    await expect(visibleRows).toHaveCount(1);
+    await expect(visibleRows.first()).toHaveAttribute("data-row-id", String(investigation.customer_id));
+    await expect(page.getByRole("radio", { name: /^All/ })).toBeChecked();
+
+    await page.getByText(/^On file \(1\)$/).click();
+    await expect.poll(() => new URL(page.url()).searchParams.get("has_default_payment_method")).toBe("true");
+    await expect(page.getByRole("radio", { name: /^On file/ })).toBeChecked();
+    await expect(visibleRows).toHaveCount(1);
+    await expect(visibleRows.first()).toHaveAttribute("data-row-id", String(investigation.customer_id));
+    const filteredParams = new URL(page.url()).searchParams;
+    expect(filteredParams.get("org")).toBe(investigation.organization.slug);
+    expect(filteredParams.has("_target")).toBe(false);
+    expect(filteredParams.has("_csrf_token")).toBe(false);
+
+    await page.getByRole("link", { name: "Reset filters" }).click();
+    await expect(page).toHaveURL(route);
+    await expect(page.getByRole("radio", { name: /^All/ })).toBeChecked();
+    await expect(visibleRows).toHaveCount(1);
+    await expect(visibleRows.first()).toHaveAttribute("data-row-id", String(investigation.customer_id));
+
+    // Editing an untrusted org query cannot grant access to the seeded foreign-owner record.
+    await page.goto(`/billing/customers?org=phase191`);
+    await expect(page.locator(`[data-row-id="${phase191.customer_id}"]`)).toHaveCount(0);
+  });
+
+  test("257.3 filter Customer: replaces transient search history and restores deliberate states", async ({ page, request }) => {
+    const phase191 = await seed(request, "phase191-matrix");
+    const investigation = await seed(request, "customer-investigation");
+    const org = investigation.organization.slug;
+    const initialRoute = `/billing/customers?org=${encodeURIComponent(org)}`;
+    const query = page.locator("#customers-filter-q");
+
+    await login(page, "/billing", "customer-investigation");
+    await page.goto(initialRoute);
+    const visibleRows = page.locator('[data-ax-list="customers"] [data-row-id]:visible');
+    await expect(visibleRows).toHaveCount(1);
+    await expect(visibleRows.first()).toHaveAttribute("data-row-id", String(investigation.customer_id));
+
+    await query.focus();
+    await page.keyboard.type("Northstar");
+    await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("Northstar");
+    // Submitting the settled search is a deliberate history anchor (no _target).
+    await query.press("Enter");
+    await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("Northstar");
+    await query.press("End");
+    await page.keyboard.type(" Re");
+    await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("Northstar Re");
+    await query.fill("Northstar Research");
+    await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("Northstar Research");
+    await expect(query).toBeFocused();
+    expect(await page.evaluate(() => document.activeElement.matches(":focus-visible"))).toBe(true);
+
+    await page.getByText(/^On file \(1\)$/).click();
+    await expect.poll(() => new URL(page.url()).searchParams.get("has_default_payment_method")).toBe("true");
+    await page.getByRole("link", { name: "Reset filters" }).click();
+    await expect.poll(() => new URL(page.url()).searchParams.get("has_default_payment_method")).toBe(null);
+    await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe(null);
+
+    const expectState = async ({ hasDefaultMethod, q }) => {
+      const current = new URL(page.url());
+      expect(current.searchParams.get("org")).toBe(org);
+      expect(current.searchParams.get("q")).toBe(q);
+      expect(current.searchParams.get("has_default_payment_method")).toBe(hasDefaultMethod ? "true" : null);
+      await expect(page.locator(".ax-active-org-name")).toHaveText("Northstar Research");
+      if (hasDefaultMethod) {
+        await expect(page.getByRole("radio", { name: /^On file/ })).toBeChecked();
+      } else {
+        await expect(page.getByRole("radio", { name: /^On file/ })).not.toBeChecked();
+      }
+      await expect(visibleRows).toHaveCount(1);
+      await expect(visibleRows.first()).toHaveAttribute("data-row-id", String(investigation.customer_id));
+      await expect(page.locator(`[data-row-id="${phase191.customer_id}"]`)).toHaveCount(0);
+    };
+
+    await page.evaluate(() => window.history.back());
+    await expect.poll(() => new URL(page.url()).searchParams.get("has_default_payment_method")).toBe("true");
+    await expectState({ hasDefaultMethod: true, q: "Northstar Research" });
+    await page.evaluate(() => window.history.back());
+    await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("Northstar Research");
+    await expectState({ hasDefaultMethod: false, q: "Northstar Research" });
+    await page.evaluate(() => window.history.back());
+    await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("Northstar");
+    await expectState({ hasDefaultMethod: false, q: "Northstar" });
+    await page.goForward({ waitUntil: "commit", timeout: 10_000 });
+    await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("Northstar Research");
+    await expectState({ hasDefaultMethod: false, q: "Northstar Research" });
+    await page.goForward({ waitUntil: "commit", timeout: 10_000 });
+    await expect.poll(() => new URL(page.url()).searchParams.get("has_default_payment_method")).toBe("true");
+    await expectState({ hasDefaultMethod: true, q: "Northstar Research" });
+    await page.goForward({ waitUntil: "commit", timeout: 10_000 });
+    await expect.poll(() => new URL(page.url()).searchParams.get("has_default_payment_method")).toBe(null);
+    await expectState({ hasDefaultMethod: false, q: null });
+  });
+
+  test("257.3 filter Customer: returns from Customer detail to the scoped filtered list", async ({ page, request }) => {
+    const investigation = await seed(request, "customer-investigation");
+    const org = investigation.organization.slug;
+    const route = `/billing/customers?org=${encodeURIComponent(org)}&q=Northstar%20Research`;
+
+    await login(page, "/billing", "customer-investigation");
+    await page.goto(route);
+    await expect(page.locator("#customers-filter-q")).toHaveValue("Northstar Research");
+    await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("Northstar Research");
+    await page.getByText(/^On file \(1\)$/).click();
+    await expect.poll(() => new URL(page.url()).searchParams.get("has_default_payment_method")).toBe("true");
+    await page.getByRole("link", { name: "Northstar Research" }).click();
+    await expect(page).toHaveURL(new RegExp(`/billing/customers/${investigation.customer_id}`));
+    const returnLink = page.getByRole("link", { name: "Back to customers" });
+    await expect(returnLink).toHaveAttribute("href", new RegExp(`(?:\\?|&)org=${org}(?:&|$)`));
+    await expect(returnLink).toHaveAttribute("href", /q=Northstar\+Research(?:&|$)/);
+    await expect(returnLink).toHaveAttribute("href", /has_default_payment_method=true(?:&|$)/);
+    await returnLink.click();
+    await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("Northstar Research");
+    await expect.poll(() => new URL(page.url()).searchParams.get("has_default_payment_method")).toBe("true");
+    await expect(page.locator(".ax-active-org-name")).toHaveText("Northstar Research");
+    const rows = page.locator('[data-ax-list="customers"] [data-row-id]:visible');
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toHaveAttribute("data-row-id", String(investigation.customer_id));
+  });
+});
+

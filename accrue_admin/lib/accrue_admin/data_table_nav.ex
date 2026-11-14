@@ -34,8 +34,35 @@ defmodule AccrueAdmin.DataTableNav do
   """
   @spec patch_with_filters(LiveView.Socket.t(), String.t(), map()) :: LiveView.Socket.t()
   def patch_with_filters(socket, path, params) when is_binary(path) and is_map(params) do
-    LiveView.push_patch(socket, to: merge_query(path, params))
+    patch_with_filters(socket, path, params, [])
   end
+
+  @doc """
+  Merges filter params and `push_patch`es the result with optional navigation options.
+
+  `replace: true` updates the current browser history entry, which is useful for
+  transient search typing. Omitting it preserves the `/3` push behavior.
+  """
+  @spec patch_with_filters(LiveView.Socket.t(), String.t(), map(), keyword()) :: LiveView.Socket.t()
+  def patch_with_filters(socket, path, params, options)
+      when is_binary(path) and is_map(params) and is_list(options) do
+    LiveView.push_patch(socket,
+      to: merge_query(path, params),
+      replace: Keyword.get(options, :replace, false)
+    )
+  end
+
+  @doc """
+  Selects browser history behavior for a raw DataTable filter event.
+
+  Only a well-formed change to the single `q` field replaces the current entry;
+  every deliberate control change, keyboard submit, or unrecognized target pushes.
+  """
+  @spec filter_patch_options(map()) :: keyword()
+  def filter_patch_options(%{"_target" => ["q"], "q" => value}) when is_binary(value),
+    do: [replace: true]
+
+  def filter_patch_options(_params), do: [replace: false]
 
   @doc """
   Builds the merged path string without touching a socket.

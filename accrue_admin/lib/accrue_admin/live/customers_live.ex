@@ -71,11 +71,15 @@ defmodule AccrueAdmin.Live.CustomersLive do
 
   @impl true
   def handle_event("data_table_filter", params, socket) do
+    patch_options = AccrueAdmin.DataTableNav.filter_patch_options(params)
+    filter_params = Map.drop(params, ["_target", "_csrf_token"])
+
     {:noreply,
      AccrueAdmin.DataTableNav.patch_with_filters(
        socket,
        socket.assigns.table_path,
-       Map.drop(params, ["_target", "_csrf_token"])
+       filter_params,
+       patch_options
      )}
   end
 
