@@ -62,7 +62,14 @@ defmodule AccrueAdmin.Live.CouponsLive do
 
   @impl true
   def handle_event("data_table_filter", params, socket) do
-    params = Map.drop(params, ["_target", "_csrf_token"])
+    patch_options = AccrueAdmin.DataTableNav.filter_patch_options(params)
+
+    params =
+      params
+      |> Map.drop(["_target", "_csrf_token"])
+      |> Map.reject(fn {key, _value} ->
+        is_binary(key) and String.starts_with?(key, "_unused_")
+      end)
 
     params =
       if Map.get(params, "valid") in [nil, ""] do
@@ -75,7 +82,8 @@ defmodule AccrueAdmin.Live.CouponsLive do
      AccrueAdmin.DataTableNav.patch_with_filters(
        socket,
        socket.assigns.table_path,
-       params
+       params,
+       patch_options
      )}
   end
 
