@@ -110,6 +110,65 @@ defmodule AccrueAdmin.CustomersLiveTest do
     assert html =~ "/billing/customers/"
   end
 
+  test "customer filter patches omit form transport metadata and preserve organization scope", %{
+    conn: conn
+  } do
+    org_id = Ecto.UUID.generate()
+
+    %{customer: scoped_customer} =
+      Factory.customer(%{
+        owner_type: "Organization",
+        owner_id: org_id,
+        email: "billing@northstar-research.example"
+      })
+
+    scoped_customer =
+      scoped_customer
+      |> Customer.changeset(%{name: "Northstar Research"})
+      |> TestRepo.update!()
+
+    %{customer: foreign_customer} =
+      Factory.customer(%{
+        owner_type: "Organization",
+        owner_id: Ecto.UUID.generate(),
+        email: "foreign@example.test"
+      })
+
+    foreign_customer =
+      foreign_customer
+      |> Customer.changeset(%{name: "Foreign research account"})
+      |> TestRepo.update!()
+
+    conn =
+      Phoenix.ConnTest.init_test_session(conn,
+        admin_token: "admin",
+        active_organization_id: org_id,
+        active_organization_slug: "customer-filter-scope",
+        admin_organization_ids: [org_id]
+      )
+
+    assert {:ok, view, html} = live(conn, "/billing/customers?org=customer-filter-scope")
+    assert html =~ "Northstar Research"
+    refute html =~ "Foreign research account"
+
+    render_change(element(view, "[data-role='filter-form']"), %{
+      "_target" => ["q"],
+      "_csrf_token" => "transport-csrf",
+      "_unused_owner_type" => ["stale", "transport"],
+      "q" => "Northstar"
+    })
+
+    patch = assert_patch_kind(view, :replace)
+    query = patch |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+
+    assert query == %{"org" => "customer-filter-scope", "q" => "Northstar"}
+    refute Map.has_key?(query, "_target")
+    refute Map.has_key?(query, "_csrf_token")
+    refute Map.has_key?(query, "_unused_owner_type")
+    assert has_element?(view, "[data-row-id='#{scoped_customer.id}']")
+    refute has_element?(view, "[data-row-id='#{foreign_customer.id}']")
+  end
+
   test "customer results have one accessible count without a repeated footer summary",
        %{conn: conn} do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
@@ -477,6 +536,14 @@ defmodule AccrueAdmin.CustomersLiveTest do
   end
 
   defp live_list(conn, path), do: live(conn, path, on_error: :warn)
+
+  defp assert_patch_kind(view, expected_kind) do
+    {ref, topic, _proxy_pid} = view.proxy
+
+    assert_receive {^ref, {:patch, ^topic, %{to: to, kind: ^expected_kind}}}
+
+    to
+  end
 
   defp assert_page_header_contract(html, contract) do
     assert html =~ ~s(data-ax-page-header)

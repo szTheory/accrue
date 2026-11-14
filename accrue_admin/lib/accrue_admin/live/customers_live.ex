@@ -72,7 +72,12 @@ defmodule AccrueAdmin.Live.CustomersLive do
   @impl true
   def handle_event("data_table_filter", params, socket) do
     patch_options = AccrueAdmin.DataTableNav.filter_patch_options(params)
-    filter_params = Map.drop(params, ["_target", "_csrf_token"])
+    filter_params =
+      params
+      |> Map.drop(["_target", "_csrf_token"])
+      |> Map.reject(fn {key, _value} ->
+        is_binary(key) and String.starts_with?(key, "_unused_")
+      end)
 
     {:noreply,
      AccrueAdmin.DataTableNav.patch_with_filters(
