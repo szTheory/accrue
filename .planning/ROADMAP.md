@@ -307,7 +307,7 @@ Plans:
   1. Supported filter, preset, and query state survives navigation, reset, and browser history.
   2. Primary and secondary controls remain stable and usable at existing narrow widths and keyboard focus states.
   3. Exact affected shared consumers and owner reproductions are rechecked without expanding the visual matrix.
-**Plans:** 3/6 plans executed and verified; Plan 04 is ready in serialized wave 4.
+**Plans:** 4/6 plans executed and verified; Plan 05 is ready in serialized wave 5.
 
 Plans:
 **Wave 1**
@@ -320,7 +320,7 @@ Plans:
 - [x] 257.3-03-PLAN.md — Apply the shared toolbar contract to Connect and Webhooks while preserving readiness, authorization and replay meaning.
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 257.3-04-PLAN.md — Apply search history behavior to Invoice and Payment without changing their filters.
+- [x] 257.3-04-PLAN.md — Apply search history behavior to Invoice and Payment without changing their filters.
 
 **Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 257.3-05-PLAN.md — Apply consistent search history behavior to Coupon, Promotion code and Event collections.
@@ -501,7 +501,7 @@ Plans:
 | 257. Customer & Subscription Investigation Experience | 8/8 | Complete    | 2026-11-10 |
 | 257.1 Admin Scenario Design Review and Coverage | 12/12 | Complete    | 2026-11-12 |
 | 257.2 Admin Shared Pattern Remediation | 6/6 | Complete    | 2026-11-13 |
-| 257.3 Shared filter and toolbar stability | 3/6 | In Progress | — |
+| 257.3 Shared filter and toolbar stability | 4/6 | In Progress | — |
 | 257.4 Record identity and copy affordances | 0/TBD | Not started | — |
 | 257.5 Collection summaries and empty/loading/error states | 0/TBD | Not started | — |
 | 257.6 Recovery queue and recorded-outcome truth | 0/TBD | Not started | — |
