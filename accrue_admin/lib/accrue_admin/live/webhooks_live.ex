@@ -79,7 +79,7 @@ defmodule AccrueAdmin.Live.WebhooksLive do
         {:noreply,
          socket
          |> assign(:summary, summary)
-         |> push_patch(to: to)}
+         |> push_patch(to: to, replace: true)}
       else
         {:noreply,
          socket
@@ -112,11 +112,21 @@ defmodule AccrueAdmin.Live.WebhooksLive do
 
   @impl true
   def handle_event("data_table_filter", params, socket) do
+    options = AccrueAdmin.DataTableNav.filter_patch_options(params)
+
+    filters =
+      params
+      |> Enum.reject(fn {key, _value} ->
+        key in ["_target", "_csrf_token"] or String.starts_with?(key, "_unused_")
+      end)
+      |> Map.new()
+
     {:noreply,
      AccrueAdmin.DataTableNav.patch_with_filters(
        socket,
        socket.assigns.table_path,
-       Map.drop(params, ["_target", "_csrf_token"])
+       filters,
+       options
      )}
   end
 
@@ -514,6 +524,7 @@ defmodule AccrueAdmin.Live.WebhooksLive do
               filter_params={filter_params(@params)}
               path={@table_path}
               clear_href={reset_href(@table_path)}
+              preserve_params={Map.take(@params, ["view"])}
               clear_visible={!default_view?(@params, @current_owner_scope)}
               clear_label="Reset filters"
             />
@@ -648,13 +659,31 @@ defmodule AccrueAdmin.Live.WebhooksLive do
         >
           <:list_status :let={status}>
             <FilterChipBar.filter_chip_bar
-              items={work_queue_chips(@params, @table_path)}
-              label="Webhook view"
+              items={webhook_filter_chips(@params, @table_path)}
+              label="Webhook filters"
               compact={true}
               result_count={status.visible_count}
               result_label={Copy.webhooks_list_result_label_pair()}
               clear_all_label={Copy.data_table_clear_filters_label()}
             />
+            <div class="ax-stack-sm">
+              <span class="ax-label">Webhook presets</span>
+              <DataTable.view_nav
+                label="Webhook presets"
+                items={[
+                  %{
+                    label: Copy.webhooks_list_default_lens_label(),
+                    current: queue_active?(@params),
+                    href: queue_href(@table_path)
+                  },
+                  %{
+                    label: "All deliveries",
+                    current: Map.get(@params, "view") == "all",
+                    href: clear_all_href(@params, @table_path)
+                  }
+                ]}
+              />
+            </div>
           </:list_status>
         </.live_component>
       </section>
@@ -732,42 +761,29 @@ defmodule AccrueAdmin.Live.WebhooksLive do
     |> Map.new(fn {key, value} -> {to_string(key), to_string(value)} end)
   end
 
-  defp work_queue_chips(params, table_path) do
-    queue_active = Map.get(params, "status") == @default_queue_status
-    all_active = Map.get(params, "view") == "all"
-    clear_href = clear_all_href(params, table_path)
-
-    filter_chips =
-      params
-      |> filter_params()
-      |> Enum.reject(fn {key, _value} -> key == "status" and queue_active end)
-      |> Enum.map(fn {key, value} ->
-        %{
-          id: String.to_atom(key),
-          label: filter_chip_label(key),
-          value: filter_chip_value(key, value),
-          tone: :slate,
-          active: true,
-          remove_href: AccrueAdmin.DataTableNav.merge_query(table_path, %{key => nil})
-        }
-      end)
-
-    [
+  defp webhook_filter_chips(params, table_path) do
+    params
+    |> filter_params()
+    |> Enum.reject(fn {key, _value} ->
+      key == "status" and queue_active?(params)
+    end)
+    |> Enum.map(fn {key, value} ->
       %{
-        id: :status_queue,
-        label: Copy.webhooks_list_default_lens_label(),
-        tone: :cobalt,
-        active: queue_active,
-        remove_href: if(queue_active, do: clear_href)
-      },
-      %{
-        id: :view_all,
-        label: Copy.webhooks_list_all_lens_label(),
+        id: String.to_atom(key),
+        label: filter_chip_label(key),
+        value: filter_chip_value(key, value),
         tone: :slate,
-        active: queue_active or all_active,
-        href: if(queue_active, do: clear_href)
+        active: true,
+        remove_href: filter_chip_remove_href(params, table_path, key)
       }
-    ] ++ filter_chips
+    end)
+  end
+
+  defp filter_chip_remove_href(params, table_path, key) do
+    filters = filter_params(params) |> Map.delete(key)
+    preserved = Map.take(params, ["view"])
+
+    AccrueAdmin.DataTableNav.merge_query(table_path, Map.merge(filters, preserved))
   end
 
   defp filter_chip_label("status"), do: "Status"
@@ -798,7 +814,18 @@ defmodule AccrueAdmin.Live.WebhooksLive do
 
   defp filter_active?(params), do: filter_params(params) != %{}
 
-  defp reset_href(table_path), do: table_path
+  defp queue_href(table_path) do
+    AccrueAdmin.DataTableNav.merge_query(table_path, %{
+      "status" => @default_queue_status,
+      "view" => nil,
+      "type" => nil,
+      "livemode" => nil,
+      "cursor" => nil,
+      "phase197_state" => nil
+    })
+  end
+
+  defp reset_href(table_path), do: queue_href(table_path)
 
   defp default_view?(params, scope),
     do: params == build_default_params(scope, @default_queue_status)

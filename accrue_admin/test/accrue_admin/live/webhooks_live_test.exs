@@ -111,7 +111,9 @@ defmodule AccrueAdmin.WebhooksLiveTest do
     assert Floki.attribute(hd(row_timestamp), "id") != Floki.attribute(hd(card_timestamp), "id")
   end
 
-  test "Webhook presets expose exclusive current state for the default queue and All", %{conn: conn} do
+  test "Webhook presets expose exclusive current state for the default queue and All", %{
+    conn: conn
+  } do
     contract = ListContracts.fetch!(:webhooks)
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
 
@@ -159,12 +161,40 @@ defmodule AccrueAdmin.WebhooksLiveTest do
     [reset_href] = Floki.attribute(reset, "href")
     reset_uri = URI.parse(reset_href)
     assert reset_uri.path == "/billing/webhooks"
+
     assert URI.decode_query(reset_uri.query) == %{
              "org" => "allowed-org",
              "status" => "failed,dead"
            }
+
     assert Floki.text(reset) |> String.trim() == "Reset filters"
     assert length(Floki.find(document, "[data-ax-clear-all]")) == 1
+  end
+
+  test "bare Webhooks route replaces its initial default-queue patch" do
+    owner_scope = %OwnerScope{
+      mode: :global,
+      current_admin: %{id: "admin_1", role: :admin},
+      platform_admin?: true,
+      admin_org_ids: []
+    }
+
+    socket = %Phoenix.LiveView.Socket{
+      transport_pid: self(),
+      assigns: %{
+        __changed__: %{},
+        table_path: "/billing/webhooks",
+        current_owner_scope: owner_scope
+      }
+    }
+
+    {:noreply, normalized_socket} =
+      AccrueAdmin.Live.WebhooksLive.handle_params(%{}, "/billing/webhooks", socket)
+
+    assert {:live, :patch, %{kind: :replace, to: normalized_path}} = normalized_socket.redirected
+    normalized_uri = URI.parse(normalized_path)
+    assert normalized_uri.path == "/billing/webhooks"
+    assert URI.decode_query(normalized_uri.query) == %{"status" => "failed,dead"}
   end
 
   test "custom status, type, and live filters stay selected while zero-count current statuses remain available",
@@ -182,19 +212,45 @@ defmodule AccrueAdmin.WebhooksLiveTest do
     [dead] = Floki.find(status, "option[value='dead']")
     assert Floki.attribute(dead, "selected") == [""]
     refute Floki.attribute(dead, "disabled") != []
+
     assert Floki.attribute(hd(Floki.find(document, "#webhooks-filter-type")), "value") == [
              "invoice.payment_failed"
            ]
 
-    [live_mode] = Floki.find(document, "[data-phase191-focus='filter-livemode'] input[value='true']")
+    [live_mode] =
+      Floki.find(document, "[data-phase191-focus='filter-livemode'] input[value='true']")
+
     assert Floki.attribute(live_mode, "checked") == [""]
+
+    [filters] = Floki.find(document, "section[aria-label='Webhook filters']")
+    [status_chip] = Floki.find(filters, "[data-ax-filter-chips] [data-filter='status']")
+    [status_remove] = Floki.find(status_chip, "a[data-phase191-focus='filter-chip-clear']")
+
+    status_remove_query =
+      status_remove
+      |> Floki.attribute("href")
+      |> hd()
+      |> URI.parse()
+      |> Map.fetch!(:query)
+      |> URI.decode_query()
+
+    assert status_remove_query == %{
+             "view" => "all",
+             "type" => "invoice.payment_failed",
+             "livemode" => "true"
+           }
 
     [received] = Floki.find(status, "option[value='received']")
     assert Floki.attribute(received, "disabled") == [""]
 
-    assert {:ok, _view, zero_count_html} = live(conn, "/billing/webhooks?view=all&status=received")
+    assert {:ok, _view, zero_count_html} =
+             live(conn, "/billing/webhooks?view=all&status=received")
+
     zero_count_document = Floki.parse_document!(zero_count_html)
-    [selected_received] = Floki.find(zero_count_document, "#webhooks-filter-status option[value='received']")
+
+    [selected_received] =
+      Floki.find(zero_count_document, "#webhooks-filter-status option[value='received']")
+
     assert Floki.attribute(selected_received, "selected") == [""]
     refute Floki.attribute(selected_received, "disabled") != []
   end
@@ -222,6 +278,7 @@ defmodule AccrueAdmin.WebhooksLiveTest do
 
     assert {:live, :patch, %{kind: :push, to: filtered_path}} = filtered_socket.redirected
     filtered_params = filtered_path |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+
     assert filtered_params == %{
              "org" => "allowed-org",
              "view" => "all",
@@ -229,6 +286,7 @@ defmodule AccrueAdmin.WebhooksLiveTest do
              "type" => "invoice.payment_failed",
              "livemode" => "true"
            }
+
     refute Map.has_key?(filtered_params, "_unused_livemode")
   end
 

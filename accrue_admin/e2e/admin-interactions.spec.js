@@ -2236,6 +2236,7 @@ test.describe("Phase 257.3 Webhooks filter history", () => {
     await expect(row).toHaveAttribute("data-row-id", String(fixture.phase191_webhook_id));
 
     const status = page.locator("#webhooks-filter-status");
+    await status.focus();
     await status.selectOption("dead");
     await expect.poll(() => new URL(page.url()).searchParams.get("status")).toBe("dead");
     await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe("all");
@@ -2250,7 +2251,7 @@ test.describe("Phase 257.3 Webhooks filter history", () => {
     await expect(type).toBeFocused();
 
     const testMode = page.getByRole("radio", { name: "Test" });
-    await testMode.check();
+    await page.locator('[data-phase191-focus="filter-livemode"]').getByText("Test", { exact: true }).click();
     await expect.poll(() => new URL(page.url()).searchParams.get("livemode")).toBe("false");
     await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe("all");
     await expect(testMode).toBeChecked();
