@@ -70,6 +70,121 @@ defmodule AccrueAdmin.CouponsLiveTest do
     refute html =~ "Expired Deal"
   end
 
+  test "mounted coupon filters preserve search history and validity All semantics", %{conn: conn} do
+    org_id = Ecto.UUID.generate()
+
+    conn =
+      Phoenix.ConnTest.init_test_session(conn,
+        admin_token: "admin",
+        active_organization_id: org_id,
+        active_organization_slug: "allowed-org",
+        admin_organization_ids: [org_id]
+      )
+
+    assert {:ok, view, html} =
+             live(conn, "/billing/coupons?org=allowed-org&valid=true&q=Spring")
+
+    assert html =~ "Spring 25"
+    refute html =~ "Expired Deal"
+
+    coupon_form = element(view, "[data-role='filter-form']")
+
+    html =
+      render_change(coupon_form, %{
+        "_target" => ["q"],
+        "_csrf_token" => "transport-csrf",
+        "_unused_valid" => "false",
+        "q" => "Spring 25",
+        "valid" => "true"
+      })
+
+    q_patch = assert_patch_kind(view, :replace)
+    q_params = q_patch |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+
+    assert q_params == %{
+             "org" => "allowed-org",
+             "valid" => "true",
+             "q" => "Spring 25"
+           }
+
+    refute Map.has_key?(q_params, "_target")
+    refute Map.has_key?(q_params, "_csrf_token")
+    refute Map.has_key?(q_params, "_unused_valid")
+    assert html =~ "Spring 25"
+    refute html =~ "Expired Deal"
+
+    document = Floki.parse_document!(html)
+    [query] = Floki.find(document, "#coupons-filter-q")
+    assert Floki.attribute(query, "value") == ["Spring 25"]
+
+    selected_validity =
+      document
+      |> Floki.find("[role='radiogroup'] input[type='radio'][checked]")
+      |> hd()
+
+    assert Floki.attribute(selected_validity, "value") == ["true"]
+
+    html =
+      render_change(coupon_form, %{
+        "_target" => ["valid"],
+        "_csrf_token" => "transport-csrf",
+        "q" => "Expired",
+        "valid" => "false"
+      })
+
+    validity_patch = assert_patch_kind(view, :push)
+    validity_params = validity_patch |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+    assert validity_params["org"] == "allowed-org"
+    assert validity_params["q"] == "Expired"
+    assert validity_params["valid"] == "false"
+    refute Map.has_key?(validity_params, "view")
+    refute Map.has_key?(validity_params, "_unused_valid")
+    assert html =~ "Expired Deal"
+    refute html =~ "Spring 25"
+
+    selected_validity =
+      html
+      |> Floki.parse_document!()
+      |> Floki.find("[role='radiogroup'] input[type='radio'][checked]")
+      |> hd()
+
+    assert Floki.attribute(selected_validity, "value") == ["false"]
+
+    html =
+      render_change(coupon_form, %{
+        "_target" => ["valid"],
+        "_csrf_token" => "transport-csrf",
+        "q" => "Expired",
+        "valid" => ""
+      })
+
+    all_patch = assert_patch_kind(view, :push)
+    all_params = all_patch |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+    assert all_params == %{"org" => "allowed-org", "view" => "all", "q" => "Expired"}
+    assert html =~ "Expired Deal"
+    refute html =~ "Spring 25"
+
+    selected_validity =
+      html
+      |> Floki.parse_document!()
+      |> Floki.find("[role='radiogroup'] input[type='radio'][checked]")
+      |> hd()
+
+    assert Floki.attribute(selected_validity, "value") == [""]
+
+    html =
+      render_submit(coupon_form, %{
+        "q" => "Expired Deal",
+        "valid" => ""
+      })
+
+    submit_patch = assert_patch_kind(view, :push)
+    submit_params = submit_patch |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+    assert submit_params == %{"org" => "allowed-org", "view" => "all", "q" => "Expired Deal"}
+    assert html =~ "Expired Deal"
+    refute html =~ "Spring 25"
+  end
+
   test "coupon identity exposes the full processor ID through a copy action", %{conn: conn} do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
     assert {:ok, _view, html} = live(conn, "/billing/coupons?view=all")
@@ -315,6 +430,14 @@ defmodule AccrueAdmin.CouponsLiveTest do
     %PromotionCode{}
     |> PromotionCode.changeset(Map.merge(defaults, attrs))
     |> TestRepo.insert!()
+  end
+
+  defp assert_patch_kind(view, expected_kind) do
+    {ref, topic, _proxy_pid} = view.proxy
+
+    assert_receive {^ref, {:patch, ^topic, %{to: to, kind: ^expected_kind}}}
+
+    to
   end
 
   defp assert_page_header_contract(html, contract) do
