@@ -663,25 +663,54 @@ defmodule AccrueAdmin.Components.DataTable do
       data-role="filter-form"
       data-phase191-focus="filter-form"
     >
-      <div
-        :for={field <- @primary_filter_fields}
-        class={["ax-data-table-filter", filter_field_class(field)]}
-      >
-        <label
-          :if={Map.get(field, :type) != :checkbox_group}
-          for={field_id(@id, field)}
-          class="ax-label"
-        ><%= field_label(field) %></label>
-        <.filter_input
-          id={field_id(@id, field)}
-          field={field}
-          value={Map.get(@filter_params, field_param(field))}
-          focus_key={field_param(field)}
-        />
+      <div class="ax-data-table-filter-primary" data-role="filter-primary">
+        <div
+          :for={field <- @primary_filter_fields}
+          class={["ax-data-table-filter", filter_field_class(field)]}
+        >
+          <label
+            :if={Map.get(field, :type) != :checkbox_group}
+            for={field_id(@id, field)}
+            class="ax-label"
+          ><%= field_label(field) %></label>
+          <.filter_input
+            id={field_id(@id, field)}
+            field={field}
+            value={Map.get(@filter_params, field_param(field))}
+            focus_key={field_param(field)}
+          />
+        </div>
+        <.link
+          :if={@clear_visible}
+          patch={@clear_href}
+          class="ax-button ax-button-ghost ax-data-table-filter-clear"
+          data-ax-clear-all
+          data-role="clear-filters"
+          data-phase191-focus="clear-filters"
+        >
+          <%= @clear_label || "Reset filters" %>
+        </.link>
+        <span
+          :if={!@clear_visible}
+          class="ax-button ax-button-ghost ax-data-table-filter-clear ax-data-table-filter-clear-placeholder"
+          aria-hidden="true"
+          role="presentation"
+        >
+          <%= @clear_label || "Reset filters" %>
+        </span>
       </div>
-      <details :if={@secondary_filter_fields != []} class="ax-data-table-filter-disclosure">
-        <summary><%= @secondary_label %><Icon.icon name={:chevron_down} size="sm" class="ax-filter-disclosure-chevron" /></summary>
-        <div class="ax-data-table-filter-secondary">
+      <details
+        :if={@secondary_filter_fields != []}
+        id={"#{@id}-filter-secondary"}
+        class="ax-data-table-filter-disclosure"
+        phx-hook="PreserveDisclosure"
+        data-preserve-focus
+      >
+        <summary aria-controls={"#{@id}-filter-secondary-content"}>
+          <%= @secondary_label %>
+          <Icon.icon name={:chevron_down} size="sm" class="ax-filter-disclosure-chevron" />
+        </summary>
+        <div id={"#{@id}-filter-secondary-content"} class="ax-data-table-filter-secondary">
           <div :for={field <- @secondary_filter_fields} class={["ax-data-table-filter", filter_field_class(field)]}>
             <label :if={Map.get(field, :type) != :checkbox_group} for={field_id(@id, field)} class="ax-label"><%= field_label(field) %></label>
             <.filter_input id={field_id(@id, field)} field={field} value={Map.get(@filter_params, field_param(field))} focus_key={field_param(field)} />
@@ -705,16 +734,6 @@ defmodule AccrueAdmin.Components.DataTable do
       >
         <%= @filter_submit_label %>
       </button>
-      <.link
-        :if={@clear_visible}
-        patch={@clear_href}
-        class="ax-button ax-button-ghost ax-data-table-filter-clear"
-        data-ax-clear-all
-        data-role="clear-filters"
-        data-phase191-focus="clear-filters"
-      >
-        <%= @clear_label || "Reset filters" %>
-      </.link>
     </form>
     """
   end

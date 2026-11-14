@@ -3815,6 +3815,28 @@ html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] .ax-button-pri
   box-sizing: border-box;
 }
 
+/* Collection filter controls use the semantic raised surface so they stay
+   distinct from the page canvas in both the default and host theme tokens. */
+.ax-data-table-filters .ax-input,
+.ax-data-table-filters .ax-select {
+  background-color: var(--ax-elevated);
+  color: var(--ax-primary);
+  font: var(--ax-type-body-sm-font);
+}
+
+.ax-data-table-filters .ax-select {
+  padding-inline-end: 2.5rem;
+}
+
+.ax-data-table-filters .ax-input:disabled,
+.ax-data-table-filters .ax-select:disabled {
+  background-color: var(--ax-disabled-bg);
+  border-color: var(--ax-disabled-border);
+  color: var(--ax-disabled-text);
+  cursor: var(--ax-disabled-cursor);
+  opacity: var(--ax-disabled-opacity);
+}
+
 /* Focus ring for .ax-input, .ax-select, .ax-checkbox, and .ax-radio is owned
    by the consolidated :focus-visible block below (line ~2941, which lists each
    of these selectors). Stale local rule removed. */
@@ -3940,6 +3962,22 @@ html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] .ax-button-pri
   gap: var(--ax-space-xs);
 }
 
+.ax-data-table-filter-primary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ax-space-xs);
+  min-width: 0;
+}
+
+.ax-data-table-filter-disclosure {
+  width: 100%;
+  min-width: 0;
+}
+
+.ax-data-table-filter-clear-placeholder {
+  display: none;
+}
+
 .ax-data-table-filter {
   display: grid;
   gap: var(--ax-space-xs);
@@ -3964,6 +4002,7 @@ html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] .ax-button-pri
    the container below the sm breakpoint. */
 @media (max-width: 599.98px) { /* --ax-bp-sm ↓ */
   .ax-data-table-filters,
+  .ax-data-table-filter-primary,
   .ax-data-table-filter,
   .ax-data-table-filter-grow {
     min-width: 0;
@@ -4087,6 +4126,11 @@ html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] .ax-button-pri
 
 @media (min-width: 768px) { /* --ax-bp-md ↑ */
   .ax-data-table-filters {
+    align-items: stretch;
+    gap: var(--ax-space-md);
+  }
+
+  .ax-data-table-filter-primary {
     flex-direction: row;
     flex-wrap: wrap;
     align-items: flex-end;
@@ -4099,6 +4143,11 @@ html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] .ax-button-pri
 
   .ax-data-table-filter-clear {
     margin-inline-start: auto;
+  }
+
+  .ax-data-table-filter-clear-placeholder {
+    display: inline-flex;
+    visibility: hidden;
   }
 }
 
