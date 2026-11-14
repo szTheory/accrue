@@ -1,5 +1,7 @@
 const fs = require("fs");
 const path = require("path");
+const crypto = require("crypto");
+const { execFileSync } = require("child_process");
 
 const { test, expect } = require("@playwright/test");
 
@@ -1516,6 +1518,443 @@ test.describe("D-29 mounted keyboard journey", () => {
 
     const outputPath = recorder.write();
     expect(fs.existsSync(outputPath)).toBe(true);
+  });
+});
+
+test.describe("Phase 257.3 Subscription filter toolbar", () => {
+  test.describe.configure({ timeout: 180_000 });
+
+  test.beforeEach(async ({ request }) => {
+    await reset(request);
+  });
+
+  for (const width of [1280, 320, 321]) {
+    test(`257.3 filter Subscription: keeps primary anchors fixed at ${width}px through Filters and Customer ID patch`, async ({ page, request }, testInfo) => {
+      test.setTimeout(120_000);
+      const fixture = await seed(request, "phase191-matrix");
+      const themes = ["light", "dark"];
+      const observations = [];
+      const repoRoot = path.resolve(__dirname, "..");
+
+      const measurePrimary = async () => page.evaluate(() => {
+      const selectors = {
+        search: "#subscriptions-filter-q",
+        status: "#subscriptions-filter-status-picker > summary",
+      };
+      return Object.fromEntries(Object.entries(selectors).map(([name, selector]) => {
+        const element = document.querySelector(selector);
+        if (!element) return [name, null];
+        const rect = element.getBoundingClientRect();
+        return [name, { x: rect.x, y: rect.y, width: rect.width, height: rect.height }];
+      }));
+      });
+
+    const maxAnchorMovement = (baseline, current) => {
+      if (!baseline || !current) return Infinity;
+      return Math.max(...Object.keys(baseline).flatMap((name) =>
+        ["x", "y", "width", "height"].map((key) => Math.abs(baseline[name][key] - current[name][key]))
+      ));
+    };
+
+      await page.setViewportSize({ width, height: 900 });
+      await login(page, "/billing/subscriptions");
+      await page.waitForFunction(() => Boolean(window.liveSocket && window.liveSocket.isConnected()), null, { timeout: 15_000 });
+
+      for (const theme of themes) {
+        await page.emulateMedia({ colorScheme: theme });
+        await page.setViewportSize({ width, height: 900 });
+        const customerInput = page.locator("#subscriptions-filter-customer_id");
+        const disclosure = page.locator(".ax-data-table-filter-disclosure").first();
+        await expect(page.locator('[data-ax-list="subscriptions"]')).toBeVisible();
+        await expect(customerInput).toHaveCount(1);
+        if (await disclosure.evaluate((element) => element.open)) {
+          await disclosure.locator(":scope > summary").click();
+        }
+        await expect(disclosure).not.toHaveAttribute("open", "");
+        await page.evaluate(async () => {
+          if (document.fonts) await document.fonts.ready;
+          await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        });
+
+        const closed = await measurePrimary();
+        await disclosure.locator(":scope > summary").click();
+        await expect(disclosure).toHaveAttribute("open", "");
+        await expect(customerInput).toBeVisible();
+        const open = await measurePrimary();
+
+        await customerInput.focus();
+        await page.keyboard.type(String(fixture.customer_id));
+        await page.keyboard.press("Enter");
+        await expect.poll(() => new URL(page.url()).searchParams.get("customer_id")).toBe(String(fixture.customer_id));
+        await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        const afterPatch = await measurePrimary();
+        const patchState = await page.evaluate(() => ({
+          disclosure_open: document.querySelector(".ax-data-table-filter-disclosure")?.open ?? false,
+          active_element_id: document.activeElement?.id ?? null,
+          active_element_focus_visible: document.activeElement?.matches(":focus-visible") ?? false,
+          focus_ring: (() => {
+            const style = getComputedStyle(document.activeElement);
+            return { outline_width: style.outlineWidth, outline_offset: style.outlineOffset, box_shadow: style.boxShadow };
+          })(),
+        }));
+
+        observations.push({
+          theme,
+          viewport: { width, height: 900 },
+          route: new URL(page.url()).pathname + new URL(page.url()).search,
+          closed,
+          open,
+          after_patch: afterPatch,
+          movement_closed_to_open: maxAnchorMovement(closed, open),
+          movement_closed_to_patch: maxAnchorMovement(closed, afterPatch),
+          patch_state: patchState,
+        });
+
+        await page.getByRole("link", { name: "Reset filters" }).click();
+        await expect.poll(() => new URL(page.url()).searchParams.get("customer_id")).toBeNull();
+        await expect.poll(() => new URL(page.url()).searchParams.get("status")).toBe("past_due,canceling");
+
+      }
+
+      const failures = observations.flatMap((observation) => {
+      const failed = [];
+      if (observation.movement_closed_to_open > 1) failed.push(`${observation.theme}/${observation.viewport.width}: open moved primary anchors by ${observation.movement_closed_to_open}px`);
+      if (observation.movement_closed_to_patch > 1) failed.push(`${observation.theme}/${observation.viewport.width}: patch moved primary anchors by ${observation.movement_closed_to_patch}px`);
+      if (!observation.patch_state.disclosure_open) failed.push(`${observation.theme}/${observation.viewport.width}: outer Filters disclosure closed on patch`);
+      if (!observation.patch_state.active_element_focus_visible) failed.push(`${observation.theme}/${observation.viewport.width}: edited Customer ID field lost visible keyboard focus`);
+      const ring = observation.patch_state.focus_ring;
+      const hasRing = (parseFloat(ring.outline_width) >= 2 && parseFloat(ring.outline_offset) >= 2) || ring.box_shadow !== "none";
+      if (!hasRing) failed.push(`${observation.theme}/${observation.viewport.width}: edited Customer ID field lost its visible focus ring`);
+      return failed;
+      });
+      expect(observations).toHaveLength(themes.length);
+      const sourceFiles = [
+      "lib/accrue_admin/components/data_table.ex",
+      "assets/css/app.css",
+      "priv/static/accrue_admin.css",
+      "assets/css/theme.css",
+      "assets/js/hooks/preserve_disclosure.js",
+      "e2e/admin-interactions.spec.js",
+      ];
+      const sourceHashes = Object.fromEntries(sourceFiles.map((relativePath) => [
+      relativePath,
+      crypto.createHash("sha256").update(fs.readFileSync(path.join(repoRoot, relativePath))).digest("hex"),
+      ]));
+      const sourceRevision = execFileSync("git", ["rev-parse", "HEAD"], { cwd: repoRoot, encoding: "utf8" }).trim();
+      fs.writeFileSync(testInfo.outputPath("subscription-toolbar-geometry-manifest.json"), JSON.stringify({
+      source_revision: sourceRevision,
+      source_sha256: sourceHashes,
+      observations,
+      claim: `mounted primary-anchor, disclosure, and keyboard-focus measurements at ${width}px in both themes`,
+      }, null, 2) + "\n");
+      expect(failures, JSON.stringify(observations, null, 2)).toEqual([]);
+    });
+  }
+
+  test("257.3 filter Subscription: captures matched fixed-input after states", async ({ page, request }, testInfo) => {
+    await reset(request);
+    const fixture = await seed(request, "phase191-matrix");
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await login(page, "/billing/subscriptions");
+    const disclosure = page.locator(".ax-data-table-filter-disclosure").first();
+    const customerInput = page.locator("#subscriptions-filter-customer_id");
+    await expect(page.locator('[data-ax-list="subscriptions"]')).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-admin-profile", "accrue");
+
+    const repoRoot = path.resolve(__dirname, "..");
+    const sourceFiles = [
+      "lib/accrue_admin/components/data_table.ex",
+      "assets/css/app.css",
+      "priv/static/accrue_admin.css",
+      "assets/css/theme.css",
+      "assets/js/hooks/preserve_disclosure.js",
+      "e2e/admin-interactions.spec.js",
+    ];
+    const sourceHashes = Object.fromEntries(sourceFiles.map((relativePath) => [
+      relativePath,
+      crypto.createHash("sha256").update(fs.readFileSync(path.join(repoRoot, relativePath))).digest("hex"),
+    ]));
+    const sourceRevision = execFileSync("git", ["rev-parse", "HEAD"], { cwd: repoRoot, encoding: "utf8" }).trim();
+    const captures = [];
+    const capture = async (state) => {
+      const scrollState = await page.evaluate(async () => {
+        const documentScroller = document.scrollingElement;
+        const candidates = [...new Set([documentScroller, ...document.querySelectorAll("*")].filter(Boolean))];
+        const scrollable = candidates.filter((element) => {
+          const style = getComputedStyle(element);
+          return element.scrollHeight > element.clientHeight + 1 && ["auto", "scroll", "overlay", "hidden"].includes(style.overflowY);
+        });
+        const nonzeroScrollTops = () => candidates.filter((element) => element.scrollTop !== 0);
+        const describe = (element) => ({
+          tag: element.tagName.toLowerCase(),
+          id: element.id || null,
+          class_name: typeof element.className === "string" ? element.className : null,
+          data_role: element.getAttribute("data-role"),
+          scroll_top: element.scrollTop,
+          scroll_height: element.scrollHeight,
+          client_height: element.clientHeight,
+          overflow_y: getComputedStyle(element).overflowY,
+        });
+        const rect = (element) => {
+          if (!element) return null;
+          const box = element.getBoundingClientRect();
+          return { x: box.x, y: box.y, width: box.width, height: box.height };
+        };
+        const visualStyle = (element) => {
+          if (!element) return null;
+          const style = getComputedStyle(element);
+          return {
+            display: style.display,
+            visibility: style.visibility,
+            opacity: style.opacity,
+            transform: style.transform,
+            clip_path: style.clipPath,
+            content_visibility: style.contentVisibility,
+            position: style.position,
+          };
+        };
+        const animationSnapshot = () => document.getAnimations().map((animation) => {
+          const target = animation.effect?.target;
+          return {
+            target: target ? `${target.tagName.toLowerCase()}${target.id ? `#${target.id}` : ""}${typeof target.className === "string" && target.className ? `.${target.className.trim().split(/\s+/).join(".")}` : ""}` : null,
+            play_state: animation.playState,
+            current_time: animation.currentTime,
+            timing: animation.effect?.getComputedTiming?.() ?? null,
+          };
+        });
+        const layout = () => ({
+          viewport: {
+            inner_width: window.innerWidth,
+            inner_height: window.innerHeight,
+            visual_viewport_page_top: window.visualViewport?.pageTop ?? null,
+            visual_viewport_offset_top: window.visualViewport?.offsetTop ?? null,
+          },
+          document: {
+            document_height: document.documentElement.scrollHeight,
+            document_client_height: document.documentElement.clientHeight,
+            body_height: document.body.scrollHeight,
+            body_client_height: document.body.clientHeight,
+          },
+          shell: rect(document.querySelector("#accrue-admin-shell")),
+          sidebar: rect(document.querySelector(".ax-sidebar")),
+          topbar: rect(document.querySelector(".ax-topbar")),
+          main: rect(document.querySelector("#main-content")),
+          title: rect(document.querySelector("#main-content h1")),
+          toolbar: rect(document.querySelector(".ax-data-table-filters")),
+          disclosure: rect(document.querySelector(".ax-data-table-filter-disclosure")),
+          visual_styles: Object.fromEntries(Object.entries({
+            shell: "#accrue-admin-shell",
+            sidebar: ".ax-sidebar",
+            sidebar_navigation: "#admin-navigation",
+            shell_main: ".ax-shell-main",
+            topbar: ".ax-topbar",
+            main: "#main-content",
+            title: "#main-content h1",
+            toolbar: ".ax-data-table-filters",
+          }).map(([name, selector]) => [name, visualStyle(document.querySelector(selector))])),
+          animations: animationSnapshot(),
+        });
+        const before = scrollable.map(describe);
+        const before_nonzero_scroll_tops = nonzeroScrollTops().map(describe);
+        const before_layout = layout();
+        candidates.forEach((element) => { if (element.scrollTop !== 0) element.scrollTop = 0; });
+        scrollable.forEach((element) => { element.scrollTop = 0; });
+        window.scrollTo(0, 0);
+        if (documentScroller) documentScroller.scrollTop = 0;
+        if (document.fonts) await document.fonts.ready;
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        return {
+          window_scroll_y: window.scrollY,
+          document_scroll_top: documentScroller?.scrollTop ?? null,
+          containers_before: before,
+          containers_after: scrollable.map(describe),
+          before_nonzero_scroll_tops,
+          after_nonzero_scroll_tops: nonzeroScrollTops().map(describe),
+          before_layout,
+          after_layout: layout(),
+        };
+      });
+      expect(scrollState.window_scroll_y).toBe(0);
+      expect(scrollState.document_scroll_top).toBe(0);
+      expect(scrollState.containers_after.every((container) => container.scroll_top === 0)).toBe(true);
+      expect(scrollState.after_nonzero_scroll_tops).toEqual([]);
+      const shell = page.locator("#accrue-admin-shell");
+      const shellBox = await shell.boundingBox();
+      expect(shellBox).toEqual({ x: 0, y: 0, width: 1280, height: 900 });
+      const imagePath = testInfo.outputPath(`subscription-toolbar-after-${state}-light-1280x900.png`);
+      await shell.screenshot({ path: imagePath, animations: "disabled" });
+      captures.push({
+        path: path.relative(repoRoot, imagePath),
+        sha256: crypto.createHash("sha256").update(fs.readFileSync(imagePath)).digest("hex"),
+        route: new URL(page.url()).pathname + new URL(page.url()).search,
+        scenario: "phase191-matrix / at-risk past-due Subscription and its Customer ID filter",
+        state,
+        fixture_subscription_id: String(fixture.at_risk_sub_id),
+        fixture_customer_id: String(fixture.customer_id),
+        viewport: { width: 1280, height: 900 },
+        theme: "light",
+        saved_theme: "system",
+        zoom: 1,
+        capture_mode: "element screenshot of #accrue-admin-shell",
+        shell_box: shellBox,
+        scroll_y: 0,
+        scroll_state: scrollState,
+      });
+    };
+
+    await capture("closed");
+    await disclosure.locator(":scope > summary").click();
+    await expect(disclosure).toHaveAttribute("open", "");
+    await expect(customerInput).toBeVisible();
+    await capture("open");
+    await customerInput.focus();
+    await page.keyboard.type(String(fixture.customer_id));
+    await page.keyboard.press("Enter");
+    await expect.poll(() => new URL(page.url()).searchParams.get("customer_id")).toBe(String(fixture.customer_id));
+    await expect.poll(() => page.evaluate(() => document.activeElement?.id)).toBe("subscriptions-filter-customer_id");
+    await capture("after-patch");
+    await expect(disclosure).toHaveAttribute("open", "");
+    await expect(page.locator("#subscriptions-filter-customer_id")).toBeFocused();
+
+    fs.writeFileSync(testInfo.outputPath("subscription-toolbar-after-manifest.json"), JSON.stringify({
+      source_revision: sourceRevision,
+      source_sha256: sourceHashes,
+      captures,
+      claim: "matched mounted after screenshots of the full Admin shell at scroll origin; images retain route, fixture, viewport, theme and zoom identity",
+    }, null, 2) + "\n");
+    expect(captures).toHaveLength(3);
+  });
+
+  test("257.3 filter Subscription: preserves nested status Escape and focus return", async ({ page, request }) => {
+    await reset(request);
+    await seed(request, "phase191-matrix");
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await login(page, "/billing/subscriptions");
+    const statusPicker = page.locator("#subscriptions-filter-status-picker");
+    const statusSummary = statusPicker.locator(":scope > summary");
+    await expect(statusPicker).toBeVisible();
+    expect(await statusPicker.getAttribute("data-preserve-focus")).toBeNull();
+    await statusSummary.focus();
+    await page.keyboard.press("Enter");
+    await expect(statusPicker).toHaveAttribute("open", "");
+    await page.keyboard.press("Escape");
+    await expect(statusPicker).not.toHaveAttribute("open", "");
+    await expect(statusSummary).toBeFocused();
+  });
+
+  test("257.3 filter Subscription: preserves semantic surfaces, disabled tokens and host overrides", async ({ page, request }) => {
+    test.setTimeout(120_000);
+    await seed(request, "phase191-matrix");
+    await page.setViewportSize({ width: 1280, height: 900 });
+
+    for (const theme of ["light", "dark"]) {
+      await page.emulateMedia({ colorScheme: theme });
+      await login(page, "/billing/subscriptions");
+      await page.waitForFunction(() => Boolean(window.liveSocket && window.liveSocket.isConnected()), null, { timeout: 15_000 });
+      await expect(page.locator("#subscriptions-filter-q")).toBeVisible();
+      const disclosure = page.locator(".ax-data-table-filter-disclosure").first();
+      await disclosure.locator(":scope > summary").click();
+      await expect(disclosure).toHaveAttribute("open", "");
+      await expect(page.locator("#subscriptions-filter-customer_id")).toBeVisible();
+      await page.evaluate(() => {
+        const select = document.createElement("select");
+        select.id = "phase2573-style-probe-select";
+        select.className = "ax-select";
+        select.innerHTML = "<option>Ready</option>";
+        document.querySelector(".ax-data-table-filter-secondary").appendChild(select);
+      });
+
+      const styles = await page.evaluate(() => {
+        const tokenColor = (name) => {
+          const probe = document.createElement("span");
+          probe.style.color = `var(${name})`;
+          document.body.appendChild(probe);
+          const color = getComputedStyle(probe).color;
+          probe.remove();
+          return color;
+        };
+        const snapshot = (selector) => {
+          const element = document.querySelector(selector);
+          const style = getComputedStyle(element);
+          return {
+            background: style.backgroundColor,
+            color: style.color,
+            border: style.borderColor,
+            font_family: style.fontFamily,
+            padding_right: parseFloat(style.paddingRight),
+            opacity: style.opacity,
+            accent_color: style.accentColor,
+          };
+        };
+        return {
+          search: snapshot("#subscriptions-filter-q"),
+          customer_id: snapshot("#subscriptions-filter-customer_id"),
+          status: snapshot("#subscriptions-filter-status-picker > summary"),
+          select: snapshot("#phase2573-style-probe-select"),
+          checked_status: document.querySelector("input[name='status[]'][value='past_due']").checked,
+          checked_status_accent_color: getComputedStyle(document.querySelector("input[name='status[]'][value='past_due']")).accentColor,
+          tokens: {
+            elevated: tokenColor("--ax-elevated"),
+            primary: tokenColor("--ax-primary"),
+            accent: tokenColor("--ax-accent"),
+          },
+        };
+      });
+      expect(styles.search.background).toBe(styles.tokens.elevated);
+      expect(styles.customer_id.background).toBe(styles.tokens.elevated);
+      expect(styles.status.background).toBe(styles.tokens.elevated);
+      expect(styles.select.background).toBe(styles.tokens.elevated);
+      expect(styles.search.color).toBe(styles.tokens.primary);
+      expect(styles.select.padding_right).toBeGreaterThanOrEqual(40);
+      expect(styles.search.font_family).toBe(styles.status.font_family);
+      expect(styles.checked_status).toBe(true);
+      expect(styles.checked_status_accent_color).toBe(styles.tokens.accent);
+
+      const overrideInstalled = await page.evaluate(() => {
+        const authorizedSheet = [...document.styleSheets].find((sheet) => sheet.ownerNode?.nonce);
+        if (!authorizedSheet) return false;
+        authorizedSheet.insertRule(`
+          html.accrue-admin[data-admin-profile="accrue"][data-theme="system"] {
+            --ax-elevated: rgb(230, 231, 232);
+            --ax-primary: rgb(19, 31, 43);
+            --ax-border: rgb(92, 83, 74);
+            --ax-disabled-bg: rgb(218, 219, 220);
+            --ax-disabled-border: rgb(101, 102, 103);
+            --ax-disabled-text: rgb(88, 89, 90);
+            --ax-disabled-opacity: 0.58;
+            --ax-disabled-cursor: not-allowed;
+          }
+        `, authorizedSheet.cssRules.length);
+        return true;
+      });
+      expect(overrideInstalled).toBe(true);
+      const customerInput = page.locator("#subscriptions-filter-customer_id");
+      const probeSelect = page.locator("#phase2573-style-probe-select");
+      await expect(customerInput).toBeAttached();
+      await expect(probeSelect).toBeAttached();
+      await customerInput.evaluate((element) => { element.disabled = true; });
+      await probeSelect.evaluate((element) => { element.disabled = true; });
+      const overridden = await page.evaluate(() => {
+        const snapshot = (selector) => {
+          const style = getComputedStyle(document.querySelector(selector));
+          return { background: style.backgroundColor, color: style.color, border: style.borderColor, opacity: style.opacity };
+        };
+        return {
+          input: snapshot("#subscriptions-filter-customer_id"),
+          select: snapshot("#phase2573-style-probe-select"),
+          status_background: getComputedStyle(document.querySelector("#subscriptions-filter-status-picker > summary")).backgroundColor,
+        };
+      });
+      expect(overridden.input).toEqual({
+        background: "rgb(218, 219, 220)",
+        color: "rgb(88, 89, 90)",
+        border: "rgb(101, 102, 103)",
+        opacity: "0.58",
+      });
+      expect(overridden.select).toEqual(overridden.input);
+      expect(overridden.status_background).toBe("rgb(230, 231, 232)");
+    }
   });
 });
 

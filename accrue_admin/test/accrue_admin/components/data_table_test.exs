@@ -726,14 +726,26 @@ defmodule AccrueAdmin.DataTableTest do
     assert html =~ ~s(href="/billing/subscriptions?view=all&amp;org=acme")
   end
 
-  test "keeps secondary categorical filters in an explicit disclosure with visible labels" do
+  test "groups primary controls before the secondary disclosure and preserves the form contract" do
     html =
       render_component(&DataTable.filter_toolbar/1, %{
         id: "invoices",
         path: "/billing/invoices?org=acme",
-        filter_params: %{"q" => "Atelier Café", "collection_method" => "send_invoice"},
+        filter_params: %{
+          "q" => "Atelier Café",
+          "status" => "open",
+          "collection_method" => "send_invoice",
+          "org" => "acme",
+          "view" => "all"
+        },
         filter_fields: [
           %{id: :q, label: "Search invoices", placeholder: "Search invoices"},
+          %{
+            id: :status,
+            label: "Status",
+            type: :checkbox_group,
+            options: [{"open", "Open"}, {"paid", "Paid"}]
+          },
           %{
             id: :collection_method,
             label: "Collection method",
@@ -741,17 +753,72 @@ defmodule AccrueAdmin.DataTableTest do
             secondary: true,
             options: [{"send_invoice", "Email invoice"}]
           }
-        ]
+        ],
+        clear_filters_patch: "/billing/invoices?view=all&org=acme"
       })
 
+    parsed = Floki.parse_document!(html)
+    [form] = Floki.find(parsed, "form[data-role='filter-form']")
+    [primary] = Floki.find(form, ".ax-data-table-filter-primary")
+
+    [outer_disclosure] =
+      Floki.find(form, "details#invoices-filter-secondary.ax-data-table-filter-disclosure")
+
+    [status_picker] = Floki.find(primary, "#invoices-filter-status-picker")
+    [search_group, status_group] = Floki.find(primary, ".ax-data-table-filter")
+
+    assert length(Floki.find(parsed, "form")) == 1
+    assert Floki.find(search_group, "#invoices-filter-q") != []
+
+    assert Floki.find(
+             status_group,
+             "#invoices-filter-status-picker[phx-hook='PreserveDisclosure']"
+           ) != []
+
+    assert Floki.attribute(outer_disclosure, "data-preserve-focus") != []
+    assert Floki.attribute(status_picker, "data-preserve-focus") == []
+    assert Floki.find(primary, "#invoices-filter-collection_method") == []
     assert html =~ ~s(<label for="invoices-filter-q" class="ax-label">Search invoices</label>)
-    assert html =~ ~s(<details class="ax-data-table-filter-disclosure">)
+
+    assert Floki.attribute(hd(Floki.find(outer_disclosure, "summary")), "aria-controls") == [
+             "invoices-filter-secondary-content"
+           ]
+
+    assert html =~
+             ~s(<div id="invoices-filter-secondary-content" class="ax-data-table-filter-secondary">)
+
     assert html =~ "Filters"
 
     assert html =~
              ~s(<select id="invoices-filter-collection_method" name="collection_method" class="ax-select")
 
     assert html =~ ~s(<option value="send_invoice" selected>)
+    assert html =~ ~s(name="org" value="acme")
+    assert html =~ ~s(name="view" value="all")
+    assert html =~ ~s(data-role="clear-filters")
+    assert html =~ ~s(href="/billing/invoices?view=all&amp;org=acme")
+    assert html =~ ~s(phx-change="data_table_filter")
+    assert html =~ ~s(phx-submit="data_table_filter")
+    refute html =~ ~s(phx-target=)
+  end
+
+  test "reserves primary Reset geometry without exposing an inactive clear action" do
+    html =
+      render_component(&DataTable.filter_toolbar/1, %{
+        id: "subscriptions",
+        path: "/billing/subscriptions",
+        filter_params: %{},
+        filter_fields: [
+          %{id: :q, label: "Search subscriptions"},
+          %{id: :customer_id, label: "Customer ID", secondary: true}
+        ]
+      })
+
+    assert html =~
+             ~s(class="ax-button ax-button-ghost ax-data-table-filter-clear ax-data-table-filter-clear-placeholder")
+
+    assert html =~ ~s(aria-hidden="true" role="presentation")
+    refute html =~ ~s(data-role="clear-filters")
   end
 
   test "renders card mode fields and contextual selection controls", %{conn: conn} do
