@@ -4,18 +4,18 @@ milestone: v1.69
 milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "257.5"
 current_phase_name: Collection summaries and empty/loading/error states
-current_plan: 3
+current_plan: 4
 status: executing
-stopped_at: Completed 257.5-02-PLAN.md
-last_updated: "2026-11-15T17:37:34.685Z"
+stopped_at: Completed 257.5-03-PLAN.md
+last_updated: "2026-11-15T18:18:15.510Z"
 last_activity: 2026-11-15
 last_activity_desc: Phase 257.5 execution started
-state_head: fbe7e2929e3af264ca0d3d9b8179b9f6b1d8c951
+state_head: 4e0c0ff920ec30bfc67a01103cbe1f6bc32462c9
 progress:
   total_phases: 18
   completed_phases: 8
   total_plans: 62
-  completed_plans: 57
+  completed_plans: 58
   percent: 44
 ---
 
@@ -38,7 +38,7 @@ See: .planning/PROJECT.md (updated 2026-11-14)
 ## Current Position
 
 Phase: 257.5 (Collection summaries and empty/loading/error states) — EXECUTING
-Current Plan: 3
+Current Plan: 4
 Total Plans in Phase: 7
 Status: Ready to execute
 Last activity: 2026-11-15 — Phase 257.5 execution started
@@ -301,6 +301,7 @@ Last activity: 2026-11-15 — Phase 257.5 execution started
 | Phase 257.4 P04 | 36min | 2 tasks | 9 files |
 | Phase 257.5 P01 | 72min | 3 tasks | 21 files |
 | Phase 257.5 P02 | 50m | 2 tasks | 10 files |
+| Phase 257.5 P03 | 35m | 3 tasks | 27 files |
 
 ## Accumulated Context
 
@@ -750,6 +751,9 @@ Last activity: 2026-11-15 — Phase 257.5 execution started
 - [Phase 257.5]: Wait for the main LiveView mount and verify collection controls before capturing full-shell pilot evidence.
 - [Phase 257.5]: Removed only the invoice navigation badge because the draft/open count does not describe the open/uncollectible default queue.
 - [Phase 257.5]: Used the delegated Invoices label while preserving the route, owner scope, status lens, and other attention indicators.
+- [Phase 257.5]: Keep raw visible_count compatibility; invoice and payment summaries consume nullable result_count only for resolved rows.
+- [Phase 257.5]: Keep the existing customer summary row and render its numerical count only when result_count has resolved.
+- [Phase 257.5]: Keep Failed payments selected for an empty queue and omit the numeric result count.
 
 ### Pending Todos
 
@@ -891,8 +895,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-15T17:37:33.344Z
-Stopped at: Completed 257.5-02-PLAN.md
+Last session: 2026-11-15T18:18:14.137Z
+Stopped at: Completed 257.5-03-PLAN.md
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
