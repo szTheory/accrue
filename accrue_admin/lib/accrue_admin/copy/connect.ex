@@ -43,25 +43,26 @@ defmodule AccrueAdmin.Copy.Connect do
 
   def connect_accounts_list_result_label_pair, do: {"connected account", "connected accounts"}
 
-  def connect_accounts_kpi_section_aria_label, do: "Connect summary"
+  def connect_accounts_kpi_section_aria_label, do: "Current-scope stored account context"
 
-  def connect_accounts_kpi_label_accounts, do: "Accounts"
+  def connect_accounts_kpi_label_accounts, do: "Stored accounts"
 
-  def connect_accounts_kpi_meta_all_accounts, do: "All locally projected connected accounts"
+  def connect_accounts_kpi_meta_all_accounts,
+    do: "All locally projected connected accounts in this scope"
 
   def connect_accounts_kpi_label_charges_enabled, do: "Charges enabled"
 
   def connect_accounts_kpi_delta_submitted_suffix, do: " submitted"
 
   def connect_accounts_kpi_meta_capability_onboarding,
-    do: "Capability and onboarding state from the local projection"
+    do: "Charges-enabled values from stored Stripe snapshots"
 
-  def connect_accounts_kpi_label_overrides, do: "Overrides"
+  def connect_accounts_kpi_label_overrides, do: "Local fee overrides"
 
   def connect_accounts_kpi_delta_deauthorized_suffix, do: " deauthorized"
 
   def connect_accounts_kpi_meta_platform_fee_override,
-    do: "Accounts carrying a local platform-fee override"
+    do: "Local platform-fee settings in this scope"
 
   def connect_accounts_table_column_account, do: "Account"
 

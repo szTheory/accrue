@@ -114,21 +114,29 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
             <p class="ax-body"><%= Copy.connect_accounts_list_subtitle() %></p>
           </:description>
 
-          <:stat_strip>
-            <StatStrip.stat_strip label={Copy.connect_accounts_kpi_section_aria_label()}>
-              <:stat
-                label={Copy.connect_accounts_kpi_label_accounts()}
-                value={Integer.to_string(@summary.total_count)}
-              />
-              <:stat
-                label={Copy.connect_accounts_kpi_label_charges_enabled()}
-                value={Integer.to_string(@summary.charges_enabled_count)}
-              />
-              <:stat
-                label={Copy.connect_accounts_kpi_label_overrides()}
-                value={Integer.to_string(@summary.override_count)}
-              />
-            </StatStrip.stat_strip>
+          <:stat_strip :if={@summary.total_count > 0}>
+            <div class="ax-stack-xs">
+              <StatStrip.stat_strip label={Copy.connect_accounts_kpi_section_aria_label()}>
+                <:stat
+                  label={Copy.connect_accounts_kpi_label_accounts()}
+                  value={Integer.to_string(@summary.total_count)}
+                />
+                <:stat
+                  label={Copy.connect_accounts_kpi_label_charges_enabled()}
+                  value={Integer.to_string(@summary.charges_enabled_count)}
+                />
+                <:stat
+                  label={Copy.connect_accounts_kpi_label_overrides()}
+                  value={Integer.to_string(@summary.override_count)}
+                />
+              </StatStrip.stat_strip>
+              <p class="ax-body">
+                <%= Copy.connect_accounts_kpi_meta_all_accounts() %>;
+                <%= Copy.connect_accounts_kpi_meta_capability_onboarding() %>;
+                <%= Copy.connect_accounts_kpi_meta_platform_fee_override() %>.
+                Current filters apply to the result list below.
+              </p>
+            </div>
           </:stat_strip>
 
           <:filter_toolbar>
@@ -178,8 +186,14 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
             %{label: Copy.connect_accounts_table_column_status(), render: &status_summary/1}
           ]}
           filter_fields={connect_filter_fields(@params)}
-          empty_action_href={if empty_reason(@params, @summary) == "queue", do: clear_all_href(@params, @table_path), else: attention_href(@table_path)}
-          empty_action_label={if empty_reason(@params, @summary) == "queue", do: "View all " <> elem(Copy.connect_accounts_list_result_label_pair(), 1), else: "Reset filters"}
+          empty_action_href={
+            if empty_reason(@params, @summary) == "queue",
+              do: clear_all_href(@params, @table_path)
+          }
+          empty_action_label={
+            if empty_reason(@params, @summary) == "queue",
+              do: "View all " <> elem(Copy.connect_accounts_list_result_label_pair(), 1)
+          }
           empty_title={empty_title(@params, @summary)}
           empty_copy={empty_copy(@params, @summary)}
           filtered_empty_title={empty_title(@params, @summary)}
@@ -208,7 +222,7 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
               compact={true}
               items={connect_filter_chips(@params, @table_path)}
               label="Connect account filters"
-              result_count={status.visible_count}
+              result_count={status.result_count}
               result_label={Copy.connect_accounts_list_result_label_pair()}
               clear_all_label={Copy.data_table_clear_filters_label()}
             />

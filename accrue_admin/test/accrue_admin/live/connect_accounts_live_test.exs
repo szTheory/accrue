@@ -84,6 +84,11 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
     row = Floki.find(document, "tr[data-row-id]") |> Enum.find(&(Floki.text(&1) =~ "acct_match"))
 
     assert row
+    row_text = Floki.text(row)
+    assert row_text =~ "Team team_123"
+    assert row_text =~ "charges enabled"
+    assert row_text =~ "Override saved"
+    assert row_text =~ "US · owner@example.com"
 
     assert length(
              Floki.find(
@@ -186,6 +191,9 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
 
     assert html =~ contract.states.queue_empty
     assert html =~ "Current-scope stored account context"
+    assert html =~ Copy.connect_accounts_kpi_meta_all_accounts()
+    assert html =~ Copy.connect_accounts_kpi_meta_capability_onboarding()
+    assert html =~ Copy.connect_accounts_kpi_meta_platform_fee_override()
     assert stats[Copy.connect_accounts_kpi_label_accounts()] == "1"
     refute html =~ "Showing 0 connected accounts"
   end
