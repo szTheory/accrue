@@ -15,6 +15,21 @@ const INVOICE_ENTRY = "screen.invoice.detail";
 const INVOICE_STORY_ROUTE = "/billing/dev/storybook/pages/billing_records";
 const INVOICE_CASE_ID =
   "billing-records::screen.invoice.detail::boundary::light::embedded-320";
+const PAYMENT_ENTRY = "screen.payment.collection";
+const PAYMENT_CASE_ID =
+  "billing-records::screen.payment.collection::duplicate_labels::light::viewport-1280";
+const PAYMENT_DUPLICATE_ROWS = [
+  {
+    id: "00000000-0000-0000-0000-000000002570",
+    processor_id: "ch_T5nR8kM2pV6qL9",
+    amount: "$125.00",
+  },
+  {
+    id: "00000000-0000-0000-0000-000000002571",
+    processor_id: "ch_duplicate_customer_label",
+    amount: "$50.00",
+  },
+];
 
 test.use({ trace: "off" });
 
@@ -402,7 +417,207 @@ test.describe("Phase 257.4 record identity", () => {
     expect(geometry.page?.width).toBeGreaterThan(220);
     expect(sourceLabels.some(({ label }) => /invoice ID/i.test(label || ""))).toBeTruthy();
   });
+
+  test("257.4 identity Payment duplicate labels keep separate exact records and destinations", async (
+    { page, request },
+    testInfo
+  ) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+
+    const seedResponse = await request.post("/__e2e__/seed/admin-catalog-storybook");
+    expect(seedResponse.status(), "the static catalog fixture should seed successfully").toBe(200);
+
+    const storyUrls = await discoverStorybookStoryUrls(page, {
+      rootPath: "/billing/dev/storybook",
+      loginPath: "/__e2e__/login",
+    });
+    const storyRoute = storyUrls.find(
+      (route) => new URL(route, page.url()).pathname.replace(/\/$/, "") === INVOICE_STORY_ROUTE
+    );
+    expect(storyRoute, "native Storybook exposes the billing-records page").toBeTruthy();
+
+    const targetRoute = await openCatalogPair(page, storyRoute, PAYMENT_ENTRY, "duplicate_labels");
+    const sandbox = page.locator("#psb-story-live .psb-sandbox.accrue-admin").first();
+    const marker = sandbox.locator(
+      `[data-catalog-entry="${PAYMENT_ENTRY}"][data-catalog-state="duplicate_labels"]`
+    );
+    await expect(marker, "the exact duplicate-label payment state is visible").toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+
+    const rows = PAYMENT_DUPLICATE_ROWS.map((record) =>
+      sandbox.locator(`tr[data-row-id="${record.id}"]`)
+    );
+    for (let index = 0; index < rows.length; index += 1) {
+      const row = rows[index];
+      const expected = PAYMENT_DUPLICATE_ROWS[index];
+      await expect(row, `payment ${expected.processor_id} remains a distinct row`).toBeVisible();
+      await expect(row).toContainText("Riverside Dental");
+      await expect(row).toContainText(expected.processor_id);
+      await expect(row).toContainText("Succeeded");
+      await expect(row).toContainText(expected.amount);
+      await expect(row).toContainText("$3.75");
+    }
+
+    const tableRegion = sandbox.locator(".ax-data-table-shell").first();
+    await expect(tableRegion, "the saved region contains the real table rows").toBeVisible();
+    for (const expected of PAYMENT_DUPLICATE_ROWS) {
+      await expect(tableRegion.locator(`tr[data-row-id="${expected.id}"]`)).toBeVisible();
+    }
+    await capturePaymentDuplicateRows({
+      page,
+      sandbox,
+      tableRegion,
+      targetRoute,
+      rows,
+      side: "before",
+    });
+
+    const facts = rows.map((row) => row.locator("[data-clipboard-text]").first());
+    for (let index = 0; index < facts.length; index += 1) {
+      const expected = PAYMENT_DUPLICATE_ROWS[index];
+      await expect(facts[index], `${expected.processor_id}: visible source-kind label`).toHaveAttribute(
+        "data-clipboard-label",
+        "Processor payment ID"
+      );
+      await expect(facts[index]).toHaveAttribute("data-clipboard-text", expected.processor_id);
+      await expect(facts[index]).toHaveAttribute("aria-label", "Copy processor payment ID");
+      await expect(rows[index].locator(".ax-data-table-identity-secondary")).toContainText(
+        "Processor payment ID"
+      );
+
+      const paymentLink = rows[index].locator("a.ax-link").first();
+      await expect(paymentLink).toHaveAttribute(
+        "aria-label",
+        `Payment details for Riverside Dental, payment ${expected.processor_id}`
+      );
+      const paymentUrl = new URL(await paymentLink.getAttribute("href"), page.url());
+      expect(paymentUrl.pathname).toBe(`/billing/payments/${expected.id}`);
+
+      const customerLink = rows[index].locator("a.ax-muted").first();
+      await expect(customerLink).toHaveText("Customer details");
+      await expect(customerLink).toHaveAttribute("aria-label", "Customer details for Riverside Dental");
+      const customerUrl = new URL(await customerLink.getAttribute("href"), page.url());
+      expect(customerUrl.pathname).toBe(
+        `/billing/customers/${index === 0 ? "00000000-0000-0000-0000-000000002561" : "00000000-0000-0000-0000-000000002563"}`
+      );
+    }
+
+    const after = await capturePaymentDuplicateRows({
+      page,
+      sandbox,
+      tableRegion,
+      targetRoute,
+      rows,
+      side: "after",
+      testInfo,
+    });
+    expect(after.case_id).toBe(PAYMENT_CASE_ID);
+  });
 });
+
+async function capturePaymentDuplicateRows({
+  page,
+  sandbox,
+  tableRegion,
+  targetRoute,
+  rows,
+  side,
+  testInfo,
+}) {
+  const directory = path.join(CAPTURE_ROOT, `task2-payment-${side}`, "regions");
+  const filename = "payment-duplicate-rows-light-viewport-1280.png";
+  const imagePath = path.join(directory, filename);
+  const manifestPath = path.join(directory, filename.replace(/\.png$/, ".manifest.json"));
+  const sourcePaths = [
+    "accrue_admin/assets/css/app.css",
+    "accrue_admin/priv/static/accrue_admin.css",
+    "accrue_admin/priv/static/storybook.css",
+    "accrue_admin/lib/accrue_admin/live/charges_live.ex",
+    "accrue_admin/lib/accrue_admin/components/data_table.ex",
+    "accrue_admin/storybook/_support/admin_catalog_billing_records_scenarios.ex",
+    "accrue_admin/test/support/admin_catalog_test_fixtures.ex",
+    "accrue_admin/e2e/admin-record-identity-phase2574.spec.js",
+  ];
+  const sha256 = (filePath) =>
+    crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+
+  fs.mkdirSync(directory, { recursive: true });
+  const sourceRevision = execFileSync("git", ["rev-parse", "HEAD"], {
+    cwd: REPO_ROOT,
+    encoding: "utf8",
+  }).trim();
+  await tableRegion.scrollIntoViewIfNeeded();
+  const geometry = await tableRegion.boundingBox();
+  expect(geometry, "the payment row region has measurable bounds").toBeTruthy();
+  const scroll = await page.evaluate(() => ({
+    page_y: window.scrollY,
+    story_y: document.querySelector("#psb-live-container")?.scrollTop ?? null,
+  }));
+  const rowText = await Promise.all(rows.map((row) => row.innerText()));
+  const context = {
+    route: targetRoute,
+    entry_id: PAYMENT_ENTRY,
+    state: "duplicate_labels",
+    fixture: "admin-catalog-storybook static payment duplicate_labels fixture",
+    viewport: page.viewportSize(),
+    sandbox_width: await sandbox.evaluate((element) => element.getBoundingClientRect().width),
+    container_width: geometry.width,
+    region: "actual payment collection table with both same-name rows, facts, IDs, and links",
+    region_bounds: geometry,
+    scroll,
+    theme: "light",
+    zoom: await page.evaluate(() => window.visualViewport?.scale || 1),
+    brand_profile: await sandbox
+      .locator(".ax-shell")
+      .getAttribute("data-admin-profile"),
+    records: PAYMENT_DUPLICATE_ROWS.map((record, index) => ({
+      local_id: record.id,
+      processor_id: record.processor_id,
+      row_text: rowText[index],
+    })),
+  };
+
+  if (fs.existsSync(imagePath) || fs.existsSync(manifestPath)) {
+    if (!fs.existsSync(imagePath) || !fs.existsSync(manifestPath)) {
+      throw new Error(`Incomplete immutable payment capture pair: ${imagePath}`);
+    }
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+    expect(manifest.case_id).toBe(PAYMENT_CASE_ID);
+    expect(manifest.side).toBe(side);
+    expect(manifest.capture.route).toBe(targetRoute);
+    expect(manifest.capture.viewport).toEqual(context.viewport);
+    expect(manifest.capture.theme).toBe("light");
+    expect(sha256(imagePath)).toBe(manifest.capture.sha256);
+    return manifest;
+  }
+
+  await tableRegion.screenshot({ path: imagePath, animations: "disabled" });
+  const manifest = {
+    phase: "257.4-03",
+    task: 2,
+    side,
+    case_id: PAYMENT_CASE_ID,
+    finding_id: "billing-records::BR-EXCEPTION-PAYMENT-COLLECTIONS-01",
+    source_revision: sourceRevision,
+    source_sha256: Object.fromEntries(
+      sourcePaths.map((sourcePath) => [sourcePath, sha256(path.join(REPO_ROOT, sourcePath))])
+    ),
+    capture: {
+      ...context,
+      path: path.relative(REPO_ROOT, imagePath),
+      sha256: sha256(imagePath),
+    },
+    claim_limits: [
+      "The static Storybook fixture does not establish mounted authorization or live provider outcomes.",
+      "One visible duplicate-row state does not cover the other assigned theme and width variants.",
+      "Automated rendering does not measure operator comprehension or adopter fit.",
+    ],
+    captured_from_test_output: path.relative(REPO_ROOT, testInfo?.outputDir || directory),
+  };
+  fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, { flag: "wx" });
+  return manifest;
+}
 
 async function openCatalogPair(page, route, entryId, state) {
   const markerSelector = `[data-catalog-entry="${entryId}"][data-catalog-state="${state}"]`;
