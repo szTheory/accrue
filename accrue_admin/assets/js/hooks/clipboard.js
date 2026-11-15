@@ -3,6 +3,16 @@ import { showToast } from "../toast.js";
 // Registered LiveView hook for click-to-copy controls. Each mounted node owns
 // one handler, so controls added by LiveView patches keep their behavior.
 let generatedButtonId = 0;
+const buttonStates = new WeakMap();
+
+function stateFor(button) {
+  let state = buttonStates.get(button);
+  if (!state) {
+    state = { activation: 0, lifecycle: null };
+    buttonStates.set(button, state);
+  }
+  return state;
+}
 
 function ensureButtonId(button) {
   if (button.id) return button.id;
@@ -92,34 +102,61 @@ function dispatch(button, type, text) {
 }
 
 async function copyFrom(button) {
+  const state = stateFor(button);
+  const lifecycle = state.lifecycle;
+  const activation = ++state.activation;
   const text = button.dataset.clipboardText || "";
+  const label = button.dataset.clipboardLabel || "text";
+  const isCurrent = () =>
+    button.isConnected !== false &&
+    state.activation === activation &&
+    state.lifecycle === lifecycle &&
+    (!lifecycle || lifecycle.active) &&
+    (button.dataset.clipboardText || "") === text &&
+    (button.dataset.clipboardLabel || "text") === label;
+
   hideRecovery(button);
   delete button.dataset.copied;
   if (typeof navigator === "undefined" || typeof navigator.clipboard?.writeText !== "function") {
-    dispatch(button, "clipboard:failed", text);
+    if (isCurrent()) dispatch(button, "clipboard:failed", text);
     return;
   }
 
   try {
     await navigator.clipboard.writeText(text);
-    dispatch(button, "clipboard:copied", text);
+    if (isCurrent()) dispatch(button, "clipboard:copied", text);
   } catch {
-    dispatch(button, "clipboard:failed", text);
+    if (isCurrent()) dispatch(button, "clipboard:failed", text);
   }
 }
 
 export const Clipboard = {
   mounted() {
     if (this.clipboardClickHandler) return;
+    const state = stateFor(this.el);
+    const lifecycle = { active: true };
+    state.activation += 1;
+    state.lifecycle = lifecycle;
+    this.clipboardLifecycle = lifecycle;
     this.clipboardClickHandler = () => copyFrom(this.el);
     this.el.addEventListener("click", this.clipboardClickHandler);
   },
 
   destroyed() {
+    const lifecycle = this.clipboardLifecycle;
+    if (lifecycle) {
+      lifecycle.active = false;
+      const state = stateFor(this.el);
+      if (state.lifecycle === lifecycle) {
+        state.lifecycle = null;
+        state.activation += 1;
+      }
+    }
     if (this.clipboardClickHandler) {
       this.el.removeEventListener("click", this.clipboardClickHandler);
       this.clipboardClickHandler = null;
     }
+    this.clipboardLifecycle = null;
   }
 };
 

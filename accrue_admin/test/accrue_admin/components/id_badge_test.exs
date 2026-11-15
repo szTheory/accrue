@@ -63,11 +63,12 @@ defmodule AccrueAdmin.Components.IdBadgeTest do
         variant: "plain"
       )
 
-    [button] = Floki.find(html, "button")
+    document = Floki.parse_document!(html)
+    [button] = Floki.find(document, "button")
     assert Floki.attribute(button, "data-clipboard-text") == [value]
     assert Floki.text(button) == value
     assert Floki.attribute(button, "type") == ["button"]
-    assert Floki.find(html, "img") == []
+    assert Floki.find(document, "img") == []
   end
 
   test "derives a stable DOM id from id_value when none is supplied" do

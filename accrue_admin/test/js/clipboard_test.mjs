@@ -249,9 +249,19 @@ test("mounted Clipboard hook reports a missing API and binds only one listener p
   Clipboard.mounted.call(hook);
   Clipboard.mounted.call(hook);
   assert.equal(target.listeners.size, 1);
-  await target.listeners.get("click")();
+  const firstHandler = target.listeners.get("click");
+  await firstHandler();
   assert.equal(target.events.at(-1).type, "clipboard:failed");
   assert.equal(target.events.at(-1).detail.text, "cus_123");
+
+  Clipboard.destroyed.call(hook);
+  assert.equal(target.listeners.size, 0);
+  Clipboard.mounted.call(hook);
+  assert.notEqual(target.listeners.get("click"), firstHandler);
+  assert.equal(target.listeners.size, 1);
+  await target.listeners.get("click")();
+  assert.equal(target.parentElement.querySelectorAll("[data-clipboard-recovery-for]").length, 1);
+  Clipboard.destroyed.call(hook);
 });
 
 test("adjacent first-paint controls keep recovery values and associations separate", async (t) => {
