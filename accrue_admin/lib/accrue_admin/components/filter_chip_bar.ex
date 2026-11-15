@@ -37,7 +37,14 @@ defmodule AccrueAdmin.Components.FilterChipBar do
         </div>
 
         <div class="ax-filter-chip-meta">
-          <p :if={!is_nil(@result_count)} class="ax-body ax-filter-chip-count" data-ax-result-count>
+          <p
+            :if={!is_nil(@result_count)}
+            class="ax-body ax-filter-chip-count"
+            data-ax-result-count
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          >
             <%= result_count_label(@result_count, @result_label_pair) %>
           </p>
           <a

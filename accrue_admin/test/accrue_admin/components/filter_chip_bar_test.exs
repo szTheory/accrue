@@ -123,12 +123,65 @@ defmodule AccrueAdmin.Components.FilterChipBarTest do
 
     assert html =~ ~s(data-ax-filter-chips)
     assert html =~ ~s(data-ax-result-count)
+    assert html =~ ~s(role="status" aria-live="polite" aria-atomic="true")
     assert html =~ "Showing 2 subscriptions"
     assert html =~ ~s(data-ax-clear-all)
     assert html =~ ~s(href="/billing/subscriptions?view=all&amp;org=acme")
     assert html =~ "At risk"
     assert html =~ "past due · canceling"
     assert html =~ ~s(data-phase191-focus="filter-chip-bar")
+  end
+
+  test "nil result count omits status text while retaining chips and clear controls" do
+    html =
+      render_component(&FilterChipBar.filter_chip_bar/1,
+        items: [
+          %{
+            id: :status,
+            label: "Status",
+            value: "open",
+            active: true,
+            remove_href: "/billing/invoices"
+          }
+        ],
+        label: "Invoice filters",
+        result_count: nil,
+        clear_all_href: "/billing/invoices?view=all"
+      )
+
+    assert html =~ "Status"
+    assert html =~ "open"
+    assert html =~ ~s(data-phase191-focus="filter-chip-clear")
+    assert html =~ ~s(data-ax-clear-all)
+    refute html =~ ~s(data-ax-result-count)
+    refute html =~ ~s(role="status")
+    refute html =~ "Showing"
+  end
+
+  test "singular and zero result counts each use one polite atomic status node" do
+    singular_html =
+      render_component(&FilterChipBar.filter_chip_bar/1,
+        items: [],
+        result_count: 1,
+        result_label: {"subscription", "subscriptions"}
+      )
+
+    assert singular_html =~ "Showing 1 subscription"
+    assert Regex.scan(~r/data-ax-result-count/, singular_html) |> length() == 1
+    assert Regex.scan(~r/role="status"/, singular_html) |> length() == 1
+    assert singular_html =~ ~s(aria-live="polite")
+    assert singular_html =~ ~s(aria-atomic="true")
+
+    zero_html =
+      render_component(&FilterChipBar.filter_chip_bar/1,
+        items: [],
+        result_count: 0,
+        result_label: {"invoice", "invoices"}
+      )
+
+    assert zero_html =~ "Showing 0 invoices"
+    assert Regex.scan(~r/data-ax-result-count/, zero_html) |> length() == 1
+    assert Regex.scan(~r/role="status"/, zero_html) |> length() == 1
   end
 
   test "does not render Clear link when remove_href is absent" do
