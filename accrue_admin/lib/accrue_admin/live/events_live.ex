@@ -198,7 +198,7 @@ defmodule AccrueAdmin.Live.EventsLive do
               items={event_lens_chips(@params, @table_path)}
               label="Event view"
               compact={true}
-              result_count={status.visible_count}
+              result_count={status.result_count}
               result_label={Copy.events_list_result_label_pair()}
               clear_all_label={Copy.data_table_clear_filters_label()}
             />
