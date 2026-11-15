@@ -13,6 +13,7 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
     Detail,
     DetailDrawer,
     FlashGroup,
+    IdBadge,
     JsonViewer,
     RelatedResources,
     StepUpAuthModal,
@@ -168,15 +169,16 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
               label: AccrueAdmin.Copy.connect_account_breadcrumb_connect(),
               href: @return_destination.path
             },
-            %{label: @account.stripe_account_id || @account.id}
+            %{label: "Connected account"}
           ]}
         />
 
         <Detail.summary_card
           eyebrow={AccrueAdmin.Copy.connect_account_eyebrow()}
-          title={@account.stripe_account_id || @account.id}
+          title="Connected account"
         >
           <:facts>
+            <.account_identity_badge account={@account} />
             <span><%= @account.type |> humanize() %></span>
             <span><%= owner_summary(@account) %></span>
             <span><%= account_status(@account) %></span>
@@ -628,6 +630,43 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
     ]
     |> maybe_add_events_row(account, account_label, mount_path, scope)
   end
+
+  attr(:account, :map, required: true)
+
+  defp account_identity_badge(assigns) do
+    {identity_value, identity_label, copy_label} = account_identity(assigns.account)
+
+    assigns =
+      assigns
+      |> Phoenix.Component.assign(:identity_value, identity_value)
+      |> Phoenix.Component.assign(:identity_label, identity_label)
+      |> Phoenix.Component.assign(:copy_label, copy_label)
+
+    ~H"""
+    <span class="ax-summary-fact ax-connect-account-identity" data-role="connect-account-identity">
+      <span class="ax-data-table-identity-kind"><%= @identity_label %></span>
+      <IdBadge.id_badge
+        id={"ax-id-badge-connect-account-#{@account.id}"}
+        id_value={@identity_value}
+        label={@copy_label}
+        copy_label={@identity_label}
+        variant="plain"
+      />
+    </span>
+    """
+  end
+
+  defp account_identity(%{stripe_account_id: stripe_account_id, id: id})
+       when is_binary(stripe_account_id) and byte_size(stripe_account_id) > 0 do
+    if String.trim(stripe_account_id) == "" do
+      {to_string(id), "Connected account record ID", "Copy connected account record ID"}
+    else
+      {stripe_account_id, "Stripe account ID", "Copy Stripe account ID"}
+    end
+  end
+
+  defp account_identity(%{id: id}),
+    do: {to_string(id), "Connected account record ID", "Copy connected account record ID"}
 
   defp maybe_add_events_row(rows, account, account_label, mount_path, scope) do
     rows ++
