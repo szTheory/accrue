@@ -7,6 +7,88 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
   alias Accrue.Test.Factory
   alias AccrueAdmin.Copy
   alias AccrueAdmin.Live.SubscriptionsLive
+  alias AccrueAdmin.OwnerScope
+
+  defmodule CollectionQueryStore do
+    use Agent
+
+    def start_link(_opts) do
+      Agent.start_link(fn -> %{calls: [], failure: nil} end, name: __MODULE__)
+    end
+
+    def fail_once_at(failure), do: Agent.update(__MODULE__, &Map.put(&1, :failure, failure))
+
+    def record_call(opts) do
+      Agent.get_and_update(__MODULE__, fn state ->
+        cursor = Keyword.get(opts, :cursor)
+
+        fail? =
+          (state.failure == :initial and is_nil(cursor)) or
+            (state.failure == :cursor and is_binary(cursor))
+
+        next_state = %{
+          state
+          | calls: state.calls ++ [opts],
+            failure: if(fail?, do: nil, else: state.failure)
+        }
+
+        {fail?, next_state}
+      end)
+    end
+
+    def calls, do: Agent.get(__MODULE__, & &1.calls)
+  end
+
+  defmodule CollectionQuery do
+    @behaviour AccrueAdmin.Queries.Behaviour
+
+    alias AccrueAdmin.Queries.Subscriptions
+    alias AccrueAdmin.SubscriptionsLiveTest.CollectionQueryStore
+
+    @impl true
+    def list(opts \\ []) do
+      if CollectionQueryStore.record_call(opts) do
+        raise DBConnection.ConnectionError, message: "fixture database unavailable"
+      end
+
+      Subscriptions.list(opts)
+    end
+
+    @impl true
+    def count_newer_than(opts \\ []), do: Subscriptions.count_newer_than(opts)
+
+    @impl true
+    def decode_filter(params), do: Subscriptions.decode_filter(params)
+
+    @impl true
+    def encode_filter(filter), do: Subscriptions.encode_filter(filter)
+  end
+
+  defmodule CollectionLive do
+    use Phoenix.LiveView
+
+    alias AccrueAdmin.Live.SubscriptionsLive
+
+    @impl true
+    def mount(_params, session, socket) do
+      {:ok,
+       socket
+       |> Phoenix.Component.assign(:admin_mount_path, "/billing")
+       |> Phoenix.Component.assign(:current_owner_scope, Map.fetch!(session, "owner_scope"))
+       |> Phoenix.Component.assign(:table_path, Map.fetch!(session, "table_path"))
+       |> Phoenix.Component.assign(:params, Map.get(session, "params", %{}))
+       |> Phoenix.Component.assign(
+         :summary,
+         Map.get(session, "summary", %{total_count: 0, past_due_count: 0, canceling_count: 0})
+       )
+       |> Phoenix.Component.assign(:flash, %{})
+       |> Phoenix.Component.assign(:query_module, CollectionQuery)
+       |> Phoenix.Component.assign(:limit, Map.get(session, "limit", 25))}
+    end
+
+    @impl true
+    def render(assigns), do: SubscriptionsLive.subscriptions_collection(assigns)
+  end
 
   defmodule AuthAdapter do
     @behaviour Accrue.Auth
@@ -32,6 +114,8 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
     prior = Application.get_env(:accrue, :auth_adapter)
     Application.put_env(:accrue, :auth_adapter, AuthAdapter)
     on_exit(fn -> Application.put_env(:accrue, :auth_adapter, prior) end)
+
+    start_supervised!(CollectionQueryStore)
 
     %{subscription: paused_subscription} = Factory.active_subscription(%{owner_id: "sub-paused"})
 
@@ -69,6 +153,171 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
 
     assert html =~ Copy.subscriptions_list_filtered_empty_title()
     assert html =~ Copy.subscriptions_list_filtered_empty_body()
+  end
+
+  test "loading subscriptions do not announce a numerical result count", %{conn: conn} do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+
+    assert {:ok, _view, html} =
+             live(conn, "/billing/subscriptions?phase196_state=loading-skeleton")
+
+    assert html =~ ~s(data-ax-state="loading-skeleton")
+    assert Floki.find(Floki.parse_document!(html), "[data-role='loading-skeleton']") != []
+
+    assert html
+           |> Floki.parse_document!()
+           |> Floki.find("[data-ax-result-count]")
+           |> Enum.empty?()
+  end
+
+  test "a completed one-page subscription list owns one result summary", %{conn: conn} do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+
+    assert {:ok, _view, html} = live(conn, "/billing/subscriptions?view=all")
+
+    result_counts =
+      html
+      |> Floki.parse_document!()
+      |> Floki.find("[data-ax-result-count]")
+
+    assert Enum.map(result_counts, &Floki.text/1) == ["Showing 2 subscriptions"]
+    refute html =~ ~s(data-role="pagination-progress")
+    refute html =~ ~s(data-role="end-of-list")
+  end
+
+  test "initial read failure retains scoped subscription controls and retry context", %{
+    conn: conn
+  } do
+    owner_id = Ecto.UUID.generate()
+    owner_slug = "phase2575-initial-#{System.unique_integer([:positive])}"
+    search = "phase2575-initial-#{System.unique_integer([:positive])}"
+
+    %{subscription: allowed} =
+      Factory.active_subscription(%{
+        owner_type: "Organization",
+        owner_id: owner_id,
+        email: "#{search}@allowed.example.test"
+      })
+
+    %{subscription: _foreign} =
+      Factory.active_subscription(%{
+        owner_type: "Organization",
+        owner_id: Ecto.UUID.generate(),
+        email: "#{search}@foreign.example.test"
+      })
+
+    scope = subscription_owner_scope(owner_id, owner_slug)
+    CollectionQueryStore.fail_once_at(:initial)
+
+    {:ok, view, html} =
+      live_collection(conn, scope, %{"view" => "all", "q" => search}, 1)
+
+    assert html =~ ~s(data-role="unavailable-state")
+    assert html =~ ~s(role="alert")
+    assert html =~ "Subscription presets"
+    assert html =~ search
+    assert html =~ "Reset filters"
+    assert result_count_nodes(html) == []
+
+    html = render_click(element(view, "[data-role='retry-read']"))
+
+    assert html =~ to_string(allowed.id)
+    assert html =~ "#{search}@allowed.example.test"
+    refute html =~ "#{search}@foreign.example.test"
+    refute html =~ ~s(data-role="unavailable-state")
+
+    [initial_call, retry_call] = CollectionQueryStore.calls()
+
+    for opts <- [initial_call, retry_call] do
+      assert Keyword.get(opts, :filter) == %{q: search}
+      assert is_nil(Keyword.get(opts, :cursor))
+      assert Keyword.get(opts, :limit) == 1
+      assert Keyword.get(opts, :owner_scope) == scope
+    end
+  end
+
+  test "partial subscription failure keeps rows and retries the failed scoped cursor", %{
+    conn: conn
+  } do
+    owner_id = Ecto.UUID.generate()
+    owner_slug = "phase2575-partial-#{System.unique_integer([:positive])}"
+    search = "phase2575-partial-#{System.unique_integer([:positive])}"
+
+    allowed =
+      for index <- 1..3 do
+        %{subscription: subscription} =
+          Factory.active_subscription(%{
+            owner_type: "Organization",
+            owner_id: owner_id,
+            email: "#{search}-#{index}@allowed.example.test"
+          })
+
+        subscription
+      end
+
+    %{subscription: _foreign} =
+      Factory.active_subscription(%{
+        owner_type: "Organization",
+        owner_id: Ecto.UUID.generate(),
+        email: "#{search}-foreign@other.example.test"
+      })
+
+    scope = subscription_owner_scope(owner_id, owner_slug)
+    CollectionQueryStore.fail_once_at(:cursor)
+
+    {:ok, view, html} =
+      live_collection(conn, scope, %{"view" => "all", "q" => search}, 1)
+
+    assert length(Floki.find(Floki.parse_document!(html), "tbody > tr[data-row-id]")) == 1
+    assert html =~ ~s(data-role="load-more")
+
+    partial_html = render_click(element(view, "[data-role='load-more']"))
+
+    assert partial_html =~ ~s(data-role="partial-read-error")
+    assert partial_html =~ ~s(role="alert")
+    assert length(Floki.find(Floki.parse_document!(partial_html), "tbody > tr[data-row-id]")) == 1
+    assert result_count_nodes(partial_html) == []
+
+    [initial_call, failed_call] = CollectionQueryStore.calls()
+    failed_cursor = Keyword.fetch!(failed_call, :cursor)
+    assert is_binary(failed_cursor)
+    assert Keyword.get(failed_call, :filter) == %{q: search}
+    assert Keyword.get(failed_call, :limit) == 1
+    assert Keyword.get(failed_call, :owner_scope) == scope
+    assert is_nil(Keyword.get(initial_call, :cursor))
+
+    recovered_html = render_click(element(view, "[data-role='retry-read']"))
+
+    assert recovered_html =~ ~s(data-role="load-more")
+
+    assert length(Floki.find(Floki.parse_document!(recovered_html), "tbody > tr[data-row-id]")) ==
+             2
+
+    refute recovered_html =~ ~s(data-role="partial-read-error")
+    refute recovered_html =~ "#{search}-foreign@other.example.test"
+
+    [_initial_call, _failed_call, retry_call] = CollectionQueryStore.calls()
+    assert Keyword.get(retry_call, :cursor) == failed_cursor
+    assert Keyword.get(retry_call, :filter) == %{q: search}
+    assert Keyword.get(retry_call, :limit) == 1
+    assert Keyword.get(retry_call, :owner_scope) == scope
+
+    complete_html = render_click(element(view, "[data-role='load-more']"))
+
+    assert length(Floki.find(Floki.parse_document!(complete_html), "tbody > tr[data-row-id]")) ==
+             3
+
+    assert complete_html =~ "Showing 3 subscriptions"
+    assert complete_html =~ ~s(data-role="pagination-progress">3 subscriptions loaded<)
+    assert complete_html =~ ~s(data-role="end-of-list">End of list<)
+    refute complete_html =~ "#{search}-foreign@other.example.test"
+
+    assert Enum.all?(CollectionQueryStore.calls(), fn opts ->
+             Keyword.get(opts, :filter) == %{q: search} and
+               Keyword.get(opts, :limit) == 1 and Keyword.get(opts, :owner_scope) == scope
+           end)
+
+    assert length(allowed) == 3
   end
 
   test "bare navigation push_patches to default queue status past_due,canceling", %{conn: conn} do
@@ -893,6 +1142,39 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
 
   defp assert_one_h1(html) do
     assert html |> Floki.parse_document!() |> Floki.find("h1") |> length() == 1
+  end
+
+  defp live_collection(conn, scope, params, limit) do
+    table_path = "/billing/subscriptions?org=#{URI.encode_www_form(scope.organization_slug)}"
+
+    live_isolated(conn, CollectionLive,
+      session: %{
+        "owner_scope" => scope,
+        "table_path" => table_path,
+        "params" => params,
+        "limit" => limit
+      }
+    )
+  end
+
+  defp subscription_owner_scope(owner_id, owner_slug) do
+    %OwnerScope{
+      mode: :organization,
+      current_admin: %{id: "admin_1", role: :admin},
+      organization_id: owner_id,
+      organization_slug: owner_slug,
+      organization_display_name: "Pilot organization",
+      platform_admin?: true,
+      admin_org_ids: [owner_id],
+      active_organization_id: owner_id,
+      active_organization_slug: owner_slug
+    }
+  end
+
+  defp result_count_nodes(html) do
+    html
+    |> Floki.parse_document!()
+    |> Floki.find("[data-ax-result-count]")
   end
 
   defp identity_subscription(attrs) do
