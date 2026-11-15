@@ -118,13 +118,9 @@ test.describe("Phase 257.5 subscription collection pilot", () => {
 
     const captureShell = async (name, scenario, visibleSelectors) => {
       const screenshotPath = testInfo.outputPath(`${name}-light-1280x900.png`);
-      await page.evaluate(() => {
-        window.scrollTo(0, 0);
-        return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      });
-      const box = await shell.boundingBox();
-      expect(box).toEqual({ x: 0, y: 0, width: 1280, height: 900 });
-      await page.screenshot({ path: screenshotPath, animations: "disabled" });
+      await page.evaluate(
+        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      );
       const summaryCount = await resultCount.count();
       const summaryPath = summaryCount
         ? testInfo.outputPath(`${name}-result-summary.png`)
@@ -133,6 +129,9 @@ test.describe("Phase 257.5 subscription collection pilot", () => {
         await expect(resultCount).toBeVisible();
         await resultCount.screenshot({ path: summaryPath, animations: "disabled" });
       }
+      const box = await shell.boundingBox();
+      expect(box).toEqual({ x: 0, y: 0, width: 1280, height: 900 });
+      await shell.screenshot({ path: screenshotPath, animations: "disabled" });
       const url = new URL(page.url());
       const record = {
         path: path.relative(repoRoot, screenshotPath),
@@ -183,7 +182,7 @@ test.describe("Phase 257.5 subscription collection pilot", () => {
           path: path.relative(repoRoot, summaryPath),
           sha256: sha256(summaryPath),
         },
-        capture_mode: "viewport screenshot with #accrue-admin-shell at 1280x900",
+        capture_mode: "element screenshot of #accrue-admin-shell",
       };
       captures.push(record);
       return record;
