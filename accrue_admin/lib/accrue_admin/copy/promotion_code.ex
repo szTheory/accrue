@@ -38,19 +38,19 @@ defmodule AccrueAdmin.Copy.PromotionCode do
 
   def promotion_codes_list_result_label_pair, do: {"promotion code", "promotion codes"}
 
-  def promotion_codes_index_kpi_section_aria_label, do: "Promotion code summary"
+  def promotion_codes_index_kpi_section_aria_label, do: "Catalog totals"
 
-  def promotion_codes_kpi_label_codes, do: "Codes"
+  def promotion_codes_kpi_label_codes, do: "All catalog promotion codes"
 
   def promotion_codes_kpi_meta_all_local_rows, do: "All local promotion code rows"
 
-  def promotion_codes_kpi_label_active, do: "Active"
+  def promotion_codes_kpi_label_active, do: "Codes marked active"
 
   def promotion_codes_kpi_inactive_suffix, do: " inactive"
 
   def promotion_codes_kpi_meta_activation_state, do: "Operator-visible activation state"
 
-  def promotion_codes_kpi_label_expiring, do: "Expiring"
+  def promotion_codes_kpi_label_expiring, do: "Codes with an expiry not in the past"
 
   def promotion_codes_kpi_redemptions_suffix, do: " redemptions"
 

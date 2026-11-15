@@ -116,7 +116,10 @@ defmodule AccrueAdmin.Live.PromotionCodesLive do
           </:description>
 
           <:stat_strip>
-            <StatStrip.stat_strip label={Copy.promotion_codes_index_kpi_section_aria_label()}>
+            <StatStrip.stat_strip
+              :if={catalog_totals_present?(@summary)}
+              label={Copy.promotion_codes_index_kpi_section_aria_label()}
+            >
               <:stat
                 label={Copy.promotion_codes_kpi_label_codes()}
                 value={Integer.to_string(@summary.total_count)}
@@ -189,7 +192,7 @@ defmodule AccrueAdmin.Live.PromotionCodesLive do
               compact={true}
               items={promotion_code_lens_chips(@params, @table_path)}
               label="Promotion code view"
-              result_count={status.visible_count}
+              result_count={status.result_count}
               result_label={Copy.promotion_codes_list_result_label_pair()}
               clear_all_label={Copy.data_table_clear_filters_label()}
             />
@@ -239,6 +242,10 @@ defmodule AccrueAdmin.Live.PromotionCodesLive do
         |> Repo.one()
         |> Kernel.||(0)
     }
+  end
+
+  defp catalog_totals_present?(summary) do
+    summary.total_count > 0 or summary.active_count > 0 or summary.expiring_count > 0
   end
 
   defp promotion_code_link(row, mount_path, owner_scope, params, surface) do
