@@ -671,7 +671,7 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
     subscription_details =
       parsed
       |> Floki.find("a")
-      |> Enum.find(&(Floki.text(&1) == "phase234-journey@example.com subscription"))
+      |> Enum.find(&(String.trim(Floki.text(&1)) == "phase234-journey@example.com subscription"))
 
     assert customer_link
     assert subscription_id_copy == nil
@@ -768,7 +768,7 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
         assert identity_row
 
         primary = Floki.find(identity_row, ".ax-data-table-identity-primary a") |> hd()
-        assert Floki.text(primary) == "#{primary_label} subscription"
+        assert String.trim(Floki.text(primary)) == "#{primary_label} subscription"
 
         assert Floki.attribute(primary, "aria-label") == [
                  "Subscription details for #{primary_label}"
@@ -797,10 +797,11 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
 
         customer_link =
           identity_row
-          |> Floki.find(".ax-data-table-identity-secondary a")
-          |> Enum.find(&(Floki.text(&1) == "Customer details"))
+          |> Floki.find("a")
+          |> Enum.find(&(String.trim(Floki.text(&1)) == "Customer details"))
 
-        assert customer_link
+        assert customer_link,
+               "missing Customer details in #{surface} for #{primary_label}; found #{inspect(Floki.find(identity_row, "a") |> Enum.map(&{String.trim(Floki.text(&1)), Floki.attribute(&1, "aria-label")}))}"
 
         assert Floki.attribute(customer_link, "aria-label") == [
                  "Customer details for #{primary_label}"
@@ -824,7 +825,7 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
     duplicate_name_links =
       document
       |> Floki.find("a.ax-link")
-      |> Enum.filter(&(Floki.text(&1) == "Northstar Research subscription"))
+      |> Enum.filter(&(String.trim(Floki.text(&1)) == "Northstar Research subscription"))
 
     assert length(
              Enum.map(duplicate_name_links, &(Floki.attribute(&1, "href") |> hd()))

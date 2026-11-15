@@ -299,9 +299,8 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
     """
   end
 
-  # Primary link resolves to the subscription's own detail page (D-01's literal href
-  # mandate) with customer-first TEXT for scannability; secondary link cross-navigates to
-  # the customer (mirrors invoices_live.ex's bidirectional identity-cell pattern).
+  # Keep the recognizable customer identity while making the primary destination explicit;
+  # the secondary link remains a separate customer-detail destination.
   defp identity_cell(row, mount_path, owner_scope, params, surface) do
     list_path =
       mount_path
@@ -320,28 +319,48 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
         "return_to" => return_to
       })
 
-    subscription_id = row.processor_id || row.id
+    {subscription_id, subscription_id_label} = subscription_identifier(row)
 
     assigns = %{
       customer_href: customer_href,
       customer_label: customer_label(row),
       subscription_href: subscription_href,
       badge_id: "ax-id-badge-subscription-#{surface}-#{row.id}",
-      subscription_id: subscription_id
+      subscription_id: subscription_id,
+      subscription_id_label: subscription_id_label
     }
 
     ~H"""
     <DataTable.identity_cell label={@customer_label}>
-      <:primary><.link href={@subscription_href} class="ax-link"><%= @customer_label %></.link></:primary>
+      <:primary>
+        <.link href={@subscription_href} class="ax-link" aria-label={"Subscription details for #{@customer_label}"}>
+          <%= @customer_label %> subscription
+        </.link>
+      </:primary>
       <:secondary>
-        <IdBadge.id_badge id={@badge_id} id_value={to_string(@subscription_id)} label="Copy subscription ID" copy_label="subscription ID" variant="plain" />
+        <div class="ax-data-table-value">
+          <span class="ax-label"><%= @subscription_id_label %></span>
+          <IdBadge.id_badge
+            id={@badge_id}
+            id_value={to_string(@subscription_id)}
+            label={"Copy " <> @subscription_id_label}
+            copy_label={@subscription_id_label}
+            variant="plain"
+          />
+        </div>
         <.link href={@customer_href} class="ax-label ax-muted" aria-label={"Customer details for #{@customer_label}"}>Customer details</.link>
       </:secondary>
     </DataTable.identity_cell>
     """
   end
 
-  defp customer_label(row), do: row.customer_name || row.customer_email || row.customer_id
+  defp subscription_identifier(%{processor_id: processor_id})
+       when is_binary(processor_id) and processor_id != "",
+       do: {processor_id, "Processor subscription ID"}
+
+  defp subscription_identifier(row), do: {row.id, "Subscription record ID"}
+
+  defp customer_label(row), do: row.customer_name || row.customer_email || "Customer record"
 
   defp state_cell(row) do
     {status, label} = lifecycle_status(row)
