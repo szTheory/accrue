@@ -1110,6 +1110,8 @@ Phase 255 decisions: keep owner direction, repository behavior, synthetic scenar
 
 Phase 257.3 decisions: keep filter state in navigable URLs while server-side owner scope remains the authorization boundary; replace history for transient single-field search and push deliberate criteria, presets, submit and Reset; derive history intent before removing `_target`, CSRF and `_unused_*` transport metadata. Keep Coupon and PromotionCode as global catalogs, and distinguish automated UI evidence from unmeasured operator comprehension and provider outcomes.
 
+Phase 257.5 decisions: use nullable `result_count` as the resolved-summary signal while retaining `visible_count` as the loaded-row value; keep filtered-empty, first-use empty, loading, retryable error, and denied-access states distinct; preserve collection ownership and authorization while changing summary and state copy. Source-bound review claims remain limited to exact assessed cases; operator comprehension and provider outcomes remain unmeasured.
+
 Phase 244 decisions: use explicit producer-confirmed labels, keep unknown outcomes neutral, preserve exact evidence and native disclosure intent through patches, and associate bulk outcomes only with already-authorized delivery reads. Reuse existing test owners and bind each result to the revision tested.
 
 | Decision | Outcome |
@@ -1171,4 +1173,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-14 after Phase 257.3 verification and completion.*
+*Last updated: 2026-11-15 after Phase 257.5 verification and completion.*
