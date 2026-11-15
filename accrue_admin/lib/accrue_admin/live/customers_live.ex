@@ -177,8 +177,8 @@ defmodule AccrueAdmin.Live.CustomersLive do
           table_caption={Copy.customers_index_table_caption()}
         >
           <:list_status :let={status}>
-            <p class="ax-body-sm ax-customer-result-count" data-ax-result-count role="status" aria-live="polite" aria-atomic="true">
-              {customer_result_label(status.visible_count)}
+            <p :if={!is_nil(status.result_count)} class="ax-body-sm ax-customer-result-count" data-ax-result-count role="status" aria-live="polite" aria-atomic="true">
+              {customer_result_label(status.result_count)}
             </p>
             <.link
               :if={filter_active?(@params)}

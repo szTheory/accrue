@@ -335,7 +335,7 @@ defmodule AccrueAdmin.CustomersLiveTest do
 
     render_patch(view, "/billing/customers?org=customer-filter-scope&owner_type=User")
     assert has_element?(view, "input[name='owner_type'][value='User'][checked]")
-    assert has_element?(view, "[data-ax-result-count]", "Showing 0 customers")
+    refute has_element?(view, "[data-ax-result-count]")
     assert has_element?(view, "[data-role='list-status'] [data-role='clear-filters']")
     refute has_element?(view, "[data-role='filter-form'] [data-role='clear-filters']")
 
@@ -554,13 +554,14 @@ defmodule AccrueAdmin.CustomersLiveTest do
     {loading_key, loading_value} = ListContracts.loading_fixture()
 
     populated_conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
-    assert {:ok, _view, populated_html} = live_list(populated_conn, contract.route <> "?view=all")
+    assert {:ok, _view, populated_html} =
+             live_list(populated_conn, contract.route <> "?view=all&q=Captain")
     assert_list_state(populated_html, contract, "populated")
     populated_document = Floki.parse_document!(populated_html)
     [customer_row] = Floki.find(populated_document, "tbody > tr[data-row-id]")
     assert Floki.text(customer_row) =~ "Captain Customer"
     assert [result_count] = Floki.find(populated_document, "[data-ax-result-count][role='status']")
-    assert Floki.text(result_count) == "Showing 1 customer"
+    assert String.trim(Floki.text(result_count)) == "Showing 1 customer"
 
     empty_org = Ecto.UUID.generate()
 
