@@ -53,9 +53,10 @@ test.describe("Phase 257.5 subscription collection pilot", () => {
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
     await page.setViewportSize({ width: 1280, height: 900 });
     await login(page, QUEUE_ROUTE);
-    await page.waitForFunction(() => Boolean(window.liveSocket && window.liveSocket.isConnected()), null, {
+    await page.waitForFunction(() => Boolean(window.liveSocket?.main?.isConnected?.()), null, {
       timeout: 15_000,
     });
+    await expect(page.locator('[data-phx-main].phx-connected')).toHaveCount(1);
     await page.evaluate(async () => {
       await document.fonts.ready;
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -189,6 +190,9 @@ test.describe("Phase 257.5 subscription collection pilot", () => {
     };
 
     const resultCount = page.locator("[data-ax-result-count]");
+    await expect(page.locator(".ax-page-header h1")).toBeVisible();
+    await expect(page.locator("#subscriptions-filter-q")).toBeVisible();
+    await expect(page.locator("#subscriptions-filter-status-picker")).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Subscription presets" })).toBeVisible();
     await expect(page.locator('[data-ax-list="subscriptions"] [data-row-id]:visible')).toHaveCount(1);
     await expect(resultCount).toHaveCount(1);
