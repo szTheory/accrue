@@ -172,6 +172,24 @@ test.describe("Phase 257.4 Webhook identity and copy", () => {
     await expect(page.locator("[data-ax-toast][role=status]")).toHaveCount(1);
     await expect(copyButton).toBeFocused();
     await expect(page).toHaveURL(/\/billing\/webhooks\?/);
+
+    await page.evaluate(() => { window.__phase2574Clipboard.mode = "reject"; });
+    await page.keyboard.press("Space");
+    await expect.poll(() => page.evaluate(() => window.__phase2574Clipboard.writes.length)).toBe(2);
+    await expect(page.locator("[data-ax-toast]")).toHaveText("Could not copy. Select the text to copy it manually.");
+    const recovery = row.locator("[data-clipboard-recovery-for]");
+    await expect(recovery).toHaveCount(1);
+    await expect(recovery).toHaveValue("evt_e2e_phase191_dead");
+    await expect(recovery).toHaveAccessibleName("Full Stripe event ID");
+    await expect(copyButton).toBeFocused();
+
+    await page.keyboard.press("Enter");
+    await expect.poll(() => page.evaluate(() => window.__phase2574Clipboard.writes.length)).toBe(3);
+    await expect(recovery).toHaveCount(1);
+    await expect(recovery).toHaveValue("evt_e2e_phase191_dead");
+    await expect(page.locator("[data-ax-toast][role=status]")).toHaveCount(1);
+    await expect(copyButton).toBeFocused();
+    await expect(page).toHaveURL(/\/billing\/webhooks\?/);
   });
 
   test("257.4 identity Webhook detail returns to its scoped filtered list", async ({ page, request }) => {
