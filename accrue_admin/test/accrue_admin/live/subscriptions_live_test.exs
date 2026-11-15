@@ -671,11 +671,15 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
     subscription_details =
       parsed
       |> Floki.find("a")
-      |> Enum.find(&(Floki.text(&1) == "phase234-journey@example.com"))
+      |> Enum.find(&(Floki.text(&1) == "phase234-journey@example.com subscription"))
 
     assert customer_link
     assert subscription_id_copy == nil
     assert subscription_details
+
+    assert Floki.attribute(subscription_details, "aria-label") == [
+             "Subscription details for phase234-journey@example.com"
+           ]
 
     id_copy =
       parsed
@@ -683,6 +687,12 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
       |> Enum.find(&(Floki.attribute(&1, "data-clipboard-text") == [subscription.processor_id]))
 
     assert id_copy
+    assert Floki.attribute(id_copy, "aria-label") == ["Copy Processor subscription ID"]
+    assert Floki.attribute(id_copy, "data-clipboard-label") == ["Processor subscription ID"]
+
+    assert Floki.attribute(customer_link, "aria-label") == [
+             "Customer details for phase234-journey@example.com"
+           ]
 
     assert Floki.attribute(customer_link, "href") |> hd() =~
              "/customers/#{subscription.customer_id}"
@@ -697,7 +707,130 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
     assert detail_query["return_to"] =~ "status=active"
     assert detail_query["return_to"] =~ "view=all"
 
-    assert_before(html, "phase234-journey@example.com", subscription.processor_id)
+    customer_path = Floki.attribute(customer_link, "href") |> hd()
+    customer_query = customer_path |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+    assert customer_query["org"] == "journey-org"
+    assert customer_query["return_to"] =~ "/billing/subscriptions?"
+    assert customer_query["return_to"] =~ "status=active"
+    assert customer_query["return_to"] =~ "view=all"
+
+    assert_before(html, "phase234-journey@example.com subscription", "Processor subscription ID")
+    assert_before(html, "Processor subscription ID", subscription.processor_id)
+  end
+
+  test "subscription identities distinguish destinations and ID kinds in table and card rows", %{
+    conn: conn
+  } do
+    processor_record =
+      identity_subscription(%{
+        name: "Northstar Research",
+        email: "phase2574-sub-processor@example.test",
+        processor_id: "sub_phase2574_processor"
+      })
+
+    local_record =
+      identity_subscription(%{
+        name: "Northstar Research",
+        email: "phase2574-sub-local@example.test",
+        processor_id: nil
+      })
+
+    missing_contact_record =
+      identity_subscription(%{
+        name: nil,
+        email: nil,
+        processor_id: "sub_phase2574_missing_contact"
+      })
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    {:ok, _view, html} = live(conn, "/billing/subscriptions?view=all&status=active")
+    document = Floki.parse_document!(html)
+
+    cases = [
+      {processor_record, "Northstar Research", "Processor subscription ID",
+       "sub_phase2574_processor"},
+      {local_record, "Northstar Research", "Subscription record ID",
+       local_record.subscription.id},
+      {missing_contact_record, "Customer record", "Processor subscription ID",
+       "sub_phase2574_missing_contact"}
+    ]
+
+    for {%{customer: customer, subscription: subscription}, primary_label, id_label, id_value} <-
+          cases do
+      for surface <- ["table", "card"] do
+        identity_row =
+          document
+          |> Floki.find("[data-row-id='#{subscription.id}']")
+          |> Enum.find(
+            &(Floki.find(&1, "#ax-id-badge-subscription-#{surface}-#{subscription.id}") != [])
+          )
+
+        assert identity_row
+
+        primary = Floki.find(identity_row, ".ax-data-table-identity-primary a") |> hd()
+        assert Floki.text(primary) == "#{primary_label} subscription"
+
+        assert Floki.attribute(primary, "aria-label") == [
+                 "Subscription details for #{primary_label}"
+               ]
+
+        primary_query =
+          primary
+          |> Floki.attribute("href")
+          |> hd()
+          |> URI.parse()
+          |> Map.fetch!(:query)
+          |> URI.decode_query()
+
+        assert primary_query["return_to"] =~ "/billing/subscriptions?"
+        assert primary_query["return_to"] =~ "view=all"
+        assert primary_query["return_to"] =~ "status=active"
+
+        copy_button =
+          Floki.find(identity_row, "#ax-id-badge-subscription-#{surface}-#{subscription.id}")
+          |> hd()
+
+        assert Floki.attribute(copy_button, "data-clipboard-text") == [to_string(id_value)]
+        assert Floki.attribute(copy_button, "data-clipboard-label") == [id_label]
+        assert Floki.attribute(copy_button, "aria-label") == ["Copy #{id_label}"]
+        assert Floki.text(identity_row) =~ id_label
+
+        customer_link =
+          identity_row
+          |> Floki.find(".ax-data-table-identity-secondary a")
+          |> Enum.find(&(Floki.text(&1) == "Customer details"))
+
+        assert customer_link
+
+        assert Floki.attribute(customer_link, "aria-label") == [
+                 "Customer details for #{primary_label}"
+               ]
+
+        customer_query =
+          customer_link
+          |> Floki.attribute("href")
+          |> hd()
+          |> URI.parse()
+          |> Map.fetch!(:query)
+          |> URI.decode_query()
+
+        assert customer_query["return_to"] =~ "/billing/subscriptions?"
+        assert customer_query["return_to"] =~ "view=all"
+        assert customer_query["return_to"] =~ "status=active"
+        assert Floki.attribute(customer_link, "href") |> hd() =~ "/customers/#{customer.id}"
+      end
+    end
+
+    duplicate_name_links =
+      document
+      |> Floki.find("a.ax-link")
+      |> Enum.filter(&(Floki.text(&1) == "Northstar Research subscription"))
+
+    assert length(
+             Enum.map(duplicate_name_links, &(Floki.attribute(&1, "href") |> hd()))
+             |> Enum.uniq()
+           ) ==
+             2
   end
 
   test "invalid cursor recovers to the first page without dropping organization or filters", %{
@@ -759,6 +892,34 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
 
   defp assert_one_h1(html) do
     assert html |> Floki.parse_document!() |> Floki.find("h1") |> length() == 1
+  end
+
+  defp identity_subscription(attrs) do
+    unique = System.unique_integer([:positive])
+    owner_id = "phase2574-sub-identity-owner-#{unique}"
+    email = "phase2574-sub-identity-#{unique}@example.test"
+
+    %{customer: customer, subscription: subscription} =
+      Factory.active_subscription(%{
+        owner_type: "User",
+        owner_id: owner_id,
+        email: email
+      })
+
+    customer =
+      Repo.update!(
+        Ecto.Changeset.change(customer,
+          name: Map.get(attrs, :name),
+          email: Map.get(attrs, :email, email)
+        )
+      )
+
+    subscription =
+      Repo.update!(
+        Ecto.Changeset.change(subscription, processor_id: Map.get(attrs, :processor_id))
+      )
+
+    %{customer: customer, subscription: subscription}
   end
 
   defp create_boundary_subscriptions(customer, count, inserted_at) do

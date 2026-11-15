@@ -183,9 +183,16 @@ defmodule AccrueAdmin.CustomerLiveTest do
       |> Floki.find(~s(details[data-ax-drill-section="customer-record-details"]))
       |> Floki.text()
 
+    assert metadata =~ "Customer record ID"
     assert metadata =~ customer.id
+    assert metadata =~ "Processor customer ID"
+    assert metadata =~ customer.processor_id
+    assert metadata =~ "Owner record"
+    assert metadata =~ "User #{customer.owner_id}"
     assert metadata =~ customer.owner_id
     assert metadata =~ "Current Admin"
+    assert metadata =~ "Admin user admin_1"
+    refute metadata =~ "Billed owner"
     assert metadata =~ "Preferred locale"
     refute has_element?(view, "[data-ax-related-resources]")
     refute html =~ "status active"
