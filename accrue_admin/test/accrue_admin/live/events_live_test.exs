@@ -435,6 +435,71 @@ defmodule AccrueAdmin.EventsLiveTest do
     assert loading_html =~ contract.states.loading
   end
 
+  test "uses one resolved summary for ordinary, duplicate, and long Event results", %{conn: conn} do
+    {:ok, _duplicate} =
+      Events.record(%{
+        type: "invoice.payment_failed.in_scope",
+        subject_type: "Invoice",
+        subject_id: "event_duplicate_subject",
+        actor_type: "admin",
+        actor_id: "admin_1"
+      })
+
+    long_type = "invoice.payment_failed.long-content-" <> String.duplicate("request-", 12)
+
+    {:ok, _long_event} =
+      Events.record(%{
+        type: long_type,
+        subject_type: "Invoice",
+        subject_id: "event_long_content_subject",
+        actor_type: "admin",
+        actor_id: "admin_1"
+      })
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+
+    assert {:ok, _view, many_html} = live(conn, "/billing/events")
+    assert event_result_count_labels(many_html) == ["Showing 5 events"]
+    refute many_html =~ "events loaded"
+    refute many_html =~ "End of list"
+
+    duplicate_path = "/billing/events?type=invoice.payment_failed.in_scope"
+    assert {:ok, _view, duplicate_html} = live(conn, duplicate_path)
+    assert event_result_count_labels(duplicate_html) == ["Showing 2 events"]
+    refute duplicate_html =~ "events loaded"
+    refute duplicate_html =~ "End of list"
+
+    long_path = "/billing/events?#{URI.encode_query(%{"type" => long_type})}"
+    assert {:ok, _view, long_html} = live(conn, long_path)
+    assert long_html =~ long_type
+    assert event_result_count_labels(long_html) == ["Showing 1 event"]
+
+    {loading_key, loading_value} = ListContracts.loading_fixture()
+
+    assert {:ok, _view, loading_html} =
+             live(conn, "/billing/events?#{loading_key}=#{loading_value}")
+
+    assert_list_state(loading_html, ListContracts.fetch!(:events), "loading-skeleton")
+    assert event_result_count_labels(loading_html) == []
+
+    empty_org = Ecto.UUID.generate()
+
+    empty_conn =
+      Phoenix.ConnTest.build_conn()
+      |> Phoenix.ConnTest.init_test_session(
+        admin_token: "admin",
+        active_organization_id: empty_org,
+        active_organization_slug: "empty-event-summary",
+        admin_organization_ids: [empty_org]
+      )
+
+    assert {:ok, _view, empty_html} =
+             live(empty_conn, "/billing/events?org=empty-event-summary&view=all")
+
+    assert event_result_count_labels(empty_html) == []
+    assert empty_html =~ Copy.events_list_first_run_empty_title()
+  end
+
   # --- Plan 175-06 / 197-06: Compliance actor-lens chip tests ---
 
   test "events list always renders the Admin changes chip element", %{conn: conn} do
@@ -718,6 +783,13 @@ defmodule AccrueAdmin.EventsLiveTest do
   defp assert_list_state(html, contract, state) do
     assert html =~ ~s(data-ax-list="#{contract.list_id}")
     assert html =~ ~s(data-ax-state="#{state}")
+  end
+
+  defp event_result_count_labels(html) do
+    html
+    |> Floki.parse_document!()
+    |> Floki.find("[data-ax-result-count]")
+    |> Enum.map(&(&1 |> Floki.text() |> String.trim()))
   end
 
   defp assert_one_h1(html) do
