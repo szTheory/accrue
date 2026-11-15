@@ -1,0 +1,501 @@
+{
+  "phase": "257.5-01",
+  "source_revision": "982dbf564b4fac0fae7e2a3e37d1dc35b8cd426a",
+  "source_sha256": {
+    "lib/accrue_admin/live/subscriptions_live.ex": "fdc1e21a60059de4e68960d4c369ec07b12843a1dc089a2160f57cfada7660b1",
+    "lib/accrue_admin/components/data_table.ex": "52d1f2a3973fc0c97f54cb08abe88d202361ebe05a769a984d35e1805fba1dc3",
+    "lib/accrue_admin/components/filter_chip_bar.ex": "763a5f57d313fed38acda6769e6267791117bf2d468d53ddfb183a0cb4160a05",
+    "assets/css/app.css": "c25539a83bd96123260061d4747027b66ac28aec35c0a7487436dec98d5f6ad3",
+    "assets/css/theme.css": "a9d63bd6bf3ddf226bdab21a620c01c4a1eb98369812fb6e712bec3e75e6a4ce",
+    "priv/static/accrue_admin.css": "3c76116e30a3e0f8afb34c70be386c8486d2bea2657062a0be6a5354799a426b",
+    "e2e/admin-collection-states-phase2575.spec.js": "6bf2cc60f0b66e0575c5d10ab7aff41ee8bb6da593b251a349f126036d1f371f"
+  },
+  "before_capture": {
+    "path": "tmp/phase2575/before-20261115-01/subscription-history-phase-c3d67-coped-detail-return-aligned-chromium-desktop/subscription-presets-after-queue-light-1280x900.png",
+    "sha256": "8f719edb38238cd78f4a1c6c96de66ee61c1c96867c8a5ea356757d72547de07",
+    "route": "/billing/subscriptions?status=past_due%2Ccanceling",
+    "scenario": "phase191-matrix / at-risk Subscription queue and visible preset group",
+    "fixture_subscription_id": "19100000-0000-4000-8000-000000000010",
+    "fixture_customer_id": "19100000-0000-4000-8000-000000000001",
+    "viewport": {
+      "width": 1280,
+      "height": 900
+    },
+    "theme": "light",
+    "zoom": 1,
+    "capture_mode": "element screenshot of #accrue-admin-shell",
+    "shell_box": {
+      "x": 0,
+      "y": 0,
+      "width": 1280,
+      "height": 900
+    }
+  },
+  "after_captures": [
+    {
+      "path": "tmp/phase2575/b0f81e22e6870f286b9b91d12f6da6b3c60f/admin-collection-states-ph-efeb2-lt-empty-and-loading-states-chromium-desktop/queue-result-light-1280x900.png",
+      "sha256": "c32335dedee08f7bf116ab6d13609388ea89fe08ca5bfb9af9216b82885a7469",
+      "route": "/billing/subscriptions?status=past_due%2Ccanceling",
+      "scenario": "phase191-matrix / at-risk Subscription queue and visible preset group",
+      "fixture_subscription_id": "19100000-0000-4000-8000-000000000010",
+      "fixture_customer_id": "19100000-0000-4000-8000-000000000001",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "theme": "light",
+      "zoom": 1,
+      "brand_profile": {
+        "profile": "accrue",
+        "themeMode": "system",
+        "mediaTheme": "light",
+        "titleFont": "Besley, Georgia, \"Times New Roman\", serif",
+        "fontsReady": true,
+        "palette": {
+          "base": "#f3eedf",
+          "primary": "#17392d",
+          "accent": "#17392d"
+        },
+        "marks": {
+          "light": {
+            "src": "/billing/assets/accrue-symbol-32-light.svg",
+            "visible": true,
+            "loaded": true,
+            "renderedWidth": "32px"
+          },
+          "dark": {
+            "src": "/billing/assets/accrue-symbol-32-dark.svg",
+            "loaded": true
+          }
+        }
+      },
+      "visible_regions": [
+        "Subscription presets",
+        "one visible at-risk subscription row",
+        "one result summary"
+      ],
+      "result_summary": {
+        "text": "Showing 1 subscription",
+        "visible": true,
+        "bounds": {
+          "x": 1098.8125,
+          "y": 438,
+          "width": 149.1875,
+          "height": 20
+        },
+        "color": "rgb(91, 106, 96)",
+        "opacity": "1",
+        "textBounds": [
+          {
+            "x": 1098.8125,
+            "y": 440,
+            "width": 149.1875,
+            "height": 16
+          }
+        ],
+        "ancestors": [
+          {
+            "className": "ax-body ax-filter-chip-count",
+            "display": "block",
+            "visibility": "visible",
+            "opacity": "1",
+            "overflow": "visible",
+            "color": "rgb(91, 106, 96)"
+          },
+          {
+            "className": "ax-filter-chip-meta",
+            "display": "flex",
+            "visibility": "visible",
+            "opacity": "1",
+            "overflow": "visible",
+            "color": "rgb(23, 57, 45)"
+          },
+          {
+            "className": "ax-filter-chip-content",
+            "display": "flex",
+            "visibility": "visible",
+            "opacity": "1",
+            "overflow": "visible",
+            "color": "rgb(23, 57, 45)"
+          },
+          {
+            "className": "ax-filter-chip-bar ax-filter-chip-bar-compact",
+            "display": "grid",
+            "visibility": "visible",
+            "opacity": "1",
+            "overflow": "visible",
+            "color": "rgb(23, 57, 45)"
+          },
+          {
+            "className": "ax-data-table-list-status",
+            "display": "flex",
+            "visibility": "visible",
+            "opacity": "1",
+            "overflow": "visible",
+            "color": "rgb(23, 57, 45)"
+          },
+          {
+            "className": "ax-data-table",
+            "display": "flex",
+            "visibility": "visible",
+            "opacity": "1",
+            "overflow": "visible",
+            "color": "rgb(23, 57, 45)"
+          },
+          {
+            "className": "ax-page",
+            "display": "grid",
+            "visibility": "visible",
+            "opacity": "1",
+            "overflow": "visible",
+            "color": "rgb(23, 57, 45)"
+          },
+          {
+            "className": "ax-shell-content ax-content",
+            "display": "block",
+            "visibility": "visible",
+            "opacity": "1",
+            "overflow": "visible",
+            "color": "rgb(23, 57, 45)"
+          },
+          {
+            "className": "ax-shell-main",
+            "display": "flex",
+            "visibility": "visible",
+            "opacity": "1",
+            "overflow": "visible",
+            "color": "rgb(23, 57, 45)"
+          },
+          {
+            "className": "ax-shell",
+            "display": "grid",
+            "visibility": "visible",
+            "opacity": "1",
+            "overflow": "visible",
+            "color": "rgb(23, 57, 45)"
+          },
+          {
+            "className": "ax-shell-host",
+            "display": "block",
+            "visibility": "visible",
+            "opacity": "1",
+            "overflow": "visible",
+            "color": "rgb(23, 57, 45)"
+          },
+          {
+            "className": "phx-connected",
+            "display": "block",
+            "visibility": "visible",
+            "opacity": "1",
+            "overflow": "visible",
+            "color": "rgb(23, 57, 45)"
+          },
+          {
+            "className": "accrue-admin-shell",
+            "display": "block",
+            "visibility": "visible",
+            "opacity": "1",
+            "overflow": "visible",
+            "color": "rgb(23, 57, 45)"
+          },
+          {
+            "className": "accrue-admin",
+            "display": "block",
+            "visibility": "visible",
+            "opacity": "1",
+            "overflow": "visible",
+            "color": "rgb(0, 0, 0)"
+          }
+        ]
+      },
+      "result_summary_capture": {
+        "path": "tmp/phase2575/b0f81e22e6870f286b9b91d12f6da6b3c60f/admin-collection-states-ph-efeb2-lt-empty-and-loading-states-chromium-desktop/queue-result-result-summary.png",
+        "sha256": "5baad83ea4cf456d99c4e54b89684fa567bad358d6409d4519e8da8e212b6226"
+      },
+      "capture_mode": "element screenshot of #accrue-admin-shell"
+    },
+    {
+      "path": "tmp/phase2575/b0f81e22e6870f286b9b91d12f6da6b3c60f/admin-collection-states-ph-efeb2-lt-empty-and-loading-states-chromium-desktop/status-disclosure-open-light-1280x900.png",
+      "sha256": "c6892f2f166c2aa94fa37175ee413493bf20fd576a601d26755c5eaab11f9a69",
+      "route": "/billing/subscriptions?status=past_due%2Ccanceling",
+      "scenario": "phase191-matrix / open secondary status filters",
+      "fixture_subscription_id": "19100000-0000-4000-8000-000000000010",
+      "fixture_customer_id": "19100000-0000-4000-8000-000000000001",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "theme": "light",
+      "zoom": 1,
+      "brand_profile": {
+        "profile": "accrue",
+        "themeMode": "system",
+        "mediaTheme": "light",
+        "titleFont": "Besley, Georgia, \"Times New Roman\", serif",
+        "fontsReady": true,
+        "palette": {
+          "base": "#f3eedf",
+          "primary": "#17392d",
+          "accent": "#17392d"
+        },
+        "marks": {
+          "light": {
+            "src": "/billing/assets/accrue-symbol-32-light.svg",
+            "visible": true,
+            "loaded": true,
+            "renderedWidth": "32px"
+          },
+          "dark": {
+            "src": "/billing/assets/accrue-symbol-32-dark.svg",
+            "loaded": true
+          }
+        }
+      },
+      "visible_regions": [
+        "open secondary status filter disclosure",
+        "status choices visible",
+        "at-risk subscription remains visible"
+      ],
+      "result_summary": {
+        "text": "Showing 1 subscription",
+        "visible": true,
+        "bounds": {
+          "x": 1098.8125,
+          "y": 438,
+          "width": 149.1875,
+          "height": 20
+        },
+        "color": "rgb(91, 106, 96)",
+        "opacity": "1",
+        "textBounds": [
+          {
+            "x": 1098.8125,
+            "y": 440,
+            "width": 149.1875,
+            "height": 16
+          }
+        ],
+        "ancestors": [
+          {
+            "className": "ax-body ax-filter-chip-count",
+            "display": "block",
+            "visibility": "visible",
+            "opacity": "1",
+            "overflow": "visible",
+            "color": "rgb(91, 106, 96)"
+          },
+          {
+            "className": "ax-filter-chip-meta",
+            "display": "flex",
+            "visibility": "visible",
+            "opacity": "1",
+            "overflow": "visible",
+            "color": "rgb(23, 57, 45)"
+          },
+          {
+            "className": "ax-filter-chip-content",
+            "display": "flex",
+            "visibility": "visible",
+            "opacity": "1",
+            "overflow": "visible",
+            "color": "rgb(23, 57, 45)"
+          },
+          {
+            "className": "ax-filter-chip-bar ax-filter-chip-bar-compact",
+            "display": "grid",
+            "visibility": "visible",
+            "opacity": "1",
+            "overflow": "visible",
+            "color": "rgb(23, 57, 45)"
+          },
+          {
+            "className": "ax-data-table-list-status",
+            "display": "flex",
+            "visibility": "visible",
+            "opacity": "1",
+            "overflow": "visible",
+            "color": "rgb(23, 57, 45)"
+          },
+          {
+            "className": "ax-data-table",
+            "display": "flex",
+            "visibility": "visible",
+            "opacity": "1",
+            "overflow": "visible",
+            "color": "rgb(23, 57, 45)"
+          },
+          {
+            "className": "ax-page",
+            "display": "grid",
+            "visibility": "visible",
+            "opacity": "1",
+            "overflow": "visible",
+            "color": "rgb(23, 57, 45)"
+          },
+          {
+            "className": "ax-shell-content ax-content",
+            "display": "block",
+            "visibility": "visible",
+            "opacity": "1",
+            "overflow": "visible",
+            "color": "rgb(23, 57, 45)"
+          },
+          {
+            "className": "ax-shell-main",
+            "display": "flex",
+            "visibility": "visible",
+            "opacity": "1",
+            "overflow": "visible",
+            "color": "rgb(23, 57, 45)"
+          },
+          {
+            "className": "ax-shell",
+            "display": "grid",
+            "visibility": "visible",
+            "opacity": "1",
+            "overflow": "visible",
+            "color": "rgb(23, 57, 45)"
+          },
+          {
+            "className": "ax-shell-host",
+            "display": "block",
+            "visibility": "visible",
+            "opacity": "1",
+            "overflow": "visible",
+            "color": "rgb(23, 57, 45)"
+          },
+          {
+            "className": "phx-connected",
+            "display": "block",
+            "visibility": "visible",
+            "opacity": "1",
+            "overflow": "visible",
+            "color": "rgb(23, 57, 45)"
+          },
+          {
+            "className": "accrue-admin-shell",
+            "display": "block",
+            "visibility": "visible",
+            "opacity": "1",
+            "overflow": "visible",
+            "color": "rgb(23, 57, 45)"
+          },
+          {
+            "className": "accrue-admin",
+            "display": "block",
+            "visibility": "visible",
+            "opacity": "1",
+            "overflow": "visible",
+            "color": "rgb(0, 0, 0)"
+          }
+        ]
+      },
+      "result_summary_capture": {
+        "path": "tmp/phase2575/b0f81e22e6870f286b9b91d12f6da6b3c60f/admin-collection-states-ph-efeb2-lt-empty-and-loading-states-chromium-desktop/status-disclosure-open-result-summary.png",
+        "sha256": "5baad83ea4cf456d99c4e54b89684fa567bad358d6409d4519e8da8e212b6226"
+      },
+      "capture_mode": "element screenshot of #accrue-admin-shell"
+    },
+    {
+      "path": "tmp/phase2575/b0f81e22e6870f286b9b91d12f6da6b3c60f/admin-collection-states-ph-efeb2-lt-empty-and-loading-states-chromium-desktop/filtered-empty-light-1280x900.png",
+      "sha256": "b5366bb37243e1b66f35c0c6b63048b7ffa79e3bff1c5dca60ea79a5710295b1",
+      "route": "/billing/subscriptions?q=phase2575+no+matching+subscription&status=past_due%2Ccanceling",
+      "scenario": "phase191-matrix / no rows match the active search",
+      "fixture_subscription_id": "19100000-0000-4000-8000-000000000010",
+      "fixture_customer_id": "19100000-0000-4000-8000-000000000001",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "theme": "light",
+      "zoom": 1,
+      "brand_profile": {
+        "profile": "accrue",
+        "themeMode": "system",
+        "mediaTheme": "light",
+        "titleFont": "Besley, Georgia, \"Times New Roman\", serif",
+        "fontsReady": true,
+        "palette": {
+          "base": "#f3eedf",
+          "primary": "#17392d",
+          "accent": "#17392d"
+        },
+        "marks": {
+          "light": {
+            "src": "/billing/assets/accrue-symbol-32-light.svg",
+            "visible": true,
+            "loaded": true,
+            "renderedWidth": "32px"
+          },
+          "dark": {
+            "src": "/billing/assets/accrue-symbol-32-dark.svg",
+            "loaded": true
+          }
+        }
+      },
+      "visible_regions": [
+        "filtered-empty heading",
+        "filtered-empty explanation",
+        "Reset filters control",
+        "filter controls and subscription presets"
+      ],
+      "result_summary": null,
+      "result_summary_capture": null,
+      "capture_mode": "element screenshot of #accrue-admin-shell"
+    },
+    {
+      "path": "tmp/phase2575/b0f81e22e6870f286b9b91d12f6da6b3c60f/admin-collection-states-ph-efeb2-lt-empty-and-loading-states-chromium-desktop/loading-skeleton-light-1280x900.png",
+      "sha256": "3a8d818d423f8a178b24c04f3583d121400453ca66becfeecd523ab679608aa6",
+      "route": "/billing/subscriptions?status=past_due%2Ccanceling&phase196_state=loading-skeleton",
+      "scenario": "phase196 production loading fixture / subscription queue",
+      "fixture_subscription_id": "19100000-0000-4000-8000-000000000010",
+      "fixture_customer_id": "19100000-0000-4000-8000-000000000001",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "theme": "light",
+      "zoom": 1,
+      "brand_profile": {
+        "profile": "accrue",
+        "themeMode": "system",
+        "mediaTheme": "light",
+        "titleFont": "Besley, Georgia, \"Times New Roman\", serif",
+        "fontsReady": true,
+        "palette": {
+          "base": "#f3eedf",
+          "primary": "#17392d",
+          "accent": "#17392d"
+        },
+        "marks": {
+          "light": {
+            "src": "/billing/assets/accrue-symbol-32-light.svg",
+            "visible": true,
+            "loaded": true,
+            "renderedWidth": "32px"
+          },
+          "dark": {
+            "src": "/billing/assets/accrue-symbol-32-dark.svg",
+            "loaded": true
+          }
+        }
+      },
+      "visible_regions": [
+        "loading skeleton and loading label",
+        "subscription preset controls",
+        "no numerical result summary"
+      ],
+      "result_summary": null,
+      "result_summary_capture": null,
+      "capture_mode": "element screenshot of #accrue-admin-shell"
+    }
+  ],
+  "filtered_empty_title": "No subscriptions match these filters.",
+  "limits": [
+    "The before/after matched pair covers the populated queue. Historical before screenshots are unavailable for loading and filtered-empty states; their after captures and DOM assertions verify those states without claiming a visual diff.",
+    "The loading state uses the existing test-only phase196 fixture. It does not simulate latency or establish real-provider loading duration.",
+    "Initial and partial read failures and scoped retry are verified by the same SubscriptionsLive composition in LiveViewTest with a test-local query failure adapter; the browser route has no synthetic error switch.",
+    "The screenshots use a mounted Admin route with the explicit Accrue profile. Storybook specimen rendering is separate evidence.",
+    "DOM semantics establish one polite atomic status node, not spoken assistive-technology output or operator comprehension."
+  ]
+}
