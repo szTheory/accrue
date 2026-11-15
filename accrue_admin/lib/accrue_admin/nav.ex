@@ -29,7 +29,7 @@ defmodule AccrueAdmin.Nav do
         badge: nil
       },
       %{
-        label: "Invoices queue",
+        label: "Invoices",
         href: nav_href(mount_path, "/invoices", org),
         icon: :invoices,
         group: "Customer billing",
