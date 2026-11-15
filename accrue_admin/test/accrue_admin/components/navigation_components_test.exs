@@ -360,6 +360,10 @@ defmodule AccrueAdmin.NavigationComponentsTest do
         recovery: 3,
         developer: 2
       })
+      |> Enum.map(fn
+        %{icon: :invoices} = item -> %{item | badge: 4}
+        item -> item
+      end)
     end
 
     test "groups stay static and the mobile drawer has its own close control" do
