@@ -213,7 +213,7 @@ defmodule AccrueAdmin.Live.InvoicesLive do
               compact={true}
               items={work_queue_chips(@params, @table_path)}
               label="Invoice view"
-              result_count={status.visible_count}
+              result_count={status.result_count}
               result_label={Copy.invoices_list_result_label_pair()}
               clear_all_label={Copy.data_table_clear_filters_label()}
             />
