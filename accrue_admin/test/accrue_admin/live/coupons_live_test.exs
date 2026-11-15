@@ -70,6 +70,74 @@ defmodule AccrueAdmin.CouponsLiveTest do
     refute html =~ "Expired Deal"
   end
 
+  test "catalog totals stay distinct from resolved coupon results and useful zeros", %{conn: conn} do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+
+    assert {:ok, _view, filtered_html} = live(conn, "/billing/coupons?view=all&q=Spring")
+    filtered_document = Floki.parse_document!(filtered_html)
+
+    [catalog] = Floki.find(filtered_document, "dl.ax-stat-strip")
+    assert Floki.attribute(catalog, "aria-label") == ["Catalog totals"]
+
+    catalog_totals =
+      catalog
+      |> Floki.find(".ax-stat")
+      |> Enum.map(fn stat ->
+        label = stat |> Floki.find("dt") |> Floki.text() |> String.trim()
+        value = stat |> Floki.find("dd") |> Floki.text() |> String.trim()
+        {label, value}
+      end)
+
+    assert catalog_totals == [
+             {"All catalog coupons", "2"},
+             {"Coupons marked valid in stored projections", "1"},
+             {"Catalog promotion codes", "1"}
+           ]
+
+    assert filtered_document
+           |> Floki.find("[data-ax-result-count]")
+           |> Enum.map(&Floki.text/1) == ["Showing 1 coupon"]
+
+    refute filtered_html =~ "1 coupon loaded"
+    refute filtered_html =~ "End of list"
+
+    filtered_empty_conn = Phoenix.ConnTest.build_conn() |> Phoenix.ConnTest.init_test_session(admin_token: "admin")
+
+    assert {:ok, _view, filtered_empty_html} =
+             live(filtered_empty_conn, "/billing/coupons?view=all&q=___no_matching_coupon___")
+
+    filtered_empty_document = Floki.parse_document!(filtered_empty_html)
+    assert filtered_empty_html =~ ~s(data-ax-state="filtered-empty")
+    assert filtered_empty_html =~ ~s(data-ax-clear-all)
+    refute filtered_empty_html =~ "Showing 0 coupons"
+    assert Floki.find(filtered_empty_document, "dl.ax-stat-strip") != []
+
+    insert_coupon(%{name: "Boundary coupon", processor_id: "coupon_boundary", valid: false})
+    insert_coupon(%{name: "Shared offer", processor_id: "coupon_duplicate_one", valid: true})
+    insert_coupon(%{name: "Shared offer", processor_id: "coupon_duplicate_two", valid: false})
+    insert_coupon(%{name: String.duplicate("Riverside Dental seasonal discount ", 4), processor_id: "coupon_long", valid: true})
+
+    stress_conn = Phoenix.ConnTest.build_conn() |> Phoenix.ConnTest.init_test_session(admin_token: "admin")
+    assert {:ok, _view, stress_html} = live(stress_conn, "/billing/coupons?view=all")
+    stress_document = Floki.parse_document!(stress_html)
+
+    assert stress_document
+           |> Floki.find("[data-ax-result-count]")
+           |> Enum.map(&Floki.text/1) == ["Showing 6 coupons"]
+
+    refute stress_html =~ "6 coupons loaded"
+    refute stress_html =~ "End of list"
+
+    TestRepo.delete_all(PromotionCode)
+    TestRepo.delete_all(Coupon)
+
+    first_run_conn = Phoenix.ConnTest.build_conn() |> Phoenix.ConnTest.init_test_session(admin_token: "admin")
+    assert {:ok, _view, first_run_html} = live(first_run_conn, "/billing/coupons?view=all")
+    assert first_run_html =~ "No coupons yet."
+    refute first_run_html =~ ~s(aria-label="Catalog totals")
+    refute first_run_html =~ "Showing 0 coupons"
+  end
+
   test "mounted coupon filters preserve search history and validity All semantics", %{conn: conn} do
     org_id = Ecto.UUID.generate()
 
