@@ -771,13 +771,14 @@ Last activity: 2026-11-15 — Phase 257.5 complete, transitioned to Phase 257.6
 
 ### Pending Todos
 
-
 - [2026-11-11] [ui] Clarify Admin navigation counts and invoice naming — [todo file](.planning/todos/pending/2026-11-11-clarify-admin-navigation-counts-and-invoice-naming.md)
 - [2026-11-11] [ui] Recompose Recent activity hierarchy — [todo file](.planning/todos/pending/2026-11-11-recompose-recent-activity-hierarchy.md)
 - [2026-11-11] [ui] Recompose recovery controls funnel and empty states — [todo file](.planning/todos/pending/2026-11-11-recompose-recovery-controls-funnel-and-empty-states.md)
 - [2026-11-11] [ui] Standardize collection summaries and empty states — [todo file](.planning/todos/pending/2026-11-11-standardize-collection-summaries-and-empty-states.md)
 - [2026-11-11] [ui] Unify Admin filters and stabilize layout — [todo file](.planning/todos/pending/2026-11-11-unify-admin-filters-and-stabilize-layout.md)
 - [2026-11-11] [ui] Unify record identity hierarchy and copy feedback — [todo file](.planning/todos/pending/2026-11-11-unify-record-identity-hierarchy-and-copy-feedback.md)
+- [2026-11-15] [testing] Keep Phase 257.2 evidence-consumer tests valid after later invoice-source changes — [todo file](.planning/todos/pending/2026-11-15-refresh-phase2572-historical-source-binding-consumer.md)
+- [2026-11-15] [planning] Resume whole-number phase numbering — [todo file](.planning/todos/pending/2026-11-15-resume-whole-number-phase-numbering.md)
 
 ### Deferred / Dormant
 
