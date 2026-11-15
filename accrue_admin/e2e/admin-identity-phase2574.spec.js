@@ -29,6 +29,23 @@ async function installClipboardStub(page) {
   });
 }
 
+async function waitForMainLiveView(page) {
+  await page.waitForFunction(
+    () => Boolean(window.liveSocket?.main?.isConnected?.()),
+    null,
+    { timeout: 15_000 }
+  );
+}
+
+async function waitForClipboardHook(page, button) {
+  const element = await button.elementHandle();
+  await page.waitForFunction(
+    (target) => Boolean(window.liveSocket?.main?.getHook?.(target)?.clipboardClickHandler),
+    element,
+    { timeout: 15_000 }
+  );
+}
+
 function sha256(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
 }
@@ -99,12 +116,13 @@ test.describe("Phase 257.4 Webhook identity and copy", () => {
     await page.emulateMedia({ colorScheme: "light" });
     const listPath = "/billing/webhooks?status=dead&type=invoice.payment_failed&livemode=false";
     await login(page, listPath);
-    await page.waitForFunction(() => Boolean(window.liveSocket && window.liveSocket.isConnected()), null, { timeout: 15_000 });
+    await waitForMainLiveView(page);
 
     const row = page.locator(`[data-ax-list="webhooks"] tr[data-row-id="${fixture.phase191_webhook_id}"]:visible, [data-ax-list="webhooks"] article[data-row-id="${fixture.phase191_webhook_id}"]:visible`);
     await expect(row).toHaveCount(1);
     const copyButton = row.locator('[data-clipboard-text="evt_e2e_phase191_dead"]');
     await expect(copyButton).toHaveCount(1);
+    await waitForClipboardHook(page, copyButton);
     await page.evaluate(() => document.fonts.ready);
     await capturePilot(page, testInfo, "ordinary", fixture.phase191_webhook_id, startedAt);
 
@@ -138,10 +156,11 @@ test.describe("Phase 257.4 Webhook identity and copy", () => {
     await installClipboardStub(page);
     await page.setViewportSize({ width: 1280, height: 900 });
     await login(page, "/billing/webhooks?status=dead&type=invoice.payment_failed&livemode=false");
-    await page.waitForFunction(() => Boolean(window.liveSocket && window.liveSocket.isConnected()), null, { timeout: 15_000 });
+    await waitForMainLiveView(page);
 
     const row = page.locator(`[data-ax-list="webhooks"] tr[data-row-id="${fixture.phase191_webhook_id}"]:visible`);
     const copyButton = row.locator('[data-clipboard-text="evt_e2e_phase191_dead"]');
+    await waitForClipboardHook(page, copyButton);
     await page.evaluate(() => { window.__phase2574Clipboard.mode = "defer"; });
     await copyButton.focus();
     await page.keyboard.press("Enter");
@@ -160,7 +179,7 @@ test.describe("Phase 257.4 Webhook identity and copy", () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     const listPath = "/billing/webhooks?status=dead&type=invoice.payment_failed&livemode=false";
     await login(page, listPath);
-    await page.waitForFunction(() => Boolean(window.liveSocket && window.liveSocket.isConnected()), null, { timeout: 15_000 });
+    await waitForMainLiveView(page);
 
     const row = page.locator(`[data-ax-list="webhooks"] tr[data-row-id="${fixture.phase191_webhook_id}"]:visible`);
     const detail = row.getByRole("link", { name: "View webhook delivery: invoice.payment_failed" });
@@ -168,12 +187,25 @@ test.describe("Phase 257.4 Webhook identity and copy", () => {
     expect(detailHref).toContain("return_to=");
     await detail.click();
     await expect(page).toHaveURL(new RegExp(`/billing/webhooks/${fixture.phase191_webhook_id}\\?`));
-    const returnLink = page.getByRole("link", { name: "Webhooks" }).first();
-    await expect(returnLink).toHaveAttribute("href", listPath);
+    const returnLink = page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Webhooks" });
+    await expect.poll(async () => {
+      const href = await returnLink.getAttribute("href");
+      if (!href) return null;
+      const url = new URL(href, page.url());
+      return [url.searchParams.get("status"), url.searchParams.get("type"), url.searchParams.get("livemode")];
+    }).toEqual(["dead", "invoice.payment_failed", "false"]);
+    const returnUrl = new URL(await returnLink.getAttribute("href"), page.url());
+    expect(returnUrl.pathname).toBe("/billing/webhooks");
+    expect(returnUrl.searchParams.get("status")).toBe("dead");
+    expect(returnUrl.searchParams.get("type")).toBe("invoice.payment_failed");
+    expect(returnUrl.searchParams.get("livemode")).toBe("false");
     await returnLink.click();
-    await expect(page).toHaveURL(listPath);
+    await expect.poll(() => {
+      const url = new URL(page.url());
+      return [url.pathname, url.searchParams.get("status"), url.searchParams.get("type"), url.searchParams.get("livemode")];
+    }).toEqual(["/billing/webhooks", "dead", "invoice.payment_failed", "false"]);
 
     await page.goto(`/billing/webhooks/${fixture.phase191_webhook_id}?return_to=${encodeURIComponent("https://example.invalid/admin")}`);
-    await expect(page.getByRole("link", { name: "Webhooks" }).first()).toHaveAttribute("href", "/billing/webhooks");
+    await expect(page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Webhooks" })).toHaveAttribute("href", "/billing/webhooks");
   });
 });

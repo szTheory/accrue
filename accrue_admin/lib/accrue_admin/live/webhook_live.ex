@@ -94,6 +94,22 @@ defmodule AccrueAdmin.Live.WebhookLive do
     end
   end
 
+  @impl true
+  def handle_params(params, _uri, socket) do
+    {:noreply,
+     assign(
+       socket,
+       :return_destination,
+       ScopedPath.return_destination(
+         socket.assigns.admin_mount_path,
+         Map.get(params, "return_to"),
+         socket.assigns.current_owner_scope,
+         nil,
+         "/webhooks"
+       )
+     )}
+  end
+
   def handle_event("retry_read", _params, socket) do
     case fetch_webhook(socket.assigns.requested_webhook_id, socket.assigns.current_owner_scope) do
       {:ok, webhook, attempts, events} ->

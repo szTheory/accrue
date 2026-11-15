@@ -8058,6 +8058,28 @@ html.accrue-admin::-webkit-scrollbar-thumb:hover,
 .ax-id-badge-plain:focus-visible { outline: 2px solid var(--ax-focus-ring); outline-offset: 2px; }
 .ax-id-badge-plain .ax-id-badge-text { white-space: normal; overflow-wrap: anywhere; }
 
+.ax-clipboard-recovery {
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  margin-block-start: var(--ax-space-xs);
+  padding: var(--ax-space-xs);
+  border: 1px solid var(--ax-border);
+  border-radius: var(--ax-radius-sm);
+  background: var(--ax-sunken);
+  color: var(--ax-primary);
+  font: var(--ax-type-code-xs-font);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.ax-clipboard-recovery:focus-visible {
+  outline: 2px solid var(--ax-focus-ring);
+  outline-offset: 2px;
+}
+
 /* Billing list hierarchy: a value and its quieter supporting fact. */
 .ax-data-table-value {
   display: grid;

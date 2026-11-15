@@ -21,6 +21,7 @@ defmodule AccrueAdmin.Live.WebhooksLive do
 
   alias AccrueAdmin.Copy
   alias AccrueAdmin.Queries.Webhooks
+  alias AccrueAdmin.ScopedPath
   alias AccrueAdmin.StepUp
 
   @default_queue_status "failed,dead"
@@ -638,13 +639,13 @@ defmodule AccrueAdmin.Live.WebhooksLive do
           bulk_action_label={Copy.webhooks_retry_selected_label()}
           bulk_action_event="retry_selected"
           columns={[
-            %{label: "Webhook", render: &webhook_link(&1, @admin_mount_path, @current_owner_scope, :table)},
+            %{label: "Webhook", render: &webhook_link(&1, @admin_mount_path, @current_owner_scope, @params, :table)},
             %{id: :type, label: "Type"},
             %{label: "Status", render: &status_summary/1},
             %{label: "Endpoint", render: &endpoint_summary/1},
             %{label: "Received", render: fn row -> received_summary(row, :table) end}
           ]}
-          card_title={&webhook_link(&1, @admin_mount_path, @current_owner_scope, :card)}
+          card_title={&webhook_link(&1, @admin_mount_path, @current_owner_scope, @params, :card)}
           card_fields={[
             %{label: "Status", render: &status_summary/1},
             %{label: "Endpoint", render: &endpoint_summary/1},
@@ -945,24 +946,49 @@ defmodule AccrueAdmin.Live.WebhooksLive do
     assign(socket, :flashes, [%{kind: kind, message: message} | socket.assigns.flashes])
   end
 
-  defp webhook_link(row, mount_path, owner_scope, presentation) do
-    label = row.processor_event_id || row.id
+  defp webhook_link(row, mount_path, owner_scope, params, presentation) do
+    {id_value, id_kind} = webhook_identifier(row)
+    return_path = ScopedPath.build(mount_path, "/webhooks", owner_scope, Map.take(params, ~w(type status livemode)))
 
     assigns = %{
-      href: scoped_path(mount_path, "/webhooks/#{row.id}", owner_scope),
+      href:
+        ScopedPath.build(mount_path, "/webhooks/#{row.id}", owner_scope, %{
+          "return_to" => return_path
+        }),
       label: humanize(row.type),
+      link_label: "View webhook delivery: #{row.type}",
       badge_id:
         "ax-id-badge-webhook-event-#{row.id}#{if presentation == :card, do: "-card", else: ""}",
-      id_value: to_string(label)
+      id_value: to_string(id_value),
+      id_kind: id_kind
     }
 
     ~H"""
     <DataTable.identity_cell label={@label}>
-      <:primary><.link href={@href} class="ax-link"><%= @label %></.link></:primary>
-      <:secondary><IdBadge.id_badge id={@badge_id} id_value={@id_value} label="Copy webhook event ID" copy_label="webhook event ID" /></:secondary>
+      <:primary><.link href={@href} class="ax-link" aria-label={@link_label}><%= @label %></.link></:primary>
+      <:secondary>
+        <div class="ax-data-table-value">
+          <span class="ax-label"><%= @id_kind %></span>
+          <IdBadge.id_badge
+            id={@badge_id}
+            id_value={@id_value}
+            label={"Copy " <> @id_kind}
+            copy_label={@id_kind}
+            variant="plain"
+          />
+        </div>
+      </:secondary>
     </DataTable.identity_cell>
     """
   end
+
+  defp webhook_identifier(%{processor_event_id: event_id, processor: processor})
+       when is_binary(event_id) and event_id != "" do
+    kind = if processor == "stripe", do: "Stripe event ID", else: "Processor event ID"
+    {event_id, kind}
+  end
+
+  defp webhook_identifier(row), do: {row.id, "Webhook record ID"}
 
   defp status_summary(row) do
     text = humanize(row.status) |> Phoenix.HTML.html_escape() |> Phoenix.HTML.safe_to_string()
