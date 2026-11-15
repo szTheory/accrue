@@ -277,27 +277,67 @@ defmodule AccrueAdmin.Live.ChargesLive do
   defp payment_identity_cell(row, mount_path, owner_scope, presentation) do
     payment_href = scoped_path(mount_path, "/payments/#{row.id}", owner_scope)
     customer_href = scoped_path(mount_path, "/customers/#{row.customer_id}", owner_scope)
+    customer_label = customer_label(row)
+
+    {payment_id, payment_id_label, payment_id_copy_label} =
+      if is_binary(row.processor_id) and String.trim(row.processor_id) != "" do
+        {row.processor_id, "Processor payment ID", "Copy processor payment ID"}
+      else
+        {to_string(row.id), "Payment record ID", "Copy payment record ID"}
+      end
 
     assigns = %{
       payment_href: payment_href,
       customer_href: customer_href,
-      customer_label: customer_label(row),
+      customer_label: customer_label,
+      payment_details_label: "Payment details for #{customer_label}, payment #{payment_id}",
+      customer_details_label: "Customer details for #{customer_label}",
+      payment_id_label: payment_id_label,
+      payment_id_copy_label: payment_id_copy_label,
       badge_id: "ax-id-badge-payment-#{row.id}#{if presentation == :card, do: "-card", else: ""}",
-      payment_id: row.processor_id || to_string(row.id)
+      payment_id: payment_id
     }
 
     ~H"""
     <DataTable.identity_cell label={@customer_label}>
-      <:primary><.link href={@payment_href} class="ax-link"><%= @customer_label %></.link></:primary>
+      <:primary>
+        <.link href={@payment_href} class="ax-link" aria-label={@payment_details_label}>
+          <%= @customer_label %>
+        </.link>
+      </:primary>
       <:secondary>
-        <IdBadge.id_badge id={@badge_id} id_value={@payment_id} label="Copy payment ID" copy_label="payment ID" variant="plain" />
-        <.link href={@customer_href} class="ax-label ax-muted">Customer details</.link>
+        <span class="ax-data-table-identity-kind"><%= @payment_id_label %></span>
+        <IdBadge.id_badge
+          id={@badge_id}
+          id_value={@payment_id}
+          label={@payment_id_copy_label}
+          copy_label={@payment_id_label}
+          variant="plain"
+        />
+        <.link
+          href={@customer_href}
+          class="ax-label ax-muted"
+          aria-label={@customer_details_label}
+        >
+          Customer details
+        </.link>
       </:secondary>
     </DataTable.identity_cell>
     """
   end
 
-  defp customer_label(row), do: row.customer_name || row.customer_email || row.customer_id
+  defp customer_label(row) do
+    cond do
+      is_binary(row.customer_name) and String.trim(row.customer_name) != "" ->
+        row.customer_name
+
+      is_binary(row.customer_email) and String.trim(row.customer_email) != "" ->
+        row.customer_email
+
+      true ->
+        "Customer record"
+    end
+  end
 
   defp status_summary(%{status: "failed"}) do
     assigns = %{}

@@ -66,7 +66,11 @@ defmodule AccrueAdmin.ChargesLiveTest do
     refute html =~ "ax-text-12"
   end
 
-  test "payment identity exposes the full processor ID through a copy action", %{conn: conn} do
+  @tag :phase2574_payment_identity
+  test "payment identity exposes its processor source kind and separate destinations", %{
+    conn: conn,
+    charge: charge
+  } do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
     assert {:ok, _view, html} = live(conn, "/billing/payments?view=all")
     document = Floki.parse_document!(html)
@@ -75,8 +79,30 @@ defmodule AccrueAdmin.ChargesLiveTest do
     assert row
 
     assert length(
-             Floki.find(row, "[data-clipboard-text='ch_open'][aria-label='Copy payment ID']")
+             Floki.find(
+               row,
+               "[data-clipboard-text='ch_open'][data-clipboard-label='Processor payment ID'][aria-label='Copy processor payment ID']"
+             )
            ) == 1
+
+    assert Floki.text(row) =~ "Processor payment ID"
+
+    payment_link = Floki.find(row, "a.ax-link") |> List.first()
+
+    assert Floki.attribute(payment_link, "aria-label") == [
+             "Payment details for Charge Customer, payment ch_open"
+           ]
+
+    assert Floki.attribute(payment_link, "href") == ["/billing/payments/#{charge.id}"]
+
+    customer_link = Floki.find(row, "a.ax-muted") |> List.first()
+    assert String.trim(Floki.text(customer_link)) == "Customer details"
+
+    assert Floki.attribute(customer_link, "aria-label") == [
+             "Customer details for Charge Customer"
+           ]
+
+    assert Floki.attribute(customer_link, "href") == ["/billing/customers/#{charge.customer_id}"]
 
     card =
       Floki.find(document, ".ax-data-table-card") |> Enum.find(&(Floki.text(&1) =~ "ch_open"))
@@ -84,10 +110,84 @@ defmodule AccrueAdmin.ChargesLiveTest do
     assert card
 
     assert length(
-             Floki.find(card, "[data-clipboard-text='ch_open'][aria-label='Copy payment ID']")
+             Floki.find(
+               card,
+               "[data-clipboard-text='ch_open'][data-clipboard-label='Processor payment ID'][aria-label='Copy processor payment ID']"
+             )
            ) == 1
 
+    assert Floki.text(card) =~ "Processor payment ID"
+
     assert length(Floki.find(card, "[data-clipboard-text]")) == 1
+  end
+
+  @tag :phase2574_payment_identity
+  test "duplicate customer names keep distinct payments and local IDs stay explicitly labelled",
+       %{
+         conn: conn,
+         charge: processor_charge
+       } do
+    duplicate_customer =
+      insert_customer(%{name: "Charge Customer", email: "duplicate-charge@example.com"})
+
+    duplicate_subscription = insert_subscription(duplicate_customer)
+
+    local_charge =
+      insert_charge(duplicate_customer, duplicate_subscription, %{
+        processor_id: nil,
+        status: "succeeded",
+        amount_cents: 7_500,
+        stripe_fee_amount_minor: 225,
+        fees_settled_at: DateTime.utc_now()
+      })
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    assert {:ok, _view, html} = live(conn, "/billing/payments?view=all")
+    rows = Floki.parse_document!(html) |> Floki.find("tr[data-row-id]")
+
+    processor_row =
+      Enum.find(rows, &(Floki.attribute(&1, "data-row-id") == [processor_charge.id]))
+
+    local_row = Enum.find(rows, &(Floki.attribute(&1, "data-row-id") == [local_charge.id]))
+
+    assert processor_row
+    assert local_row
+    assert Floki.text(processor_row) =~ "Charge Customer"
+    assert Floki.text(processor_row) =~ "ch_open"
+    assert Floki.text(processor_row) =~ "$50.00"
+    assert Floki.text(processor_row) =~ "$1.25"
+    assert Floki.text(local_row) =~ "Charge Customer"
+    assert Floki.text(local_row) =~ "Payment record ID"
+    assert Floki.text(local_row) =~ "$75.00"
+    assert Floki.text(local_row) =~ "$2.25"
+    refute processor_charge.id == local_charge.id
+
+    local_id = to_string(local_charge.id)
+
+    assert length(
+             Floki.find(
+               local_row,
+               "[data-clipboard-text='#{local_id}'][data-clipboard-label='Payment record ID'][aria-label='Copy payment record ID']"
+             )
+           ) == 1
+
+    payment_link = Floki.find(local_row, "a.ax-link") |> List.first()
+
+    assert Floki.attribute(payment_link, "aria-label") == [
+             "Payment details for Charge Customer, payment #{local_id}"
+           ]
+
+    assert Floki.attribute(payment_link, "href") == ["/billing/payments/#{local_id}"]
+
+    customer_link = Floki.find(local_row, "a.ax-muted") |> List.first()
+
+    assert Floki.attribute(customer_link, "aria-label") == [
+             "Customer details for Charge Customer"
+           ]
+
+    assert Floki.attribute(customer_link, "href") == [
+             "/billing/customers/#{duplicate_customer.id}"
+           ]
   end
 
   test "payment search guidance and secondary exact customer criteria match query semantics", %{
