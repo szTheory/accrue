@@ -4,18 +4,18 @@ milestone: v1.69
 milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "257.5"
 current_phase_name: Collection summaries and empty/loading/error states
-current_plan: 4
+current_plan: 5
 status: executing
-stopped_at: Completed 257.5-03-PLAN.md
-last_updated: "2026-11-15T18:18:15.510Z"
+stopped_at: Completed 257.5-04-PLAN.md
+last_updated: "2026-11-15T18:48:23.369Z"
 last_activity: 2026-11-15
 last_activity_desc: Phase 257.5 execution started
-state_head: 4e0c0ff920ec30bfc67a01103cbe1f6bc32462c9
+state_head: d1c1d1e1f5ca6ce1def3344ce659e03884741fcb
 progress:
   total_phases: 18
   completed_phases: 8
   total_plans: 62
-  completed_plans: 58
+  completed_plans: 59
   percent: 44
 ---
 
@@ -38,7 +38,7 @@ See: .planning/PROJECT.md (updated 2026-11-14)
 ## Current Position
 
 Phase: 257.5 (Collection summaries and empty/loading/error states) — EXECUTING
-Current Plan: 4
+Current Plan: 5
 Total Plans in Phase: 7
 Status: Ready to execute
 Last activity: 2026-11-15 — Phase 257.5 execution started
@@ -302,6 +302,7 @@ Last activity: 2026-11-15 — Phase 257.5 execution started
 | Phase 257.5 P01 | 72min | 3 tasks | 21 files |
 | Phase 257.5 P02 | 50m | 2 tasks | 10 files |
 | Phase 257.5 P03 | 35m | 3 tasks | 27 files |
+| Phase 257.5 P04 | 20min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -754,6 +755,8 @@ Last activity: 2026-11-15 — Phase 257.5 execution started
 - [Phase 257.5]: Keep raw visible_count compatibility; invoice and payment summaries consume nullable result_count only for resolved rows.
 - [Phase 257.5]: Keep the existing customer summary row and render its numerical count only when result_count has resolved.
 - [Phase 257.5]: Keep Failed payments selected for an empty queue and omit the numeric result count.
+- [Phase 257.5]: Use status.result_count for resolved Event and Webhook summaries; keep raw visible_count out of unresolved and empty states.
+- [Phase 257.5]: Preserve Webhook queue, selection, copy, owner-scope, return, and replay guards; Phase 257.8 owns broader replay reachability.
 
 ### Pending Todos
 
@@ -895,8 +898,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-15T18:18:14.137Z
-Stopped at: Completed 257.5-03-PLAN.md
+Last session: 2026-11-15T18:48:21.811Z
+Stopped at: Completed 257.5-04-PLAN.md
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
