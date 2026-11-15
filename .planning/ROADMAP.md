@@ -56,7 +56,7 @@ v1.69 has 16 requirements and 18 roadmap phases. Phases 255, 256, 256.1, 257, 25
 - [x] **Phase 257.2: Admin Shared Pattern Remediation (INSERTED)** — Repair repeated issues selected from the scenario review ledger; split remaining flow work into bounded phases. (completed 2026-11-13)
 - [x] **Phase 257.3: Shared filter and toolbar stability** — Preserve useful filters, focus, ordering, and primary actions across collection jobs. (completed 2026-11-14)
 - [x] **Phase 257.4: Record identity and copy affordances** — Make record/customer/owner identities, destinations, and copy feedback clear. (completed 2026-11-15)
-- [ ] **Phase 257.5: Collection summaries and empty/loading/error states** — Make counts, empty states, loading, retry, and completion summaries truthful.
+- [x] **Phase 257.5: Collection summaries and empty/loading/error states** — Make counts, empty states, loading, retry, and completion summaries truthful. (completed 2026-11-15)
 - [ ] **Phase 257.6: Recovery queue and recorded-outcome truth** — Separate current retry work from recorded recovery outcomes and reporting.
 - [ ] **Phase 257.7: Activity, actor, and return context** — Clarify event/actor context and distinguish Recent activity from Audit Events.
 - [ ] **Phase 257.8: Webhook failure and replay reachability** — Make supported delivery recovery and replay outcomes reachable.
@@ -361,7 +361,7 @@ Plans:
   2. First-use, quiet, filtered-empty, error, retry, and missing-access states are purposeful and distinct.
   3. Pagination, invoice naming, attention counts, and screen-reader announcements match the actual list job.
   4. Adjacent consumers of shared collection summaries and state rendering are rechecked.
-**Plans:** 6/7 plans executed across 3 waves.
+**Plans:** 7/7 plans complete across 3 waves.
 
 Plans:
 **Wave 1**
@@ -375,7 +375,7 @@ Plans:
 - [x] 257.5-06-PLAN.md — Clarify Connect summaries and denied-access ownership.
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 257.5-07-PLAN.md — Reconcile exact cases, collect useful current evidence, and close observable acceptance.
+- [x] 257.5-07-PLAN.md — Reconcile exact cases, collect useful current evidence, and close observable acceptance.
 
 ### Phase 257.6: Recovery queue and recorded-outcome truth (INSERTED)
 
@@ -522,7 +522,7 @@ Plans:
 | 257.2 Admin Shared Pattern Remediation | 6/6 | Complete    | 2026-11-13 |
 | 257.3 Shared filter and toolbar stability | 6/6 | Complete    | 2026-11-14 |
 | 257.4 Record identity and copy affordances | 4/4 | Complete    | 2026-11-15 |
-| 257.5 Collection summaries and empty/loading/error states | 6/7 | In Progress |  |
+| 257.5 Collection summaries and empty/loading/error states | 7/7 | Complete    | 2026-11-15 |
 | 257.6 Recovery queue and recorded-outcome truth | 0/TBD | Not started | — |
 | 257.7 Activity, actor, and return context | 0/TBD | Not started | — |
 | 257.8 Webhook failure and replay reachability | 0/TBD | Not started | — |

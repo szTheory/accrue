@@ -2,21 +2,21 @@
 gsd_state_version: "1.0"
 milestone: v1.69
 milestone_name: Audience & Brand-Aligned Admin Experience
-current_phase: "257.5"
-current_phase_name: Collection summaries and empty/loading/error states
-current_plan: 7
-status: executing
-stopped_at: Completed 257.5-06-PLAN.md
-last_updated: "2026-11-15T20:16:01.889Z"
+current_phase: "257.6"
+current_phase_name: Recovery queue and recorded-outcome truth
+current_plan: Not started
+status: planning
+stopped_at: Phase 257.5 complete, ready to plan Phase 257.6
+last_updated: "2026-11-15T22:33:23.592Z"
 last_activity: 2026-11-15
-last_activity_desc: Phase 257.5 execution started
-state_head: c772a7b69690088c9f5a48ac74652da4cd13c5c7
+last_activity_desc: Phase 257.5 complete, transitioned to Phase 257.6
+state_head: 296ab792a986429ed8fd292045df54a83e89e8bd
 progress:
   total_phases: 18
-  completed_phases: 8
+  completed_phases: 9
   total_plans: 62
-  completed_plans: 61
-  percent: 44
+  completed_plans: 62
+  percent: 50
 ---
 
 # Project State
@@ -27,28 +27,28 @@ See: .planning/PROJECT.md (updated 2026-11-14)
 
 **Core value:** A Phoenix developer can install Accrue and its companion admin UI and launch a real SaaS with subscription billing on day one, without avoidable integration or release risk.
 
-**Current focus:** Phase 257.5 — Collection summaries and empty/loading/error states
-**Owner direction and next boundary:** Phases 257.3 and 257.4 are complete. The owner approved follow-ups 257.5–257.13 in order with recorded dependencies; Phase 257.5 is ready to plan. Phase 258 stays downstream until required follow-up work is complete or the owner explicitly accepts a specific deferral consequence. Operator comprehension remains unmeasured and nonblocking.
+**Current focus:** Phase 257.6 — Recovery queue and recorded-outcome truth
+**Owner direction and next boundary:** Phases 257.3–257.5 are complete. The owner approved follow-ups 257.5–257.13 in order with recorded dependencies; Phase 257.6 is ready to plan. Phase 258 stays downstream until required follow-up work is complete or the owner explicitly accepts a specific deferral consequence. Operator comprehension remains unmeasured and nonblocking.
 **Review setup correction:** The owner found the initial mounted review used the legacy branding fallback. The server on port 42179 was launched with `ACCRUE_ADMIN_E2E_BRAND_PROFILE=accrue`, matching Phoenix Storybook. Its current Storybook JavaScript asset is now older than the checked-in bundle, so restart it before presenting a later review. Focused headless checks verified the profile, fonts/marks, light/dark palettes, narrow reflow and scoped customer/subscription return. Use the corrected startup in `257-UAT-RUNBOOK.md`; operator comprehension remains unmeasured/non-blocking under the owner-revised acceptance.
 **Component-theme correction:** Subsequent owner screenshots found a saved-dark AppShell overriding the root profile with legacy tokens. The shared CSS now inherits mounted theme state correctly and applies the missing brandbook Admin type/shape/title-line roles. The saved-preference regression passes on desktop/mobile; detailed current checks are in `.planning/notes/2026-11-10-admin-brand-theme-correction.md`. This supersedes the earlier canvas-only evidence; the reported gap is now closed by independent automated/expert verification; the owner waived manual observation.
-**Progress:** [████░░░░░░] 44%
+**Progress:** [█████░░░░░] 50%
 **Completed work:** Phase 257.2 completed all six plans. The selected 160-case payment/invoice/subscription batch has focused, full, mounted, matched-rendered, expert, and security evidence with stated limits. The 267-row source ledger accounts for 16 repaired, 9 source-backed equivalents, and 242 owner-approved assignments across Phases 257.3–257.13; new Phoenix Storybook feedback and screenshot hashes are source-mapped. No manual comprehension PASS or live-provider result is claimed.
 **Phase 257.3:** All six plans are complete and the goal verifier passed 22/22 truths. Nine collection jobs preserve filter history and primary-action access, with visible focus and responsive toolbar behavior. The current-source Admin suite passed 925 tests, mounted filter checks passed 11/11, and prior-phase Node regression checks passed 32/32 in a fixture bound to the historical source CSS. The independent expert, security, UI and code reviews are recorded; Webhooks and Connect follow-ups remain assigned to Phases 257.8 and 257.9. Operator comprehension and provider outcomes remain unmeasured.
 
 ## Current Position
 
-Phase: 257.5 (Collection summaries and empty/loading/error states) — EXECUTING
-Current Plan: 7
-Total Plans in Phase: 7
-Status: Ready to execute
-Last activity: 2026-11-15 — Phase 257.5 execution started
+Phase: 257.6 — Recovery queue and recorded-outcome truth
+Current Plan: Not started
+Total Plans in Phase: Not planned
+Status: Ready to plan
+Last activity: 2026-11-15 — Phase 257.5 complete, transitioned to Phase 257.6
 
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 219
+- Total plans completed: 226
 - Average duration: —
 - Total execution time: —
 
@@ -90,6 +90,7 @@ Last activity: 2026-11-15 — Phase 257.5 execution started
 | 257.2 | 6 | - | - |
 | 257.3 | 6 | - | - |
 | 257.4 | 4 | - | - |
+| 257.5 | 7 | - | - |
 **Per-Plan Metrics:**
 
 | Plan | Duration | Tasks | Files |
@@ -909,7 +910,7 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 ## Session Continuity
 
 Last session: 2026-11-15T20:15:59.597Z
-Stopped at: Completed 257.5-06-PLAN.md
+Stopped at: Phase 257.5 complete, ready to plan Phase 257.6
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
