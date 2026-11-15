@@ -414,12 +414,12 @@ defmodule AccrueAdmin.ChargesLiveTest do
 
     assert {:ok, _view, html} = live(conn, contract.route)
 
-    assert html =~ ~s(data-ax-filter-chips)
+    document = Floki.parse_document!(html)
+    assert [selected_view] = Floki.find(document, "[data-ax-view-nav] a[aria-current='page']")
+    assert String.trim(Floki.text(selected_view)) == "Failed payments"
     assert html =~ contract.default_lens.label
     assert html =~ "All payments"
-    assert html =~ ~s(data-ax-result-count)
-    assert html =~ "Showing"
-    assert html =~ "payments"
+    assert Floki.find(Floki.parse_document!(html), "[data-ax-result-count]") == []
     refute html =~ "total payments"
     refute html =~ "/billing/charges"
   end
