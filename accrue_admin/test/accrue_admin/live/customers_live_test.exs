@@ -556,7 +556,11 @@ defmodule AccrueAdmin.CustomersLiveTest do
     populated_conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
     assert {:ok, _view, populated_html} = live_list(populated_conn, contract.route <> "?view=all")
     assert_list_state(populated_html, contract, "populated")
-    assert populated_html =~ "Captain Customer"
+    populated_document = Floki.parse_document!(populated_html)
+    [customer_row] = Floki.find(populated_document, "tbody > tr[data-row-id]")
+    assert Floki.text(customer_row) =~ "Captain Customer"
+    assert [result_count] = Floki.find(populated_document, "[data-ax-result-count][role='status']")
+    assert Floki.text(result_count) == "Showing 1 customer"
 
     empty_org = Ecto.UUID.generate()
 
@@ -575,6 +579,7 @@ defmodule AccrueAdmin.CustomersLiveTest do
     assert_list_state(first_run_html, contract, "first-run-empty")
     assert first_run_html =~ contract.states.first_run_empty
     refute first_run_html =~ ~s(data-ax-clear-all)
+    assert Floki.find(Floki.parse_document!(first_run_html), "[data-ax-result-count]") == []
 
     filtered_conn =
       Phoenix.ConnTest.init_test_session(Phoenix.ConnTest.build_conn(), admin_token: "admin")
@@ -585,6 +590,7 @@ defmodule AccrueAdmin.CustomersLiveTest do
     assert_list_state(filtered_html, contract, "filtered-empty")
     assert filtered_html =~ contract.states.filtered_empty
     assert filtered_html =~ ~s(data-ax-clear-all)
+    assert Floki.find(Floki.parse_document!(filtered_html), "[data-ax-result-count]") == []
 
     loading_conn =
       Phoenix.ConnTest.init_test_session(Phoenix.ConnTest.build_conn(), admin_token: "admin")
@@ -595,6 +601,9 @@ defmodule AccrueAdmin.CustomersLiveTest do
     assert_list_state(loading_html, contract, "loading-skeleton")
     assert loading_html =~ ~s(aria-busy="true")
     assert loading_html =~ contract.states.loading
+    loading_document = Floki.parse_document!(loading_html)
+    assert Floki.find(loading_document, "[data-role='loading-skeleton'] [data-skeleton-row]") != []
+    assert Floki.find(loading_document, "[data-ax-result-count]") == []
   end
 
   test "prioritizes customer identity and payment state before plumbing ids", %{conn: conn} do
