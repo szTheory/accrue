@@ -68,6 +68,147 @@ defmodule AccrueAdmin.PromotionCodesLiveTest do
     refute html =~ "BUNDLEOLD"
   end
 
+  test "catalog totals describe stored code populations independently of result state", %{
+    conn: conn
+  } do
+    coupon = TestRepo.get_by!(Coupon, processor_id: "coupon_bundle")
+
+    insert_promotion_code(coupon, %{
+      code: "FAR FUTURE OFFER",
+      processor_id: "promo_far_future",
+      active: false,
+      expires_at: ~U[2035-01-01 00:00:00Z]
+    })
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+
+    assert {:ok, _view, filtered_html} =
+             live(conn, "/billing/promotion-codes?view=all&active=true&q=BUNDLE")
+
+    filtered_document = Floki.parse_document!(filtered_html)
+    [catalog] = Floki.find(filtered_document, "dl.ax-stat-strip")
+    assert Floki.attribute(catalog, "aria-label") == ["Catalog totals"]
+
+    catalog_totals =
+      catalog
+      |> Floki.find(".ax-stat")
+      |> Enum.map(fn stat ->
+        label = stat |> Floki.find("dt") |> Floki.text() |> String.trim()
+        value = stat |> Floki.find("dd") |> Floki.text() |> String.trim()
+        {label, value}
+      end)
+
+    assert catalog_totals == [
+             {"All catalog promotion codes", "3"},
+             {"Codes marked active", "1"},
+             {"Codes with an expiry not in the past", "1"}
+           ]
+
+    assert filtered_document
+           |> Floki.find("[data-ax-result-count]")
+           |> Enum.map(fn node -> node |> Floki.text() |> String.trim() end) == [
+             "Showing 1 promotion code"
+           ]
+
+    refute filtered_html =~ "1 promotion code loaded"
+    refute filtered_html =~ "End of list"
+
+    filtered_empty_conn =
+      Phoenix.ConnTest.build_conn() |> Phoenix.ConnTest.init_test_session(admin_token: "admin")
+
+    assert {:ok, _view, filtered_empty_html} =
+             live(
+               filtered_empty_conn,
+               "/billing/promotion-codes?view=all&active=true&q=___no_matching_code___"
+             )
+
+    assert filtered_empty_html =~ ~s(data-ax-state="filtered-empty")
+    assert filtered_empty_html =~ ~s(data-ax-clear-all)
+    refute filtered_empty_html =~ "Showing 0 promotion codes"
+    assert filtered_empty_html =~ ~s(aria-label="Catalog totals")
+
+    insert_promotion_code(coupon, %{
+      code: "Boundary redemption",
+      processor_id: "promo_boundary_redemptions",
+      active: true,
+      times_redeemed: 0,
+      max_redemptions: 0
+    })
+
+    insert_promotion_code(coupon, %{
+      code: String.duplicate("RIVERSIDE-DENTAL-", 4),
+      processor_id: "promo_long_content",
+      active: false
+    })
+
+    stress_conn =
+      Phoenix.ConnTest.build_conn() |> Phoenix.ConnTest.init_test_session(admin_token: "admin")
+
+    assert {:ok, _view, stress_html} =
+             live(stress_conn, "/billing/promotion-codes?view=all")
+
+    stress_document = Floki.parse_document!(stress_html)
+
+    assert stress_document
+           |> Floki.find("[data-ax-result-count]")
+           |> Enum.map(fn node -> node |> Floki.text() |> String.trim() end) == [
+             "Showing 5 promotion codes"
+           ]
+
+    refute stress_html =~ "5 promotion codes loaded"
+    refute stress_html =~ "End of list"
+
+    {loading_key, loading_value} = ListContracts.loading_fixture()
+
+    loading_conn =
+      Phoenix.ConnTest.build_conn() |> Phoenix.ConnTest.init_test_session(admin_token: "admin")
+
+    assert {:ok, _view, loading_html} =
+             live(loading_conn, "/billing/promotion-codes?#{loading_key}=#{loading_value}")
+
+    assert loading_html =~ ~s(data-role="loading-skeleton")
+    assert loading_html =~ ~s(aria-busy="true")
+    assert loading_html =~ "Loading promotion codes."
+    refute loading_html =~ "Showing 0 promotion codes"
+
+    TestRepo.delete_all(PromotionCode)
+
+    insert_promotion_code(coupon, %{
+      code: "INACTIVE ONLY",
+      processor_id: "promo_inactive_only",
+      active: false
+    })
+
+    queue_conn =
+      Phoenix.ConnTest.build_conn() |> Phoenix.ConnTest.init_test_session(admin_token: "admin")
+
+    assert {:ok, _view, queue_html} = live(queue_conn, "/billing/promotion-codes?active=true")
+    assert queue_html =~ ~s(data-ax-empty-reason="queue")
+    assert queue_html =~ "View all promotion codes"
+    refute queue_html =~ "Showing 0 promotion codes"
+
+    queue_totals =
+      queue_html
+      |> Floki.parse_document!()
+      |> Floki.find(".ax-stat")
+      |> Enum.map(fn stat -> stat |> Floki.find("dd") |> Floki.text() |> String.trim() end)
+
+    assert queue_totals == ["1", "0", "0"]
+
+    TestRepo.delete_all(PromotionCode)
+    TestRepo.delete_all(Coupon)
+
+    first_run_conn =
+      Phoenix.ConnTest.build_conn() |> Phoenix.ConnTest.init_test_session(admin_token: "admin")
+
+    assert {:ok, _view, first_run_html} =
+             live(first_run_conn, "/billing/promotion-codes?view=all")
+
+    assert first_run_html =~ "No promotion codes yet."
+    refute first_run_html =~ ~s(aria-label="Catalog totals")
+    refute first_run_html =~ "Showing 0 promotion codes"
+  end
+
   test "mounted promotion-code filters preserve history, All view, and Coupon ID context", %{
     conn: conn
   } do
