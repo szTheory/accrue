@@ -198,7 +198,7 @@ test("served Accrue profile keeps its navigation and readable type in every them
   await expect(page.locator(".ax-breadcrumbs-group")).toHaveText("Customer billing");
 
   const navigation = page.locator(".ax-primary-nav");
-  const expectedBillingLinks = ["Customers", "Subscriptions", "Invoices queue", "Payments", "Recent activity"];
+  const expectedBillingLinks = ["Customers", "Subscriptions", "Invoices", "Payments", "Recent activity"];
   const expectedLinks = [
     ...expectedBillingLinks,
     "Payment recovery",
@@ -228,17 +228,17 @@ test("served Accrue profile keeps its navigation and readable type in every them
       const range = document.createRange();
       range.selectNodeContents(text);
       const lines = Array.from(range.getClientRects());
-      const badge = label.querySelector(".ax-badge").getBoundingClientRect();
       const heading = label.getBoundingClientRect();
       return {
         textLineCount: lines.length,
-        height: heading.height,
-        badgeTop: badge.top,
-        headingTop: heading.top
+        height: heading.height
       };
     });
   expect(billingHeadingLayout.textLineCount).toBe(1);
-  expect(Math.abs(billingHeadingLayout.badgeTop - billingHeadingLayout.headingTop)).toBeLessThan(2);
+  const billingGroupBadges = await navigation
+    .locator("#sidebar-group-section-customer-billing .ax-badge")
+    .count();
+  expect(billingGroupBadges).toBe(0);
 
   const markPaths = await page.locator("img[data-admin-profile-mark]").evaluateAll((images) =>
     Object.fromEntries(images.map((image) => [image.dataset.adminProfileMark, new URL(image.src).pathname]))
@@ -459,6 +459,7 @@ test("served Accrue profile keeps its navigation and readable type in every them
       alwaysVisibleGroupCount: 6,
       activeLink: "Recent activity",
       breadcrumbGroup: "Customer billing",
+      invoiceAttentionBadgeCount: billingGroupBadges,
       selectedLinkPaddingLeft,
       billingHeadingLayout,
       mountedHref: "/billing/customers",
