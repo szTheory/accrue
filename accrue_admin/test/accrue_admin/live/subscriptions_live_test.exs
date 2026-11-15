@@ -219,9 +219,11 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
     assert html =~ search
     assert html =~ "Reset filters"
     assert result_count_nodes(html) == []
+    persist_collection_dom_receipt("initial-read-error", html)
 
     CollectionQueryStore.recover()
     html = render_click(element(view, "[data-role='retry-read']"))
+    persist_collection_dom_receipt("initial-read-recovered", html)
 
     assert html =~ to_string(allowed.id)
     assert html =~ "#{search}@allowed.example.test"
@@ -285,6 +287,7 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
     assert html =~ ~s(data-role="load-more")
 
     partial_html = render_click(element(view, "[data-role='load-more']"))
+    persist_collection_dom_receipt("partial-read-error", partial_html)
 
     assert partial_html =~ ~s(data-role="partial-read-error")
     assert partial_html =~ ~s(role="alert")
@@ -305,6 +308,7 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
 
     CollectionQueryStore.recover()
     recovered_html = render_click(element(view, "[data-role='retry-read']"))
+    persist_collection_dom_receipt("partial-read-recovered", recovered_html)
 
     assert recovered_html =~ ~s(data-role="load-more")
 
@@ -1197,6 +1201,18 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
     html
     |> Floki.parse_document!()
     |> Floki.find("[data-ax-result-count]")
+  end
+
+  defp persist_collection_dom_receipt(name, html) do
+    case System.get_env("PHASE252_E2E_NONCE") do
+      nonce when is_binary(nonce) and nonce != "" ->
+        receipt_dir = Path.join(["tmp", "phase2575", "liveview", nonce])
+        File.mkdir_p!(receipt_dir)
+        File.write!(Path.join(receipt_dir, "subscriptions-#{name}.html"), html)
+
+      _ ->
+        :ok
+    end
   end
 
   defp identity_subscription(attrs) do
