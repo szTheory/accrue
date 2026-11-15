@@ -195,6 +195,8 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
     assert html =~ Copy.connect_accounts_kpi_meta_capability_onboarding()
     assert html =~ Copy.connect_accounts_kpi_meta_platform_fee_override()
     assert stats[Copy.connect_accounts_kpi_label_accounts()] == "1"
+    assert stats[Copy.connect_accounts_kpi_label_charges_enabled()] == "1"
+    assert stats[Copy.connect_accounts_kpi_label_overrides()] == "0"
     refute html =~ "Showing 0 connected accounts"
   end
 
