@@ -456,7 +456,16 @@ defmodule AccrueAdmin.ChargesLiveTest do
     populated_conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
     assert {:ok, _view, populated_html} = live(populated_conn, contract.route <> "?view=all")
     assert_list_state(populated_html, contract, "populated")
-    assert populated_html =~ "ch_open"
+    populated_document = Floki.parse_document!(populated_html)
+    [payment_row] = Floki.find(populated_document, "tbody > tr[data-row-id]")
+    payment_row_text = Floki.text(payment_row)
+    assert payment_row_text =~ "ch_open"
+    assert payment_row_text =~ "Charge Customer"
+    assert payment_row_text =~ "Succeeded"
+    assert payment_row_text =~ "$50.00"
+    assert payment_row_text =~ "$1.25"
+    assert [result_count] = Floki.find(populated_document, "[data-ax-result-count]")
+    assert Floki.text(result_count) =~ "Showing 1 payment"
 
     empty_org = Ecto.UUID.generate()
 
@@ -475,6 +484,7 @@ defmodule AccrueAdmin.ChargesLiveTest do
     assert_list_state(first_run_html, contract, "first-run-empty")
     assert first_run_html =~ contract.states.first_run_empty
     refute first_run_html =~ ~s(data-ax-clear-all)
+    assert Floki.find(Floki.parse_document!(first_run_html), "[data-ax-result-count]") == []
 
     filtered_conn =
       Phoenix.ConnTest.init_test_session(Phoenix.ConnTest.build_conn(), admin_token: "admin")
@@ -485,6 +495,7 @@ defmodule AccrueAdmin.ChargesLiveTest do
     assert_list_state(filtered_html, contract, "filtered-empty")
     assert filtered_html =~ contract.states.filtered_empty
     assert filtered_html =~ ~s(data-ax-clear-all)
+    assert Floki.find(Floki.parse_document!(filtered_html), "[data-ax-result-count]") == []
 
     queue_org = Ecto.UUID.generate()
     queue_customer = insert_customer(%{owner_type: "Organization", owner_id: queue_org})
@@ -511,6 +522,7 @@ defmodule AccrueAdmin.ChargesLiveTest do
     assert queue_html =~ ~s(data-ax-empty-reason="queue")
     assert queue_html =~ contract.states.queue_empty
     refute queue_html =~ contract.states.first_run_empty
+    assert Floki.find(Floki.parse_document!(queue_html), "[data-ax-result-count]") == []
 
     loading_conn =
       Phoenix.ConnTest.init_test_session(Phoenix.ConnTest.build_conn(), admin_token: "admin")
@@ -521,6 +533,9 @@ defmodule AccrueAdmin.ChargesLiveTest do
     assert_list_state(loading_html, contract, "loading-skeleton")
     assert loading_html =~ ~s(aria-busy="true")
     assert loading_html =~ contract.states.loading
+    loading_document = Floki.parse_document!(loading_html)
+    assert Floki.find(loading_document, "[data-role='loading-skeleton'] [data-skeleton-row]") != []
+    assert Floki.find(loading_document, "[data-ax-result-count]") == []
   end
 
   test "prioritizes payment identity, state, amount, time, and signals columns", %{conn: conn} do
