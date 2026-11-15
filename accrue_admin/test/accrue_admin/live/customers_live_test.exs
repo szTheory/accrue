@@ -187,7 +187,9 @@ defmodule AccrueAdmin.CustomersLiveTest do
       identity_row =
         document
         |> Floki.find("[data-row-id='#{unnamed_customer.id}']")
-        |> Enum.find(&(Floki.find(&1, "#ax-id-badge-customer-#{surface}-#{unnamed_customer.id}") != []))
+        |> Enum.find(
+          &(Floki.find(&1, "#ax-id-badge-customer-#{surface}-#{unnamed_customer.id}") != [])
+        )
 
       assert identity_row
 
@@ -201,9 +203,20 @@ defmodule AccrueAdmin.CustomersLiveTest do
       |> Floki.find("a.ax-link")
       |> Enum.filter(&(Floki.text(&1) == "Northstar Research"))
 
-    assert length(Enum.map(duplicate_links, &Floki.attribute(&1, "href") |> hd()) |> Enum.uniq()) == 2
-    assert Enum.any?(duplicate_links, &(Floki.attribute(&1, "href") |> hd() =~ stripe_customer.id))
-    assert Enum.any?(duplicate_links, &(Floki.attribute(&1, "href") |> hd() =~ braintree_customer.id))
+    assert length(
+             Enum.map(duplicate_links, &(Floki.attribute(&1, "href") |> hd()))
+             |> Enum.uniq()
+           ) == 2
+
+    assert Enum.any?(
+             duplicate_links,
+             &(Floki.attribute(&1, "href") |> hd() =~ stripe_customer.id)
+           )
+
+    assert Enum.any?(
+             duplicate_links,
+             &(Floki.attribute(&1, "href") |> hd() =~ braintree_customer.id)
+           )
   end
 
   test "customer filter patches omit form transport metadata and preserve organization scope", %{
@@ -706,7 +719,7 @@ defmodule AccrueAdmin.CustomersLiveTest do
     %{customer: customer} =
       Factory.customer(%{
         owner_type: "Team",
-        owner_id: "phase2574-identity-team",
+        owner_id: "phase2574-identity-team-#{System.unique_integer([:positive])}",
         email: email,
         name: Map.get(attrs, :name)
       })

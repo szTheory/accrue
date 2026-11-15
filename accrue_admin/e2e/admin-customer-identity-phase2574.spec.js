@@ -190,7 +190,7 @@ test.describe("Phase 257.4 identity Customer", () => {
     await customerLink.click();
     await expect(page).toHaveURL(new RegExp(`/billing/customers/${fixture.customer_id}\\?`));
     const returnLink = page.getByRole("link", { name: "Back to customers" });
-    await expect(returnLink).toHaveAttribute("href", /org=northstar-research/);
+    await expect(returnLink).toHaveAttribute("href", new RegExp(`^/billing/customers\\?org=${org}`));
     await expect(returnLink).toHaveAttribute("href", /q=Northstar\+Research/);
     await returnLink.click();
     await expect(page).toHaveURL(/\/billing\/customers\?/);

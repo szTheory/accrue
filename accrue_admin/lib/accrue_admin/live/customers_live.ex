@@ -72,6 +72,7 @@ defmodule AccrueAdmin.Live.CustomersLive do
   @impl true
   def handle_event("data_table_filter", params, socket) do
     patch_options = AccrueAdmin.DataTableNav.filter_patch_options(params)
+
     filter_params =
       params
       |> Map.drop(["_target", "_csrf_token"])
@@ -230,7 +231,8 @@ defmodule AccrueAdmin.Live.CustomersLive do
   # Customer cell: primary name/identifier as a link, with email stacked beneath it
   # so the column reads as a find-and-open target (name + contact at a glance).
   defp customer_link(row, mount_path, owner_scope, return_path, surface) do
-    label = row.name || row.email || row.processor_id || row.id
+    label = row.name || row.email || "Customer record"
+    id_label = customer_id_label(row)
 
     href =
       ScopedPath.build(mount_path, "/customers/#{row.id}", owner_scope, %{
@@ -242,7 +244,8 @@ defmodule AccrueAdmin.Live.CustomersLive do
       href: href,
       email: if(row.email && row.email != label, do: row.email),
       badge_id: "ax-id-badge-customer-#{surface}-#{row.id}",
-      id_value: row.processor_id || to_string(row.id)
+      id_value: row.processor_id || to_string(row.id),
+      id_label: id_label
     }
 
     ~H"""
@@ -250,10 +253,21 @@ defmodule AccrueAdmin.Live.CustomersLive do
       <:primary><.link href={@href} class="ax-link"><%= @label %></.link></:primary>
       <:secondary>
         <span :if={@email} class="ax-data-table-identity-email" title={@email}><%= @email %></span>
-        <IdBadge.id_badge id={@badge_id} id_value={@id_value} label="Copy customer ID" copy_label="customer ID" variant="plain" />
+        <span class="ax-label ax-muted"><%= @id_label %></span>
+        <IdBadge.id_badge id={@badge_id} id_value={@id_value} label={"Copy " <> @id_label} copy_label={@id_label} variant="plain" />
       </:secondary>
     </DataTable.identity_cell>
     """
+  end
+
+  defp customer_id_label(%{processor_id: nil}), do: "Customer record ID"
+
+  defp customer_id_label(%{processor: processor}) do
+    case processor |> to_string() |> String.downcase() do
+      "stripe" -> "Stripe customer ID"
+      "braintree" -> "Braintree customer ID"
+      _ -> "Processor customer ID"
+    end
   end
 
   defp customer_return_path(mount_path, owner_scope, params) do
