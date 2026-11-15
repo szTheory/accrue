@@ -73,7 +73,8 @@ defmodule AccrueAdmin.PromotionCodeLiveTest do
     assert html =~ "Redemption count"
     assert html =~ "Redemption limit"
     assert html =~ "Customer restriction"
-    assert html =~ Copy.promotion_code_section_navigate_heading()
+    assert html =~ "Redemptions: 0"
+    assert parent_coupon_heading(html) == "Parent coupon"
     assert html =~ "Referral coupon"
     assert html =~ "/billing/coupons/"
     assert html =~ "Open this section to load"
@@ -107,6 +108,7 @@ defmodule AccrueAdmin.PromotionCodeLiveTest do
     assert html =~ "Limit not recorded"
     assert html =~ "Redemption count"
     assert html =~ "Customer restriction not recorded"
+    assert html =~ "Redemptions: 0"
 
     zero_code =
       insert_promotion_code(nil, %{
@@ -119,6 +121,7 @@ defmodule AccrueAdmin.PromotionCodeLiveTest do
 
     assert {:ok, _view, zero_html} = live(conn, "/billing/promotion-codes/#{zero_code.id}")
     assert zero_html =~ "0 max"
+    assert zero_html =~ "Redemptions: 0 of 0"
   end
 
   test "renders RelatedResources card with coupon link and events link", %{
@@ -199,8 +202,7 @@ defmodule AccrueAdmin.PromotionCodeLiveTest do
 
     # Detail.detail_section renders ax-detail-section class
     assert html =~ "ax-detail-section"
-    # Parent coupon navigate heading
-    assert html =~ Copy.promotion_code_section_navigate_heading()
+    assert parent_coupon_heading(html) == "Parent coupon"
     # Parent coupon link
     assert html =~ "Referral coupon"
   end
@@ -243,8 +245,11 @@ defmodule AccrueAdmin.PromotionCodeLiveTest do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
 
     assert {:ok, _view, html} = live(conn, "/billing/promotion-codes/#{code.id}")
+    assert parent_coupon_heading(html) == "Parent coupon"
+    assert html =~ Copy.promotion_code_detail_no_coupon_projection()
     assert html =~ Copy.promotion_codes_coupon_none_label()
     refute html =~ ~s(href="/billing/coupons/)
+    refute html =~ "Navigate back to the discount definition"
   end
 
   test "breadcrumbs preserve active organization scope", %{
@@ -353,6 +358,14 @@ defmodule AccrueAdmin.PromotionCodeLiveTest do
     |> then(&Regex.compile!("<" <> &1 <> "\\b"))
     |> Regex.scan(html)
     |> length()
+  end
+
+  defp parent_coupon_heading(html) do
+    html
+    |> Floki.parse_document!()
+    |> Floki.find("[data-ax-drill-section=parent-coupon] summary")
+    |> Floki.text()
+    |> String.trim()
   end
 
   defp major_band_order(html) do
