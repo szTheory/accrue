@@ -41,4 +41,28 @@ defmodule AccrueAdmin.AuthHookTest do
 
     assert {:error, {:redirect, %{to: "/"}}} = live(conn, "/billing")
   end
+
+  test "invalid and non-admin sessions are denied before collection routes render" do
+    collections = [
+      {"customers", "/billing/customers"},
+      {"subscriptions", "/billing/subscriptions"},
+      {"invoices", "/billing/invoices"},
+      {"payments", "/billing/payments"},
+      {"events", "/billing/events"},
+      {"webhooks", "/billing/webhooks"},
+      {"coupons", "/billing/coupons"},
+      {"promotion codes", "/billing/promotion-codes"},
+      {"Connect", "/billing/connect"}
+    ]
+
+    for {access, token} <- [support: "staff", invalid: "invalid"] do
+      for {collection, path} <- collections do
+        conn =
+          Phoenix.ConnTest.init_test_session(Phoenix.ConnTest.build_conn(), admin_token: token)
+
+        assert {:error, {:redirect, %{to: "/"}}} = live(conn, path),
+               "#{access} access rendered the #{collection} collection"
+      end
+    end
+  end
 end

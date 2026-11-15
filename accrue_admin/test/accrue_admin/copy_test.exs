@@ -472,6 +472,12 @@ defmodule AccrueAdmin.CopyTest do
       assert Enum.uniq(bodies) == bodies
       assert copies.filtered_empty.body =~ "reset the filters"
       assert copies.permission_denied.body =~ "organization org_phase199"
+      assert copies.loading.heading =~ "Loading"
+      assert copies.error.heading =~ "could not load"
+      assert copies.error.body =~ "reload"
+      assert copies.permission_denied.heading =~ "restricted"
+      refute copies.permission_denied.body =~ "reload"
+      refute copies.permission_denied.body =~ "retry"
 
       refute_vague_copy!(Map.values(copies))
     end
