@@ -1297,6 +1297,48 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     end
   end
 
+  test "257.5 collection stories show one resolved summary and no loading total" do
+    loaded = [
+      {"screen.invoice.collection", "duplicate_labels"},
+      {"screen.payment.collection", "default"},
+      {"screen.event.collection", "default"},
+      {"screen.webhook.collection", "default"},
+      {"screen.coupon.collection", "default"},
+      {"screen.promotion-code.collection", "default"},
+      {"screen.connected-account.collection", "default"}
+    ]
+
+    for {entry_id, state} <- loaded do
+      document = render_catalog(entry_id, state) |> Floki.parse_document!()
+      summaries = Floki.find(document, "[data-ax-result-count]")
+
+      assert length(summaries) == 1,
+             "#{entry_id}/#{state} should expose one resolved result summary"
+
+      assert Floki.text(summaries) =~ "Showing"
+      assert Floki.find(document, "[data-role='pagination-progress']") == []
+      assert Floki.find(document, "[data-role='end-of-list']") == []
+    end
+
+    for {entry_id, state} <- [
+          {"screen.invoice.collection", "loading"},
+          {"screen.payment.collection", "loading"},
+          {"screen.coupon.collection", "loading"},
+          {"screen.promotion-code.collection", "loading"},
+          {"screen.connected-account.collection", "loading"}
+        ] do
+      document = render_catalog(entry_id, state) |> Floki.parse_document!()
+
+      assert Floki.find(document, "[data-role='loading-skeleton']") != [],
+             "#{entry_id}/#{state} should render the production loading skeleton"
+
+      assert Floki.find(document, "[data-ax-result-count]") == [],
+             "#{entry_id}/#{state} must not announce a numeric result total"
+
+      assert Floki.text(Floki.find(document, "[role='status']")) =~ "Loading"
+    end
+  end
+
   test "coupon collection and detail catalog entries link their production renderers" do
     alias AccrueAdmin.Dev.AdminCatalog
     alias AccrueAdmin.Live.{CouponLive, CouponsLive}

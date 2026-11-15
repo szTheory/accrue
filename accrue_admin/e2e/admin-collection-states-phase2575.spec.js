@@ -311,3 +311,383 @@ test.describe("Phase 257.5 subscription collection pilot", () => {
     );
   });
 });
+
+test.describe("Phase 257.5 collection states", () => {
+  test.describe.configure({ timeout: 300_000 });
+
+  test("257.5 collection states capture only useful current-source regions", async (
+    { page, request },
+    testInfo
+  ) => {
+    page.setDefaultTimeout(10_000);
+    page.setDefaultNavigationTimeout(15_000);
+    expect(process.env.ACCRUE_ADMIN_E2E_BRAND_PROFILE).toBe("accrue");
+    await reset(request);
+    await seed(request, "admin-catalog-storybook");
+
+    const repoRoot = path.resolve(__dirname, "../..");
+    const sourceFiles = [
+      "accrue_admin/lib/accrue_admin/components/data_table.ex",
+      "accrue_admin/lib/accrue_admin/components/filter_chip_bar.ex",
+      "accrue_admin/lib/accrue_admin/live/invoices_live.ex",
+      "accrue_admin/lib/accrue_admin/live/charges_live.ex",
+      "accrue_admin/lib/accrue_admin/live/events_live.ex",
+      "accrue_admin/lib/accrue_admin/live/webhooks_live.ex",
+      "accrue_admin/lib/accrue_admin/live/coupons_live.ex",
+      "accrue_admin/lib/accrue_admin/live/promotion_codes_live.ex",
+      "accrue_admin/lib/accrue_admin/live/promotion_code_live.ex",
+      "accrue_admin/lib/accrue_admin/live/connect_accounts_live.ex",
+      "accrue_admin/storybook/_support/admin_catalog_story.ex",
+      "accrue_admin/storybook/_support/admin_catalog_billing_records_scenarios.ex",
+      "accrue_admin/storybook/_support/admin_catalog_commercial_scenarios.ex",
+      "accrue_admin/storybook/_support/admin_catalog_connected_accounts_scenarios.ex",
+      "storybook/pages/billing_records.story.exs",
+      "storybook/pages/commercial.story.exs",
+      "storybook/pages/connected_accounts.story.exs",
+      "storybook/pages/customer_billing.story.exs",
+      "storybook/pages/audit_delivery.story.exs",
+      "accrue_admin/assets/css/app.css",
+      "accrue_admin/assets/css/theme.css",
+      "accrue_admin/priv/static/accrue_admin.css",
+      "accrue_admin/e2e/admin-collection-states-phase2575.spec.js",
+    ];
+    const sha256 = (filePath) =>
+      crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+    const sourceHashes = Object.fromEntries(
+      sourceFiles.map((relativePath) => [relativePath, sha256(path.join(repoRoot, relativePath))])
+    );
+    const sourceRevision = execFileSync("git", ["rev-parse", "HEAD"], {
+      cwd: repoRoot,
+      encoding: "utf8",
+    }).trim();
+
+    const cases = [
+      {
+        id: "customer-loading-sf02-dark",
+        route: "/billing/dev/storybook/pages/customer_billing?tab=customers_loading",
+        entry: "screen.customer.collection",
+        state: "loading",
+        scenario: "SF02 current-source customer loading story",
+        theme: "dark",
+        width: 1280,
+        height: 900,
+        region: ".ax-data-table",
+        kind: "loading",
+      },
+      {
+        id: "invoice-duplicate-rows-light",
+        route: "/billing/dev/storybook/pages/billing_records?tab=invoice_collection_duplicate_labels",
+        entry: "screen.invoice.collection",
+        state: "duplicate_labels",
+        scenario: "billing-records TestRepo duplicate invoice labels",
+        theme: "light",
+        width: 1280,
+        height: 900,
+        region: ".ax-data-table",
+        kind: "duplicate-invoices",
+      },
+      ...["light", "dark"].map((theme) => ({
+        id: `invoice-loading-${theme}`,
+        route: "/billing/dev/storybook/pages/billing_records?tab=invoice_collection_loading",
+        entry: "screen.invoice.collection",
+        state: "loading",
+        scenario: "billing-records TestRepo invoice loading fixture",
+        theme,
+        width: 1280,
+        height: 900,
+        region: ".ax-data-table",
+        kind: "loading",
+      })),
+      ...["light", "dark"].map((theme) => ({
+        id: `payment-loading-${theme}`,
+        route: "/billing/dev/storybook/pages/billing_records?tab=payment_collection_loading",
+        entry: "screen.payment.collection",
+        state: "loading",
+        scenario: "billing-records TestRepo payment loading fixture",
+        theme,
+        width: 1280,
+        height: 900,
+        region: ".ax-data-table",
+        kind: "loading",
+      })),
+      {
+        id: "payment-results-desktop-light",
+        route: "/billing/dev/storybook/pages/billing_records?tab=payment_collection_default",
+        entry: "screen.payment.collection",
+        state: "default",
+        scenario: "billing-records TestRepo ordinary payment results",
+        theme: "light",
+        width: 1280,
+        height: 900,
+        region: ".ax-data-table",
+        kind: "payment-results",
+      },
+      {
+        id: "payment-results-mobile-dark",
+        route: "/billing/dev/storybook/pages/billing_records?tab=payment_collection_default",
+        entry: "screen.payment.collection",
+        state: "default",
+        scenario: "billing-records TestRepo ordinary payment results",
+        theme: "dark",
+        width: 390,
+        height: 844,
+        region: ".ax-data-table",
+        kind: "payment-results",
+      },
+      ...["light", "dark"].map((theme) => ({
+        id: `promotion-loading-${theme}`,
+        route: "/billing/dev/storybook/pages/commercial?tab=promotion_collection_loading",
+        entry: "screen.promotion-code.collection",
+        state: "loading",
+        scenario: "commercial TestRepo Promotion Code loading fixture",
+        theme,
+        width: 1280,
+        height: 900,
+        region: ".ax-data-table",
+        kind: "loading",
+      })),
+      {
+        id: "coupon-results-light",
+        route: "/billing/dev/storybook/pages/commercial?tab=coupon_collection_default",
+        entry: "screen.coupon.collection",
+        state: "default",
+        scenario: "commercial TestRepo coupon catalog and resolved rows",
+        theme: "light",
+        width: 1280,
+        height: 900,
+        region: ".ax-page",
+        kind: "resolved-summary",
+      },
+      {
+        id: "promotion-no-coupon-light",
+        route: "/billing/dev/storybook/pages/commercial?tab=promotion_detail_no_coupon",
+        entry: "screen.promotion-code.detail",
+        state: "no_coupon",
+        scenario: "commercial TestRepo promotion code without a coupon projection",
+        theme: "light",
+        width: 1280,
+        height: 900,
+        region: ".ax-page",
+        kind: "promotion-detail",
+      },
+      {
+        id: "promotion-redemption-boundary-light",
+        route: "/billing/dev/storybook/pages/commercial?tab=promotion_detail_boundary",
+        entry: "screen.promotion-code.detail",
+        state: "boundary",
+        scenario: "commercial TestRepo labeled redemption boundary",
+        theme: "light",
+        width: 1280,
+        height: 900,
+        region: ".ax-page",
+        kind: "promotion-detail",
+      },
+      {
+        id: "connect-ordinary-row-light",
+        route: "/billing/dev/storybook/pages/connected_accounts?tab=collection_default",
+        entry: "screen.connected-account.collection",
+        state: "default",
+        scenario: "connected-accounts TestRepo ordinary account rows",
+        theme: "light",
+        width: 1280,
+        height: 900,
+        region: ".ax-data-table",
+        kind: "connect-results",
+      },
+      {
+        id: "event-one-page-light",
+        route: "/billing/dev/storybook/pages/audit_delivery?tab=event_collection_default",
+        entry: "screen.event.collection",
+        state: "default",
+        scenario: "audit-delivery TestRepo ordinary event results",
+        theme: "light",
+        width: 1280,
+        height: 900,
+        region: ".ax-data-table",
+        kind: "resolved-summary",
+      },
+      {
+        id: "webhook-one-page-light",
+        route: "/billing/dev/storybook/pages/audit_delivery?tab=webhook_collection_default",
+        entry: "screen.webhook.collection",
+        state: "default",
+        scenario: "audit-delivery TestRepo failed delivery queue",
+        theme: "light",
+        width: 1280,
+        height: 900,
+        region: ".ax-data-table",
+        kind: "resolved-summary",
+      },
+    ];
+
+    const captures = [];
+    for (const item of cases) {
+      await page.emulateMedia({ colorScheme: item.theme, reducedMotion: "reduce" });
+      await page.setViewportSize({ width: item.width, height: item.height });
+      await login(page, item.route);
+      await expect
+        .poll(() => `${new URL(page.url()).pathname}${new URL(page.url()).search}`)
+        .toBe(item.route);
+
+      const entry = page.locator(
+        `[data-catalog-entry="${item.entry}"][data-catalog-state="${item.state}"]`
+      );
+      await expect(entry, `${item.id}: current production story`).toBeVisible();
+      const productTitle = entry.locator(
+        "[data-catalog-production-renderer] [data-ax-page-title], [data-catalog-production-renderer] .ax-summary-title"
+      );
+      await expect(productTitle, `${item.id}: production page title`).toHaveCount(1);
+      await expect(productTitle, `${item.id}: production page title is visible`).toBeVisible();
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      });
+
+      const brand = await page.evaluate(() => {
+        const profileRoot = document.querySelector('[data-admin-profile="accrue"]');
+        const lightMark = document.querySelector('img[data-admin-profile-mark="light"]');
+        const darkMark = document.querySelector('img[data-admin-profile-mark="dark"]');
+        const style = getComputedStyle(profileRoot || document.documentElement);
+        return {
+          profile: profileRoot?.getAttribute("data-admin-profile") || null,
+          themeMode: document.documentElement.dataset.theme || null,
+          mediaTheme: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
+          fontsReady:
+            document.fonts.check('600 24px "Besley"') &&
+            document.fonts.check('400 14px "Public Sans"'),
+          palette: {
+            base: style.getPropertyValue("--ax-base").trim(),
+            primary: style.getPropertyValue("--ax-primary").trim(),
+            accent: style.getPropertyValue("--ax-accent").trim(),
+          },
+          marks: {
+            light: lightMark && {
+              src: new URL(lightMark.src).pathname,
+              loaded: lightMark.complete && lightMark.naturalWidth > 0,
+            },
+            dark: darkMark && {
+              src: new URL(darkMark.src).pathname,
+              loaded: darkMark.complete && darkMark.naturalWidth > 0,
+            },
+          },
+        };
+      });
+      brand.titleFont = await productTitle.evaluate((title) => getComputedStyle(title).fontFamily);
+      expect(brand.profile, `${item.id}: Accrue profile`).toBe("accrue");
+      expect(brand.mediaTheme, `${item.id}: settled theme`).toBe(item.theme);
+      expect(brand.titleFont, `${item.id}: page title font`).toContain("Besley");
+      expect(brand.fontsReady, `${item.id}: brand fonts loaded`).toBeTruthy();
+      expect(brand.palette.base, `${item.id}: base palette`).not.toBe("");
+      expect(brand.palette.primary, `${item.id}: primary palette`).not.toBe("");
+      expect(brand.marks.light.loaded, `${item.id}: light mark loaded`).toBeTruthy();
+      expect(brand.marks.dark.loaded, `${item.id}: dark mark loaded`).toBeTruthy();
+
+      const table = entry.locator(item.region);
+      await expect(table, `${item.id}: selected visible region`).toBeVisible();
+      const rowCount = await table.locator("[data-row-id]:visible").count();
+      const resultCount = table.locator("[data-ax-result-count]");
+      const skeleton = table.locator('[data-role="loading-skeleton"]');
+      let visibleText = (await table.innerText()).trim();
+
+      if (item.kind === "loading") {
+        await expect(skeleton, `${item.id}: actual loading skeleton`).toBeVisible();
+        await expect(table.getByRole("status"), `${item.id}: loading status context`).toContainText(
+          /loading/i
+        );
+        await expect(resultCount, `${item.id}: no false zero summary`).toHaveCount(0);
+      } else if (item.kind === "duplicate-invoices") {
+        expect(rowCount, `${item.id}: both duplicate invoice rows are visible`).toBeGreaterThanOrEqual(2);
+        const rowIds = await table
+          .locator("[data-row-id]:visible")
+          .evaluateAll((rows) => rows.map((row) => row.getAttribute("data-row-id")));
+        expect(new Set(rowIds).size, `${item.id}: distinct invoice records`).toBeGreaterThanOrEqual(2);
+        expect(visibleText.match(/Riverside Dental/g)?.length || 0).toBeGreaterThanOrEqual(2);
+        await expect(resultCount, `${item.id}: one resolved result summary`).toHaveCount(1);
+      } else if (item.kind === "payment-results") {
+        expect(rowCount, `${item.id}: ordinary payment result row`).toBeGreaterThan(0);
+        expect(visibleText).toMatch(/Riverside Dental|Harbor Market/);
+        await expect(resultCount, `${item.id}: resolved payment summary`).toHaveCount(1);
+      } else if (item.kind === "connect-results") {
+        expect(rowCount, `${item.id}: ordinary connected-account result row`).toBeGreaterThan(0);
+        expect(visibleText).toContain("acct_1Qr7Lm4Nv8Kp2Tx6");
+        await expect(resultCount, `${item.id}: resolved account summary`).toHaveCount(1);
+      } else if (item.kind === "resolved-summary") {
+        await expect(resultCount, `${item.id}: one resolved summary`).toHaveCount(1);
+        await expect(resultCount, `${item.id}: visible result summary`).toBeVisible();
+        await expect(table.locator('[data-role="pagination-status"]')).toHaveCount(0);
+      } else if (item.kind === "promotion-detail") {
+        expect(visibleText).toMatch(/Promotion code|Coupon/);
+      }
+
+      if (item.id === "promotion-no-coupon-light") {
+        expect(visibleText).toMatch(/no coupon|coupon.*not available/i);
+        expect(visibleText).toMatch(/redemption/i);
+      }
+      if (item.id === "promotion-redemption-boundary-light") {
+        const redemptionSection = table.locator('details[data-ax-drill-section="redemption-boundaries"]');
+        await expect(redemptionSection).toBeVisible();
+        await redemptionSection.locator("summary").click();
+        await expect(redemptionSection).toHaveAttribute("open", "");
+        await expect(table.locator(".ax-summary-facts")).toContainText("1 of 1");
+        await expect(redemptionSection.locator(".ax-field").nth(2).locator(".ax-field-value")).toHaveText("1");
+        await expect(redemptionSection.locator(".ax-field").nth(3).locator(".ax-field-value")).toHaveText("1 max");
+        visibleText = (await table.innerText()).trim();
+      }
+
+      const screenshotPath = testInfo.outputPath(`${item.id}.png`);
+      const captureRegion =
+        item.id === "promotion-redemption-boundary-light"
+          ? table.locator('details[data-ax-drill-section="redemption-boundaries"]')
+          : table;
+      await captureRegion.screenshot({ path: screenshotPath, animations: "disabled" });
+      const url = new URL(page.url());
+      captures.push({
+        id: item.id,
+        entry: item.entry,
+        state: item.state,
+        route: `${url.pathname}${url.search}`,
+        scenario: item.scenario,
+        viewport: { width: item.width, height: item.height },
+        viewport_profile: `viewport-${item.width}`,
+        theme: item.theme,
+        zoom: await page.evaluate(() => window.visualViewport?.scale || 1),
+        region:
+          item.id === "promotion-redemption-boundary-light"
+            ? 'details[data-ax-drill-section="redemption-boundaries"]'
+            : item.region,
+        visible_row_count: rowCount,
+        visible_text: visibleText.slice(0, 5000),
+        brand,
+        image_path: path.relative(repoRoot, screenshotPath),
+        image_sha256: sha256(screenshotPath),
+        source_hashes: sourceHashes,
+        source_revision: sourceRevision,
+        capture_limit:
+          item.width === 390
+            ? "Real browser viewport at 390 CSS pixels; no embedded-host crop or broader responsive claim."
+            : "Selected source-backed region only; unobserved visual variants remain unassessed.",
+      });
+    }
+
+    fs.writeFileSync(
+      testInfo.outputPath("collection-states-manifest.json"),
+      JSON.stringify(
+        {
+          phase: "257.5-07",
+          fixture: "admin-catalog-storybook",
+          source_revision: sourceRevision,
+          source_hashes: sourceHashes,
+          captures,
+          limits: [
+            "Storybook routes render production LiveView compositions with deterministic TestRepo fixtures; they do not demonstrate mounted authorization or live provider results.",
+            "Only explicitly captured route/state/theme/viewport regions are reviewed. Other assigned case variants remain visually unassessed.",
+            "The SF02 owner screenshot has unknown CSS viewport and zoom; the current dark capture has a separate 1280x900 identity and is not a pixel-matched comparison.",
+            "DOM status and visible copy do not establish assistive-technology speech or operator comprehension.",
+          ],
+        },
+        null,
+        2
+      ) + "\n"
+    );
+  });
+});
