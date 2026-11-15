@@ -4,18 +4,18 @@ milestone: v1.69
 milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "257.4"
 current_phase_name: Record identity and copy affordances (INSERTED)
-current_plan: 3
+current_plan: 4
 status: executing
-stopped_at: Completed 257.4-02-PLAN.md
-last_updated: "2026-11-15T02:43:22.592Z"
-last_activity: 2026-11-14
-last_activity_desc: Phase 257.4 Plan 01 complete; Plan 02 is next
-state_head: 271e64cdc5da9366d99612211ef2a55fa572e82c
+stopped_at: Completed 257.4-03-PLAN.md
+last_updated: "2026-11-15T04:59:42.709Z"
+last_activity: 2026-11-15
+last_activity_desc: Phase 257.4 Plan 03 complete; Plan 04 is next
+state_head: b3905e20afb31740610b8beab979b51e03832f76
 progress:
   total_phases: 18
   completed_phases: 7
   total_plans: 55
-  completed_plans: 53
+  completed_plans: 54
   percent: 39
 ---
 
@@ -38,10 +38,10 @@ See: .planning/PROJECT.md (updated 2026-11-14)
 ## Current Position
 
 Phase: 257.4 (Record identity and copy affordances (INSERTED)) — IN PROGRESS
-Current Plan: 3
+Current Plan: 4
 Total Plans in Phase: 4
-Status: Plan 02 ready
-Last activity: 2026-11-14 — Completed Plan 257.4-01; Plan 02 is next
+Status: Plan 04 ready
+Last activity: 2026-11-15 — Completed Plan 257.4-03; Plan 04 is next
 
 
 ## Performance Metrics
@@ -296,6 +296,7 @@ Last activity: 2026-11-14 — Completed Plan 257.4-01; Plan 02 is next
 | Phase 257.3 P05 | 17m | 3 tasks | 6 files |
 | Phase 257.4 P01 | 448min | 2 tasks | 20 files |
 | Phase 257.4 P02 | 51min | 2 tasks | 49 files |
+| Phase 257.4 P3 | 75min | 3 tasks | 37 files |
 
 ## Accumulated Context
 
@@ -731,6 +732,11 @@ Last activity: 2026-11-14 — Completed Plan 257.4-01; Plan 02 is next
 - [Phase 257.4]: Use Processor subscription ID for the projected processor value and Subscription record ID for the local fallback because the projection does not identify a provider.
 - [Phase 257.4]: Keep the subscription as the primary detail destination, provide Customer details separately, and use existing ScopedPath return construction.
 - [Phase 257.4]: Preserve billed owner, billing customer, owner record, and Current Admin as separate source-backed identities.
+- [Phase 257.4]: Use neutral human-facing invoice and account labels; show exact source-labelled IDs as separate copyable evidence.
+- [Phase 257.4]: Keep payment and customer detail destinations distinct and preserve existing scoped routes and action targets.
+- [Phase 257.4]: Capture one representative case per source family; preserve every other canonical case as explicitly unassessed.
+- [Phase 257.4]: Keep the Connect account ID secondary to a neutral heading and preserve its separate owner, type, stored status, and action targets.
+- [Phase 257.4]: The owner-waived manual-comprehension gate stays waived; comprehension remains unmeasured.
 
 ### Pending Todos
 
@@ -872,8 +878,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-15T02:43:20.757Z
-Stopped at: Completed 257.4-02-PLAN.md
+Last session: 2026-11-15T04:59:22.951Z
+Stopped at: Completed 257.4-03-PLAN.md
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
