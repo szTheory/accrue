@@ -58,6 +58,7 @@ test.describe("Phase 257.4 record identity", () => {
 
     const geometry = await page.evaluate(() => {
       const sandbox = document.querySelector("#psb-story-live .psb-sandbox.accrue-admin");
+      const shellHost = sandbox?.querySelector(".ax-shell-host");
       const shell = sandbox?.querySelector(".ax-shell");
       const page = shell?.querySelector(".ax-page");
       const sidebar = shell?.querySelector(".ax-sidebar");
@@ -87,12 +88,46 @@ test.describe("Phase 257.4 record identity", () => {
           height: bounds.height,
         }));
       };
+      const shellHostStyle = shellHost ? getComputedStyle(shellHost) : null;
+      let probeSidebarDisplay = null;
+      if (shell) {
+        const probe = document.createElement("div");
+        probe.className = "ax-sidebar";
+        probe.setAttribute("data-phase2574-container-probe", "");
+        shell.append(probe);
+        probeSidebarDisplay = getComputedStyle(probe).display;
+        probe.remove();
+      }
+      const stylesheetRules = [...document.styleSheets].map((sheet) => {
+        let hostContainerQuery = false;
+        try {
+          const visit = (rules) => {
+            for (const rule of rules) {
+              if (rule.cssText?.includes("ax-shell-host")) hostContainerQuery = true;
+              if (rule.cssRules) visit(rule.cssRules);
+            }
+          };
+          visit(sheet.cssRules);
+        } catch {
+          // Cross-origin sheets are reported by URL without inspecting their rules.
+        }
+        return { href: sheet.href, host_container_query: hostContainerQuery };
+      });
       return {
         viewport: { width: innerWidth, height: innerHeight, device_pixel_ratio: devicePixelRatio },
         zoom: window.visualViewport?.scale || 1,
         sandbox: rect(sandbox),
         workbench_card: rect(sandbox?.parentElement),
+        shell_host: {
+          ...rect(shellHost),
+          inline_size: shellHostStyle?.inlineSize || null,
+          container_name: shellHostStyle?.containerName || null,
+          container_type: shellHostStyle?.containerType || null,
+        },
         shell: rect(shell),
+        shell_grid_template_columns: shell ? getComputedStyle(shell).gridTemplateColumns : null,
+        probe_sidebar_display: probeSidebarDisplay,
+        storybook_stylesheets: stylesheetRules,
         page: rect(page),
         sidebar: rect(sidebar),
         menu: rect(menu),
@@ -106,6 +141,17 @@ test.describe("Phase 257.4 record identity", () => {
         title_bounds: rect(title),
       };
     });
+
+    console.log(
+      "[phase2574-invoice-shell-diagnostic]",
+      JSON.stringify({
+        shell_host: geometry.shell_host,
+        shell_grid_template_columns: geometry.shell_grid_template_columns,
+        sidebar_display: geometry.sidebar?.display,
+        probe_sidebar_display: geometry.probe_sidebar_display,
+        storybook_stylesheets: geometry.storybook_stylesheets,
+      })
+    );
 
     expect(geometry.viewport.width).toBe(1280);
     expect(geometry.sandbox.width).toBe(320);

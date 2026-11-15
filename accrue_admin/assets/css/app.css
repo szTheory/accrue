@@ -283,6 +283,13 @@ button {
   font: inherit;
 }
 
+.ax-shell-host {
+  width: 100%;
+  min-width: 0;
+  container-name: ax-shell-host;
+  container-type: inline-size;
+}
+
 .ax-shell {
   display: grid;
   min-height: 100vh;
@@ -5240,6 +5247,45 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
   }
 }
 
+/* Use the available app host width as well as the viewport for shell navigation.
+   This keeps an embedded desktop preview from reserving a 15rem rail beside a
+   narrow record page. The open state keeps the existing focus-managed drawer. */
+@container ax-shell-host (max-width: 64rem) {
+  .ax-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ax-sidebar {
+    display: none;
+  }
+
+  .ax-icon-button {
+    display: inline-flex;
+  }
+
+  .ax-shell-content {
+    padding: 1.25rem;
+  }
+
+  html.accrue-admin.ax-shell-nav-open .ax-sidebar {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: min(18rem, 85vw);
+    height: 100vh;
+    max-height: 100dvh;
+    z-index: var(--ax-z-drawer);
+    overflow-y: auto;
+    margin: 0;
+    box-sizing: border-box;
+  }
+
+  html.accrue-admin.ax-shell-nav-open .ax-sidebar-mobile-close {
+    display: inline-flex;
+  }
+}
+
 .ax-visually-hidden {
   position: absolute;
   width: 1px;
@@ -8246,6 +8292,7 @@ html.accrue-admin::-webkit-scrollbar-thumb:hover,
 /* Customer, subscription and payment details can be embedded in a narrow host column even when
    the viewport is wide. Use the rendered page width for the same stacking rule as a phone. */
 .ax-customer-detail-page,
+.ax-invoice-detail-page,
 .ax-subscription-detail-page,
 .ax-page:has(> section[aria-label="Charge details"]) {
   container-name: billing-detail;
@@ -8254,21 +8301,26 @@ html.accrue-admin::-webkit-scrollbar-thumb:hover,
 }
 
 .ax-customer-detail-page :where(div, section, details, summary, ol, li, header, p, h1, h2, h3, button, a, span, dt, dd, strong),
+.ax-invoice-detail-page :where(div, section, details, summary, ol, li, header, p, h1, h2, h3, button, a, span, dt, dd, strong),
 .ax-subscription-detail-page :where(div, section, details, summary, ol, li, header, p, h1, h2, h3, button, a, span, dt, dd, strong),
 .ax-page:has(> section[aria-label="Charge details"]) :where(div, section, details, summary, ol, li, header, p, h1, h2, h3, button, a, span, dt, dd, strong) {
   min-inline-size: 0;
 }
 
 .ax-customer-detail-page .ax-summary-card,
+.ax-invoice-detail-page .ax-summary-card,
 .ax-subscription-detail-page .ax-summary-card,
 .ax-page:has(> section[aria-label="Charge details"]) .ax-summary-card,
 .ax-customer-detail-page .ax-summary-list,
+.ax-invoice-detail-page .ax-summary-list,
 .ax-subscription-detail-page .ax-summary-list,
 .ax-page:has(> section[aria-label="Charge details"]) .ax-summary-list,
 .ax-customer-detail-page .ax-field-list,
+.ax-invoice-detail-page .ax-field-list,
 .ax-subscription-detail-page .ax-field-list,
 .ax-page:has(> section[aria-label="Charge details"]) .ax-field-list,
 .ax-customer-detail-page .ax-list-row,
+.ax-invoice-detail-page .ax-list-row,
 .ax-subscription-detail-page .ax-list-row,
 .ax-page:has(> section[aria-label="Charge details"]) .ax-list-row {
   max-inline-size: 100%;
@@ -8276,6 +8328,7 @@ html.accrue-admin::-webkit-scrollbar-thumb:hover,
 }
 
 .ax-customer-detail-page .ax-detail-action-band .ax-page-actions,
+.ax-invoice-detail-page .ax-detail-action-band .ax-page-actions,
 .ax-subscription-detail-page .ax-detail-action-band .ax-page-actions,
 .ax-page:has(> section[aria-label="Charge details"]) .ax-detail-action-band .ax-page-actions {
   flex-wrap: wrap;
@@ -8283,12 +8336,14 @@ html.accrue-admin::-webkit-scrollbar-thumb:hover,
 
 @container billing-detail (max-width: 40rem) {
   .ax-customer-detail-page .ax-summary-list-row,
+  .ax-invoice-detail-page .ax-summary-list-row,
   .ax-subscription-detail-page .ax-summary-list-row,
   .ax-page:has(> section[aria-label="Charge details"]) .ax-summary-list-row {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .ax-customer-detail-page .ax-summary-list-actions,
+  .ax-invoice-detail-page .ax-summary-list-actions,
   .ax-subscription-detail-page .ax-summary-list-actions,
   .ax-page:has(> section[aria-label="Charge details"]) .ax-summary-list-actions {
     justify-content: flex-start;
@@ -8296,10 +8351,19 @@ html.accrue-admin::-webkit-scrollbar-thumb:hover,
   }
 
   .ax-customer-detail-page .ax-detail-action-band .ax-page-actions,
+  .ax-invoice-detail-page .ax-detail-action-band .ax-page-actions,
   .ax-subscription-detail-page .ax-detail-action-band .ax-page-actions,
   .ax-page:has(> section[aria-label="Charge details"]) .ax-detail-action-band .ax-page-actions {
     justify-content: flex-start;
   }
+}
+
+.ax-invoice-detail-page .ax-summary-facts,
+.ax-invoice-detail-page .ax-invoice-id-fact {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
 }
 
 /* Area story indexes put the actual screen examples before their source map. */

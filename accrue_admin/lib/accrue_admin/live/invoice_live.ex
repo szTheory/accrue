@@ -15,6 +15,7 @@ defmodule AccrueAdmin.Live.InvoiceLive do
     DetailDrawer,
     DropdownMenu,
     FlashGroup,
+    IdBadge,
     Input,
     JsonViewer,
     MoneyFormatter,
@@ -352,7 +353,7 @@ defmodule AccrueAdmin.Live.InvoiceLive do
       active_organization_name={@active_organization_name}
     >
       <section
-        class="ax-page"
+        class="ax-page ax-invoice-detail-page"
         phx-window-keydown="step_up_escape"
         phx-key="escape"
       >
@@ -375,7 +376,16 @@ defmodule AccrueAdmin.Live.InvoiceLive do
           <:status><StatusBadge.status_badge status={@invoice.status} /></:status>
           <:facts>
             <span><%= customer_label(@customer) %></span>
-            <span><%= @invoice.processor_id || @invoice.id %></span>
+            <span class="ax-summary-fact ax-invoice-id-fact" data-invoice-id-kind={invoice_identity_label(@invoice)}>
+              <span class="ax-label"><%= invoice_identity_label(@invoice) %></span>
+              <IdBadge.id_badge
+                id="invoice-identity-id"
+                id_value={invoice_identity_value(@invoice)}
+                label={"Copy " <> invoice_identity_label(@invoice)}
+                copy_label={invoice_identity_label(@invoice)}
+                variant="plain"
+              />
+            </span>
             <span><%= Copy.invoice_detail_due_prefix() %> <%= timestamp_value(@invoice.due_date, "invoice-due-date-card") %></span>
           </:facts>
         </Detail.summary_card>
@@ -1508,10 +1518,26 @@ defmodule AccrueAdmin.Live.InvoiceLive do
       ]
   end
 
-  defp invoice_label(invoice), do: invoice.number || invoice.processor_id || invoice.id
+  defp invoice_label(%{number: number}) when is_binary(number) and byte_size(number) > 0,
+    do: number
 
-  defp customer_label(customer),
-    do: customer.name || customer.email || customer.processor_id || customer.id
+  defp invoice_label(_invoice), do: "Invoice"
+
+  defp invoice_identity_label(%{processor_id: processor_id})
+       when is_binary(processor_id) and byte_size(processor_id) > 0,
+       do: "Processor invoice ID"
+
+  defp invoice_identity_label(_invoice), do: "Invoice record ID"
+
+  defp invoice_identity_value(%{processor_id: processor_id})
+       when is_binary(processor_id) and byte_size(processor_id) > 0,
+       do: processor_id
+
+  defp invoice_identity_value(%{id: id}), do: to_string(id)
+
+  defp customer_label(%{name: name}) when is_binary(name) and byte_size(name) > 0, do: name
+  defp customer_label(%{email: email}) when is_binary(email) and byte_size(email) > 0, do: email
+  defp customer_label(_customer), do: "Customer record"
 
   defp timeline_items(events) do
     Enum.map(events, fn event ->

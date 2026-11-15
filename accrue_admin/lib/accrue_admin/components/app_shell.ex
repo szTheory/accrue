@@ -48,66 +48,68 @@ defmodule AccrueAdmin.Components.AppShell do
       )
 
     ~H"""
-    <div
-      id="accrue-admin-shell"
-      class="ax-shell"
-      data-admin-profile={@brand[:profile]}
-      data-theme={@theme}
-      data-mount-path={@mount_path}
-      data-connection-state="connected"
-      data-stale-disable-selector={@stale_disable_selector}
-      phx-hook="ConnectionState"
-    >
-      <Sidebar.sidebar brand={@brand} current_path={@current_path} items={@nav_items} />
+    <div class="ax-shell-host">
+      <div
+        id="accrue-admin-shell"
+        class="ax-shell"
+        data-admin-profile={@brand[:profile]}
+        data-theme={@theme}
+        data-mount-path={@mount_path}
+        data-connection-state="connected"
+        data-stale-disable-selector={@stale_disable_selector}
+        phx-hook="ConnectionState"
+      >
+        <Sidebar.sidebar brand={@brand} current_path={@current_path} items={@nav_items} />
 
-      <div class="ax-shell-main">
-        <div :if={@active_organization_name} class="ax-active-org-banner" role="status">
-          <span class="ax-label">Active organization</span>
-          <span class="ax-active-org-name"><%= @active_organization_name %></span>
-        </div>
+        <div class="ax-shell-main">
+          <div :if={@active_organization_name} class="ax-active-org-banner" role="status">
+            <span class="ax-label">Active organization</span>
+            <span class="ax-active-org-name"><%= @active_organization_name %></span>
+          </div>
 
-        <div
-          id="accrue-admin-connection-status"
-          class="ax-connection-state"
-          role="status"
-          aria-live="polite"
-          aria-atomic="true"
-          data-connection-status
-          data-connection-state="connected"
-          hidden
-        >
-          <span class="ax-status-dot" aria-hidden="true"></span>
-          <span
-            data-connection-state-message
-            data-disconnected-copy="Connection lost. Reconnecting before actions can run."
-            data-restored-copy="Connection restored. Review the current state before running an action."
+          <div
+            id="accrue-admin-connection-status"
+            class="ax-connection-state"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            data-connection-status
+            data-connection-state="connected"
+            hidden
           >
-          </span>
+            <span class="ax-status-dot" aria-hidden="true"></span>
+            <span
+              data-connection-state-message
+              data-disconnected-copy="Connection lost. Reconnecting before actions can run."
+              data-restored-copy="Connection restored. Review the current state before running an action."
+            >
+            </span>
+          </div>
+
+          <Topbar.topbar
+            theme={@theme}
+            theme_forced={Map.get(@brand, :theme_forced?, false)}
+          />
+
+          <main
+            class="ax-shell-content ax-content"
+            id="main-content"
+            tabindex="-1"
+            data-phase191-focus="main-content"
+          >
+            <%= render_slot(@inner_block) %>
+          </main>
         </div>
 
-        <Topbar.topbar
-          theme={@theme}
-          theme_forced={Map.get(@brand, :theme_forced?, false)}
+        <.live_component
+          module={AccrueAdmin.Components.GlobalSearch}
+          id="global-search"
+          mount_path={@mount_path}
+          current_owner_scope={@current_owner_scope}
         />
 
-        <main
-          class="ax-shell-content ax-content"
-          id="main-content"
-          tabindex="-1"
-          data-phase191-focus="main-content"
-        >
-          <%= render_slot(@inner_block) %>
-        </main>
+        <.dev_toolbar current_path={@current_path} mount_path={@mount_path} />
       </div>
-
-      <.live_component
-        module={AccrueAdmin.Components.GlobalSearch}
-        id="global-search"
-        mount_path={@mount_path}
-        current_owner_scope={@current_owner_scope}
-      />
-
-      <.dev_toolbar current_path={@current_path} mount_path={@mount_path} />
     </div>
     """
   end
