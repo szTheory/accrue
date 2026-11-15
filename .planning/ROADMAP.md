@@ -338,11 +338,11 @@ Plans:
   2. Primary and secondary controls remain stable and usable at existing narrow widths and keyboard focus states.
   3. Customer, owner, processor, and local record identities have readable labels and clear destinations, with truthful copy success and denied/unavailable feedback.
   4. Exact affected shared consumers and owner reproductions are rechecked without expanding the visual matrix.
-**Plans:** 4 plans
+**Plans:** 1/4 plans executed
 
 Plans:
 **Wave 1**
-- [ ] 257.4-01-PLAN.md — Prove the Webhook identity, truthful copy/recovery and scoped detail-return tracer.
+- [x] 257.4-01-PLAN.md — Prove the Webhook identity, truthful copy/recovery and scoped detail-return tracer.
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 257.4-02-PLAN.md — Clarify customer/subscription identities, distinct destinations and billed-owner context.
@@ -510,7 +510,7 @@ Plans:
 | 257.1 Admin Scenario Design Review and Coverage | 12/12 | Complete    | 2026-11-12 |
 | 257.2 Admin Shared Pattern Remediation | 6/6 | Complete    | 2026-11-13 |
 | 257.3 Shared filter and toolbar stability | 6/6 | Complete    | 2026-11-14 |
-| 257.4 Record identity and copy affordances | 0/TBD | Not started | — |
+| 257.4 Record identity and copy affordances | 1/4 | In Progress | — |
 | 257.5 Collection summaries and empty/loading/error states | 0/TBD | Not started | — |
 | 257.6 Recovery queue and recorded-outcome truth | 0/TBD | Not started | — |
 | 257.7 Activity, actor, and return context | 0/TBD | Not started | — |

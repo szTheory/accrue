@@ -4,17 +4,18 @@ milestone: v1.69
 milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "257.4"
 current_phase_name: Record identity and copy affordances (INSERTED)
+current_plan: 2
 status: executing
-stopped_at: Phase 257.4 context gathered
-last_updated: "2026-11-14T17:10:59.688Z"
+stopped_at: Completed 257.4-01-PLAN.md
+last_updated: "2026-11-15T01:15:29.444Z"
 last_activity: 2026-11-14
-last_activity_desc: Phase 257.3 complete, transitioned to Phase 257.4
-state_head: f75522969c5580a38cdc94ff97342f83916ffe7f
+last_activity_desc: Phase 257.4 Plan 01 complete; Plan 02 is next
+state_head: 4711594222744ba871e86f58dc8d48f8976b63a7
 progress:
   total_phases: 18
   completed_phases: 7
   total_plans: 55
-  completed_plans: 51
+  completed_plans: 52
   percent: 39
 ---
 
@@ -27,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-11-14)
 **Core value:** A Phoenix developer can install Accrue and its companion admin UI and launch a real SaaS with subscription billing on day one, without avoidable integration or release risk.
 
 **Current focus:** Phase 257.4 — Record identity and copy affordances
-**Owner direction and next boundary:** Phase 257.3 is complete; the owner approved follow-ups 257.4–257.13 in order with recorded dependencies. Phase 257.4 is ready for its normal owner-led handoff; it has not started. Phase 258 stays downstream until required follow-up work is complete or the owner explicitly accepts a specific deferral consequence. Operator comprehension remains unmeasured and nonblocking.
+**Owner direction and next boundary:** Phase 257.3 is complete; the owner approved follow-ups 257.4–257.13 in order with recorded dependencies. Phase 257.4 Plan 01 is complete and Plan 02 is next. Phase 258 stays downstream until required follow-up work is complete or the owner explicitly accepts a specific deferral consequence. Operator comprehension remains unmeasured and nonblocking.
 **Review setup correction:** The owner found the initial mounted review used the legacy branding fallback. The server on port 42179 was launched with `ACCRUE_ADMIN_E2E_BRAND_PROFILE=accrue`, matching Phoenix Storybook. Its current Storybook JavaScript asset is now older than the checked-in bundle, so restart it before presenting a later review. Focused headless checks verified the profile, fonts/marks, light/dark palettes, narrow reflow and scoped customer/subscription return. Use the corrected startup in `257-UAT-RUNBOOK.md`; operator comprehension remains unmeasured/non-blocking under the owner-revised acceptance.
 **Component-theme correction:** Subsequent owner screenshots found a saved-dark AppShell overriding the root profile with legacy tokens. The shared CSS now inherits mounted theme state correctly and applies the missing brandbook Admin type/shape/title-line roles. The saved-preference regression passes on desktop/mobile; detailed current checks are in `.planning/notes/2026-11-10-admin-brand-theme-correction.md`. This supersedes the earlier canvas-only evidence; the reported gap is now closed by independent automated/expert verification; the owner waived manual observation.
 **Progress:** [████░░░░░░] 39%
@@ -36,10 +37,11 @@ See: .planning/PROJECT.md (updated 2026-11-14)
 
 ## Current Position
 
-Phase: 257.4 (Record identity and copy affordances (INSERTED)) — READY TO EXECUTE
-Plan: Not started
-Status: Ready to execute
-Last activity: 2026-11-14 — Phase 257.3 complete, transitioned to Phase 257.4
+Phase: 257.4 (Record identity and copy affordances (INSERTED)) — IN PROGRESS
+Current Plan: 2
+Total Plans in Phase: 4
+Status: Plan 02 ready
+Last activity: 2026-11-14 — Completed Plan 257.4-01; Plan 02 is next
 
 
 ## Performance Metrics
@@ -292,6 +294,7 @@ Last activity: 2026-11-14 — Phase 257.3 complete, transitioned to Phase 257.4
 | Phase 257.3 P03 | 1h 13m | 2 tasks | 7 files |
 | Phase 257.3 P04 | 22m | 2 tasks | 4 files |
 | Phase 257.3 P05 | 17m | 3 tasks | 6 files |
+| Phase 257.4 P01 | 448min | 2 tasks | 20 files |
 
 ## Accumulated Context
 
@@ -720,6 +723,9 @@ Last activity: 2026-11-14 — Phase 257.3 complete, transitioned to Phase 257.4
 - [Phase 257.3]: Customer filters replace history only for a single q change target; deliberate criteria and Reset push. — This keeps transient typing out of Back history while preserving explicit filter states, and query context remains separate from server authorization scope.
 - [Phase 257.3]: Derive filter-history intent before removing `_target`, CSRF and `_unused_*` transport metadata; public URL context never replaces server-side owner authorization.
 - [Phase 257.3]: Keep Coupon and PromotionCode as global catalog projections; do not treat organization query context as tenant ownership.
+- [Phase 257.4]: Keep the existing Clipboard hook and showToast API; one toast remains the sole live result announcement.
+- [Phase 257.4]: Use a native plain button and button-associated readonly textarea so exact multiline values remain reachable without moving focus.
+- [Phase 257.4]: Keep normal LiveView detail navigation and validate only the local return path with ScopedPath.
 
 ### Pending Todos
 
@@ -861,9 +867,9 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-14T15:47:58.879Z
-Stopped at: Phase 257.4 context gathered
-Resume file: .planning/phases/257.4-record-identity-and-copy-affordances/257.4-CONTEXT.md
+Last session: 2026-11-15T01:15:26.953Z
+Stopped at: Completed 257.4-01-PLAN.md
+Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
 

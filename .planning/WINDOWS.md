@@ -2,9 +2,9 @@
 schema_version: 1
 open_count: 0
 waived_count: 12
-fixed_count: 32
-total_count: 44
-last_updated: 2026-11-05T02:25:43.890Z
+fixed_count: 35
+total_count: 47
+last_updated: 2026-11-15T01:17:04.695Z
 ---
 
 # Broken Windows Ledger
@@ -59,6 +59,9 @@ last_updated: 2026-11-05T02:25:43.890Z
 | 42 | 253 | deviation | accrue_admin/lib/accrue_admin/live/subscription_live.ex | 2430 | Preserve authorized active organization scope on initial missing-detail denial. | fixed |  | 2026-10-27T18:50:44.929Z | 2026-10-28T19:31:59.142Z |
 | 43 | 256 | deviation | accrue_admin/lib/accrue_admin/nav.ex |  | Root-mounted navigation href composition duplicated the slash before existing route suffixes; fixed by normalizing the mount prefix. | fixed |  | 2026-11-05T02:07:42.414Z | 2026-11-05T02:08:01.669Z |
 | 44 | 256 | deviation | accrue_admin/lib/accrue_admin/live/dashboard_live.ex |  | Mounted DashboardLive shell does not pass nav_attention_counts to AppShell, so dynamic badges are not rendered. | fixed |  | 2026-11-05T02:07:42.489Z | 2026-11-05T02:25:43.890Z |
+| 45 | 257.1 | deviation | accrue_admin/e2e/admin-storybook-a11y-phase200.spec.js | 286 | Added a narrowly selected invoice-success content capture after the existing broader mode rejected a success-only request. | fixed |  | 2026-11-12T00:08:05.203Z | 2026-11-12T00:08:14.615Z |
+| 46 | 257.4 | deviation | accrue_admin/lib/accrue_admin/live/webhook_live.ex |  | Refresh the validated local Webhook return destination after LiveView parameter changes so the settled breadcrumb retains list context. | fixed |  | 2026-11-15T01:16:23.296Z | 2026-11-15T01:17:04.317Z |
+| 47 | 257.4 | deviation | accrue_admin/priv/static/accrue_admin.js |  | Rebuild and include only the tracked mounted JS bundle changed by the source edit; the generated CSS output was unchanged and omitted. | fixed |  | 2026-11-15T01:16:23.822Z | 2026-11-15T01:17:04.695Z |
 
 ````json
 [
@@ -622,6 +625,45 @@ last_updated: 2026-11-05T02:25:43.890Z
     "reason": "",
     "recorded_at": "2026-11-05T02:07:42.489Z",
     "resolved_at": "2026-11-05T02:25:43.890Z",
+    "milestone": "v1.69"
+  },
+  {
+    "id": 45,
+    "kind": "deviation",
+    "phase": "257.1",
+    "file": "accrue_admin/e2e/admin-storybook-a11y-phase200.spec.js",
+    "line": 286,
+    "description": "Added a narrowly selected invoice-success content capture after the existing broader mode rejected a success-only request.",
+    "status": "fixed",
+    "reason": "",
+    "recorded_at": "2026-11-12T00:08:05.203Z",
+    "resolved_at": "2026-11-12T00:08:14.615Z",
+    "milestone": "v1.69"
+  },
+  {
+    "id": 46,
+    "kind": "deviation",
+    "phase": "257.4",
+    "file": "accrue_admin/lib/accrue_admin/live/webhook_live.ex",
+    "line": null,
+    "description": "Refresh the validated local Webhook return destination after LiveView parameter changes so the settled breadcrumb retains list context.",
+    "status": "fixed",
+    "reason": "",
+    "recorded_at": "2026-11-15T01:16:23.296Z",
+    "resolved_at": "2026-11-15T01:17:04.317Z",
+    "milestone": "v1.69"
+  },
+  {
+    "id": 47,
+    "kind": "deviation",
+    "phase": "257.4",
+    "file": "accrue_admin/priv/static/accrue_admin.js",
+    "line": null,
+    "description": "Rebuild and include only the tracked mounted JS bundle changed by the source edit; the generated CSS output was unchanged and omitted.",
+    "status": "fixed",
+    "reason": "",
+    "recorded_at": "2026-11-15T01:16:23.822Z",
+    "resolved_at": "2026-11-15T01:17:04.695Z",
     "milestone": "v1.69"
   }
 ]
