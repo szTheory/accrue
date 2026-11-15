@@ -86,7 +86,7 @@ defmodule AccrueAdmin.WebhooksLiveTest do
     assert length(
              Floki.find(
                row,
-               "[data-clipboard-text='evt_dead'][aria-label='Copy webhook event ID']"
+               "[data-clipboard-text='evt_dead'][aria-label='Copy Stripe event ID']"
              )
            ) == 1
 
@@ -98,7 +98,7 @@ defmodule AccrueAdmin.WebhooksLiveTest do
     assert length(
              Floki.find(
                card,
-               "[data-clipboard-text='evt_dead'][aria-label='Copy webhook event ID']"
+               "[data-clipboard-text='evt_dead'][aria-label='Copy Stripe event ID']"
              )
            ) == 1
 
