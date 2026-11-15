@@ -4,18 +4,18 @@ milestone: v1.69
 milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "257.5"
 current_phase_name: Collection summaries and empty/loading/error states
-current_plan: Not started
+current_plan: 2
 status: executing
-stopped_at: Phase 257.4 complete, ready to plan Phase 257.5
-last_updated: "2026-11-15T15:17:30.177Z"
+stopped_at: Completed 257.5-01-PLAN.md
+last_updated: "2026-11-15T16:46:48.517Z"
 last_activity: 2026-11-15
-last_activity_desc: Phase 257.4 complete, transitioned to Phase 257.5
-state_head: 2b1d45b969d5c59bbbb14db51b8e07bdf8300022
+last_activity_desc: Phase 257.5 execution started
+state_head: d986a9b2e2689870556eeca4f4362ce11ca86248
 progress:
   total_phases: 18
   completed_phases: 8
   total_plans: 62
-  completed_plans: 55
+  completed_plans: 56
   percent: 44
 ---
 
@@ -37,11 +37,11 @@ See: .planning/PROJECT.md (updated 2026-11-14)
 
 ## Current Position
 
-Phase: 257.5 (Collection summaries and empty/loading/error states) — READY TO EXECUTE
-Current Plan: Not started
+Phase: 257.5 (Collection summaries and empty/loading/error states) — EXECUTING
+Current Plan: 2
 Total Plans in Phase: 7
 Status: Ready to execute
-Last activity: 2026-11-15 — Phase 257.4 complete, transitioned to Phase 257.5
+Last activity: 2026-11-15 — Phase 257.5 execution started
 
 
 ## Performance Metrics
@@ -299,6 +299,7 @@ Last activity: 2026-11-15 — Phase 257.4 complete, transitioned to Phase 257.5
 | Phase 257.4 P02 | 51min | 2 tasks | 49 files |
 | Phase 257.4 P3 | 75min | 3 tasks | 37 files |
 | Phase 257.4 P04 | 36min | 2 tasks | 9 files |
+| Phase 257.5 P01 | 72min | 3 tasks | 21 files |
 
 ## Accumulated Context
 
@@ -742,6 +743,10 @@ Last activity: 2026-11-15 — Phase 257.4 complete, transitioned to Phase 257.5
 - [Phase 257.4]: Keep historical capture-time source hashes immutable; record later source changes separately and bound claims to their visual impact.
 - [Phase 257.4]: Close only observable and independently reviewed claims; retain the waived operator-comprehension gate and unobserved provider, adopter, and OS clipboard outcomes as unmeasured.
 - [Phase 257.4]: Assign F10 raw plan-key wrapping to Phase 257.11 and the contradictory one-row Webhook summary to Phase 257.5 with exact reopening evidence.
+- [Phase 257.5]: Keep visible_count as the raw loaded integer and add nullable result_count only for resolved populated rows.
+- [Phase 257.5]: When the at-risk queue has an active search or secondary filter, show filtered-empty copy instead of queue-empty copy.
+- [Phase 257.5]: Let the subscriptions caller pass collection-specific initial read-error title and body into DataTable.
+- [Phase 257.5]: Wait for the main LiveView mount and verify collection controls before capturing full-shell pilot evidence.
 
 ### Pending Todos
 
@@ -883,8 +888,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-15T07:02:06.612Z
-Stopped at: Phase 257.4 complete, ready to plan Phase 257.5
+Last session: 2026-11-15T16:46:47.111Z
+Stopped at: Completed 257.5-01-PLAN.md
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):

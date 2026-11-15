@@ -361,11 +361,11 @@ Plans:
   2. First-use, quiet, filtered-empty, error, retry, and missing-access states are purposeful and distinct.
   3. Pagination, invoice naming, attention counts, and screen-reader announcements match the actual list job.
   4. Adjacent consumers of shared collection summaries and state rendering are rechecked.
-**Plans:** 7 plans across 3 waves.
+**Plans:** 1/7 plans executed across 3 waves.
 
 Plans:
 **Wave 1**
-- [ ] 257.5-01-PLAN.md — Prove the subscription collection summary and shared loading/empty/error state contract.
+- [x] 257.5-01-PLAN.md — Prove the subscription collection summary and shared loading/empty/error state contract.
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 257.5-02-PLAN.md — Resolve invoice navigation naming and attention badge purpose.
@@ -522,7 +522,7 @@ Plans:
 | 257.2 Admin Shared Pattern Remediation | 6/6 | Complete    | 2026-11-13 |
 | 257.3 Shared filter and toolbar stability | 6/6 | Complete    | 2026-11-14 |
 | 257.4 Record identity and copy affordances | 4/4 | Complete    | 2026-11-15 |
-| 257.5 Collection summaries and empty/loading/error states | 0/7 | Planned | 2026-11-15 |
+| 257.5 Collection summaries and empty/loading/error states | 1/7 | In Progress |  |
 | 257.6 Recovery queue and recorded-outcome truth | 0/TBD | Not started | — |
 | 257.7 Activity, actor, and return context | 0/TBD | Not started | — |
 | 257.8 Webhook failure and replay reachability | 0/TBD | Not started | — |
