@@ -85,11 +85,11 @@ defmodule AccrueAdmin.NavTest do
              "/billing/analytics/recovery"
   end
 
-  test "Customer billing invoice attention keeps its accessible warning meaning" do
+  test "Customer billing omits the unexplained invoice attention badge" do
     html = sidebar_html("/billing", "/billing", %{invoices: 3})
 
-    assert html =~ ~s(aria-label="3 open invoices")
-    assert html =~ ~s(class="ax-badge ax-badge-warning")
+    refute html =~ ~s(aria-label="3 open invoices")
+    assert Floki.find(Floki.parse_document!(html), "#sidebar-group-section-customer-billing .ax-badge") == []
   end
 
   test "root and billing mounts preserve the complete existing destination set" do
@@ -195,10 +195,11 @@ defmodule AccrueAdmin.NavTest do
     assert recovery.badge == 2
   end
 
-  test "items/3 with invoices > 0 returns Invoices queue item with badge" do
+  test "items/3 with invoices > 0 keeps the invoice destination without a badge" do
     items = Nav.items("/billing", "/billing", %{invoices: 3, recovery: 0, developer: 0})
     invoices = Enum.find(items, &(&1.label == "Invoices queue"))
-    assert invoices.badge == 3
+    assert invoices.href == "/billing/invoices"
+    assert invoices.badge == nil
   end
 
   test "items/3 with recovery == 0 returns Payment recovery item with badge: nil" do
