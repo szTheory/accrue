@@ -110,6 +110,102 @@ defmodule AccrueAdmin.CustomersLiveTest do
     assert html =~ "/billing/customers/"
   end
 
+  test "customer identity labels the selected provider or local record value in table and card rows",
+       %{conn: conn} do
+    stripe_customer =
+      identity_customer(%{
+        name: "Northstar Research",
+        email: "phase2574-identity-stripe@example.test",
+        processor: "stripe",
+        processor_id: "cus_phase2574_stripe"
+      })
+
+    braintree_customer =
+      identity_customer(%{
+        name: "Northstar Research",
+        email: "phase2574-identity-braintree@example.test",
+        processor: "braintree",
+        processor_id: "bt_cus_phase2574"
+      })
+
+    generic_customer =
+      identity_customer(%{
+        name: "Generic Provider Account",
+        email: "phase2574-identity-generic@example.test",
+        processor: "fake",
+        processor_id: "provider_cus_phase2574"
+      })
+
+    local_customer =
+      identity_customer(%{
+        name: "Local fallback account",
+        email: "phase2574-identity-local@example.test",
+        processor: "stripe",
+        processor_id: nil
+      })
+
+    unnamed_customer =
+      identity_customer(%{
+        name: nil,
+        email: nil,
+        processor: "stripe",
+        processor_id: "cus_phase2574-identity-no-contact"
+      })
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    {:ok, _view, html} = live(conn, "/billing/customers?q=phase2574-identity")
+    document = Floki.parse_document!(html)
+
+    for {customer, label, value} <- [
+          {stripe_customer, "Stripe customer ID", "cus_phase2574_stripe"},
+          {braintree_customer, "Braintree customer ID", "bt_cus_phase2574"},
+          {generic_customer, "Processor customer ID", "provider_cus_phase2574"},
+          {local_customer, "Customer record ID", to_string(local_customer.id)},
+          {unnamed_customer, "Stripe customer ID", "cus_phase2574-identity-no-contact"}
+        ] do
+      for surface <- ["table", "card"] do
+        badge =
+          Floki.find(document, "#ax-id-badge-customer-#{surface}-#{customer.id}")
+
+        assert length(badge) == 1
+        assert Floki.attribute(hd(badge), "data-clipboard-text") == [value]
+        assert Floki.attribute(hd(badge), "aria-label") == ["Copy #{label}"]
+        assert Floki.attribute(hd(badge), "data-clipboard-label") == [label]
+        assert Floki.text(hd(badge)) == value
+
+        identity_secondary =
+          document
+          |> Floki.find(".ax-data-table-identity-secondary")
+          |> Enum.find(&(Floki.find(&1, "#ax-id-badge-customer-#{surface}-#{customer.id}") != []))
+
+        assert identity_secondary
+        assert Floki.text(identity_secondary) =~ label
+      end
+    end
+
+    for surface <- ["table", "card"] do
+      identity_row =
+        document
+        |> Floki.find("[data-row-id='#{unnamed_customer.id}']")
+        |> Enum.find(&(Floki.find(&1, "#ax-id-badge-customer-#{surface}-#{unnamed_customer.id}") != []))
+
+      assert identity_row
+
+      primary = Floki.find(identity_row, ".ax-data-table-identity-primary a") |> hd()
+      assert Floki.text(primary) == "Customer record"
+      refute Floki.text(primary) =~ "cus_phase2574-identity-no-contact"
+    end
+
+    duplicate_links =
+      document
+      |> Floki.find("a.ax-link")
+      |> Enum.filter(&(Floki.text(&1) == "Northstar Research"))
+
+    assert length(Enum.map(duplicate_links, &Floki.attribute(&1, "href") |> hd()) |> Enum.uniq()) == 2
+    assert Enum.any?(duplicate_links, &(Floki.attribute(&1, "href") |> hd() =~ stripe_customer.id))
+    assert Enum.any?(duplicate_links, &(Floki.attribute(&1, "href") |> hd() =~ braintree_customer.id))
+  end
+
   test "customer filter patches omit form transport metadata and preserve organization scope", %{
     conn: conn
   } do
@@ -600,5 +696,23 @@ defmodule AccrueAdmin.CustomersLiveTest do
       assert left_position < right_position,
              "expected #{inspect(left_label)} to render before #{inspect(right_label)}"
     end)
+  end
+
+  defp identity_customer(attrs) do
+    email =
+      Map.get(attrs, :email) ||
+        "phase2574-identity-#{System.unique_integer([:positive])}@example.test"
+
+    %{customer: customer} =
+      Factory.customer(%{
+        owner_type: "Team",
+        owner_id: "phase2574-identity-team",
+        email: email,
+        name: Map.get(attrs, :name)
+      })
+
+    customer
+    |> Customer.changeset(attrs)
+    |> TestRepo.update!()
   end
 end
