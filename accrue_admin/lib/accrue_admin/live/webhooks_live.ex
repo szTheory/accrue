@@ -663,7 +663,7 @@ defmodule AccrueAdmin.Live.WebhooksLive do
               items={webhook_filter_chips(@params, @table_path)}
               label="Webhook filters"
               compact={true}
-              result_count={status.visible_count}
+              result_count={status.result_count}
               result_label={Copy.webhooks_list_result_label_pair()}
               clear_all_label={Copy.data_table_clear_filters_label()}
             />
