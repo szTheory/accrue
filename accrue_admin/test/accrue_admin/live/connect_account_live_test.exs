@@ -108,6 +108,48 @@ defmodule AccrueAdmin.ConnectAccountLiveTest do
     refute html =~ ~s(class="ax-kpi-grid")
   end
 
+  @tag :phase2574_connect_identity
+  test "long Stripe account ID stays escaped, labelled, and secondary to a neutral heading", %{
+    conn: conn
+  } do
+    stripe_account_id =
+      "acct_<script>phase256-connected-account" <>
+        String.duplicate("顧客🧾-", 8) <> "</script>"
+
+    account =
+      insert_account(%{
+        stripe_account_id: stripe_account_id,
+        owner_type: "Organization",
+        owner_id: "storybook-connected-accounts",
+        type: "express"
+      })
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    assert {:ok, _view, html} = live(conn, "/billing/connect/#{account.id}")
+    document = Floki.parse_document!(html)
+    summary_card = Floki.find(document, ".ax-summary-card") |> List.first()
+
+    assert summary_card
+    heading = Floki.find(summary_card, "h1.ax-summary-title") |> List.first()
+    assert String.trim(Floki.text(heading)) == "Connected account"
+
+    identity = Floki.find(summary_card, "[data-role='connect-account-identity']") |> List.first()
+    assert identity
+    assert Floki.text(identity) =~ "Stripe account ID"
+    assert Floki.text(identity) =~ stripe_account_id
+    assert Floki.find(identity, "script") == []
+
+    assert length(
+             Floki.find(
+               identity,
+               "[data-clipboard-text='#{stripe_account_id}'][data-clipboard-label='Stripe account ID'][aria-label='Copy Stripe account ID']"
+             )
+           ) == 1
+
+    assert Floki.text(summary_card) =~ "Organization storybook-connected-accounts"
+    assert Floki.text(summary_card) =~ "active authorization"
+  end
+
   test "renders RelatedResources card with events link", %{
     conn: conn,
     account: account

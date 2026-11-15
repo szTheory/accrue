@@ -30,6 +30,13 @@ const PAYMENT_DUPLICATE_ROWS = [
     amount: "$50.00",
   },
 ];
+const CONNECT_ENTRY = "screen.connected-account.detail";
+const CONNECT_STORY_ROUTE = "/billing/dev/storybook/pages/connected_accounts";
+const CONNECT_CASE_ID =
+  "connected-accounts::screen.connected-account.detail::long_content::light::viewport-1280";
+const CONNECT_LOCAL_ACCOUNT_ID = "00000000-0000-0000-0000-000000002590";
+const CONNECT_LONG_ACCOUNT_ID =
+  "acct_<script>phase256-connected-account" + "顧客🧾-".repeat(8) + "</script>";
 
 test.use({ trace: "off" });
 
@@ -514,6 +521,71 @@ test.describe("Phase 257.4 record identity", () => {
     });
     expect(after.case_id).toBe(PAYMENT_CASE_ID);
   });
+
+  test("257.4 identity Connect long account ID stays secondary and copyable", async (
+    { page, request },
+    testInfo
+  ) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+
+    const seedResponse = await request.post("/__e2e__/seed/admin-catalog-storybook");
+    expect(seedResponse.status(), "the static catalog fixture should seed successfully").toBe(200);
+
+    const storyUrls = await discoverStorybookStoryUrls(page, {
+      rootPath: "/billing/dev/storybook",
+      loginPath: "/__e2e__/login",
+    });
+    const storyRoute = storyUrls.find(
+      (route) => new URL(route, page.url()).pathname.replace(/\/$/, "") === CONNECT_STORY_ROUTE
+    );
+    expect(storyRoute, "native Storybook exposes the connected-accounts page").toBeTruthy();
+
+    const targetRoute = await openCatalogPair(page, storyRoute, CONNECT_ENTRY, "long_content");
+    const sandbox = page.locator("#psb-story-live .psb-sandbox.accrue-admin").first();
+    const marker = sandbox.locator(
+      `[data-catalog-entry="${CONNECT_ENTRY}"][data-catalog-state="long_content"]`
+    );
+    await expect(marker, "the exact long-content account state is visible").toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+
+    const summaryCard = sandbox.locator(".ax-page .ax-summary-card").first();
+    await expect(summaryCard, "the actual connected-account summary card is visible").toBeVisible();
+    await captureConnectLongAccountSummary({
+      page,
+      sandbox,
+      summaryCard,
+      targetRoute,
+      side: "before",
+    });
+
+    await expect(summaryCard.locator("h1.ax-summary-title")).toHaveText("Connected account");
+    await expect(summaryCard).toContainText("Organization storybook-connected-accounts");
+    await expect(summaryCard).toContainText("Express");
+
+    const idLabel = summaryCard.locator('[data-role="connect-account-identity"]');
+    await expect(idLabel.locator(".ax-data-table-identity-kind")).toHaveText("Stripe account ID");
+    const badge = idLabel.locator(".ax-id-badge");
+    await expect(badge).toHaveAttribute("data-clipboard-label", "Stripe account ID");
+    await expect(badge).toHaveAttribute("aria-label", "Copy Stripe account ID");
+    await expect(badge).toHaveAttribute("data-clipboard-text", CONNECT_LONG_ACCOUNT_ID);
+    await expect(badge.locator(".ax-id-badge-text")).toHaveText(CONNECT_LONG_ACCOUNT_ID);
+    await expect(idLabel.locator("script")).toHaveCount(0);
+    await expect(
+      sandbox.locator('.ax-page [data-role="connect-provider-snapshot-note"]')
+    ).toBeVisible();
+
+    const after = await captureConnectLongAccountSummary({
+      page,
+      sandbox,
+      summaryCard,
+      targetRoute,
+      side: "after",
+      testInfo,
+    });
+    expect(after.case_id).toBe(CONNECT_CASE_ID);
+    expect(after.capture.records[0].local_id).toBe(CONNECT_LOCAL_ACCOUNT_ID);
+  });
 });
 
 async function capturePaymentDuplicateRows({
@@ -611,6 +683,112 @@ async function capturePaymentDuplicateRows({
     claim_limits: [
       "The static Storybook fixture does not establish mounted authorization or live provider outcomes.",
       "One visible duplicate-row state does not cover the other assigned theme and width variants.",
+      "Automated rendering does not measure operator comprehension or adopter fit.",
+    ],
+    captured_from_test_output: path.relative(REPO_ROOT, testInfo?.outputDir || directory),
+  };
+  fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, { flag: "wx" });
+  return manifest;
+}
+
+async function captureConnectLongAccountSummary({
+  page,
+  sandbox,
+  summaryCard,
+  targetRoute,
+  side,
+  testInfo,
+}) {
+  const directory = path.join(CAPTURE_ROOT, `task3-connect-${side}`, "regions");
+  const filename = "connect-account-long-id-light-viewport-1280.png";
+  const imagePath = path.join(directory, filename);
+  const manifestPath = path.join(directory, filename.replace(/\.png$/, ".manifest.json"));
+  const sourcePaths = [
+    "accrue_admin/lib/accrue_admin/live/connect_account_live.ex",
+    "accrue_admin/lib/accrue_admin/components/detail.ex",
+    "accrue_admin/lib/accrue_admin/components/id_badge.ex",
+    "accrue_admin/storybook/_support/admin_catalog_connected_accounts_scenarios.ex",
+    "accrue_admin/test/support/admin_catalog_test_fixtures.ex",
+    "accrue_admin/e2e/admin-record-identity-phase2574.spec.js",
+  ];
+  const sha256 = (filePath) =>
+    crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+
+  fs.mkdirSync(directory, { recursive: true });
+  const sourceRevision = execFileSync("git", ["rev-parse", "HEAD"], {
+    cwd: REPO_ROOT,
+    encoding: "utf8",
+  }).trim();
+  await summaryCard.scrollIntoViewIfNeeded();
+  const summaryBounds = await summaryCard.boundingBox();
+  const note = sandbox.locator('.ax-page [data-role="connect-provider-snapshot-note"]');
+  expect(summaryBounds, "the account identity region has measured bounds").toBeTruthy();
+  const container = sandbox.locator(".ax-page").first();
+  const context = {
+    route: targetRoute,
+    entry_id: CONNECT_ENTRY,
+    state: "long_content",
+    fixture: "admin-catalog-storybook long_account_id static connected-account fixture",
+    viewport: page.viewportSize(),
+    sandbox_width: await sandbox.evaluate((element) => element.getBoundingClientRect().width),
+    container_width: await container.evaluate((element) => element.getBoundingClientRect().width),
+    region: "actual connected-account summary card",
+    region_bounds: summaryBounds,
+    snapshot_note_visible_in_image: false,
+    theme: "light",
+    zoom: await page.evaluate(() => window.visualViewport?.scale || 1),
+    brand_profile: await sandbox.locator(".ax-shell").getAttribute("data-admin-profile"),
+    records: [
+      {
+        local_id: CONNECT_LOCAL_ACCOUNT_ID,
+        stripe_account_id: CONNECT_LONG_ACCOUNT_ID,
+        visible_summary_text: await summaryCard.innerText(),
+        snapshot_note: await note.innerText(),
+        snapshot_note_visible_in_image: false,
+      },
+    ],
+  };
+
+  if (fs.existsSync(imagePath) || fs.existsSync(manifestPath)) {
+    if (!fs.existsSync(imagePath) || !fs.existsSync(manifestPath)) {
+      throw new Error(`Incomplete immutable connected-account capture pair: ${imagePath}`);
+    }
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+    expect(manifest.case_id).toBe(CONNECT_CASE_ID);
+    expect(manifest.side).toBe(side);
+    expect(manifest.capture.route).toBe(targetRoute);
+    expect(manifest.capture.viewport).toEqual(context.viewport);
+    expect(manifest.capture.theme).toBe("light");
+    expect(sha256(imagePath)).toBe(manifest.capture.sha256);
+    return manifest;
+  }
+
+  await summaryCard.screenshot({ path: imagePath, animations: "disabled" });
+  const image = fs.readFileSync(imagePath);
+  const manifest = {
+    phase: "257.4-03",
+    task: 3,
+    side,
+    case_id: CONNECT_CASE_ID,
+    finding_ids: [
+      "connected-accounts::BR-EXCEPTIONAL-DETAIL-02",
+      "connected-accounts::BR-SUPPLEMENTAL-EXCEPTIONAL-DETAIL-02",
+    ],
+    shared_source_finding_id: "CO-DETAIL-LONG-STRESS-01",
+    source_revision: sourceRevision,
+    source_sha256: Object.fromEntries(
+      sourcePaths.map((sourcePath) => [sourcePath, sha256(path.join(REPO_ROOT, sourcePath))])
+    ),
+    capture: {
+      ...context,
+      image_dimensions: { width: image.readUInt32BE(16), height: image.readUInt32BE(20) },
+      path: path.relative(REPO_ROOT, imagePath),
+      sha256: sha256(imagePath),
+    },
+    claim_limits: [
+      "The static Storybook fixture does not establish mounted authorization or live provider outcomes.",
+      "One light 1280px detail state does not assess the other nine assigned theme and width variants.",
+      "The adjacent provider-snapshot note is outside the captured region; active authorization status and owner record remain visible in the summary card.",
       "Automated rendering does not measure operator comprehension or adopter fit.",
     ],
     captured_from_test_output: path.relative(REPO_ROOT, testInfo?.outputDir || directory),
