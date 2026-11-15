@@ -1,0 +1,394 @@
+const fs = require("fs");
+const path = require("path");
+const crypto = require("crypto");
+const { execFileSync } = require("child_process");
+
+const { test, expect } = require("@playwright/test");
+const { discoverStorybookStoryUrls } = require("./phase200-storybook-helpers");
+
+const REPO_ROOT = path.resolve(__dirname, "../..");
+const CAPTURE_ROOT = path.join(
+  REPO_ROOT,
+  ".planning/phases/257.4-record-identity-and-copy-affordances/identity-captures"
+);
+const INVOICE_ENTRY = "screen.invoice.detail";
+const INVOICE_STORY_ROUTE = "/billing/dev/storybook/pages/billing_records";
+const INVOICE_CASE_ID =
+  "billing-records::screen.invoice.detail::boundary::light::embedded-320";
+
+test.use({ trace: "off" });
+
+test.describe("Phase 257.4 record identity", () => {
+  test.describe.configure({ timeout: 120_000 });
+
+  test("257.4 identity Invoice boundary stays readable in an embedded 320px shell", async (
+    { page, request },
+    testInfo
+  ) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+
+    const seedResponse = await request.post("/__e2e__/seed/admin-catalog-storybook");
+    expect(seedResponse.status(), "the static catalog fixture should seed successfully").toBe(200);
+
+    const storyUrls = await discoverStorybookStoryUrls(page, {
+      rootPath: "/billing/dev/storybook",
+      loginPath: "/__e2e__/login",
+    });
+    const storyRoute = storyUrls.find(
+      (route) => new URL(route, page.url()).pathname.replace(/\/$/, "") === INVOICE_STORY_ROUTE
+    );
+    expect(storyRoute, "native Storybook exposes the billing-records page").toBeTruthy();
+
+    const targetRoute = await openCatalogPair(page, storyRoute, INVOICE_ENTRY, "boundary");
+    const sandbox = page.locator("#psb-story-live .psb-sandbox.accrue-admin").first();
+    const marker = sandbox.locator(
+      `[data-catalog-entry="${INVOICE_ENTRY}"][data-catalog-state="boundary"]`
+    );
+    await expect(marker, "the exact Invoice boundary state is visible").toBeVisible();
+
+    await page.evaluate(() => document.fonts.ready);
+    await sandbox.evaluate((element) => {
+      element.style.inlineSize = "320px";
+      element.style.maxInlineSize = "320px";
+      element.style.boxSizing = "border-box";
+      element.style.marginInlineStart = "0";
+    });
+    await expect.poll(() => sandbox.evaluate((element) => element.getBoundingClientRect().width)).toBe(320);
+
+    const geometry = await page.evaluate(() => {
+      const sandbox = document.querySelector("#psb-story-live .psb-sandbox.accrue-admin");
+      const shell = sandbox?.querySelector(".ax-shell");
+      const page = shell?.querySelector(".ax-page");
+      const sidebar = shell?.querySelector(".ax-sidebar");
+      const menu = shell?.querySelector(".ax-icon-button");
+      const org = shell?.querySelector(".ax-active-org-name");
+      const breadcrumb = page?.querySelector(".ax-breadcrumbs-current");
+      const title = page?.querySelector("h1");
+      const rect = (element) => {
+        if (!element) return null;
+        const bounds = element.getBoundingClientRect();
+        return {
+          x: bounds.x,
+          y: bounds.y,
+          width: bounds.width,
+          height: bounds.height,
+          display: getComputedStyle(element).display,
+        };
+      };
+      const textBounds = (element) => {
+        if (!element) return null;
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return [...range.getClientRects()].map((bounds) => ({
+          x: bounds.x,
+          y: bounds.y,
+          width: bounds.width,
+          height: bounds.height,
+        }));
+      };
+      return {
+        viewport: { width: innerWidth, height: innerHeight, device_pixel_ratio: devicePixelRatio },
+        zoom: window.visualViewport?.scale || 1,
+        sandbox: rect(sandbox),
+        workbench_card: rect(sandbox?.parentElement),
+        shell: rect(shell),
+        page: rect(page),
+        sidebar: rect(sidebar),
+        menu: rect(menu),
+        organization_text: org?.innerText || null,
+        organization_bounds: rect(org),
+        organization_text_fragments: textBounds(org),
+        breadcrumb_text: breadcrumb?.innerText || null,
+        breadcrumb_bounds: rect(breadcrumb),
+        breadcrumb_text_fragments: textBounds(breadcrumb),
+        title_text: title?.innerText || null,
+        title_bounds: rect(title),
+      };
+    });
+
+    expect(geometry.viewport.width).toBe(1280);
+    expect(geometry.sandbox.width).toBe(320);
+    expect(geometry.shell?.width, "the production AppShell fills the embedded host width").toBe(320);
+
+    const captureDirectory = path.join(CAPTURE_ROOT, "task1-invoice-before");
+    fs.mkdirSync(captureDirectory, { recursive: true });
+    const imagePath = path.join(captureDirectory, "invoice-boundary-light-embedded-320.png");
+    const manifestPath = path.join(captureDirectory, "manifest.json");
+
+    const sourcePaths = [
+      "accrue_admin/assets/css/app.css",
+      "accrue_admin/lib/accrue_admin/components/app_shell.ex",
+      "accrue_admin/lib/accrue_admin/live/invoice_live.ex",
+      "accrue_admin/e2e/admin-record-identity-phase2574.spec.js",
+      "accrue_admin/storybook/_support/admin_catalog_billing_records_scenarios.ex",
+    ];
+    const sha256 = (filePath) =>
+      crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+    const sourceRevision = execFileSync("git", ["rev-parse", "HEAD"], {
+      cwd: REPO_ROOT,
+      encoding: "utf8",
+    }).trim();
+    if (!fs.existsSync(imagePath) && !fs.existsSync(manifestPath)) {
+      await page.screenshot({ path: imagePath, fullPage: true, animations: "disabled" });
+      const manifest = {
+        phase: "257.4-03",
+        side: "before",
+        case_id: INVOICE_CASE_ID,
+        finding_id: "billing-records::BR-EXCEPTION-INVOICE-DETAIL-CORE-02",
+        source_revision: sourceRevision,
+        source_sha256: Object.fromEntries(
+          sourcePaths.map((sourcePath) => [sourcePath, sha256(path.join(REPO_ROOT, sourcePath))])
+        ),
+        capture: {
+          path: path.relative(REPO_ROOT, imagePath),
+          sha256: sha256(imagePath),
+          route: targetRoute,
+          entry_id: INVOICE_ENTRY,
+          state: "boundary",
+          fixture: "admin-catalog-storybook static Invoice boundary fixture",
+          viewport: geometry.viewport,
+          container_width: 320,
+          theme: "light",
+          zoom: geometry.zoom,
+          brand_profile: "accrue",
+          geometry,
+        },
+        claim_limits: [
+          "This static Storybook fixture does not establish mounted authorization or provider outcomes.",
+          "Automated rendering does not measure operator comprehension or adopter fit.",
+        ],
+        captured_from_test_output: path.relative(REPO_ROOT, testInfo.outputDir),
+      };
+      fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, { flag: "wx" });
+    } else {
+      if (!fs.existsSync(imagePath) || !fs.existsSync(manifestPath)) {
+        throw new Error("The existing baseline image and its manifest must both be present.");
+      }
+      const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+      expect(manifest.case_id).toBe(INVOICE_CASE_ID);
+      expect(manifest.side).toBe("before");
+      expect(manifest.capture.route).toBe(targetRoute);
+      expect(manifest.capture.container_width).toBe(320);
+      expect(manifest.capture.theme).toBe("light");
+      expect(sha256(imagePath)).toBe(manifest.capture.sha256);
+    }
+
+    const regionDirectory = path.join(captureDirectory, "regions");
+    fs.mkdirSync(regionDirectory, { recursive: true });
+    const regionImagePath = path.join(regionDirectory, "invoice-boundary-shell-light-embedded-320.png");
+    const regionManifestPath = path.join(regionDirectory, "manifest.json");
+    if (!fs.existsSync(regionImagePath) && !fs.existsSync(regionManifestPath)) {
+      await sandbox.locator(".ax-shell").screenshot({ path: regionImagePath, animations: "disabled" });
+      const regionManifest = {
+        phase: "257.4-03",
+        side: "before",
+        case_id: INVOICE_CASE_ID,
+        finding_id: "billing-records::BR-EXCEPTION-INVOICE-DETAIL-CORE-02",
+        source_revision: sourceRevision,
+        source_sha256: Object.fromEntries(
+          sourcePaths.map((sourcePath) => [sourcePath, sha256(path.join(REPO_ROOT, sourcePath))])
+        ),
+        capture: {
+          path: path.relative(REPO_ROOT, regionImagePath),
+          sha256: sha256(regionImagePath),
+          region: "production .ax-shell, including actual .ax-page and navigation rail",
+          route: targetRoute,
+          entry_id: INVOICE_ENTRY,
+          state: "boundary",
+          fixture: "admin-catalog-storybook static Invoice boundary fixture",
+          viewport: geometry.viewport,
+          container_width: 320,
+          theme: "light",
+          zoom: geometry.zoom,
+          brand_profile: "accrue",
+          geometry,
+        },
+        claim_limits: [
+          "This static Storybook fixture does not establish mounted authorization or provider outcomes.",
+          "Automated rendering does not measure operator comprehension or adopter fit.",
+        ],
+      };
+      fs.writeFileSync(regionManifestPath, `${JSON.stringify(regionManifest, null, 2)}\n`, {
+        flag: "wx",
+      });
+    } else {
+      if (!fs.existsSync(regionImagePath) || !fs.existsSync(regionManifestPath)) {
+        throw new Error("The existing shell-region image and its manifest must both be present.");
+      }
+      const manifest = JSON.parse(fs.readFileSync(regionManifestPath, "utf8"));
+      expect(manifest.case_id).toBe(INVOICE_CASE_ID);
+      expect(manifest.side).toBe("before");
+      expect(manifest.capture.route).toBe(targetRoute);
+      expect(manifest.capture.container_width).toBe(320);
+      expect(manifest.capture.theme).toBe("light");
+      expect(sha256(regionImagePath)).toBe(manifest.capture.sha256);
+    }
+
+    const focusedSide = geometry.sidebar?.display === "none" ? "after" : "before";
+    const focusedCaptureDirectory = path.join(
+      CAPTURE_ROOT,
+      `task1-invoice-${focusedSide}`,
+      "regions"
+    );
+    fs.mkdirSync(focusedCaptureDirectory, { recursive: true });
+    const focusedImagePath = path.join(
+      focusedCaptureDirectory,
+      "invoice-identity-overflow-view-light-embedded-320x900.png"
+    );
+    const focusedManifestPath = path.join(
+      focusedCaptureDirectory,
+      "invoice-identity-overflow-view-light-embedded-320x900.manifest.json"
+    );
+    if (!fs.existsSync(focusedImagePath) && !fs.existsSync(focusedManifestPath)) {
+      const desiredTitleY = 600;
+      const focusedGeometry = await page.evaluate((titleY) => {
+        const shell = document.querySelector("#psb-story-live .psb-sandbox.accrue-admin .ax-shell");
+        const org = shell?.querySelector(".ax-active-org-name");
+        const title = shell?.querySelector(".ax-page h1");
+        title?.scrollIntoView({ block: "center", inline: "nearest" });
+        const scrollContainers = [];
+        for (let element = title?.parentElement; element; element = element.parentElement) {
+          if (element.scrollHeight > element.clientHeight + 1) scrollContainers.push(element);
+        }
+        if (document.scrollingElement && !scrollContainers.includes(document.scrollingElement)) {
+          scrollContainers.push(document.scrollingElement);
+        }
+        for (const element of scrollContainers) {
+          const before = title?.getBoundingClientRect().y;
+          if (before == null || Math.abs(before - titleY) < 1) break;
+          const previousScrollTop = element.scrollTop;
+          element.scrollTop += before - titleY;
+          const after = title?.getBoundingClientRect().y;
+          if (previousScrollTop === element.scrollTop && Math.abs(after - before) < 1) continue;
+          if (Math.abs(after - titleY) < 1) break;
+        }
+        const rect = (element) => {
+          if (!element) return null;
+          const bounds = element.getBoundingClientRect();
+          return {
+            x: bounds.x,
+            y: bounds.y,
+            width: bounds.width,
+            height: bounds.height,
+            text: element.innerText,
+          };
+        };
+        return {
+          scroll_y: window.scrollY,
+          scroll_containers: scrollContainers.map((element) => ({
+            tag: element.tagName.toLowerCase(),
+            id: element.id,
+            class_name: typeof element.className === "string" ? element.className : "",
+            scroll_top: element.scrollTop,
+            client_height: element.clientHeight,
+            scroll_height: element.scrollHeight,
+          })),
+          shell: rect(shell),
+          organization: rect(org),
+          title: rect(title),
+        };
+      }, desiredTitleY);
+      expect(focusedGeometry.organization?.y).toBeGreaterThanOrEqual(0);
+      expect(focusedGeometry.title?.y).toBeGreaterThanOrEqual(0);
+      expect(focusedGeometry.title?.y + focusedGeometry.title?.height).toBeLessThanOrEqual(900);
+      await page.screenshot({
+        path: focusedImagePath,
+        clip: { x: geometry.shell.x, y: 0, width: 320, height: 900 },
+        animations: "disabled",
+      });
+      const focusedManifest = {
+        phase: "257.4-03",
+        side: focusedSide,
+        case_id: INVOICE_CASE_ID,
+        finding_id: "billing-records::BR-EXCEPTION-INVOICE-DETAIL-CORE-02",
+        source_revision: sourceRevision,
+        source_sha256: Object.fromEntries(
+          sourcePaths.map((sourcePath) => [sourcePath, sha256(path.join(REPO_ROOT, sourcePath))])
+        ),
+        capture: {
+          path: path.relative(REPO_ROOT, focusedImagePath),
+          sha256: sha256(focusedImagePath),
+          region: "320px-wide viewport crop of the production embedded AppShell",
+          clip: { x: geometry.shell.x, y: 0, width: 320, height: 900 },
+          visible_geometry: focusedGeometry,
+          route: targetRoute,
+          entry_id: INVOICE_ENTRY,
+          state: "boundary",
+          fixture: "admin-catalog-storybook static Invoice boundary fixture",
+          viewport: geometry.viewport,
+          container_width: 320,
+          theme: "light",
+          zoom: geometry.zoom,
+          brand_profile: "accrue",
+        },
+        claim_limits: [
+          "This static Storybook fixture does not establish mounted authorization or provider outcomes.",
+          "Automated rendering does not measure operator comprehension or adopter fit.",
+        ],
+      };
+      fs.writeFileSync(focusedManifestPath, `${JSON.stringify(focusedManifest, null, 2)}\n`, {
+        flag: "wx",
+      });
+    } else {
+      if (!fs.existsSync(focusedImagePath) || !fs.existsSync(focusedManifestPath)) {
+        throw new Error("The focused viewport image and its manifest must both be present.");
+      }
+      const manifest = JSON.parse(fs.readFileSync(focusedManifestPath, "utf8"));
+      expect(manifest.case_id).toBe(INVOICE_CASE_ID);
+      expect(manifest.side).toBe(focusedSide);
+      expect(manifest.capture.route).toBe(targetRoute);
+      expect(manifest.capture.clip).toEqual({ x: geometry.shell.x, y: 0, width: 320, height: 900 });
+      expect(manifest.capture.container_width).toBe(320);
+      expect(manifest.capture.theme).toBe("light");
+      expect(sha256(focusedImagePath)).toBe(manifest.capture.sha256);
+    }
+
+    const sourceLabels = await page.locator(".ax-page .ax-id-badge[data-clipboard-text]").evaluateAll((buttons) =>
+      buttons.map((button) => ({
+        label: button.getAttribute("data-clipboard-label"),
+        accessible_name: button.getAttribute("aria-label"),
+        value: button.getAttribute("data-clipboard-text"),
+      }))
+    );
+    expect(geometry.sidebar?.display, "the wide-viewport rail does not fragment this embedded invoice").toBe("none");
+    expect(geometry.menu?.display, "compact navigation remains available inside the embedded shell").not.toBe("none");
+    expect(geometry.page?.width).toBeGreaterThan(220);
+    expect(sourceLabels.some(({ label }) => /invoice ID/i.test(label || ""))).toBeTruthy();
+  });
+});
+
+async function openCatalogPair(page, route, entryId, state) {
+  const markerSelector = `[data-catalog-entry="${entryId}"][data-catalog-state="${state}"]`;
+  const base = new URL(route, page.url());
+  await page.goto(`${base.pathname}${base.search}`);
+  await waitForStory(page);
+
+  let marker = page.locator(`#psb-story-live ${markerSelector}`).first();
+  if (await marker.isVisible().catch(() => false)) return `${base.pathname}${base.search}`;
+
+  const tabs = await page.locator("#psb-story-live .psb-story-nav-form select option").evaluateAll((options) =>
+    options.map((option) => option.value).filter(Boolean)
+  );
+  const links = await page.locator('#psb-story-live nav a[phx-click="psb-set-tab"][phx-value-tab]').evaluateAll((anchors) =>
+    anchors.map((anchor) => anchor.getAttribute("phx-value-tab")).filter(Boolean)
+  );
+
+  for (const tab of new Set([...tabs, ...links])) {
+    const url = new URL(base);
+    url.searchParams.set("tab", tab);
+    await page.goto(`${url.pathname}${url.search}`);
+    await waitForStory(page);
+    marker = page.locator(`#psb-story-live ${markerSelector}`).first();
+    if (await marker.isVisible().catch(() => false)) return `${url.pathname}${url.search}`;
+  }
+
+  throw new Error(`Storybook did not render ${entryId}/${state} on ${base.pathname}`);
+}
+
+async function waitForStory(page) {
+  await page.waitForFunction(() => document.querySelector(".phx-connected") !== null, undefined, {
+    timeout: 15_000,
+  });
+  await expect(page.locator("#psb-story-live .psb-sandbox.accrue-admin").first()).toBeVisible();
+}

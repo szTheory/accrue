@@ -151,6 +151,48 @@ defmodule AccrueAdmin.InvoiceLiveTest do
     refute html =~ ~s(class="ax-kpi-grid")
   end
 
+  test "invoice summary labels and copies the exact processor invoice ID", %{
+    conn: conn,
+    invoice: invoice
+  } do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+
+    assert {:ok, view, html} = live(conn, "/billing/invoices/#{invoice.id}")
+
+    assert has_element?(view, "h1", "INV-2000")
+    assert html =~ "Processor invoice ID"
+
+    assert has_element?(
+             view,
+             "button.ax-id-badge-plain[aria-label='Copy Processor invoice ID'][data-clipboard-label='Processor invoice ID'][data-clipboard-text='#{invoice.processor_id}']"
+           )
+  end
+
+  test "missing invoice and customer references use neutral headings with a labelled local ID", %{
+    conn: conn,
+    invoice: invoice
+  } do
+    customer = TestRepo.get!(Customer, invoice.customer_id)
+
+    TestRepo.update!(Invoice.changeset(invoice, %{number: nil, processor_id: nil}))
+    TestRepo.update!(Customer.changeset(customer, %{name: nil, email: nil, processor_id: nil}))
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+
+    assert {:ok, view, html} = live(conn, "/billing/invoices/#{invoice.id}")
+
+    assert has_element?(view, "h1", "Invoice")
+    assert html =~ "Customer record"
+
+    assert has_element?(
+             view,
+             "button.ax-id-badge-plain[aria-label='Copy Invoice record ID'][data-clipboard-label='Invoice record ID'][data-clipboard-text='#{invoice.id}']"
+           )
+
+    refute has_element?(view, "h1", invoice.id)
+    refute has_element?(view, "h1", customer.id)
+  end
+
   test "invoice action fixture retains the scoped target and raw money contract", %{
     conn: conn,
     invoice: invoice
