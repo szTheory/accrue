@@ -36,7 +36,7 @@ Deferred StoreKit, Crosswake physical-device, and Admin UI ratchet work must be 
 
 ## Current Position
 
-v1.69 has 16 requirements and 18 roadmap phases. Phases 255, 256, 256.1, 257, 257.1, and 257.2 are complete. Inventory/audit completion does not by itself close retained UI findings or establish design quality. The owner approved bounded follow-up phases 257.3–257.13 from the reviewed findings; Phase 258 remains downstream until required remediation is complete or a specific deferral consequence is explicitly accepted. See the [approved program](notes/2026-11-10-admin-design-review-program-proposal.md) and the [257.2 owner-approved assignment ledger](phases/257.2-admin-shared-pattern-remediation/257.2-FOLLOWUPS.md).
+v1.69 has 16 requirements and 18 roadmap phases. Phases 255, 256, 256.1, 257, 257.1, 257.2, 257.3, and 257.4 are complete. Inventory/audit completion does not by itself close retained UI findings or establish design quality. The owner approved bounded follow-up phases 257.5–257.13 from the reviewed findings; Phase 258 remains downstream until required remediation is complete or a specific deferral consequence is explicitly accepted. See the [approved program](notes/2026-11-10-admin-design-review-program-proposal.md) and the [257.2 owner-approved assignment ledger](phases/257.2-admin-shared-pattern-remediation/257.2-FOLLOWUPS.md).
 
 ## v1.69 — Audience & Brand-Aligned Admin Experience
 
@@ -55,7 +55,7 @@ v1.69 has 16 requirements and 18 roadmap phases. Phases 255, 256, 256.1, 257, 25
 - [x] **Phase 257.1: Admin Scenario Design Review and Coverage (INSERTED)** — Review every existing Admin job and applicable state against a concrete design contract. (completed 2026-11-12)
 - [x] **Phase 257.2: Admin Shared Pattern Remediation (INSERTED)** — Repair repeated issues selected from the scenario review ledger; split remaining flow work into bounded phases. (completed 2026-11-13)
 - [x] **Phase 257.3: Shared filter and toolbar stability** — Preserve useful filters, focus, ordering, and primary actions across collection jobs. (completed 2026-11-14)
-- [ ] **Phase 257.4: Record identity and copy affordances** — Make record/customer/owner identities, destinations, and copy feedback clear.
+- [x] **Phase 257.4: Record identity and copy affordances** — Make record/customer/owner identities, destinations, and copy feedback clear. (completed 2026-11-15)
 - [ ] **Phase 257.5: Collection summaries and empty/loading/error states** — Make counts, empty states, loading, retry, and completion summaries truthful.
 - [ ] **Phase 257.6: Recovery queue and recorded-outcome truth** — Separate current retry work from recorded recovery outcomes and reporting.
 - [ ] **Phase 257.7: Activity, actor, and return context** — Clarify event/actor context and distinguish Recent activity from Audit Events.
@@ -338,7 +338,7 @@ Plans:
   2. Primary and secondary controls remain stable and usable at existing narrow widths and keyboard focus states.
   3. Customer, owner, processor, and local record identities have readable labels and clear destinations, with truthful copy success and denied/unavailable feedback.
   4. Exact affected shared consumers and owner reproductions are rechecked without expanding the visual matrix.
-**Plans:** 4/4 plans executed
+**Plans:** 4/4 plans complete
 
 Plans:
 **Wave 1**
@@ -361,10 +361,21 @@ Plans:
   2. First-use, quiet, filtered-empty, error, retry, and missing-access states are purposeful and distinct.
   3. Pagination, invoice naming, attention counts, and screen-reader announcements match the actual list job.
   4. Adjacent consumers of shared collection summaries and state rendering are rechecked.
-**Plans:** Not planned yet
+**Plans:** 7 plans across 3 waves.
 
 Plans:
-- [ ] TBD (run $gsd-plan-phase 257.5 to break down)
+**Wave 1**
+- [ ] 257.5-01-PLAN.md — Prove the subscription collection summary and shared loading/empty/error state contract.
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 257.5-02-PLAN.md — Resolve invoice navigation naming and attention badge purpose.
+- [ ] 257.5-03-PLAN.md — Apply truthful summary semantics across invoices, payments, and customers.
+- [ ] 257.5-04-PLAN.md — Align Event and Webhook collection summaries while preserving operational behavior.
+- [ ] 257.5-05-PLAN.md — Clarify coupon and Promotion Code summaries and detail states.
+- [ ] 257.5-06-PLAN.md — Clarify Connect summaries and denied-access ownership.
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 257.5-07-PLAN.md — Reconcile exact cases, collect useful current evidence, and close observable acceptance.
 
 ### Phase 257.6: Recovery queue and recorded-outcome truth (INSERTED)
 
@@ -510,8 +521,8 @@ Plans:
 | 257.1 Admin Scenario Design Review and Coverage | 12/12 | Complete    | 2026-11-12 |
 | 257.2 Admin Shared Pattern Remediation | 6/6 | Complete    | 2026-11-13 |
 | 257.3 Shared filter and toolbar stability | 6/6 | Complete    | 2026-11-14 |
-| 257.4 Record identity and copy affordances | 4/4 | In Progress | — |
-| 257.5 Collection summaries and empty/loading/error states | 0/TBD | Not started | — |
+| 257.4 Record identity and copy affordances | 4/4 | Complete    | 2026-11-15 |
+| 257.5 Collection summaries and empty/loading/error states | 0/7 | Planned | 2026-11-15 |
 | 257.6 Recovery queue and recorded-outcome truth | 0/TBD | Not started | — |
 | 257.7 Activity, actor, and return context | 0/TBD | Not started | — |
 | 257.8 Webhook failure and replay reachability | 0/TBD | Not started | — |
