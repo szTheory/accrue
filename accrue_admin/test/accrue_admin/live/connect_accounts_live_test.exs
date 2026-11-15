@@ -151,6 +151,45 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
     assert html =~ "acct_other"
   end
 
+  test "quiet Connect queue separates current-scope account context from attention results", %{
+    conn: conn
+  } do
+    contract = ListContracts.fetch!(:connect)
+    TestRepo.delete_all(Account)
+
+    insert_account(%{
+      stripe_account_id: "acct_quiet_scope",
+      charges_enabled: true,
+      payouts_enabled: true,
+      details_submitted: true,
+      data: %{
+        "charges_enabled" => true,
+        "payouts_enabled" => true,
+        "details_submitted" => true
+      }
+    })
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    assert {:ok, _view, html} = live(conn, "/billing/connect")
+
+    stats =
+      html
+      |> Floki.parse_document!()
+      |> Floki.find(".ax-stat")
+      |> Enum.map(fn stat ->
+        {
+          stat |> Floki.find(".ax-stat-label") |> Floki.text() |> String.trim(),
+          stat |> Floki.find(".ax-stat-value") |> Floki.text() |> String.trim()
+        }
+      end)
+      |> Map.new()
+
+    assert html =~ contract.states.queue_empty
+    assert html =~ "Current-scope stored account context"
+    assert stats[Copy.connect_accounts_kpi_label_accounts()] == "1"
+    refute html =~ "Showing 0 connected accounts"
+  end
+
   test "connect clear-all drops filters and preserves organization scope", %{conn: conn} do
     org_id = Ecto.UUID.generate()
 
@@ -265,6 +304,7 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
     assert_list_state(first_run_html, contract, "first-run-empty")
     assert first_run_html =~ contract.states.first_run_empty
     refute first_run_html =~ ~s(data-ax-clear-all)
+    assert Floki.find(Floki.parse_document!(first_run_html), ".ax-stat") == []
 
     insert_account(%{stripe_account_id: "acct_filter_seed"})
 
@@ -277,6 +317,14 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
     assert_list_state(filtered_html, contract, "filtered-empty")
     assert filtered_html =~ contract.states.filtered_empty
     assert filtered_html =~ ~s(data-ax-clear-all)
+
+    reset_action_count =
+      filtered_html
+      |> Floki.parse_document!()
+      |> Floki.find("a, button")
+      |> Enum.count(&(Floki.text(&1) |> String.trim() == "Reset filters"))
+
+    assert reset_action_count == 1
 
     TestRepo.delete_all(Account)
 
