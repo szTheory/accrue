@@ -8,7 +8,7 @@ defmodule AccrueAdmin.NavTest do
   @destinations [
     {"Customers", "/customers"},
     {"Subscriptions", "/subscriptions"},
-    {"Invoices queue", "/invoices"},
+    {"Invoices", "/invoices"},
     {"Payments", "/payments"},
     {"Recent activity", ""},
     {"Payment recovery", "/analytics/recovery"},
@@ -28,7 +28,7 @@ defmodule AccrueAdmin.NavTest do
     assert Enum.map(customer_billing, & &1.label) == [
              "Customers",
              "Subscriptions",
-             "Invoices queue",
+             "Invoices",
              "Payments",
              "Recent activity"
            ]
@@ -71,7 +71,7 @@ defmodule AccrueAdmin.NavTest do
 
     assert Enum.find(items, &(&1.label == "Customers")).group == "Customer billing"
     assert Enum.find(items, &(&1.label == "Recent activity")).group == "Customer billing"
-    assert Enum.find(items, &(&1.label == "Invoices queue")).group == "Customer billing"
+    assert Enum.find(items, &(&1.label == "Invoices")).group == "Customer billing"
     assert Enum.find(items, &(&1.label == "Payment recovery")).group == "Recovery"
     assert Enum.find(items, &(&1.label == "Webhooks")).group == "Developer"
     assert Enum.find(items, &(&1.label == "Events")).group == "Audit"
@@ -89,7 +89,11 @@ defmodule AccrueAdmin.NavTest do
     html = sidebar_html("/billing", "/billing", %{invoices: 3})
 
     refute html =~ ~s(aria-label="3 open invoices")
-    assert Floki.find(Floki.parse_document!(html), "#sidebar-group-section-customer-billing .ax-badge") == []
+
+    assert Floki.find(
+             Floki.parse_document!(html),
+             "#sidebar-group-section-customer-billing .ax-badge"
+           ) == []
   end
 
   test "root and billing mounts preserve the complete existing destination set" do
@@ -113,6 +117,21 @@ defmodule AccrueAdmin.NavTest do
 
     assert Nav.items("/billing", "/billing")
            |> Enum.map(&{&1.label, &1.href}) == expected_hrefs("/billing")
+  end
+
+  test "Invoices destination preserves global and organization context" do
+    global_invoice_hrefs =
+      Nav.items("/billing", "/billing")
+      |> Enum.filter(&(&1.label == "Invoices"))
+      |> Enum.map(& &1.href)
+
+    organization_invoice_hrefs =
+      Nav.items("/billing", "/billing?org=home-org")
+      |> Enum.filter(&(&1.label == "Invoices"))
+      |> Enum.map(& &1.href)
+
+    assert global_invoice_hrefs == ["/billing/invoices"]
+    assert organization_invoice_hrefs == ["/billing/invoices?org=home-org"]
   end
 
   test "Sidebar keeps every static group visible and preserves active parent and exact-root rules" do
@@ -197,7 +216,7 @@ defmodule AccrueAdmin.NavTest do
 
   test "items/3 with invoices > 0 keeps the invoice destination without a badge" do
     items = Nav.items("/billing", "/billing", %{invoices: 3, recovery: 0, developer: 0})
-    invoices = Enum.find(items, &(&1.label == "Invoices queue"))
+    invoices = Enum.find(items, &(&1.label == "Invoices"))
     assert invoices.href == "/billing/invoices"
     assert invoices.badge == nil
   end

@@ -218,7 +218,7 @@ defmodule AccrueAdmin.DashboardLiveTest do
     assert labels == [
              "Customers",
              "Subscriptions",
-             "Invoices queue",
+             "Invoices",
              "Payments",
              "Recent activity"
            ]
@@ -244,10 +244,8 @@ defmodule AccrueAdmin.DashboardLiveTest do
 
     assert String.starts_with?(group_label_text, "Customer billing")
 
-    [invoice_badge] = Floki.find(billing_group, ".ax-badge")
-    assert Floki.attribute(invoice_badge, "aria-label") == ["1 open invoices"]
-    assert Floki.attribute(invoice_badge, "class") == ["ax-badge ax-badge-warning"]
-    assert invoice_badge |> Floki.text() |> String.trim() == "1"
+    assert Floki.find(billing_group, ".ax-badge") == []
+    refute html =~ ~s(aria-label="1 open invoices")
 
     assert Floki.find(
              billing_group,
