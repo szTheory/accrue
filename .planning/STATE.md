@@ -4,18 +4,18 @@ milestone: v1.69
 milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "257.5"
 current_phase_name: Collection summaries and empty/loading/error states
-current_plan: 6
+current_plan: 7
 status: executing
-stopped_at: Completed 257.5-05-PLAN.md
-last_updated: "2026-11-15T19:33:45.831Z"
+stopped_at: Completed 257.5-06-PLAN.md
+last_updated: "2026-11-15T20:12:53.745Z"
 last_activity: 2026-11-15
 last_activity_desc: Phase 257.5 execution started
-state_head: b37bd1842c854c5824e2972ac67bbd325e5ab8a3
+state_head: 6e305d465b045bc706dda96cebde5552d7bea6f0
 progress:
   total_phases: 18
   completed_phases: 8
   total_plans: 62
-  completed_plans: 60
+  completed_plans: 61
   percent: 44
 ---
 
@@ -38,7 +38,7 @@ See: .planning/PROJECT.md (updated 2026-11-14)
 ## Current Position
 
 Phase: 257.5 (Collection summaries and empty/loading/error states) — EXECUTING
-Current Plan: 6
+Current Plan: 7
 Total Plans in Phase: 7
 Status: Ready to execute
 Last activity: 2026-11-15 — Phase 257.5 execution started
@@ -304,6 +304,7 @@ Last activity: 2026-11-15 — Phase 257.5 execution started
 | Phase 257.5 P03 | 35m | 3 tasks | 27 files |
 | Phase 257.5 P04 | 25min | 2 tasks | 4 files |
 | Phase 257.5 P05 | 35m | 3 tasks | 8 files |
+| Phase 257.5 P06 | 30m | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -762,6 +763,10 @@ Last activity: 2026-11-15 — Phase 257.5 execution started
 - [Phase 257.5]: Describe promotion-code expiry using the existing nonpast predicate without a new soon-window.
 - [Phase 257.5]: Use a neutral Parent coupon heading while keeping the actual coupon link conditional on a loaded projection.
 - [Phase 257.5]: Label compact redemptions and retain the lower boundary facts.
+- [Phase 257.5]: Keep Connect scope predicates and aggregates unchanged; label stored account context separately and source result counts from resolved DataTable state.
+- [Phase 257.5]: Preserve the Router/AuthHook/OwnerScope pre-render halt and redirect for missing Admin access; do not add a generic collection permission panel.
+- [Phase 257.5]: Leave recovery outcome meaning with Phase 257.6 and Connect readiness/status meaning with Phase 257.9.
+- [Phase 257.5]: DES-02 was already complete; leave the already-dirty REQUIREMENTS.md untouched.
 
 ### Pending Todos
 
@@ -903,8 +908,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-15T19:33:43.947Z
-Stopped at: Completed 257.5-05-PLAN.md
+Last session: 2026-11-15T20:12:52.234Z
+Stopped at: Completed 257.5-06-PLAN.md
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
