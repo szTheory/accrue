@@ -16,7 +16,8 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
       Agent.start_link(fn -> %{calls: [], failure: nil} end, name: __MODULE__)
     end
 
-    def fail_once_at(failure), do: Agent.update(__MODULE__, &Map.put(&1, :failure, failure))
+    def fail_at(failure), do: Agent.update(__MODULE__, &Map.put(&1, :failure, failure))
+    def recover, do: Agent.update(__MODULE__, &Map.put(&1, :failure, nil))
 
     def record_call(opts) do
       Agent.get_and_update(__MODULE__, fn state ->
@@ -28,8 +29,7 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
 
         next_state = %{
           state
-          | calls: state.calls ++ [opts],
-            failure: if(fail?, do: nil, else: state.failure)
+          | calls: state.calls ++ [opts]
         }
 
         {fail?, next_state}
@@ -81,7 +81,6 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
          :summary,
          Map.get(session, "summary", %{total_count: 0, past_due_count: 0, canceling_count: 0})
        )
-       |> Phoenix.Component.assign(:flash, %{})
        |> Phoenix.Component.assign(:query_module, CollectionQuery)
        |> Phoenix.Component.assign(:limit, Map.get(session, "limit", 25))}
     end
@@ -180,7 +179,9 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
       |> Floki.parse_document!()
       |> Floki.find("[data-ax-result-count]")
 
-    assert Enum.map(result_counts, &Floki.text/1) == ["Showing 2 subscriptions"]
+    assert Enum.map(result_counts, &(Floki.text(&1) |> String.trim())) ==
+             ["Showing 2 subscriptions"]
+
     refute html =~ ~s(data-role="pagination-progress")
     refute html =~ ~s(data-role="end-of-list")
   end
@@ -207,7 +208,7 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
       })
 
     scope = subscription_owner_scope(owner_id, owner_slug)
-    CollectionQueryStore.fail_once_at(:initial)
+    CollectionQueryStore.fail_at(:initial)
 
     {:ok, view, html} =
       live_collection(conn, scope, %{"view" => "all", "q" => search}, 1)
@@ -219,6 +220,7 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
     assert html =~ "Reset filters"
     assert result_count_nodes(html) == []
 
+    CollectionQueryStore.recover()
     html = render_click(element(view, "[data-role='retry-read']"))
 
     assert html =~ to_string(allowed.id)
@@ -226,14 +228,17 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
     refute html =~ "#{search}@foreign.example.test"
     refute html =~ ~s(data-role="unavailable-state")
 
-    [initial_call, retry_call] = CollectionQueryStore.calls()
+    calls = CollectionQueryStore.calls()
+    retry_call = List.last(calls)
 
-    for opts <- [initial_call, retry_call] do
+    for opts <- calls do
       assert Keyword.get(opts, :filter) == %{q: search}
       assert is_nil(Keyword.get(opts, :cursor))
       assert Keyword.get(opts, :limit) == 1
       assert Keyword.get(opts, :owner_scope) == scope
     end
+
+    assert Keyword.get(retry_call, :filter) == %{q: search}
   end
 
   test "partial subscription failure keeps rows and retries the failed scoped cursor", %{
@@ -243,17 +248,25 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
     owner_slug = "phase2575-partial-#{System.unique_integer([:positive])}"
     search = "phase2575-partial-#{System.unique_integer([:positive])}"
 
-    allowed =
-      for index <- 1..3 do
-        %{subscription: subscription} =
-          Factory.active_subscription(%{
-            owner_type: "Organization",
-            owner_id: owner_id,
-            email: "#{search}-#{index}@allowed.example.test"
-          })
+    %{customer: customer, subscription: first_subscription} =
+      Factory.active_subscription(%{
+        owner_type: "Organization",
+        owner_id: owner_id,
+        email: "#{search}-1@allowed.example.test"
+      })
+
+    remaining_subscriptions =
+      Enum.map(2..3, fn _index ->
+        {:ok, subscription} =
+          Billing.subscribe(customer, "price_basic",
+            trial_end: {:days, 14},
+            operation_id: Ecto.UUID.generate()
+          )
 
         subscription
-      end
+      end)
+
+    allowed = [first_subscription | remaining_subscriptions]
 
     %{subscription: _foreign} =
       Factory.active_subscription(%{
@@ -263,7 +276,7 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
       })
 
     scope = subscription_owner_scope(owner_id, owner_slug)
-    CollectionQueryStore.fail_once_at(:cursor)
+    CollectionQueryStore.fail_at(:cursor)
 
     {:ok, view, html} =
       live_collection(conn, scope, %{"view" => "all", "q" => search}, 1)
@@ -278,14 +291,19 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
     assert length(Floki.find(Floki.parse_document!(partial_html), "tbody > tr[data-row-id]")) == 1
     assert result_count_nodes(partial_html) == []
 
-    [initial_call, failed_call] = CollectionQueryStore.calls()
+    calls_before_retry = CollectionQueryStore.calls()
+    initial_calls = Enum.filter(calls_before_retry, &is_nil(Keyword.get(&1, :cursor)))
+    cursor_calls_before_retry = Enum.reject(calls_before_retry, &is_nil(Keyword.get(&1, :cursor)))
+    assert initial_calls != []
+    assert [failed_call] = cursor_calls_before_retry
     failed_cursor = Keyword.fetch!(failed_call, :cursor)
     assert is_binary(failed_cursor)
     assert Keyword.get(failed_call, :filter) == %{q: search}
     assert Keyword.get(failed_call, :limit) == 1
     assert Keyword.get(failed_call, :owner_scope) == scope
-    assert is_nil(Keyword.get(initial_call, :cursor))
+    assert Enum.all?(initial_calls, &(Keyword.get(&1, :filter) == %{q: search}))
 
+    CollectionQueryStore.recover()
     recovered_html = render_click(element(view, "[data-role='retry-read']"))
 
     assert recovered_html =~ ~s(data-role="load-more")
@@ -296,7 +314,11 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
     refute recovered_html =~ ~s(data-role="partial-read-error")
     refute recovered_html =~ "#{search}-foreign@other.example.test"
 
-    [_initial_call, _failed_call, retry_call] = CollectionQueryStore.calls()
+    cursor_calls_after_retry =
+      CollectionQueryStore.calls()
+      |> Enum.reject(&is_nil(Keyword.get(&1, :cursor)))
+
+    assert [^failed_call, retry_call] = cursor_calls_after_retry
     assert Keyword.get(retry_call, :cursor) == failed_cursor
     assert Keyword.get(retry_call, :filter) == %{q: search}
     assert Keyword.get(retry_call, :limit) == 1

@@ -29,11 +29,21 @@ defmodule AccrueAdmin.Components.DataTable do
     previous = socket.assigns
     params = Map.get(assigns, :params, %{})
     params_signature = signature(params)
+    query_signature = signature(Map.drop(params, ["cursor", :cursor]))
     action = Map.get(assigns, :action, :sync)
+
+    has_loaded_cursor_page =
+      if previous[:query_signature] == query_signature do
+        previous[:has_loaded_cursor_page] || cursor_present?(params)
+      else
+        cursor_present?(params)
+      end
 
     socket =
       socket
       |> assign(assigns)
+      |> assign(:query_signature, query_signature)
+      |> assign(:has_loaded_cursor_page, has_loaded_cursor_page)
       |> assign(
         :filter_submit_label,
         Map.get(assigns, :filter_submit_label) ||
@@ -54,6 +64,7 @@ defmodule AccrueAdmin.Components.DataTable do
       |> assign_new(:selected_ids, fn -> MapSet.new() end)
       |> assign_new(:filter_fields, fn -> [] end)
       |> assign_new(:list_status, fn -> [] end)
+      |> assign_new(:show_list_status_on_initial_error, fn -> false end)
       |> assign_new(:card_fields, fn -> [] end)
       |> assign_new(:card_title, fn -> nil end)
       |> assign_new(:empty_title, fn -> Copy.data_table_default_empty_title() end)
@@ -162,10 +173,23 @@ defmodule AccrueAdmin.Components.DataTable do
     empty? = Enum.empty?(rows) and !loading? and socket.assigns[:read_error] != :initial
     populated? = !Enum.empty?(rows) and !loading?
 
+    result_count =
+      if populated? and socket.assigns[:list_state] == "populated" and
+           socket.assigns[:read_error] != :partial do
+        length(rows)
+      end
+
+    render_pagination_summary =
+      socket.assigns[:show_pagination_summary] and
+        (socket.assigns[:list_status] == [] or not is_nil(socket.assigns[:next_cursor]) or
+           socket.assigns[:has_loaded_cursor_page])
+
     assign(socket,
       render_loading_fixture: loading?,
       render_empty_state: empty?,
-      render_rows: populated?
+      render_rows: populated?,
+      result_count: result_count,
+      render_pagination_summary: render_pagination_summary
     )
   end
 
@@ -221,6 +245,7 @@ defmodule AccrueAdmin.Components.DataTable do
            socket
            |> assign(:rows, merged_rows)
            |> assign(:next_cursor, next_cursor)
+           |> assign(:has_loaded_cursor_page, true)
            |> assign(:read_error, nil)
            |> assign(:failed_cursor, nil)
            |> prune_selected_ids()
@@ -230,7 +255,8 @@ defmodule AccrueAdmin.Components.DataTable do
           {:noreply,
            socket
            |> assign(:read_error, :partial)
-           |> assign(:failed_cursor, socket.assigns.next_cursor)}
+           |> assign(:failed_cursor, socket.assigns.next_cursor)
+           |> refresh_state()}
       end
     end
   end
@@ -254,6 +280,7 @@ defmodule AccrueAdmin.Components.DataTable do
          socket
          |> assign(:rows, merged_rows)
          |> assign(:next_cursor, next_cursor)
+         |> assign(:has_loaded_cursor_page, true)
          |> assign(:read_error, nil)
          |> assign(:failed_cursor, nil)
          |> prune_selected_ids()
@@ -319,6 +346,7 @@ defmodule AccrueAdmin.Components.DataTable do
   end
 
   slot(:list_status)
+  attr(:show_list_status_on_initial_error, :boolean, default: false)
 
   @impl true
   def render(assigns) do
@@ -372,8 +400,17 @@ defmodule AccrueAdmin.Components.DataTable do
         </button>
       </div>
 
-      <div :if={@list_status != [] and @read_error != :initial} class="ax-data-table-list-status" data-role="list-status">
-        <%= render_slot(@list_status, %{visible_count: length(@rows), list_state: @list_state}) %>
+      <div
+        :if={@list_status != [] and
+          (@read_error != :initial or @show_list_status_on_initial_error)}
+        class="ax-data-table-list-status"
+        data-role="list-status"
+      >
+        <%= render_slot(@list_status, %{
+          visible_count: length(@rows),
+          result_count: @result_count,
+          list_state: @list_state
+        }) %>
       </div>
 
       <div :if={@read_error == :initial} class="ax-card ax-data-table-unavailable" data-role="unavailable-state" role="alert">
@@ -557,7 +594,7 @@ defmodule AccrueAdmin.Components.DataTable do
       </div>
 
       <footer
-        :if={@render_rows && (@show_pagination_summary || @next_cursor)}
+        :if={@render_rows && (@render_pagination_summary || @next_cursor)}
         id={@id <> "-scroll-container"}
         class="ax-data-table-footer"
         phx-hook="Pagination"
@@ -566,8 +603,8 @@ defmodule AccrueAdmin.Components.DataTable do
         data-pagination-error={if @read_error, do: "true", else: "false"}
       >
         <p class="ax-data-table-pagination-status" data-role="pagination-status" role="status" aria-live="polite" aria-atomic="true">
-          <span :if={@show_pagination_summary} data-role="pagination-progress"><%= pagination_progress(length(@rows), @row_label, @total_count) %></span>
-          <span :if={@show_pagination_summary && !@next_cursor} data-role="end-of-list">End of list</span>
+          <span :if={@render_pagination_summary} data-role="pagination-progress"><%= pagination_progress(length(@rows), @row_label, @total_count) %></span>
+          <span :if={@render_pagination_summary && !@next_cursor} data-role="end-of-list">End of list</span>
           <span :if={@next_cursor && !@read_error} class="ax-data-table-scroll-hint">Scroll for more</span>
           <span class="ax-data-table-pagination-loading">Loading more <%= elem(@row_label, 1) %>…</span>
         </p>
@@ -1141,6 +1178,9 @@ defmodule AccrueAdmin.Components.DataTable do
   defp stringify_value(value), do: value
 
   defp signature(params), do: params |> Enum.sort() |> :erlang.term_to_binary()
+
+  defp cursor_present?(params),
+    do: not is_nil(Map.get(params, "cursor") || Map.get(params, :cursor))
 
   # True when any filter param carries a value — distinguishes "filtered to zero"
   # (offer Clear filters) from a genuinely empty first-use list.

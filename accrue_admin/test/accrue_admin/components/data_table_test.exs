@@ -252,6 +252,51 @@ defmodule AccrueAdmin.DataTableTest do
     end
   end
 
+  defmodule StatusTableLive do
+    use Phoenix.LiveView
+
+    alias AccrueAdmin.Components.DataTable
+
+    @impl true
+    def mount(_params, session, socket) do
+      {:ok,
+       socket
+       |> Phoenix.Component.assign(:params, Map.get(session, "params", %{}))
+       |> Phoenix.Component.assign(:loading_state?, Map.get(session, "loading_state?", false))
+       |> Phoenix.Component.assign(
+         :show_list_status_on_initial_error,
+         Map.get(session, "show_list_status_on_initial_error", false)
+       )}
+    end
+
+    @impl true
+    def render(assigns) do
+      ~H"""
+      <.live_component
+        module={DataTable}
+        id="status-fixtures"
+        query_module={AccrueAdmin.DataTableTest.FixtureQuery}
+        path="/admin/fixtures"
+        params={@params}
+        limit={2}
+        loading_state?={@loading_state?}
+        show_list_status_on_initial_error={@show_list_status_on_initial_error}
+        row_label={{"result", "results"}}
+        columns={[%{id: :label, label: "Label"}]}
+      >
+        <:list_status :let={status}>
+          <p
+            data-result-contract
+            data-visible-count={status.visible_count}
+            data-result-count={status.result_count}
+            data-list-state={status.list_state}
+          />
+        </:list_status>
+      </.live_component>
+      """
+    end
+  end
+
   defmodule FilterLive do
     use Phoenix.LiveView
 
@@ -679,6 +724,56 @@ defmodule AccrueAdmin.DataTableTest do
     app_css = File.read!(app_css_path())
     assert app_css =~ ".ax-skeleton"
     assert app_css =~ "@media (prefers-reduced-motion: reduce)"
+  end
+
+  test "list status keeps raw visible_count and only exposes a resolved populated result_count",
+       %{
+         conn: conn
+       } do
+    {:ok, _view, populated_html} =
+      live_isolated(conn, StatusTableLive, session: %{"params" => %{"status" => "open"}})
+
+    assert [populated_status] =
+             Floki.find(Floki.parse_document!(populated_html), "[data-result-contract]")
+
+    assert Floki.attribute(populated_status, "data-visible-count") == ["2"]
+    assert Floki.attribute(populated_status, "data-result-count") == ["2"]
+    assert Floki.attribute(populated_status, "data-list-state") == ["populated"]
+
+    {:ok, _view, loading_html} =
+      live_isolated(conn, StatusTableLive,
+        session: %{
+          "params" => %{"status" => "open"},
+          "loading_state?" => true
+        }
+      )
+
+    assert [loading_status] =
+             Floki.find(Floki.parse_document!(loading_html), "[data-result-contract]")
+
+    assert Floki.attribute(loading_status, "data-visible-count") == ["2"]
+    assert Floki.attribute(loading_status, "data-result-count") == []
+    assert Floki.attribute(loading_status, "data-list-state") == ["loading-skeleton"]
+  end
+
+  test "initial read failure can retain the list-status slot without announcing a count", %{
+    conn: conn
+  } do
+    FixtureStore.fail_lists()
+
+    {:ok, _view, html} =
+      live_isolated(conn, StatusTableLive,
+        session: %{
+          "params" => %{"status" => "open"},
+          "show_list_status_on_initial_error" => true
+        }
+      )
+
+    assert html =~ ~s(data-role="unavailable-state")
+    assert [status] = Floki.find(Floki.parse_document!(html), "[data-result-contract]")
+    assert Floki.attribute(status, "data-visible-count") == ["0"]
+    assert Floki.attribute(status, "data-result-count") == []
+    assert Floki.attribute(status, "data-list-state") == ["unavailable"]
   end
 
   test "does not add production-only fake delay hooks for the loading skeleton" do

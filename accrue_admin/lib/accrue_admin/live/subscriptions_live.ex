@@ -199,6 +199,7 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
       empty_reason={empty_reason(@params, @summary)}
       loading_fixture={phase196_loading_fixture?(@params)}
       loading_label={list_state_copy(:loading).heading}
+      show_list_status_on_initial_error={true}
       render_filter_toolbar={false}
       clear_href={@table_path}
       limit={@limit}
@@ -244,7 +245,7 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
         <FilterChipBar.filter_chip_bar
           items={work_queue_chips(@params, @table_path, @summary)}
           label="Work queue" compact={true}
-          result_count={status.visible_count}
+          result_count={status.result_count}
           result_label={Copy.subscriptions_list_result_label_pair()}
           clear_all_label={Copy.data_table_clear_filters_label()}
         />
