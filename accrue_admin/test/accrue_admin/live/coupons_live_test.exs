@@ -90,18 +90,21 @@ defmodule AccrueAdmin.CouponsLiveTest do
 
     assert catalog_totals == [
              {"All catalog coupons", "2"},
-             {"Coupons marked valid in stored projections", "1"},
+             {"Coupons marked valid locally", "1"},
              {"Catalog promotion codes", "1"}
            ]
 
     assert filtered_document
            |> Floki.find("[data-ax-result-count]")
-           |> Enum.map(&Floki.text/1) == ["Showing 1 coupon"]
+           |> Enum.map(fn node -> node |> Floki.text() |> String.trim() end) == [
+             "Showing 1 coupon"
+           ]
 
     refute filtered_html =~ "1 coupon loaded"
     refute filtered_html =~ "End of list"
 
-    filtered_empty_conn = Phoenix.ConnTest.build_conn() |> Phoenix.ConnTest.init_test_session(admin_token: "admin")
+    filtered_empty_conn =
+      Phoenix.ConnTest.build_conn() |> Phoenix.ConnTest.init_test_session(admin_token: "admin")
 
     assert {:ok, _view, filtered_empty_html} =
              live(filtered_empty_conn, "/billing/coupons?view=all&q=___no_matching_coupon___")
@@ -115,15 +118,24 @@ defmodule AccrueAdmin.CouponsLiveTest do
     insert_coupon(%{name: "Boundary coupon", processor_id: "coupon_boundary", valid: false})
     insert_coupon(%{name: "Shared offer", processor_id: "coupon_duplicate_one", valid: true})
     insert_coupon(%{name: "Shared offer", processor_id: "coupon_duplicate_two", valid: false})
-    insert_coupon(%{name: String.duplicate("Riverside Dental seasonal discount ", 4), processor_id: "coupon_long", valid: true})
 
-    stress_conn = Phoenix.ConnTest.build_conn() |> Phoenix.ConnTest.init_test_session(admin_token: "admin")
+    insert_coupon(%{
+      name: String.duplicate("Riverside Dental seasonal discount ", 4),
+      processor_id: "coupon_long",
+      valid: true
+    })
+
+    stress_conn =
+      Phoenix.ConnTest.build_conn() |> Phoenix.ConnTest.init_test_session(admin_token: "admin")
+
     assert {:ok, _view, stress_html} = live(stress_conn, "/billing/coupons?view=all")
     stress_document = Floki.parse_document!(stress_html)
 
     assert stress_document
            |> Floki.find("[data-ax-result-count]")
-           |> Enum.map(&Floki.text/1) == ["Showing 6 coupons"]
+           |> Enum.map(fn node -> node |> Floki.text() |> String.trim() end) == [
+             "Showing 6 coupons"
+           ]
 
     refute stress_html =~ "6 coupons loaded"
     refute stress_html =~ "End of list"
@@ -131,7 +143,9 @@ defmodule AccrueAdmin.CouponsLiveTest do
     TestRepo.delete_all(PromotionCode)
     TestRepo.delete_all(Coupon)
 
-    first_run_conn = Phoenix.ConnTest.build_conn() |> Phoenix.ConnTest.init_test_session(admin_token: "admin")
+    first_run_conn =
+      Phoenix.ConnTest.build_conn() |> Phoenix.ConnTest.init_test_session(admin_token: "admin")
+
     assert {:ok, _view, first_run_html} = live(first_run_conn, "/billing/coupons?view=all")
     assert first_run_html =~ "No coupons yet."
     refute first_run_html =~ ~s(aria-label="Catalog totals")

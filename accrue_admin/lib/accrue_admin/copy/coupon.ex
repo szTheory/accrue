@@ -42,19 +42,19 @@ defmodule AccrueAdmin.Copy.Coupon do
 
   def coupon_index_promotion_codes_link_text, do: "open promotion codes"
 
-  def coupon_index_kpi_section_aria_label, do: "Coupon summary"
+  def coupon_index_kpi_section_aria_label, do: "Catalog totals"
 
-  def coupon_kpi_label_coupons, do: "Coupons"
+  def coupon_kpi_label_coupons, do: "All catalog coupons"
 
   def coupon_kpi_meta_all_local_coupons, do: "All local coupon rows"
 
-  def coupon_kpi_label_valid, do: "Valid"
+  def coupon_kpi_label_valid, do: "Coupons marked valid locally"
 
   def coupon_kpi_invalid_suffix, do: " invalid"
 
   def coupon_kpi_meta_validity_projection, do: "Current validity flag from the local projection"
 
-  def coupon_kpi_label_promotion_codes, do: "Promotion codes"
+  def coupon_kpi_label_promotion_codes, do: "Catalog promotion codes"
 
   def coupon_kpi_meta_promotion_codes_child,
     do: "Separate child-code surface linked back to coupons"

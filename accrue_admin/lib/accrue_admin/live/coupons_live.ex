@@ -137,7 +137,10 @@ defmodule AccrueAdmin.Live.CouponsLive do
           </:description>
 
           <:stat_strip>
-            <StatStrip.stat_strip label={Copy.coupon_index_kpi_section_aria_label()}>
+            <StatStrip.stat_strip
+              :if={catalog_totals_present?(@summary)}
+              label={Copy.coupon_index_kpi_section_aria_label()}
+            >
               <:stat label={Copy.coupon_kpi_label_coupons()} value={Integer.to_string(@summary.total_count)} />
               <:stat
                 label={Copy.coupon_kpi_label_valid()}
@@ -206,7 +209,7 @@ defmodule AccrueAdmin.Live.CouponsLive do
               compact={true}
               items={coupon_lens_chips(@params, @table_path)}
               label="Coupon view"
-              result_count={status.visible_count}
+              result_count={status.result_count}
               result_label={Copy.coupons_list_result_label_pair()}
               clear_all_label={Copy.data_table_clear_filters_label()}
             />
@@ -243,6 +246,10 @@ defmodule AccrueAdmin.Live.CouponsLive do
         |> Repo.one()
         |> Kernel.||(0)
     }
+  end
+
+  defp catalog_totals_present?(summary) do
+    summary.total_count > 0 or summary.valid_count > 0 or summary.promotion_code_count > 0
   end
 
   defp coupon_link(row, mount_path, owner_scope, params, presentation) do
