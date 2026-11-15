@@ -374,6 +374,36 @@ defmodule AccrueAdmin.WebhooksLiveTest do
     assert loading_html =~ contract.states.loading
   end
 
+  test "uses one resolved summary for the Webhook queue and omits unresolved or empty counts",
+       %{conn: conn} do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+
+    assert {:ok, _view, one_delivery_html} = live(conn, "/billing/webhooks")
+    assert webhook_result_count_labels(one_delivery_html) == ["Showing 1 webhook delivery"]
+    refute one_delivery_html =~ "1 webhook delivery loaded"
+    refute one_delivery_html =~ "End of list"
+
+    assert {:ok, _view, all_deliveries_html} = live(conn, "/billing/webhooks?view=all")
+    assert webhook_result_count_labels(all_deliveries_html) == ["Showing 2 webhook deliveries"]
+    refute all_deliveries_html =~ "2 webhook deliveries loaded"
+    refute all_deliveries_html =~ "End of list"
+
+    {loading_key, loading_value} = ListContracts.loading_fixture()
+
+    assert {:ok, _view, loading_html} =
+             live(conn, "/billing/webhooks?#{loading_key}=#{loading_value}")
+
+    assert_list_state(loading_html, ListContracts.fetch!(:webhooks), "loading-skeleton")
+    assert webhook_result_count_labels(loading_html) == []
+
+    assert {:ok, _view, filtered_empty_html} =
+             live(conn, "/billing/webhooks?view=all&type=does-not-exist-zzz")
+
+    assert_list_state(filtered_empty_html, ListContracts.fetch!(:webhooks), "filtered-empty")
+    assert webhook_result_count_labels(filtered_empty_html) == []
+    assert filtered_empty_html =~ "No webhook deliveries match these filters"
+  end
+
   test "preserves selection-driven replay controls inside the webhooks list", %{conn: conn} do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
 
@@ -579,6 +609,13 @@ defmodule AccrueAdmin.WebhooksLiveTest do
   defp assert_list_state(html, contract, state) do
     assert html =~ ~s(data-ax-list="#{contract.list_id}")
     assert html =~ ~s(data-ax-state="#{state}")
+  end
+
+  defp webhook_result_count_labels(html) do
+    html
+    |> Floki.parse_document!()
+    |> Floki.find("[data-ax-result-count]")
+    |> Enum.map(&(&1 |> Floki.text() |> String.trim()))
   end
 
   defp assert_one_h1(html) do
