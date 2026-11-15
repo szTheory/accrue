@@ -154,7 +154,7 @@ defmodule AccrueAdmin.Live.PromotionCodeLive do
         >
           <:facts>
             <span><%= status_summary(@promotion_code, :header) %></span>
-            <span><%= AccrueAdmin.Copy.promotion_code_kpi_label_redemptions() %>: <%= redemption_summary(@promotion_code) %></span>
+            <span><%= redemption_summary(@promotion_code) %></span>
           </:facts>
         </Detail.summary_card>
 
@@ -177,8 +177,8 @@ defmodule AccrueAdmin.Live.PromotionCodeLive do
               </a>
             </p>
 
-            <p :if={!@promotion_code.coupon} class="ax-body">
-              <%= promotion_code_coupon_empty_body() %>
+        <p :if={!@promotion_code.coupon} class="ax-body">
+          <%= promotion_code_coupon_empty_body() %>
             </p>
           </details>
 
