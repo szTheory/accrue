@@ -177,8 +177,8 @@ defmodule AccrueAdmin.Dev.SubscriptionCollectionTransportTest do
 
         "unavailable" ->
           assert html =~ ~s(data-role="unavailable-state")
-          assert html =~ "History unavailable"
-          assert html =~ "This history could not be loaded. Try again."
+          assert html =~ "Subscription collection unavailable."
+          assert html =~ "The subscription collection could not be loaded. Try again."
           [retry] = Floki.find(Floki.parse_document!(html), "[data-role='retry-read']")
           assert Floki.text(retry) =~ "Retry"
           assert [target] = Floki.attribute(retry, "phx-target")

@@ -47,7 +47,15 @@ defmodule AccrueAdmin.ComponentKitchenLiveTest do
     assert html =~ "invoice.payment_failed"
     assert html =~ "Northstar Labs"
     assert html =~ "$420.00 open"
-    assert html =~ "Invoices queue"
+    document = Floki.parse_document!(html)
+
+    [invoice_nav_label] =
+      Floki.find(
+        document,
+        "#sidebar-group-links-customer-billing a[href='/billing/invoices'] .ax-sidebar-link-label"
+      )
+
+    assert Floki.text(invoice_nav_label) == "Invoices"
     refute html =~ "Work invoice queue in this billing alert"
     assert html =~ "Open invoice queue"
     assert html =~ "Who did what, when? Actor-filtered audit log"
