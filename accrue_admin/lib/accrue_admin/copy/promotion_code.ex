@@ -99,7 +99,7 @@ defmodule AccrueAdmin.Copy.PromotionCode do
 
   def promotion_code_section_parent_coupon_eyebrow, do: "Parent coupon"
 
-  def promotion_code_section_navigate_heading, do: "Navigate back to the discount definition"
+  def promotion_code_section_navigate_heading, do: "Parent coupon"
 
   def promotion_code_redemption_boundaries_heading, do: "Redemption boundaries"
 
