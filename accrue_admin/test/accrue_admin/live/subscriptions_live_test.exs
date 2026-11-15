@@ -148,10 +148,12 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
 
     assert {:ok, _view, html} =
-             live(conn, "/billing/subscriptions?q=___accrue_empty_fixture___")
+             live(conn, "/billing/subscriptions?q=___accrue_empty_fixture___&status=past_due%2Ccanceling")
 
     assert html =~ Copy.subscriptions_list_filtered_empty_title()
     assert html =~ Copy.subscriptions_list_filtered_empty_body()
+    refute html =~ "Nothing at risk."
+    assert html =~ ~s(data-ax-empty-reason="filter")
   end
 
   test "loading subscriptions do not announce a numerical result count", %{conn: conn} do
@@ -215,6 +217,8 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
 
     assert html =~ ~s(data-role="unavailable-state")
     assert html =~ ~s(role="alert")
+    assert html =~ "Subscription collection unavailable."
+    assert html =~ "The subscription collection could not be loaded. Try again."
     assert html =~ "Subscription presets"
     assert html =~ search
     assert html =~ "Reset filters"

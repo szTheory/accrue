@@ -90,6 +90,7 @@ defmodule AccrueAdmin.Components.DataTable do
       |> assign_new(:poll_error?, fn -> false end)
       |> assign_new(:read_error, fn -> nil end)
       |> assign_new(:failed_cursor, fn -> nil end)
+      |> assign_new(:unavailable_title, fn -> "History unavailable" end)
       |> assign_new(:unavailable_copy, fn -> "This history could not be loaded. Try again." end)
       |> assign_new(
         :partial_load_copy,
@@ -414,7 +415,7 @@ defmodule AccrueAdmin.Components.DataTable do
       </div>
 
       <div :if={@read_error == :initial} class="ax-card ax-data-table-unavailable" data-role="unavailable-state" role="alert">
-        <p class="ax-empty-title">History unavailable</p>
+        <p class="ax-empty-title"><%= @unavailable_title %></p>
         <p class="ax-body"><%= @unavailable_copy %></p>
         <button type="button" phx-click="retry-read" phx-target={@myself} class="ax-button ax-button-secondary" data-role="retry-read">
           Retry

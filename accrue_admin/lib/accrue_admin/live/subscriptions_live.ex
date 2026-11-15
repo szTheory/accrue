@@ -200,6 +200,8 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
       loading_fixture={phase196_loading_fixture?(@params)}
       loading_label={list_state_copy(:loading).heading}
       show_list_status_on_initial_error={true}
+      unavailable_title="Subscription collection unavailable."
+      unavailable_copy="The subscription collection could not be loaded. Try again."
       render_filter_toolbar={false}
       clear_href={@table_path}
       limit={@limit}
@@ -611,6 +613,7 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
     cond do
       phase196_loading_fixture?(params) -> nil
       first_run_empty?(params, summary) -> "first-run"
+      filtered_empty?(params) -> "filter"
       queue_active?(params) -> "queue"
       filter_active?(params) -> "filter"
       true -> nil
@@ -647,10 +650,16 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
   defp empty_state(params, summary) do
     cond do
       first_run_empty?(params, summary) -> :first_run_empty
+      filtered_empty?(params) -> :filtered_empty
       queue_active?(params) -> :queue_empty
       filter_active?(params) -> :filtered_empty
       true -> :first_run_empty
     end
+  end
+
+  defp filtered_empty?(params) do
+    filters = filter_params(params)
+    if queue_active?(params), do: Map.delete(filters, "status") != %{}, else: filters != %{}
   end
 
   defp list_state_copy(state), do: Copy.resource_state_copy(:subscriptions, state)
