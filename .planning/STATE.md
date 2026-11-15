@@ -4,18 +4,18 @@ milestone: v1.69
 milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "257.4"
 current_phase_name: Record identity and copy affordances (INSERTED)
-current_plan: 2
+current_plan: 3
 status: executing
-stopped_at: Completed 257.4-01-PLAN.md
-last_updated: "2026-11-15T01:15:29.444Z"
+stopped_at: Completed 257.4-02-PLAN.md
+last_updated: "2026-11-15T02:43:22.592Z"
 last_activity: 2026-11-14
 last_activity_desc: Phase 257.4 Plan 01 complete; Plan 02 is next
-state_head: 4711594222744ba871e86f58dc8d48f8976b63a7
+state_head: 271e64cdc5da9366d99612211ef2a55fa572e82c
 progress:
   total_phases: 18
   completed_phases: 7
   total_plans: 55
-  completed_plans: 52
+  completed_plans: 53
   percent: 39
 ---
 
@@ -38,7 +38,7 @@ See: .planning/PROJECT.md (updated 2026-11-14)
 ## Current Position
 
 Phase: 257.4 (Record identity and copy affordances (INSERTED)) — IN PROGRESS
-Current Plan: 2
+Current Plan: 3
 Total Plans in Phase: 4
 Status: Plan 02 ready
 Last activity: 2026-11-14 — Completed Plan 257.4-01; Plan 02 is next
@@ -295,6 +295,7 @@ Last activity: 2026-11-14 — Completed Plan 257.4-01; Plan 02 is next
 | Phase 257.3 P04 | 22m | 2 tasks | 4 files |
 | Phase 257.3 P05 | 17m | 3 tasks | 6 files |
 | Phase 257.4 P01 | 448min | 2 tasks | 20 files |
+| Phase 257.4 P02 | 51min | 2 tasks | 49 files |
 
 ## Accumulated Context
 
@@ -726,6 +727,10 @@ Last activity: 2026-11-14 — Completed Plan 257.4-01; Plan 02 is next
 - [Phase 257.4]: Keep the existing Clipboard hook and showToast API; one toast remains the sole live result announcement.
 - [Phase 257.4]: Use a native plain button and button-associated readonly textarea so exact multiline values remain reachable without moving focus.
 - [Phase 257.4]: Keep normal LiveView detail navigation and validate only the local return path with ScopedPath.
+- [Phase 257.4]: Use Customer record when a subscription row lacks name/email; never treat a raw customer ID as a human name.
+- [Phase 257.4]: Use Processor subscription ID for the projected processor value and Subscription record ID for the local fallback because the projection does not identify a provider.
+- [Phase 257.4]: Keep the subscription as the primary detail destination, provide Customer details separately, and use existing ScopedPath return construction.
+- [Phase 257.4]: Preserve billed owner, billing customer, owner record, and Current Admin as separate source-backed identities.
 
 ### Pending Todos
 
@@ -867,8 +872,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-15T01:15:26.953Z
-Stopped at: Completed 257.4-01-PLAN.md
+Last session: 2026-11-15T02:43:20.757Z
+Stopped at: Completed 257.4-02-PLAN.md
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
