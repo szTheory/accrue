@@ -6,16 +6,16 @@ current_phase: "257.4"
 current_phase_name: Record identity and copy affordances (INSERTED)
 current_plan: 4
 status: executing
-stopped_at: Completed 257.4-03-PLAN.md
-last_updated: "2026-11-15T04:59:42.709Z"
+stopped_at: Completed 257.4-04-PLAN.md
+last_updated: "2026-11-15T07:02:07.886Z"
 last_activity: 2026-11-15
 last_activity_desc: Phase 257.4 Plan 03 complete; Plan 04 is next
-state_head: b3905e20afb31740610b8beab979b51e03832f76
+state_head: cee3b75e922eae3b1bf5336e7eefc96ad32869e6
 progress:
   total_phases: 18
   completed_phases: 7
   total_plans: 55
-  completed_plans: 54
+  completed_plans: 55
   percent: 39
 ---
 
@@ -297,6 +297,7 @@ Last activity: 2026-11-15 — Completed Plan 257.4-03; Plan 04 is next
 | Phase 257.4 P01 | 448min | 2 tasks | 20 files |
 | Phase 257.4 P02 | 51min | 2 tasks | 49 files |
 | Phase 257.4 P3 | 75min | 3 tasks | 37 files |
+| Phase 257.4 P04 | 36min | 2 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -737,6 +738,9 @@ Last activity: 2026-11-15 — Completed Plan 257.4-03; Plan 04 is next
 - [Phase 257.4]: Capture one representative case per source family; preserve every other canonical case as explicitly unassessed.
 - [Phase 257.4]: Keep the Connect account ID secondary to a neutral heading and preserve its separate owner, type, stored status, and action targets.
 - [Phase 257.4]: The owner-waived manual-comprehension gate stays waived; comprehension remains unmeasured.
+- [Phase 257.4]: Keep historical capture-time source hashes immutable; record later source changes separately and bound claims to their visual impact.
+- [Phase 257.4]: Close only observable and independently reviewed claims; retain the waived operator-comprehension gate and unobserved provider, adopter, and OS clipboard outcomes as unmeasured.
+- [Phase 257.4]: Assign F10 raw plan-key wrapping to Phase 257.11 and the contradictory one-row Webhook summary to Phase 257.5 with exact reopening evidence.
 
 ### Pending Todos
 
@@ -878,8 +882,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-15T04:59:22.951Z
-Stopped at: Completed 257.4-03-PLAN.md
+Last session: 2026-11-15T07:02:06.612Z
+Stopped at: Completed 257.4-04-PLAN.md
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
