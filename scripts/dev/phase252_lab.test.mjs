@@ -3,6 +3,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import * as phase252 from "./phase252_lab.mjs";
 
 import {
   acquireNamespaceLock,
@@ -326,4 +327,34 @@ test("the host-heldout lane keeps its fixed port even when the admin endpoint po
   assert.equal(await lanePort({ lane: "host-heldout", port: "4102" }, env, never), 4102);
   assert.equal(await lanePort({ lane: "admin-test", port: "4321" }, env, never), 4321);
   assert.equal(buildLaunchConfig({ lane: "host-heldout", partition: "925210061", port: await lanePort({ lane: "host-heldout" }, env, never) }).port, 4102);
+});
+
+test("catalog browser lane opt-in stays on the exact Phase 200 disposable selection", () => {
+  const select = phase252.browserLaneSelection;
+  assert.equal(typeof select, "function", "browser launcher must expose its lane selection contract");
+
+  const target = [
+    "e2e/admin-storybook-a11y-phase200.spec.js",
+    "--project=chromium-desktop",
+    "--workers=1",
+    "--grep",
+    "high-volume catalog matrix",
+    "--reporter=json",
+    "--output",
+    "../bundle/checks/sample-runner",
+  ];
+  assert.equal(select({}, target).lane, "admin-review", "the existing browser default remains the seed-refusing lane");
+  assert.equal(select({ lane: "admin-test" }, target).lane, "admin-test");
+
+  const invalidSelections = [
+    ["--lane target spec", ["e2e/other.spec.js", ...target.slice(1)]],
+    ["other project", [...target.slice(0, 1), "--project=phase252-owned-stories", ...target.slice(2)]],
+    ["parallel workers", [...target.slice(0, 2), "--workers=2", ...target.slice(3)]],
+    ["broader grep", [...target.slice(0, 3), "--grep=", ...target.slice(5)]],
+    ["alternate config", [...target.slice(0, 1), "--config=playwright.config.js", ...target.slice(1)]],
+    ["extra spec", [...target, "e2e/other.spec.js"]],
+  ];
+  for (const [label, args] of invalidSelections) {
+    assert.throws(() => select({ lane: "admin-test" }, args), undefined, label);
+  }
 });
