@@ -14,6 +14,7 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLive do
     Breadcrumbs,
     FunnelChart,
     KpiCard,
+    Timestamp,
     WindowSelector
   }
 
@@ -32,6 +33,8 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLive do
     {:noreply,
      socket
      |> assign(:window, window)
+     |> assign(:report_since, since)
+     |> assign(:report_until, until)
      |> assign(:window_selector_base_path, window_selector_base_path(uri))
      |> assign(:stats, %{recovered: [], lost: []})
      |> assign(:funnel, %{entered: 0, recovered: 0, exhausted: 0, active: 0})
@@ -53,7 +56,7 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLive do
         %{
           stats: Dunning.recovered_vs_lost_mrr(owner_scope, since: since, until: until),
           funnel: Dunning.funnel(owner_scope, since: since, until: until),
-          at_risk: Dunning.at_risk_subscriptions(owner_scope, since: since, until: until)
+          at_risk: Dunning.at_risk_subscriptions(owner_scope)
         }
     end
   end
@@ -164,53 +167,13 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLive do
             <h1 class="ax-display"><%= Copy.recovery_index_heading() %></h1>
           </div>
           <p class="ax-body ax-page-copy"><%= Copy.recovery_index_subtitle() %></p>
-          <p class="ax-body ax-recovery-coverage">
-            Data since January 1, 2024. Reporting windows use UTC.
-          </p>
-          <WindowSelector.window_selector
-            current_window={@window}
-            base_path={@window_selector_base_path}
-          />
         </header>
 
-        <section
-          class="ax-kpi-grid ax-section-gap ax-recovery-currency-groups"
-          data-ax-recovery-hero
-        >
-          <%= for kpi <- @kpi_pairs do %>
-            <div
-              class="ax-recovery-currency-pair"
-              data-ax-currency-pair
-              data-currency={String.downcase(kpi.currency)}
-            >
-              <KpiCard.kpi_card
-                label={Copy.recovery_recovered_mrr_label(kpi.currency)}
-                value={kpi.recovered_str}
-                unavailable={kpi.recovered_str == "Amount unavailable"}
-                component_group="kpi-chart-table"
-              >
-                <:meta><%= Copy.recovery_recovered_mrr_meta() %></:meta>
-              </KpiCard.kpi_card>
-
-              <KpiCard.kpi_card
-                label={Copy.recovery_exhausted_mrr_label(kpi.currency)}
-                value={kpi.exhausted_str}
-                unavailable={kpi.exhausted_str == "Amount unavailable"}
-                component_group="kpi-chart-table"
-              >
-                <:meta><%= Copy.recovery_exhausted_mrr_meta() %></:meta>
-              </KpiCard.kpi_card>
-            </div>
-          <% end %>
-        </section>
-
-        <p class="ax-body ax-recovery-definition">
-          MRR is monthly recurring revenue at the time retries recovered or ended.
-          An annual plan contributes one twelfth of its yearly amount.
-          Unavailable amounts are not counted as zero.
-        </p>
-
-        <section data-ax-recovery-work-queue>
+        <section class="ax-section-gap" data-ax-recovery-work-queue>
+          <h2 class="ax-heading">Current payment retry queue</h2>
+          <p class="ax-body ax-muted">
+            This list reflects active retries for the current owner. Changing the reporting interval below will not change it.
+          </p>
           <AtRiskTable.at_risk_table
             rows={@at_risk}
             base_path={@admin_mount_path}
@@ -218,33 +181,97 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLive do
             current_window={@window}
             loading={@recovery_loading?}
             error={@recovery_error}
-            empty_copy={
-              Copy.resource_state_copy(:dunning, :queue_empty)
-              |> Map.merge(%{
-                heading: "No subscriptions currently need payment retry",
-                body: "All subscriptions in this window recovered or exhausted their retry schedule."
-              })
-            }
+            empty_copy={Copy.resource_state_copy(:dunning, :queue_empty)}
           />
         </section>
 
         <section
-          data-ax-recovery-supporting-funnel
+          class="ax-section-gap ax-recovery-outcomes"
+          data-ax-recovery-recorded-outcomes
           data-state={recovery_state(@recovery_loading?, @recovery_error)}
         >
+          <h2 class="ax-heading">Recorded campaign outcomes</h2>
+          <p class="ax-body ax-muted ax-measure">
+            Historical outcomes are reported for the selected interval. The current retry queue above is independent of this window.
+          </p>
+
+          <p class="ax-body ax-recovery-report-bounds" data-ax-recovery-report-bounds>
+            <strong>Selected reporting interval (inclusive, UTC):</strong>
+            <Timestamp.timestamp value={@report_since} id="recovery-report-since" />
+            <span>through</span>
+            <Timestamp.timestamp value={@report_until} id="recovery-report-until" />
+          </p>
+          <p class="ax-body ax-recovery-coverage">
+            Historical event data is available from January 1, 2024.
+          </p>
+          <WindowSelector.window_selector
+            current_window={@window}
+            base_path={@window_selector_base_path}
+          />
+
           <p :if={@recovery_loading?} class="ax-body" role="status">
             Loading recovery observations for this owner and UTC window.
           </p>
-          <p :if={!@recovery_loading? && is_nil(@recovery_error)} class="ax-body ax-muted ax-measure">
-            Recorded outcomes cover campaigns with events in this window. The queue shows subscriptions currently in retry.
+          <p :if={@recovery_error} class="ax-body ax-recovery-retry">
+            <a class="ax-button ax-button-secondary" href={recovery_retry_path(@window_selector_base_path, @window)}>
+              Reload recovery data
+            </a>
           </p>
-          <FunnelChart.funnel_chart
-            :if={!@recovery_loading? && is_nil(@recovery_error)}
-            entered={@funnel.entered}
-            recovered={@funnel.recovered}
-            exhausted={@funnel.exhausted}
-            active={@funnel.active}
-          />
+
+          <section :if={!@recovery_loading? && is_nil(@recovery_error)} data-ax-recovery-outcome-metrics>
+            <div class="ax-kpi-grid ax-section-gap ax-recovery-currency-groups" data-ax-recovery-hero>
+              <%= for kpi <- @kpi_pairs do %>
+                <div
+                  class="ax-recovery-currency-pair"
+                  data-ax-currency-pair
+                  data-currency={String.downcase(kpi.currency)}
+                >
+                  <KpiCard.kpi_card
+                    label={Copy.recovery_recovered_mrr_label(kpi.currency)}
+                    value={kpi.recovered_str}
+                    unavailable={kpi.recovered_str == "Amount unavailable"}
+                    component_group="kpi-chart-table"
+                  >
+                    <:meta><%= Copy.recovery_recovered_mrr_meta() %></:meta>
+                  </KpiCard.kpi_card>
+
+                  <KpiCard.kpi_card
+                    label={Copy.recovery_exhausted_mrr_label(kpi.currency)}
+                    value={kpi.exhausted_str}
+                    unavailable={kpi.exhausted_str == "Amount unavailable"}
+                    component_group="kpi-chart-table"
+                  >
+                    <:meta><%= Copy.recovery_exhausted_mrr_meta() %></:meta>
+                  </KpiCard.kpi_card>
+                </div>
+              <% end %>
+            </div>
+
+            <p class="ax-body ax-recovery-definition">
+              MRR is monthly recurring revenue at the time retries recovered or ended.
+              An annual plan contributes one twelfth of its yearly amount.
+              Unavailable amounts are not counted as zero.
+            </p>
+          </section>
+
+          <section
+            data-ax-recovery-supporting-funnel
+            data-state={recovery_state(@recovery_loading?, @recovery_error)}
+          >
+            <p :if={!@recovery_loading? && is_nil(@recovery_error) && @funnel.entered == 0} class="ax-body ax-empty-state" data-state="empty">
+              No recorded campaigns in this reporting interval.
+            </p>
+            <p :if={!@recovery_loading? && is_nil(@recovery_error) && @funnel.entered > 0} class="ax-body ax-muted ax-measure">
+              Recorded campaign outcomes for this selected interval.
+            </p>
+            <FunnelChart.funnel_chart
+              :if={!@recovery_loading? && is_nil(@recovery_error) && @funnel.entered > 0}
+              entered={@funnel.entered}
+              recovered={@funnel.recovered}
+              exhausted={@funnel.exhausted}
+              active={@funnel.active}
+            />
+          </section>
         </section>
       </section>
     </AppShell.app_shell>
@@ -285,6 +312,20 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLive do
       "" -> parsed.path
       _ -> parsed.path <> "?" <> query
     end
+  end
+
+  defp recovery_retry_path(base_path, window) do
+    uri = URI.parse(base_path)
+
+    query =
+      uri.query
+      |> decode_query()
+      |> Map.put("window", window)
+      |> URI.encode_query()
+
+    uri
+    |> Map.put(:query, query)
+    |> URI.to_string()
   end
 
   defp decode_query(nil), do: %{}

@@ -921,7 +921,10 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLiveTest do
       assert active_window_label(html) =~ "7 days"
       assert html =~ "No subscriptions currently need payment retry"
       assert html =~ "No subscriptions are currently in an active payment retry."
-      refute html =~ "All subscriptions in this window have recovered or exhausted their campaign."
+
+      refute html =~
+               "All subscriptions in this window have recovered or exhausted their campaign."
+
       refute html =~ "Recovered MRR (USD)"
       refute html =~ "Unrecovered MRR (USD)"
     end

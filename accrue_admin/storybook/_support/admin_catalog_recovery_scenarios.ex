@@ -64,12 +64,23 @@ if Mix.env() != :prod do
         Map.merge(
           %{
             window: fixture.selected_window,
-            window_selector_base_path: "/billing/analytics/recovery"
+            window_selector_base_path: "/billing/analytics/recovery",
+            report_since:
+              DateTime.add(
+                fixture.observed_at,
+                -window_days(fixture.selected_window) * 86_400,
+                :second
+              ),
+            report_until: fixture.observed_at
           },
           overview_state_assigns(fixture)
         )
       )
     end
+
+    defp window_days("7d"), do: 7
+    defp window_days("90d"), do: 90
+    defp window_days(_), do: 30
 
     defp campaign_assigns(fixture) do
       invoice_id = "in_1Qr6P4Lm8Kn2Vt9X"

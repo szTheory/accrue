@@ -163,8 +163,8 @@ defmodule AccrueAdmin.Copy do
       first_run_heading: "No dunning campaigns yet.",
       first_run_body:
         "Dunning campaigns appear after a subscription enters the configured past-due campaign.",
-      queue: "No active dunning campaigns",
-      queue_next: "All subscriptions in this window have recovered or exhausted their campaign.",
+      queue: "No subscriptions currently need payment retry",
+      queue_next: "No subscriptions are currently in an active payment retry.",
       filtered_heading: "No dunning campaigns match these filters.",
       filtered_body: "Try a different time window or reset the filters.",
       loading_heading: "Loading at-risk subscriptions",
