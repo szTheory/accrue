@@ -13,7 +13,7 @@ const PATTERN_CONTRACT_STYLE_SOURCES = [
   "accrue_admin/assets/css/app.css",
 ];
 const PLAN13_PHASE_RELATIVE = ".planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook";
-const PLAN13_BUNDLE_NAME = /^(?:(?:\d{4}-\d{2}-\d{2}-plan13|2026-11-16-plan14|2026-11-16-plan15)(?:-[A-Za-z0-9][A-Za-z0-9-]*)?|2026-11-16-plan16)$/;
+const PLAN13_BUNDLE_NAME = /^(?:(?:\d{4}-\d{2}-\d{2}-plan13|2026-11-16-plan14|2026-11-16-plan15)(?:-[A-Za-z0-9][A-Za-z0-9-]*)?|2026-11-16-plan16|2026-11-16-plan17)$/;
 
 const PLAN16_SAMPLE_REGION_CASES = {
   "screen.invoice.detail::success": {
@@ -75,7 +75,7 @@ function resolvePlan13BundleDir(repoRoot, requested) {
     underEvidence.includes(path.sep) ||
     !PLAN13_BUNDLE_NAME.test(underEvidence)
   ) {
-    throw new Error("ACCRUE_ADMIN_CATALOG_BUNDLE_DIR must be a canonical dated Plan 13, Plan 14, Plan 15 or Plan 16 child of Phase 256.1 evidence");
+    throw new Error("ACCRUE_ADMIN_CATALOG_BUNDLE_DIR must be a canonical dated Plan 13, Plan 14, Plan 15, Plan 16 or Plan 17 child of Phase 256.1 evidence");
   }
   let current = root;
   for (const part of relative.split(path.sep)) {

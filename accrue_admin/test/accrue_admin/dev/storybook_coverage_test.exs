@@ -2,7 +2,7 @@ defmodule AccrueAdmin.Dev.StorybookCatalogExport do
   @moduledoc false
 
   @phase_relative ".planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook"
-  @bundle_export_pattern ~r<\A\.\./\.planning/phases/256\.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook/evidence/((?:(?:\d{4}-\d{2}-\d{2}-plan13|2026-11-16-plan14|2026-11-16-plan15)(?:-[A-Za-z0-9][A-Za-z0-9-]*)?|2026-11-16-plan16))/256\.1-CATALOG\.json\z>
+  @bundle_export_pattern ~r<\A\.\./\.planning/phases/256\.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook/evidence/((?:(?:\d{4}-\d{2}-\d{2}-plan13|2026-11-16-plan14|2026-11-16-plan15)(?:-[A-Za-z0-9][A-Za-z0-9-]*)?|2026-11-16-plan16|2026-11-16-plan17))/256\.1-CATALOG\.json\z>
 
   def resolve_bundle_catalog_path!(repository_root, admin_cwd, requested_path)
       when is_binary(repository_root) and is_binary(admin_cwd) and is_binary(requested_path) do
@@ -22,7 +22,7 @@ defmodule AccrueAdmin.Dev.StorybookCatalogExport do
         expected
 
       _ ->
-        raise ArgumentError, "ACCRUE_ADMIN_CATALOG_EXPORT must name the exact catalog file in a dated Plan 13, Plan 14, Plan 15 or Plan 16 evidence directory"
+        raise ArgumentError, "ACCRUE_ADMIN_CATALOG_EXPORT must name the exact catalog file in a dated Plan 13, Plan 14, Plan 15, Plan 16 or Plan 17 evidence directory"
     end
   end
 
@@ -380,7 +380,7 @@ defmodule AccrueAdmin.Dev.StorybookCatalogExportTest do
       StorybookCatalogExport.resolve_bundle_catalog_path!(
         context.repository_root,
         context.admin_cwd,
-        "../#{@phase_relative}/evidence/2026-11-16-plan17/child/256.1-CATALOG.json"
+      "../#{@phase_relative}/evidence/2026-11-16-plan17/child/256.1-CATALOG.json"
       )
     end
 
