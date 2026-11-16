@@ -6,7 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
@@ -688,13 +688,98 @@ function runConsumerCorruptionTests(bundleDir, sampleResult) {
   }
 }
 
-if (process.env.NODE_TEST_CONTEXT) {
+const isNodeTestWorker = Boolean(process.env.NODE_TEST_CONTEXT) && process.argv.length === 2;
+if (isNodeTestWorker) {
   test("accepts the exact canonical Plan 13 catalog destination", () => {
     const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "plan13-test-")));
     try {
       fs.mkdirSync(path.join(root, phaseRelative, "evidence", "2026-11-16-plan13"), { recursive: true });
       assert.equal(path.relative(root, resolveBundleCatalogPath(root, bundleRelative)), path.join(bundleRelative, "256.1-CATALOG.json"));
     } finally { fs.rmSync(root, { recursive: true, force: true }); }
+  });
+  test("accepts the exact canonical Plan 14 catalog destination", () => {
+    const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "plan14-test-")));
+    try {
+      const relative = `${phaseRelative}/evidence/2026-11-16-plan14`;
+      fs.mkdirSync(path.join(root, relative), { recursive: true });
+      assert.equal(path.relative(root, resolveBundleCatalogPath(root, relative)), path.join(relative, "256.1-CATALOG.json"));
+    } finally { fs.rmSync(root, { recursive: true, force: true }); }
+  });
+  test("pre-render failure assembly records zero rows without making a browser receipt", () => {
+    const name = `2026-11-16-plan13-selftest-${process.pid}-${Date.now()}`;
+    const relativeBundle = `${phaseRelative}/evidence/${name}`;
+    const bundle = path.join(repoRoot, relativeBundle);
+    const checks = path.join(bundle, "checks");
+    const requestedPairs = [
+      "screen.invoice.detail::success",
+      "screen.invoice.detail::tax_failure",
+      "screen.webhook.detail::raw_payload",
+    ];
+    fs.mkdirSync(checks, { recursive: true });
+    try {
+      fs.copyFileSync(path.join(repoRoot, phaseRelative, "256.1-CATALOG.json"), path.join(bundle, "256.1-CATALOG.json"));
+      const snapshot = freezeSources(bundle);
+      const catalogBytes = fs.readFileSync(path.join(bundle, "256.1-CATALOG.json"));
+      const snapshotBytes = fs.readFileSync(path.join(bundle, "SOURCE-SNAPSHOT.json"));
+      fs.writeFileSync(path.join(checks, "SAMPLE-REQUEST.json"), `${JSON.stringify({
+        schema_version: 1,
+        attempt_id: "plan14-selftest-attempt",
+        lane: "admin-test",
+        selected_pair_ids: requestedPairs,
+        catalog_sha256: sha256(catalogBytes),
+        source_snapshot_sha256: sha256(snapshotBytes),
+        command: "phase252_lab.mjs browser --lane admin-test -- exact Phase 200 catalog selection",
+        requested_at: "2026-11-16T04:00:00.000Z",
+      }, null, 2)}\n`);
+      const attachment = path.join(checks, "sample-runner", "test-failed-1.png");
+      fs.mkdirSync(path.dirname(attachment), { recursive: true });
+      fs.writeFileSync(attachment, Buffer.from("playwright pre-render failure screenshot"));
+      const report = {
+        config: { projects: [{ name: "chromium-desktop" }] },
+        stats: { startTime: "2026-11-16T04:00:01.000Z", duration: 2562, expected: 0, skipped: 0, unexpected: 1 },
+        suites: [{
+          title: "high-volume catalog matrix",
+          file: "admin-storybook-a11y-phase200.spec.js",
+          specs: [{
+            title: "renders every catalog entry state across themes and responsive boundaries with a source-bound receipt",
+            file: "admin-storybook-a11y-phase200.spec.js",
+            tests: [{
+              projectName: "chromium-desktop",
+              title: "renders every catalog entry state across themes and responsive boundaries with a source-bound receipt",
+              results: [{
+                status: "failed",
+                startTime: "2026-11-16T04:00:03.000Z",
+                duration: 128,
+                errors: [{ message: "Error: fixture seed endpoint returned HTTP 403 before the test body rendered" }],
+                attachments: [{ name: "screenshot", path: path.relative(repoRoot, attachment).split(path.sep).join("/") }],
+              }],
+            }],
+          }],
+        }],
+      };
+      const reportRelative = `${relativeBundle}/checks/PLAYWRIGHT-SAMPLE.json`;
+      fs.writeFileSync(path.join(repoRoot, reportRelative), `${JSON.stringify(report, null, 2)}\n`);
+      assert.equal(snapshot.repository_revision, gitText(["rev-parse", "HEAD"]));
+      const script = path.join(scriptDir, "reconcile_admin_catalog_2561.mjs");
+      const childEnv = { ...process.env };
+      delete childEnv.NODE_TEST_CONTEXT;
+      const assembled = spawnSync(process.execPath, [script, "--assemble-preflight-failure", "--failure-report", reportRelative, "--bundle-dir", relativeBundle], { cwd: repoRoot, encoding: "utf8", env: childEnv });
+      assert.equal(assembled.status, 0, `pre-render assembly failed: ${assembled.stderr || assembled.stdout}`);
+      const verified = spawnSync(process.execPath, [script, "--verify", "--bundle-dir", relativeBundle], { cwd: repoRoot, encoding: "utf8", env: childEnv });
+      assert.equal(verified.status, 0, `pre-render consumer verification failed: ${verified.stderr || verified.stdout}`);
+      const manifest = readJson(path.join(bundle, "256.1-BUNDLE-MANIFEST.json"));
+      const audit = readJson(path.join(bundle, "256.1-AUDIT.json"));
+      const findings = readJson(path.join(bundle, "256.1-HISTORICAL-FINDINGS.json"));
+      assert.equal(manifest.disposition, "pre_render_failure");
+      assert.equal(manifest.browser_run_id, null);
+      assert.equal(manifest.measured_rows, 0);
+      assert.equal(manifest.full_matrix_attempts, 0);
+      assert.equal(audit.browser_run_id, null);
+      assert.equal(audit.coverage.measured_browser_rows, 0);
+      assert.equal(manifest.historical_finding_count, findings.historical_open_findings.source_receipt_failed_rows.length);
+      assert.equal(fs.existsSync(path.join(bundle, "sample", "admin-catalog-browser-receipt.json")), false);
+      assert.equal(fs.existsSync(path.join(bundle, "browser", "admin-catalog-browser-receipt.json")), false);
+    } finally { fs.rmSync(bundle, { recursive: true, force: true }); }
   });
   test("rejects traversal, sibling-prefix paths, wrong names and symlink escapes", () => {
     const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "plan13-test-")));
@@ -751,7 +836,7 @@ function main(argv) {
   throw new Error("expected --self-test, --freeze-sources, --verify-sample, --assemble-audit, or --verify");
 }
 
-if (!process.env.NODE_TEST_CONTEXT && process.argv[1] && import.meta.url === new URL(`file://${path.resolve(process.argv[1])}`).href) {
+if (!isNodeTestWorker && process.argv[1] && import.meta.url === new URL(`file://${path.resolve(process.argv[1])}`).href) {
   try { main(process.argv.slice(2)); }
   catch (error) { process.stderr.write(`Plan 13 reconciliation failed: ${error.stack || error.message}\n`); process.exitCode = 1; }
 }
