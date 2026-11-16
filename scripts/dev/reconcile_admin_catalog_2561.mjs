@@ -1170,6 +1170,67 @@ if (isNodeTestWorker) {
       assert.equal(path.relative(root, resolveBundleCatalogPath(root, relative)), path.join(relative, "256.1-CATALOG.json"));
     } finally { fs.rmSync(root, { recursive: true, force: true }); }
   });
+  test("freeze rejects a bundle catalog without the complete canonical source binding", () => {
+    const name = `2026-11-16-plan14-source-binding-${process.pid}-${Date.now()}`;
+    const relativeBundle = `${phaseRelative}/evidence/${name}`;
+    const bundle = path.join(repoRoot, relativeBundle);
+    fs.mkdirSync(bundle, { recursive: true });
+    try {
+      fs.copyFileSync(path.join(repoRoot, phaseRelative, "256.1-CATALOG.json"), path.join(bundle, "256.1-CATALOG.json"));
+      const result = spawnSync(process.execPath, [path.join(scriptDir, "reconcile_admin_catalog_2561.mjs"), "--freeze-sources", "--bundle-dir", relativeBundle], { cwd: repoRoot, encoding: "utf8" });
+      assert.notEqual(result.status, 0, "freeze accepted a catalog missing the canonical browser source keys");
+      assert.equal(fs.existsSync(path.join(bundle, "SOURCE-SNAPSHOT.json")), false, "failed source validation left a frozen snapshot");
+    } finally { fs.rmSync(bundle, { recursive: true, force: true }); }
+  });
+  test("source resolution rejects symlink escapes and ambiguous direct/app aliases", () => {
+    const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "plan14-source-root-")));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), "plan14-source-outside-"));
+    try {
+      fs.writeFileSync(path.join(outside, "private.ex"), "outside");
+      fs.symlinkSync(path.join(outside, "private.ex"), path.join(root, "escape.ex"));
+      assert.throws(() => resolveSource(root, "escape.ex"), /symlink|outside|canonical/i);
+      fs.mkdirSync(path.join(root, "accrue_admin"), { recursive: true });
+      fs.writeFileSync(path.join(root, "same.ex"), "direct");
+      fs.writeFileSync(path.join(root, "accrue_admin", "same.ex"), "fallback");
+      assert.throws(() => resolveSource(root, "same.ex"), /ambiguous|different target/i);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+      fs.rmSync(outside, { recursive: true, force: true });
+    }
+  });
+  test("audit dimension history is compared and retained independently per dimension", () => {
+    const item = { id: "primitive.button", source_refs: [{ path: "current.ex", locator: "current" }], story_refs: ["current.story.ex"], state_matrix: [] };
+    const prior = { id: item.id, dimensions: {} };
+    const priorSourceDigests = {};
+    const sourceDigests = { "current.ex": "c".repeat(64), "current.story.ex": "d".repeat(64) };
+    auditDimensions.forEach((dimension, index) => {
+      const source = `${dimension}.ex`;
+      const story = `${dimension}.story.ex`;
+      const oldDigest = `${String(index + 1)}${"a".repeat(63)}`;
+      const changed = index >= auditDimensions.length - 2;
+      priorSourceDigests[source] = oldDigest;
+      priorSourceDigests[story] = oldDigest;
+      sourceDigests[source] = changed ? "f".repeat(64) : oldDigest;
+      sourceDigests[story] = changed ? "e".repeat(64) : oldDigest;
+      prior.dimensions[dimension] = {
+        assessment: `historical ${dimension} judgment`,
+        evidence_type: "Reviewer assessment",
+        source_refs: [{ path: source }],
+        story_refs: [story],
+        disposition: "historical finding remains open",
+      };
+    });
+    const record = buildRecord({ item, kind: "entry", prior, browserRows: new Map(), sourceDigests, priorSourceDigests, parentEntry: item });
+    for (const dimension of auditDimensions.slice(0, 4)) {
+      assert.equal(record.dimensions[dimension].assessment, `historical ${dimension} judgment`);
+      assert.equal(record.dimensions[dimension].source_disposition, "historical_reused_unchanged");
+    }
+    for (const dimension of auditDimensions.slice(-2)) {
+      assert.match(record.dimensions[dimension].assessment, /^Unassessed/);
+      assert.equal(record.dimensions[dimension].historical_assessment.assessment, `historical ${dimension} judgment`);
+      assert.equal(record.dimensions[dimension].source_disposition, "current_unassessed_historical_retained");
+    }
+  });
   test("pre-render failure assembly records zero rows without making a browser receipt", () => {
     const name = `2026-11-16-plan13-selftest-${process.pid}-${Date.now()}`;
     const relativeBundle = `${phaseRelative}/evidence/${name}`;
