@@ -13,7 +13,7 @@ const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, "../..");
 const phaseRelative = ".planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook";
 const bundleRelative = `${phaseRelative}/evidence/2026-11-16-plan13`;
-const bundleNamePattern = /^(?:(?:\d{4}-\d{2}-\d{2}-plan13|2026-11-16-plan14|2026-11-16-plan15)(?:-[A-Za-z0-9][A-Za-z0-9-]*)?|2026-11-16-plan16|2026-11-16-plan17)$/;
+const bundleNamePattern = /^(?:(?:\d{4}-\d{2}-\d{2}-plan13|2026-11-16-plan14|2026-11-16-plan15)(?:-[A-Za-z0-9][A-Za-z0-9-]*)?|2026-11-16-plan16|2026-11-16-plan17|2026-11-16-plan18)$/;
 const plan16SampleRegionSpecs = {
   "screen.invoice.detail::success::light::viewport-1280": {
     pair_selector: '[data-catalog-entry="screen.invoice.detail"][data-catalog-state="success"]',
@@ -101,7 +101,7 @@ function resolveBundleDirectory(root, bundleDir = bundleRelative) {
     underEvidence.includes(path.sep) ||
     underEvidence === "." || underEvidence.startsWith("..")
   ) {
-    throw new Error("bundle directory must be a canonical Plan 13, Plan 14, Plan 15, Plan 16 or Plan 17 directory under Phase 256.1 evidence");
+    throw new Error("bundle directory must be a canonical Plan 13, Plan 14, Plan 15, Plan 16, Plan 17 or Plan 18 directory under Phase 256.1 evidence");
   }
   let current = canonicalRoot;
   for (const part of path.relative(canonicalRoot, absolute).split(path.sep)) {
@@ -1830,10 +1830,10 @@ if (isNodeTestWorker) {
       assert.equal(path.relative(root, resolveBundleCatalogPath(root, relative)), path.join(relative, "256.1-CATALOG.json"));
       const nonceBundle = `${phaseRelative}/evidence/2026-11-16-plan16-source-bound-sample-123`;
       fs.mkdirSync(path.join(root, nonceBundle), { recursive: true });
-      assert.throws(() => resolveBundleCatalogPath(root, nonceBundle), /Plan 13, Plan 14, Plan 15, Plan 16 or Plan 17/);
+      assert.throws(() => resolveBundleCatalogPath(root, nonceBundle), /Plan 13, Plan 14, Plan 15, Plan 16, Plan 17 or Plan 18/);
       const unknownPlan = `${phaseRelative}/evidence/2026-11-16-plan19`;
       fs.mkdirSync(path.join(root, unknownPlan), { recursive: true });
-      assert.throws(() => resolveBundleCatalogPath(root, unknownPlan), /Plan 13, Plan 14, Plan 15, Plan 16 or Plan 17/);
+      assert.throws(() => resolveBundleCatalogPath(root, unknownPlan), /Plan 13, Plan 14, Plan 15, Plan 16, Plan 17 or Plan 18/);
     } finally { fs.rmSync(root, { recursive: true, force: true }); }
   });
   test("accepts only the fixed Plan 17 destination and rejects sibling alternatives", () => {
@@ -2549,7 +2549,7 @@ if (isNodeTestWorker) {
     try {
       const evidence = path.join(root, phaseRelative, "evidence");
       fs.mkdirSync(evidence, { recursive: true });
-      for (const invalid of [`${phaseRelative}/evidence/../2026-11-16-plan13`, `${phaseRelative}/evidence-evil/2026-11-16-plan13`, `${phaseRelative}/evidence/wrong-plan13`, `${phaseRelative}/evidence/2026-11-16-plan17-suffix`, `${phaseRelative}/evidence/2026-11-16-plan18`]) assert.throws(() => resolveBundleDirectory(root, invalid));
+      for (const invalid of [`${phaseRelative}/evidence/../2026-11-16-plan13`, `${phaseRelative}/evidence-evil/2026-11-16-plan13`, `${phaseRelative}/evidence/wrong-plan13`, `${phaseRelative}/evidence/2026-11-16-plan17-suffix`, `${phaseRelative}/evidence/2026-11-16-plan19`]) assert.throws(() => resolveBundleDirectory(root, invalid));
       const outside = fs.mkdtempSync(path.join(os.tmpdir(), "plan13-outside-"));
       try { fs.symlinkSync(outside, path.join(evidence, "2026-11-16-plan13"), "dir"); assert.throws(() => resolveBundleDirectory(root, bundleRelative)); }
       finally { fs.rmSync(outside, { recursive: true, force: true }); }

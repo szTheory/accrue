@@ -13,7 +13,7 @@ const PATTERN_CONTRACT_STYLE_SOURCES = [
   "accrue_admin/assets/css/app.css",
 ];
 const PLAN13_PHASE_RELATIVE = ".planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook";
-const PLAN13_BUNDLE_NAME = /^(?:(?:\d{4}-\d{2}-\d{2}-plan13|2026-11-16-plan14|2026-11-16-plan15)(?:-[A-Za-z0-9][A-Za-z0-9-]*)?|2026-11-16-plan16|2026-11-16-plan17)$/;
+const PLAN13_BUNDLE_NAME = /^(?:(?:\d{4}-\d{2}-\d{2}-plan13|2026-11-16-plan14|2026-11-16-plan15)(?:-[A-Za-z0-9][A-Za-z0-9-]*)?|2026-11-16-plan16|2026-11-16-plan17|2026-11-16-plan18)$/;
 
 const PLAN16_SAMPLE_REGION_CASES = {
   "screen.invoice.detail::success": {
@@ -54,10 +54,66 @@ function plan16SampleRegionFor(pair, width, theme, sampleMode) {
 }
 
 async function positionPlan18InvoiceSummary(cardLocator) {
-  return cardLocator.evaluate(() => ({ moved: false, scroll_ancestor: null, pre_scroll_top: 0, post_scroll_top: 0 }));
+  return cardLocator.evaluate(async (card) => {
+    const scrollable = [];
+    for (let element = card.parentElement; element; element = element.parentElement) {
+      const style = getComputedStyle(element);
+      if (element.scrollHeight > element.clientHeight + 1 && /^(auto|scroll|overlay|hidden)$/.test(style.overflowY)) {
+        scrollable.push(element);
+      }
+    }
+    const pageScroller = document.scrollingElement;
+    const scroller = scrollable.find((element) => element.id === "psb-live-container") ||
+      scrollable[0] ||
+      (pageScroller && pageScroller.scrollHeight > pageScroller.clientHeight + 1 ? pageScroller : null);
+    if (!scroller) throw new Error("Plan 18 invoice framing found no native scroll ancestor");
+
+    const identity = (element) => {
+      if (element === document.scrollingElement) return "window";
+      if (element.id) return `#${element.id}`;
+      return element.tagName.toLowerCase();
+    };
+    const preScrollTop = scroller === pageScroller ? window.scrollY : scroller.scrollTop;
+    const cardTop = card.getBoundingClientRect().top;
+    const scrollportBounds = scroller === pageScroller
+      ? { top: 0, left: 0, right: innerWidth, bottom: innerHeight }
+      : scroller.getBoundingClientRect();
+    const scrollportTop = scrollportBounds.top + (scroller === pageScroller ? 0 : scroller.clientTop);
+    const chromeBottom = [...document.querySelectorAll("body *")].reduce((bottom, element) => {
+      const style = getComputedStyle(element);
+      if (style.position !== "fixed" && style.position !== "sticky") return bottom;
+      if (style.display === "none" || style.visibility === "hidden" || Number(style.opacity) === 0) return bottom;
+      const rect = element.getBoundingClientRect();
+      const overlapsHorizontally = rect.right > scrollportBounds.left && rect.left < scrollportBounds.right;
+      return overlapsHorizontally && rect.top <= scrollportTop + 1 && rect.bottom > scrollportTop
+        ? Math.max(bottom, rect.bottom)
+        : bottom;
+    }, scrollportTop);
+    const usableTop = Math.max(0, chromeBottom);
+    const targetTop = usableTop + 16;
+    const delta = cardTop - targetTop;
+    const current = scroller === pageScroller ? window.scrollY : scroller.scrollTop;
+    const max = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+    const next = Math.min(max, Math.max(0, current + delta));
+    if (scroller === pageScroller) window.scrollTo({ top: next, behavior: "auto" });
+    else scroller.scrollTop = next;
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const postScrollTop = scroller === pageScroller ? window.scrollY : scroller.scrollTop;
+    return {
+      moved: Math.abs(postScrollTop - preScrollTop) > 0.5,
+      scroll_ancestor: identity(scroller),
+      pre_scroll_top: preScrollTop,
+      post_scroll_top: postScrollTop,
+      target_card_top: card.getBoundingClientRect().top,
+      usable_top_px: usableTop,
+    };
+  });
 }
 
 function plan18LandmarkLookupSelector(spec, landmark) {
+  if (spec.container_selector === "#webhook-raw-payload" && landmark.id === "raw-payload-summary") {
+    return ":scope > summary.ax-disclosure-summary";
+  }
   return landmark.selector;
 }
 
@@ -83,7 +139,7 @@ function resolvePlan13BundleDir(repoRoot, requested) {
     underEvidence.includes(path.sep) ||
     !PLAN13_BUNDLE_NAME.test(underEvidence)
   ) {
-    throw new Error("ACCRUE_ADMIN_CATALOG_BUNDLE_DIR must be a canonical dated Plan 13, Plan 14, Plan 15, Plan 16 or Plan 17 child of Phase 256.1 evidence");
+    throw new Error("ACCRUE_ADMIN_CATALOG_BUNDLE_DIR must be a canonical dated Plan 13, Plan 14, Plan 15, Plan 16, Plan 17 or Plan 18 child of Phase 256.1 evidence");
   }
   let current = root;
   for (const part of relative.split(path.sep)) {
@@ -99,7 +155,7 @@ function resolvePlan13BundleDir(repoRoot, requested) {
 function assertPlan16BundleSelectorContract() {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "plan15-selector-")));
   try {
-  for (const name of ["2026-11-16-plan15", "2026-11-16-plan15-capture-path-contract-123", "2026-11-16-plan16", "2026-11-16-plan17", "2026-11-16-plan18"]) {
+    for (const name of ["2026-11-16-plan15", "2026-11-16-plan15-capture-path-contract-123", "2026-11-16-plan16", "2026-11-16-plan17", "2026-11-16-plan18"]) {
       const relative = `${PLAN13_PHASE_RELATIVE}/evidence/${name}`;
       fs.mkdirSync(path.join(root, relative), { recursive: true });
       expect(resolvePlan13BundleDir(root, relative)).toBe(path.resolve(root, relative));
@@ -107,13 +163,14 @@ function assertPlan16BundleSelectorContract() {
     const plan16Nonce = `${PLAN13_PHASE_RELATIVE}/evidence/2026-11-16-plan16-source-bound-sample-123`;
     fs.mkdirSync(path.join(root, plan16Nonce), { recursive: true });
     expect(() => resolvePlan13BundleDir(root, plan16Nonce))
-      .toThrow(/Plan 13, Plan 14, Plan 15, Plan 16 or Plan 17/);
+      .toThrow(/Plan 13, Plan 14, Plan 15, Plan 16, Plan 17 or Plan 18/);
     expect(() => resolvePlan13BundleDir(root, `${PLAN13_PHASE_RELATIVE}/evidence/2026-11-16-plan17-capture-123`))
-      .toThrow(/Plan 13, Plan 14, Plan 15, Plan 16 or Plan 17/);
+      .toThrow(/Plan 13, Plan 14, Plan 15, Plan 16, Plan 17 or Plan 18/);
   for (const invalid of [
     `${PLAN13_PHASE_RELATIVE}/evidence/2026-11-16-plan18-capture-123`,
     `${PLAN13_PHASE_RELATIVE}/evidence/2026-11-16-plan18-sibling`,
     `${PLAN13_PHASE_RELATIVE}/evidence/2026-11-16-plan18/child`,
+    `${PLAN13_PHASE_RELATIVE}/evidence/2026-11-16-plan19`,
     `${PLAN13_PHASE_RELATIVE}/evidence/../2026-11-16-plan18`,
     `/${PLAN13_PHASE_RELATIVE}/evidence/2026-11-16-plan18`,
     `${PLAN13_PHASE_RELATIVE}\\evidence\\2026-11-16-plan18`,
@@ -2128,12 +2185,21 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
         if (plan16RegionSpec) {
           const productionPage = marker.locator(plan16RegionSpec.container_selector);
           const landmarkLocators = plan16RegionSpec.landmarks.map((landmark) => {
-            const base = productionPage.locator(landmark.selector);
+            const lookupSelector = plan18LandmarkLookupSelector(plan16RegionSpec, landmark);
+            const base = productionPage.locator(lookupSelector);
             const selected = landmark.summary_label
               ? base.filter({ hasText: new RegExp(`^${landmark.summary_label.replace(/[.*+?^${}()|[\\]\\]/g, "\\$&")}$`) }).locator("xpath=..")
               : base;
             return { landmark, locator: landmark.last ? selected.last() : selected.first() };
           });
+          const caseId = `${pair.entry_id}::${pair.state}::${theme}::${width.name}`;
+          const invoiceSuccess = caseId === "screen.invoice.detail::success::light::viewport-1280";
+          if (invoiceSuccess) {
+            for (const { landmark, locator } of landmarkLocators) {
+              const count = await locator.count();
+              if (count !== 1) throw new Error(`Plan 18 invoice landmark ${landmark.id} resolved ${count} times; exactly one source landmark is required`);
+            }
+          }
           const anchor = productionPage.locator(plan16RegionSpec.scroll_anchor).last();
           const scrollState = async () => {
             if (!(await anchor.count())) return [];
@@ -2163,7 +2229,12 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
             });
           };
           const beforeScroll = await scrollState();
-          if (await anchor.count()) {
+          if (invoiceSuccess) {
+            const card = landmarkLocators.find(({ landmark }) => landmark.id === "invoice-summary-card")?.locator;
+            if (!card) throw new Error("Plan 18 invoice framing has no identity/status card landmark");
+            const scroll = await positionPlan18InvoiceSummary(card);
+            if (!scroll.moved) throw new Error(`Plan 18 invoice framing did not move native scroll pixels through ${scroll.scroll_ancestor || "a preview ancestor"}`);
+          } else if (await anchor.count()) {
             await anchor.scrollIntoViewIfNeeded();
             await anchor.evaluate((element) => element.scrollIntoView({ block: "center", inline: "nearest", behavior: "auto" }));
             await targetPage.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -2216,6 +2287,27 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
             }, landmark);
           }));
           const viewport = await targetPage.evaluate(() => ({ width: innerWidth, height: innerHeight, scale: visualViewport?.scale ?? 1 }));
+          if (invoiceSuccess) {
+            if (viewport.width !== 1280 || viewport.height !== 900) {
+              throw new Error(`Plan 18 invoice framing requires the unmodified 1280x900 viewport; measured ${viewport.width}x${viewport.height}`);
+            }
+            const invalidLandmarks = measuredLandmarks.filter(({ bounds_css_px: bounds, visible_text, visible, unobscured_points }) =>
+              !bounds || !visible_text || !visible || bounds.x < 0 || bounds.y < 0 ||
+              bounds.x + bounds.width > viewport.width || bounds.y + bounds.height > viewport.height ||
+              !Array.isArray(unobscured_points) || unobscured_points.length !== 9 || !unobscured_points.every(Boolean));
+            if (invalidLandmarks.length) {
+              throw new Error(`Plan 18 invoice source landmarks do not fit fully and unobscured in the viewport: ${invalidLandmarks.map(({ id }) => id).join(", ")}`);
+            }
+            const union = {
+              x: Math.min(...measuredLandmarks.map(({ bounds_css_px: bounds }) => bounds.x)),
+              y: Math.min(...measuredLandmarks.map(({ bounds_css_px: bounds }) => bounds.y)),
+              right: Math.max(...measuredLandmarks.map(({ bounds_css_px: bounds }) => bounds.x + bounds.width)),
+              bottom: Math.max(...measuredLandmarks.map(({ bounds_css_px: bounds }) => bounds.y + bounds.height)),
+            };
+            if (union.x < 0 || union.y < 0 || union.right > viewport.width || union.bottom > viewport.height) {
+              throw new Error(`Plan 18 invoice required landmark union is clipped: ${JSON.stringify(union)}`);
+            }
+          }
           const settledTheme = await marker.evaluate((element) => {
             const sandbox = element.closest(".psb-sandbox.accrue-admin");
             if (!sandbox) return null;
@@ -2232,7 +2324,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           } : null;
           plan16RegionMeasurement = {
             kind: "plan16-sample-source-region",
-            case_id: `${pair.entry_id}::${pair.state}::${theme}::${width.name}`,
+            case_id: caseId,
             pair_selector: selectorForPair(pair),
             container_selector: plan16RegionSpec.container_selector,
             image_region_bounds_css_px: { x: 0, y: 0, width: viewport.width, height: viewport.height },
@@ -2242,7 +2334,9 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
             scroll_ancestors: scrollAncestors,
             landmarks: measuredLandmarks,
             ...(disclosureState ? { disclosure: disclosureState } : {}),
-            capture_method: "unmodified full viewport PNG after explicit target scroll through the preview's native scroll ancestors",
+            capture_method: invoiceSuccess
+              ? "unmodified full viewport PNG after dynamically positioning the identity/status card through its native preview scroll ancestor and checking the complete required landmark union"
+              : "unmodified full viewport PNG after explicit target scroll through the preview's native scroll ancestors",
             fixed_sticky_overlap_limit: "Nine viewport hit tests are recorded per landmark; retained PNG pixels remain subject to independent saved-image review.",
           };
         }
