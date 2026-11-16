@@ -25,7 +25,7 @@ const launcher = `node ../scripts/dev/phase252_lab.mjs serve --lane admin-review
 
 module.exports = defineConfig({
   testDir: "./e2e",
-  testMatch: /(?:phase252-review|subscription-stories-phase252|subscription-compositions-phase253|subscription-compositions-reconcile-phase254|subscription-design-phase254)\.spec\.js/,
+  testMatch: /(?:phase252-review|subscription-stories-phase252|subscription-compositions-phase253|subscription-compositions-reconcile-phase254|subscription-design-phase254|admin-storybook-a11y-phase200)\.spec\.js/,
   timeout: 30_000,
   fullyParallel: false,
   workers: 1,
@@ -75,6 +75,10 @@ module.exports = defineConfig({
     {
       name: "phase254-design",
       testMatch: /subscription-design-phase254\.spec\.js/,
+    },
+    {
+      name: "chromium-desktop",
+      testMatch: /(?:^|[/\\])admin-storybook-a11y-phase200\.spec\.js$/,
     },
   ],
   outputDir: process.env.PLAYWRIGHT_OUTPUT_DIR || "test-results/phase252-review",

@@ -1,3 +1,184 @@
+defmodule AccrueAdmin.Dev.StorybookCatalogExport do
+  @moduledoc false
+
+  @phase_relative ".planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook"
+  @bundle_export_pattern ~r|\A\.\./\.planning/phases/256\.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook/evidence/(\d{4}-\d{2}-\d{2}-plan13(?:-[A-Za-z0-9][A-Za-z0-9-]*)?)/256\.1-CATALOG\.json\z|
+
+  def resolve_bundle_catalog_path!(repository_root, admin_cwd, requested_path)
+      when is_binary(repository_root) and is_binary(admin_cwd) and is_binary(requested_path) do
+    case Regex.run(@bundle_export_pattern, requested_path) do
+      [_, bundle_name] ->
+        root = Path.expand(repository_root)
+        app_root = Path.expand(admin_cwd)
+        bundle_dir = Path.join([root, @phase_relative, "evidence", bundle_name])
+        expected = Path.join(bundle_dir, "256.1-CATALOG.json")
+        requested = Path.expand(requested_path, app_root)
+
+        unless requested == expected do
+          raise ArgumentError, "ACCRUE_ADMIN_CATALOG_EXPORT does not resolve to its declared Plan 13 evidence directory"
+        end
+
+        assert_real_bundle_path!(root, bundle_dir)
+        expected
+
+      _ ->
+        raise ArgumentError, "ACCRUE_ADMIN_CATALOG_EXPORT must name the exact catalog file in a Plan 13 evidence directory"
+    end
+  end
+
+  def write_immutable!(path, bytes) when is_binary(path) and is_binary(bytes) do
+    case File.lstat(path) do
+      {:ok, %File.Stat{type: :symlink}} ->
+        raise ArgumentError, "refusing to read or replace a symlinked Plan 13 catalog: #{path}"
+
+      {:ok, %File.Stat{type: :regular}} ->
+        case File.read(path) do
+          {:ok, ^bytes} -> :ok
+          {:ok, _existing} -> raise ArgumentError, "refusing to replace a differing immutable Plan 13 catalog: #{path}"
+          {:error, reason} -> raise File.Error, reason: reason, action: "read immutable catalog snapshot", path: path
+        end
+
+      {:ok, _other} ->
+        raise ArgumentError, "Plan 13 catalog destination is not a regular file: #{path}"
+
+      {:error, :enoent} ->
+        case File.open(path, [:write, :exclusive, :binary]) do
+          {:ok, file} ->
+            try do
+              :ok = IO.binwrite(file, bytes)
+            after
+              File.close(file)
+            end
+
+          {:error, :eexist} ->
+            raise ArgumentError, "refusing a concurrently-created Plan 13 catalog destination: #{path}"
+
+          {:error, reason} ->
+            raise File.Error, reason: reason, action: "create immutable catalog snapshot", path: path
+        end
+
+      {:error, reason} ->
+        raise File.Error, reason: reason, action: "inspect immutable catalog snapshot", path: path
+    end
+  end
+
+  defp assert_real_bundle_path!(root, bundle_dir) do
+    relative = Path.relative_to(bundle_dir, root)
+
+    relative_segments = Path.split(relative)
+
+    unless Path.type(relative) == :relative and relative != ".." and
+             List.first(relative_segments) != ".." do
+      raise ArgumentError, "Plan 13 bundle is outside the repository"
+    end
+
+    Enum.reduce(Path.split(relative), root, fn part, current ->
+      path = Path.join(current, part)
+
+      case File.lstat(path) do
+        {:ok, %File.Stat{type: :symlink}} ->
+          raise ArgumentError, "Plan 13 bundle path contains a symlink: #{path}"
+
+        {:ok, %File.Stat{type: :directory}} ->
+          path
+
+        {:ok, _other} ->
+          raise ArgumentError, "Plan 13 bundle path component is not a directory: #{path}"
+
+        {:error, reason} ->
+          raise File.Error, reason: reason, action: "inspect Plan 13 evidence directory", path: path
+      end
+    end)
+
+    :ok
+  end
+end
+
+defmodule AccrueAdmin.Dev.StorybookCatalogExportTest do
+  use ExUnit.Case, async: true
+  @moduletag :plan13_catalog_export
+
+  alias AccrueAdmin.Dev.StorybookCatalogExport
+
+  @phase_relative ".planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook"
+
+  setup do
+    repository_root = Path.join(System.tmp_dir!(), "plan13-export-#{System.unique_integer([:positive])}")
+    admin_cwd = Path.join(repository_root, "accrue_admin")
+    evidence_root = Path.join([repository_root, @phase_relative, "evidence"])
+    bundle_dir = Path.join(evidence_root, "2026-11-16-plan13")
+    File.mkdir_p!(admin_cwd)
+    File.mkdir_p!(bundle_dir)
+
+    on_exit(fn -> File.rm_rf!(repository_root) end)
+
+    %{repository_root: repository_root, admin_cwd: admin_cwd, evidence_root: evidence_root, bundle_dir: bundle_dir}
+  end
+
+  test "accepts only the canonical Plan 13 destination and exact filename", context do
+    requested = "../#{@phase_relative}/evidence/2026-11-16-plan13/256.1-CATALOG.json"
+
+    assert StorybookCatalogExport.resolve_bundle_catalog_path!(
+             context.repository_root,
+             context.admin_cwd,
+             requested
+           ) == Path.join(context.bundle_dir, "256.1-CATALOG.json")
+  end
+
+  test "rejects traversal, arbitrary destinations, wrong filenames, and symlink escapes", context do
+    invalid = [
+      "../../outside/256.1-CATALOG.json",
+      "../#{@phase_relative}/evidence/../256.1-CATALOG.json",
+      "../#{@phase_relative}/evidence-evil/2026-11-16-plan13/256.1-CATALOG.json",
+      "../#{@phase_relative}/evidence/2026-11-16-plan13/other.json",
+      Path.join(context.bundle_dir, "256.1-CATALOG.json")
+    ]
+
+    for requested <- invalid do
+      assert_raise ArgumentError, fn ->
+        StorybookCatalogExport.resolve_bundle_catalog_path!(
+          context.repository_root,
+          context.admin_cwd,
+          requested
+        )
+      end
+    end
+
+    outside = Path.join(System.tmp_dir!(), "plan13-outside-#{System.unique_integer([:positive])}")
+    File.mkdir_p!(outside)
+    File.rmdir!(context.bundle_dir)
+    File.ln_s!(outside, context.bundle_dir)
+
+    assert_raise ArgumentError, ~r/symlink/, fn ->
+      StorybookCatalogExport.resolve_bundle_catalog_path!(
+        context.repository_root,
+        context.admin_cwd,
+        "../#{@phase_relative}/evidence/2026-11-16-plan13/256.1-CATALOG.json"
+      )
+    end
+  end
+
+  test "creates new catalog bytes exclusively and leaves existing bytes unchanged", context do
+    path = Path.join(context.bundle_dir, "256.1-CATALOG.json")
+    bytes = "{\"schema_version\":1}\n"
+
+    assert :ok = StorybookCatalogExport.write_immutable!(path, bytes)
+    assert :ok = StorybookCatalogExport.write_immutable!(path, bytes)
+    assert File.read!(path) == bytes
+
+    assert_raise ArgumentError, ~r/differing immutable/, fn ->
+      StorybookCatalogExport.write_immutable!(path, "different bytes\n")
+    end
+
+    symlink = Path.join(context.bundle_dir, "symlink.json")
+    File.ln_s!(path, symlink)
+
+    assert_raise ArgumentError, ~r/symlinked/, fn ->
+      StorybookCatalogExport.write_immutable!(symlink, bytes)
+    end
+  end
+end
+
 defmodule AccrueAdmin.Dev.Phase252FixtureResetGuard do
   @moduledoc false
 
@@ -3142,15 +3323,30 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
         historical = Path.expand("../#{@catalog_snapshot_path}", cwd)
         current = Path.expand("../#{@phase2571_catalog_snapshot_path}", cwd)
         phase2572 = Path.expand("../#{@phase2572_catalog_snapshot_path}", cwd)
+      repository_root = Path.expand("../../../../", __DIR__)
+      bundle_target =
+        if requested in [historical, current, phase2572] do
+          nil
+        else
+          AccrueAdmin.Dev.StorybookCatalogExport.resolve_bundle_catalog_path!(
+            repository_root,
+            cwd,
+            requested_path
+          )
+        end
 
-        unless requested in [historical, current, phase2572] do
+      unless requested in [historical, current, phase2572] or requested == bundle_target do
           raise ArgumentError,
-                "ACCRUE_ADMIN_CATALOG_EXPORT must resolve to an allowlisted phase CATALOG.json; received #{inspect(requested_path)}"
+              "ACCRUE_ADMIN_CATALOG_EXPORT must resolve to an allowlisted phase catalog or exact Plan 13 evidence file; received #{inspect(requested_path)}"
         end
 
         bytes = Jason.encode!(json_safe(snapshot), pretty: true) <> "\n"
 
-        if requested == current do
+      cond do
+        requested == bundle_target ->
+          AccrueAdmin.Dev.StorybookCatalogExport.write_immutable!(requested, bytes)
+
+        requested == current ->
           case File.read(requested) do
             {:ok, ^bytes} ->
               :ok
@@ -3191,7 +3387,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
                 action: "read immutable catalog snapshot",
                 path: requested
           end
-        else
+        true ->
           # The Phase 257.2 snapshot tracks the latest selected source changes in this
           # active phase. Older phase snapshots remain untouched.
           File.write!(requested, bytes)
