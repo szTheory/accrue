@@ -2,7 +2,7 @@ defmodule AccrueAdmin.Dev.StorybookCatalogExport do
   @moduledoc false
 
   @phase_relative ".planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook"
-  @bundle_export_pattern ~r<\A\.\./\.planning/phases/256\.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook/evidence/((?:\d{4}-\d{2}-\d{2}-plan13|2026-11-16-plan14|2026-11-16-plan15)(?:-[A-Za-z0-9][A-Za-z0-9-]*)?)/256\.1-CATALOG\.json\z>
+  @bundle_export_pattern ~r<\A\.\./\.planning/phases/256\.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook/evidence/((?:(?:\d{4}-\d{2}-\d{2}-plan13|2026-11-16-plan14|2026-11-16-plan15)(?:-[A-Za-z0-9][A-Za-z0-9-]*)?|2026-11-16-plan16))/256\.1-CATALOG\.json\z>
 
   def resolve_bundle_catalog_path!(repository_root, admin_cwd, requested_path)
       when is_binary(repository_root) and is_binary(admin_cwd) and is_binary(requested_path) do
@@ -22,7 +22,7 @@ defmodule AccrueAdmin.Dev.StorybookCatalogExport do
         expected
 
       _ ->
-        raise ArgumentError, "ACCRUE_ADMIN_CATALOG_EXPORT must name the exact catalog file in a dated Plan 13, Plan 14 or Plan 15 evidence directory"
+        raise ArgumentError, "ACCRUE_ADMIN_CATALOG_EXPORT must name the exact catalog file in a dated Plan 13, Plan 14, Plan 15 or Plan 16 evidence directory"
     end
   end
 
@@ -325,6 +325,29 @@ defmodule AccrueAdmin.Dev.StorybookCatalogExportTest do
     end
   end
 
+  test "accepts only the fixed Plan 16 destination", context do
+    bundle_name = "2026-11-16-plan16"
+    bundle_dir = Path.join(context.evidence_root, bundle_name)
+    File.mkdir_p!(bundle_dir)
+    requested = "../#{@phase_relative}/evidence/#{bundle_name}/256.1-CATALOG.json"
+
+    assert StorybookCatalogExport.resolve_bundle_catalog_path!(
+             context.repository_root,
+             context.admin_cwd,
+             requested
+           ) == Path.join(bundle_dir, "256.1-CATALOG.json")
+
+    nonce_bundle = "../#{@phase_relative}/evidence/2026-11-16-plan16-source-bound-sample-123/256.1-CATALOG.json"
+
+    assert_raise ArgumentError, fn ->
+      StorybookCatalogExport.resolve_bundle_catalog_path!(
+        context.repository_root,
+        context.admin_cwd,
+        nonce_bundle
+      )
+    end
+  end
+
   test "source resolution rejects symlink escapes, ambiguous aliases, and sibling prefixes", context do
     outside = Path.join(System.tmp_dir!(), "plan14-export-outside-#{System.unique_integer([:positive])}")
     File.mkdir_p!(outside)
@@ -364,7 +387,7 @@ defmodule AccrueAdmin.Dev.StorybookCatalogExportTest do
       "../../outside/256.1-CATALOG.json",
       "../#{@phase_relative}/evidence/../256.1-CATALOG.json",
       "../#{@phase_relative}/evidence-evil/2026-11-16-plan13/256.1-CATALOG.json",
-      "../#{@phase_relative}/evidence/2026-11-16-plan16/256.1-CATALOG.json",
+      "../#{@phase_relative}/evidence/2026-11-16-plan17/256.1-CATALOG.json",
       "../#{@phase_relative}/evidence/2026-11-16-plan13/other.json",
       Path.join(context.bundle_dir, "256.1-CATALOG.json")
     ]

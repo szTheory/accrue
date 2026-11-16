@@ -13,7 +13,45 @@ const PATTERN_CONTRACT_STYLE_SOURCES = [
   "accrue_admin/assets/css/app.css",
 ];
 const PLAN13_PHASE_RELATIVE = ".planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook";
-const PLAN13_BUNDLE_NAME = /^(?:\d{4}-\d{2}-\d{2}-plan13|2026-11-16-plan14|2026-11-16-plan15)(?:-[A-Za-z0-9][A-Za-z0-9-]*)?$/;
+const PLAN13_BUNDLE_NAME = /^(?:(?:\d{4}-\d{2}-\d{2}-plan13|2026-11-16-plan14|2026-11-16-plan15)(?:-[A-Za-z0-9][A-Za-z0-9-]*)?|2026-11-16-plan16)$/;
+
+const PLAN16_SAMPLE_REGION_CASES = {
+  "screen.invoice.detail::success": {
+    container_selector: ".ax-invoice-detail-page",
+    scroll_anchor: "[data-ax-action-band]",
+    landmarks: [
+      { id: "invoice-summary-card", selector: ".ax-summary-card", label: "Invoice identity and paid status", source_path: "accrue_admin/lib/accrue_admin/live/invoice_live.ex" },
+      { id: "invoice-status", selector: "[data-ax-summary-list] dt", label: "Status", summary_label: "Status", source_path: "accrue_admin/lib/accrue_admin/components/detail.ex" },
+      { id: "amount-remaining", selector: "[data-ax-summary-list] dt", label: "Amount remaining", summary_label: "Amount remaining", source_path: "accrue_admin/lib/accrue_admin/components/detail.ex" },
+      { id: "amount-paid", selector: "[data-ax-summary-list] dt", label: "Amount paid", summary_label: "Amount paid", source_path: "accrue_admin/lib/accrue_admin/components/detail.ex" },
+      { id: "available-next-step", selector: "[data-ax-action-band]", label: "Available invoice workflow and next step", source_path: "accrue_admin/lib/accrue_admin/live/invoice_live.ex" },
+    ],
+  },
+  "screen.invoice.detail::tax_failure": {
+    container_selector: ".ax-invoice-detail-page",
+    scroll_anchor: '[data-role="tax-risk-panel"] p.ax-body.ax-measure:last-of-type',
+    landmarks: [
+      { id: "tax-documents", selector: '[data-ax-drill-section="tax-documents"] > summary', label: "Tax documents section", source_path: "accrue_admin/lib/accrue_admin/live/invoice_live.ex" },
+      { id: "tax-risk-panel", selector: '[data-role="tax-risk-panel"]', label: "Tax risk panel", source_path: "accrue_admin/lib/accrue_admin/live/invoice_live.ex" },
+      { id: "complete-recovery-guidance", selector: '[data-role="tax-risk-panel"] p.ax-body.ax-measure', label: "Complete invoice tax recovery guidance", last: true, source_path: "accrue_admin/lib/accrue_admin/copy/invoice.ex" },
+    ],
+  },
+  "screen.webhook.detail::raw_payload": {
+    container_selector: "#webhook-raw-payload",
+    scroll_anchor: "#webhook-payload",
+    disclosure_selector: "#webhook-raw-payload",
+    landmarks: [
+      { id: "raw-payload-summary", selector: "#webhook-raw-payload > summary.ax-disclosure-summary", label: "Raw payload disclosure summary", source_path: "accrue_admin/lib/accrue_admin/live/webhook_live.ex" },
+      { id: "payload-content", selector: "#webhook-payload-content", label: "Opened webhook payload content", source_path: "accrue_admin/lib/accrue_admin/live/webhook_live.ex" },
+      { id: "webhook-payload-json", selector: "#webhook-payload", label: "Rendered webhook JSON", source_path: "accrue_admin/lib/accrue_admin/live/webhook_live.ex" },
+    ],
+  },
+};
+
+function plan16SampleRegionFor(pair, width, theme, sampleMode) {
+  if (!sampleMode || theme !== "light" || width?.name !== "viewport-1280") return null;
+  return PLAN16_SAMPLE_REGION_CASES[`${pair.entry_id}::${pair.state}`] || null;
+}
 
 function resolvePlan13BundleDir(repoRoot, requested) {
   if (typeof requested !== "string" || !requested || path.isAbsolute(requested) || requested.includes("\\")) {
@@ -37,7 +75,7 @@ function resolvePlan13BundleDir(repoRoot, requested) {
     underEvidence.includes(path.sep) ||
     !PLAN13_BUNDLE_NAME.test(underEvidence)
   ) {
-    throw new Error("ACCRUE_ADMIN_CATALOG_BUNDLE_DIR must be a canonical dated Plan 13, Plan 14 or Plan 15 child of Phase 256.1 evidence");
+    throw new Error("ACCRUE_ADMIN_CATALOG_BUNDLE_DIR must be a canonical dated Plan 13, Plan 14, Plan 15 or Plan 16 child of Phase 256.1 evidence");
   }
   let current = root;
   for (const part of relative.split(path.sep)) {
@@ -50,20 +88,46 @@ function resolvePlan13BundleDir(repoRoot, requested) {
   return absolute;
 }
 
-function assertPlan15BundleSelectorContract() {
+function assertPlan16BundleSelectorContract() {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "plan15-selector-")));
   try {
-    for (const name of ["2026-11-16-plan15", "2026-11-16-plan15-capture-path-contract-123"]) {
+    for (const name of ["2026-11-16-plan15", "2026-11-16-plan15-capture-path-contract-123", "2026-11-16-plan16"]) {
       const relative = `${PLAN13_PHASE_RELATIVE}/evidence/${name}`;
       fs.mkdirSync(path.join(root, relative), { recursive: true });
       expect(resolvePlan13BundleDir(root, relative)).toBe(path.resolve(root, relative));
     }
-    expect(() => resolvePlan13BundleDir(root, `${PLAN13_PHASE_RELATIVE}/evidence/2026-11-16-plan16`))
-      .toThrow(/Plan 13, Plan 14 or Plan 15/);
+    const plan16Nonce = `${PLAN13_PHASE_RELATIVE}/evidence/2026-11-16-plan16-source-bound-sample-123`;
+    fs.mkdirSync(path.join(root, plan16Nonce), { recursive: true });
+    expect(() => resolvePlan13BundleDir(root, plan16Nonce))
+      .toThrow(/Plan 13, Plan 14, Plan 15 or Plan 16/);
+    expect(() => resolvePlan13BundleDir(root, `${PLAN13_PHASE_RELATIVE}/evidence/2026-11-16-plan17`))
+      .toThrow(/Plan 13, Plan 14, Plan 15 or Plan 16/);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
 }
+
+test("Plan16 sample source-region selection is limited to three light viewport-1280 cases", () => {
+  const pairs = [
+    { entry_id: "screen.invoice.detail", state: "success" },
+    { entry_id: "screen.invoice.detail", state: "tax_failure" },
+    { entry_id: "screen.webhook.detail", state: "raw_payload" },
+  ];
+  const themes = ["light", "dark"];
+  const widths = ["viewport-320", "viewport-321", "viewport-1280", "embedded-320", "embedded-321"].map((name) => ({ name }));
+  const selected = [];
+  for (const pair of pairs) {
+    for (const theme of themes) {
+      for (const width of widths) {
+        if (plan16SampleRegionFor(pair, width, theme, true)) selected.push(`${pair.entry_id}::${pair.state}::${theme}::${width.name}`);
+        expect(plan16SampleRegionFor(pair, width, theme, false)).toBeNull();
+      }
+    }
+  }
+  expect(selected.sort()).toEqual(Object.keys(PLAN16_SAMPLE_REGION_CASES).map((pairId) => `${pairId}::light::viewport-1280`).sort());
+  expect(plan16SampleRegionFor(pairs[0], widths[2], "dark", true)).toBeNull();
+  expect(plan16SampleRegionFor({ entry_id: "screen.customer.detail", state: "default" }, widths[2], "light", true)).toBeNull();
+});
 
 function matchesPatternContractDocumentation(pair, routePath, facts) {
   const slug = pair.entry_id.startsWith("pattern.group.")
@@ -365,7 +429,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
       if (bundleMode && reviewSelectorNames.some((name) => process.env[name] !== undefined)) {
         throw new Error("Plan 13 bundle capture cannot be combined with Phase 257.1 review selectors");
       }
-      if (bundleMode) assertPlan15BundleSelectorContract();
+      if (bundleMode) assertPlan16BundleSelectorContract();
       const bundleDir = bundleMode ? resolvePlan13BundleDir(repoRoot, bundleSelector) : null;
       if (sampleMode && !sampleSelector.trim()) throw new Error("ACCRUE_ADMIN_CATALOG_SAMPLE_CASES cannot be empty");
       const phase2571Dir = path.join(repoRoot, ".planning", "phases", "257.1-admin-scenario-design-review-and-coverage");
@@ -818,6 +882,8 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
         await expect(marker, `${pair.entry_id}/${pair.state} is settled and visible before capture`).toBeVisible();
         const bounds = await marker.boundingBox();
         if (!bounds || bounds.width < 1 || bounds.height < 1) throw new Error("selected catalog preview has no measurable container");
+        const plan16RegionSpec = plan16SampleRegionFor(pair, width, theme, sampleMode);
+        let plan16RegionMeasurement = null;
         let supplementalRegion = null;
         if (supplementalRegionMode) {
           const isSubscriptionMode = supplementalRegionMode === "subscription-detail-outcome-and-billing";
@@ -1461,6 +1527,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           const headingStyle = heading ? getComputedStyle(heading) : null;
           return {
             viewport_css_px: window.innerWidth,
+            viewport_height_css_px: window.innerHeight,
             visual_viewport_scale: window.visualViewport?.scale ?? 1,
             profile: profileElement?.getAttribute("data-admin-profile") || "",
             storybook_sandbox: sandbox && sandboxStyle ? {
@@ -1934,16 +2001,144 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
         }
         let sampleDisclosureInteraction = null;
         if (sampleMode && pair.entry_id === "screen.webhook.detail" && pair.state === "raw_payload") {
-          const disclosure = targetPage.locator("details[data-ax-lazy-json]").first();
+          const disclosure = plan16RegionSpec
+            ? marker.locator("#webhook-raw-payload")
+            : targetPage.locator("details[data-ax-lazy-json]").first();
           await expect(disclosure, "raw payload specimen exposes its source-backed native disclosure").toBeVisible();
           if (!(await disclosure.evaluate((element) => element.open))) {
-            await disclosure.locator(":scope > summary.ax-disclosure-summary").click();
+            await disclosure.locator(plan16RegionSpec ? ":scope > summary.ax-disclosure-summary" : ":scope > summary").click();
           }
           await expect(disclosure, "raw payload specimen saves the opened disclosure").toHaveAttribute("open", "");
+          if (plan16RegionSpec) {
+            const payload = marker.locator("#webhook-payload");
+            await expect(payload, "raw payload disclosure renders its stored JSON").toBeVisible();
+            await expect(payload, "raw payload disclosure is non-empty").toHaveText(/\S/);
+          }
           sampleDisclosureInteraction = {
             kind: "native-details-disclosure-open",
-            selector: "details[data-ax-lazy-json] > summary.ax-disclosure-summary",
+            selector: plan16RegionSpec ? "#webhook-raw-payload > summary.ax-disclosure-summary" : "details[data-ax-lazy-json] > summary.ax-disclosure-summary",
             meaning: "The synthetic raw payload facts are visible in the saved sample; no replay or provider action is submitted.",
+          };
+        }
+        if (plan16RegionSpec) {
+          const productionPage = marker.locator(plan16RegionSpec.container_selector);
+          const landmarkLocators = plan16RegionSpec.landmarks.map((landmark) => {
+            const base = productionPage.locator(landmark.selector);
+            const selected = landmark.summary_label
+              ? base.filter({ hasText: new RegExp(`^${landmark.summary_label.replace(/[.*+?^${}()|[\\]\\]/g, "\\$&")}$`) }).locator("xpath=..")
+              : base;
+            return { landmark, locator: landmark.last ? selected.last() : selected.first() };
+          });
+          const anchor = productionPage.locator(plan16RegionSpec.scroll_anchor).last();
+          const scrollState = async () => {
+            if (!(await anchor.count())) return [];
+            return anchor.evaluate((target) => {
+              const identity = (element) => {
+                if (element.id) return `#${element.id}`;
+                const parts = [];
+                for (let current = element; current && current !== document.documentElement; current = current.parentElement) {
+                  const tag = current.tagName.toLowerCase();
+                  const siblings = current.parentElement
+                    ? [...current.parentElement.children].filter((candidate) => candidate.tagName === current.tagName)
+                    : [current];
+                  const classes = [...current.classList].slice(0, 3).sort();
+                  parts.unshift(`${tag}:nth-of-type(${siblings.indexOf(current) + 1})${classes.length ? `.${classes.join(".")}` : ""}`);
+                }
+                return `document>${parts.join(">")}`;
+              };
+              const ancestors = [];
+              for (let element = target.parentElement; element; element = element.parentElement) {
+                const style = getComputedStyle(element);
+                if (element.scrollHeight > element.clientHeight + 1 && /^(auto|scroll|overlay|hidden)$/.test(style.overflowY)) {
+                  ancestors.push({ identity: identity(element), scroll_top: element.scrollTop, scroll_left: element.scrollLeft, client_width: element.clientWidth, client_height: element.clientHeight, scroll_width: element.scrollWidth, scroll_height: element.scrollHeight });
+                }
+              }
+              ancestors.push({ identity: "window", scroll_top: window.scrollY, scroll_left: window.scrollX, client_width: window.innerWidth, client_height: window.innerHeight, scroll_width: document.documentElement.scrollWidth, scroll_height: document.documentElement.scrollHeight });
+              return ancestors;
+            });
+          };
+          const beforeScroll = await scrollState();
+          if (await anchor.count()) {
+            await anchor.scrollIntoViewIfNeeded();
+            await anchor.evaluate((element) => element.scrollIntoView({ block: "center", inline: "nearest", behavior: "auto" }));
+            await targetPage.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+          }
+          const afterScroll = await scrollState();
+          const preByIdentity = new Map(beforeScroll.map((item) => [item.identity, item]));
+          const scrollAncestors = afterScroll.map((post) => {
+            const pre = preByIdentity.get(post.identity) || post;
+            return {
+              identity: post.identity,
+              pre_scroll_top: pre.scroll_top,
+              post_scroll_top: post.scroll_top,
+              pre_scroll_left: pre.scroll_left,
+              post_scroll_left: post.scroll_left,
+              client_width: post.client_width,
+              client_height: post.client_height,
+              scroll_width: post.scroll_width,
+              scroll_height: post.scroll_height,
+            };
+          });
+          const measuredLandmarks = await Promise.all(landmarkLocators.map(async ({ landmark, locator }) => {
+            if (!(await locator.count())) {
+              return { ...landmark, visible_text: "", bounds_css_px: null, unobscured: false, unobscured_points: Array(9).fill(false) };
+            }
+            return locator.evaluate((element, metadata) => {
+              const rect = element.getBoundingClientRect();
+              const style = getComputedStyle(element);
+              const bounds = { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+              const points = [];
+              for (const y of [0.1, 0.5, 0.9]) {
+                for (const x of [0.1, 0.5, 0.9]) {
+                  const pointX = rect.left + rect.width * x;
+                  const pointY = rect.top + rect.height * y;
+                  const hit = pointX >= 0 && pointY >= 0 && pointX < innerWidth && pointY < innerHeight ? document.elementFromPoint(pointX, pointY) : null;
+                  points.push(Boolean(hit && (hit === element || element.contains(hit))));
+                }
+              }
+              return {
+                id: metadata.id,
+                selector: metadata.selector,
+                label: metadata.label || metadata.summary_label || "",
+                ...(metadata.summary_label ? { label: metadata.summary_label } : {}),
+                source_path: metadata.source_path,
+                visible_text: (element.innerText || element.textContent || "").trim(),
+                bounds_css_px: bounds,
+                visible: rect.width > 0 && rect.height > 0 && style.display !== "none" && style.visibility !== "hidden" && Number(style.opacity) > 0,
+                unobscured_points: points,
+                unobscured: points.every(Boolean),
+              };
+            }, landmark);
+          }));
+          const viewport = await targetPage.evaluate(() => ({ width: innerWidth, height: innerHeight, scale: visualViewport?.scale ?? 1 }));
+          const settledTheme = await marker.evaluate((element) => {
+            const sandbox = element.closest(".psb-sandbox.accrue-admin");
+            if (!sandbox) return null;
+            return sandbox.classList.contains("ax-theme-dark-shim") ? "dark" : "light";
+          });
+          if (settledTheme !== theme) {
+            throw new Error(`selected catalog sample theme settled to ${settledTheme || "missing"}; expected ${theme}`);
+          }
+          const disclosure = plan16RegionSpec.disclosure_selector ? marker.locator(plan16RegionSpec.disclosure_selector) : null;
+          const disclosureState = disclosure ? {
+            selector: plan16RegionSpec.disclosure_selector,
+            open: await disclosure.evaluate((element) => element.open),
+            visible_json_text: (await marker.locator("#webhook-payload").innerText()).trim(),
+          } : null;
+          plan16RegionMeasurement = {
+            kind: "plan16-sample-source-region",
+            case_id: `${pair.entry_id}::${pair.state}::${theme}::${width.name}`,
+            pair_selector: selectorForPair(pair),
+            container_selector: plan16RegionSpec.container_selector,
+            image_region_bounds_css_px: { x: 0, y: 0, width: viewport.width, height: viewport.height },
+            viewport_css_bounds_px: { width: viewport.width, height: viewport.height },
+            viewport_scale: viewport.scale,
+            settled_theme: settledTheme,
+            scroll_ancestors: scrollAncestors,
+            landmarks: measuredLandmarks,
+            ...(disclosureState ? { disclosure: disclosureState } : {}),
+            capture_method: "unmodified full viewport PNG after explicit target scroll through the preview's native scroll ancestors",
+            fixed_sticky_overlap_limit: "Nine viewport hit tests are recorded per landmark; retained PNG pixels remain subject to independent saved-image review.",
           };
         }
         const imageBytes = componentRegistryCompatibility
@@ -1952,6 +2147,8 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
             : await targetPage.locator(componentRegistryRegion.selector).screenshot({ animations: "disabled" })
           : patternContractDocumentation
           ? await targetPage.screenshot({ animations: "disabled" })
+          : plan16RegionSpec
+          ? await targetPage.screenshot({ fullPage: false, animations: "disabled" })
           : supplementalRegionMode.startsWith("billing-records-") || supplementalRegionMode.startsWith("recovery-") || supplementalRegionMode.startsWith("activity-development-") || supplementalRegionMode.startsWith("development-tool-") || supplementalRegionMode.startsWith("audit-delivery-") || supplementalRegionMode.startsWith("connected-accounts-") || supplementalRegionMode.startsWith("commercial-")
           ? await targetPage.locator(supplementalRegion.selector).first().screenshot({ animations: "disabled" })
           : await targetPage.screenshot({ fullPage: !supplementalRegionMode, animations: "disabled" });
@@ -1966,11 +2163,45 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
         }
         fs.writeFileSync(absolutePath, imageBytes, { flag: "wx" });
         const imageDigest = sha256(imageBytes);
-        const sourcePaths = (pair.source_refs || []).map((reference) => reference.path).filter(Boolean);
+        const sourcePaths = [...new Set([
+          ...(pair.source_refs || []).map((reference) => reference.path).filter(Boolean),
+          ...(plan16RegionSpec ? plan16RegionSpec.landmarks.map((landmark) => landmark.source_path) : []),
+        ])];
         const sourceSha = sha256(Buffer.from(JSON.stringify(sourcePaths.map((sourcePath) => ({
           path: sourcePath,
-          sha256: digestValues[sourcePath] || "missing",
+          sha256: digestValues[sourcePath] || sha256(fs.readFileSync(path.join(repoRoot, sourcePath))),
         })))));
+        const imageWidth = imageBytes.readUInt32BE(16);
+        const imageHeight = imageBytes.readUInt32BE(20);
+        const plan16CaptureRegion = plan16RegionMeasurement ? {
+          ...plan16RegionMeasurement,
+          saved_image_bounds_px: { width: imageWidth, height: imageHeight },
+          css_to_image_scale: {
+            x: imageWidth / plan16RegionMeasurement.image_region_bounds_css_px.width,
+            y: imageHeight / plan16RegionMeasurement.image_region_bounds_css_px.height,
+          },
+          source_bindings: sourcePaths.map((sourcePath) => ({
+            path: sourcePath,
+            sha256: digestValues[sourcePath] || sha256(fs.readFileSync(path.join(repoRoot, sourcePath))),
+          })),
+          landmarks: plan16RegionMeasurement.landmarks.map((landmark) => {
+            const rect = landmark.bounds_css_px;
+            if (!rect) return { ...landmark, bounds_image_px: null };
+            const scaleX = imageWidth / plan16RegionMeasurement.image_region_bounds_css_px.width;
+            const scaleY = imageHeight / plan16RegionMeasurement.image_region_bounds_css_px.height;
+            const x = Math.floor(rect.x * scaleX);
+            const y = Math.floor(rect.y * scaleY);
+            return {
+              ...landmark,
+              bounds_image_px: {
+                x,
+                y,
+                width: Math.ceil((rect.x + rect.width) * scaleX) - x,
+                height: Math.ceil((rect.y + rect.height) * scaleY) - y,
+              },
+            };
+          }),
+        } : null;
         const componentRegistryProfileSources = componentRegistryCompatibility
           ? [
               "accrue_admin/lib/accrue_admin/dev/storybook.ex",
@@ -1993,9 +2224,11 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           run_id: runId,
           path: path.relative(bundleMode ? bundleDir : phase2571Dir, absolutePath).split(path.sep).join("/"),
           sha256: imageDigest,
-          image_width: imageBytes.readUInt32BE(16),
-          image_height: imageBytes.readUInt32BE(20),
+          image_width: imageWidth,
+          image_height: imageHeight,
           viewport_css_px: facts.viewport_css_px,
+          ...(plan16RegionSpec ? { viewport_height_css_px: facts.viewport_height_css_px, settled_viewport_scale: plan16RegionMeasurement.viewport_scale } : {}),
+          ...(plan16RegionSpec ? { settled_theme: plan16RegionMeasurement.settled_theme } : {}),
           container_css_px: Number(captureContainerWidth.toFixed(2)),
           theme,
           zoom: facts.visual_viewport_scale,
@@ -2108,6 +2341,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           ...(supplementalRegion ? { capture_region: supplementalRegion } : {}),
           ...(componentRegistryRegion ? { capture_region: componentRegistryRegion } : {}),
           ...(patternContractRegion ? { capture_region: patternContractRegion } : {}),
+          ...(plan16CaptureRegion ? { capture_region: plan16CaptureRegion } : {}),
         };
         if (supplementalRegionMode) row.supplemental_capture = capture;
         else row.review_capture = capture;

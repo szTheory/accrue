@@ -13,7 +13,39 @@ const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, "../..");
 const phaseRelative = ".planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook";
 const bundleRelative = `${phaseRelative}/evidence/2026-11-16-plan13`;
-const bundleNamePattern = /^(?:\d{4}-\d{2}-\d{2}-plan13|2026-11-16-plan14|2026-11-16-plan15)(?:-[A-Za-z0-9][A-Za-z0-9-]*)?$/;
+const bundleNamePattern = /^(?:(?:\d{4}-\d{2}-\d{2}-plan13|2026-11-16-plan14|2026-11-16-plan15)(?:-[A-Za-z0-9][A-Za-z0-9-]*)?|2026-11-16-plan16)$/;
+const plan16SampleRegionSpecs = {
+  "screen.invoice.detail::success::light::viewport-1280": {
+    pair_selector: '[data-catalog-entry="screen.invoice.detail"][data-catalog-state="success"]',
+    container_selector: ".ax-invoice-detail-page",
+    landmarks: [
+      { id: "invoice-summary-card", selector: ".ax-summary-card", label: "Invoice identity and paid status", source_path: "accrue_admin/lib/accrue_admin/live/invoice_live.ex" },
+      { id: "invoice-status", selector: "[data-ax-summary-list] dt", label: "Status", source_path: "accrue_admin/lib/accrue_admin/components/detail.ex" },
+      { id: "amount-remaining", selector: "[data-ax-summary-list] dt", label: "Amount remaining", source_path: "accrue_admin/lib/accrue_admin/components/detail.ex" },
+      { id: "amount-paid", selector: "[data-ax-summary-list] dt", label: "Amount paid", source_path: "accrue_admin/lib/accrue_admin/components/detail.ex" },
+      { id: "available-next-step", selector: "[data-ax-action-band]", label: "Available invoice workflow and next step", source_path: "accrue_admin/lib/accrue_admin/live/invoice_live.ex" },
+    ],
+  },
+  "screen.invoice.detail::tax_failure::light::viewport-1280": {
+    pair_selector: '[data-catalog-entry="screen.invoice.detail"][data-catalog-state="tax_failure"]',
+    container_selector: ".ax-invoice-detail-page",
+    landmarks: [
+      { id: "tax-documents", selector: '[data-ax-drill-section="tax-documents"] > summary', label: "Tax documents section", source_path: "accrue_admin/lib/accrue_admin/live/invoice_live.ex" },
+      { id: "tax-risk-panel", selector: '[data-role="tax-risk-panel"]', label: "Tax risk panel", source_path: "accrue_admin/lib/accrue_admin/live/invoice_live.ex" },
+      { id: "complete-recovery-guidance", selector: '[data-role="tax-risk-panel"] p.ax-body.ax-measure', label: "Complete invoice tax recovery guidance", source_path: "accrue_admin/lib/accrue_admin/copy/invoice.ex" },
+    ],
+  },
+  "screen.webhook.detail::raw_payload::light::viewport-1280": {
+    pair_selector: '[data-catalog-entry="screen.webhook.detail"][data-catalog-state="raw_payload"]',
+    container_selector: "#webhook-raw-payload",
+    landmarks: [
+      { id: "raw-payload-summary", selector: "#webhook-raw-payload > summary.ax-disclosure-summary", label: "Raw payload disclosure summary", source_path: "accrue_admin/lib/accrue_admin/live/webhook_live.ex" },
+      { id: "payload-content", selector: "#webhook-payload-content", label: "Opened webhook payload content", source_path: "accrue_admin/lib/accrue_admin/live/webhook_live.ex" },
+      { id: "webhook-payload-json", selector: "#webhook-payload", label: "Rendered webhook JSON", source_path: "accrue_admin/lib/accrue_admin/live/webhook_live.ex" },
+    ],
+    disclosure_selector: "#webhook-raw-payload",
+  },
+};
 const auditDimensions = ["job_fit", "answer_first_hierarchy", "ownership_clarity", "domain_language", "accessibility", "brandbook_v2"];
 const claimLimits = [
   "Static browser evidence does not establish mounted server authorization or scope authority.",
@@ -69,7 +101,7 @@ function resolveBundleDirectory(root, bundleDir = bundleRelative) {
     underEvidence.includes(path.sep) ||
     underEvidence === "." || underEvidence.startsWith("..")
   ) {
-    throw new Error("bundle directory must be a canonical Plan 13, Plan 14 or Plan 15 directory under Phase 256.1 evidence");
+    throw new Error("bundle directory must be a canonical Plan 13, Plan 14, Plan 15 or Plan 16 directory under Phase 256.1 evidence");
   }
   let current = canonicalRoot;
   for (const part of path.relative(canonicalRoot, absolute).split(path.sep)) {
@@ -342,6 +374,125 @@ function renderedCaseIds(pairIds, themes, widths) {
   return pairIds.flatMap((pairId) => themes.flatMap((theme) => widths.map((width) => `${pairId}::${theme}::${width}`))).sort();
 }
 
+function pngDimensions(bytes, label) {
+  const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  assert.ok(bytes.length >= 24 && bytes.subarray(0, 8).equals(signature), `${label} is not a PNG image`);
+  assert.equal(bytes.readUInt32BE(8), 13, `${label} does not start with a canonical IHDR chunk`);
+  assert.equal(bytes.toString("ascii", 12, 16), "IHDR", `${label} has no PNG IHDR chunk`);
+  const width = bytes.readUInt32BE(16);
+  const height = bytes.readUInt32BE(20);
+  assert.ok(width > 0 && height > 0, `${label} has invalid PNG dimensions`);
+  return { width, height };
+}
+
+function finiteRect(rect, label) {
+  assert.ok(rect && [rect.x, rect.y, rect.width, rect.height].every(Number.isFinite), `${label} has non-finite or missing bounds`);
+  assert.ok(rect.width > 0 && rect.height > 0, `${label} has empty bounds`);
+}
+
+function assertRectInside(rect, outer, label) {
+  finiteRect(rect, label);
+  finiteRect(outer, `${label} image region`);
+  const epsilon = 1;
+  assert.ok(rect.x >= outer.x - epsilon && rect.y >= outer.y - epsilon, `${label} begins outside its saved image region`);
+  assert.ok(rect.x + rect.width <= outer.x + outer.width + epsilon && rect.y + rect.height <= outer.y + outer.height + epsilon, `${label} extends outside its saved image region`);
+}
+
+function verifyPlan16SampleRegions(bundleDir, catalog, snapshot, receipt, measurements, capturesByCase) {
+  const verified = new Map();
+  for (const [caseId, spec] of Object.entries(plan16SampleRegionSpecs)) {
+    const capture = capturesByCase.get(caseId);
+    assert.ok(capture, `required Plan 16 source-region capture is missing: ${caseId}`);
+    const row = measurements.rows.find((item) => `${item.entry_id}::${item.state}::${item.theme}::${item.width}` === caseId);
+    assert.ok(row, `required Plan 16 measurement row is missing: ${caseId}`);
+    const record = row.review_capture;
+    assert.ok(record && typeof record === "object", `required Plan 16 capture metadata is missing: ${caseId}`);
+    assert.equal(record.case_id, caseId, `Plan 16 capture case identity differs: ${caseId}`);
+    assert.equal(record.run_id, receipt.run_id, `Plan 16 capture run identity differs: ${caseId}`);
+    assert.equal(record.path, capture.path, `Plan 16 capture path differs: ${caseId}`);
+    assert.equal(record.sha256, capture.sha256, `Plan 16 capture hash differs: ${caseId}`);
+    const imagePath = sampleCaptureFile(bundleDir, receipt.run_id, capture.path, `Plan 16 saved PNG ${caseId}`);
+    const imageBytes = fs.readFileSync(imagePath);
+    const dimensions = pngDimensions(imageBytes, `Plan 16 saved capture ${caseId}`);
+    assert.equal(sha256(imageBytes), capture.sha256, `Plan 16 saved capture hash differs: ${caseId}`);
+    assert.equal(record.image_width, dimensions.width, `Plan 16 recorded PNG width differs: ${caseId}`);
+    assert.equal(record.image_height, dimensions.height, `Plan 16 recorded PNG height differs: ${caseId}`);
+    assert.equal(record.theme, row.theme, `Plan 16 capture theme differs from selected row: ${caseId}`);
+    assert.equal(record.theme, "light", `Plan 16 source-region theme is not the required light theme: ${caseId}`);
+    assert.equal(record.settled_theme, row.theme, `Plan 16 capture theme differs from the settled rendered theme: ${caseId}`);
+    assert.ok(Number.isFinite(record.zoom) && record.zoom > 0, `Plan 16 capture zoom is invalid: ${caseId}`);
+    assert.ok(Number.isFinite(record.visual_viewport_scale) && record.visual_viewport_scale > 0, `Plan 16 settled viewport scale is invalid: ${caseId}`);
+    assert.ok(Number.isFinite(record.settled_viewport_scale) && record.settled_viewport_scale > 0, `Plan 16 recorded settled viewport scale is invalid: ${caseId}`);
+    assert.equal(record.zoom, record.visual_viewport_scale, `Plan 16 zoom differs from visual viewport scale: ${caseId}`);
+    assert.equal(record.zoom, record.settled_viewport_scale, `Plan 16 zoom differs from settled viewport scale: ${caseId}`);
+    assert.equal(record.viewport_css_px, 1280, `Plan 16 measured CSS viewport width differs from selected case: ${caseId}`);
+    assert.ok(Number.isFinite(record.viewport_height_css_px) && record.viewport_height_css_px > 0, `Plan 16 measured CSS viewport height is invalid: ${caseId}`);
+    const entry = catalog.entries.find((item) => item.id === row.entry_id);
+    const state = entry?.state_matrix?.find((item) => item.name === row.state);
+    assert.ok(entry && state, `Plan 16 source catalog identity is missing: ${caseId}`);
+    const storyRef = state.story || entry.story_refs?.[0];
+    assert.ok(typeof storyRef === "string" && storyRef.startsWith("storybook/"), `Plan 16 source story route is missing: ${caseId}`);
+    const expectedRoute = `/billing/dev/storybook/${storyRef.replace(/^storybook\//, "").replace(/\.story\.exs$/, "")}`;
+    let actualRoute;
+    try { actualRoute = new URL(record.route).pathname; } catch { throw new Error(`Plan 16 recorded route is invalid: ${caseId}`); }
+    assert.equal(actualRoute, expectedRoute, `Plan 16 capture route differs from source-defined story: ${caseId}`);
+    const sourcePaths = [...new Set([...(entry.source_refs || []).map((reference) => reference.path), ...spec.landmarks.map((landmark) => landmark.source_path)])];
+    assert.deepEqual(record.source_paths, sourcePaths, `Plan 16 source path set differs: ${caseId}`);
+    const sourceBindings = sourcePaths.map((sourcePath) => ({ path: sourcePath, sha256: snapshot.source_files[sourcePath] || actualHash(sourcePath) }));
+    assert.ok(sourceBindings.every((binding) => /^[a-f0-9]{64}$/.test(binding.sha256 || "") && actualHash(binding.path) === binding.sha256), `Plan 16 source binding is absent or changed: ${caseId}`);
+    assert.equal(record.source_sha256, sha256(Buffer.from(JSON.stringify(sourceBindings))), `Plan 16 capture source identity differs: ${caseId}`);
+    const region = record.capture_region;
+    assert.ok(region && typeof region === "object", `Plan 16 declared source region is missing: ${caseId}`);
+    assert.equal(region.kind, "plan16-sample-source-region", `Plan 16 source-region kind differs: ${caseId}`);
+    assert.equal(region.case_id, caseId, `Plan 16 source-region case identity differs: ${caseId}`);
+    assert.equal(region.settled_theme, record.settled_theme, `Plan 16 region theme differs from settled capture theme: ${caseId}`);
+    assert.equal(region.pair_selector, spec.pair_selector, `Plan 16 source-region pair selector differs: ${caseId}`);
+    assert.equal(region.container_selector, spec.container_selector, `Plan 16 source-region container selector differs: ${caseId}`);
+    assert.deepEqual(region.source_bindings, sourceBindings, `Plan 16 region source bindings differ: ${caseId}`);
+    assert.ok(typeof region.capture_method === "string" && region.capture_method.trim(), `Plan 16 source-region capture method is missing: ${caseId}`);
+    assert.ok(typeof region.fixed_sticky_overlap_limit === "string" && region.fixed_sticky_overlap_limit.trim(), `Plan 16 fixed/sticky overlap limit is missing: ${caseId}`);
+    assert.deepEqual(region.viewport_css_bounds_px, { width: record.viewport_css_px, height: record.viewport_height_css_px }, `Plan 16 region viewport differs from settled CSS viewport: ${caseId}`);
+    assert.equal(region.viewport_scale, record.settled_viewport_scale, `Plan 16 region settled viewport scale differs: ${caseId}`);
+    const cssRegion = region.image_region_bounds_css_px;
+    const imageRegion = { x: 0, y: 0, width: dimensions.width, height: dimensions.height };
+    assertRectInside(cssRegion, { x: 0, y: 0, width: record.viewport_css_px, height: record.viewport_height_css_px }, `Plan 16 CSS screenshot region ${caseId}`);
+    assert.deepEqual(region.saved_image_bounds_px, { width: dimensions.width, height: dimensions.height }, `Plan 16 region image dimensions differ from PNG IHDR: ${caseId}`);
+    const scale = region.css_to_image_scale;
+    assert.ok(scale && Number.isFinite(scale.x) && Number.isFinite(scale.y) && scale.x > 0 && scale.y > 0, `Plan 16 CSS-to-image scale is invalid: ${caseId}`);
+    assert.ok(Math.abs(cssRegion.width * scale.x - dimensions.width) <= 1 && Math.abs(cssRegion.height * scale.y - dimensions.height) <= 1, `Plan 16 CSS-to-image conversion differs from saved PNG bounds: ${caseId}`);
+    assert.ok(Array.isArray(region.scroll_ancestors) && region.scroll_ancestors.length > 0, `Plan 16 nested scroll ancestors are missing: ${caseId}`);
+    assert.equal(new Set(region.scroll_ancestors.map((ancestor) => ancestor.identity)).size, region.scroll_ancestors.length, `Plan 16 scroll ancestor identities are ambiguous: ${caseId}`);
+    for (const [index, ancestor] of region.scroll_ancestors.entries()) {
+      assert.ok(typeof ancestor.identity === "string" && ancestor.identity.trim(), `Plan 16 scroll ancestor ${index} has no stable identity: ${caseId}`);
+      for (const key of ["pre_scroll_top", "post_scroll_top", "pre_scroll_left", "post_scroll_left", "client_width", "client_height", "scroll_width", "scroll_height"]) {
+        assert.ok(Number.isFinite(ancestor[key]) && ancestor[key] >= 0, `Plan 16 scroll ancestor ${index} has invalid ${key}: ${caseId}`);
+      }
+    }
+    assert.ok(Array.isArray(region.landmarks), `Plan 16 landmarks are missing: ${caseId}`);
+    assert.deepEqual(region.landmarks.map((landmark) => landmark.id).sort(), spec.landmarks.map((landmark) => landmark.id).sort(), `Plan 16 required landmark set differs: ${caseId}`);
+    for (const expected of spec.landmarks) {
+      const landmark = region.landmarks.find((item) => item.id === expected.id);
+      assert.equal(landmark.selector, expected.selector, `Plan 16 landmark source selector differs for ${expected.id}`);
+      assert.equal(landmark.label, expected.label, `Plan 16 landmark source label differs for ${expected.id}`);
+      assert.equal(landmark.source_path, expected.source_path, `Plan 16 landmark source file differs for ${expected.id}`);
+      assert.ok(typeof landmark.visible_text === "string" && landmark.visible_text.trim(), `Plan 16 landmark source text is absent for ${expected.id}`);
+      assertRectInside(landmark.bounds_css_px, { x: 0, y: 0, width: record.viewport_css_px, height: record.viewport_height_css_px }, `Plan 16 CSS landmark ${caseId}/${expected.id}`);
+      assertRectInside(landmark.bounds_image_px, imageRegion, `Plan 16 image landmark ${caseId}/${expected.id}`);
+      assert.equal(landmark.visible, true, `Plan 16 landmark is not visible in the measured DOM: ${caseId}/${expected.id}`);
+      assert.equal(landmark.unobscured, true, `Plan 16 landmark is obscured: ${caseId}/${expected.id}`);
+      assert.ok(Array.isArray(landmark.unobscured_points) && landmark.unobscured_points.length >= 9 && landmark.unobscured_points.every((point) => point === true), `Plan 16 landmark hit-test evidence is incomplete: ${caseId}/${expected.id}`);
+      assert.ok(sourcePaths.includes(landmark.source_path), `Plan 16 landmark source is outside the selected source set: ${caseId}/${expected.id}`);
+    }
+    if (spec.disclosure_selector) {
+      assert.equal(region.disclosure?.selector, spec.disclosure_selector, `Plan 16 webhook disclosure selector differs: ${caseId}`);
+      assert.equal(region.disclosure?.open, true, `Plan 16 webhook disclosure is not recorded open: ${caseId}`);
+      assert.ok(typeof region.disclosure?.visible_json_text === "string" && region.disclosure.visible_json_text.trim(), `Plan 16 webhook JSON text is missing: ${caseId}`);
+    }
+    verified.set(caseId, record);
+  }
+  return verified;
+}
+
 function assertSameSet(actual, expected, message) {
   assert.ok(Array.isArray(actual), `${message}: actual values are not an array`);
   assert.equal(new Set(actual).size, actual.length, `${message}: actual values contain duplicates`);
@@ -413,6 +564,7 @@ function verifySample(bundleDir) {
     assert.equal(sha256(bytes), capture.sha256, `sample screenshot hash differs: ${capture.path}`);
     capturesByCase.set(capture.case_id, capture);
   }
+  const plan16CaptureRecords = verifyPlan16SampleRegions(bundleDir, catalog, snapshot, receipt, measurements, capturesByCase);
   assertExactSourceDigests("sample receipt", receipt.source_file_digests, snapshot.source_files);
   assertExactSourceDigests("sample catalog", catalog.source_file_digests, snapshot.source_files);
   const dispositionPath = safeBundleFile(bundleDir, "SAMPLE-DISPOSITION.json", "visual sample disposition");
@@ -424,14 +576,20 @@ function verifySample(bundleDir) {
     "screen.invoice.detail::tax_failure",
     "screen.webhook.detail::raw_payload",
   ], "visual disposition must cover the outcome, error and disclosure cases");
-  assert.ok(Array.isArray(disposition.image_reviews) && disposition.image_reviews.length >= 3, "three saved-image visual reviews are required");
+  assert.ok(Array.isArray(disposition.image_reviews) && disposition.image_reviews.length === 3, "exactly three saved-image visual reviews are required");
   const reviewCaseIds = disposition.image_reviews.map((review) => review.case_id);
-  assert.equal(new Set(reviewCaseIds).size, reviewCaseIds.length, "visual sample disposition repeats an image review case");
+  assertSameSet(reviewCaseIds, Object.keys(plan16SampleRegionSpecs), "visual sample disposition must review the exact three Plan 16 region captures");
   for (const review of disposition.image_reviews) {
     const capture = capturesByCase.get(review.case_id);
     assert.ok(capture, `visual review is not bound to a selected retained capture: ${review.case_id}`);
     assert.equal(review.capture_path, capture.path, `visual review capture path differs: ${review.case_id}`);
     assert.equal(review.capture_sha256, capture.sha256, `visual review capture hash differs: ${review.case_id}`);
+    const captureRecord = plan16CaptureRecords.get(review.case_id);
+    assert.equal(review.route, captureRecord.route, `visual review route differs from retained capture: ${review.case_id}`);
+    assert.equal(review.theme, captureRecord.theme, `visual review theme differs from retained capture: ${review.case_id}`);
+    assert.equal(review.zoom, captureRecord.zoom, `visual review zoom differs from retained capture: ${review.case_id}`);
+    assert.deepEqual(review.saved_image_bounds_px, { width: captureRecord.image_width, height: captureRecord.image_height }, `visual review saved bounds differ from retained PNG: ${review.case_id}`);
+    assert.equal(review.capture_region_sha256, sha256(Buffer.from(JSON.stringify(captureRecord.capture_region))), `visual review region binding differs from retained capture: ${review.case_id}`);
   }
   const visualPass = disposition.image_reviews.every((review) => review.visible === true && typeof review.observation === "string" && review.observation.trim().length > 20);
   const allRequired = disposition.image_reviews.some((review) => review.case_id === "screen.invoice.detail::success::light::viewport-1280" && review.visible === true) &&
@@ -1568,6 +1726,76 @@ function writeTestCatalog(bundleDir) {
   return catalog;
 }
 
+function plan16TestPng(width = 1280, height = 900) {
+  const bytes = Buffer.alloc(24);
+  Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]).copy(bytes, 0);
+  bytes.writeUInt32BE(13, 8);
+  bytes.write("IHDR", 12, "ascii");
+  bytes.writeUInt32BE(width, 16);
+  bytes.writeUInt32BE(height, 20);
+  return bytes;
+}
+
+function plan16TestReviewCapture(snapshot, catalog, caseId, runId, capturePath, bytes) {
+  const { width, height } = pngDimensions(bytes, `Plan 16 test fixture ${caseId}`);
+  const [entryId, stateName] = caseId.split("::");
+  const entry = catalog.entries.find((item) => item.id === entryId);
+  const state = entry.state_matrix.find((item) => item.name === stateName);
+  const spec = plan16SampleRegionSpecs[caseId];
+  const sourcePaths = [...new Set([...entry.source_refs.map((reference) => reference.path), ...spec.landmarks.map((landmark) => landmark.source_path)])];
+  const sourceBindings = sourcePaths.map((sourcePath) => ({ path: sourcePath, sha256: snapshot.source_files[sourcePath] || actualHash(sourcePath) }));
+  const storyRef = state.story || entry.story_refs[0];
+  const route = `http://127.0.0.1:42179/billing/dev/storybook/${storyRef.replace(/^storybook\//, "").replace(/\.story\.exs$/, "")}`;
+  const captureRegion = {
+    kind: "plan16-sample-source-region",
+    case_id: caseId,
+    pair_selector: spec.pair_selector,
+    container_selector: spec.container_selector,
+    image_region_bounds_css_px: { x: 0, y: 0, width: 1280, height: 900 },
+    viewport_css_bounds_px: { width: 1280, height: 900 },
+    saved_image_bounds_px: { width, height },
+    css_to_image_scale: { x: width / 1280, y: height / 900 },
+    viewport_scale: 1,
+    capture_method: "unmodified full viewport PNG after explicit source-target scrolling",
+    fixed_sticky_overlap_limit: "Nine point hit tests and independent saved-pixel review are required.",
+    settled_theme: "light",
+    scroll_ancestors: [{ identity: "main.psb-sandbox", pre_scroll_top: 0, post_scroll_top: 20, pre_scroll_left: 0, post_scroll_left: 0, client_width: 1280, client_height: 900, scroll_width: 1280, scroll_height: 1800 }],
+    landmarks: spec.landmarks.map((landmark, index) => ({
+      id: landmark.id,
+      selector: landmark.selector,
+      label: landmark.label,
+      visible_text: `${landmark.label} synthetic contract fixture text`,
+      bounds_css_px: { x: 20, y: 80 + index * 36, width: 320, height: 28 },
+      bounds_image_px: { x: 20, y: 80 + index * 36, width: 320, height: 28 },
+      visible: true,
+      unobscured: true,
+      unobscured_points: Array(9).fill(true),
+      source_path: landmark.source_path,
+    })),
+    source_bindings: sourceBindings,
+    ...(spec.disclosure_selector ? { disclosure: { selector: spec.disclosure_selector, open: true, visible_json_text: "{\\\"id\\\":\\\"evt_fixture\\\"}" } } : {}),
+  };
+  return {
+    case_id: caseId,
+    run_id: runId,
+    path: capturePath,
+    sha256: sha256(bytes),
+    image_width: width,
+    image_height: height,
+    viewport_css_px: 1280,
+    viewport_height_css_px: 900,
+    theme: "light",
+    settled_theme: "light",
+    zoom: 1,
+    visual_viewport_scale: 1,
+    settled_viewport_scale: 1,
+    route,
+    source_paths: sourcePaths,
+    source_sha256: sha256(Buffer.from(JSON.stringify(sourceBindings))),
+    capture_region: captureRegion,
+  };
+}
+
 if (isNodeTestWorker) {
   test("accepts the exact canonical Plan 13 catalog destination", () => {
     const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "plan13-test-")));
@@ -1594,7 +1822,6 @@ if (isNodeTestWorker) {
       }
     } finally { fs.rmSync(root, { recursive: true, force: true }); }
   });
-
   test("accepts only the fixed Plan 16 destination and refuses nonce alternatives", () => {
     const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "plan16-test-")));
     try {
@@ -1608,6 +1835,214 @@ if (isNodeTestWorker) {
       fs.mkdirSync(path.join(root, unknownPlan), { recursive: true });
       assert.throws(() => resolveBundleCatalogPath(root, unknownPlan), /Plan 13, Plan 14, Plan 15 or Plan 16/);
     } finally { fs.rmSync(root, { recursive: true, force: true }); }
+  });
+  test("complete sample consumer rejects forged Plan 16 source-region metadata", () => {
+    const requiredCases = [
+      "screen.invoice.detail::success::light::viewport-1280",
+      "screen.invoice.detail::tax_failure::light::viewport-1280",
+      "screen.webhook.detail::raw_payload::light::viewport-1280",
+    ];
+    const capture = (bundle, caseId) => {
+      const run = fs.readdirSync(path.join(bundle, "sample")).find((name) => name.startsWith("run-"));
+      const receiptPath = path.join(bundle, "sample", run, "admin-catalog-browser-receipt.json");
+      const receipt = readJson(receiptPath);
+      const index = receipt.rows.findIndex((row) => `${row.entry_id}::${row.state}::${row.theme}::${row.width}` === caseId);
+      assert.notEqual(index, -1, `fixture omitted required sample case ${caseId}`);
+      return { run, receiptPath, receipt, index };
+    };
+    const mutateAndReject = (bundle, caseId, label, mutate) => {
+      const copy = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), `plan16-${label}-`));
+      fs.cpSync(bundle, copy, { recursive: true });
+      try {
+        const item = capture(copy, caseId);
+        const measurementPath = path.join(copy, "sample", item.run, "admin-catalog-rendered-cases.json");
+        const measurement = readJson(measurementPath);
+        mutate(item.receipt.rows[item.index].review_capture);
+        measurement.rows = item.receipt.rows;
+        fs.writeFileSync(item.receiptPath, `${JSON.stringify(item.receipt, null, 2)}\n`);
+        fs.writeFileSync(measurementPath, `${JSON.stringify(measurement, null, 2)}\n`);
+        const dispositionPath = path.join(copy, "SAMPLE-DISPOSITION.json");
+        const disposition = readJson(dispositionPath);
+        disposition.sample_receipt_sha256 = sha256(fs.readFileSync(item.receiptPath));
+        fs.writeFileSync(dispositionPath, `${JSON.stringify(disposition, null, 2)}\n`);
+        assert.throws(() => verifySample(copy), undefined, `${label} corruption unexpectedly passed verifySample`);
+      } finally { fs.rmSync(copy, { recursive: true, force: true }); }
+    };
+    const mutatePngDimensionAndReject = (bundle, caseId) => {
+      const copy = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "plan16-png-dimension-"));
+      fs.cpSync(bundle, copy, { recursive: true });
+      try {
+        const item = capture(copy, caseId);
+        const manifestPath = path.join(copy, "sample", item.run, "run-manifest.json");
+        const manifest = readJson(manifestPath);
+        const manifestCapture = manifest.captures.find((candidate) => candidate.case_id === caseId);
+        const imagePath = path.join(copy, manifestCapture.path);
+        const bytes = fs.readFileSync(imagePath);
+        bytes.writeUInt32BE(1279, 16);
+        fs.writeFileSync(imagePath, bytes);
+        const digest = sha256(bytes);
+        manifestCapture.sha256 = digest;
+        const record = item.receipt.rows[item.index].review_capture;
+        record.sha256 = digest;
+        const measurementPath = path.join(copy, "sample", item.run, "admin-catalog-rendered-cases.json");
+        const measurement = readJson(measurementPath);
+        measurement.rows = item.receipt.rows;
+        const dispositionPath = path.join(copy, "SAMPLE-DISPOSITION.json");
+        const disposition = readJson(dispositionPath);
+        const review = disposition.image_reviews.find((candidate) => candidate.case_id === caseId);
+        review.capture_sha256 = digest;
+        fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+        fs.writeFileSync(item.receiptPath, `${JSON.stringify(item.receipt, null, 2)}\n`);
+        fs.writeFileSync(measurementPath, `${JSON.stringify(measurement, null, 2)}\n`);
+        disposition.sample_receipt_sha256 = sha256(fs.readFileSync(item.receiptPath));
+        fs.writeFileSync(dispositionPath, `${JSON.stringify(disposition, null, 2)}\n`);
+        assert.throws(() => verifySample(copy), undefined, "changed PNG IHDR dimension unexpectedly passed verifySample");
+      } finally { fs.rmSync(copy, { recursive: true, force: true }); }
+    };
+    const script = path.join(scriptDir, "reconcile_admin_catalog_2561.mjs");
+    const relativeBundle = `${phaseRelative}/evidence/2026-11-16-plan13-plan16-region-consumer-${process.pid}-${Date.now()}`;
+    const bundle = path.join(repoRoot, relativeBundle);
+    fs.mkdirSync(bundle, { recursive: true });
+    try {
+      writeTestCatalog(bundle);
+      const snapshot = freezeSources(bundle);
+      const catalog = readJson(path.join(bundle, "256.1-CATALOG.json"));
+      const pairIds = [...requiredSamplePairs];
+      const themes = ["light", "dark"];
+      const widths = ["viewport-320", "viewport-321", "viewport-1280", "embedded-320", "embedded-321"];
+      const selected = renderedCaseIds(pairIds, themes, widths);
+      const allExpected = renderedCaseIds(caseIds(catalog), themes, widths);
+      const omitted = allExpected.filter((id) => !selected.includes(id));
+      const sampleRunId = "00000000-0000-4000-8000-000000000016";
+      const sampleRunDir = path.join(bundle, "sample", `run-${sampleRunId}`);
+      fs.mkdirSync(path.join(sampleRunDir, "captures"), { recursive: true });
+      const specs = Object.fromEntries(requiredCases.map((caseId) => {
+        const [entryId, stateName] = caseId.split("::");
+        const entry = catalog.entries.find((item) => item.id === entryId);
+        const state = entry.state_matrix.find((item) => item.name === stateName);
+        const storyRef = state.story || entry.story_refs[0];
+        const route = `/billing/dev/storybook/${storyRef.replace(/^storybook\//, "").replace(/\.story\.exs$/, "")}`;
+        const sourceSpec = plan16SampleRegionSpecs[caseId];
+        return [caseId, { container: sourceSpec.container_selector, landmarks: sourceSpec.landmarks.map((landmark) => landmark.id), route }];
+      }));
+      const pngHeader = (width, height) => {
+        const bytes = Buffer.alloc(24);
+        Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]).copy(bytes, 0);
+        bytes.writeUInt32BE(13, 8);
+        bytes.write("IHDR", 12, "ascii");
+        bytes.writeUInt32BE(width, 16);
+        bytes.writeUInt32BE(height, 20);
+        return bytes;
+      };
+      const captures = selected.map((caseId, index) => {
+        const spec = specs[caseId];
+        const runRelative = `captures/capture-${index}.png`;
+        const bytes = spec ? pngHeader(1280, 900) : Buffer.from(`synthetic test-only capture ${index}`);
+        fs.writeFileSync(path.join(sampleRunDir, runRelative), bytes);
+        const capture = { case_id: caseId, path: `sample/run-${sampleRunId}/${runRelative}`, sha256: sha256(bytes) };
+        if (spec) {
+          const [entryId, stateName, theme, width] = caseId.split("::");
+          const entry = catalog.entries.find((item) => item.id === entryId);
+          const state = entry.state_matrix.find((item) => item.name === stateName);
+          const sourcePaths = [...new Set([...entry.source_refs.map((reference) => reference.path), ...plan16SampleRegionSpecs[caseId].landmarks.map((landmark) => landmark.source_path)])];
+          const sourceDigest = sha256(Buffer.from(JSON.stringify(sourcePaths.map((sourcePath) => ({ path: sourcePath, sha256: snapshot.source_files[sourcePath] || actualHash(sourcePath) })))));
+          const region = {
+            kind: "plan16-sample-source-region",
+            case_id: caseId,
+            pair_selector: plan16SampleRegionSpecs[caseId].pair_selector,
+            container_selector: spec.container,
+            image_region_bounds_css_px: { x: 0, y: 0, width: 1280, height: 900 },
+            viewport_css_bounds_px: { width: 1280, height: 900 },
+            saved_image_bounds_px: { width: 1280, height: 900 },
+            css_to_image_scale: { x: 1, y: 1 },
+            viewport_scale: 1,
+            settled_theme: theme,
+            capture_method: "unmodified full viewport PNG after explicit source-target scrolling",
+            fixed_sticky_overlap_limit: "Nine point hit tests and independent saved-pixel review are required.",
+            scroll_ancestors: [{ identity: "main.psb-sandbox", pre_scroll_top: 0, post_scroll_top: 20, pre_scroll_left: 0, post_scroll_left: 0, client_width: 1280, client_height: 900, scroll_width: 1280, scroll_height: 1800 }],
+            landmarks: spec.landmarks.map((id, landmarkIndex) => {
+              const expected = plan16SampleRegionSpecs[caseId].landmarks.find((item) => item.id === id);
+              return {
+              id,
+              selector: expected.selector,
+              label: expected.label,
+              visible_text: `${id} fixture content is present for this synthetic test only`,
+              bounds_css_px: { x: 20, y: 80 + landmarkIndex * 36, width: 320, height: 28 },
+              bounds_image_px: { x: 20, y: 80 + landmarkIndex * 36, width: 320, height: 28 },
+              visible: true,
+              unobscured: true,
+              unobscured_points: Array(9).fill(true),
+              source_path: expected.source_path,
+            }; }),
+            source_bindings: sourcePaths.map((sourcePath) => ({ path: sourcePath, sha256: snapshot.source_files[sourcePath] || actualHash(sourcePath) })),
+            disclosure: entryId === "screen.webhook.detail" ? { selector: plan16SampleRegionSpecs[caseId].disclosure_selector, open: true, visible_json_text: "{\\\"id\\\":\\\"evt_fixture\\\"}" } : null,
+          };
+          capture.review_capture = {
+            case_id: caseId,
+            run_id: sampleRunId,
+            path: capture.path,
+            sha256: capture.sha256,
+            image_width: 1280,
+            image_height: 900,
+            viewport_css_px: 1280,
+            viewport_height_css_px: 900,
+            theme,
+            settled_theme: theme,
+            zoom: 1,
+            visual_viewport_scale: 1,
+            settled_viewport_scale: 1,
+            route: `http://127.0.0.1:42179${spec.route}`,
+            source_paths: sourcePaths,
+            source_sha256: sourceDigest,
+            capture_region: region,
+          };
+        }
+        return capture;
+      });
+      const makeRows = (caseIdsToRender, includeRegions = false) => caseIdsToRender.map((caseId, index) => {
+        const [entry_id, state, theme, width] = caseId.split("::");
+        const capture = includeRegions ? captures.find((item) => item.case_id === caseId) : null;
+        return { entry_id, state, theme, width, result: "passed", output_locator: { path: "admin-catalog-rendered-cases.json", pointer: `/rows/${index}` }, ...(capture?.review_capture ? { review_capture: capture.review_capture } : {}) };
+      });
+      const sampleRows = makeRows(selected, true);
+      const sampleCaptures = captures.map(({ case_id, path: capturePath, sha256: digest }) => ({ case_id, path: capturePath, sha256: digest }));
+      const sampleManifest = { schema_version: 1, run_id: sampleRunId, status: "complete_sample", selected_case_ids: selected, omitted_case_ids: omitted, captures: sampleCaptures, row_count: sampleRows.length, expected_selected_row_count: selected.length };
+      const sampleScope = { kind: "bounded_sample", selected_pair_ids: pairIds, all_expected_pair_ids: caseIds(catalog), themes, widths, all_expected_case_ids: allExpected, selected_case_ids: selected, omitted_case_ids: omitted, complete_matrix: false };
+      const sampleReceipt = { schema_version: 1, run_id: sampleRunId, started_at: "2026-11-16T04:20:00.000Z", finished_at: "2026-11-16T04:20:02.000Z", run_status: "sample", source_file_digests: snapshot.source_files, catalog_snapshot_digest: sha256(fs.readFileSync(path.join(bundle, "256.1-CATALOG.json"))), catalog_revision: catalog.revision, sample_scope: sampleScope, expected_case_count: selected.length, selected_case_ids: selected, omitted_case_ids: omitted, rows: sampleRows, open_findings: [], output_files: ["admin-catalog-rendered-cases.json"] };
+      fs.writeFileSync(path.join(sampleRunDir, "run-manifest.json"), `${JSON.stringify(sampleManifest, null, 2)}\n`);
+      fs.writeFileSync(path.join(sampleRunDir, "admin-catalog-rendered-cases.json"), `${JSON.stringify({ schema_version: 1, run_id: sampleRunId, rows: sampleRows }, null, 2)}\n`);
+      const receiptPath = path.join(sampleRunDir, "admin-catalog-browser-receipt.json");
+      fs.writeFileSync(receiptPath, `${JSON.stringify(sampleReceipt, null, 2)}\n`);
+      const imageReview = (caseId, disclosure = false) => {
+        const item = captures.find((capture) => capture.case_id === caseId);
+        return { case_id: caseId, capture_path: item.path, capture_sha256: item.sha256, route: item.review_capture.route, theme: item.review_capture.theme, zoom: item.review_capture.zoom, saved_image_bounds_px: { width: item.review_capture.image_width, height: item.review_capture.image_height }, capture_region_sha256: sha256(Buffer.from(JSON.stringify(item.review_capture.capture_region))), visible: true, ...(disclosure ? { disclosure_open: true } : {}), observation: "Synthetic test fixture only; independent saved-image review is not represented by this contract fixture." };
+      };
+      fs.writeFileSync(path.join(bundle, "SAMPLE-DISPOSITION.json"), `${JSON.stringify({ run_id: sampleRunId, sample_receipt_sha256: sha256(fs.readFileSync(receiptPath)), required_cases: pairIds, image_reviews: [imageReview(requiredCases[0]), imageReview(requiredCases[1]), imageReview(requiredCases[2], true)], gate: "pass" }, null, 2)}\n`);
+      const baseline = verifySample(bundle);
+      assert.equal(baseline.full_matrix_authorized, true);
+      for (const caseId of requiredCases) {
+        mutateAndReject(bundle, caseId, "missing-region", (record) => { delete record.capture_region; });
+        mutateAndReject(bundle, caseId, "wrong-case", (record) => { record.case_id = "screen.invoice.detail::wrong::light::viewport-1280"; });
+        mutateAndReject(bundle, caseId, "wrong-path", (record) => { record.path = "sample/run-other/captures/other.png"; });
+        mutateAndReject(bundle, caseId, "wrong-pair-selector", (record) => { record.capture_region.pair_selector = "[data-catalog-entry=\\\"screen.customer.detail\\\"]"; });
+        mutateAndReject(bundle, caseId, "wrong-route", (record) => { record.route = "http://127.0.0.1:42179/billing/dev/storybook/wrong"; });
+        mutateAndReject(bundle, caseId, "missing-route", (record) => { delete record.route; });
+        mutateAndReject(bundle, caseId, "wrong-theme", (record) => { record.theme = "dark"; });
+        mutateAndReject(bundle, caseId, "missing-theme", (record) => { delete record.theme; });
+        mutateAndReject(bundle, caseId, "wrong-settled-theme", (record) => { record.settled_theme = "dark"; });
+        mutateAndReject(bundle, caseId, "missing-settled-theme", (record) => { delete record.settled_theme; });
+        mutateAndReject(bundle, caseId, "wrong-zoom", (record) => { record.zoom = 1.25; });
+        mutateAndReject(bundle, caseId, "missing-zoom", (record) => { delete record.zoom; });
+        mutateAndReject(bundle, caseId, "missing-settled-scale", (record) => { delete record.settled_viewport_scale; });
+        mutateAndReject(bundle, caseId, "wrong-image-width", (record) => { record.image_width = 1279; });
+        mutateAndReject(bundle, caseId, "outside-landmark", (record) => { record.capture_region.landmarks[0].bounds_image_px.x = 1280; });
+        mutateAndReject(bundle, caseId, "non-finite-landmark", (record) => { record.capture_region.landmarks[0].bounds_css_px.width = null; });
+        mutateAndReject(bundle, caseId, "wrong-source-binding", (record) => { record.capture_region.source_bindings[0].sha256 = "0".repeat(64); });
+      }
+      mutatePngDimensionAndReject(bundle, requiredCases[0]);
+      mutateAndReject(bundle, requiredCases[2], "closed-disclosure", (record) => { record.capture_region.disclosure.open = false; });
+      mutateAndReject(bundle, requiredCases[2], "empty-disclosure", (record) => { record.capture_region.disclosure.visible_json_text = ""; });
+    } finally { fs.rmSync(bundle, { recursive: true, force: true }); }
   });
   test("freeze rejects a bundle catalog without the complete canonical source binding", () => {
     const name = `2026-11-16-plan14-source-binding-${process.pid}-${Date.now()}`;
@@ -1912,27 +2347,30 @@ if (isNodeTestWorker) {
       const selected = renderedCaseIds(pairIds, themes, widths);
       const allExpected = renderedCaseIds(caseIds(catalog), themes, widths);
       const omitted = allExpected.filter((id) => !selected.includes(id));
-      const makeRows = (caseIdsToRender) => caseIdsToRender.map((caseId, index) => {
-        const [entry_id, state, theme, width] = caseId.split("::");
-        return { entry_id, state, theme, width, result: "passed", output_locator: { path: "admin-catalog-rendered-cases.json", pointer: `/rows/${index}` } };
-      });
       const sampleRunId = `00000000-0000-4000-8000-00000000001${full ? "7" : "6"}`;
       const sampleRunDir = path.join(bundle, "sample", `run-${sampleRunId}`);
       fs.mkdirSync(path.join(sampleRunDir, "captures"), { recursive: true });
-      const sampleRows = makeRows(selected);
       const captures = selected.map((caseId, index) => {
         const runRelative = `captures/capture-${index}.png`;
-        const bytes = Buffer.from(`synthetic test-only capture ${index}`);
+        const bytes = plan16SampleRegionSpecs[caseId] ? plan16TestPng() : Buffer.from(`synthetic test-only capture ${index}`);
         fs.writeFileSync(path.join(sampleRunDir, runRelative), bytes);
-        return { case_id: caseId, path: `sample/run-${sampleRunId}/${runRelative}`, sha256: sha256(bytes) };
+        const capture = { case_id: caseId, path: `sample/run-${sampleRunId}/${runRelative}`, sha256: sha256(bytes) };
+        if (plan16SampleRegionSpecs[caseId]) capture.review_capture = plan16TestReviewCapture(snapshot, catalog, caseId, sampleRunId, capture.path, bytes);
+        return capture;
       });
+      const makeRows = (caseIdsToRender, sampleCaptureSet = null) => caseIdsToRender.map((caseId, index) => {
+        const [entry_id, state, theme, width] = caseId.split("::");
+        const capture = sampleCaptureSet?.find((item) => item.case_id === caseId);
+        return { entry_id, state, theme, width, result: "passed", output_locator: { path: "admin-catalog-rendered-cases.json", pointer: `/rows/${index}` }, ...(capture?.review_capture ? { review_capture: capture.review_capture } : {}) };
+      });
+      const sampleRows = makeRows(selected, captures);
       const sampleManifest = {
         schema_version: 1,
         run_id: sampleRunId,
         status: "complete_sample",
         selected_case_ids: selected,
         omitted_case_ids: omitted,
-        captures,
+        captures: captures.map(({ case_id, path: capturePath, sha256: digest }) => ({ case_id, path: capturePath, sha256: digest })),
         row_count: sampleRows.length,
         expected_selected_row_count: selected.length,
       };
@@ -1954,6 +2392,11 @@ if (isNodeTestWorker) {
           case_id: caseId,
           capture_path: capture.path,
           capture_sha256: capture.sha256,
+          route: capture.review_capture.route,
+          theme: capture.review_capture.theme,
+          zoom: capture.review_capture.zoom,
+          saved_image_bounds_px: { width: capture.review_capture.image_width, height: capture.review_capture.image_height },
+          capture_region_sha256: sha256(Buffer.from(JSON.stringify(capture.review_capture.capture_region))),
           visible: reviewed,
           ...(disclosure ? { disclosure_open: reviewed } : {}),
           observation: "Synthetic contract fixture only; it does not establish a real image judgment.",
@@ -2017,7 +2460,7 @@ if (isNodeTestWorker) {
     try {
       const evidence = path.join(root, phaseRelative, "evidence");
       fs.mkdirSync(evidence, { recursive: true });
-      for (const invalid of [`${phaseRelative}/evidence/../2026-11-16-plan13`, `${phaseRelative}/evidence-evil/2026-11-16-plan13`, `${phaseRelative}/evidence/wrong-plan13`, `${phaseRelative}/evidence/2026-11-16-plan16`]) assert.throws(() => resolveBundleDirectory(root, invalid));
+      for (const invalid of [`${phaseRelative}/evidence/../2026-11-16-plan13`, `${phaseRelative}/evidence-evil/2026-11-16-plan13`, `${phaseRelative}/evidence/wrong-plan13`, `${phaseRelative}/evidence/2026-11-16-plan17`]) assert.throws(() => resolveBundleDirectory(root, invalid));
       const outside = fs.mkdtempSync(path.join(os.tmpdir(), "plan13-outside-"));
       try { fs.symlinkSync(outside, path.join(evidence, "2026-11-16-plan13"), "dir"); assert.throws(() => resolveBundleDirectory(root, bundleRelative)); }
       finally { fs.rmSync(outside, { recursive: true, force: true }); }
