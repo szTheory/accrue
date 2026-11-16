@@ -1592,9 +1592,21 @@ if (isNodeTestWorker) {
         fs.mkdirSync(path.join(root, relative), { recursive: true });
         assert.equal(path.relative(root, resolveBundleCatalogPath(root, relative)), path.join(relative, "256.1-CATALOG.json"));
       }
-      const wrongPlan = `${phaseRelative}/evidence/2026-11-16-plan16`;
-      fs.mkdirSync(path.join(root, wrongPlan), { recursive: true });
-      assert.throws(() => resolveBundleCatalogPath(root, wrongPlan), /Plan 13, Plan 14 or Plan 15/);
+    } finally { fs.rmSync(root, { recursive: true, force: true }); }
+  });
+
+  test("accepts only the fixed Plan 16 destination and refuses nonce alternatives", () => {
+    const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "plan16-test-")));
+    try {
+      const relative = `${phaseRelative}/evidence/2026-11-16-plan16`;
+      fs.mkdirSync(path.join(root, relative), { recursive: true });
+      assert.equal(path.relative(root, resolveBundleCatalogPath(root, relative)), path.join(relative, "256.1-CATALOG.json"));
+      const nonceBundle = `${phaseRelative}/evidence/2026-11-16-plan16-source-bound-sample-123`;
+      fs.mkdirSync(path.join(root, nonceBundle), { recursive: true });
+      assert.throws(() => resolveBundleCatalogPath(root, nonceBundle), /Plan 13, Plan 14, Plan 15 or Plan 16/);
+      const unknownPlan = `${phaseRelative}/evidence/2026-11-16-plan17`;
+      fs.mkdirSync(path.join(root, unknownPlan), { recursive: true });
+      assert.throws(() => resolveBundleCatalogPath(root, unknownPlan), /Plan 13, Plan 14, Plan 15 or Plan 16/);
     } finally { fs.rmSync(root, { recursive: true, force: true }); }
   });
   test("freeze rejects a bundle catalog without the complete canonical source binding", () => {
