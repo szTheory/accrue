@@ -284,7 +284,9 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLiveTest do
     assert html =~ ~s(datetime="#{DateTime.to_iso8601(now)}")
 
     for window <- ["30d", "90d"] do
-      _loading = render_patch(view, "/billing/analytics/recovery?org=allowed-org&window=#{window}")
+      _loading =
+        render_patch(view, "/billing/analytics/recovery?org=allowed-org&window=#{window}")
+
       html = render_async(view)
 
       assert active_window_label(html) =~ if(window == "30d", do: "30 days", else: "90 days")
@@ -901,6 +903,7 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLiveTest do
       refute html =~ "evil.example"
     end
 
+    @tag :phase2576_copy_red
     test "an empty authorized owner scope does not invent a default-currency total", %{conn: conn} do
       owner_id = "org_empty_recovery"
 
@@ -917,6 +920,8 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLiveTest do
 
       assert active_window_label(html) =~ "7 days"
       assert html =~ "No subscriptions currently need payment retry"
+      assert html =~ "No subscriptions are currently in an active payment retry."
+      refute html =~ "All subscriptions in this window have recovered or exhausted their campaign."
       refute html =~ "Recovered MRR (USD)"
       refute html =~ "Unrecovered MRR (USD)"
     end
