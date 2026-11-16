@@ -168,7 +168,7 @@ defmodule AccrueAdmin.Copy do
       filtered_heading: "No dunning campaigns match these filters.",
       filtered_body: "Try a different time window or reset the filters.",
       loading_heading: "Loading at-risk subscriptions",
-      loading_body: "Checking active dunning campaigns for this recovery window."
+      loading_body: "Checking which subscriptions currently need payment retry."
     }
   }
 

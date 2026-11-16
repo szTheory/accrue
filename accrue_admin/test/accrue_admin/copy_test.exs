@@ -460,7 +460,11 @@ defmodule AccrueAdmin.CopyTest do
           assert heading != body
 
           text = String.downcase("#{heading} #{body}")
-          assert text =~ label
+
+          accepted_terms =
+            if resource == :dunning, do: ["dunning", "payment retry"], else: [label]
+
+          assert Enum.any?(accepted_terms, &String.contains?(text, &1))
 
           {state, copy}
         end)

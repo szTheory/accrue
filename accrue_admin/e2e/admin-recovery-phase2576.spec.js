@@ -164,6 +164,15 @@ describePilot("Phase 257.6 local recovery pilot", () => {
       expect(order).toBeTruthy();
       await expect(recorded).toContainText("Recorded outcomes");
       await expect(recorded).toContainText("Selected reporting interval (inclusive, UTC)");
+      const reportTimes = recorded.locator("[data-ax-recovery-report-bounds] time");
+      await expect(reportTimes).toHaveCount(2);
+      const exactUtcBounds = await reportTimes.evaluateAll((times) =>
+        times.every((time) => {
+          const value = time.getAttribute("datetime");
+          return value?.endsWith("Z") && time.textContent.trim() === value;
+        })
+      );
+      expect(exactUtcBounds).toBeTruthy();
       await expect(recorded).toContainText("Historical event data is available from January 1, 2024.");
       await expect(recorded).toContainText("No recorded campaigns in this reporting interval.");
       await expect(recorded.locator(".ax-recovery-funnel")).toHaveCount(0);

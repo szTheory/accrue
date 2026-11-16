@@ -493,6 +493,41 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLiveTest do
       assert socket.assigns.at_risk == []
     end
 
+    test "failed recovery read offers a same-route refresh with owner and window intact", %{
+      conn: conn
+    } do
+      fixture = recovery_navigation_fixture()
+
+      Application.put_env(:accrue_admin, :recovery_query_fun, fn _owner_scope, _since, _until ->
+        raise "recovery query unavailable"
+      end)
+
+      conn =
+        Phoenix.ConnTest.init_test_session(conn,
+          admin_token: "admin",
+          active_organization_id: fixture.owner_id,
+          active_organization_slug: "allowed-org",
+          admin_organization_ids: [fixture.owner_id]
+        )
+
+      assert {:ok, view, _html} =
+               live_recovery(conn, "/billing/analytics/recovery?org=allowed-org&window=7d")
+
+      html = render_async(view)
+      assert html =~ ~s(data-state="error")
+      assert html =~ "Reload recovery data"
+
+      [reload_link] =
+        html
+        |> Floki.parse_fragment!()
+        |> Floki.find("a")
+        |> Enum.filter(&(String.trim(Floki.text(&1)) == "Reload recovery data"))
+
+      assert Floki.attribute(reload_link, "href") == [
+               "/billing/analytics/recovery?org=allowed-org&window=7d"
+             ]
+    end
+
     test "window change re-queries KPI values rather than only changing the active button", %{
       conn: conn
     } do

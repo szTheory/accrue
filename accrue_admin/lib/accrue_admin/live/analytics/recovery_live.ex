@@ -14,7 +14,6 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLive do
     Breadcrumbs,
     FunnelChart,
     KpiCard,
-    Timestamp,
     WindowSelector
   }
 
@@ -190,16 +189,20 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLive do
           data-ax-recovery-recorded-outcomes
           data-state={recovery_state(@recovery_loading?, @recovery_error)}
         >
-          <h2 class="ax-heading">Recorded campaign outcomes</h2>
+          <h2 class="ax-heading">Recorded outcomes</h2>
           <p class="ax-body ax-muted ax-measure">
             Historical outcomes are reported for the selected interval. The current retry queue above is independent of this window.
           </p>
 
           <p class="ax-body ax-recovery-report-bounds" data-ax-recovery-report-bounds>
             <strong>Selected reporting interval (inclusive, UTC):</strong>
-            <Timestamp.timestamp value={@report_since} id="recovery-report-since" />
+            <time datetime={DateTime.to_iso8601(@report_since)}>
+              <%= DateTime.to_iso8601(@report_since) %>
+            </time>
             <span>through</span>
-            <Timestamp.timestamp value={@report_until} id="recovery-report-until" />
+            <time datetime={DateTime.to_iso8601(@report_until)}>
+              <%= DateTime.to_iso8601(@report_until) %>
+            </time>
           </p>
           <p class="ax-body ax-recovery-coverage">
             Historical event data is available from January 1, 2024.
