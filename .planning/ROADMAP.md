@@ -386,10 +386,23 @@ Plans:
   1. Live retryable work is separate from recorded outcomes, and unknown values remain distinct from zero.
   2. Reporting window and UTC boundaries are visible, with supported annual MRR conversion defined.
   3. Meaningful empty/error/retry states and the complete recovery job are reviewed.
-**Plans:** Not planned yet
+**Plans:** 0/5 plans complete
 
 Plans:
-- [ ] TBD (run $gsd-plan-phase 257.6 to break down)
+**Wave 1**
+- [ ] 257.6-01-PLAN.md — Prove the queue-first recovery job, reporting split, and scoped campaign return.
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 257.6-02-PLAN.md — Make global and organization MRR aggregates require complete evidence.
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 257.6-03-PLAN.md — Preserve supported terminal MRR and record missing source evidence as unavailable.
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 257.6-04-PLAN.md — Add coherent recovery states and reconcile bounded evidence.
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 257.6-05-PLAN.md — Independently review the recovery job and close observable acceptance.
 
 ### Phase 257.7: Activity, actor, and return context (INSERTED)
 
