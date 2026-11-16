@@ -12,11 +12,11 @@ const PATTERN_CONTRACT_STYLE_SOURCES = [
   "accrue_admin/assets/css/app.css",
 ];
 const PLAN13_PHASE_RELATIVE = ".planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook";
-const PLAN13_BUNDLE_NAME = /^\d{4}-\d{2}-\d{2}-plan13(?:-[A-Za-z0-9][A-Za-z0-9-]*)?$/;
+const PLAN13_BUNDLE_NAME = /^(?:\d{4}-\d{2}-\d{2}-plan13|2026-11-16-plan14)(?:-[A-Za-z0-9][A-Za-z0-9-]*)?$/;
 
 function resolvePlan13BundleDir(repoRoot, requested) {
   if (typeof requested !== "string" || !requested || path.isAbsolute(requested) || requested.includes("\\")) {
-    throw new Error("ACCRUE_ADMIN_CATALOG_BUNDLE_DIR must be a repository-relative Plan 13 evidence directory");
+    throw new Error("ACCRUE_ADMIN_CATALOG_BUNDLE_DIR must be a repository-relative Plan 13 or Plan 14 evidence directory");
   }
   if (requested.split("/").some((part) => !part || part === "." || part === "..")) {
     throw new Error("ACCRUE_ADMIN_CATALOG_BUNDLE_DIR cannot contain empty, dot, or traversal segments");
@@ -36,7 +36,7 @@ function resolvePlan13BundleDir(repoRoot, requested) {
     underEvidence.includes(path.sep) ||
     !PLAN13_BUNDLE_NAME.test(underEvidence)
   ) {
-    throw new Error("ACCRUE_ADMIN_CATALOG_BUNDLE_DIR must be a canonical direct child of Phase 256.1 evidence");
+    throw new Error("ACCRUE_ADMIN_CATALOG_BUNDLE_DIR must be a canonical dated Plan 13 or Plan 14 child of Phase 256.1 evidence");
   }
   let current = root;
   for (const part of relative.split(path.sep)) {
@@ -645,6 +645,35 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
       }
 
       function sourceDigestSet() {
+        if (bundleMode) {
+          const descriptor = JSON.parse(fs.readFileSync(resolveBrowserSource("scripts/dev/admin_catalog_browser_sources.json"), "utf8"));
+          if (descriptor.schema_version !== 1) throw new Error("canonical browser source descriptor schema differs");
+          const paths = new Set([...(descriptor.common_paths || []), ...(descriptor.driver_paths || [])]);
+          const add = (value) => { if (typeof value === "string" && value) paths.add(value); };
+          const addReferences = (references) => { for (const reference of references || []) add(reference?.path); };
+          for (const entry of catalog.entries || []) {
+            addReferences([...(entry.source_refs || []), ...(entry.evidence || []).flatMap((item) => item.source_refs || [])]);
+            for (const story of [...(entry.story_refs || []), ...(entry.discovered_story_refs || [])]) add(story);
+            for (const state of entry.state_matrix || []) { add(state.source); add(state.story); }
+          }
+          for (const section of catalog.rendered_sections || []) for (const source of section.source_files || []) add(source);
+          for (const action of catalog.rendered_actions || []) for (const source of action.source_files || []) add(source);
+          const discovery = descriptor.support_discovery;
+          const supportDirectory = path.resolve(repoRoot, discovery.directory);
+          const rootRelative = path.relative(repoRoot, supportDirectory);
+          if (rootRelative.startsWith(`..${path.sep}`) || path.isAbsolute(rootRelative)) throw new Error("canonical support directory escaped repository root");
+          for (let current = repoRoot; current !== supportDirectory;) {
+            const remaining = path.relative(current, supportDirectory).split(path.sep);
+            current = path.join(current, remaining[0]);
+            const stat = fs.lstatSync(current);
+            if (stat.isSymbolicLink() || !stat.isDirectory()) throw new Error("canonical support directory is symlinked or not a directory");
+          }
+          const pattern = new RegExp(discovery.filename_pattern);
+          const supportNames = fs.readdirSync(supportDirectory).filter((name) => pattern.test(name)).sort();
+          if (supportNames.length > discovery.maximum_matches) throw new Error("canonical support discovery exceeded its declared limit");
+          for (const name of supportNames) paths.add(path.posix.join(discovery.key_prefix, name));
+          return [...paths].sort();
+        }
         const paths = new Set([
           ...Object.keys(catalog.source_file_digests || {}),
           "accrue_admin/e2e/admin-storybook-a11y-phase200.spec.js",
@@ -685,15 +714,69 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
 
       function sourceDigests() {
         const values = {};
-        for (const relative of sourceDigestSet()) {
-          const absolute = path.resolve(repoRoot, relative);
-          const insideRepo = absolute !== repoRoot && absolute.startsWith(repoRoot + path.sep);
-          const appRelative = path.resolve(repoRoot, "accrue_admin", relative);
-          const resolved = insideRepo && fs.existsSync(absolute) ? absolute : appRelative;
-          const resolvedInsideRepo = resolved !== repoRoot && resolved.startsWith(repoRoot + path.sep);
-          values[relative] = resolvedInsideRepo && fs.existsSync(resolved) ? sha256(fs.readFileSync(resolved)) : "missing";
+        const expectedPaths = sourceDigestSet();
+        if (bundleMode) {
+          const catalogPaths = Object.keys(catalog.source_file_digests || {}).sort();
+          if (JSON.stringify(catalogPaths) !== JSON.stringify(expectedPaths)) {
+            throw new Error(`exported catalog source set differs from the canonical browser inventory: expected ${expectedPaths.length}, received ${catalogPaths.length}`);
+          }
+        }
+        for (const relative of expectedPaths) {
+          if (!bundleMode) {
+            const absolute = path.resolve(repoRoot, relative);
+            const insideRepo = absolute !== repoRoot && absolute.startsWith(repoRoot + path.sep);
+            const appRelative = path.resolve(repoRoot, "accrue_admin", relative);
+            const resolved = insideRepo && fs.existsSync(absolute) ? absolute : appRelative;
+            const resolvedInsideRepo = resolved !== repoRoot && resolved.startsWith(repoRoot + path.sep);
+            values[relative] = resolvedInsideRepo && fs.existsSync(resolved) ? sha256(fs.readFileSync(resolved)) : "missing";
+            continue;
+          }
+          values[relative] = sha256(fs.readFileSync(resolveBrowserSource(relative)));
+          if (values[relative] !== catalog.source_file_digests[relative]) {
+            throw new Error(`browser source changed after catalog export: ${relative}`);
+          }
         }
         return values;
+      }
+
+      function resolveBrowserSource(relative) {
+        if (typeof relative !== "string" || !relative || path.isAbsolute(relative) || relative.includes("\\") || relative.split("/").some((part) => !part || part === "." || part === "..")) {
+          throw new Error(`source path is not canonical and repository-relative: ${relative}`);
+        }
+        const root = fs.realpathSync(repoRoot);
+        const candidates = [path.resolve(root, relative)];
+        if (!relative.startsWith("accrue_admin/")) candidates.push(path.resolve(root, "accrue_admin", relative));
+        const resolveCandidate = (candidate) => {
+          const lexicalRelative = path.relative(root, candidate);
+          if (!lexicalRelative || lexicalRelative.startsWith(`..${path.sep}`) || lexicalRelative === ".." || path.isAbsolute(lexicalRelative)) {
+            throw new Error(`source escaped repository root: ${relative}`);
+          }
+          let current = root;
+          const parts = lexicalRelative.split(path.sep);
+          for (let index = 0; index < parts.length; index += 1) {
+            current = path.join(current, parts[index]);
+            let stat;
+            try { stat = fs.lstatSync(current); }
+            catch (error) { if (error.code === "ENOENT" || error.code === "ENOTDIR") return null; throw error; }
+            if (stat.isSymbolicLink()) {
+              const target = fs.realpathSync(current);
+              const targetRelative = path.relative(root, target);
+              if (targetRelative.startsWith(`..${path.sep}`) || targetRelative === ".." || path.isAbsolute(targetRelative)) throw new Error(`source symlink escapes repository root: ${relative}`);
+              throw new Error(`source path contains a symlink component: ${relative}`);
+            }
+            if (index < parts.length - 1 && !stat.isDirectory()) return null;
+          }
+          if (!fs.statSync(candidate).isFile()) return null;
+          const physical = fs.realpathSync(candidate);
+          const physicalRelative = path.relative(root, physical);
+          if (physicalRelative.startsWith(`..${path.sep}`) || physicalRelative === ".." || path.isAbsolute(physicalRelative)) throw new Error(`source resolved outside repository root: ${relative}`);
+          return physical;
+        };
+        const targets = candidates.map(resolveCandidate).filter(Boolean);
+        if (!targets.length) throw new Error(`browser source is missing: ${relative}`);
+        const samePhysicalTarget = targets.length < 2 || (fs.statSync(targets[0]).dev === fs.statSync(targets[1]).dev && fs.statSync(targets[0]).ino === fs.statSync(targets[1]).ino);
+        if (targets.length > 1 && !samePhysicalTarget) throw new Error(`browser source is ambiguous across direct/app-relative targets: ${relative}`);
+        return targets[0];
       }
 
       function persistReviewRunManifest() {
@@ -2399,6 +2482,9 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           catalog_digest: expected,
           current_digest: digestValues[sourcePath] || "missing",
         }));
+      if (bundleMode && digestMismatches.length) {
+        throw new Error(`catalog sources changed before browser rendering: ${digestMismatches.map((item) => item.path).join(", ")}`);
+      }
       const rows = [];
       const failures = [];
       const openFindings = [];

@@ -2,7 +2,7 @@ defmodule AccrueAdmin.Dev.StorybookCatalogExport do
   @moduledoc false
 
   @phase_relative ".planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook"
-  @bundle_export_pattern ~r|\A\.\./\.planning/phases/256\.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook/evidence/(\d{4}-\d{2}-\d{2}-plan13(?:-[A-Za-z0-9][A-Za-z0-9-]*)?)/256\.1-CATALOG\.json\z|
+  @bundle_export_pattern ~r<\A\.\./\.planning/phases/256\.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook/evidence/((?:\d{4}-\d{2}-\d{2}-plan13|2026-11-16-plan14)(?:-[A-Za-z0-9][A-Za-z0-9-]*)?)/256\.1-CATALOG\.json\z>
 
   def resolve_bundle_catalog_path!(repository_root, admin_cwd, requested_path)
       when is_binary(repository_root) and is_binary(admin_cwd) and is_binary(requested_path) do
@@ -15,15 +15,189 @@ defmodule AccrueAdmin.Dev.StorybookCatalogExport do
         requested = Path.expand(requested_path, app_root)
 
         unless requested == expected do
-          raise ArgumentError, "ACCRUE_ADMIN_CATALOG_EXPORT does not resolve to its declared Plan 13 evidence directory"
+          raise ArgumentError, "ACCRUE_ADMIN_CATALOG_EXPORT does not resolve to its declared Phase 256.1 evidence directory"
         end
 
         assert_real_bundle_path!(root, bundle_dir)
         expected
 
       _ ->
-        raise ArgumentError, "ACCRUE_ADMIN_CATALOG_EXPORT must name the exact catalog file in a Plan 13 evidence directory"
+        raise ArgumentError, "ACCRUE_ADMIN_CATALOG_EXPORT must name the exact catalog file in a dated Plan 13 or Plan 14 evidence directory"
     end
+  end
+
+  def resolve_source_file!(repository_root, relative_path)
+      when is_binary(repository_root) and is_binary(relative_path) do
+    root = Path.expand(repository_root)
+
+    unless relative_path != "" and Path.type(relative_path) == :relative and
+             not String.contains?(relative_path, "\\") and
+             Enum.all?(String.split(relative_path, "/"), &(&1 not in ["", ".", ".."])) do
+      raise ArgumentError, "source path is not canonical and repository-relative: #{inspect(relative_path)}"
+    end
+
+    candidates =
+      [Path.expand(relative_path, root)] ++
+        if(String.starts_with?(relative_path, "accrue_admin/"), do: [], else: [Path.expand(relative_path, Path.join(root, "accrue_admin"))])
+
+    existing = Enum.map(candidates, &safe_source_candidate!(root, &1, relative_path)) |> Enum.reject(&is_nil/1)
+
+    case existing do
+      [] ->
+        raise ArgumentError, "source file is missing beneath the repository root: #{relative_path}"
+
+      [target] ->
+        target
+
+      [direct, app_relative] ->
+        direct_stat = File.stat!(direct)
+        app_stat = File.stat!(app_relative)
+        direct_identity = {direct_stat.major_device, direct_stat.minor_device, direct_stat.inode}
+        app_identity = {app_stat.major_device, app_stat.minor_device, app_stat.inode}
+
+        if direct_identity != app_identity do
+          raise ArgumentError, "source path is ambiguous across direct/app-relative targets: #{relative_path}"
+        end
+
+        direct
+
+      _ ->
+        raise ArgumentError, "source path resolved to multiple targets: #{relative_path}"
+    end
+  end
+
+  def browser_source_digests!(repository_root, snapshot) when is_binary(repository_root) and is_map(snapshot) do
+    root = Path.expand(repository_root)
+    paths = browser_source_paths!(root, snapshot)
+
+    Map.new(paths, fn relative ->
+      digest =
+        root
+        |> resolve_source_file!(relative)
+        |> File.read!()
+        |> then(&:crypto.hash(:sha256, &1))
+        |> Base.encode16(case: :lower)
+
+      {relative, digest}
+    end)
+  end
+
+  defp safe_source_candidate!(root, candidate, relative_path) do
+    within = Path.relative_to(candidate, root)
+    segments = Path.split(within)
+
+    if Path.type(within) != :relative or within in ["", ".", ".."] or List.first(segments) == ".." do
+      raise ArgumentError, "source path escaped repository root: #{relative_path}"
+    end
+
+    walk_source_candidate!(root, segments, relative_path, nil)
+  end
+
+  defp walk_source_candidate!(_current, [], relative_path, last_type) do
+    if last_type == :regular, do: Path.expand(relative_path), else: nil
+  end
+
+  defp walk_source_candidate!(current, [segment | remaining], relative_path, _last_type) do
+    candidate = Path.join(current, segment)
+
+    case File.lstat(candidate) do
+      {:ok, %File.Stat{type: :symlink}} ->
+        raise ArgumentError, "source path contains a symlink component: #{relative_path}"
+
+      {:ok, %File.Stat{type: :directory}} when remaining != [] ->
+        walk_source_candidate!(candidate, remaining, relative_path, :directory)
+
+      {:ok, %File.Stat{type: :regular}} when remaining == [] ->
+        candidate
+
+      {:ok, _other} when remaining == [] ->
+        nil
+
+      {:ok, _other} ->
+        nil
+
+      {:error, :enoent} ->
+        nil
+
+      {:error, reason} ->
+        raise File.Error, reason: reason, action: "inspect source input", path: candidate
+    end
+  end
+
+  defp browser_source_paths!(root, snapshot) do
+    descriptor_path = resolve_source_file!(root, "scripts/dev/admin_catalog_browser_sources.json")
+    descriptor = descriptor_path |> File.read!() |> Jason.decode!()
+    unless descriptor["schema_version"] == 1, do: raise(ArgumentError, "browser source descriptor schema differs")
+    discovery = descriptor["support_discovery"] || %{}
+    directory = discovery["directory"]
+    key_prefix = discovery["key_prefix"]
+    pattern = Regex.compile!(discovery["filename_pattern"])
+    support_dir = resolve_source_directory!(root, directory)
+
+    support_names =
+      support_dir
+      |> File.ls!()
+      |> Enum.filter(&Regex.match?(pattern, &1))
+      |> Enum.sort()
+
+    if length(support_names) > discovery["maximum_matches"], do: raise(ArgumentError, "browser support discovery exceeded its declared limit")
+
+    dynamic_paths =
+      Enum.flat_map(snapshot[:entries] || [], fn entry ->
+          evidence_refs = Enum.flat_map(entry[:evidence] || [], &source_ref_paths([&1], :source_refs))
+          source_ref_paths(entry[:source_refs], nil) ++ evidence_refs ++
+            List.wrap(entry[:story_refs]) ++ List.wrap(entry[:discovered_story_refs]) ++
+            Enum.flat_map(entry[:state_matrix] || [], fn state -> [state[:source], state[:story]] end)
+        end) ++
+        Enum.flat_map(snapshot[:rendered_sections] || [], &List.wrap(&1[:source_files])) ++
+        Enum.flat_map(snapshot[:rendered_actions] || [], &List.wrap(&1[:source_files]))
+
+    (List.wrap(descriptor["common_paths"]) ++ List.wrap(descriptor["driver_paths"]) ++ dynamic_paths ++
+       Enum.map(support_names, &Path.join(key_prefix, &1)))
+    |> Enum.filter(&(is_binary(&1) and &1 != ""))
+    |> Enum.uniq()
+    |> Enum.sort()
+  end
+
+  defp source_ref_paths(values, field) do
+    Enum.flat_map(values || [], fn value ->
+      refs = if field, do: Map.get(value, field, []), else: [value]
+      Enum.map(refs, &(Map.get(&1, :path) || Map.get(&1, "path")))
+    end)
+  end
+
+  defp resolve_source_directory!(root, relative_path) do
+    unless is_binary(relative_path) and relative_path != "" and Path.type(relative_path) == :relative and
+             not String.contains?(relative_path, "\\") and
+             Enum.all?(String.split(relative_path, "/"), &(&1 not in ["", ".", ".."])) do
+      raise ArgumentError, "source directory is not canonical and repository-relative: #{inspect(relative_path)}"
+    end
+
+    absolute = Path.expand(relative_path, root)
+    within = Path.relative_to(absolute, root)
+    segments = Path.split(within)
+
+    if Path.type(within) != :relative or within in ["", ".", ".."] or List.first(segments) == ".." do
+      raise ArgumentError, "source directory escaped repository root: #{relative_path}"
+    end
+
+    Enum.reduce(segments, root, fn segment, current ->
+      candidate = Path.join(current, segment)
+
+      case File.lstat(candidate) do
+        {:ok, %File.Stat{type: :symlink}} ->
+          raise ArgumentError, "source directory contains a symlink component: #{relative_path}"
+
+        {:ok, %File.Stat{type: :directory}} ->
+          candidate
+
+        {:ok, _other} ->
+          raise ArgumentError, "source directory component is not a directory: #{relative_path}"
+
+        {:error, reason} ->
+          raise File.Error, reason: reason, action: "inspect browser source directory", path: candidate
+      end
+    end)
   end
 
   def write_immutable!(path, bytes) when is_binary(path) and is_binary(bytes) do
@@ -123,6 +297,52 @@ defmodule AccrueAdmin.Dev.StorybookCatalogExportTest do
              context.admin_cwd,
              requested
            ) == Path.join(context.bundle_dir, "256.1-CATALOG.json")
+  end
+
+  test "accepts the exact dated Plan 14 destination", context do
+    bundle_dir = Path.join(context.evidence_root, "2026-11-16-plan14")
+    File.mkdir_p!(bundle_dir)
+    requested = "../#{@phase_relative}/evidence/2026-11-16-plan14/256.1-CATALOG.json"
+
+    assert StorybookCatalogExport.resolve_bundle_catalog_path!(
+             context.repository_root,
+             context.admin_cwd,
+             requested
+           ) == Path.join(bundle_dir, "256.1-CATALOG.json")
+  end
+
+  test "source resolution rejects symlink escapes, ambiguous aliases, and sibling prefixes", context do
+    outside = Path.join(System.tmp_dir!(), "plan14-export-outside-#{System.unique_integer([:positive])}")
+    File.mkdir_p!(outside)
+    File.write!(Path.join(outside, "private.ex"), "outside")
+    File.ln_s!(Path.join(outside, "private.ex"), Path.join(context.repository_root, "escape.ex"))
+    File.ln_s!(outside, Path.join(context.repository_root, "linked"))
+
+    assert_raise ArgumentError, fn ->
+      StorybookCatalogExport.resolve_source_file!(context.repository_root, "escape.ex")
+    end
+
+    assert_raise ArgumentError, fn ->
+      StorybookCatalogExport.resolve_source_file!(context.repository_root, "linked/private.ex")
+    end
+
+    File.write!(Path.join(context.repository_root, "same.ex"), "direct")
+    File.write!(Path.join(context.admin_cwd, "same.ex"), "fallback")
+
+    assert_raise ArgumentError, fn ->
+      StorybookCatalogExport.resolve_source_file!(context.repository_root, "same.ex")
+    end
+
+    sibling = context.repository_root <> "-evil"
+    File.mkdir_p!(sibling)
+    File.write!(Path.join(sibling, "leak.ex"), "sibling")
+
+    assert_raise ArgumentError, fn ->
+      StorybookCatalogExport.resolve_source_file!(context.repository_root, "../#{Path.basename(sibling)}/leak.ex")
+    end
+
+    File.rm_rf!(outside)
+    File.rm_rf!(sibling)
   end
 
   test "rejects traversal, arbitrary destinations, wrong filenames, and symlink escapes", context do
@@ -3340,7 +3560,14 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
               "ACCRUE_ADMIN_CATALOG_EXPORT must resolve to an allowlisted phase catalog or exact Plan 13 evidence file; received #{inspect(requested_path)}"
         end
 
-        bytes = Jason.encode!(json_safe(snapshot), pretty: true) <> "\n"
+        export_snapshot =
+          if requested == bundle_target do
+            Map.put(snapshot, :source_file_digests, AccrueAdmin.Dev.StorybookCatalogExport.browser_source_digests!(repository_root, snapshot))
+          else
+            snapshot
+          end
+
+        bytes = Jason.encode!(json_safe(export_snapshot), pretty: true) <> "\n"
 
       cond do
         requested == bundle_target ->
