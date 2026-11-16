@@ -777,6 +777,7 @@ Last activity: 2026-11-15 — Phase 257.5 complete, transitioned to Phase 257.6
 - [2026-11-11] [ui] Standardize collection summaries and empty states — [todo file](.planning/todos/pending/2026-11-11-standardize-collection-summaries-and-empty-states.md)
 - [2026-11-11] [ui] Unify Admin filters and stabilize layout — [todo file](.planning/todos/pending/2026-11-11-unify-admin-filters-and-stabilize-layout.md)
 - [2026-11-11] [ui] Unify record identity hierarchy and copy feedback — [todo file](.planning/todos/pending/2026-11-11-unify-record-identity-hierarchy-and-copy-feedback.md)
+- [2026-11-16] [testing] Add route-target reconciliation coverage — [todo file](.planning/todos/pending/2026-11-15-add-route-target-reconciliation-coverage.md)
 - [2026-11-15] [testing] Keep Phase 257.2 evidence-consumer tests valid after later invoice-source changes — [todo file](.planning/todos/pending/2026-11-15-refresh-phase2572-historical-source-binding-consumer.md)
 - [2026-11-15] [planning] Resume whole-number phase numbering — [todo file](.planning/todos/pending/2026-11-15-resume-whole-number-phase-numbering.md)
 
