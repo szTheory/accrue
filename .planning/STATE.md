@@ -4,18 +4,18 @@ milestone: v1.69
 milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "257.6"
 current_phase_name: Recovery queue and recorded-outcome truth (INSERTED)
-current_plan: Not started
+current_plan: 2
 status: executing
-stopped_at: Phase 257.5 complete, ready to plan Phase 257.6
-last_updated: "2026-11-16T22:43:29.104Z"
-last_activity: 2026-11-15
-last_activity_desc: Phase 257.5 complete, transitioned to Phase 257.6
-state_head: ab47613345d1cb99e95ef861e4b3fdf81df030a4
+stopped_at: Completed 257.6-01-PLAN.md
+last_updated: "2026-11-16T23:46:05.656Z"
+last_activity: 2026-11-16
+last_activity_desc: Phase 257.6 execution started
+state_head: 8ca44846c7bac96bafb89c89adbe246d224c14d9
 progress:
   total_phases: 18
   completed_phases: 9
   total_plans: 73
-  completed_plans: 68
+  completed_plans: 69
   percent: 50
 ---
 
@@ -27,7 +27,7 @@ See: .planning/PROJECT.md (updated 2026-11-15)
 
 **Core value:** A Phoenix developer can install Accrue and its companion admin UI and launch a real SaaS with subscription billing on day one, without avoidable integration or release risk.
 
-**Current focus:** Phase 257.6 — Recovery queue and recorded-outcome truth
+**Current focus:** Phase 257.6 — Recovery queue and recorded-outcome truth (INSERTED)
 **Owner direction and next boundary:** Phases 257.3–257.5 are complete. The owner approved follow-ups 257.5–257.13 in order with recorded dependencies; Phase 257.6 is ready to plan. Phase 258 stays downstream until required follow-up work is complete or the owner explicitly accepts a specific deferral consequence. Operator comprehension remains unmeasured and nonblocking.
 **Review setup correction:** The owner found the initial mounted review used the legacy branding fallback. The server on port 42179 was launched with `ACCRUE_ADMIN_E2E_BRAND_PROFILE=accrue`, matching Phoenix Storybook. Its current Storybook JavaScript asset is now older than the checked-in bundle, so restart it before presenting a later review. Focused headless checks verified the profile, fonts/marks, light/dark palettes, narrow reflow and scoped customer/subscription return. Use the corrected startup in `257-UAT-RUNBOOK.md`; operator comprehension remains unmeasured/non-blocking under the owner-revised acceptance.
 **Component-theme correction:** Subsequent owner screenshots found a saved-dark AppShell overriding the root profile with legacy tokens. The shared CSS now inherits mounted theme state correctly and applies the missing brandbook Admin type/shape/title-line roles. The saved-preference regression passes on desktop/mobile; detailed current checks are in `.planning/notes/2026-11-10-admin-brand-theme-correction.md`. This supersedes the earlier canvas-only evidence; the reported gap is now closed by independent automated/expert verification; the owner waived manual observation.
@@ -37,11 +37,11 @@ See: .planning/PROJECT.md (updated 2026-11-15)
 
 ## Current Position
 
-Phase: 257.6 (Recovery queue and recorded-outcome truth (INSERTED)) — READY TO EXECUTE
-Current Plan: Not started
+Phase: 257.6 (Recovery queue and recorded-outcome truth (INSERTED)) — EXECUTING
+Current Plan: 2
 Total Plans in Phase: 5
 Status: Ready to execute
-Last activity: 2026-11-15 — Phase 257.5 complete, transitioned to Phase 257.6
+Last activity: 2026-11-16 — Phase 257.6 execution started
 
 
 ## Performance Metrics
@@ -306,6 +306,7 @@ Last activity: 2026-11-15 — Phase 257.5 complete, transitioned to Phase 257.6
 | Phase 257.5 P04 | 25min | 2 tasks | 4 files |
 | Phase 257.5 P05 | 35m | 3 tasks | 8 files |
 | Phase 257.5 P06 | 38m | 2 tasks | 6 files |
+| Phase 257.6 P01 | 39min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -768,6 +769,9 @@ Last activity: 2026-11-15 — Phase 257.5 complete, transitioned to Phase 257.6
 - [Phase 257.5]: Preserve the Router/AuthHook/OwnerScope pre-render halt and redirect for missing Admin access; do not add a generic collection permission panel.
 - [Phase 257.5]: Leave recovery outcome meaning with Phase 257.6 and Connect readiness/status meaning with Phase 257.9.
 - [Phase 257.5]: DES-02 was already complete; leave the already-dirty REQUIREMENTS.md untouched.
+- [Phase 257.6]: The 7/30/90-day selector scopes recorded outcomes only; the current retry queue stays owner-scoped and independent.
+- [Phase 257.6]: Exact bounds are visible as ISO UTC timestamps so the displayed values cannot silently localize under the page’s time-display preference.
+- [Phase 257.6]: The campaign detail route remains unchanged; its validated return preserves owner and selected window.
 
 ### Pending Todos
 
@@ -911,8 +915,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-15T22:45:35Z
-Stopped at: Phase 257.5 complete, ready to plan Phase 257.6
+Last session: 2026-11-16T23:46:04.376Z
+Stopped at: Completed 257.6-01-PLAN.md
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
