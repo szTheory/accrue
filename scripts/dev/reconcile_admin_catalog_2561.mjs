@@ -1830,10 +1830,27 @@ if (isNodeTestWorker) {
       assert.equal(path.relative(root, resolveBundleCatalogPath(root, relative)), path.join(relative, "256.1-CATALOG.json"));
       const nonceBundle = `${phaseRelative}/evidence/2026-11-16-plan16-source-bound-sample-123`;
       fs.mkdirSync(path.join(root, nonceBundle), { recursive: true });
-      assert.throws(() => resolveBundleCatalogPath(root, nonceBundle), /Plan 13, Plan 14, Plan 15 or Plan 16/);
-      const unknownPlan = `${phaseRelative}/evidence/2026-11-16-plan17`;
+      assert.throws(() => resolveBundleCatalogPath(root, nonceBundle), /Plan 13, Plan 14, Plan 15, Plan 16 or Plan 17/);
+      const unknownPlan = `${phaseRelative}/evidence/2026-11-16-plan18`;
       fs.mkdirSync(path.join(root, unknownPlan), { recursive: true });
-      assert.throws(() => resolveBundleCatalogPath(root, unknownPlan), /Plan 13, Plan 14, Plan 15 or Plan 16/);
+      assert.throws(() => resolveBundleCatalogPath(root, unknownPlan), /Plan 13, Plan 14, Plan 15, Plan 16 or Plan 17/);
+    } finally { fs.rmSync(root, { recursive: true, force: true }); }
+  });
+  test("accepts only the fixed Plan 17 destination and rejects sibling alternatives", () => {
+    const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "plan17-test-")));
+    try {
+      const relative = `${phaseRelative}/evidence/2026-11-16-plan17`;
+      fs.mkdirSync(path.join(root, relative), { recursive: true });
+      assert.equal(path.relative(root, resolveBundleCatalogPath(root, relative)), path.join(relative, "256.1-CATALOG.json"));
+      for (const invalid of [
+        `${phaseRelative}/evidence/2026-11-16-plan17-nonce-123`,
+        `${phaseRelative}/evidence/2026-11-16-plan17-sibling`,
+        `${phaseRelative}/evidence/2026-11-16-plan17/child`,
+        `${phaseRelative}/evidence/../2026-11-16-plan17`,
+        `${phaseRelative}/evidence/2026-11-16-plan18`,
+      ]) assert.throws(() => resolveBundleCatalogPath(root, invalid));
+      assert.throws(() => resolveBundleCatalogPath(root, path.join(root, relative)));
+      assert.throws(() => resolveBundleCatalogPath(root, `${relative}\\child`));
     } finally { fs.rmSync(root, { recursive: true, force: true }); }
   });
   test("complete sample consumer rejects forged Plan 16 source-region metadata", () => {
@@ -2020,6 +2037,20 @@ if (isNodeTestWorker) {
       fs.writeFileSync(path.join(bundle, "SAMPLE-DISPOSITION.json"), `${JSON.stringify({ run_id: sampleRunId, sample_receipt_sha256: sha256(fs.readFileSync(receiptPath)), required_cases: pairIds, image_reviews: [imageReview(requiredCases[0]), imageReview(requiredCases[1]), imageReview(requiredCases[2], true)], gate: "pass" }, null, 2)}\n`);
       const baseline = verifySample(bundle);
       assert.equal(baseline.full_matrix_authorized, true);
+      const plan17Copy = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "plan17-source-consumer-"));
+      fs.cpSync(bundle, plan17Copy, { recursive: true });
+      try {
+        const snapshotPath = path.join(plan17Copy, "SOURCE-SNAPSHOT.json");
+        const snapshot = readJson(snapshotPath);
+        snapshot.catalog_source = `${phaseRelative}/evidence/2026-11-16-plan17/256.1-CATALOG.json`;
+        fs.writeFileSync(snapshotPath, `${JSON.stringify(snapshot, null, 2)}\n`);
+        assert.equal(verifySample(plan17Copy).full_matrix_authorized, true, "clean source-backed Plan 17 catalog binding failed");
+        for (const invalidName of ["2026-11-16-plan17-nonce-123", "2026-11-16-plan17-sibling"]) {
+          snapshot.catalog_source = `${phaseRelative}/evidence/${invalidName}/256.1-CATALOG.json`;
+          fs.writeFileSync(snapshotPath, `${JSON.stringify(snapshot, null, 2)}\n`);
+          assert.throws(() => verifySample(plan17Copy), /canonical Phase 256\.1 evidence source/, `${invalidName} source binding unexpectedly passed verifySample`);
+        }
+      } finally { fs.rmSync(plan17Copy, { recursive: true, force: true }); }
       for (const caseId of requiredCases) {
         mutateAndReject(bundle, caseId, "missing-region", (record) => { delete record.capture_region; });
         mutateAndReject(bundle, caseId, "wrong-case", (record) => { record.case_id = "screen.invoice.detail::wrong::light::viewport-1280"; });
@@ -2460,7 +2491,7 @@ if (isNodeTestWorker) {
     try {
       const evidence = path.join(root, phaseRelative, "evidence");
       fs.mkdirSync(evidence, { recursive: true });
-      for (const invalid of [`${phaseRelative}/evidence/../2026-11-16-plan13`, `${phaseRelative}/evidence-evil/2026-11-16-plan13`, `${phaseRelative}/evidence/wrong-plan13`, `${phaseRelative}/evidence/2026-11-16-plan17`]) assert.throws(() => resolveBundleDirectory(root, invalid));
+      for (const invalid of [`${phaseRelative}/evidence/../2026-11-16-plan13`, `${phaseRelative}/evidence-evil/2026-11-16-plan13`, `${phaseRelative}/evidence/wrong-plan13`, `${phaseRelative}/evidence/2026-11-16-plan17-suffix`, `${phaseRelative}/evidence/2026-11-16-plan18`]) assert.throws(() => resolveBundleDirectory(root, invalid));
       const outside = fs.mkdtempSync(path.join(os.tmpdir(), "plan13-outside-"));
       try { fs.symlinkSync(outside, path.join(evidence, "2026-11-16-plan13"), "dir"); assert.throws(() => resolveBundleDirectory(root, bundleRelative)); }
       finally { fs.rmSync(outside, { recursive: true, force: true }); }

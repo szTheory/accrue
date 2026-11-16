@@ -348,6 +348,51 @@ defmodule AccrueAdmin.Dev.StorybookCatalogExportTest do
     end
   end
 
+  test "accepts only the fixed Plan 17 destination", context do
+    bundle_name = "2026-11-16-plan17"
+    bundle_dir = Path.join(context.evidence_root, bundle_name)
+    File.mkdir_p!(bundle_dir)
+    requested = "../#{@phase_relative}/evidence/#{bundle_name}/256.1-CATALOG.json"
+
+    assert StorybookCatalogExport.resolve_bundle_catalog_path!(
+             context.repository_root,
+             context.admin_cwd,
+             requested
+           ) == Path.join(bundle_dir, "256.1-CATALOG.json")
+
+    for invalid_name <- [
+          "2026-11-16-plan17-nonce-123",
+          "2026-11-16-plan17-sibling",
+          "2026-11-16-plan18"
+        ] do
+      invalid = "../#{@phase_relative}/evidence/#{invalid_name}/256.1-CATALOG.json"
+
+      assert_raise ArgumentError, fn ->
+        StorybookCatalogExport.resolve_bundle_catalog_path!(
+          context.repository_root,
+          context.admin_cwd,
+          invalid
+        )
+      end
+    end
+
+    assert_raise ArgumentError, fn ->
+      StorybookCatalogExport.resolve_bundle_catalog_path!(
+        context.repository_root,
+        context.admin_cwd,
+        "../#{@phase_relative}/evidence/2026-11-16-plan17/child/256.1-CATALOG.json"
+      )
+    end
+
+    assert_raise ArgumentError, fn ->
+      StorybookCatalogExport.resolve_bundle_catalog_path!(
+        context.repository_root,
+        context.admin_cwd,
+        "../../outside/256.1-CATALOG.json"
+      )
+    end
+  end
+
   test "source resolution rejects symlink escapes, ambiguous aliases, and sibling prefixes", context do
     outside = Path.join(System.tmp_dir!(), "plan14-export-outside-#{System.unique_integer([:positive])}")
     File.mkdir_p!(outside)
@@ -387,7 +432,7 @@ defmodule AccrueAdmin.Dev.StorybookCatalogExportTest do
       "../../outside/256.1-CATALOG.json",
       "../#{@phase_relative}/evidence/../256.1-CATALOG.json",
       "../#{@phase_relative}/evidence-evil/2026-11-16-plan13/256.1-CATALOG.json",
-      "../#{@phase_relative}/evidence/2026-11-16-plan17/256.1-CATALOG.json",
+      "../#{@phase_relative}/evidence/2026-11-16-plan18/256.1-CATALOG.json",
       "../#{@phase_relative}/evidence/2026-11-16-plan13/other.json",
       Path.join(context.bundle_dir, "256.1-CATALOG.json")
     ]

@@ -91,7 +91,7 @@ function resolvePlan13BundleDir(repoRoot, requested) {
 function assertPlan16BundleSelectorContract() {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "plan15-selector-")));
   try {
-    for (const name of ["2026-11-16-plan15", "2026-11-16-plan15-capture-path-contract-123", "2026-11-16-plan16"]) {
+    for (const name of ["2026-11-16-plan15", "2026-11-16-plan15-capture-path-contract-123", "2026-11-16-plan16", "2026-11-16-plan17"]) {
       const relative = `${PLAN13_PHASE_RELATIVE}/evidence/${name}`;
       fs.mkdirSync(path.join(root, relative), { recursive: true });
       expect(resolvePlan13BundleDir(root, relative)).toBe(path.resolve(root, relative));
@@ -99,13 +99,26 @@ function assertPlan16BundleSelectorContract() {
     const plan16Nonce = `${PLAN13_PHASE_RELATIVE}/evidence/2026-11-16-plan16-source-bound-sample-123`;
     fs.mkdirSync(path.join(root, plan16Nonce), { recursive: true });
     expect(() => resolvePlan13BundleDir(root, plan16Nonce))
-      .toThrow(/Plan 13, Plan 14, Plan 15 or Plan 16/);
-    expect(() => resolvePlan13BundleDir(root, `${PLAN13_PHASE_RELATIVE}/evidence/2026-11-16-plan17`))
-      .toThrow(/Plan 13, Plan 14, Plan 15 or Plan 16/);
+      .toThrow(/Plan 13, Plan 14, Plan 15, Plan 16 or Plan 17/);
+    expect(() => resolvePlan13BundleDir(root, `${PLAN13_PHASE_RELATIVE}/evidence/2026-11-16-plan17-capture-123`))
+      .toThrow(/Plan 13, Plan 14, Plan 15, Plan 16 or Plan 17/);
+    expect(() => resolvePlan13BundleDir(root, `${PLAN13_PHASE_RELATIVE}/evidence/2026-11-16-plan18`))
+      .toThrow(/Plan 13, Plan 14, Plan 15, Plan 16 or Plan 17/);
+    for (const invalid of [
+      `${PLAN13_PHASE_RELATIVE}/evidence/2026-11-16-plan17-sibling`,
+      `${PLAN13_PHASE_RELATIVE}/evidence/2026-11-16-plan17/child`,
+      `${PLAN13_PHASE_RELATIVE}/evidence/../2026-11-16-plan17`,
+      `/${PLAN13_PHASE_RELATIVE}/evidence/2026-11-16-plan17`,
+      `${PLAN13_PHASE_RELATIVE}\\evidence\\2026-11-16-plan17`,
+    ]) expect(() => resolvePlan13BundleDir(root, invalid)).toThrow();
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
 }
+
+test("Plan17 catalog destination accepts only the fixed basename", () => {
+  assertPlan16BundleSelectorContract();
+});
 
 test("Plan16 sample source-region selection is limited to three light viewport-1280 cases", () => {
   const pairs = [
