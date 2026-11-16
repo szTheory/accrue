@@ -13,7 +13,7 @@ const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, "../..");
 const phaseRelative = ".planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook";
 const bundleRelative = `${phaseRelative}/evidence/2026-11-16-plan13`;
-const bundleNamePattern = /^(?:\d{4}-\d{2}-\d{2}-plan13|2026-11-16-plan14)(?:-[A-Za-z0-9][A-Za-z0-9-]*)?$/;
+const bundleNamePattern = /^(?:\d{4}-\d{2}-\d{2}-plan13|2026-11-16-plan14|2026-11-16-plan15)(?:-[A-Za-z0-9][A-Za-z0-9-]*)?$/;
 const auditDimensions = ["job_fit", "answer_first_hierarchy", "ownership_clarity", "domain_language", "accessibility", "brandbook_v2"];
 const claimLimits = [
   "Static browser evidence does not establish mounted server authorization or scope authority.",
@@ -69,7 +69,7 @@ function resolveBundleDirectory(root, bundleDir = bundleRelative) {
     underEvidence.includes(path.sep) ||
     underEvidence === "." || underEvidence.startsWith("..")
   ) {
-    throw new Error("bundle directory must be a canonical Plan 13 or dated Plan 14 directory under Phase 256.1 evidence");
+    throw new Error("bundle directory must be a canonical Plan 13, Plan 14 or Plan 15 directory under Phase 256.1 evidence");
   }
   let current = canonicalRoot;
   for (const part of path.relative(canonicalRoot, absolute).split(path.sep)) {
@@ -408,7 +408,7 @@ function verifySample(bundleDir) {
   assert.deepEqual(measurements.rows, receipt.rows, "rendered sample rows differ from the raw receipt");
   const capturesByCase = new Map();
   for (const capture of manifest.captures) {
-    const target = safeBundleFile(bundleDir, `sample/${runs[0]}/${capture.path}`, "sample capture");
+    const target = sampleCaptureFile(bundleDir, receipt.run_id, capture.path, "sample capture");
     const bytes = fs.readFileSync(target);
     assert.equal(sha256(bytes), capture.sha256, `sample screenshot hash differs: ${capture.path}`);
     capturesByCase.set(capture.case_id, capture);
@@ -493,6 +493,8 @@ function verifyIncompleteSample(bundleDir) {
   assert.equal(manifest.row_count, receipt.rows.length, "incomplete runner manifest row count differs");
   assert.equal(manifest.expected_selected_row_count, receipt.expected_case_count, "incomplete runner manifest expected row count differs");
   assert.ok(Array.isArray(manifest.captures), "incomplete runner captures are missing");
+  const captureCaseIds = manifest.captures.map((capture) => capture.case_id);
+  assert.equal(new Set(captureCaseIds).size, captureCaseIds.length, "incomplete sample repeats a capture case identity");
   assert.equal(fs.existsSync(path.join(bundleDir, "SAMPLE-DISPOSITION.json")), false, "incomplete sample may not carry a visual pass disposition");
   const measurementName = receipt.output_files?.find((name) => name === "admin-catalog-rendered-cases.json");
   assert.ok(measurementName, "incomplete receipt does not name its measurement document");
@@ -511,7 +513,8 @@ function verifyIncompleteSample(bundleDir) {
     assert.equal(row.output_locator?.pointer, `/rows/${index}`, `incomplete row ${key} points to another measurement row`);
   });
   for (const capture of manifest.captures) {
-    const target = safeBundleFile(bundleDir, `sample/${runs[0]}/${capture.path}`, "incomplete sample capture");
+    assert.ok(seenRows.has(capture.case_id), `incomplete sample capture has no matching measured row: ${capture.case_id}`);
+    const target = sampleCaptureFile(bundleDir, runId, capture.path, "incomplete sample capture");
     assert.equal(sha256(fs.readFileSync(target)), capture.sha256, `incomplete sample capture hash differs: ${capture.path}`);
   }
   return {
@@ -597,6 +600,18 @@ function safeBundleFile(bundleDir, relative, label) {
   }
   if (!fs.statSync(absolute).isFile() || fs.realpathSync(absolute) !== absolute) throw new Error(`${label} must resolve to a canonical file: ${relative}`);
   return absolute;
+}
+
+function sampleCaptureFile(bundleDir, runId, capturePath, label) {
+  const expectedPrefix = `sample/run-${runId}/captures/`;
+  if (typeof capturePath !== "string" || !capturePath.startsWith(expectedPrefix)) {
+    throw new Error(`${label} path must be bundle-relative beneath the exact sample run captures directory`);
+  }
+  const captureName = capturePath.slice(expectedPrefix.length);
+  if (!captureName || captureName.split("/").some((part) => !part || part === "." || part === "..")) {
+    throw new Error(`${label} path must name a canonical file beneath the exact sample run captures directory`);
+  }
+  return safeBundleFile(bundleDir, capturePath, label);
 }
 
 function safeBundleDirectory(bundleDir, relative, label) {
@@ -1315,11 +1330,59 @@ function runConsumerCorruptionTests(bundleDir, sampleResult) {
     const baseline = clone("baseline");
     verifyBundle(baseline);
     const rawPath = (copy) => path.join(copy, "sample", fs.readdirSync(path.join(copy, "sample")).find((name) => name.startsWith("run-")), "admin-catalog-browser-receipt.json");
-    const expectReject = (label, mutate, verify = verifyBundle) => {
+    const expectReject = (label, mutate, verify = verifyBundle, failureMessage) => {
       const copy = clone(label);
       mutate(copy);
-      assert.throws(() => verify(copy), undefined, `${label} corruption unexpectedly passed`);
+      let rejection;
+      try { verify(copy); } catch (error) { rejection = error; }
+      assert.ok(rejection, `${label} corruption unexpectedly passed`);
+      if (failureMessage) assert.match(rejection.message, failureMessage, `${label} rejected for an unexpected reason: ${rejection.message}`);
     };
+    const captureManifestPath = (copy) => path.join(copy, "sample", fs.readdirSync(path.join(copy, "sample")).find((name) => name.startsWith("run-")), "run-manifest.json");
+    const capturePathFor = (copy) => readJson(captureManifestPath(copy)).captures[0].path;
+    const refreshListedOutput = (copy, outputPath) => {
+      const bundleManifestPath = path.join(copy, "256.1-BUNDLE-MANIFEST.json");
+      const bundleManifest = readJson(bundleManifestPath);
+      const relative = path.relative(copy, outputPath).split(path.sep).join("/");
+      const output = bundleManifest.outputs.find((item) => item.path === relative);
+      assert.ok(output, `mutated output is not listed: ${relative}`);
+      const bytes = fs.readFileSync(outputPath);
+      output.sha256 = sha256(bytes);
+      output.size = bytes.length;
+      fs.writeFileSync(bundleManifestPath, `${JSON.stringify(bundleManifest, null, 2)}\n`);
+    };
+    const mutateCaptureManifest = (copy, mutate) => {
+      const file = captureManifestPath(copy);
+      const manifest = readJson(file);
+      assert.ok(Array.isArray(manifest.captures) && manifest.captures.length > 0, "capture path corruption requires a captured baseline row");
+      mutate(manifest.captures[0], manifest);
+      fs.writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`);
+      refreshListedOutput(copy, file);
+    };
+    const sampleVerifier = incomplete ? verifyIncompleteSample : verifySample;
+    expectReject("sample-capture-absolute-path", (copy) => mutateCaptureManifest(copy, (capture) => { capture.path = path.join(copy, capturePathFor(copy)); }), verifyBundle, /bundle-relative beneath the exact sample run captures directory/);
+    expectReject("sample-capture-backslash-path", (copy) => mutateCaptureManifest(copy, (capture) => { capture.path = capture.path.replaceAll("/", "\\"); }), verifyBundle, /bundle-relative beneath the exact sample run captures directory/);
+    expectReject("sample-capture-traversal-path", (copy) => {
+      const runName = fs.readdirSync(path.join(copy, "sample")).find((name) => name.startsWith("run-"));
+      mutateCaptureManifest(copy, (capture) => { capture.path = `sample/${runName}/captures/../run-manifest.json`; });
+    }, verifyBundle, /canonical file beneath the exact sample run captures directory/);
+    expectReject("sample-capture-wrong-run", (copy) => mutateCaptureManifest(copy, (capture) => { capture.path = "sample/archive-run-00000000-0000-4000-8000-000000000000/captures/foreign.png"; }), verifyBundle, /bundle-relative beneath the exact sample run captures directory/);
+    expectReject("sample-capture-wrong-root", (copy) => {
+      const runName = fs.readdirSync(path.join(copy, "sample")).find((name) => name.startsWith("run-"));
+      mutateCaptureManifest(copy, (capture) => { capture.path = `sample/${runName}/capture-0.png`; });
+    }, verifyBundle, /bundle-relative beneath the exact sample run captures directory/);
+    expectReject("sample-capture-missing-file", (copy) => {
+      const runName = fs.readdirSync(path.join(copy, "sample")).find((name) => name.startsWith("run-"));
+      mutateCaptureManifest(copy, (capture) => { capture.path = `sample/${runName}/captures/missing.png`; });
+    }, verifyBundle, /ENOENT/);
+    expectReject("sample-capture-hash", (copy) => mutateCaptureManifest(copy, (capture) => { capture.sha256 = "0".repeat(64); }), verifyBundle, /hash differs/);
+    expectReject("sample-capture-case-identity", (copy) => mutateCaptureManifest(copy, (capture) => { capture.case_id = "screen.invoice.detail::unselected-state::light::viewport-1280"; }), verifyBundle, /capture identities|capture has no matching measured row/);
+    expectReject("sample-capture-symlink", (copy) => {
+      const capture = path.join(copy, capturePathFor(copy));
+      const outside = path.join(path.dirname(copy), "outside-capture.png");
+      fs.renameSync(capture, outside);
+      fs.symlinkSync(outside, capture);
+    }, sampleVerifier, /symlink/);
     expectReject("manifest-output-omitted", (copy) => {
       const file = path.join(copy, "256.1-BUNDLE-MANIFEST.json");
       const manifest = readJson(file);
@@ -1367,13 +1430,6 @@ function runConsumerCorruptionTests(bundleDir, sampleResult) {
         const runDir = path.dirname(rawPath(copy));
         fs.writeFileSync(path.join(runDir, "admin-catalog-rendered-cases.json"), `${JSON.stringify({ run_id: receipt.run_id, rows: receipt.rows }, null, 2)}\n`);
       }, verifySample);
-      expectReject("sample-capture-case-identity", (copy) => {
-        const runDir = path.dirname(rawPath(copy));
-        const file = path.join(runDir, "run-manifest.json");
-        const manifest = readJson(file);
-        manifest.captures[0].case_id = "screen.invoice.detail::unselected::light::viewport-1280";
-        fs.writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`);
-      }, verifySample);
       expectReject("sample-root-symlink-safe-read", (copy) => {
         const outside = path.join(path.dirname(copy), "outside-sample-safe-root");
         fs.renameSync(path.join(copy, "sample"), outside);
@@ -1391,16 +1447,6 @@ function runConsumerCorruptionTests(bundleDir, sampleResult) {
       fs.renameSync(receipt, outside);
       fs.symlinkSync(outside, receipt);
     });
-    if (!incomplete) {
-      expectReject("sample-capture-symlink", (copy) => {
-        const runDir = path.dirname(rawPath(copy));
-        const manifest = readJson(path.join(runDir, "run-manifest.json"));
-        const capture = path.join(runDir, manifest.captures[0].path);
-        const outside = path.join(path.dirname(copy), "outside-capture.png");
-        fs.renameSync(capture, outside);
-        fs.symlinkSync(outside, capture);
-      });
-    }
     expectReject("catalog-bytes", (copy) => fs.appendFileSync(path.join(copy, "256.1-CATALOG.json"), " "));
     expectReject("missing-receipt", (copy) => fs.unlinkSync(rawPath(copy)));
     expectReject("wrong-run-id", (copy) => { const file = rawPath(copy); const receipt = readJson(file); receipt.run_id = "forged-run"; fs.writeFileSync(file, JSON.stringify(receipt)); });
@@ -1411,8 +1457,10 @@ function runConsumerCorruptionTests(bundleDir, sampleResult) {
     expectReject("output-hash", (copy) => {
       const runDir = path.join(copy, "sample", fs.readdirSync(path.join(copy, "sample")).find((name) => name.startsWith("run-")));
       const manifest = readJson(path.join(runDir, "run-manifest.json"));
-      const output = incomplete ? "admin-catalog-rendered-cases.json" : manifest.captures[0].path;
-      fs.appendFileSync(path.join(runDir, output), "corrupt");
+      const output = incomplete
+        ? path.join(runDir, "admin-catalog-rendered-cases.json")
+        : path.join(copy, manifest.captures[0].path);
+      fs.appendFileSync(output, "corrupt");
     });
     expectReject("output-pointer", (copy) => { const file = rawPath(copy); const receipt = readJson(file); receipt.rows[0].output_locator.pointer = "/rows/999999"; fs.writeFileSync(file, JSON.stringify(receipt)); });
     expectReject("protected-source", (copy) => { const file = path.join(copy, "SOURCE-SNAPSHOT.json"); const snapshot = readJson(file); const key = ".planning/ROADMAP.md"; snapshot.protected_files[key] = "0".repeat(64); fs.writeFileSync(file, JSON.stringify(snapshot)); });
@@ -1534,6 +1582,19 @@ if (isNodeTestWorker) {
       const relative = `${phaseRelative}/evidence/2026-11-16-plan14`;
       fs.mkdirSync(path.join(root, relative), { recursive: true });
       assert.equal(path.relative(root, resolveBundleCatalogPath(root, relative)), path.join(relative, "256.1-CATALOG.json"));
+    } finally { fs.rmSync(root, { recursive: true, force: true }); }
+  });
+  test("accepts canonical Plan 15 dated and nonce catalog destinations", () => {
+    const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "plan15-test-")));
+    try {
+      for (const name of ["2026-11-16-plan15", "2026-11-16-plan15-capture-path-contract-123"]) {
+        const relative = `${phaseRelative}/evidence/${name}`;
+        fs.mkdirSync(path.join(root, relative), { recursive: true });
+        assert.equal(path.relative(root, resolveBundleCatalogPath(root, relative)), path.join(relative, "256.1-CATALOG.json"));
+      }
+      const wrongPlan = `${phaseRelative}/evidence/2026-11-16-plan16`;
+      fs.mkdirSync(path.join(root, wrongPlan), { recursive: true });
+      assert.throws(() => resolveBundleCatalogPath(root, wrongPlan), /Plan 13, Plan 14 or Plan 15/);
     } finally { fs.rmSync(root, { recursive: true, force: true }); }
   });
   test("freeze rejects a bundle catalog without the complete canonical source binding", () => {
@@ -1944,7 +2005,7 @@ if (isNodeTestWorker) {
     try {
       const evidence = path.join(root, phaseRelative, "evidence");
       fs.mkdirSync(evidence, { recursive: true });
-      for (const invalid of [`${phaseRelative}/evidence/../2026-11-16-plan13`, `${phaseRelative}/evidence-evil/2026-11-16-plan13`, `${phaseRelative}/evidence/wrong-plan13`]) assert.throws(() => resolveBundleDirectory(root, invalid));
+      for (const invalid of [`${phaseRelative}/evidence/../2026-11-16-plan13`, `${phaseRelative}/evidence-evil/2026-11-16-plan13`, `${phaseRelative}/evidence/wrong-plan13`, `${phaseRelative}/evidence/2026-11-16-plan16`]) assert.throws(() => resolveBundleDirectory(root, invalid));
       const outside = fs.mkdtempSync(path.join(os.tmpdir(), "plan13-outside-"));
       try { fs.symlinkSync(outside, path.join(evidence, "2026-11-16-plan13"), "dir"); assert.throws(() => resolveBundleDirectory(root, bundleRelative)); }
       finally { fs.rmSync(outside, { recursive: true, force: true }); }

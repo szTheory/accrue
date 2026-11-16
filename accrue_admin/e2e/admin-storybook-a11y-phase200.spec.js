@@ -1,4 +1,5 @@
 const fs = require("fs");
+const os = require("os");
 const path = require("path");
 const { test, expect } = require("@playwright/test");
 const AxeBuilder = require("@axe-core/playwright").default;
@@ -12,11 +13,11 @@ const PATTERN_CONTRACT_STYLE_SOURCES = [
   "accrue_admin/assets/css/app.css",
 ];
 const PLAN13_PHASE_RELATIVE = ".planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook";
-const PLAN13_BUNDLE_NAME = /^(?:\d{4}-\d{2}-\d{2}-plan13|2026-11-16-plan14)(?:-[A-Za-z0-9][A-Za-z0-9-]*)?$/;
+const PLAN13_BUNDLE_NAME = /^(?:\d{4}-\d{2}-\d{2}-plan13|2026-11-16-plan14|2026-11-16-plan15)(?:-[A-Za-z0-9][A-Za-z0-9-]*)?$/;
 
 function resolvePlan13BundleDir(repoRoot, requested) {
   if (typeof requested !== "string" || !requested || path.isAbsolute(requested) || requested.includes("\\")) {
-    throw new Error("ACCRUE_ADMIN_CATALOG_BUNDLE_DIR must be a repository-relative Plan 13 or Plan 14 evidence directory");
+    throw new Error("ACCRUE_ADMIN_CATALOG_BUNDLE_DIR must be a repository-relative Phase 256.1 evidence directory");
   }
   if (requested.split("/").some((part) => !part || part === "." || part === "..")) {
     throw new Error("ACCRUE_ADMIN_CATALOG_BUNDLE_DIR cannot contain empty, dot, or traversal segments");
@@ -36,7 +37,7 @@ function resolvePlan13BundleDir(repoRoot, requested) {
     underEvidence.includes(path.sep) ||
     !PLAN13_BUNDLE_NAME.test(underEvidence)
   ) {
-    throw new Error("ACCRUE_ADMIN_CATALOG_BUNDLE_DIR must be a canonical dated Plan 13 or Plan 14 child of Phase 256.1 evidence");
+    throw new Error("ACCRUE_ADMIN_CATALOG_BUNDLE_DIR must be a canonical dated Plan 13, Plan 14 or Plan 15 child of Phase 256.1 evidence");
   }
   let current = root;
   for (const part of relative.split(path.sep)) {
@@ -47,6 +48,21 @@ function resolvePlan13BundleDir(repoRoot, requested) {
   }
   if (fs.realpathSync(absolute) !== absolute) throw new Error("Plan 13 bundle directory does not resolve canonically");
   return absolute;
+}
+
+function assertPlan15BundleSelectorContract() {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "plan15-selector-")));
+  try {
+    for (const name of ["2026-11-16-plan15", "2026-11-16-plan15-capture-path-contract-123"]) {
+      const relative = `${PLAN13_PHASE_RELATIVE}/evidence/${name}`;
+      fs.mkdirSync(path.join(root, relative), { recursive: true });
+      expect(resolvePlan13BundleDir(root, relative)).toBe(path.resolve(root, relative));
+    }
+    expect(() => resolvePlan13BundleDir(root, `${PLAN13_PHASE_RELATIVE}/evidence/2026-11-16-plan16`))
+      .toThrow(/Plan 13, Plan 14 or Plan 15/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 }
 
 function matchesPatternContractDocumentation(pair, routePath, facts) {
@@ -349,6 +365,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
       if (bundleMode && reviewSelectorNames.some((name) => process.env[name] !== undefined)) {
         throw new Error("Plan 13 bundle capture cannot be combined with Phase 257.1 review selectors");
       }
+      if (bundleMode) assertPlan15BundleSelectorContract();
       const bundleDir = bundleMode ? resolvePlan13BundleDir(repoRoot, bundleSelector) : null;
       if (sampleMode && !sampleSelector.trim()) throw new Error("ACCRUE_ADMIN_CATALOG_SAMPLE_CASES cannot be empty");
       const phase2571Dir = path.join(repoRoot, ".planning", "phases", "257.1-admin-scenario-design-review-and-coverage");
