@@ -802,6 +802,69 @@ function parseOptions(args) {
   return { options, command };
 }
 
+const CATALOG_BROWSER_SPEC = "e2e/admin-storybook-a11y-phase200.spec.js";
+const CATALOG_BROWSER_GREP = "high-volume catalog matrix";
+
+function readBrowserArgument(args, name) {
+  const matches = [];
+  for (let index = 0; index < args.length; index += 1) {
+    const argument = args[index];
+    if (argument === name) {
+      const value = args[index + 1];
+      if (!value || value.startsWith("--")) fail(`${name} requires one value`);
+      matches.push(value);
+      index += 1;
+    } else if (argument.startsWith(`${name}=`)) {
+      matches.push(argument.slice(name.length + 1));
+    }
+  }
+  if (matches.length > 1) fail(`${name} may be selected only once`);
+  return matches[0] ?? null;
+}
+
+export function browserLaneSelection(options = {}, args = []) {
+  const lane = String(options.lane || "admin-review");
+  if (lane === "admin-review") return { lane };
+  if (lane !== "admin-test") fail("browser lane must be admin-review or admin-test");
+
+  const optionValues = new Set();
+  for (let index = 0; index < args.length; index += 1) {
+    const argument = args[index];
+    if (["--project", "--workers", "--grep", "--reporter", "--output"].includes(argument)) {
+      if (!args[index + 1] || args[index + 1].startsWith("--")) fail(`${argument} requires one value`);
+      optionValues.add(index + 1);
+      index += 1;
+    }
+  }
+
+  const positional = args.filter((argument, index) => !argument.startsWith("-") && !optionValues.has(index));
+  if (positional.length !== 1 || positional[0] !== CATALOG_BROWSER_SPEC) {
+    fail("admin-test browser lane is limited to the Phase 200 catalog spec");
+  }
+  const allowedOptions = new Set(["--project", "--workers", "--grep", "--reporter", "--output", "--list"]);
+  for (let index = 0; index < args.length; index += 1) {
+    const argument = args[index];
+    if (argument === CATALOG_BROWSER_SPEC) continue;
+    if (optionValues.has(index)) continue;
+    const option = argument.includes("=") ? argument.slice(0, argument.indexOf("=")) : argument;
+    if (!allowedOptions.has(option)) fail(`admin-test browser option is not allowed: ${argument}`);
+  }
+
+  if (readBrowserArgument(args, "--project") !== "chromium-desktop") {
+    fail("admin-test browser lane requires --project=chromium-desktop");
+  }
+  if (readBrowserArgument(args, "--workers") !== "1") {
+    fail("admin-test browser lane requires --workers=1");
+  }
+  if (readBrowserArgument(args, "--grep") !== CATALOG_BROWSER_GREP) {
+    fail(`admin-test browser lane requires --grep '${CATALOG_BROWSER_GREP}'`);
+  }
+  const reporter = readBrowserArgument(args, "--reporter");
+  if (reporter != null && !["json", "list"].includes(reporter)) fail("admin-test browser reporter must be json or list");
+  if (args.includes("--list") && reporter !== "list") fail("admin-test --list requires --reporter=list");
+  return { lane };
+}
+
 // ACCRUE_ADMIN_E2E_PORT names the admin lanes' endpoint (CI sets 4019 job-wide); the host-heldout
 // lane keeps its own fixed port and must not inherit the admin value.
 export async function lanePort(options, env = process.env, pickFreePort = chooseFreePort) {
@@ -848,11 +911,12 @@ async function runOwned(options, command, args, cwd, waitForHealth = false) {
 }
 
 async function browser(options, args) {
+  const selection = browserLaneSelection(options, args);
   const partition = options.partition || process.env.MIX_TEST_PARTITION || freshPartition();
   const port = Number(options.port || await chooseFreePort());
   const identityNonce = process.env.PHASE252_E2E_NONCE || nonce();
   const config = buildLaunchConfig({
-    lane: "admin-review",
+    lane: selection.lane,
     partition,
     port,
     pgHost: process.env.PGHOST || "127.0.0.1",

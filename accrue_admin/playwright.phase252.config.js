@@ -21,7 +21,11 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
   throw new Error("Phase 252 browser launcher supplied an invalid owned port");
 }
 const baseURL = `http://127.0.0.1:${port}`;
-const launcher = `node ../scripts/dev/phase252_lab.mjs serve --lane admin-review --partition ${process.env.PHASE252_E2E_PARTITION} --port ${port}`;
+const lane = process.env.PHASE252_E2E_LANE || "admin-review";
+if (!["admin-review", "admin-test"].includes(lane)) {
+  throw new Error("Phase 252 browser launcher requires the admin-review or admin-test lane");
+}
+const launcher = `node ../scripts/dev/phase252_lab.mjs serve --lane ${lane} --partition ${process.env.PHASE252_E2E_PARTITION} --port ${port}`;
 
 module.exports = defineConfig({
   testDir: "./e2e",
