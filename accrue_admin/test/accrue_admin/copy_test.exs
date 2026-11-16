@@ -483,6 +483,26 @@ defmodule AccrueAdmin.CopyTest do
     end
   end
 
+  test "dunning collection feedback stays separate from subscription history" do
+    queue_empty = Copy.resource_state_copy(:dunning, :queue_empty)
+    loading = Copy.resource_state_copy(:dunning, :loading)
+
+    subscription_history =
+      Copy.resource_state_copy(:dunning, :queue_empty, surface: :subscription_detail)
+
+    assert queue_empty.heading == "No subscriptions currently need payment retry"
+    assert queue_empty.body == "No subscriptions are currently in an active payment retry."
+    refute queue_empty.body =~ "recovered"
+    refute queue_empty.body =~ "exhausted"
+
+    assert loading.heading == "Loading at-risk subscriptions"
+    assert loading.body == "Checking which subscriptions currently need payment retry."
+    refute loading.body =~ "window"
+
+    assert subscription_history.body == Copy.dunning_empty_state_body()
+    refute subscription_history.body == queue_empty.body
+  end
+
   test "CPY-01 list and recovery page call sites use the shared resource-state helpers" do
     call_sites = %{
       "lib/accrue_admin/live/customers_live.ex" => :customers,
