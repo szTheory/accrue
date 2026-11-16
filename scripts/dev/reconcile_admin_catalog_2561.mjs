@@ -1741,6 +1741,7 @@ if (isNodeTestWorker) {
       const allExpected = renderedCaseIds(caseIds(catalog), themes, widths);
       const selected = renderedCaseIds(pairIds, themes, widths);
       const omitted = allExpected.filter((id) => !selected.includes(id));
+      const captureBytes = Buffer.from("synthetic incomplete sample capture");
       const row = {
         entry_id: "screen.invoice.detail",
         state: "success",
@@ -1757,7 +1758,11 @@ if (isNodeTestWorker) {
         status: "incomplete_sample",
         selected_case_ids: selected,
         omitted_case_ids: omitted,
-        captures: [],
+        captures: [{
+          case_id: "screen.invoice.detail::success::light::viewport-1280",
+          path: `sample/run-${runId}/captures/capture-0.png`,
+          sha256: sha256(captureBytes),
+        }],
         started_at: "2026-11-16T04:10:00.000Z",
         finished_at: "2026-11-16T04:10:05.000Z",
         row_count: 1,
@@ -1792,6 +1797,8 @@ if (isNodeTestWorker) {
         output_files: ["admin-catalog-rendered-cases.json"],
         failures: ["one selected sample row failed before its rendering gates completed"],
       };
+      fs.mkdirSync(path.join(runDir, "captures"), { recursive: true });
+      fs.writeFileSync(path.join(runDir, "captures", "capture-0.png"), captureBytes);
       fs.writeFileSync(path.join(runDir, "run-manifest.json"), `${JSON.stringify(runManifest, null, 2)}\n`);
       fs.writeFileSync(path.join(runDir, "admin-catalog-rendered-cases.json"), `${JSON.stringify({ schema_version: 1, run_id: runId, rows: [row] }, null, 2)}\n`);
       fs.writeFileSync(path.join(runDir, "admin-catalog-browser-receipt.json"), `${JSON.stringify(receipt, null, 2)}\n`);
@@ -1841,10 +1848,10 @@ if (isNodeTestWorker) {
       fs.mkdirSync(path.join(sampleRunDir, "captures"), { recursive: true });
       const sampleRows = makeRows(selected);
       const captures = selected.map((caseId, index) => {
-        const relative = `captures/capture-${index}.png`;
+        const runRelative = `captures/capture-${index}.png`;
         const bytes = Buffer.from(`synthetic test-only capture ${index}`);
-        fs.writeFileSync(path.join(sampleRunDir, relative), bytes);
-        return { case_id: caseId, path: relative, sha256: sha256(bytes) };
+        fs.writeFileSync(path.join(sampleRunDir, runRelative), bytes);
+        return { case_id: caseId, path: `sample/run-${sampleRunId}/${runRelative}`, sha256: sha256(bytes) };
       });
       const sampleManifest = {
         schema_version: 1,
