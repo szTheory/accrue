@@ -206,8 +206,10 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLiveTest do
       |> Floki.parse_fragment!()
       |> Floki.find(".ax-recovery-coverage")
 
-    assert Floki.text(coverage) =~ "Data since January 1, 2024. Reporting windows use UTC."
+    assert Floki.text(coverage) =~ "Historical event data is available from January 1, 2024."
     refute Floki.text(window_nav) =~ "Historical data coverage"
+    assert html =~ "Selected reporting interval (inclusive, UTC)"
+    assert html =~ ~s(data-ax-recovery-report-bounds)
 
     assert Floki.find(coverage, "a") == []
     assert html =~ "Unavailable amounts are not counted as zero."
@@ -223,17 +225,91 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLiveTest do
     assert active_window_label(html) =~ "30 days"
 
     assert data_attr_count(html, "data-ax-overview") == 1
-    assert data_attr_count(html, "data-ax-recovery-hero") == 1
     assert data_attr_count(html, "data-ax-recovery-work-queue") == 1
+    assert data_attr_count(html, "data-ax-recovery-recorded-outcomes") == 1
     assert data_attr_count(html, "data-ax-recovery-supporting-funnel") == 1
 
     assert recovery_band_order(html) == [
-             :hero,
              :work_queue,
+             :recorded_outcomes,
              :supporting_funnel
            ]
 
     refute html =~ ~s(data-ax-zone="kpi-cluster")
+  end
+
+  @tag :phase2576_red
+  test "uses inclusive selected bounds for outcomes while keeping old retry work in scope", %{
+    conn: conn
+  } do
+    fixture = recovery_navigation_fixture()
+    now = Accrue.Clock.utc_now()
+    since = DateTime.add(now, -7 * 86_400, :second)
+    inside = DateTime.add(since, 1, :second)
+    before = DateTime.add(since, -1, :second)
+    after_until = DateTime.add(now, 1, :second)
+
+    old_at_risk =
+      insert_subscription(fixture.allowed_customer, %{
+        status: :past_due,
+        dunning_campaign_started_at: DateTime.add(now, -120 * 86_400, :second)
+      })
+
+    record_dunning_event("dunning.campaign_started", old_at_risk, %{
+      campaign_anchor: DateTime.to_iso8601(old_at_risk.dunning_campaign_started_at)
+    })
+
+    insert_raw_recovery_event(fixture.allowed_recovered.id, before, "usd", 4_000)
+    insert_raw_recovery_event(fixture.allowed_recovered.id, since, "usd", 1_000)
+    insert_raw_recovery_event(fixture.allowed_recovered.id, inside, "usd", 2_000)
+    insert_raw_recovery_event(fixture.allowed_recovered.id, now, "usd", 3_000)
+    insert_raw_recovery_event(fixture.allowed_recovered.id, after_until, "usd", 5_000)
+
+    conn =
+      Phoenix.ConnTest.init_test_session(conn,
+        admin_token: "admin",
+        active_organization_id: fixture.owner_id,
+        active_organization_slug: "allowed-org",
+        admin_organization_ids: [fixture.owner_id]
+      )
+
+    {:ok, view, _html} =
+      live_recovery(conn, "/billing/analytics/recovery?org=allowed-org&window=7d")
+
+    html = render(view)
+    assert html =~ "$72.34"
+    assert html =~ old_at_risk.id
+    refute html =~ "denied-recovery@example.com"
+    assert html =~ ~s(datetime="#{DateTime.to_iso8601(since)}")
+    assert html =~ ~s(datetime="#{DateTime.to_iso8601(now)}")
+
+    for window <- ["30d", "90d"] do
+      _loading = render_patch(view, "/billing/analytics/recovery?org=allowed-org&window=#{window}")
+      html = render_async(view)
+
+      assert active_window_label(html) =~ if(window == "30d", do: "30 days", else: "90 days")
+      assert html =~ old_at_risk.id
+      refute html =~ "denied-recovery@example.com"
+    end
+  end
+
+  test "does not draw a measured funnel when the selected interval has no campaigns", %{
+    conn: conn
+  } do
+    Application.put_env(:accrue_admin, :recovery_query_fun, fn _owner_scope, _since, _until ->
+      %{
+        stats: %{recovered: [], lost: []},
+        funnel: %{entered: 0, recovered: 0, exhausted: 0, active: 0},
+        at_risk: []
+      }
+    end)
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    assert {:ok, _view, html} = live_recovery(conn, "/billing/analytics/recovery?window=7d")
+
+    assert html =~ "No recorded campaigns in this reporting interval."
+    refute html =~ "Payment recovery funnel"
+    refute html =~ ~s(<svg class="ax-recovery-funnel")
   end
 
   describe "funnel rendering (DAN-09)" do
@@ -614,8 +690,8 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLiveTest do
 
   defp recovery_band_order(html) do
     [
-      hero: "data-ax-recovery-hero",
       work_queue: "data-ax-recovery-work-queue",
+      recorded_outcomes: "data-ax-recovery-recorded-outcomes",
       supporting_funnel: "data-ax-recovery-supporting-funnel",
       dashboard_kpi_cluster: ~s(data-ax-zone="kpi-cluster")
     ]
@@ -1027,6 +1103,7 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLiveTest do
 
     %{
       owner_id: "org_allowed",
+      allowed_customer: allowed_customer,
       allowed_recovered: allowed_recovered,
       allowed_at_risk: allowed_at_risk,
       denied_at_risk: denied_at_risk,
