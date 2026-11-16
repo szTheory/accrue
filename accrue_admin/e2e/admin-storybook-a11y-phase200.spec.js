@@ -53,6 +53,14 @@ function plan16SampleRegionFor(pair, width, theme, sampleMode) {
   return PLAN16_SAMPLE_REGION_CASES[`${pair.entry_id}::${pair.state}`] || null;
 }
 
+async function positionPlan18InvoiceSummary(cardLocator) {
+  return cardLocator.evaluate(() => ({ moved: false, scroll_ancestor: null, pre_scroll_top: 0, post_scroll_top: 0 }));
+}
+
+function plan18LandmarkLookupSelector(spec, landmark) {
+  return landmark.selector;
+}
+
 function resolvePlan13BundleDir(repoRoot, requested) {
   if (typeof requested !== "string" || !requested || path.isAbsolute(requested) || requested.includes("\\")) {
     throw new Error("ACCRUE_ADMIN_CATALOG_BUNDLE_DIR must be a repository-relative Phase 256.1 evidence directory");
@@ -91,7 +99,7 @@ function resolvePlan13BundleDir(repoRoot, requested) {
 function assertPlan16BundleSelectorContract() {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "plan15-selector-")));
   try {
-    for (const name of ["2026-11-16-plan15", "2026-11-16-plan15-capture-path-contract-123", "2026-11-16-plan16", "2026-11-16-plan17"]) {
+  for (const name of ["2026-11-16-plan15", "2026-11-16-plan15-capture-path-contract-123", "2026-11-16-plan16", "2026-11-16-plan17", "2026-11-16-plan18"]) {
       const relative = `${PLAN13_PHASE_RELATIVE}/evidence/${name}`;
       fs.mkdirSync(path.join(root, relative), { recursive: true });
       expect(resolvePlan13BundleDir(root, relative)).toBe(path.resolve(root, relative));
@@ -102,8 +110,23 @@ function assertPlan16BundleSelectorContract() {
       .toThrow(/Plan 13, Plan 14, Plan 15, Plan 16 or Plan 17/);
     expect(() => resolvePlan13BundleDir(root, `${PLAN13_PHASE_RELATIVE}/evidence/2026-11-16-plan17-capture-123`))
       .toThrow(/Plan 13, Plan 14, Plan 15, Plan 16 or Plan 17/);
-    expect(() => resolvePlan13BundleDir(root, `${PLAN13_PHASE_RELATIVE}/evidence/2026-11-16-plan18`))
-      .toThrow(/Plan 13, Plan 14, Plan 15, Plan 16 or Plan 17/);
+  for (const invalid of [
+    `${PLAN13_PHASE_RELATIVE}/evidence/2026-11-16-plan18-capture-123`,
+    `${PLAN13_PHASE_RELATIVE}/evidence/2026-11-16-plan18-sibling`,
+    `${PLAN13_PHASE_RELATIVE}/evidence/2026-11-16-plan18/child`,
+    `${PLAN13_PHASE_RELATIVE}/evidence/../2026-11-16-plan18`,
+    `/${PLAN13_PHASE_RELATIVE}/evidence/2026-11-16-plan18`,
+    `${PLAN13_PHASE_RELATIVE}\\evidence\\2026-11-16-plan18`,
+  ]) expect(() => resolvePlan13BundleDir(root, invalid)).toThrow();
+    const fixedPlan18 = path.join(root, PLAN13_PHASE_RELATIVE, "evidence", "2026-11-16-plan18");
+    const outside = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "plan18-selector-outside-")));
+    try {
+      fs.rmSync(fixedPlan18, { recursive: true, force: true });
+      fs.symlinkSync(outside, fixedPlan18, "dir");
+      expect(() => resolvePlan13BundleDir(root, `${PLAN13_PHASE_RELATIVE}/evidence/2026-11-16-plan18`)).toThrow(/symlink/);
+    } finally {
+      fs.rmSync(outside, { recursive: true, force: true });
+    }
     for (const invalid of [
       `${PLAN13_PHASE_RELATIVE}/evidence/2026-11-16-plan17-sibling`,
       `${PLAN13_PHASE_RELATIVE}/evidence/2026-11-16-plan17/child`,
@@ -116,8 +139,77 @@ function assertPlan16BundleSelectorContract() {
   }
 }
 
-test("Plan17 catalog destination accepts only the fixed basename", () => {
+test("Plan18 catalog destination accepts only the fixed basename", () => {
   assertPlan16BundleSelectorContract();
+});
+
+test("Plan18 sample framing and scoped-landmark contracts", async ({ page }) => {
+  await page.setContent(`
+    <style>
+      html, body { margin: 0; }
+      #psb-live-container { height: 900px; overflow-y: auto; }
+      .ax-invoice-detail-page { height: 2200px; padding-top: 1000px; box-sizing: border-box; }
+      .ax-summary-card { height: 380px; margin: 0 24px; padding: 16px; box-sizing: border-box; }
+      [data-ax-action-band] { height: 120px; margin: 24px; }
+    </style>
+    <main id="psb-live-container">
+      <article class="ax-invoice-detail-page">
+        <section class="ax-summary-card">
+          <h2>Invoice INV-2048 · Paid</h2>
+          <dl data-ax-summary-list>
+            <div><dt>Status</dt><dd>Paid</dd></div>
+            <div><dt>Amount remaining</dt><dd>$0.00</dd></div>
+            <div><dt>Amount paid</dt><dd>$42.00</dd></div>
+          </dl>
+        </section>
+        <section data-ax-action-band>View the next step</section>
+      </article>
+    </main>
+    <details id="webhook-raw-payload" open>
+      <summary class="ax-disclosure-summary">Raw payload</summary>
+      <pre>{"id":"evt_plan18"}</pre>
+    </details>
+  `);
+
+  const card = page.locator(".ax-summary-card");
+  const before = await page.locator("#psb-live-container").evaluate((element) => element.scrollTop);
+  const scroll = await positionPlan18InvoiceSummary(card);
+  const after = await page.locator("#psb-live-container").evaluate((element) => element.scrollTop);
+  expect(scroll.moved).toBe(true);
+  expect(after).not.toBe(before);
+
+  for (const selector of [".ax-summary-card", '[data-ax-summary-list] dt', "[data-ax-action-band]"]) {
+    const matches = page.locator(selector);
+    const count = await matches.count();
+    for (let index = 0; index < count; index += 1) {
+      const landmark = matches.nth(index);
+      const bounds = await landmark.evaluate((element) => {
+        const rect = element.getBoundingClientRect();
+        const points = [];
+        for (const y of [0.1, 0.5, 0.9]) for (const x of [0.1, 0.5, 0.9]) {
+          const px = rect.left + rect.width * x;
+          const py = rect.top + rect.height * y;
+          const hit = document.elementFromPoint(px, py);
+          points.push(Boolean(hit && (hit === element || element.contains(hit))));
+        }
+        return { top: rect.top, bottom: rect.bottom, points };
+      });
+      expect(bounds.top).toBeGreaterThanOrEqual(0);
+      expect(bounds.bottom).toBeLessThanOrEqual(900);
+      expect(bounds.points).toHaveLength(9);
+      expect(bounds.points.every(Boolean)).toBe(true);
+    }
+  }
+
+  const spec = PLAN16_SAMPLE_REGION_CASES["screen.webhook.detail::raw_payload"];
+  const summary = spec.landmarks[0];
+  expect(summary.selector).toBe("#webhook-raw-payload > summary.ax-disclosure-summary");
+  const lookup = plan18LandmarkLookupSelector(spec, summary);
+  expect(lookup).toBe(":scope > summary.ax-disclosure-summary");
+  const disclosure = page.locator("#webhook-raw-payload");
+  await expect(disclosure.locator(lookup)).toHaveCount(1);
+  await expect(disclosure.locator(lookup)).toHaveText("Raw payload");
+  await expect(disclosure.locator(":scope > pre")).toHaveText('{"id":"evt_plan18"}');
 });
 
 test("Plan16 sample source-region selection is limited to three light viewport-1280 cases", () => {

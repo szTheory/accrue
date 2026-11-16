@@ -1831,7 +1831,7 @@ if (isNodeTestWorker) {
       const nonceBundle = `${phaseRelative}/evidence/2026-11-16-plan16-source-bound-sample-123`;
       fs.mkdirSync(path.join(root, nonceBundle), { recursive: true });
       assert.throws(() => resolveBundleCatalogPath(root, nonceBundle), /Plan 13, Plan 14, Plan 15, Plan 16 or Plan 17/);
-      const unknownPlan = `${phaseRelative}/evidence/2026-11-16-plan18`;
+      const unknownPlan = `${phaseRelative}/evidence/2026-11-16-plan19`;
       fs.mkdirSync(path.join(root, unknownPlan), { recursive: true });
       assert.throws(() => resolveBundleCatalogPath(root, unknownPlan), /Plan 13, Plan 14, Plan 15, Plan 16 or Plan 17/);
     } finally { fs.rmSync(root, { recursive: true, force: true }); }
@@ -1841,16 +1841,42 @@ if (isNodeTestWorker) {
     try {
       const relative = `${phaseRelative}/evidence/2026-11-16-plan17`;
       fs.mkdirSync(path.join(root, relative), { recursive: true });
-      assert.equal(path.relative(root, resolveBundleCatalogPath(root, relative)), path.join(relative, "256.1-CATALOG.json"));
+      const catalogPath = resolveBundleCatalogPath(root, relative);
+      assert.equal(path.relative(root, catalogPath), path.join(relative, "256.1-CATALOG.json"));
       for (const invalid of [
         `${phaseRelative}/evidence/2026-11-16-plan17-nonce-123`,
         `${phaseRelative}/evidence/2026-11-16-plan17-sibling`,
         `${phaseRelative}/evidence/2026-11-16-plan17/child`,
         `${phaseRelative}/evidence/../2026-11-16-plan17`,
-        `${phaseRelative}/evidence/2026-11-16-plan18`,
       ]) assert.throws(() => resolveBundleCatalogPath(root, invalid));
       assert.throws(() => resolveBundleCatalogPath(root, path.join(root, relative)));
       assert.throws(() => resolveBundleCatalogPath(root, `${relative}\\child`));
+    } finally { fs.rmSync(root, { recursive: true, force: true }); }
+  });
+  test("accepts only the fixed Plan 18 destination and rejects every alternate path", () => {
+    const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "plan18-test-")));
+    try {
+      const relative = `${phaseRelative}/evidence/2026-11-16-plan18`;
+      fs.mkdirSync(path.join(root, relative), { recursive: true });
+      const catalogPath = resolveBundleCatalogPath(root, relative);
+      assert.equal(path.relative(root, catalogPath), path.join(relative, "256.1-CATALOG.json"));
+      for (const invalid of [
+        `${phaseRelative}/evidence/2026-11-16-plan18-capture-123`,
+        `${phaseRelative}/evidence/2026-11-16-plan18-sibling`,
+        `${phaseRelative}/evidence/2026-11-16-plan18/child`,
+        `${phaseRelative}/evidence/../2026-11-16-plan18`,
+        `/${phaseRelative}/evidence/2026-11-16-plan18`,
+        `${phaseRelative}\\evidence\\2026-11-16-plan18`,
+      ]) assert.throws(() => resolveBundleCatalogPath(root, invalid));
+      writeExclusive(catalogPath, Buffer.from("first"));
+      assert.throws(() => writeExclusive(catalogPath, Buffer.from("second")), /EEXIST/);
+      assert.equal(fs.readFileSync(catalogPath, "utf8"), "first", "an existing Plan 18 export was overwritten");
+      const outside = fs.mkdtempSync(path.join(os.tmpdir(), "plan18-outside-"));
+      try {
+        fs.rmSync(path.join(root, relative), { recursive: true, force: true });
+        fs.symlinkSync(outside, path.join(root, relative), "dir");
+        assert.throws(() => resolveBundleCatalogPath(root, relative), /symlink/);
+      } finally { fs.rmSync(outside, { recursive: true, force: true }); }
     } finally { fs.rmSync(root, { recursive: true, force: true }); }
   });
   test("complete sample consumer rejects forged Plan 16 source-region metadata", () => {
@@ -2050,6 +2076,14 @@ if (isNodeTestWorker) {
           fs.writeFileSync(snapshotPath, `${JSON.stringify(snapshot, null, 2)}\n`);
           assert.throws(() => verifySample(plan17Copy), /canonical Phase 256\.1 evidence source/, `${invalidName} source binding unexpectedly passed verifySample`);
         }
+        snapshot.catalog_source = `${phaseRelative}/evidence/2026-11-16-plan18/256.1-CATALOG.json`;
+        fs.writeFileSync(snapshotPath, `${JSON.stringify(snapshot, null, 2)}\n`);
+        assert.equal(verifySample(plan17Copy).full_matrix_authorized, true, "clean source-backed Plan 18 catalog binding failed");
+        for (const invalidName of ["2026-11-16-plan18-capture-123", "2026-11-16-plan18-sibling"]) {
+          snapshot.catalog_source = `${phaseRelative}/evidence/${invalidName}/256.1-CATALOG.json`;
+          fs.writeFileSync(snapshotPath, `${JSON.stringify(snapshot, null, 2)}\n`);
+          assert.throws(() => verifySample(plan17Copy), /canonical Phase 256\.1 evidence source/, `${invalidName} source binding unexpectedly passed verifySample`);
+        }
       } finally { fs.rmSync(plan17Copy, { recursive: true, force: true }); }
       for (const caseId of requiredCases) {
         mutateAndReject(bundle, caseId, "missing-region", (record) => { delete record.capture_region; });
@@ -2070,6 +2104,30 @@ if (isNodeTestWorker) {
         mutateAndReject(bundle, caseId, "non-finite-landmark", (record) => { record.capture_region.landmarks[0].bounds_css_px.width = null; });
         mutateAndReject(bundle, caseId, "wrong-source-binding", (record) => { record.capture_region.source_bindings[0].sha256 = "0".repeat(64); });
       }
+      const invoiceSuccess = requiredCases[0];
+      const webhookPayload = requiredCases[2];
+      const landmark = (record, id) => record.capture_region.landmarks.find((item) => item.id === id);
+      mutateAndReject(bundle, invoiceSuccess, "invoice-card-negative-plan17-coordinate", (record) => {
+        landmark(record, "invoice-summary-card").bounds_css_px.y = -313.5;
+      });
+      mutateAndReject(bundle, invoiceSuccess, "invoice-card-partially-clipped", (record) => {
+        landmark(record, "invoice-summary-card").bounds_css_px.y = -0.5;
+      });
+      mutateAndReject(bundle, webhookPayload, "webhook-summary-missing", (record) => {
+        record.capture_region.landmarks = record.capture_region.landmarks.filter((item) => item.id !== "raw-payload-summary");
+      });
+      mutateAndReject(bundle, webhookPayload, "webhook-summary-null-bounds", (record) => {
+        landmark(record, "raw-payload-summary").bounds_css_px = null;
+      });
+      mutateAndReject(bundle, webhookPayload, "webhook-summary-empty-text", (record) => {
+        landmark(record, "raw-payload-summary").visible_text = "";
+      });
+      mutateAndReject(bundle, webhookPayload, "webhook-summary-wrong-selector", (record) => {
+        landmark(record, "raw-payload-summary").selector = "#webhook-raw-payload > summary";
+      });
+      mutateAndReject(bundle, webhookPayload, "webhook-summary-false-hit-test", (record) => {
+        landmark(record, "raw-payload-summary").unobscured_points[4] = false;
+      });
       mutatePngDimensionAndReject(bundle, requiredCases[0]);
       mutateAndReject(bundle, requiredCases[2], "closed-disclosure", (record) => { record.capture_region.disclosure.open = false; });
       mutateAndReject(bundle, requiredCases[2], "empty-disclosure", (record) => { record.capture_region.disclosure.visible_json_text = ""; });

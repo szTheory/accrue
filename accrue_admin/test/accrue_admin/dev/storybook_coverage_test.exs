@@ -363,7 +363,6 @@ defmodule AccrueAdmin.Dev.StorybookCatalogExportTest do
     for invalid_name <- [
           "2026-11-16-plan17-nonce-123",
           "2026-11-16-plan17-sibling",
-          "2026-11-16-plan18"
         ] do
       invalid = "../#{@phase_relative}/evidence/#{invalid_name}/256.1-CATALOG.json"
 
@@ -389,6 +388,70 @@ defmodule AccrueAdmin.Dev.StorybookCatalogExportTest do
         context.repository_root,
         context.admin_cwd,
         "../../outside/256.1-CATALOG.json"
+      )
+    end
+  end
+
+  test "accepts only the fixed Plan 18 destination and preserves exclusive writes", context do
+    bundle_name = "2026-11-16-plan18"
+    bundle_dir = Path.join(context.evidence_root, bundle_name)
+    File.mkdir_p!(bundle_dir)
+    requested = "../#{@phase_relative}/evidence/#{bundle_name}/256.1-CATALOG.json"
+    catalog_path = Path.join(bundle_dir, "256.1-CATALOG.json")
+
+    assert StorybookCatalogExport.resolve_bundle_catalog_path!(
+             context.repository_root,
+             context.admin_cwd,
+             requested
+           ) == catalog_path
+
+    for invalid_name <- [
+          "2026-11-16-plan18-capture-123",
+          "2026-11-16-plan18-sibling",
+          "2026-11-16-plan18/child"
+        ] do
+      invalid = "../#{@phase_relative}/evidence/#{invalid_name}/256.1-CATALOG.json"
+
+      assert_raise ArgumentError, fn ->
+        StorybookCatalogExport.resolve_bundle_catalog_path!(
+          context.repository_root,
+          context.admin_cwd,
+          invalid
+        )
+      end
+    end
+
+    for invalid <- [
+          "../../outside/256.1-CATALOG.json",
+          "../#{@phase_relative}\\evidence\\#{bundle_name}\\256.1-CATALOG.json"
+        ] do
+      assert_raise ArgumentError, fn ->
+        StorybookCatalogExport.resolve_bundle_catalog_path!(
+          context.repository_root,
+          context.admin_cwd,
+          invalid
+        )
+      end
+    end
+
+    File.write!(catalog_path, "first")
+
+    assert_raise ArgumentError, fn ->
+      StorybookCatalogExport.write_immutable!(catalog_path, "second")
+    end
+
+    assert File.read!(catalog_path) == "first"
+
+    outside = Path.join(context.repository_root, "outside-plan18")
+    File.mkdir_p!(outside)
+    File.rm_rf!(bundle_dir)
+    File.ln_s!(outside, bundle_dir)
+
+    assert_raise ArgumentError, ~r/symlink/, fn ->
+      StorybookCatalogExport.resolve_bundle_catalog_path!(
+        context.repository_root,
+        context.admin_cwd,
+        requested
       )
     end
   end
