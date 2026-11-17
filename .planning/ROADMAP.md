@@ -416,9 +416,16 @@ Plans:
 **Plans:** 4 plans
 
 Plans:
+**Wave 1**
 - [ ] 257.7-01-PLAN.md — Prove scoped activity-to-event return and a coherent actor/feed pilot.
+
+**Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 257.7-02-PLAN.md — Distinguish Recent activity and Audit Events navigation and preserve both return jobs.
+
+**Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 257.7-03-PLAN.md — Make useful activity states reviewable and verify truthful history failures.
+
+**Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 257.7-04-PLAN.md — Recheck shared consumers and close source-bound observable acceptance.
 
 ### Phase 257.8: Webhook failure and replay reachability (INSERTED)
