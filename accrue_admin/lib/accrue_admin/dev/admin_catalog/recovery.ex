@@ -163,12 +163,12 @@ if Mix.env() != :prod do
         audience:
           "Admin billing/support operator reviewing payment-retry observations; the role and prevalence of this recovery job are inferred from the source surface.",
         job:
-          "Compare recovered and exhausted recurring-revenue observations, inspect subscriptions currently in retry, and open the intended campaign history.",
+          "Review the current retry queue first, then inspect recorded recovery outcomes for a selected UTC interval and open the intended campaign history.",
         workflow: [
           "Open Payment recovery in the current Admin scope",
-          "Select a 7, 30, or 90 day UTC window",
-          "Read recovered and exhausted MRR by available currency; unavailable amounts are not zero",
-          "Review the active retry queue separately from historical outcomes and the supporting funnel",
+          "Review the current active retry queue and identify the subscription whose campaign history is relevant",
+          "Choose a supported 7, 30, or 90 day UTC interval for recorded outcomes; the selection does not change the queue",
+          "Read recovered and exhausted MRR by available currency and the supporting recorded-event funnel; unavailable amounts are not zero",
           "Open a selected subscription's recorded campaign history while preserving the recovery window"
         ],
         domain_language: [
@@ -250,14 +250,21 @@ if Mix.env() != :prod do
           state(
             "default",
             true,
-            "The recovery overview shows bounded synthetic observations through the existing production render/1 function.",
+            "The recovery overview shows the current retry queue first, followed by bounded synthetic recorded outcomes through the existing production render/1 function.",
+            @overview_live,
+            @page_story
+          ),
+          state(
+            "quiet_queue",
+            true,
+            "The current queue is empty while the selected interval still shows recovered and exhausted campaign outcomes and counts.",
             @overview_live,
             @page_story
           ),
           state(
             "unknown_evidence",
             true,
-            "Unsupported or missing aggregate currency remains Amount unavailable and is not represented as a zero amount.",
+            "A recovered amount is known while the exhausted amount remains unavailable; recorded outcomes and one in-progress campaign stay visible without implying a zero.",
             @overview_live,
             @page_story
           ),
@@ -296,7 +303,7 @@ if Mix.env() != :prod do
           "permission_disabled" =>
             "Not applicable: host authentication and owner-scope authorization are outside render/1.",
           "failure" => "failure",
-          "success" => "default",
+          "success" => "default, quiet_queue",
           "unknown_stale_evidence" => "unknown_evidence",
           "boundary" => "boundary",
           "long_content" => "long_content",
@@ -689,9 +696,9 @@ if Mix.env() != :prod do
               entry_id: @overview_id,
               state: "default",
               decision:
-                "Choose the recovery reporting window and inspect recorded outcomes separately from the active retry queue.",
+                "Review the current retry queue first, then choose a reporting interval for historical outcomes.",
               action:
-                "Read currency-paired recovered/exhausted MRR, the at-risk rows, and the supporting funnel.",
+                "Read the at-risk rows, then compare currency-paired recovered/exhausted MRR and the supporting funnel for the selected interval.",
               outcome:
                 "The selected list scope and a candidate subscription are visible as local observations.",
               recovery:
@@ -747,18 +754,18 @@ if Mix.env() != :prod do
           "render/1 header; handle_params/3; WindowSelector.window_selector/1"
         ),
         section(
-          "section.recovery.overview.mrr",
-          "Recovered and exhausted MRR",
-          "Compare recorded monthly recurring revenue by available currency without treating unavailable amounts as zero.",
-          @overview_live,
-          "render/1 recovery currency groups and MRR definition"
-        ),
-        section(
           "section.recovery.overview.retry-queue",
           "Subscriptions in retry",
-          "Find subscriptions currently in retry and open the selected campaign history with its return window.",
+          "Start with subscriptions currently in retry; the selected reporting interval below describes outcomes and does not change this queue.",
           "accrue_admin/lib/accrue_admin/components/at_risk_table.ex",
           "AtRiskTable.at_risk_table/1 and subscription_href/4"
+        ),
+        section(
+          "section.recovery.overview.mrr",
+          "Recorded recovery outcomes",
+          "Select a UTC interval for recovered and exhausted monthly recurring revenue without treating unavailable amounts as zero.",
+          @overview_live,
+          "render/1 recovery currency groups and MRR definition"
         ),
         section(
           "section.recovery.overview.funnel",

@@ -7,7 +7,7 @@ defmodule AccrueAdmin.Storybook.Pages.Recovery do
   alias AccrueAdmin.Storybook.AdminCatalogStory
   alias PhoenixStorybook.Stories.Variation
 
-  @overview_states ~w(boundary default duplicate_labels empty failure loading long_content unknown_evidence)
+  @overview_states ~w(boundary default duplicate_labels empty failure loading long_content quiet_queue unknown_evidence)
   @campaign_states ~w(boundary default empty long_content unknown_evidence)
 
   def doc, do: "Payment recovery overview and per-subscription recorded campaign history."

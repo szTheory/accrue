@@ -1538,9 +1538,27 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert html =~ "$123.45"
     assert html =~ "$45.67"
     assert html =~ "Recorded campaign outcomes for this selected interval."
-    assert html =~ "3"
-    assert render_catalog(overview.id, "empty") =~ "No recorded campaigns in this reporting interval."
-    refute render_catalog(overview.id, "empty") =~ "$0.00"
+    assert html =~ "5 campaigns entered, 3 recovered, 2 exhausted."
+    assert html =~ "0 recorded campaigns still in progress"
+    assert html =~ ~s(datetime="2026-09-26T12:00:00Z")
+    assert html =~ ~s(datetime="2026-10-26T12:00:00Z")
+
+    empty_html = render_catalog(overview.id, "empty")
+    assert empty_html =~ "No recorded campaigns in this reporting interval."
+    assert empty_html =~ "No subscriptions currently need payment retry"
+    refute empty_html =~ "Payment recovery funnel"
+    refute empty_html =~ "$0.00"
+
+    unknown_html = render_catalog(overview.id, "unknown_evidence")
+    assert unknown_html =~ "$123.45"
+    assert unknown_html =~ "Amount unavailable"
+    assert unknown_html =~ "2 campaigns entered, 1 recovered, 0 exhausted."
+    refute unknown_html =~ "$0.00"
+
+    boundary_html = render_catalog(overview.id, "boundary")
+    assert boundary_html =~ "$0.00"
+    assert boundary_html =~ "2 campaigns entered, 1 recovered, 1 exhausted."
+    refute boundary_html =~ "No recorded campaigns in this reporting interval."
   end
 
   test "recovery analytics classifies every state and preserves flow evidence and return context" do
@@ -1603,7 +1621,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     assert overview_states ==
              MapSet.new(
-               ~w(boundary default duplicate_labels empty failure loading long_content unknown_evidence)
+               ~w(boundary default duplicate_labels empty failure loading long_content quiet_queue unknown_evidence)
              )
 
     campaign_states =
@@ -1625,7 +1643,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
                end)
              )
 
-    assert overview.state_dimensions["success"] == "default"
+    assert overview.state_dimensions["success"] == "default, quiet_queue"
     assert overview.state_dimensions["unknown_stale_evidence"] == "unknown_evidence"
     assert overview.state_dimensions["boundary"] == "boundary"
     assert overview.state_dimensions["long_content"] == "long_content"
@@ -1644,7 +1662,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     unknown_overview = render_catalog(overview.id, "unknown_evidence")
     assert unknown_overview =~ "Amount unavailable"
-    assert unknown_overview =~ "Unavailable"
+    assert unknown_overview =~ "$123.45"
     assert render_catalog(overview.id, "empty") =~ "No subscriptions currently need payment retry"
     assert render_catalog(overview.id, "loading") =~ "Loading recovery observations"
     assert render_catalog(overview.id, "failure") =~ "This data display could not load."

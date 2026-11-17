@@ -6,7 +6,7 @@ if Mix.env() != :prod do
     @campaign_id "screen.recovery.campaign"
     @subscription_id "sub_1Qr6N8Km2Vp4Lt9X"
     @recovery_path "/billing/analytics/recovery?window=30d"
-    @overview_states ~w(default loading empty failure unknown_evidence boundary long_content duplicate_labels)
+    @overview_states ~w(boundary default duplicate_labels empty failure loading long_content quiet_queue unknown_evidence)
     @campaign_states ~w(default empty unknown_evidence boundary long_content)
 
     @doc "Returns the source entry and proof lane for one deterministic story state."
@@ -17,7 +17,7 @@ if Mix.env() != :prod do
       %{
         entry_id: @overview_id,
         state: state,
-        job: "Review recorded payment-recovery observations and the active retry queue.",
+        job: "Review the current payment retry queue, then select a UTC interval for recorded recovery outcomes.",
         proof_lane:
           "Synthetic local assigns rendered by RecoveryLive.render/1; no query or provider is started.",
         observed_at: ~U[2026-10-26 12:00:00Z],
@@ -121,6 +121,20 @@ if Mix.env() != :prod do
 
     defp overview_state_assigns(%{state: "empty"}), do: ready_overview_assigns()
 
+    defp overview_state_assigns(%{state: "quiet_queue"}) do
+      %{
+        stats: %{
+          recovered: [%{currency: "usd", cents: 12_345}],
+          lost: [%{currency: "usd", cents: 4_567}]
+        },
+        kpi_pairs: [%{currency: "USD", recovered_str: "$123.45", exhausted_str: "$45.67"}],
+        funnel: %{entered: 5, recovered: 3, exhausted: 2, active: 0},
+        at_risk: [],
+        recovery_loading?: false,
+        recovery_error: nil
+      }
+    end
+
     defp overview_state_assigns(%{state: "failure"}) do
       ready_overview_assigns()
       |> Map.put(:recovery_error, AccrueAdmin.Copy.recovery_data_error_copy())
@@ -128,15 +142,18 @@ if Mix.env() != :prod do
 
     defp overview_state_assigns(%{state: "unknown_evidence"}) do
       %{
-        stats: %{recovered: [%{currency: "unsupported", cents: nil}], lost: []},
+        stats: %{
+          recovered: [%{currency: "usd", cents: 12_345}],
+          lost: [%{currency: "usd", cents: nil}]
+        },
         kpi_pairs: [
           %{
-            currency: "Unavailable",
-            recovered_str: "Amount unavailable",
+            currency: "USD",
+            recovered_str: "$123.45",
             exhausted_str: "Amount unavailable"
           }
         ],
-        funnel: %{entered: 1, recovered: 0, exhausted: 0, active: 1},
+        funnel: %{entered: 2, recovered: 1, exhausted: 0, active: 1},
         at_risk: [],
         recovery_loading?: false,
         recovery_error: nil
@@ -147,7 +164,7 @@ if Mix.env() != :prod do
       %{
         stats: %{recovered: [%{currency: "usd", cents: 0}], lost: [%{currency: "usd", cents: 0}]},
         kpi_pairs: [%{currency: "USD", recovered_str: "$0.00", exhausted_str: "$0.00"}],
-        funnel: %{entered: 0, recovered: 0, exhausted: 0, active: 0},
+        funnel: %{entered: 2, recovered: 1, exhausted: 1, active: 0},
         at_risk: [],
         recovery_loading?: false,
         recovery_error: nil
