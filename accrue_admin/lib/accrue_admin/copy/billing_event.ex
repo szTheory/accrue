@@ -5,6 +5,12 @@ defmodule AccrueAdmin.Copy.BillingEvent do
 
   def billing_event_label(value), do: AccrueAdmin.EventPresentation.for(value).label
 
+  def billing_event_actor_label("system"), do: "App"
+  def billing_event_actor_label("oban"), do: "Background job"
+  def billing_event_actor_label("admin"), do: "Admin"
+  def billing_event_actor_label("webhook"), do: "Webhook"
+  def billing_event_actor_label(_actor_type), do: "Unknown actor"
+
   def billing_events_page_title, do: "Audit Events"
 
   def billing_events_breadcrumb_events, do: "Audit Events"

@@ -235,7 +235,7 @@ defmodule AccrueAdmin.Live.EventLive do
     |> assign(:return_destination, %{
       path:
         scoped_events_path(admin["mount_path"] || "/billing", socket.assigns.current_owner_scope),
-      label: "Back to events"
+      label: "Back to " <> Copy.billing_events_breadcrumb_events()
     })
     |> assign(
       :current_path,
@@ -348,16 +348,20 @@ defmodule AccrueAdmin.Live.EventLive do
   defp actor_icon("webhook"), do: :webhooks
   defp actor_icon(_actor_type), do: :users
 
-  defp actor_summary(%{actor_type: nil, actor_id: nil}), do: "--"
-  defp actor_summary(%{actor_type: "system", actor_id: nil}), do: "App"
-  defp actor_summary(%{actor_type: type, actor_id: nil}), do: type || "--"
+  defp actor_summary(%{actor_type: actor_type, actor_id: actor_id})
+       when actor_id in [nil, ""],
+       do: Copy.billing_event_actor_label(actor_type)
 
   defp actor_summary(%{actor_type: type, actor_id: id, id: event_id}) do
-    assigns = %{type: type || "Actor", value: to_string(id), id: "event-actor-#{event_id}"}
+    assigns = %{
+      label: Copy.billing_event_actor_label(type),
+      value: to_string(id),
+      id: "event-actor-#{event_id}"
+    }
 
     ~H"""
     <span class="ax-timeline-subject">
-      <span><%= @type %></span>
+      <span><%= @label %></span>
       <IdBadge.id_badge id={@id} id_value={@value} label={"Copy actor ID " <> @value} copy_label="actor ID" variant="plain" />
     </span>
     """

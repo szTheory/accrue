@@ -36,6 +36,16 @@ defmodule AccrueAdmin.Copy.BillingEventTest do
     assert Copy.webhooks_retry_cancel_label() == "Keep deliveries"
   end
 
+  test "actor labels preserve known sources and make unavailable types explicit" do
+    assert Copy.billing_event_actor_label("system") == "App"
+    assert Copy.billing_event_actor_label("oban") == "Background job"
+    assert Copy.billing_event_actor_label("admin") == "Admin"
+    assert Copy.billing_event_actor_label("webhook") == "Webhook"
+    assert Copy.billing_event_actor_label(nil) == "Unknown actor"
+    assert Copy.billing_event_actor_label("") == "Unknown actor"
+    assert Copy.billing_event_actor_label("future_actor_kind") == "Unknown actor"
+  end
+
   test "confirmed event keys describe the operation without changing raw keys" do
     assert Copy.billing_event_label("customer.created") == "Customer created"
     assert Copy.billing_event_label("subscription.created") == "Subscription created"

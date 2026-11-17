@@ -527,17 +527,10 @@ defmodule AccrueAdmin.Live.EventsLive do
   defp subject_href(_row, _mount_path, _scope), do: nil
 
   defp actor_summary(row) do
-    label =
-      case row.actor_type do
-        "system" -> "App"
-        "oban" -> "Background job"
-        "admin" -> "Admin"
-        "webhook" -> "Webhook"
-        nil -> "Unavailable"
-        other -> humanize(other)
-      end
-
-    assigns = %{label: label, value: row.actor_id}
+    assigns = %{
+      label: Copy.billing_event_actor_label(row.actor_type),
+      value: row.actor_id
+    }
 
     ~H"""
     <span title={@value}><%= @label %></span>

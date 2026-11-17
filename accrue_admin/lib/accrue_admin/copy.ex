@@ -683,6 +683,7 @@ defmodule AccrueAdmin.Copy do
   defdelegate connect_account_not_found(), to: Connect
 
   defdelegate billing_event_label(value), to: BillingEvent
+  defdelegate billing_event_actor_label(actor_type), to: BillingEvent
   defdelegate billing_events_page_title(), to: BillingEvent
   defdelegate billing_events_breadcrumb_events(), to: BillingEvent
   defdelegate events_list_heading(), to: BillingEvent
