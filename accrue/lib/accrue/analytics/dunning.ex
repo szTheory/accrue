@@ -69,21 +69,43 @@ defmodule Accrue.Analytics.Dunning do
           lost: [%{currency: String.t() | nil, cents: non_neg_integer() | nil}]
         }
   def recovered_vs_lost_mrr(opts \\ []) when is_list(opts) do
-    query =
+    amount_rows =
       from(e in Event,
         where: e.type in [@recovered_type, @exhausted_type],
-        group_by: [e.type, fragment("?->>'currency'", e.data)],
-        select:
-          {e.type, fragment("?->>'currency'", e.data),
-           sum(
-             fragment(
-               "CASE WHEN jsonb_typeof((?->'mrr_value_cents')) = 'number' THEN (?->>'mrr_value_cents')::integer ELSE NULL END",
-               e.data,
-               e.data
-             )
-           )}
+        select: %{
+          type: e.type,
+          currency: fragment("?->>'currency'", e.data),
+          raw_amount: fragment("?->>'mrr_value_cents'", e.data),
+          amount_supported:
+            fragment(
+              """
+              CASE
+                WHEN jsonb_typeof(?->'mrr_value_cents') = 'number' THEN
+                  (?->>'mrr_value_cents') ~ '^(-[0-9]+|[0-9]+)$'
+                  AND (?->>'mrr_value_cents')::numeric BETWEEN -2147483648 AND 2147483647
+                ELSE FALSE
+              END
+              """,
+              e.data,
+              e.data,
+              e.data
+            )
+        }
       )
       |> apply_window(opts)
+
+    query =
+      from(amount in subquery(amount_rows),
+        group_by: [amount.type, amount.currency],
+        select:
+          {amount.type, amount.currency,
+           fragment(
+             "CASE WHEN bool_and(?) THEN sum(CASE WHEN ? THEN (?::integer) ELSE NULL END) ELSE NULL END",
+             amount.amount_supported,
+             amount.amount_supported,
+             amount.raw_amount
+           )}
+      )
 
     Repo.all(query)
     |> Enum.reduce(%{recovered: [], lost: []}, fn {type, currency, cents}, acc ->
