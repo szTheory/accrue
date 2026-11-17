@@ -4,18 +4,18 @@ milestone: v1.69
 milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "257.6"
 current_phase_name: Recovery queue and recorded-outcome truth (INSERTED)
-current_plan: 3
+current_plan: 4
 status: executing
-stopped_at: Completed 257.6-02-PLAN.md
-last_updated: "2026-11-17T00:33:33.392Z"
+stopped_at: Completed 257.6-03-PLAN.md
+last_updated: "2026-11-17T01:04:44.730Z"
 last_activity: 2026-11-16
 last_activity_desc: Phase 257.6 execution started
-state_head: 7602cb7018214d1eadb79445ff679eda2c18441c
+state_head: 67c99855aa0a67e3c0d3bb9ce39c6e8d80635e89
 progress:
   total_phases: 18
   completed_phases: 9
   total_plans: 73
-  completed_plans: 70
+  completed_plans: 71
   percent: 50
 ---
 
@@ -38,7 +38,7 @@ See: .planning/PROJECT.md (updated 2026-11-15)
 ## Current Position
 
 Phase: 257.6 (Recovery queue and recorded-outcome truth (INSERTED)) — EXECUTING
-Current Plan: 3
+Current Plan: 4
 Total Plans in Phase: 5
 Status: Ready to execute
 Last activity: 2026-11-16 — Phase 257.6 execution started
@@ -308,6 +308,7 @@ Last activity: 2026-11-16 — Phase 257.6 execution started
 | Phase 257.5 P06 | 38m | 2 tasks | 6 files |
 | Phase 257.6 P01 | 39min | 2 tasks | 8 files |
 | Phase 257.6 P02 | 18min | 2 tasks | 7 files |
+| Phase 257.6 P03 | 21min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -775,6 +776,9 @@ Last activity: 2026-11-16 — Phase 257.6 execution started
 - [Phase 257.6]: The campaign detail route remains unchanged; its validated return preserves owner and selected window.
 - [Phase 257.6]: Only supported JSON integers within the prior int32 range count as measured MRR evidence.
 - [Phase 257.6]: Apply organization scope and time windows before calculating group completeness, preserving global delegation and response shape.
+- [Phase 257.6]: Store unavailable MRR as nil for empty or unsupported canonical evidence while retaining explicit zero and existing interval arithmetic.
+- [Phase 257.6]: Keep the terminal event writers, lifecycle transitions, schema, adapter, API, and historical rows unchanged.
+- [Phase 257.6]: Use local Braintree structs to prove the existing writer path; make no live provider or payload claim.
 
 ### Pending Todos
 
@@ -918,8 +922,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-17T00:33:32.074Z
-Stopped at: Completed 257.6-02-PLAN.md
+Last session: 2026-11-17T01:04:43.446Z
+Stopped at: Completed 257.6-03-PLAN.md
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):

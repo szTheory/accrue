@@ -386,7 +386,7 @@ Plans:
   1. Live retryable work is separate from recorded outcomes, and unknown values remain distinct from zero.
   2. Reporting window and UTC boundaries are visible, with supported annual MRR conversion defined.
   3. Meaningful empty/error/retry states and the complete recovery job are reviewed.
-**Plans:** 2/5 plans executed
+**Plans:** 3/5 plans executed
 
 Plans:
 **Wave 1**
@@ -396,7 +396,7 @@ Plans:
 - [x] 257.6-02-PLAN.md — Make global and organization MRR aggregates require complete evidence.
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 257.6-03-PLAN.md — Preserve supported terminal MRR and record missing source evidence as unavailable.
+- [x] 257.6-03-PLAN.md — Preserve supported terminal MRR and record missing source evidence as unavailable.
 
 **Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 257.6-04-PLAN.md — Add coherent recovery states and reconcile bounded evidence.
@@ -536,7 +536,7 @@ Plans:
 | 257.3 Shared filter and toolbar stability | 6/6 | Complete    | 2026-11-14 |
 | 257.4 Record identity and copy affordances | 4/4 | Complete    | 2026-11-15 |
 | 257.5 Collection summaries and empty/loading/error states | 7/7 | Complete    | 2026-11-15 |
-| 257.6 Recovery queue and recorded-outcome truth | 2/5 | In Progress | — |
+| 257.6 Recovery queue and recorded-outcome truth | 3/5 | In Progress | — |
 | 257.7 Activity, actor, and return context | 0/TBD | Not started | — |
 | 257.8 Webhook failure and replay reachability | 0/TBD | Not started | — |
 | 257.9 Connected-account readiness and attention | 0/TBD | Not started | — |
