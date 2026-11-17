@@ -1389,7 +1389,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     known_html = render_catalog(dashboard_id, "success")
     assert known_html =~ "admin_01J8K2M4"
-    assert known_html =~ "invoice.payment_failed"
+    assert known_html =~ known_event.title
     assert known_html =~ known_event.subject_id
 
     assert [unknown_event] = unknown.recent_events
@@ -1425,8 +1425,16 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     alias AccrueAdmin.Storybook.AdminCatalogAuditDeliveryScenarios
     alias AccrueAdmin.Storybook.AdminCatalogStory
 
-    event =
-      AdminCatalogAuditDeliveryScenarios.assigns!("screen.event.detail", "default").event
+    detail_assigns =
+      AdminCatalogAuditDeliveryScenarios.assigns!("screen.event.detail", "default")
+
+    event = detail_assigns.event
+    dashboard_origin =
+      AccrueAdmin.ScopedPath.build(
+        detail_assigns.admin_mount_path,
+        "",
+        detail_assigns.current_owner_scope
+      )
 
     flow_html = render_catalog("flow.activity-development-review", "journey")
     flow = Floki.parse_document!(flow_html)
@@ -1448,8 +1456,13 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     [detail_step] = Floki.find(flow, "[data-flow-step='event-detail']")
     detail_html = Floki.raw_html(detail_step)
     assert detail_html =~ event.type
-    assert detail_html =~ "Back to Recent activity"
-    assert detail_html =~ "/billing?"
+
+    [return_link] =
+      detail_step
+      |> Floki.find("a")
+      |> Enum.filter(&(Floki.text(&1) |> String.trim() == "Back to Recent activity"))
+
+    assert Floki.attribute(return_link, "href") == [dashboard_origin]
     assert flow_html =~ "static"
     assert AdminCatalogStory.metadata("flow.activity-development-review").flow_contract.return_context.source_href ==
              "/billing"

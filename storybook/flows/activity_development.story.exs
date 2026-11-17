@@ -7,6 +7,9 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
   alias AccrueAdmin.Storybook.AdminCatalogStory
   alias PhoenixStorybook.Stories.Variation
 
+  @activity_flow_id "flow.activity-development-review"
+  @activity_dashboard_id "screen.activity-development.dashboard"
+  @event_detail_id "screen.event.detail"
   @flow_ids ["flow.activity-development-review", "flow.development-tool-inspection"]
 
   def doc,
@@ -40,7 +43,8 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
     flow_id = selected_flow(Map.get(assigns, :tab) || Map.get(assigns, :entry_id))
     flow_entry = AdminCatalog.entry!(flow_id)
     contract = flow_entry.flow_contract
-    steps = Enum.map(contract.steps, &prepare_step/1)
+    activity_context = if flow_id == @activity_flow_id, do: activity_context(), else: nil
+    steps = Enum.map(contract.steps, &prepare_step(&1, flow_id, activity_context))
 
     assigns =
       Phoenix.Component.assign(assigns,
@@ -81,9 +85,18 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
     """
   end
 
-  defp prepare_step(step) do
+  defp prepare_step(step, flow_id, activity_context) do
     alternatives = Map.get(step, :alternatives, []) |> Enum.map(&prepare_target/1)
-    Map.merge(step, %{html: render_target(step), alternatives: alternatives})
+
+    html =
+      case {flow_id, step.id} do
+        {@activity_flow_id, "activity-overview"} -> render_activity_dashboard(activity_context)
+        {@activity_flow_id, "event-detail"} -> render_activity_detail(activity_context)
+        {@activity_flow_id, "activity-return"} -> render_activity_dashboard(activity_context)
+        _ -> render_target(step)
+      end
+
+    Map.merge(step, %{html: html, alternatives: alternatives})
   end
 
   defp prepare_target(target), do: Map.put(target, :html, render_target(target))
@@ -95,6 +108,80 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
       %{entry_id: entry_id, state: state, static_flow_step: true},
       []
     )
+  end
+
+  defp activity_context do
+    detail_assigns =
+      AccrueAdmin.Storybook.AdminCatalogAuditDeliveryScenarios.assigns!(@event_detail_id, "default")
+
+    event = detail_assigns.event
+    mount_path = detail_assigns.admin_mount_path
+    scope = detail_assigns.current_owner_scope
+    dashboard_origin = AccrueAdmin.ScopedPath.build(mount_path, "", scope)
+
+    return_destination =
+      AccrueAdmin.ScopedPath.return_destination(mount_path, dashboard_origin, scope, nil, "")
+
+    dashboard_event = %{
+      title: AccrueAdmin.Copy.billing_event_label(event.type),
+      event_type: event.type,
+      id: to_string(event.id),
+      at: event.inserted_at,
+      subject_type: event.subject_type,
+      subject_id: event.subject_id,
+      actor: event.actor_type,
+      actor_id: event.actor_id,
+      tone: AccrueAdmin.EventPresentation.for(event.type).tone,
+      href:
+        AccrueAdmin.ScopedPath.build(mount_path, "/events/#{event.id}", scope, %{
+          "return" => dashboard_origin
+        }),
+      href_label: "Open event"
+    }
+
+    dashboard_assigns =
+      AccrueAdmin.Storybook.AdminCatalogActivityDevelopmentScenarios.assigns!(
+        @activity_dashboard_id,
+        "success"
+      )
+      |> Map.merge(%{
+        current_path: dashboard_origin,
+        admin_mount_path: mount_path,
+        current_owner_scope: scope,
+        active_organization_name: detail_assigns.active_organization_name,
+        recent_events: [dashboard_event]
+      })
+
+    %{
+      dashboard_assigns: dashboard_assigns,
+      detail_assigns: Map.put(detail_assigns, :return_destination, return_destination)
+    }
+  end
+
+  defp render_activity_dashboard(%{dashboard_assigns: assigns}) do
+    render_custom_target(
+      @activity_dashboard_id,
+      "success",
+      &AccrueAdmin.Live.DashboardLive.render/1,
+      assigns
+    )
+  end
+
+  defp render_activity_detail(%{detail_assigns: assigns}) do
+    render_custom_target(
+      @event_detail_id,
+      "default",
+      &AccrueAdmin.Live.EventLive.render/1,
+      assigns
+    )
+  end
+
+  defp render_custom_target(entry_id, state, renderer, assigns) do
+    body =
+      Phoenix.LiveViewTest.__render_component__(AccrueAdmin.Endpoint, renderer, assigns, [])
+
+    AdminCatalogStory.render_page(entry_id, state, body)
+    |> Phoenix.HTML.safe_to_string()
   end
 
   defp selected_flow(value) do

@@ -108,17 +108,24 @@ if Mix.env() != :prod do
     end
 
     defp event(title, index) do
-      id = "evt_1Rq8K2Lm4Nv7Px#{String.pad_leading(to_string(index), 2, "0")}"
+      {event_type, subject_type, subject_prefix} =
+        case title do
+          "Subscription updated" -> {"subscription.updated", "Subscription", "subscription"}
+          _ -> {"invoice.payment_failed", "Invoice", "invoice"}
+        end
+
+      suffix = String.pad_leading(to_string(index), 2, "0")
+      id = "event_01J8K2LM4NV7PX#{suffix}"
 
       %{
         title: title,
-        event_type: "invoice.payment_failed",
+        event_type: event_type,
         id: id,
         at: ~U[2025-03-08 12:00:00Z],
-        subject_type: "Invoice",
-        subject_id: "in_1Rq8N4Km2Vp7Lx#{String.pad_leading(to_string(index), 2, "0")}",
-        actor: "unknown",
-        actor_id: nil,
+        subject_type: subject_type,
+        subject_id: "#{subject_prefix}_01J8N4KM2VP7LX#{suffix}",
+        actor: "admin",
+        actor_id: "admin_01J8K2M4",
         tone: :danger,
         href: "/billing/events/#{id}",
         href_label: "Open event"

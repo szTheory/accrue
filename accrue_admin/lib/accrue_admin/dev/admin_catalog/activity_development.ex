@@ -174,7 +174,7 @@ if Mix.env() != :prod do
           %{
             id: "control.activity-development.dashboard.view-events",
             kind: "link",
-            label: "View events",
+            label: "View all Audit Events",
             href: "/events",
             event: nil,
             source_ref: renderer,
@@ -497,7 +497,7 @@ if Mix.env() != :prod do
         source_ref(
           "Current repository behavior",
           @dashboard_live,
-          "Recent billing activity and View events link"
+          "Recent billing activity and View all Audit Events link"
         ),
         source_ref(
           "Current repository behavior",
@@ -613,7 +613,8 @@ if Mix.env() != :prod do
               decision: "Return to the activity list in its originating scope.",
               action: "Follow the source-backed Recent activity destination.",
               outcome: "The flow identifies the intended return route.",
-              recovery: "Host scope and authorization must be re-resolved on navigation.",
+              recovery:
+                "Event detail returns to this scoped Recent activity origin; this static composition does not execute navigation or prove mounted authorization.",
               evidence: "Nav.items/3 root destination and DashboardLive source route."
             }
           ],
