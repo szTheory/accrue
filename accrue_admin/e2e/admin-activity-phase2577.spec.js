@@ -13,9 +13,13 @@ const describePilot = enabled ? test.describe : test.describe.skip;
 const DASHBOARD_ROUTE = "/billing";
 const SOURCE_FILES = [
   "lib/accrue_admin/live/dashboard_live.ex",
+  "lib/accrue_admin/live/event_live.ex",
   "lib/accrue_admin/scoped_path.ex",
   "lib/accrue_admin/components/timeline.ex",
   "test/accrue_admin/live/dashboard_live_test.exs",
+  "test/accrue_admin/live/event_live_test.exs",
+  "test/accrue_admin/components/timeline_test.exs",
+  "test/accrue_admin/components/display_components_test.exs",
   "test/accrue_admin/scoped_path_test.exs",
   "test/support/e2e_fixtures.ex",
   "e2e/admin-activity-phase2577.spec.js",
@@ -70,7 +74,9 @@ async function settledBrand(page) {
   return page.evaluate(() => {
     const root = document.documentElement;
     const shell = document.querySelector("#accrue-admin-shell");
-    const title = document.querySelector(".ax-page-header h1");
+    const title = document.querySelector(
+      ".ax-page-header h1, .ax-event-header h1, #main-content h1"
+    );
     const item = document.querySelector(".ax-timeline-item");
     const lightMark = document.querySelector('img[data-admin-profile-mark="light"]');
     const darkMark = document.querySelector('img[data-admin-profile-mark="dark"]');
@@ -261,7 +267,13 @@ describePilot("Phase 257.7 activity pilot", () => {
       history_action: ".ax-home-section .ax-section-head a",
     });
 
-    await eventLink.click();
+    if (stage === "after") {
+      await eventLink.focus();
+      await expect(eventLink).toBeFocused();
+      await eventLink.press("Enter");
+    } else {
+      await eventLink.click();
+    }
     await waitForMountedSurface(page);
     await expect(page).toHaveURL(new RegExp(`/billing/events/${eventId}(?:\\?|$)`));
     await expect(page.locator("h1")).toHaveCount(1);
@@ -271,6 +283,11 @@ describePilot("Phase 257.7 activity pilot", () => {
     expect(detailText).toContain("admin");
     expect(detailText).toContain("e2e_admin");
     await expect(page.locator("#main-content time").first()).toHaveAttribute("datetime", /.+/);
+    const detailBrand = await settledBrand(page);
+    expect(detailBrand.titleFont).toContain("Besley");
+    expect(detailBrand.fontsReady).toBeTruthy();
+    expect(detailBrand.marks.light.loaded).toBeTruthy();
+    expect(detailBrand.marks.dark.loaded).toBeTruthy();
 
     const returnLink = page.locator("nav[aria-label='Breadcrumb'] a").first();
     if (stage === "after") {
@@ -316,6 +333,11 @@ describePilot("Phase 257.7 activity pilot", () => {
           }
           await themeEventLink.click();
           await waitForMountedSurface(page);
+          const themeDetailBrand = await settledBrand(page);
+          expect(themeDetailBrand.themeMode).toBe(theme);
+          expect(themeDetailBrand.titleFont).toContain("Besley");
+          expect(themeDetailBrand.marks.light.loaded).toBeTruthy();
+          expect(themeDetailBrand.marks.dark.loaded).toBeTruthy();
           await expect(page.getByRole("link", { name: "Back to Recent activity" })).toBeVisible();
           await page.getByRole("link", { name: "Back to Recent activity" }).click();
           await waitForMountedSurface(page);
@@ -345,6 +367,7 @@ describePilot("Phase 257.7 activity pilot", () => {
       },
       brand_profile: "accrue",
       route: DASHBOARD_ROUTE,
+      event_link_activation: stage === "after" ? "keyboard Enter" : "pointer click",
       viewport: { width: 1280, height: 900 },
       theme_at_capture: "light",
       browser_zoom: 1,
