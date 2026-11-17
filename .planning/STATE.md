@@ -4,18 +4,18 @@ milestone: v1.69
 milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "257.7"
 current_phase_name: Activity, actor, and return context
-current_plan: 3
+current_plan: 4
 status: executing
-stopped_at: Completed 257.7-02-PLAN.md
-last_updated: "2026-11-17T18:26:56.930Z"
+stopped_at: Completed 257.7-03-PLAN.md
+last_updated: "2026-11-17T19:10:03.265Z"
 last_activity: 2026-11-17
 last_activity_desc: Phase 257.7 execution started
-state_head: 2b4444f4ba302307a97f4f070089f3fc85b9e032
+state_head: b1bd2a4b6e0d7eeb0bf5b24e958d02febf594629
 progress:
   total_phases: 18
   completed_phases: 10
   total_plans: 77
-  completed_plans: 75
+  completed_plans: 76
   percent: 56
 ---
 
@@ -39,7 +39,7 @@ See: .planning/PROJECT.md (updated 2026-11-15)
 ## Current Position
 
 Phase: 257.7 (Activity, actor, and return context) — EXECUTING
-Current Plan: 3
+Current Plan: 4
 Total Plans in Phase: 4
 Status: Ready to execute
 Last activity: 2026-11-17 — Phase 257.7 execution started
@@ -314,6 +314,7 @@ Last activity: 2026-11-17 — Phase 257.7 execution started
 | Phase 257.6 P04 | 70min | 2 tasks | 28 files |
 | Phase 257.7 P257.7-01 | 68m | 3 tasks | 13 files |
 | Phase 257.7 P02 | 34m | 2 tasks | 10 files |
+| Phase 257.7 P03 | 28m | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -794,6 +795,9 @@ Last activity: 2026-11-17 — Phase 257.7 execution started
 - [Phase 257.7]: Render unsupported or missing actor types as Unknown actor while preserving known source labels and exact IDs.
 - [Phase 257.7]: Derive event return copy from the validated destination and keep filter, scope, and authorization boundaries unchanged.
 - [Phase 257.7]: DES-02 remains support-only; its already-complete requirement status does not change.
+- [Phase 257.7]: Reuse one existing AuditDelivery event across activity flow steps and validate the scoped Recent activity return with ScopedPath.
+- [Phase 257.7]: Cover history partial-read retries with event-shaped DataTable controls; keep absent full-screen visuals explicitly unassessed.
+- [Phase 257.7]: Keep operator comprehension unmeasured under the owner waiver; static stories and tests remain observable evidence only.
 
 ### Pending Todos
 
@@ -937,8 +941,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-17T18:26:55.234Z
-Stopped at: Completed 257.7-02-PLAN.md
+Last session: 2026-11-17T19:10:01.555Z
+Stopped at: Completed 257.7-03-PLAN.md
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):

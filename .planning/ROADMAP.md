@@ -413,7 +413,7 @@ Plans:
   1. Event, record, actor, time, link purpose, activity result visibility, and scoped return paths are clear.
   2. Recent activity and Audit Events have distinct recognizable navigation cues while preserving their destinations and jobs.
   3. Affected activity and event navigation consumers in the shared shell are rechecked.
-**Plans:** 2/4 plans executed
+**Plans:** 3/4 plans executed
 
 Plans:
 **Wave 1**
@@ -423,7 +423,7 @@ Plans:
 - [x] 257.7-02-PLAN.md — Distinguish Recent activity and Audit Events navigation and preserve both return jobs.
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 257.7-03-PLAN.md — Make useful activity states reviewable and verify truthful history failures.
+- [x] 257.7-03-PLAN.md — Make useful activity states reviewable and verify truthful history failures.
 
 **Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 257.7-04-PLAN.md — Recheck shared consumers and close source-bound observable acceptance.
@@ -547,7 +547,7 @@ Plans:
 | 257.4 Record identity and copy affordances | 4/4 | Complete    | 2026-11-15 |
 | 257.5 Collection summaries and empty/loading/error states | 7/7 | Complete    | 2026-11-15 |
 | 257.6 Recovery queue and recorded-outcome truth | 5/5 | Complete    | 2026-11-17 |
-| 257.7 Activity, actor, and return context | 2/4 | In Progress | — |
+| 257.7 Activity, actor, and return context | 3/4 | In Progress | — |
 | 257.8 Webhook failure and replay reachability | 0/TBD | Not started | — |
 | 257.9 Connected-account readiness and attention | 0/TBD | Not started | — |
 | 257.10 Commercial coupon and promotion-code recovery | 0/TBD | Not started | — |

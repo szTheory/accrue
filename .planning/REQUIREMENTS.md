@@ -37,7 +37,7 @@ Requirements for the v1.69 milestone. Each maps to one roadmap phase.
 ### Systematic Admin Design Review and Remediation
 
 - [x] **DES-01**: A maintainer can inspect every existing Admin job and applicable happy/error/boundary scenario in a source-bound review ledger, with matched visual evidence, purpose/hierarchy/domain-language/interaction assessments, justified exclusions and prioritized shared-source findings. Expert review is distinct from operator evidence.
-- [ ] **DES-02**: Admin users receive purposeful, professionally composed existing flows through bounded remediation selected from that ledger; selected shared issues are repaired across consumers and reverified, while every remaining finding has an explicit disposition or owning follow-up phase before demo work begins.
+- [x] **DES-02**: Admin users receive purposeful, professionally composed existing flows through bounded remediation selected from that ledger; selected shared issues are repaired across consumers and reverified, while every remaining finding has an explicit disposition or owning follow-up phase before demo work begins.
 
 ### Language and Demo
 
@@ -83,7 +83,7 @@ Every active requirement maps to exactly one v1.69 phase.
 | SBK-01 | Phase 257 | Complete |
 | COPY-01 | Phase 257 | Complete |
 | DES-01 | Phase 257.1 | Complete |
-| DES-02 | Phase 257.2 | Pending |
+| DES-02 | Phase 257.2 | Complete |
 | COPY-02 | Phase 258 | Pending |
 | DEMO-01 | Phase 258 | Pending |
 
