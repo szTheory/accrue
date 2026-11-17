@@ -9,6 +9,7 @@ defmodule AccrueAdmin.Components.Timeline do
   alias AccrueAdmin.Components.IdBadge
   alias AccrueAdmin.Components.StatusBadge
   alias AccrueAdmin.Components.Timestamp
+  alias AccrueAdmin.Copy
 
   attr(:items, :list, required: true)
   attr(:label, :string, default: "Timeline")
@@ -113,6 +114,9 @@ defmodule AccrueAdmin.Components.Timeline do
   defp actor_visible?(item) do
     Map.has_key?(item, :event_type) || Map.has_key?(item, :actor) || Map.has_key?(item, :actor_id)
   end
+
+  defp actor_label(%{event_type: _} = item),
+    do: Copy.billing_event_actor_label(Map.get(item, :actor))
 
   defp actor_label(item) do
     case Map.get(item, :actor) do

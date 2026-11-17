@@ -492,7 +492,8 @@ defmodule AccrueAdmin.DisplayComponentsTest do
 
       refute html =~ "Recorded automatically"
       assert html =~ ~s(<dt class="ax-timeline-fact-label">Actor</dt>)
-      assert html =~ "System"
+      assert html =~ "App"
+      refute html =~ "Actor System"
       assert html =~ "admin"
       assert html =~ ~s(data-clipboard-text="admin-1")
       assert html =~ ~s(data-clipboard-text="customer-1")

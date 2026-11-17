@@ -174,7 +174,7 @@ if Mix.env() != :prod do
           %{
             id: "control.activity-development.dashboard.view-events",
             kind: "link",
-            label: "View all Audit Events",
+            label: AccrueAdmin.Copy.billing_events_dashboard_history_link_label(),
             href: "/events",
             event: nil,
             source_ref: renderer,
@@ -497,7 +497,7 @@ if Mix.env() != :prod do
         source_ref(
           "Current repository behavior",
           @dashboard_live,
-          "Recent billing activity and View all Audit Events link"
+          "Recent billing activity and full-history Audit Events link"
         ),
         source_ref(
           "Current repository behavior",

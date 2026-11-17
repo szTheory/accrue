@@ -25,6 +25,11 @@ defmodule AccrueAdmin.Copy.BillingEventTest do
     assert Copy.events_list_result_label_pair() == {"event", "events"}
   end
 
+  test "dashboard activity names its full history destination consistently" do
+    assert Copy.billing_events_dashboard_history_link_label() ==
+             "View full history in Audit Events"
+  end
+
   test "events filter toolbar CTA" do
     assert Copy.billing_events_apply_filters() == "Apply filters"
   end
@@ -41,6 +46,7 @@ defmodule AccrueAdmin.Copy.BillingEventTest do
     assert Copy.billing_event_actor_label("oban") == "Background job"
     assert Copy.billing_event_actor_label("admin") == "Admin"
     assert Copy.billing_event_actor_label("webhook") == "Webhook"
+    assert Copy.billing_event_actor_label("user") == "User"
     assert Copy.billing_event_actor_label(nil) == "Unknown actor"
     assert Copy.billing_event_actor_label("") == "Unknown actor"
     assert Copy.billing_event_actor_label("future_actor_kind") == "Unknown actor"

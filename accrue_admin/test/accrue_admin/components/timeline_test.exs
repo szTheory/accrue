@@ -25,7 +25,8 @@ defmodule AccrueAdmin.Components.TimelineTest do
             event_type: "invoice.updated",
             actor: "admin",
             actor_id: "admin_6"
-          }
+          },
+          %{id: 7, title: "User actor", event_type: "invoice.updated", actor: "user"}
         ]
       )
 
@@ -42,9 +43,10 @@ defmodule AccrueAdmin.Components.TimelineTest do
              ["Unknown actor"],
              ["Unknown actor"],
              ["Unknown actor"],
-             ["System"],
+             ["App"],
              ["Unknown actor actor_exact_5"],
-             ["admin admin_6"]
+             ["Admin admin_6"],
+             ["User"]
            ]
 
     assert html =~ ~s(data-clipboard-text="actor_exact_5")
@@ -62,6 +64,16 @@ defmodule AccrueAdmin.Components.TimelineTest do
     refute html =~ "Unknown actor"
     assert html =~ "Attempt queued"
     assert html =~ "Waiting to retry"
+  end
+
+  test "untyped timeline rows keep their existing actor wording" do
+    html =
+      render_component(&Timeline.timeline/1,
+        items: [%{id: 1, title: "Webhook retry", actor: "system"}]
+      )
+
+    assert html =~ "System"
+    refute html =~ "App"
   end
 
   test "duplicate event titles keep separate links, exact IDs, subject values, and recorded times" do

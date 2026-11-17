@@ -1212,6 +1212,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
   end
 
   test "activity and development catalog links routes to safe production stories" do
+    alias AccrueAdmin.Copy
     alias AccrueAdmin.Dev.AdminCatalog.ActivityDevelopment
     alias AccrueAdmin.Storybook.AdminCatalogStory
 
@@ -1233,6 +1234,8 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert flow.parent_id == area.id
     assert dashboard.route_keys == ["/"]
     assert dashboard.production_renderer == "AccrueAdmin.Live.DashboardLive.render/1"
+    assert Enum.find(dashboard.control_records, &(&1.id == "control.activity-development.dashboard.view-events")).label ==
+             Copy.billing_events_dashboard_history_link_label()
     assert clock.route_keys == ["/dev/clock"]
     assert clock.production_renderer == "AccrueAdmin.Dev.ClockLive.render/1"
     assert flow.flow_contract.steps != []

@@ -16,6 +16,7 @@ const SOURCE_FILES = [
   "lib/accrue_admin/live/event_live.ex",
   "lib/accrue_admin/live/events_live.ex",
   "lib/accrue_admin/nav.ex",
+  "lib/accrue_admin/copy.ex",
   "lib/accrue_admin/copy/billing_event.ex",
   "lib/accrue_admin/scoped_path.ex",
   "lib/accrue_admin/components/timeline.ex",
@@ -25,6 +26,7 @@ const SOURCE_FILES = [
   "../storybook/flows/activity_development.story.exs",
   "test/accrue_admin/live/dashboard_live_test.exs",
   "test/accrue_admin/live/event_live_test.exs",
+  "test/accrue_admin/copy/billing_event_test.exs",
   "test/accrue_admin/components/timeline_test.exs",
   "test/accrue_admin/components/display_components_test.exs",
   "test/accrue_admin/scoped_path_test.exs",
@@ -248,7 +250,11 @@ describePilot("Phase 257.7 activity pilot", () => {
     const eventUrl = new URL(eventHref, page.url());
     expect(eventUrl.pathname).toBe(`/billing/events/${eventId}`);
     expect(await eventItem.innerText()).toContain("Customer updated");
+    expect(await eventItem.innerText()).toContain("Admin");
     expect(await eventItem.innerText()).toContain(customerId);
+    await expect(page.locator(".ax-home-section .ax-section-head a")).toHaveText(
+      "View full history in Audit Events"
+    );
     await expect(eventItem.locator("time").first()).toHaveAttribute("datetime", /.+/);
 
     if (stage === "after") {
@@ -273,6 +279,8 @@ describePilot("Phase 257.7 activity pilot", () => {
       captures.push({
         capture_id: identity.capture_id,
         case_id: identity.case_id,
+        supplemental: identity.supplemental === true,
+        supplemental_reason: identity.supplemental_reason || null,
         path: path.relative(repoRoot, screenshotPath),
         sha256: sha256(fs.readFileSync(screenshotPath)),
         route: `${url.pathname}${url.search}`,
@@ -339,9 +347,17 @@ describePilot("Phase 257.7 activity pilot", () => {
       return_link: "nav[aria-label='Breadcrumb'] a",
     }, {
       capture_id: "257.7-mounted-event-detail-after-light-1280",
-      case_id: "audit-delivery::screen.event.detail::default::light::viewport-1280",
+      case_id: null,
+      supplemental: true,
+      supplemental_reason: "Supplemental event-detail view of the mounted activity flow; it does not add a canonical Phase 257.7 case.",
       selected_region: { id: "event-detail-and-return", selector: "#main-content", disclosure: "none" },
       purpose: "Visible stored event identity and the validated scoped Recent activity return.",
+    });
+
+    expect(captures.find((entry) => entry.capture_id === "257.7-mounted-event-detail-after-light-1280")).toMatchObject({
+      case_id: null,
+      supplemental: true,
+      supplemental_reason: expect.any(String),
     });
 
     if (stage === "after") {
