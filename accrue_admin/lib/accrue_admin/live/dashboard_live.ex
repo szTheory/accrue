@@ -93,7 +93,10 @@ defmodule AccrueAdmin.Live.DashboardLive do
         actor: event.actor_type,
         actor_id: event.actor_id,
         tone: AccrueAdmin.EventPresentation.for(event.type).tone,
-        href: ScopedPath.build(mount_path, "/events/#{event.id}", owner_scope),
+        href:
+          ScopedPath.build(mount_path, "/events/#{event.id}", owner_scope, %{
+            "return" => ScopedPath.build(mount_path, "", owner_scope)
+          }),
         href_label: "Open event"
       }
     end)

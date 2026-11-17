@@ -132,7 +132,41 @@ defmodule AccrueAdmin.DashboardLiveTest do
     refute html =~ "At-risk subscriptions"
     assert html =~ ~s(href="/billing/customers")
     assert html =~ ~s(href="/billing/events")
-    assert html =~ ~s(href="/billing/events/#{event.id}")
+    assert html =~ ~s(href="/billing/events/#{event.id}?return=%2Fbilling")
+  end
+
+  test "dashboard event links carry a validated return to the mounted dashboard", %{
+    conn: conn,
+    event: event
+  } do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+
+    assert {:ok, _view, html} = live(conn, "/billing")
+
+    event_href =
+      html
+      |> Floki.parse_document!()
+      |> Floki.find(".ax-timeline-title-link")
+      |> List.first()
+      |> Floki.attribute("href")
+      |> List.first()
+
+    event_uri = URI.parse(event_href)
+    assert event_uri.path == "/billing/events/#{event.id}"
+    assert URI.decode_query(event_uri.query)["return"] == "/billing"
+
+    assert {:ok, _event_view, detail_html} = live(conn, event_href)
+
+    return_href =
+      detail_html
+      |> Floki.parse_document!()
+      |> Floki.find("nav[aria-label='Breadcrumb'] a")
+      |> List.first()
+      |> Floki.attribute("href")
+      |> List.first()
+
+    assert return_href == "/billing"
+    assert detail_html =~ "Back to Recent activity"
   end
 
   test "organization Home shows its event and same-scope destinations only", %{conn: conn} do
@@ -169,7 +203,20 @@ defmodule AccrueAdmin.DashboardLiveTest do
     assert {:ok, _view, html} = live(conn, "/billing?org=home-org")
     assert html =~ "Billing event"
     refute html =~ "home.foreign_scope_event"
-    assert html =~ ~s(href="/billing/events/#{allowed_event.id}?org=home-org")
+
+    event_href =
+      html
+      |> Floki.parse_document!()
+      |> Floki.find(".ax-timeline-title-link")
+      |> List.first()
+      |> Floki.attribute("href")
+      |> List.first()
+
+    event_uri = URI.parse(event_href)
+    event_query = URI.decode_query(event_uri.query)
+    assert event_uri.path == "/billing/events/#{allowed_event.id}"
+    assert event_query["org"] == "home-org"
+    assert event_query["return"] == "/billing?org=home-org"
     assert html =~ ~s(href="/billing/customers?org=home-org")
     assert html =~ ~s(href="/billing/events?org=home-org")
 
@@ -407,7 +454,18 @@ defmodule AccrueAdmin.DashboardLiveTest do
         |> Plug.Conn.put_req_header("cookie", "accrue_theme=dark")
 
       assert {:ok, _view, live_html} = live(live_conn, "/billing?org=profile-home-org")
-      assert live_html =~ ~s(href="/billing/events/#{event.id}?org=profile-home-org")
+
+      href =
+        live_html
+        |> Floki.parse_document!()
+        |> Floki.find(".ax-timeline-title-link")
+        |> List.first()
+        |> Floki.attribute("href")
+        |> List.first()
+
+      query = href |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+      assert query["org"] == "profile-home-org"
+      assert query["return"] == "/billing?org=profile-home-org"
     end
   end
 
@@ -452,16 +510,26 @@ defmodule AccrueAdmin.DashboardLiveTest do
              text = Floki.text(row)
              href = row |> Floki.find("a.ax-timeline-title-link") |> Floki.attribute("href")
 
+             parsed = href |> hd() |> URI.parse()
+             query = URI.decode_query(parsed.query)
+
              text =~ "Customer updated" and text =~ first_customer.id and
-               href == ["/billing/events/#{first_event.id}?org=many-home-org"]
+               parsed.path == "/billing/events/#{first_event.id}" and
+               query["org"] == "many-home-org" and
+               query["return"] == "/billing?org=many-home-org"
            end)
 
     assert Enum.any?(rows, fn row ->
              text = Floki.text(row)
              href = row |> Floki.find("a.ax-timeline-title-link") |> Floki.attribute("href")
 
+             parsed = href |> hd() |> URI.parse()
+             query = URI.decode_query(parsed.query)
+
              text =~ "Customer record updated locally" and text =~ first_customer.id and
-               href == ["/billing/events/#{second_event.id}?org=many-home-org"]
+               parsed.path == "/billing/events/#{second_event.id}" and
+               query["org"] == "many-home-org" and
+               query["return"] == "/billing?org=many-home-org"
            end)
   end
 

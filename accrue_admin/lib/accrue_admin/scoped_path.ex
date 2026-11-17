@@ -5,6 +5,7 @@ defmodule AccrueAdmin.ScopedPath do
   alias AccrueAdmin.Queries.{ConnectAccounts, Coupons, Events, PromotionCodes, Webhooks}
 
   @return_routes %{
+    "" => [],
     "/subscriptions" => ~w(view status q customer_id),
     "/customers" => ~w(q owner_type has_default_payment_method),
     "/invoices" => ~w(view q status customer_id collection_method),
@@ -135,7 +136,8 @@ defmodule AccrueAdmin.ScopedPath do
     do: "Back to customer subscriptions"
 
   defp return_label("/customers/" <> _id, _params), do: "Back to customers"
-  defp return_label("/events", _params), do: "Back to events"
+  defp return_label("", _params), do: "Back to Recent activity"
+  defp return_label("/events", _params), do: "Back to Audit Events"
   defp return_label("/webhooks", _params), do: "Back to webhooks"
   defp return_label("/coupons", _params), do: "Back to coupons"
   defp return_label("/promotion-codes", _params), do: "Back to promotion codes"

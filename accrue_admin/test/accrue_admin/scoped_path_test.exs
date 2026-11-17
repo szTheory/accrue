@@ -140,6 +140,41 @@ defmodule AccrueAdmin.ScopedPathTest do
            }
   end
 
+  test "the exact mounted dashboard root is a scoped return destination" do
+    scope = organization_scope()
+
+    assert ScopedPath.return_destination("/billing", "/billing", scope, nil, "/events") == %{
+             path: "/billing?org=acme",
+             label: "Back to Recent activity"
+           }
+
+    assert ScopedPath.return_destination(
+             "/billing",
+             "/billing?org=foreign&unsupported=ignored",
+             scope,
+             nil,
+             "/events"
+           ) == %{path: "/billing?org=acme", label: "Back to Recent activity"}
+
+    rejected = [
+      "https://foreign.example/billing",
+      "//foreign.example/billing",
+      "/admin",
+      "/billing/",
+      "/billing/../events",
+      "/billing?filter=%GG",
+      "/billing?filter=one&filter=two",
+      "/billing?" <> String.duplicate("x", 4_200)
+    ]
+
+    for raw <- rejected do
+      assert ScopedPath.return_destination("/billing", raw, scope, nil, "/events") == %{
+               path: "/billing/events?org=acme",
+               label: "Back to Audit Events"
+             }
+    end
+  end
+
   test "customer detail return requires matching record and supported tab" do
     scope = organization_scope()
     customer_id = Ecto.UUID.generate()
@@ -170,7 +205,7 @@ defmodule AccrueAdmin.ScopedPathTest do
     cases = [
       {"/events",
        "q=invoice&type=paid&actor_type=admin&subject_type=Invoice&source_webhook_event_id=evt_1&subject_id=ignored",
-       "Back to events"},
+       "Back to Audit Events"},
       {"/webhooks", "type=invoice.payment_failed&status=failed,dead&livemode=false&query=ignored",
        "Back to webhooks"},
       {"/coupons", "view=all&q=summer&valid=true&status=ignored", "Back to coupons"},
@@ -241,7 +276,7 @@ defmodule AccrueAdmin.ScopedPathTest do
         ] do
       assert ScopedPath.return_destination("/admin", origin, scope, nil, "/events") == %{
                path: "/admin/events?org=acme",
-               label: "Back to events"
+               label: "Back to Audit Events"
              }
     end
   end

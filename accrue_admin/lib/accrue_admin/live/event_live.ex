@@ -125,7 +125,7 @@ defmodule AccrueAdmin.Live.EventLive do
           group="Audit"
           :if={@event}
           items={[
-            %{label: "Events", href: @return_destination.path},
+            %{label: @return_destination.label, href: @return_destination.path},
             %{label: Copy.billing_event_label(@event.type)}
           ]}
         />
