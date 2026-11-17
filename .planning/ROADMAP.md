@@ -413,10 +413,13 @@ Plans:
   1. Event, record, actor, time, link purpose, activity result visibility, and scoped return paths are clear.
   2. Recent activity and Audit Events have distinct recognizable navigation cues while preserving their destinations and jobs.
   3. Affected activity and event navigation consumers in the shared shell are rechecked.
-**Plans:** Not planned yet
+**Plans:** 4 plans
 
 Plans:
-- [ ] TBD (run $gsd-plan-phase 257.7 to break down)
+- [ ] 257.7-01-PLAN.md — Prove scoped activity-to-event return and a coherent actor/feed pilot.
+- [ ] 257.7-02-PLAN.md — Distinguish Recent activity and Audit Events navigation and preserve both return jobs.
+- [ ] 257.7-03-PLAN.md — Make useful activity states reviewable and verify truthful history failures.
+- [ ] 257.7-04-PLAN.md — Recheck shared consumers and close source-bound observable acceptance.
 
 ### Phase 257.8: Webhook failure and replay reachability (INSERTED)
 
