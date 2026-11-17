@@ -38,12 +38,12 @@ defmodule AccrueAdmin.Components.Timeline do
                   <span :if={!title_link?(item)}><%= Map.get(item, :title, "Event") %></span>
                 </p>
                 <Timestamp.timestamp
-                  :if={match?(%DateTime{}, Map.get(item, :at))}
+                  :if={match?(%DateTime{}, Map.get(item, :at)) && !dashboard_activity?(@class)}
                   value={Map.get(item, :at)}
                   id={timestamp_id(item)}
                 />
                 <time
-                  :if={Map.get(item, :at) && not match?(%DateTime{}, Map.get(item, :at))}
+                  :if={Map.get(item, :at) && not match?(%DateTime{}, Map.get(item, :at)) && !dashboard_activity?(@class)}
                   class="ax-timeline-time"
                 ><%= Map.get(item, :at) %></time>
               </div>
@@ -71,6 +71,20 @@ defmodule AccrueAdmin.Components.Timeline do
                 </dd>
               </div>
             </dl>
+            <div
+              :if={dashboard_activity?(@class) && Map.has_key?(item, :event_type) && Map.get(item, :at)}
+              class="ax-timeline-recorded-at"
+            >
+              <Timestamp.timestamp
+                :if={match?(%DateTime{}, Map.get(item, :at))}
+                value={Map.get(item, :at)}
+                id={timestamp_id(item)}
+              />
+              <time
+                :if={not match?(%DateTime{}, Map.get(item, :at))}
+                class="ax-timeline-time"
+              ><%= Map.get(item, :at) %></time>
+            </div>
             <p :if={Map.get(item, :body)} class="ax-body"><%= Map.get(item, :body) %></p>
 
             <details :if={Map.get(item, :details)} class="ax-timeline-details" open={Map.get(item, :expanded, false)}>
@@ -96,12 +110,28 @@ defmodule AccrueAdmin.Components.Timeline do
 
   defp subject_label(item), do: (Map.get(item, :subject_type) || "Record") <> " ID"
 
-  defp actor_visible?(item),
-    do: Map.get(item, :actor) not in [nil, "system"]
-
-  defp actor_label(%{actor: actor}) when is_binary(actor) do
-    if String.downcase(actor) == "unknown", do: "Unknown", else: actor
+  defp actor_visible?(item) do
+    Map.has_key?(item, :event_type) || Map.has_key?(item, :actor) || Map.has_key?(item, :actor_id)
   end
+
+  defp actor_label(item) do
+    case Map.get(item, :actor) do
+      actor when is_binary(actor) ->
+        actor = String.trim(actor)
+
+        cond do
+          actor == "" -> "Unknown actor"
+          String.downcase(actor) == "unknown" -> "Unknown actor"
+          String.downcase(actor) == "system" -> "System"
+          true -> actor
+        end
+
+      _ ->
+        "Unknown actor"
+    end
+  end
+
+  defp dashboard_activity?(class), do: class == "ax-dashboard-activity"
 
   defp tone(item) do
     case Map.get(item, :tone) || Map.get(item, :status) do

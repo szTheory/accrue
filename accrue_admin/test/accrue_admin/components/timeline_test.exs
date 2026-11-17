@@ -33,14 +33,18 @@ defmodule AccrueAdmin.Components.TimelineTest do
     rows = Floki.find(document, ".ax-timeline-item")
 
     assert Enum.map(rows, fn row ->
-             row |> Floki.find(".ax-timeline-fact-value") |> Enum.map(&(Floki.text(&1) |> String.trim()))
+             row
+             |> Floki.find(".ax-timeline-fact-value")
+             |> Enum.map(fn value ->
+               value |> Floki.text() |> String.replace(~r/\s+/, " ") |> String.trim()
+             end)
            end) == [
              ["Unknown actor"],
              ["Unknown actor"],
              ["Unknown actor"],
              ["System"],
-             ["Unknown actor", "actor_exact_5"],
-             ["admin", "admin_6"]
+             ["Unknown actor actor_exact_5"],
+             ["admin admin_6"]
            ]
 
     assert html =~ ~s(data-clipboard-text="actor_exact_5")

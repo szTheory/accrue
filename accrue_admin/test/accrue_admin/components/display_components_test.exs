@@ -434,7 +434,7 @@ defmodule AccrueAdmin.DisplayComponentsTest do
              |> Floki.find(".ax-timeline-fact-value")
              |> Enum.map(&(Floki.text(&1) |> String.trim())) == [
                "in_1Rq8N4Km2Vp7Lx01",
-               "Unknown"
+               "Unknown actor"
              ]
 
       assert Floki.find(document, ".ax-timestamp time") != []
@@ -474,6 +474,7 @@ defmodule AccrueAdmin.DisplayComponentsTest do
             %{
               id: 1,
               title: "Customer created",
+              event_type: "customer.created",
               subject_type: "Customer",
               subject_id: "customer-1",
               actor: "system"
@@ -491,6 +492,7 @@ defmodule AccrueAdmin.DisplayComponentsTest do
 
       refute html =~ "Recorded automatically"
       assert html =~ ~s(<dt class="ax-timeline-fact-label">Actor</dt>)
+      assert html =~ "System"
       assert html =~ "admin"
       assert html =~ ~s(data-clipboard-text="admin-1")
       assert html =~ ~s(data-clipboard-text="customer-1")

@@ -4,6 +4,7 @@ defmodule AccrueAdmin.DashboardLiveTest do
   alias Accrue.APIError
   alias Accrue.Billing.{Invoice, MeterEvent}
   alias Accrue.Events
+  alias Accrue.Events.Event, as: LedgerEvent
   alias Accrue.Test.Factory
   alias Accrue.Webhook.WebhookEvent
   alias AccrueAdmin.Copy
@@ -230,27 +231,22 @@ defmodule AccrueAdmin.DashboardLiveTest do
     org_id = Ecto.UUID.generate()
     allowed = customer_for_org(org_id)
     foreign = customer_for_org(Ecto.UUID.generate())
+    base_time = DateTime.utc_now() |> DateTime.truncate(:microsecond)
+
     allowed_events =
       Enum.map(1..8, fn index ->
-        {:ok, event} =
-          Events.record(%{
-            type: "home.six_row_projection_#{index}",
-            subject_type: "Customer",
-            subject_id: allowed.id,
-            actor_type: "admin",
-            actor_id: "admin_1"
-          })
-
-        event
+        insert_dashboard_event!(%{
+          type: "home.six_row_projection_#{index}",
+          subject_id: allowed.id,
+          inserted_at: DateTime.add(base_time, index, :second)
+        })
       end)
 
-    {:ok, foreign_event} =
-      Events.record(%{
+    foreign_event =
+      insert_dashboard_event!(%{
         type: "home.six_row_projection_foreign",
-        subject_type: "Customer",
         subject_id: foreign.id,
-        actor_type: "admin",
-        actor_id: "admin_1"
+        inserted_at: DateTime.add(base_time, 100, :second)
       })
 
     conn =
@@ -628,5 +624,18 @@ defmodule AccrueAdmin.DashboardLiveTest do
       })
 
     customer
+  end
+
+  defp insert_dashboard_event!(attrs) do
+    TestRepo.insert!(%LedgerEvent{
+      type: attrs.type,
+      schema_version: 1,
+      actor_type: "admin",
+      actor_id: "admin_1",
+      subject_type: "Customer",
+      subject_id: attrs.subject_id,
+      data: %{},
+      inserted_at: attrs.inserted_at
+    })
   end
 end

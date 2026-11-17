@@ -46,9 +46,10 @@ defmodule AccrueAdmin.Live.DashboardLive do
 
         <section class="ax-home-section" aria-label="Recent billing activity">
           <header class="ax-section-head">
-            <a class="ax-link-quiet" href={ScopedPath.build(@admin_mount_path, "/events", @current_owner_scope)}>View events</a>
+            <a class="ax-link-quiet" href={ScopedPath.build(@admin_mount_path, "/events", @current_owner_scope)}>View full history in Audit Events</a>
           </header>
           <Timeline.timeline
+            class="ax-dashboard-activity"
             label="Recent billing activity"
             empty_label="No recent billing activity in this scope."
             items={@recent_events}
