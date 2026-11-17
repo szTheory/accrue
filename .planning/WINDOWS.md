@@ -2,9 +2,9 @@
 schema_version: 1
 open_count: 0
 waived_count: 12
-fixed_count: 35
-total_count: 47
-last_updated: 2026-11-15T01:17:04.695Z
+fixed_count: 36
+total_count: 48
+last_updated: 2026-11-17T00:31:25.111Z
 ---
 
 # Broken Windows Ledger
@@ -62,6 +62,7 @@ last_updated: 2026-11-15T01:17:04.695Z
 | 45 | 257.1 | deviation | accrue_admin/e2e/admin-storybook-a11y-phase200.spec.js | 286 | Added a narrowly selected invoice-success content capture after the existing broader mode rejected a success-only request. | fixed |  | 2026-11-12T00:08:05.203Z | 2026-11-12T00:08:14.615Z |
 | 46 | 257.4 | deviation | accrue_admin/lib/accrue_admin/live/webhook_live.ex |  | Refresh the validated local Webhook return destination after LiveView parameter changes so the settled breadcrumb retains list context. | fixed |  | 2026-11-15T01:16:23.296Z | 2026-11-15T01:17:04.317Z |
 | 47 | 257.4 | deviation | accrue_admin/priv/static/accrue_admin.js |  | Rebuild and include only the tracked mounted JS bundle changed by the source edit; the generated CSS output was unchanged and omitted. | fixed |  | 2026-11-15T01:16:23.822Z | 2026-11-15T01:17:04.695Z |
+| 48 | 257.6 | deviation | accrue/lib/accrue/analytics/dunning.ex |  | Rule 3: replaced the regex question-mark quantifier with equivalent integer alternation after Ecto treated it as a fragment placeholder. | fixed |  | 2026-11-17T00:30:42.819Z | 2026-11-17T00:31:25.111Z |
 
 ````json
 [
@@ -664,6 +665,19 @@ last_updated: 2026-11-15T01:17:04.695Z
     "reason": "",
     "recorded_at": "2026-11-15T01:16:23.822Z",
     "resolved_at": "2026-11-15T01:17:04.695Z",
+    "milestone": "v1.69"
+  },
+  {
+    "id": 48,
+    "kind": "deviation",
+    "phase": "257.6",
+    "file": "accrue/lib/accrue/analytics/dunning.ex",
+    "line": null,
+    "description": "Rule 3: replaced the regex question-mark quantifier with equivalent integer alternation after Ecto treated it as a fragment placeholder.",
+    "status": "fixed",
+    "reason": "",
+    "recorded_at": "2026-11-17T00:30:42.819Z",
+    "resolved_at": "2026-11-17T00:31:25.111Z",
     "milestone": "v1.69"
   }
 ]

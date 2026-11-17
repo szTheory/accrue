@@ -4,18 +4,18 @@ milestone: v1.69
 milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "257.6"
 current_phase_name: Recovery queue and recorded-outcome truth (INSERTED)
-current_plan: 2
+current_plan: 3
 status: executing
-stopped_at: Completed 257.6-01-PLAN.md
-last_updated: "2026-11-16T23:46:05.656Z"
+stopped_at: Completed 257.6-02-PLAN.md
+last_updated: "2026-11-17T00:33:33.392Z"
 last_activity: 2026-11-16
 last_activity_desc: Phase 257.6 execution started
-state_head: 8ca44846c7bac96bafb89c89adbe246d224c14d9
+state_head: 7602cb7018214d1eadb79445ff679eda2c18441c
 progress:
   total_phases: 18
   completed_phases: 9
   total_plans: 73
-  completed_plans: 69
+  completed_plans: 70
   percent: 50
 ---
 
@@ -38,7 +38,7 @@ See: .planning/PROJECT.md (updated 2026-11-15)
 ## Current Position
 
 Phase: 257.6 (Recovery queue and recorded-outcome truth (INSERTED)) — EXECUTING
-Current Plan: 2
+Current Plan: 3
 Total Plans in Phase: 5
 Status: Ready to execute
 Last activity: 2026-11-16 — Phase 257.6 execution started
@@ -307,6 +307,7 @@ Last activity: 2026-11-16 — Phase 257.6 execution started
 | Phase 257.5 P05 | 35m | 3 tasks | 8 files |
 | Phase 257.5 P06 | 38m | 2 tasks | 6 files |
 | Phase 257.6 P01 | 39min | 2 tasks | 8 files |
+| Phase 257.6 P02 | 18min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -772,6 +773,8 @@ Last activity: 2026-11-16 — Phase 257.6 execution started
 - [Phase 257.6]: The 7/30/90-day selector scopes recorded outcomes only; the current retry queue stays owner-scoped and independent.
 - [Phase 257.6]: Exact bounds are visible as ISO UTC timestamps so the displayed values cannot silently localize under the page’s time-display preference.
 - [Phase 257.6]: The campaign detail route remains unchanged; its validated return preserves owner and selected window.
+- [Phase 257.6]: Only supported JSON integers within the prior int32 range count as measured MRR evidence.
+- [Phase 257.6]: Apply organization scope and time windows before calculating group completeness, preserving global delegation and response shape.
 
 ### Pending Todos
 
@@ -915,8 +918,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-16T23:46:04.376Z
-Stopped at: Completed 257.6-01-PLAN.md
+Last session: 2026-11-17T00:33:32.074Z
+Stopped at: Completed 257.6-02-PLAN.md
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
