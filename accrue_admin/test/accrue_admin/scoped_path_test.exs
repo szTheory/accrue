@@ -235,6 +235,33 @@ defmodule AccrueAdmin.ScopedPathTest do
     end
   end
 
+  test "event-history return preserves exact filters on a custom mount and current organization" do
+    scope = organization_scope()
+
+    destination =
+      ScopedPath.return_destination(
+        "/admin",
+        "/admin/events?q=invoice+payment&type=invoice.payment_failed&actor_type=webhook&subject_type=Invoice&source_webhook_event_id=evt_1&org=foreign&owner_id=caller",
+        scope,
+        nil,
+        "/events"
+      )
+
+    assert destination.label == "Back to Audit Events"
+    assert URI.parse(destination.path).path == "/admin/events"
+
+    assert URI.parse(destination.path).query
+           |> URI.decode_query()
+           |> Map.new() == %{
+             "actor_type" => "webhook",
+             "org" => "acme",
+             "q" => "invoice payment",
+             "source_webhook_event_id" => "evt_1",
+             "subject_type" => "Invoice",
+             "type" => "invoice.payment_failed"
+           }
+  end
+
   test "coupon and promotion code return filters round-trip from atom-key encoders" do
     scope = organization_scope()
 

@@ -183,7 +183,7 @@ defmodule AccrueAdmin.ListContracts do
       quick_lenses: [%{label: "Admin actions", params: %{"actor_type" => "admin"}}],
       result_label: {"event", "events"},
       page_header: %{
-        title: "Billing events",
+        title: "Audit Events",
         description_key: :billing_events_copy_global
       },
       states: %{

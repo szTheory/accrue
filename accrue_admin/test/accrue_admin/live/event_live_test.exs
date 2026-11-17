@@ -105,7 +105,7 @@ defmodule AccrueAdmin.EventLiveTest do
     assert html =~ "cus_exact_time_test"
   end
 
-  test "event detail returns to the validated filtered event list", %{conn: conn, event: event} do
+  test "event detail returns to the filtered Audit Events history", %{conn: conn, event: event} do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
 
     origin =
@@ -122,8 +122,7 @@ defmodule AccrueAdmin.EventLiveTest do
       |> Floki.attribute("href")
       |> List.first()
 
-    assert html =~ "Events"
-    refute html =~ "Back to events"
+    assert html =~ "Back to Audit Events"
     assert URI.parse(return_href).path == "/billing/events"
 
     assert URI.parse(return_href).query
@@ -132,6 +131,45 @@ defmodule AccrueAdmin.EventLiveTest do
              "q" => "payment",
              "type" => "invoice.payment_failed"
            }
+  end
+
+  test "event detail from Recent activity returns to the current authorized organization", %{
+    conn: conn
+  } do
+    organization_id = "org_activity_return"
+    organization_slug = "activity-return"
+    customer = insert_customer(%{owner_type: "Organization", owner_id: organization_id})
+    invoice = insert_invoice(customer, %{processor_id: "in_activity_return"})
+
+    {:ok, event} =
+      Events.record(%{
+        type: "invoice.payment_failed.activity_return",
+        subject_type: "Invoice",
+        subject_id: invoice.id,
+        actor_type: "admin",
+        actor_id: "admin_1"
+      })
+
+    conn =
+      Phoenix.ConnTest.init_test_session(conn,
+        admin_token: "admin",
+        active_organization_id: organization_id,
+        active_organization_slug: organization_slug,
+        admin_organization_ids: [organization_id]
+      )
+
+    origin = URI.encode_query(%{"return" => "/billing?org=forged&unsupported=ignored"})
+
+    assert {:ok, _view, html} =
+             live(conn, "/billing/events/#{event.id}?org=#{organization_slug}&#{origin}")
+
+    [return_link] =
+      html
+      |> Floki.parse_fragment!()
+      |> Floki.find("nav[aria-label='Breadcrumb'] a")
+
+    assert Floki.text(return_link) |> String.trim() == "Back to Recent activity"
+    assert Floki.attribute(return_link, "href") == ["/billing?org=#{organization_slug}"]
   end
 
   test "D-02 D-14 D-15 D-16 D-17 renders event summary-first read-only detail contract",
@@ -328,6 +366,40 @@ defmodule AccrueAdmin.EventLiveTest do
     assert length(Floki.find(Floki.parse_document!(html), "[data-time-display]")) == 1
     refute html =~ "ax-summary-card"
     refute html =~ "No webhook deliveries need replay"
+  end
+
+  test "unrecognized event actor types stay explicit and supplied actor IDs remain exact" do
+    event = %Event{
+      id: 123,
+      type: "customer.updated",
+      schema_version: 1,
+      actor_type: "future_actor_kind",
+      actor_id: "actor_source_exact",
+      subject_type: "Customer",
+      subject_id: "cus_subject_exact",
+      data: %{},
+      inserted_at: ~U[2026-04-15 10:12:34Z]
+    }
+
+    assigns = %{
+      brand: %{app_name: "Accrue", logo_url: nil},
+      current_path: "/billing/events/123",
+      admin_mount_path: "/billing",
+      page_title: "Event",
+      theme: "system",
+      current_owner_scope: nil,
+      active_organization_name: nil,
+      read_unavailable?: false,
+      event: event,
+      related_items: [],
+      return_destination: %{path: "/billing/events", label: "Back to Audit Events"}
+    }
+
+    html = Phoenix.LiveViewTest.render_component(&AccrueAdmin.Live.EventLive.render/1, assigns)
+
+    assert html =~ "Unknown actor"
+    assert html =~ ~s(data-clipboard-text="actor_source_exact")
+    assert html =~ ~s(data-clipboard-text="cus_subject_exact")
   end
 
   test "out-of-scope event route redirects with denial flash before rendering detail", %{
