@@ -211,6 +211,61 @@ defmodule AccrueAdmin.WebhookLiveTest do
     assert html =~ "cus_123"
   end
 
+  @tag :phase2578_identity_contract
+  test "D-04 D-05 shows a stable heading and distinct exact delivery identities", %{
+    conn: conn,
+    webhook: webhook
+  } do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+
+    assert {:ok, view, html} = live(conn, "/billing/webhooks/#{webhook.id}")
+
+    assert has_element?(view, "h1", "Webhook")
+    assert has_element?(view, "[data-role='webhook-processor-event-label']", "Processor event ID")
+
+    processor_button =
+      html
+      |> Floki.parse_document!()
+      |> Floki.find("[data-role='webhook-processor-event-id']")
+      |> hd()
+
+    assert Floki.attribute(processor_button, "type") == ["button"]
+    assert Floki.attribute(processor_button, "data-clipboard-text") == [webhook.processor_event_id]
+    assert Floki.attribute(processor_button, "data-clipboard-label") == ["Stripe event ID"]
+    assert Floki.attribute(processor_button, "class") == ["ax-id-badge ax-id-badge-plain"]
+    assert Floki.find(processor_button, "svg") == []
+    assert html =~ "Copy Stripe event ID"
+
+    assert has_element?(view, "[data-role='webhook-local-delivery-label']", "Webhook delivery ID")
+    assert has_element?(view, "[data-role='webhook-local-delivery-id']", webhook.id)
+  end
+
+  @tag :phase2578_identity_contract
+  test "D-04 keeps a missing processor event ID unavailable instead of substituting delivery ID", %{
+    conn: conn,
+    webhook: webhook
+  } do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    unavailable_webhook = %{webhook | processor_event_id: nil}
+
+    Application.put_env(:accrue_admin, :webhook_detail_fun, fn requested_id, _scope ->
+      if requested_id == to_string(webhook.id) do
+        {:ok, unavailable_webhook, [], []}
+      else
+        :not_found
+      end
+    end)
+
+    assert {:ok, view, html} = live(conn, "/billing/webhooks/#{webhook.id}")
+
+    assert has_element?(view, "h1", "Webhook")
+    assert has_element?(view, "[data-role='webhook-processor-event-label']", "Processor event ID")
+    assert has_element?(view, "[data-role='webhook-processor-event-unavailable']", "Unavailable")
+    refute has_element?(view, "[data-role='webhook-processor-event-id']")
+    assert has_element?(view, "[data-role='webhook-local-delivery-id']", webhook.id)
+    refute html =~ ~s(data-clipboard-text="#{webhook.id}")
+  end
+
   test "related activity shares event meaning and discloses exact evidence and destination", %{
     conn: conn,
     webhook: webhook
