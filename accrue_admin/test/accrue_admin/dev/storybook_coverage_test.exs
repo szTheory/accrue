@@ -1386,11 +1386,25 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert known_event.actor_id == "admin_01J8K2M4"
     assert known_event.subject_type == "Invoice"
     assert known_event.event_type == "invoice.payment_failed"
+    assert known_event.title == "Invoice payment failed"
+    assert known_event.at == ~U[2025-03-08 12:00:00Z]
 
     known_html = render_catalog(dashboard_id, "success")
     assert known_html =~ "admin_01J8K2M4"
     assert known_html =~ known_event.title
     assert known_html =~ known_event.subject_id
+    assert known_html =~ ~s(data-iso="2025-03-08T12:00:00Z")
+
+    stale = AdminCatalogActivityDevelopmentScenarios.assigns!(dashboard_id, "stale_evidence")
+    assert [stale_event] = stale.recent_events
+    assert stale_event.at == ~U[2020-01-01 00:00:00Z]
+    assert render_catalog(dashboard_id, "stale_evidence") =~
+             ~s(data-iso="2020-01-01T00:00:00Z")
+
+    long = AdminCatalogActivityDevelopmentScenarios.assigns!(dashboard_id, "long_content")
+    assert [long_event] = long.recent_events
+    assert String.length(long_event.title) > String.length(known_event.title)
+    assert known_event.title != long_event.title
 
     assert [unknown_event] = unknown.recent_events
     assert unknown_event.actor == "unknown"
