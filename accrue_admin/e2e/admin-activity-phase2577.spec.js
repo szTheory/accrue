@@ -14,18 +14,28 @@ const DASHBOARD_ROUTE = "/billing";
 const SOURCE_FILES = [
   "lib/accrue_admin/live/dashboard_live.ex",
   "lib/accrue_admin/live/event_live.ex",
+  "lib/accrue_admin/live/events_live.ex",
+  "lib/accrue_admin/nav.ex",
+  "lib/accrue_admin/copy/billing_event.ex",
   "lib/accrue_admin/scoped_path.ex",
   "lib/accrue_admin/components/timeline.ex",
+  "lib/accrue_admin/dev/admin_catalog/activity_development.ex",
+  "storybook/_support/admin_catalog_activity_development_scenarios.ex",
+  "../storybook/pages/activity_development.story.exs",
+  "../storybook/flows/activity_development.story.exs",
   "test/accrue_admin/live/dashboard_live_test.exs",
   "test/accrue_admin/live/event_live_test.exs",
   "test/accrue_admin/components/timeline_test.exs",
   "test/accrue_admin/components/display_components_test.exs",
   "test/accrue_admin/scoped_path_test.exs",
+  "test/accrue_admin/dev/storybook_coverage_test.exs",
   "test/support/e2e_fixtures.ex",
   "e2e/admin-activity-phase2577.spec.js",
   "e2e/support/admin-visual-helpers.js",
   "assets/css/app.css",
   "priv/static/accrue_admin.css",
+  "priv/static/storybook.css",
+  "priv/static/storybook.js",
 ];
 
 function sha256(value) {
@@ -127,10 +137,27 @@ async function settledBrand(page) {
 }
 
 function readSourceHashes(repoRoot) {
+  const repositoryRoot = path.resolve(repoRoot, "..");
   return Object.fromEntries(
     SOURCE_FILES.map((relativePath) => [
-      relativePath,
+      path.relative(repositoryRoot, path.resolve(repoRoot, relativePath)).split(path.sep).join("/"),
       sha256(fs.readFileSync(path.join(repoRoot, relativePath))),
+    ])
+  );
+}
+
+function readSourceDirtyManifest(sourceHashes, repositoryRoot) {
+  return Object.fromEntries(
+    Object.entries(sourceHashes).map(([relativePath, sourceHash]) => [
+      relativePath,
+      {
+        sha256: sourceHash,
+        git_status: execFileSync(
+          "git",
+          ["status", "--porcelain=v1", "--untracked-files=all", "--", relativePath],
+          { cwd: repositoryRoot, encoding: "utf8" }
+        ).trim(),
+      },
     ])
   );
 }
@@ -149,6 +176,7 @@ describePilot("Phase 257.7 activity pilot", () => {
     page.setDefaultNavigationTimeout(10_000);
 
     const repoRoot = path.resolve(__dirname, "..");
+    const repositoryRoot = path.resolve(repoRoot, "..");
     const outputRoot = path.resolve(
       repoRoot,
       process.env.PLAYWRIGHT_OUTPUT_DIR || "test-results"
@@ -192,6 +220,8 @@ describePilot("Phase 257.7 activity pilot", () => {
       cwd: repoRoot,
       encoding: "utf8",
     }).trim();
+    const sourceHashes = readSourceHashes(repoRoot);
+    const sourceDirtyManifest = readSourceDirtyManifest(sourceHashes, repositoryRoot);
 
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
     await page.setViewportSize({ width: 1280, height: 900 });
@@ -226,7 +256,7 @@ describePilot("Phase 257.7 activity pilot", () => {
     }
 
     const captures = [];
-    const capture = async (name, scenario, selectors) => {
+    const capture = async (name, scenario, selectors, identity) => {
       const screenshotPath = testInfo.outputPath(`${stage}-${name}-light-1280x900.png`);
       expect(fs.existsSync(screenshotPath), "capture image path must be unused").toBe(false);
       const regions = {};
@@ -241,6 +271,8 @@ describePilot("Phase 257.7 activity pilot", () => {
       await page.screenshot({ path: screenshotPath, fullPage: true, animations: "disabled" });
       const url = new URL(page.url());
       captures.push({
+        capture_id: identity.capture_id,
+        case_id: identity.case_id,
         path: path.relative(repoRoot, screenshotPath),
         sha256: sha256(fs.readFileSync(screenshotPath)),
         route: `${url.pathname}${url.search}`,
@@ -258,6 +290,8 @@ describePilot("Phase 257.7 activity pilot", () => {
           .first()
           .getAttribute("datetime"),
         visible_regions: regions,
+        selected_region: identity.selected_region,
+        purpose: identity.purpose,
       });
     };
 
@@ -265,6 +299,11 @@ describePilot("Phase 257.7 activity pilot", () => {
       heading: ".ax-page-header",
       activity_item: ".ax-timeline-item",
       history_action: ".ax-home-section .ax-section-head a",
+    }, {
+      capture_id: "257.7-mounted-activity-after-light-1280",
+      case_id: "activity-development::screen.activity-development.dashboard::success::light::viewport-1280",
+      selected_region: { id: "activity-heading-and-item", selector: ".ax-page", disclosure: "none" },
+      purpose: "Visible event, subject, actor, time, and full-history purpose on the current mounted /billing route.",
     });
 
     if (stage === "after") {
@@ -298,6 +337,11 @@ describePilot("Phase 257.7 activity pilot", () => {
       page_title: "h1",
       event_facts: "#main-content",
       return_link: "nav[aria-label='Breadcrumb'] a",
+    }, {
+      capture_id: "257.7-mounted-event-detail-after-light-1280",
+      case_id: "audit-delivery::screen.event.detail::default::light::viewport-1280",
+      selected_region: { id: "event-detail-and-return", selector: "#main-content", disclosure: "none" },
+      purpose: "Visible stored event identity and the validated scoped Recent activity return.",
     });
 
     if (stage === "after") {
@@ -356,7 +400,8 @@ describePilot("Phase 257.7 activity pilot", () => {
       schema_version: 1,
       capture_stage: stage,
       source_revision: sourceRevision,
-      source_hashes: readSourceHashes(repoRoot),
+      source_sha256: sourceHashes,
+      source_dirty_manifest: sourceDirtyManifest,
       fixture: {
         name: "dashboard",
         sha256: fixtureHash,
@@ -385,5 +430,100 @@ describePilot("Phase 257.7 activity pilot", () => {
       mode: 0o600,
     });
     expect(captures).toHaveLength(2);
+  });
+
+  test("257.7 activity states shows the source-backed unknown actor with its event and time", async (
+    { page, request },
+    testInfo
+  ) => {
+    expect(process.env.ACCRUE_ADMIN_E2E_BRAND_PROFILE).toBe("accrue");
+    page.setDefaultTimeout(10_000);
+    page.setDefaultNavigationTimeout(15_000);
+    const repoRoot = path.resolve(__dirname, "..");
+    const repositoryRoot = path.resolve(repoRoot, "..");
+    const route = "/billing/dev/storybook/pages/activity_development?tab=screen_activity_development_dashboard_unknown_evidence";
+    await reset(request);
+    await seed(request, "admin-catalog-storybook");
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await login(page, route);
+    await expect(page).toHaveURL(new RegExp("/billing/dev/storybook/pages/activity_development\\?tab=screen_activity_development_dashboard_unknown_evidence"));
+    await waitForMountedSurface(page);
+    const entry = page.locator('[data-catalog-entry="screen.activity-development.dashboard"][data-catalog-state="unknown_evidence"]');
+    await expect(entry, "current source-backed unknown-actor production story").toBeVisible();
+    const renderer = entry.locator("[data-catalog-production-renderer]");
+    const shell = renderer.locator(".ax-shell");
+    await expect(shell, "Accrue profile on the production-rendered story").toHaveAttribute(
+      "data-admin-profile",
+      "accrue"
+    );
+    await expect(renderer.getByRole("radio", { name: "System", exact: true })).toHaveAttribute(
+      "aria-checked",
+      "true"
+    );
+    expect(await page.evaluate(() => matchMedia("(prefers-color-scheme: light)").matches)).toBeTruthy();
+    const item = renderer.locator(".ax-timeline-item").first();
+    const actor = item.getByText("Unknown actor", { exact: true });
+    const eventTime = item.locator("time").first();
+    await expect(item).toBeVisible();
+    await expect(item).toContainText("Unknown actor");
+    await expect(item).toContainText("Invoice payment failed");
+    await expect(actor).toBeVisible();
+    await expect(eventTime).toBeVisible();
+
+    const sourceRevision = execFileSync("git", ["rev-parse", "HEAD"], {
+      cwd: repositoryRoot,
+      encoding: "utf8",
+    }).trim();
+    const sourceHashes = readSourceHashes(repoRoot);
+    const sourceDirtyManifest = readSourceDirtyManifest(sourceHashes, repositoryRoot);
+    const screenshotPath = testInfo.outputPath("activity-unknown-actor-light-1280x900.png");
+    await renderer.locator(".ax-timeline").screenshot({ path: screenshotPath, animations: "disabled" });
+    const screenshot = fs.readFileSync(screenshotPath);
+    const itemBounds = await item.boundingBox();
+    const actorBounds = await actor.boundingBox();
+    const visibleRegions = {
+      activity_item: { visible: await item.isVisible(), text: (await item.innerText()).trim(), bounds: itemBounds },
+      actor: { visible: await actor.isVisible(), text: (await actor.innerText()).trim(), bounds: actorBounds },
+      time: { visible: await eventTime.isVisible(), text: (await eventTime.innerText()).trim(), bounds: await eventTime.boundingBox() },
+    };
+    const manifest = {
+      schema_version: 1,
+      capture_stage: "current-source-unknown-actor",
+      source_revision: sourceRevision,
+      source_sha256: sourceHashes,
+      source_dirty_manifest: sourceDirtyManifest,
+      brand_profile: "accrue",
+      surface: "Phoenix Storybook production renderer; not mounted Admin authorization evidence",
+      route,
+      viewport: { width: 1280, height: 900 },
+      theme: "light",
+      zoom: await page.evaluate(() => window.visualViewport?.scale || 1),
+      captures: [{
+        capture_id: "257.7-storybook-unknown-actor-light-1280",
+        case_id: "activity-development::screen.activity-development.dashboard::unknown_evidence::light::viewport-1280",
+        path: path.relative(repositoryRoot, screenshotPath).split(path.sep).join("/"),
+        sha256: sha256(screenshot),
+        route,
+        scenario: "Phoenix Storybook production-rendered unknown actor state",
+        viewport: { width: 1280, height: 900 },
+        theme_rendered: "light",
+        zoom: await page.evaluate(() => window.visualViewport?.scale || 1),
+        selected_region: { id: "unknown-actor-timeline-item", selector: ".ax-timeline", disclosure: "none" },
+        purpose: "Shows the event title, recorded time, and explicit unknown actor in one visible production-rendered region.",
+        brand: {
+          profile: await shell.getAttribute("data-admin-profile"),
+          theme_preference: await shell.getAttribute("data-theme"),
+          theme_rendered: await page.evaluate(() => matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"),
+          title_font: await renderer.locator(".ax-page-header h1").evaluate((node) => getComputedStyle(node).fontFamily),
+          activity_text: await item.locator(".ax-timeline-title-link").evaluate((node) => getComputedStyle(node).color),
+          activity_surface: await item.locator(".ax-timeline-card").evaluate((node) => getComputedStyle(node).backgroundColor),
+        },
+        visible_regions: visibleRegions,
+      }],
+    };
+    const manifestPath = testInfo.outputPath("activity-unknown-actor-manifest.json");
+    fs.mkdirSync(path.dirname(manifestPath), { recursive: true, mode: 0o700 });
+    fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, { flag: "wx", mode: 0o600 });
   });
 });
