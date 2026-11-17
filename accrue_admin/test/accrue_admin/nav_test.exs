@@ -12,7 +12,7 @@ defmodule AccrueAdmin.NavTest do
     {"Payments", "/payments"},
     {"Recent activity", ""},
     {"Payment recovery", "/analytics/recovery"},
-    {"Events", "/events"},
+    {"Audit Events", "/events"},
     {"Webhooks", "/webhooks"},
     {"Coupons", "/coupons"},
     {"Promotion codes", "/promotion-codes"},
@@ -43,7 +43,7 @@ defmodule AccrueAdmin.NavTest do
 
     assert "Payment recovery" in labels
 
-    events_idx = Enum.find_index(labels, &(&1 == "Events"))
+    events_idx = Enum.find_index(labels, &(&1 == "Audit Events"))
     webhooks_idx = Enum.find_index(labels, &(&1 == "Webhooks"))
 
     assert is_integer(webhooks_idx) and is_integer(events_idx)
@@ -66,6 +66,28 @@ defmodule AccrueAdmin.NavTest do
     assert activity.exact == true
   end
 
+  test "Recent activity and Audit Events have distinct rendered icons and preserve organization context" do
+    current_path = "/billing?org=north-east"
+    items = Nav.items("/billing", current_path)
+    activity = Enum.find(items, &(&1.label == "Recent activity"))
+    audit_events = Enum.find(items, &(&1.label == "Audit Events"))
+
+    assert activity.icon == :clock
+    assert activity.href == "/billing?org=north-east"
+    assert activity.group == "Customer billing"
+    assert activity.exact == true
+
+    assert audit_events.icon == :events
+    assert audit_events.href == "/billing/events?org=north-east"
+    assert audit_events.group == "Audit"
+
+    document = sidebar_html("/billing", current_path) |> Floki.parse_document!()
+    activity_icon = rendered_icon_path(document, activity.href)
+    audit_events_icon = rendered_icon_path(document, audit_events.href)
+
+    assert activity_icon != audit_events_icon
+  end
+
   test "groups follow the operator's mental model (Phase 169 regroup)" do
     items = Nav.items("/billing", "/billing")
 
@@ -74,7 +96,7 @@ defmodule AccrueAdmin.NavTest do
     assert Enum.find(items, &(&1.label == "Invoices")).group == "Customer billing"
     assert Enum.find(items, &(&1.label == "Payment recovery")).group == "Recovery"
     assert Enum.find(items, &(&1.label == "Webhooks")).group == "Developer"
-    assert Enum.find(items, &(&1.label == "Events")).group == "Audit"
+    assert Enum.find(items, &(&1.label == "Audit Events")).group == "Audit"
     assert Enum.find(items, &(&1.label == "Coupons")).group == "Catalog"
     assert Enum.find(items, &(&1.label == "Promotion codes")).group == "Catalog"
     assert Enum.find(items, &(&1.label == "Connect")).group == "Connect"
@@ -259,6 +281,14 @@ defmodule AccrueAdmin.NavTest do
       current_path: current_path,
       items: Nav.items(mount_path, current_path, attention_counts)
     })
+  end
+
+  defp rendered_icon_path(document, href) do
+    document
+    |> Floki.find("a[href='#{href}'] svg path")
+    |> hd()
+    |> Floki.attribute("d")
+    |> hd()
   end
 
   defp active_link?(html, href) do

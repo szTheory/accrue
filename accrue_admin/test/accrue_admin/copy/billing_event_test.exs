@@ -17,6 +17,14 @@ defmodule AccrueAdmin.Copy.BillingEventTest do
     assert Copy.billing_events_kpi_label_webhook_sourced() == "Linked webhooks"
   end
 
+  test "Audit Events names the history destination without changing generic event nouns" do
+    assert Copy.billing_events_page_title() == "Audit Events"
+    assert Copy.billing_events_breadcrumb_events() == "Audit Events"
+    assert Copy.events_list_heading() == "Audit Events"
+    assert Copy.billing_events_kpi_label_ledger_rows() == "Events"
+    assert Copy.events_list_result_label_pair() == {"event", "events"}
+  end
+
   test "events filter toolbar CTA" do
     assert Copy.billing_events_apply_filters() == "Apply filters"
   end
