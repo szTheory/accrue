@@ -1,0 +1,271 @@
+{
+  "schema_version": 1,
+  "capture_stage": "before",
+  "source_revision": "a859ec593",
+  "capture_recorder_head": "58b1e424f5479e70c78b5f0aafc307f15468f0c8",
+  "source_hashes": {
+    "lib/accrue_admin/live/analytics/recovery_live.ex": "c48141925930146da9b4bc3ac4cfad85b5d8797a135e95ce48d98c9f4789b098",
+    "lib/accrue_admin/components/funnel_chart.ex": "bc575a37192abea67f4c9e3d1d87dbb6b8ce0db945cf51997b1b07a64118da2d",
+    "lib/accrue_admin/components/kpi_card.ex": "715e9d69b15aeddf0b9ca2711c0902def13d6547ddbb1ae6cd5c37b0e0b28c78",
+    "lib/accrue_admin/components/window_selector.ex": "b231ac63f248d721f40cac487d970c4db7b7d2f975f5dd12afdeb5a03555efe2",
+    "lib/accrue_admin/components/at_risk_table.ex": "1fa9ac7d3e9ead41ec9f00c762f859c2d646d4a272c632bb29907ef33261234d",
+    "lib/accrue_admin/dev/admin_catalog/recovery.ex": "032a4072061e6a8a932bae601b290cd6308b47018d18e91b093780418505f6c6",
+    "lib/accrue_admin/copy.ex": "c335e4a1aca95fb5d17dac6a4ec18f05dae19973b418585bc207fd54fde71a89",
+    "storybook/_support/admin_catalog_story.ex": "356d4fc41b9517f2e7ffba65cfdbe99296dcb157c2ba7853a9e24644afbee436",
+    "storybook/_support/admin_catalog_recovery_scenarios.ex": "696c08dd45cbf01dba48d2d70ec259bfcb20da334d12b3e00db628079e973e07",
+    "../storybook/pages/recovery.story.exs": "abf3a7ecdb29087015b2ff28054c1c5af741942791694a2edc7cf931547b7784",
+    "e2e/admin-recovery-phase2576.spec.js": "5ae26c91a1a8d1db8c9fc569102b6bed4b88bc1d495960b2f4babfd89813c21c",
+    "e2e/support/admin-visual-helpers.js": "a25ce4ff09171633f65d289b00d68cae1f0e93a9c662aea6609f973b15e8d3de",
+    "assets/css/app.css": "c25539a83bd96123260061d4747027b66ac28aec35c0a7487436dec98d5f6ad3",
+    "assets/css/theme.css": "a9d63bd6bf3ddf226bdab21a620c01c4a1eb98369812fb6e712bec3e75e6a4ce",
+    "priv/static/accrue_admin.css": "3c76116e30a3e0f8afb34c70be386c8486d2bea2657062a0be6a5354799a426b",
+    "priv/static/fonts/Besley-normal-400-900.woff2": "f6acafeade510fcd949a828d210b8b917350030eb039e64b20e8c8a7580ed1b1",
+    "priv/static/fonts/PublicSans-normal-400-700.woff2": "c1b6da516e0062e9c2f341b3a51dd2d621d946da72f06c6cfe05fd9d2dd8622d",
+    "priv/static/brand/accrue-symbol-32-light.svg": "4a0849d480a187dfa577a7228b05b5f2650ea06dc9d6536ca3697e4da517611e",
+    "priv/static/brand/accrue-symbol-32-dark.svg": "51ec6cda82c61c87202984f0f4eb627f1558c0d4094c33efccedb0eb6c2f7375"
+  },
+  "entry_id": "screen.recovery.overview",
+  "job": "Review the current retry queue, then select a UTC interval for recorded recovery outcomes.",
+  "route_base": "/billing/dev/storybook/pages/recovery",
+  "viewport_profiles": [
+    "viewport-1280"
+  ],
+  "theme": "light",
+  "zoom": 1,
+  "brand_profile": "accrue",
+  "captures": [
+    {
+      "id": "recovery-story-unknown_evidence-light-1280",
+      "path": "tmp/phase2576/885c89a92b5b6c0dd8434d1eeabd24f42705/admin-recovery-phase2576-P-712a3-backed-Storybook-situations-chromium-desktop/recovery-story-unknown_evidence-light-1280x900.png",
+      "sha256": "1745e43efbab36cd617357889dca8915eea376517edcb06b5d2f0bdf053545cb",
+      "route": "/billing/dev/storybook/pages/recovery?tab=overview_unknown_evidence",
+      "entry_id": "screen.recovery.overview",
+      "state": "unknown_evidence",
+      "scenario": "Phoenix Storybook static unknown_evidence recovery overview assigns",
+      "case_id": "recovery::screen.recovery.overview::unknown_evidence::light::viewport-1280",
+      "source_revision": "a859ec593",
+      "source_hashes": {
+        "lib/accrue_admin/live/analytics/recovery_live.ex": "c48141925930146da9b4bc3ac4cfad85b5d8797a135e95ce48d98c9f4789b098",
+        "lib/accrue_admin/components/funnel_chart.ex": "bc575a37192abea67f4c9e3d1d87dbb6b8ce0db945cf51997b1b07a64118da2d",
+        "lib/accrue_admin/components/kpi_card.ex": "715e9d69b15aeddf0b9ca2711c0902def13d6547ddbb1ae6cd5c37b0e0b28c78",
+        "lib/accrue_admin/components/window_selector.ex": "b231ac63f248d721f40cac487d970c4db7b7d2f975f5dd12afdeb5a03555efe2",
+        "lib/accrue_admin/components/at_risk_table.ex": "1fa9ac7d3e9ead41ec9f00c762f859c2d646d4a272c632bb29907ef33261234d",
+        "lib/accrue_admin/dev/admin_catalog/recovery.ex": "032a4072061e6a8a932bae601b290cd6308b47018d18e91b093780418505f6c6",
+        "lib/accrue_admin/copy.ex": "c335e4a1aca95fb5d17dac6a4ec18f05dae19973b418585bc207fd54fde71a89",
+        "storybook/_support/admin_catalog_story.ex": "356d4fc41b9517f2e7ffba65cfdbe99296dcb157c2ba7853a9e24644afbee436",
+        "storybook/_support/admin_catalog_recovery_scenarios.ex": "696c08dd45cbf01dba48d2d70ec259bfcb20da334d12b3e00db628079e973e07",
+        "../storybook/pages/recovery.story.exs": "abf3a7ecdb29087015b2ff28054c1c5af741942791694a2edc7cf931547b7784",
+        "e2e/admin-recovery-phase2576.spec.js": "5ae26c91a1a8d1db8c9fc569102b6bed4b88bc1d495960b2f4babfd89813c21c",
+        "e2e/support/admin-visual-helpers.js": "a25ce4ff09171633f65d289b00d68cae1f0e93a9c662aea6609f973b15e8d3de",
+        "assets/css/app.css": "c25539a83bd96123260061d4747027b66ac28aec35c0a7487436dec98d5f6ad3",
+        "assets/css/theme.css": "a9d63bd6bf3ddf226bdab21a620c01c4a1eb98369812fb6e712bec3e75e6a4ce",
+        "priv/static/accrue_admin.css": "3c76116e30a3e0f8afb34c70be386c8486d2bea2657062a0be6a5354799a426b",
+        "priv/static/fonts/Besley-normal-400-900.woff2": "f6acafeade510fcd949a828d210b8b917350030eb039e64b20e8c8a7580ed1b1",
+        "priv/static/fonts/PublicSans-normal-400-700.woff2": "c1b6da516e0062e9c2f341b3a51dd2d621d946da72f06c6cfe05fd9d2dd8622d",
+        "priv/static/brand/accrue-symbol-32-light.svg": "4a0849d480a187dfa577a7228b05b5f2650ea06dc9d6536ca3697e4da517611e",
+        "priv/static/brand/accrue-symbol-32-dark.svg": "51ec6cda82c61c87202984f0f4eb627f1558c0d4094c33efccedb0eb6c2f7375"
+      },
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "image_dimensions": {
+        "width": 1280,
+        "height": 900
+      },
+      "capture_kind": "Storybook viewport focused on state content",
+      "theme": "light",
+      "theme_mode": "system",
+      "zoom": 1,
+      "brand_profile": {
+        "profile": "accrue",
+        "themeMode": "system",
+        "mediaTheme": "light",
+        "titleFont": "Besley, Georgia, \"Times New Roman\", serif",
+        "fontsReady": true,
+        "palette": {
+          "base": "#f3eedf",
+          "primary": "#17392d",
+          "accent": "#17392d"
+        },
+        "marks": {
+          "light": {
+            "src": "/billing/assets/accrue-symbol-32-light.svg",
+            "loaded": true
+          },
+          "dark": {
+            "src": "/billing/assets/accrue-symbol-32-dark.svg",
+            "loaded": true
+          }
+        }
+      },
+      "render_lane": "static Storybook / production RecoveryLive renderer",
+      "visible_regions": {
+        "current_queue": {
+          "visible": true,
+          "within_viewport": false,
+          "text": "Current payment retry queue\n\nThis list reflects active retries for the current owner. Changing the reporting interval below will not change it.\n\nSubscriptions in retry\n\nNo subscriptions currently need payment retry\n\nNo subscriptions are currently in an active payment retry.",
+          "bounds": {
+            "x": 308,
+            "y": -105.5,
+            "width": 904,
+            "height": 218
+          }
+        },
+        "recorded_outcomes": {
+          "visible": true,
+          "within_viewport": true,
+          "text": "Recorded outcomes\n\nHistorical outcomes are reported for the selected interval. The current retry queue above is independent of this window.\n\nSelected reporting interval (inclusive, UTC): 2026-09-26T12:00:00Z through 2026-10-26T12:00:00Z\n\nHistorical event data is available from January 1, 2024.\n\n7 days\n30 days\n90 days\n\nRecovered MRR (UNAVAILABLE)\n\nAmount unavailable\n\nMonthly recurring revenue observed on recovered subscriptions.\n\nUnrecovered MRR (UNAVAILABLE)\n\nAmount unavailable\n\nMonthly recurring revenue on subscriptions with exhausted payment retries.\n\nMRR is monthly recurring revenue at the time retries recovered or ended. An annual plan contributes one twelfth of its yearly amount. Unavailable amounts are not counted as zero.\n\nRecorded campaign outcomes for this selected interval.\n\nPayment recovery funnel\n\n1 recorded campaigns still in progress\nEntered\n1\nRecovered\n0 (0%)\nExhausted\n0 (0%)",
+          "bounds": {
+            "x": 308,
+            "y": 168.5,
+            "width": 904,
+            "height": 698
+          }
+        },
+        "selected_bounds": {
+          "visible": true,
+          "within_viewport": true,
+          "text": "Selected reporting interval (inclusive, UTC): 2026-09-26T12:00:00Z through 2026-10-26T12:00:00Z",
+          "bounds": {
+            "x": 308,
+            "y": 232.5,
+            "width": 904,
+            "height": 20
+          }
+        },
+        "state_content": {
+          "visible": true,
+          "within_viewport": true,
+          "text": "Recovered MRR (UNAVAILABLE)\n\nAmount unavailable\n\nMonthly recurring revenue observed on recovered subscriptions.\n\nUnrecovered MRR (UNAVAILABLE)\n\nAmount unavailable\n\nMonthly recurring revenue on subscriptions with exhausted payment retries.\n\nMRR is monthly recurring revenue at the time retries recovered or ended. An annual plan contributes one twelfth of its yearly amount. Unavailable amounts are not counted as zero.",
+          "bounds": {
+            "x": 308,
+            "y": 338.5,
+            "width": 904,
+            "height": 222
+          }
+        }
+      },
+      "capture_limit": "Viewport capture is scrolled to show the recorded state content; automated state/layout evidence only. Visual judgment and operator comprehension remain unmeasured."
+    },
+    {
+      "id": "recovery-story-boundary-light-1280",
+      "path": "tmp/phase2576/885c89a92b5b6c0dd8434d1eeabd24f42705/admin-recovery-phase2576-P-712a3-backed-Storybook-situations-chromium-desktop/recovery-story-boundary-light-1280x900.png",
+      "sha256": "90bed162894652963ccc7613c61f88e647619ee5cf1f555d164a197bbfa25ac6",
+      "route": "/billing/dev/storybook/pages/recovery?tab=overview_boundary",
+      "entry_id": "screen.recovery.overview",
+      "state": "boundary",
+      "scenario": "Phoenix Storybook static boundary recovery overview assigns",
+      "case_id": "recovery::screen.recovery.overview::boundary::light::viewport-1280",
+      "source_revision": "a859ec593",
+      "source_hashes": {
+        "lib/accrue_admin/live/analytics/recovery_live.ex": "c48141925930146da9b4bc3ac4cfad85b5d8797a135e95ce48d98c9f4789b098",
+        "lib/accrue_admin/components/funnel_chart.ex": "bc575a37192abea67f4c9e3d1d87dbb6b8ce0db945cf51997b1b07a64118da2d",
+        "lib/accrue_admin/components/kpi_card.ex": "715e9d69b15aeddf0b9ca2711c0902def13d6547ddbb1ae6cd5c37b0e0b28c78",
+        "lib/accrue_admin/components/window_selector.ex": "b231ac63f248d721f40cac487d970c4db7b7d2f975f5dd12afdeb5a03555efe2",
+        "lib/accrue_admin/components/at_risk_table.ex": "1fa9ac7d3e9ead41ec9f00c762f859c2d646d4a272c632bb29907ef33261234d",
+        "lib/accrue_admin/dev/admin_catalog/recovery.ex": "032a4072061e6a8a932bae601b290cd6308b47018d18e91b093780418505f6c6",
+        "lib/accrue_admin/copy.ex": "c335e4a1aca95fb5d17dac6a4ec18f05dae19973b418585bc207fd54fde71a89",
+        "storybook/_support/admin_catalog_story.ex": "356d4fc41b9517f2e7ffba65cfdbe99296dcb157c2ba7853a9e24644afbee436",
+        "storybook/_support/admin_catalog_recovery_scenarios.ex": "696c08dd45cbf01dba48d2d70ec259bfcb20da334d12b3e00db628079e973e07",
+        "../storybook/pages/recovery.story.exs": "abf3a7ecdb29087015b2ff28054c1c5af741942791694a2edc7cf931547b7784",
+        "e2e/admin-recovery-phase2576.spec.js": "5ae26c91a1a8d1db8c9fc569102b6bed4b88bc1d495960b2f4babfd89813c21c",
+        "e2e/support/admin-visual-helpers.js": "a25ce4ff09171633f65d289b00d68cae1f0e93a9c662aea6609f973b15e8d3de",
+        "assets/css/app.css": "c25539a83bd96123260061d4747027b66ac28aec35c0a7487436dec98d5f6ad3",
+        "assets/css/theme.css": "a9d63bd6bf3ddf226bdab21a620c01c4a1eb98369812fb6e712bec3e75e6a4ce",
+        "priv/static/accrue_admin.css": "3c76116e30a3e0f8afb34c70be386c8486d2bea2657062a0be6a5354799a426b",
+        "priv/static/fonts/Besley-normal-400-900.woff2": "f6acafeade510fcd949a828d210b8b917350030eb039e64b20e8c8a7580ed1b1",
+        "priv/static/fonts/PublicSans-normal-400-700.woff2": "c1b6da516e0062e9c2f341b3a51dd2d621d946da72f06c6cfe05fd9d2dd8622d",
+        "priv/static/brand/accrue-symbol-32-light.svg": "4a0849d480a187dfa577a7228b05b5f2650ea06dc9d6536ca3697e4da517611e",
+        "priv/static/brand/accrue-symbol-32-dark.svg": "51ec6cda82c61c87202984f0f4eb627f1558c0d4094c33efccedb0eb6c2f7375"
+      },
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "image_dimensions": {
+        "width": 1280,
+        "height": 900
+      },
+      "capture_kind": "Storybook viewport focused on state content",
+      "theme": "light",
+      "theme_mode": "system",
+      "zoom": 1,
+      "brand_profile": {
+        "profile": "accrue",
+        "themeMode": "system",
+        "mediaTheme": "light",
+        "titleFont": "Besley, Georgia, \"Times New Roman\", serif",
+        "fontsReady": true,
+        "palette": {
+          "base": "#f3eedf",
+          "primary": "#17392d",
+          "accent": "#17392d"
+        },
+        "marks": {
+          "light": {
+            "src": "/billing/assets/accrue-symbol-32-light.svg",
+            "loaded": true
+          },
+          "dark": {
+            "src": "/billing/assets/accrue-symbol-32-dark.svg",
+            "loaded": true
+          }
+        }
+      },
+      "render_lane": "static Storybook / production RecoveryLive renderer",
+      "visible_regions": {
+        "current_queue": {
+          "visible": true,
+          "within_viewport": false,
+          "text": "Current payment retry queue\n\nThis list reflects active retries for the current owner. Changing the reporting interval below will not change it.\n\nSubscriptions in retry\n\nNo subscriptions currently need payment retry\n\nNo subscriptions are currently in an active payment retry.",
+          "bounds": {
+            "x": 308,
+            "y": -271.5,
+            "width": 904,
+            "height": 218
+          }
+        },
+        "recorded_outcomes": {
+          "visible": true,
+          "within_viewport": true,
+          "text": "Recorded outcomes\n\nHistorical outcomes are reported for the selected interval. The current retry queue above is independent of this window.\n\nSelected reporting interval (inclusive, UTC): 2026-09-26T12:00:00Z through 2026-10-26T12:00:00Z\n\nHistorical event data is available from January 1, 2024.\n\n7 days\n30 days\n90 days\n\nRecovered MRR (USD)\n\n$0.00\n\nMonthly recurring revenue observed on recovered subscriptions.\n\nUnrecovered MRR (USD)\n\n$0.00\n\nMonthly recurring revenue on subscriptions with exhausted payment retries.\n\nMRR is monthly recurring revenue at the time retries recovered or ended. An annual plan contributes one twelfth of its yearly amount. Unavailable amounts are not counted as zero.\n\nNo recorded campaigns in this reporting interval.",
+          "bounds": {
+            "x": 308,
+            "y": 2.5,
+            "width": 904,
+            "height": 457.59375
+          }
+        },
+        "selected_bounds": {
+          "visible": true,
+          "within_viewport": true,
+          "text": "Selected reporting interval (inclusive, UTC): 2026-09-26T12:00:00Z through 2026-10-26T12:00:00Z",
+          "bounds": {
+            "x": 308,
+            "y": 66.5,
+            "width": 904,
+            "height": 20
+          }
+        },
+        "state_content": {
+          "visible": true,
+          "within_viewport": true,
+          "text": "No recorded campaigns in this reporting interval.",
+          "bounds": {
+            "x": 308,
+            "y": 440.09375,
+            "width": 768,
+            "height": 20
+          }
+        }
+      },
+      "capture_limit": "Viewport capture is scrolled to show the recorded state content; automated state/layout evidence only. Visual judgment and operator comprehension remain unmeasured."
+    }
+  ],
+  "limitations": [
+    "Phoenix Storybook fixtures render production RecoveryLive markup with synthetic local assigns and make no provider or mounted-authorization claim.",
+    "Screenshots record state visibility and exact source bindings; no independent visual or operator-comprehension review is claimed.",
+    "The owner-provided recovery screenshots are light only and retain unknown CSS viewport and zoom."
+  ]
+}

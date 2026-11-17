@@ -1,0 +1,278 @@
+{
+  "schema_version": 1,
+  "capture_stage": "after",
+  "source_revision": "58b1e424f5479e70c78b5f0aafc307f15468f0c8",
+  "source_hashes": {
+    "lib/accrue_admin/live/analytics/recovery_live.ex": "c48141925930146da9b4bc3ac4cfad85b5d8797a135e95ce48d98c9f4789b098",
+    "lib/accrue_admin/components/funnel_chart.ex": "bc575a37192abea67f4c9e3d1d87dbb6b8ce0db945cf51997b1b07a64118da2d",
+    "lib/accrue_admin/components/kpi_card.ex": "715e9d69b15aeddf0b9ca2711c0902def13d6547ddbb1ae6cd5c37b0e0b28c78",
+    "lib/accrue_admin/components/window_selector.ex": "b231ac63f248d721f40cac487d970c4db7b7d2f975f5dd12afdeb5a03555efe2",
+    "lib/accrue_admin/components/at_risk_table.ex": "1fa9ac7d3e9ead41ec9f00c762f859c2d646d4a272c632bb29907ef33261234d",
+    "lib/accrue_admin/dev/admin_catalog/recovery.ex": "5256ca8694742dd5de3322e116994a61a1befa3b210b10b65b25087b562bbe03",
+    "lib/accrue_admin/copy.ex": "c335e4a1aca95fb5d17dac6a4ec18f05dae19973b418585bc207fd54fde71a89",
+    "storybook/_support/admin_catalog_story.ex": "356d4fc41b9517f2e7ffba65cfdbe99296dcb157c2ba7853a9e24644afbee436",
+    "storybook/_support/admin_catalog_recovery_scenarios.ex": "731dc2e0aa14eb2281c8cca236b7caa0c4929c0593721e65ca8f1a66dc7268a0",
+    "../storybook/pages/recovery.story.exs": "2be974987163c1199eda53aa3f2e3380056f8bbdd9e26e70729d86709eb0740e",
+    "e2e/admin-recovery-phase2576.spec.js": "5ae26c91a1a8d1db8c9fc569102b6bed4b88bc1d495960b2f4babfd89813c21c",
+    "e2e/support/admin-visual-helpers.js": "a25ce4ff09171633f65d289b00d68cae1f0e93a9c662aea6609f973b15e8d3de",
+    "assets/css/app.css": "c25539a83bd96123260061d4747027b66ac28aec35c0a7487436dec98d5f6ad3",
+    "assets/css/theme.css": "a9d63bd6bf3ddf226bdab21a620c01c4a1eb98369812fb6e712bec3e75e6a4ce",
+    "priv/static/accrue_admin.css": "3c76116e30a3e0f8afb34c70be386c8486d2bea2657062a0be6a5354799a426b",
+    "priv/static/fonts/Besley-normal-400-900.woff2": "f6acafeade510fcd949a828d210b8b917350030eb039e64b20e8c8a7580ed1b1",
+    "priv/static/fonts/PublicSans-normal-400-700.woff2": "c1b6da516e0062e9c2f341b3a51dd2d621d946da72f06c6cfe05fd9d2dd8622d",
+    "priv/static/brand/accrue-symbol-32-light.svg": "4a0849d480a187dfa577a7228b05b5f2650ea06dc9d6536ca3697e4da517611e",
+    "priv/static/brand/accrue-symbol-32-dark.svg": "51ec6cda82c61c87202984f0f4eb627f1558c0d4094c33efccedb0eb6c2f7375"
+  },
+  "entry_id": "screen.recovery.overview",
+  "job": "Review the current retry queue, inspect recorded outcomes, and return from campaign history.",
+  "owner_scope": "global admin; organization scope is covered by mounted tests",
+  "fixture": "phase191-matrix",
+  "fake_clock": {
+    "epoch": "2026-01-01T00:00:00Z",
+    "advanced_seconds_to_align_local_seed_with_query_clock": 27657186
+  },
+  "route": "/billing/analytics/recovery?window=90d",
+  "viewport": {
+    "width": 1280,
+    "height": 900
+  },
+  "theme": "light",
+  "zoom": 1,
+  "brand_profile": {
+    "profile": "accrue",
+    "themeMode": "system",
+    "mediaTheme": "light",
+    "titleFont": "Besley, Georgia, \"Times New Roman\", serif",
+    "fontsReady": true,
+    "palette": {
+      "base": "#f3eedf",
+      "primary": "#17392d",
+      "accent": "#17392d"
+    },
+    "marks": {
+      "light": {
+        "src": "/billing/assets/accrue-symbol-32-light.svg",
+        "visible": true,
+        "loaded": true,
+        "renderedWidth": "32px"
+      },
+      "dark": {
+        "src": "/billing/assets/accrue-symbol-32-dark.svg",
+        "loaded": true
+      }
+    }
+  },
+  "captures": [
+    {
+      "path": "tmp/phase2576/91ad37683f62779065ae629f27c52a4bd4bd/admin-recovery-phase2576-P-2b8ce-utcomes-and-campaign-review-chromium-desktop/recovery-overview-light-1280x900.png",
+      "sha256": "301419c678f2f413be1a619abd311ec612c8655bbdf906d30d9574415eac42c5",
+      "route": "/billing/analytics/recovery?window=90d",
+      "scenario": "phase191 matrix / global retry queue and 90 day outcomes",
+      "fixture_subscription_id": "19100000-0000-4000-8000-000000000010",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "theme": "light",
+      "zoom": 1,
+      "brand_profile": {
+        "profile": "accrue",
+        "themeMode": "system",
+        "mediaTheme": "light",
+        "titleFont": "Besley, Georgia, \"Times New Roman\", serif",
+        "fontsReady": true,
+        "palette": {
+          "base": "#f3eedf",
+          "primary": "#17392d",
+          "accent": "#17392d"
+        },
+        "marks": {
+          "light": {
+            "src": "/billing/assets/accrue-symbol-32-light.svg",
+            "visible": true,
+            "loaded": true,
+            "renderedWidth": "32px"
+          },
+          "dark": {
+            "src": "/billing/assets/accrue-symbol-32-dark.svg",
+            "loaded": true
+          }
+        }
+      },
+      "visible_regions": {
+        "current_queue": {
+          "visible": true,
+          "text": "Current payment retry queue\n\nThis list reflects active retries for the current owner. Changing the reporting interval below will not change it.\n\nSubscriptions in retry\n\n1 subscription currently needs payment retry\n\nCustomer\tSubscription status\tAmount\tTime in retry\tRetry step\tNext retry\tLast failure\n\nphase191-customer@example.com\n\tPast due\tAmount unavailable\tPast due 5 days\tPending\t—\t—",
+          "bounds": {
+            "x": 272,
+            "y": 218,
+            "width": 976,
+            "height": 271
+          }
+        },
+        "recorded_outcomes": {
+          "visible": true,
+          "text": "Recorded outcomes\n\nHistorical outcomes are reported for the selected interval. The current retry queue above is independent of this window.\n\nSelected reporting interval (inclusive, UTC): 2026-08-19T02:33:06Z through 2026-11-17T02:33:06Z\n\nHistorical event data is available from January 1, 2024.\n\n7 days\n30 days\n90 days\n\nMRR is monthly recurring revenue at the time retries recovered or ended. An annual plan contributes one twelfth of its yearly amount. Unavailable amounts are not counted as zero.\n\nNo recorded campaigns in this reporting interval.",
+          "bounds": {
+            "x": 272,
+            "y": 545,
+            "width": 976,
+            "height": 286
+          }
+        },
+        "selected_bounds": {
+          "visible": true,
+          "text": "Selected reporting interval (inclusive, UTC): 2026-08-19T02:33:06Z through 2026-11-17T02:33:06Z",
+          "bounds": {
+            "x": 272,
+            "y": 609,
+            "width": 976,
+            "height": 20
+          }
+        }
+      }
+    },
+    {
+      "path": "tmp/phase2576/91ad37683f62779065ae629f27c52a4bd4bd/admin-recovery-phase2576-P-2b8ce-utcomes-and-campaign-review-chromium-desktop/campaign-review-light-1280x900.png",
+      "sha256": "87093129c445ac14de88d5f0b8de7e2f4e4d9bfb079c5d98ee9178ea657f8588",
+      "route": "/billing/analytics/recovery/subscriptions/19100000-0000-4000-8000-000000000010?return_to=%2Fbilling%2Fanalytics%2Frecovery%3Fwindow%3D90d",
+      "scenario": "phase191 matrix / inspect campaign history and return",
+      "fixture_subscription_id": "19100000-0000-4000-8000-000000000010",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "theme": "light",
+      "zoom": 1,
+      "brand_profile": {
+        "profile": "accrue",
+        "themeMode": "system",
+        "mediaTheme": "light",
+        "titleFont": "Besley, Georgia, \"Times New Roman\", serif",
+        "fontsReady": true,
+        "palette": {
+          "base": "#f3eedf",
+          "primary": "#17392d",
+          "accent": "#17392d"
+        },
+        "marks": {
+          "light": {
+            "src": "/billing/assets/accrue-symbol-32-light.svg",
+            "visible": true,
+            "loaded": true,
+            "renderedWidth": "32px"
+          },
+          "dark": {
+            "src": "/billing/assets/accrue-symbol-32-dark.svg",
+            "loaded": true
+          }
+        }
+      },
+      "visible_regions": {
+        "campaign_heading": {
+          "visible": true,
+          "text": "Payment retry history",
+          "bounds": {
+            "x": 297,
+            "y": 162,
+            "width": 323.546875,
+            "height": 45
+          }
+        },
+        "recorded_history": {
+          "visible": true,
+          "text": "No dunning history found\n\nThis subscription has no recorded dunning events.",
+          "bounds": {
+            "x": 272,
+            "y": 730,
+            "width": 976,
+            "height": 60
+          }
+        },
+        "recovery_return": {
+          "visible": true,
+          "text": "Back to Recovery",
+          "bounds": {
+            "x": 272,
+            "y": 292,
+            "width": 114.125,
+            "height": 20
+          }
+        }
+      }
+    },
+    {
+      "path": "tmp/phase2576/91ad37683f62779065ae629f27c52a4bd4bd/admin-recovery-phase2576-P-2b8ce-utcomes-and-campaign-review-chromium-desktop/recovery-return-light-1280x900.png",
+      "sha256": "cd842ac1b3c93fed421b439769bdbd7699879da631b35ec4fa62496da0b8b05f",
+      "route": "/billing/analytics/recovery?window=90d",
+      "scenario": "phase191 matrix / validated return keeps selected window",
+      "fixture_subscription_id": "19100000-0000-4000-8000-000000000010",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "theme": "light",
+      "zoom": 1,
+      "brand_profile": {
+        "profile": "accrue",
+        "themeMode": "system",
+        "mediaTheme": "light",
+        "titleFont": "Besley, Georgia, \"Times New Roman\", serif",
+        "fontsReady": true,
+        "palette": {
+          "base": "#f3eedf",
+          "primary": "#17392d",
+          "accent": "#17392d"
+        },
+        "marks": {
+          "light": {
+            "src": "/billing/assets/accrue-symbol-32-light.svg",
+            "visible": true,
+            "loaded": true,
+            "renderedWidth": "32px"
+          },
+          "dark": {
+            "src": "/billing/assets/accrue-symbol-32-dark.svg",
+            "loaded": true
+          }
+        }
+      },
+      "visible_regions": {
+        "current_queue": {
+          "visible": true,
+          "text": "Current payment retry queue\n\nThis list reflects active retries for the current owner. Changing the reporting interval below will not change it.\n\nSubscriptions in retry\n\n1 subscription currently needs payment retry\n\nCustomer\tSubscription status\tAmount\tTime in retry\tRetry step\tNext retry\tLast failure\n\nphase191-customer@example.com\n\tPast due\tAmount unavailable\tPast due 5 days\tPending\t—\t—",
+          "bounds": {
+            "x": 272,
+            "y": 218,
+            "width": 976,
+            "height": 271
+          }
+        },
+        "recorded_outcomes": {
+          "visible": true,
+          "text": "Recorded outcomes\n\nHistorical outcomes are reported for the selected interval. The current retry queue above is independent of this window.\n\nSelected reporting interval (inclusive, UTC): 2026-08-19T02:33:06Z through 2026-11-17T02:33:06Z\n\nHistorical event data is available from January 1, 2024.\n\n7 days\n30 days\n90 days\n\nMRR is monthly recurring revenue at the time retries recovered or ended. An annual plan contributes one twelfth of its yearly amount. Unavailable amounts are not counted as zero.\n\nNo recorded campaigns in this reporting interval.",
+          "bounds": {
+            "x": 272,
+            "y": 545,
+            "width": 976,
+            "height": 286
+          }
+        },
+        "selected_bounds": {
+          "visible": true,
+          "text": "Selected reporting interval (inclusive, UTC): 2026-08-19T02:33:06Z through 2026-11-17T02:33:06Z",
+          "bounds": {
+            "x": 272,
+            "y": 609,
+            "width": 976,
+            "height": 20
+          }
+        }
+      }
+    }
+  ],
+  "limitations": [
+    "Local seeded data and mounted behavior only; no provider result or operator comprehension claim.",
+    "Before and after are matched to this route, fixture, viewport, theme, zoom, and brand profile; owner screenshot viewport and zoom remain unknown."
+  ]
+}
