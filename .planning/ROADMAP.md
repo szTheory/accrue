@@ -58,7 +58,7 @@ v1.69 has 16 requirements and 18 roadmap phases. Phases 255, 256, 256.1, 257, 25
 - [x] **Phase 257.4: Record identity and copy affordances** — Make record/customer/owner identities, destinations, and copy feedback clear. (completed 2026-11-15)
 - [x] **Phase 257.5: Collection summaries and empty/loading/error states** — Make counts, empty states, loading, retry, and completion summaries truthful. (completed 2026-11-15)
 - [x] **Phase 257.6: Recovery queue and recorded-outcome truth** — Separate current retry work from recorded recovery outcomes and reporting. (completed 2026-11-17)
-- [ ] **Phase 257.7: Activity, actor, and return context** — Clarify event/actor context and distinguish Recent activity from Audit Events.
+- [x] **Phase 257.7: Activity, actor, and return context** — Clarify event/actor context and distinguish Recent activity from Audit Events. (completed 2026-11-17)
 - [ ] **Phase 257.8: Webhook failure and replay reachability** — Make supported delivery recovery and replay outcomes reachable.
 - [ ] **Phase 257.9: Connected-account readiness and attention** — Clarify account readiness, attention, filters, and detail recovery.
 - [ ] **Phase 257.10: Commercial coupon and promotion-code recovery** — Clarify commercial identities, validity, results, and recovery states.
@@ -413,7 +413,7 @@ Plans:
   1. Event, record, actor, time, link purpose, activity result visibility, and scoped return paths are clear.
   2. Recent activity and Audit Events have distinct recognizable navigation cues while preserving their destinations and jobs.
   3. Affected activity and event navigation consumers in the shared shell are rechecked.
-**Plans:** 4/4 plans executed
+**Plans:** 4/4 plans complete
 
 Plans:
 **Wave 1**
@@ -547,7 +547,7 @@ Plans:
 | 257.4 Record identity and copy affordances | 4/4 | Complete    | 2026-11-15 |
 | 257.5 Collection summaries and empty/loading/error states | 7/7 | Complete    | 2026-11-15 |
 | 257.6 Recovery queue and recorded-outcome truth | 5/5 | Complete    | 2026-11-17 |
-| 257.7 Activity, actor, and return context | 4/4 | In Progress | — |
+| 257.7 Activity, actor, and return context | 4/4 | Complete    | 2026-11-17 |
 | 257.8 Webhook failure and replay reachability | 0/TBD | Not started | — |
 | 257.9 Connected-account readiness and attention | 0/TBD | Not started | — |
 | 257.10 Commercial coupon and promotion-code recovery | 0/TBD | Not started | — |
