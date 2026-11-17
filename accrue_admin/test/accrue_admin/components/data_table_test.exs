@@ -520,8 +520,16 @@ defmodule AccrueAdmin.DataTableTest do
   end
 
   test "load-more failure keeps loaded rows and retry loads the failed page", %{conn: conn} do
-    {:ok, view, html} = live_isolated(conn, TableLive, session: %{"params" => %{}})
-    assert html =~ "Newest open"
+    FixtureStore.put_rows(event_rows())
+
+    {:ok, view, html} =
+      live_isolated(conn, TableLive,
+        session: %{"params" => %{"status" => "open"}, "table_caption" => "Audit Events"}
+      )
+
+    assert rendered_event_row_ids(html) == ["event_local_03", "event_local_02"]
+    assert html =~ "invoice_local_03"
+    assert html =~ "subscription_local_02"
     assert html =~ "Load more"
 
     FixtureStore.fail_lists()
@@ -531,27 +539,43 @@ defmodule AccrueAdmin.DataTableTest do
 
     assert html =~
              "Some results could not be loaded. The rows shown may be incomplete. Try again."
+    assert html =~ ~s(role="alert")
 
     [retry] = Floki.find(Floki.parse_document!(html), "[data-role='retry-read']")
     assert Floki.text(retry) =~ "Retry loading remaining rows"
     assert [target] = Floki.attribute(retry, "phx-target")
     assert target != ""
-    assert html =~ "Newest open"
-    refute html =~ "Oldest open"
+    assert rendered_event_row_ids(html) == ["event_local_03", "event_local_02"]
+    assert html =~ "invoice_local_03"
+    assert html =~ "subscription_local_02"
+    refute html =~ "customer_local_01"
 
     FixtureStore.recover_lists()
     html = render_click(element(view, "[data-role='retry-read']"))
 
-    assert html =~ "Newest closed"
+    assert rendered_event_row_ids(html) == ["event_local_03", "event_local_02", "event_local_01"]
+    assert html =~ "customer_local_01"
     refute html =~ ~s(data-role="partial-read-error")
+
+    calls = FixtureStore.list_calls()
+    assert Enum.all?(calls, &(&1[:filter] == %{status: "open"}))
+    [failed_page_call, retry_call] = Enum.filter(calls, &is_binary(&1[:cursor]))
+    assert is_binary(failed_page_call[:cursor])
+    assert retry_call[:cursor] == failed_page_call[:cursor]
   end
 
   test "first-page failure clears stale rows, pagination, and selection while preserving filters",
        %{
          conn: conn
        } do
+    FixtureStore.put_rows(event_rows())
+
     {:ok, view, _html} =
-      live_isolated(conn, TableLive, session: %{"params" => %{"status" => "open"}})
+      live_isolated(conn, TableLive,
+        session: %{"params" => %{"status" => "open"}, "table_caption" => "Audit Events"}
+      )
+
+    assert rendered_event_row_ids(render(view)) == ["event_local_03", "event_local_02"]
 
     html = render_click(element(view, "[data-role='toggle-all']"))
     assert html =~ "2 selected"
@@ -562,7 +586,11 @@ defmodule AccrueAdmin.DataTableTest do
 
     assert html =~ ~s(data-ax-state="unavailable")
     assert html =~ ~s(data-role="unavailable-state")
-    refute html =~ "Newest open"
+    assert html =~ "History unavailable"
+    assert html =~ ~s(role="alert")
+    assert rendered_event_row_ids(html) == []
+    refute html =~ "invoice_local_03"
+    refute html =~ "subscription_local_02"
     refute html =~ "2 selected"
     refute html =~ ~s(data-role="load-more")
     assert html =~ ~s(name="status")
@@ -570,9 +598,50 @@ defmodule AccrueAdmin.DataTableTest do
     FixtureStore.recover_lists()
     html = render_click(element(view, "[data-role='retry-read']"))
 
-    assert html =~ "Newest closed"
-    refute html =~ "Newest open"
+    assert rendered_event_row_ids(html) == ["event_local_04"]
+    assert html =~ "customer_local_04"
+    refute html =~ "invoice_local_03"
     assert List.last(FixtureStore.list_calls())[:filter] == %{status: "closed"}
+  end
+
+  defp event_rows do
+    [
+      %{
+        id: "event_local_04",
+        label: "customer.updated",
+        status: "closed",
+        category: "Customer ID customer_local_04",
+        inserted_at: ~U[2026-04-15 17:00:07Z]
+      },
+      %{
+        id: "event_local_03",
+        label: "invoice.payment_failed",
+        status: "open",
+        category: "Invoice ID invoice_local_03",
+        inserted_at: ~U[2026-04-15 17:00:06Z]
+      },
+      %{
+        id: "event_local_02",
+        label: "subscription.updated",
+        status: "open",
+        category: "Subscription ID subscription_local_02",
+        inserted_at: ~U[2026-04-15 17:00:05Z]
+      },
+      %{
+        id: "event_local_01",
+        label: "customer.updated",
+        status: "open",
+        category: "Customer ID customer_local_01",
+        inserted_at: ~U[2026-04-15 17:00:04Z]
+      }
+    ]
+  end
+
+  defp rendered_event_row_ids(html) do
+    html
+    |> Floki.parse_document!()
+    |> Floki.find("tbody tr[data-row-id]")
+    |> Floki.attribute("data-row-id")
   end
 
   test "exposes Phase 190 data-display group contract and cursor-gated pagination", %{

@@ -423,6 +423,9 @@ defmodule AccrueAdmin.EventsLiveTest do
     assert_list_state(filtered_html, contract, "filtered-empty")
     assert filtered_html =~ contract.states.filtered_empty
     assert filtered_html =~ ~s(data-role="clear-filters")
+    refute filtered_html =~ "Event summary unavailable"
+    refute filtered_html =~ "History unavailable"
+    refute filtered_html =~ ~s(data-role="partial-read-error")
 
     loading_conn =
       Phoenix.ConnTest.init_test_session(Phoenix.ConnTest.build_conn(), admin_token: "admin")
@@ -433,6 +436,7 @@ defmodule AccrueAdmin.EventsLiveTest do
     assert_list_state(loading_html, contract, "loading-skeleton")
     assert loading_html =~ ~s(aria-busy="true")
     assert loading_html =~ contract.states.loading
+    assert event_result_count_labels(loading_html) == []
   end
 
   test "uses one resolved summary for ordinary, duplicate, and long Event results", %{conn: conn} do
@@ -706,6 +710,11 @@ defmodule AccrueAdmin.EventsLiveTest do
       assert html =~ "Event summary unavailable"
       assert html =~ "Unavailable"
       refute html =~ "fixture database unavailable"
+      assert_list_state(html, ListContracts.fetch!(:events), "populated")
+      assert html =~ "invoice.payment_failed.in_scope"
+      refute html =~ "History unavailable"
+      refute html =~ "Event record unavailable"
+      refute html =~ ~s(data-role="partial-read-error")
     after
       Application.delete_env(:accrue_admin, :phase238_read_failure_fixture)
     end
