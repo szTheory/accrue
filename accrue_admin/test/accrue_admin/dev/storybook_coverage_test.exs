@@ -1523,6 +1523,26 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert flow_html =~ "Admin preview"
   end
 
+  test "quiet recovery queue has completed recorded outcomes and remains distinct from no history" do
+    alias AccrueAdmin.Dev.AdminCatalog
+
+    overview = AdminCatalog.entry!("screen.recovery.overview")
+
+    assert Enum.any?(overview.state_matrix, &(&1.name == "quiet_queue" and &1.applicable))
+
+    html = render_catalog(overview.id, "quiet_queue")
+
+    assert html =~ "No subscriptions currently need payment retry"
+    assert html =~ "Recovered MRR (USD)"
+    assert html =~ "Unrecovered MRR (USD)"
+    assert html =~ "$123.45"
+    assert html =~ "$45.67"
+    assert html =~ "Recorded campaign outcomes for this selected interval."
+    assert html =~ "3"
+    assert render_catalog(overview.id, "empty") =~ "No recorded campaigns in this reporting interval."
+    refute render_catalog(overview.id, "empty") =~ "$0.00"
+  end
+
   test "recovery analytics classifies every state and preserves flow evidence and return context" do
     alias AccrueAdmin.Dev.AdminCatalog
     alias AccrueAdmin.Storybook.AdminCatalogStory
