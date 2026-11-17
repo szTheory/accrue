@@ -2,9 +2,9 @@
 schema_version: 1
 open_count: 0
 waived_count: 12
-fixed_count: 36
-total_count: 48
-last_updated: 2026-11-17T00:31:25.111Z
+fixed_count: 39
+total_count: 51
+last_updated: 2026-11-17T18:36:20.055Z
 ---
 
 # Broken Windows Ledger
@@ -63,6 +63,9 @@ last_updated: 2026-11-17T00:31:25.111Z
 | 46 | 257.4 | deviation | accrue_admin/lib/accrue_admin/live/webhook_live.ex |  | Refresh the validated local Webhook return destination after LiveView parameter changes so the settled breadcrumb retains list context. | fixed |  | 2026-11-15T01:16:23.296Z | 2026-11-15T01:17:04.317Z |
 | 47 | 257.4 | deviation | accrue_admin/priv/static/accrue_admin.js |  | Rebuild and include only the tracked mounted JS bundle changed by the source edit; the generated CSS output was unchanged and omitted. | fixed |  | 2026-11-15T01:16:23.822Z | 2026-11-15T01:17:04.695Z |
 | 48 | 257.6 | deviation | accrue/lib/accrue/analytics/dunning.ex |  | Rule 3: replaced the regex question-mark quantifier with equivalent integer alternation after Ecto treated it as a fragment placeholder. | fixed |  | 2026-11-17T00:30:42.819Z | 2026-11-17T00:31:25.111Z |
+| 49 | 257.7 | deviation | accrue_admin/lib/accrue_admin/copy.ex |  | Expose shared BillingEvent actor labels through the existing Copy facade for both event views. | fixed |  | 2026-11-17T18:28:05.703Z | 2026-11-17T18:28:17.108Z |
+| 50 | 257.7 | deviation | accrue_admin/test/support/list_contracts.ex |  | Align the test-only page title contract with the Audit Events destination copy. | fixed |  | 2026-11-17T18:28:17.208Z | 2026-11-17T18:28:17.305Z |
+| 51 | 257.7 | deviation | accrue_admin/test/accrue_admin/copy_test.exs |  | Update the stale Phase 197 heading expectation and regenerate the adjacent browser copy snapshot after the Admin gate found both consumers. | fixed |  | 2026-11-17T18:36:19.966Z | 2026-11-17T18:36:20.055Z |
 
 ````json
 [
@@ -678,6 +681,45 @@ last_updated: 2026-11-17T00:31:25.111Z
     "reason": "",
     "recorded_at": "2026-11-17T00:30:42.819Z",
     "resolved_at": "2026-11-17T00:31:25.111Z",
+    "milestone": "v1.69"
+  },
+  {
+    "id": 49,
+    "kind": "deviation",
+    "phase": "257.7",
+    "file": "accrue_admin/lib/accrue_admin/copy.ex",
+    "line": null,
+    "description": "Expose shared BillingEvent actor labels through the existing Copy facade for both event views.",
+    "status": "fixed",
+    "reason": "",
+    "recorded_at": "2026-11-17T18:28:05.703Z",
+    "resolved_at": "2026-11-17T18:28:17.108Z",
+    "milestone": "v1.69"
+  },
+  {
+    "id": 50,
+    "kind": "deviation",
+    "phase": "257.7",
+    "file": "accrue_admin/test/support/list_contracts.ex",
+    "line": null,
+    "description": "Align the test-only page title contract with the Audit Events destination copy.",
+    "status": "fixed",
+    "reason": "",
+    "recorded_at": "2026-11-17T18:28:17.208Z",
+    "resolved_at": "2026-11-17T18:28:17.305Z",
+    "milestone": "v1.69"
+  },
+  {
+    "id": 51,
+    "kind": "deviation",
+    "phase": "257.7",
+    "file": "accrue_admin/test/accrue_admin/copy_test.exs",
+    "line": null,
+    "description": "Update the stale Phase 197 heading expectation and regenerate the adjacent browser copy snapshot after the Admin gate found both consumers.",
+    "status": "fixed",
+    "reason": "",
+    "recorded_at": "2026-11-17T18:36:19.966Z",
+    "resolved_at": "2026-11-17T18:36:20.055Z",
     "milestone": "v1.69"
   }
 ]

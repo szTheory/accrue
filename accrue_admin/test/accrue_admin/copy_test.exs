@@ -286,7 +286,7 @@ defmodule AccrueAdmin.CopyTest do
       %{
         heading: Copy.events_list_heading(),
         subtitle: Copy.events_list_subtitle(),
-        expected_heading: "Billing events",
+        expected_heading: "Audit Events",
         expected_subtitle: "Find what changed, when it happened, and how it was recorded.",
         states: [
           Copy.events_list_first_run_empty_title(),
