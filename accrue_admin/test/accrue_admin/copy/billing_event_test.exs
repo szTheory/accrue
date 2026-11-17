@@ -30,7 +30,7 @@ defmodule AccrueAdmin.Copy.BillingEventTest do
   end
 
   test "billing events remain distinct from webhook deliveries" do
-    assert Copy.events_list_heading() == "Billing events"
+    assert Copy.events_list_heading() == "Audit Events"
     assert Copy.events_list_result_label_pair() == {"event", "events"}
     assert Copy.webhooks_list_result_label_pair() == {"webhook delivery", "webhook deliveries"}
     assert Copy.webhooks_retry_cancel_label() == "Keep deliveries"

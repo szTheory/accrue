@@ -81,7 +81,7 @@ defmodule AccrueAdmin.NavTest do
     assert audit_events.href == "/billing/events?org=north-east"
     assert audit_events.group == "Audit"
 
-    document = sidebar_html("/billing", current_path) |> Floki.parse_document!()
+    document = sidebar_html(current_path, "/billing") |> Floki.parse_document!()
     activity_icon = rendered_icon_path(document, activity.href)
     audit_events_icon = rendered_icon_path(document, audit_events.href)
 

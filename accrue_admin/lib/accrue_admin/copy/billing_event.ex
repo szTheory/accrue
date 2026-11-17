@@ -5,11 +5,11 @@ defmodule AccrueAdmin.Copy.BillingEvent do
 
   def billing_event_label(value), do: AccrueAdmin.EventPresentation.for(value).label
 
-  def billing_events_page_title, do: "Events"
+  def billing_events_page_title, do: "Audit Events"
 
-  def billing_events_breadcrumb_events, do: "Events"
+  def billing_events_breadcrumb_events, do: "Audit Events"
 
-  def events_list_heading, do: "Billing events"
+  def events_list_heading, do: "Audit Events"
 
   def events_list_subtitle, do: "Find what changed, when it happened, and how it was recorded."
 

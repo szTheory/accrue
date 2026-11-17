@@ -45,7 +45,7 @@ defmodule AccrueAdmin.Nav do
       %{
         label: "Recent activity",
         href: nav_href(mount_path, "", org),
-        icon: :events,
+        icon: :clock,
         group: "Customer billing",
         exact: true,
         badge: nil
@@ -58,7 +58,7 @@ defmodule AccrueAdmin.Nav do
         badge: if(recovery_badge > 0, do: recovery_badge, else: nil)
       },
       %{
-        label: "Events",
+        label: "Audit Events",
         href: nav_href(mount_path, "/events", org),
         icon: :events,
         group: "Audit",
