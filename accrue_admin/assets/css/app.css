@@ -70,12 +70,14 @@ html.accrue-admin[data-admin-profile="accrue"] {
 
 .psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"] .ax-display,
 .psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"] .ax-heading {
+  /* ax-type-exception: apply the selected brand display face to Storybook heading roles. */
   font-family: var(--ax-font-display);
 }
 
 .psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"] .ax-money,
 .psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"] [data-ax-zone="kpi-cluster"] .ax-kpi-value,
 .psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"] [data-ax-currency-pair] .ax-kpi-value {
+  /* ax-type-exception: tabular figures align monetary and KPI values in Storybook. */
   font-family: var(--ax-font-mono);
   font-weight: 400;
 }
@@ -348,6 +350,7 @@ button {
 
 .ax-storybook-preview-caption strong {
   color: var(--ax-primary);
+  /* ax-type-exception: semibold lead-in keeps preview captions readable at body size. */
   font-weight: 600;
 }
 
@@ -6236,6 +6239,7 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
 .ax-record-fields dt {
   color: var(--ax-muted);
   font: var(--ax-type-label-sm-font);
+  /* ax-type-exception: uppercase record labels use the shared caps tracking step. */
   letter-spacing: var(--ax-tracking-caps);
   text-transform: uppercase;
 }
@@ -7150,6 +7154,7 @@ details[open] > .ax-record-disclosure-summary .ax-record-disclosure-chevron {
 .ax-refund-confirm-panel__title {
   margin: 0;
   color: var(--ax-primary);
+  /* ax-type-exception: match the established 15/20 semibold Admin section-title role. */
   font-size: 0.9375rem;
   line-height: 1.25rem;
   font-weight: 600;
@@ -8406,6 +8411,7 @@ html.accrue-admin::-webkit-scrollbar-thumb:hover,
 .ax-area-story-title {
   min-width: 0;
   font: var(--ax-type-body-md-font);
+  /* ax-type-exception: semibold story titles retain the body text scale. */
   font-weight: 600;
 }
 
@@ -8492,7 +8498,7 @@ html.accrue-admin::-webkit-scrollbar-thumb:hover,
   font: var(--ax-type-label-sm-font);
 }
 
-@media (max-width: 767.98px) {
+@media (max-width: 767.98px) { /* --ax-bp-md ↓ */
   .ax-area-map-details[open] > div > section.ax-card {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -8512,6 +8518,7 @@ html.accrue-admin::-webkit-scrollbar-thumb:hover,
   flex: 1 1 auto;
   min-width: 0;
   font: var(--ax-type-body-md-font);
+  /* ax-type-exception: semibold event headings retain the timeline body scale. */
   font-weight: 600;
 }
 
@@ -8553,7 +8560,7 @@ html.accrue-admin::-webkit-scrollbar-thumb:hover,
   max-width: 100%;
 }
 
-@media (max-width: 767.98px) {
+@media (max-width: 767.98px) { /* --ax-bp-md ↓ */
   .ax-area-story-grid {
     grid-template-columns: minmax(0, 1fr);
   }

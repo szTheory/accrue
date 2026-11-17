@@ -67,7 +67,7 @@ defmodule AccrueAdmin.SubscriptionAreaTest do
     {:ok, _started} = Application.ensure_all_started(:localize)
 
     case Fake.start_link([]) do
-      {:ok, _pid} -> :ok
+      {:ok, pid} -> Process.unlink(pid)
       {:error, {:already_started, _pid}} -> :ok
     end
 
