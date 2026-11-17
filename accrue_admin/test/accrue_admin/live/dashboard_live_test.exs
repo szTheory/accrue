@@ -123,7 +123,7 @@ defmodule AccrueAdmin.DashboardLiveTest do
     assert html =~ "data-clipboard-text"
     refute html =~ ">Open event<"
     assert html =~ "ax-timeline-title-link"
-    assert html =~ "View events"
+    assert html =~ "View full history in Audit Events"
 
     refute html =~ "data-ax-health-verdict"
     refute html =~ "Healthy"
@@ -222,6 +222,69 @@ defmodule AccrueAdmin.DashboardLiveTest do
 
     assert html =~
              ~r/href="\/billing\?org=home-org"[^>]*class="ax-sidebar-link ax-sidebar-link-active"/
+  end
+
+  test "dashboard shows exactly the six newest authorized event rows in recorded-time order", %{
+    conn: conn
+  } do
+    org_id = Ecto.UUID.generate()
+    allowed = customer_for_org(org_id)
+    foreign = customer_for_org(Ecto.UUID.generate())
+    allowed_events =
+      Enum.map(1..8, fn index ->
+        {:ok, event} =
+          Events.record(%{
+            type: "home.six_row_projection_#{index}",
+            subject_type: "Customer",
+            subject_id: allowed.id,
+            actor_type: "admin",
+            actor_id: "admin_1"
+          })
+
+        event
+      end)
+
+    {:ok, foreign_event} =
+      Events.record(%{
+        type: "home.six_row_projection_foreign",
+        subject_type: "Customer",
+        subject_id: foreign.id,
+        actor_type: "admin",
+        actor_id: "admin_1"
+      })
+
+    conn =
+      Phoenix.ConnTest.init_test_session(conn,
+        admin_token: "admin",
+        active_organization_id: org_id,
+        active_organization_slug: "home-six-rows",
+        admin_organization_ids: [org_id]
+      )
+
+    assert {:ok, _view, html} = live(conn, "/billing?org=home-six-rows")
+
+    hrefs =
+      html
+      |> Floki.parse_document!()
+      |> Floki.find(".ax-timeline-title-link")
+      |> Enum.map(&(Floki.attribute(&1, "href") |> hd()))
+
+    assert length(hrefs) == 6
+
+    shown_ids =
+      Enum.map(hrefs, fn href ->
+        href
+        |> URI.parse()
+        |> Map.fetch!(:path)
+        |> String.split("/")
+        |> List.last()
+        |> String.to_integer()
+      end)
+
+    expected_ids = allowed_events |> Enum.drop(2) |> Enum.reverse() |> Enum.map(& &1.id)
+
+    assert shown_ids == expected_ids
+    refute foreign_event.id in shown_ids
   end
 
   test "organization Home renders ordered Customer billing links with preserved scope", %{
