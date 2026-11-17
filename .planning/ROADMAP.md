@@ -437,10 +437,11 @@ Plans:
   1. Reachable review states show exact event/delivery identity and the supported recovery action.
   2. Replay remains authorized and distinct from queued, failed, or completed outcomes.
   3. Clipboard and narrow/long-ID behavior use source-backed current evidence.
-**Plans:** Not planned yet
+**Plans:** 2 plans across 2 serialized waves
 
 Plans:
-- [ ] TBD (run $gsd-plan-phase 257.8 to break down)
+- [ ] 257.8-01-PLAN.md — Clarify exact delivery identity and prove the mounted review, guard, cancellation and scoped-return pilot.
+- [ ] 257.8-02-PLAN.md — Expose the production-shared recovery story and close bounded source-backed evidence with independent review.
 
 ### Phase 257.9: Connected-account readiness and attention (INSERTED)
 
