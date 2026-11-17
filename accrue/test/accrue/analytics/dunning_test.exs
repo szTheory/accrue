@@ -3,6 +3,18 @@ defmodule Accrue.Analytics.DunningTest do
 
   alias Accrue.Analytics.Dunning
 
+  defp insert_mrr_event!(type, data, inserted_at \\ nil) do
+    Accrue.Repo.insert!(%Accrue.Events.Event{
+      type: type,
+      subject_type: "Subscription",
+      subject_id: Ecto.UUID.generate(),
+      actor_type: "system",
+      schema_version: 1,
+      data: data,
+      inserted_at: inserted_at
+    })
+  end
+
   describe "recovered_vs_lost_mrr/1" do
     test "aggregates mrr_value_cents correctly from events and handles currency" do
       # Insert events
@@ -64,43 +76,131 @@ defmodule Accrue.Analytics.DunningTest do
     end
 
     @tag :safe_cast
-    test "does not crash when a malformed string-typed mrr_value_cents row is present (DAN-08)" do
-      # Malformed: mrr_value_cents stored as a JSON string instead of a JSON
-      # number. The DAN-08 safe-cast wraps the cast in
-      # `CASE WHEN jsonb_typeof(...) = 'number' THEN ... ELSE 0 END` so the
-      # malformed row contributes 0 instead of crashing the aggregation.
+    test "reports the outcome group unavailable when any amount evidence is unsupported" do
       Accrue.Repo.insert!(%Accrue.Events.Event{
         type: "dunning.recovered",
         subject_type: "Subscription",
         subject_id: Ecto.UUID.generate(),
         actor_type: "system",
         schema_version: 1,
-        data: %{"mrr_value_cents" => "5000", "source" => "webhook"}
+        data: %{
+          "mrr_value_cents" => "5000",
+          "source" => "webhook",
+          "currency" => "usd"
+        }
       })
 
-      # Valid integer-typed row sums normally.
+      # A supported integer by itself is measured normally, but cannot make
+      # this incomplete currency/outcome group appear complete.
       Accrue.Repo.insert!(%Accrue.Events.Event{
         type: "dunning.recovered",
         subject_type: "Subscription",
         subject_id: Ecto.UUID.generate(),
         actor_type: "system",
         schema_version: 1,
-        data: %{"mrr_value_cents" => 1000, "source" => "webhook"}
+        data: %{"mrr_value_cents" => 1000, "source" => "webhook", "currency" => "usd"}
       })
 
-      # Boundary: missing mrr_value_cents key contributes 0, does not raise.
+      # JSON null and a missing key are both unavailable evidence.
       Accrue.Repo.insert!(%Accrue.Events.Event{
         type: "dunning.recovered",
         subject_type: "Subscription",
         subject_id: Ecto.UUID.generate(),
         actor_type: "system",
         schema_version: 1,
-        data: %{}
+        data: %{"mrr_value_cents" => nil, "currency" => "usd"}
+      })
+
+      Accrue.Repo.insert!(%Accrue.Events.Event{
+        type: "dunning.recovered",
+        subject_type: "Subscription",
+        subject_id: Ecto.UUID.generate(),
+        actor_type: "system",
+        schema_version: 1,
+        data: %{"currency" => "usd"}
       })
 
       result = Dunning.recovered_vs_lost_mrr()
-      assert result.recovered == [%{cents: 1000, currency: nil}]
+      assert result.recovered == [%{cents: nil, currency: "usd"}]
       assert result.lost == []
+    end
+
+    test "keeps completeness independent for each outcome and currency, including zero" do
+      insert_mrr_event!("dunning.recovered", %{"mrr_value_cents" => 0, "currency" => "usd"})
+      insert_mrr_event!("dunning.recovered", %{"mrr_value_cents" => 0, "currency" => "usd"})
+      insert_mrr_event!("dunning.recovered", %{"mrr_value_cents" => 300, "currency" => "eur"})
+      insert_mrr_event!("dunning.recovered", %{"mrr_value_cents" => 700, "currency" => "eur"})
+      insert_mrr_event!("dunning.recovered", %{"mrr_value_cents" => 50, "currency" => "gbp"})
+      insert_mrr_event!("dunning.recovered", %{"currency" => "gbp"})
+      insert_mrr_event!("dunning.exhausted", %{"mrr_value_cents" => 75, "currency" => "usd"})
+      insert_mrr_event!("dunning.exhausted", %{"currency" => "cad"})
+
+      result = Dunning.recovered_vs_lost_mrr()
+
+      assert Enum.sort_by(result.recovered, & &1.currency) == [
+               %{cents: 1000, currency: "eur"},
+               %{cents: nil, currency: "gbp"},
+               %{cents: 0, currency: "usd"}
+             ]
+
+      assert Enum.sort_by(result.lost, & &1.currency) == [
+               %{cents: nil, currency: "cad"},
+               %{cents: 75, currency: "usd"}
+             ]
+    end
+
+    test "returns empty outcome lists when there are no terminal events" do
+      assert %{recovered: [], lost: []} = Dunning.recovered_vs_lost_mrr()
+    end
+
+    test "applies inclusive event bounds before checking group completeness" do
+      since = ~U[2026-10-01 00:00:00.000000Z]
+      until = ~U[2026-10-02 00:00:00.000000Z]
+
+      insert_mrr_event!(
+        "dunning.recovered",
+        %{"mrr_value_cents" => "unsupported", "currency" => "usd"},
+        ~U[2026-09-30 23:59:59.999999Z]
+      )
+
+      insert_mrr_event!(
+        "dunning.recovered",
+        %{"mrr_value_cents" => 1000, "currency" => "usd"},
+        since
+      )
+
+      insert_mrr_event!(
+        "dunning.recovered",
+        %{"mrr_value_cents" => 2000, "currency" => "usd"},
+        until
+      )
+
+      insert_mrr_event!(
+        "dunning.recovered",
+        %{"currency" => "usd"},
+        ~U[2026-10-02 00:00:00.000001Z]
+      )
+
+      assert %{recovered: [%{currency: "usd", cents: 3000}], lost: []} =
+               Dunning.recovered_vs_lost_mrr(since: since, until: until)
+    end
+
+    test "treats fractional and out-of-range JSON numbers as unavailable evidence without crashing" do
+      insert_mrr_event!("dunning.recovered", %{"mrr_value_cents" => 1.5, "currency" => "usd"})
+
+      insert_mrr_event!(
+        "dunning.recovered",
+        %{"mrr_value_cents" => 2_147_483_648, "currency" => "usd"}
+      )
+
+      result =
+        try do
+          {:ok, Dunning.recovered_vs_lost_mrr()}
+        rescue
+          _error -> :query_error
+        end
+
+      assert result == {:ok, %{recovered: [%{cents: nil, currency: "usd"}], lost: []}}
     end
 
     test "respects time windows" do
