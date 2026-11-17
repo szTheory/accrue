@@ -1374,6 +1374,87 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     refute html =~ "<script>"
   end
 
+  test "activity stories distinguish known actors and retain duplicate event identities" do
+    alias AccrueAdmin.Storybook.AdminCatalogActivityDevelopmentScenarios
+
+    dashboard_id = "screen.activity-development.dashboard"
+    known = AdminCatalogActivityDevelopmentScenarios.assigns!(dashboard_id, "success")
+    unknown = AdminCatalogActivityDevelopmentScenarios.assigns!(dashboard_id, "unknown_evidence")
+
+    assert [known_event] = known.recent_events
+    assert known_event.actor == "admin"
+    assert known_event.actor_id == "admin_01J8K2M4"
+    assert known_event.subject_type == "Invoice"
+    assert known_event.event_type == "invoice.payment_failed"
+
+    known_html = render_catalog(dashboard_id, "success")
+    assert known_html =~ "admin_01J8K2M4"
+    assert known_html =~ "invoice.payment_failed"
+    assert known_html =~ known_event.subject_id
+
+    assert [unknown_event] = unknown.recent_events
+    assert unknown_event.actor == "unknown"
+    assert is_nil(unknown_event.actor_id)
+
+    unknown_html = render_catalog(dashboard_id, "unknown_evidence")
+    assert unknown_html =~ "Unknown actor"
+    refute unknown_html =~ "admin_01J8K2M4"
+
+    duplicate = AdminCatalogActivityDevelopmentScenarios.assigns!(dashboard_id, "duplicate_labels")
+    assert [first, second] = duplicate.recent_events
+    assert first.title == second.title
+    assert first.event_type == second.event_type
+    assert first.subject_type == second.subject_type
+    assert first.id != second.id
+    assert first.subject_id != second.subject_id
+    assert first.event_type == "subscription.updated"
+    assert first.subject_type == "Subscription"
+
+    duplicate_html = render_catalog(dashboard_id, "duplicate_labels")
+    assert duplicate_html =~ first.id
+    assert duplicate_html =~ second.id
+    assert duplicate_html =~ first.subject_id
+    assert duplicate_html =~ second.subject_id
+
+    boundary = AdminCatalogActivityDevelopmentScenarios.assigns!(dashboard_id, "boundary")
+    assert length(boundary.recent_events) == 6
+    assert Enum.all?(boundary.recent_events, &is_nil(Map.get(&1, :body)))
+  end
+
+  test "activity flow reuses one event's source facts and validated scoped return" do
+    alias AccrueAdmin.Storybook.AdminCatalogAuditDeliveryScenarios
+    alias AccrueAdmin.Storybook.AdminCatalogStory
+
+    event =
+      AdminCatalogAuditDeliveryScenarios.assigns!("screen.event.detail", "default").event
+
+    flow_html = render_catalog("flow.activity-development-review", "journey")
+    flow = Floki.parse_document!(flow_html)
+
+    for step_id <- ["activity-overview", "event-detail", "activity-return"] do
+      assert [step] = Floki.find(flow, "[data-flow-step='#{step_id}']")
+      step_html = Floki.raw_html(step)
+      step_text = Floki.text(step)
+
+      assert step_text =~ AccrueAdmin.Copy.billing_event_label(event.type)
+      assert step_html =~ to_string(event.id)
+      assert step_html =~ event.subject_type
+      assert step_html =~ event.subject_id
+      assert step_html =~ event.actor_type
+      assert step_html =~ event.actor_id
+      assert step_html =~ DateTime.to_iso8601(event.inserted_at)
+    end
+
+    [detail_step] = Floki.find(flow, "[data-flow-step='event-detail']")
+    detail_html = Floki.raw_html(detail_step)
+    assert detail_html =~ event.type
+    assert detail_html =~ "Back to Recent activity"
+    assert detail_html =~ "/billing?"
+    assert flow_html =~ "static"
+    assert AdminCatalogStory.metadata("flow.activity-development-review").flow_contract.return_context.source_href ==
+             "/billing"
+  end
+
   @tag timeout: 300_000
   test "available catalog fragments expose source-linked states through the shared renderer" do
     alias AccrueAdmin.Dev.AdminCatalog
