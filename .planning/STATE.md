@@ -4,18 +4,18 @@ milestone: v1.69
 milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "257.7"
 current_phase_name: Activity, actor, and return context
-current_plan: Not started
+current_plan: 3
 status: executing
-stopped_at: Phase 257.6 complete, ready to plan Phase 257.7
-last_updated: "2026-11-17T16:24:40.011Z"
+stopped_at: Completed 257.7-01-PLAN.md
+last_updated: "2026-11-17T17:45:12.628Z"
 last_activity: 2026-11-17
-last_activity_desc: Phase 257.6 complete, transitioned to Phase 257.7
-state_head: ae3cb3860fda0542011c0c51d4fe126b6ef1638c
+last_activity_desc: Phase 257.7 execution started
+state_head: 14e0e051b97d13949f81b5b560051e2fc4f073a1
 progress:
   total_phases: 18
   completed_phases: 10
   total_plans: 77
-  completed_plans: 73
+  completed_plans: 74
   percent: 56
 ---
 
@@ -38,11 +38,11 @@ See: .planning/PROJECT.md (updated 2026-11-15)
 
 ## Current Position
 
-Phase: 257.7 (Activity, actor, and return context) — READY TO EXECUTE
-Current Plan: Not started
+Phase: 257.7 (Activity, actor, and return context) — EXECUTING
+Current Plan: 3
 Total Plans in Phase: 4
 Status: Ready to execute
-Last activity: 2026-11-17 — Phase 257.6 complete, transitioned to Phase 257.7
+Last activity: 2026-11-17 — Phase 257.7 execution started
 
 
 ## Performance Metrics
@@ -312,6 +312,7 @@ Last activity: 2026-11-17 — Phase 257.6 complete, transitioned to Phase 257.7
 | Phase 257.6 P02 | 18min | 2 tasks | 7 files |
 | Phase 257.6 P03 | 21min | 2 tasks | 6 files |
 | Phase 257.6 P04 | 70min | 2 tasks | 28 files |
+| Phase 257.7 P257.7-01 | 68m | 3 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -785,6 +786,9 @@ Last activity: 2026-11-17 — Phase 257.6 complete, transitioned to Phase 257.7
 - [Phase 257.6]: Add quiet_queue as a production-shared situation linked to its existing source finding without adding or renaming canonical case IDs.
 - [Phase 257.6]: Capture current queue and recorded outcomes separately when the full content does not fit in one viewport.
 - [Phase 257.6]: Keep assigned cases visually unassessed until Plan 05 performs the independent review.
+- [Phase 257.7]: Rebuild return destinations from the active owner scope and accept only the exact mounted dashboard root; reject other origins to the existing Audit Events fallback.
+- [Phase 257.7]: Render unknown actor evidence explicitly and keep event type or color from implying a provider result or causal sequence.
+- [Phase 257.7]: Use a useful matched mounted pilot for automated and independent expert evidence; preserve the manual operator-comprehension waiver.
 
 ### Pending Todos
 
@@ -928,8 +932,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-17T14:23:10.000Z
-Stopped at: Phase 257.6 complete, ready to plan Phase 257.7
+Last session: 2026-11-17T17:45:10.637Z
+Stopped at: Completed 257.7-01-PLAN.md
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
