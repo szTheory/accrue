@@ -100,6 +100,13 @@ defmodule Accrue.Webhook.DunningMrrSourceTest do
      [
        %{"price" => %{"unit_amount" => "1200", "recurring" => %{"interval" => "month"}}}
      ]},
+    {"negative quantity",
+     [
+       %{
+         "price" => %{"unit_amount" => 1200, "recurring" => %{"interval" => "month"}},
+         "quantity" => -1
+       }
+     ]},
     {"malformed interval count",
      [
        %{

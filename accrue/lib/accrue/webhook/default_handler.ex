@@ -1786,8 +1786,8 @@ defmodule Accrue.Webhook.DefaultHandler do
         value -> value
       end
 
-    if is_integer(amount) and is_integer(quantity) and is_integer(interval_count) and
-         interval_count > 0 do
+    if is_integer(amount) and is_integer(quantity) and quantity >= 0 and
+         is_integer(interval_count) and interval_count > 0 do
       case interval do
         "month" -> {:ok, div(amount * quantity, interval_count)}
         "year" -> {:ok, div(amount * quantity, interval_count * 12)}
