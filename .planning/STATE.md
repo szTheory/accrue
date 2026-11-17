@@ -4,18 +4,18 @@ milestone: v1.69
 milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "257.7"
 current_phase_name: Activity, actor, and return context
-current_plan: 2
+current_plan: 3
 status: executing
-stopped_at: Completed 257.7-01-PLAN.md
-last_updated: "2026-11-17T17:48:21.597Z"
+stopped_at: Completed 257.7-02-PLAN.md
+last_updated: "2026-11-17T18:26:56.930Z"
 last_activity: 2026-11-17
 last_activity_desc: Phase 257.7 execution started
-state_head: 36c75a024c682215726252f491be9e59a6210925
+state_head: 2b4444f4ba302307a97f4f070089f3fc85b9e032
 progress:
   total_phases: 18
   completed_phases: 10
   total_plans: 77
-  completed_plans: 74
+  completed_plans: 75
   percent: 56
 ---
 
@@ -39,9 +39,9 @@ See: .planning/PROJECT.md (updated 2026-11-15)
 ## Current Position
 
 Phase: 257.7 (Activity, actor, and return context) — EXECUTING
-Current Plan: 2
+Current Plan: 3
 Total Plans in Phase: 4
-Status: Executing Phase 257.7
+Status: Ready to execute
 Last activity: 2026-11-17 — Phase 257.7 execution started
 
 
@@ -313,6 +313,7 @@ Last activity: 2026-11-17 — Phase 257.7 execution started
 | Phase 257.6 P03 | 21min | 2 tasks | 6 files |
 | Phase 257.6 P04 | 70min | 2 tasks | 28 files |
 | Phase 257.7 P257.7-01 | 68m | 3 tasks | 13 files |
+| Phase 257.7 P02 | 34m | 2 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -789,6 +790,10 @@ Last activity: 2026-11-17 — Phase 257.7 execution started
 - [Phase 257.7]: Rebuild return destinations from the active owner scope and accept only the exact mounted dashboard root; reject other origins to the existing Audit Events fallback.
 - [Phase 257.7]: Render unknown actor evidence explicitly and keep event type or color from implying a provider result or causal sequence.
 - [Phase 257.7]: Use a useful matched mounted pilot for automated and independent expert evidence; preserve the manual operator-comprehension waiver.
+- [Phase 257.7]: Use existing :clock and :events glyphs to distinguish Recent activity and Audit Events without changing routes or group ownership.
+- [Phase 257.7]: Render unsupported or missing actor types as Unknown actor while preserving known source labels and exact IDs.
+- [Phase 257.7]: Derive event return copy from the validated destination and keep filter, scope, and authorization boundaries unchanged.
+- [Phase 257.7]: DES-02 remains support-only; its already-complete requirement status does not change.
 
 ### Pending Todos
 
@@ -932,8 +937,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-17T17:45:10.637Z
-Stopped at: Completed 257.7-01-PLAN.md
+Last session: 2026-11-17T18:26:55.234Z
+Stopped at: Completed 257.7-02-PLAN.md
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
