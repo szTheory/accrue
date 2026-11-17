@@ -5,17 +5,17 @@ milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "257.7"
 current_phase_name: Activity, actor, and return context
 current_plan: 4
-status: executing
-stopped_at: Completed 257.7-03-PLAN.md
-last_updated: "2026-11-17T19:10:03.265Z"
+status: verifying
+stopped_at: Completed 257.7-04-PLAN.md
+last_updated: "2026-11-17T20:31:14.539Z"
 last_activity: 2026-11-17
 last_activity_desc: Phase 257.7 execution started
-state_head: b1bd2a4b6e0d7eeb0bf5b24e958d02febf594629
+state_head: 966dc9401ffb646996b37c82c4d69379dfc3e626
 progress:
   total_phases: 18
   completed_phases: 10
   total_plans: 77
-  completed_plans: 76
+  completed_plans: 77
   percent: 56
 ---
 
@@ -41,7 +41,7 @@ See: .planning/PROJECT.md (updated 2026-11-15)
 Phase: 257.7 (Activity, actor, and return context) — EXECUTING
 Current Plan: 4
 Total Plans in Phase: 4
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-11-17 — Phase 257.7 execution started
 
 
@@ -315,6 +315,7 @@ Last activity: 2026-11-17 — Phase 257.7 execution started
 | Phase 257.7 P257.7-01 | 68m | 3 tasks | 13 files |
 | Phase 257.7 P02 | 34m | 2 tasks | 10 files |
 | Phase 257.7 P03 | 28m | 2 tasks | 7 files |
+| Phase 257.7 P04 | 75m | 3 tasks | 15 files |
 
 ## Accumulated Context
 
@@ -798,6 +799,10 @@ Last activity: 2026-11-17 — Phase 257.7 execution started
 - [Phase 257.7]: Reuse one existing AuditDelivery event across activity flow steps and validate the scoped Recent activity return with ScopedPath.
 - [Phase 257.7]: Cover history partial-read retries with event-shaped DataTable controls; keep absent full-screen visuals explicitly unassessed.
 - [Phase 257.7]: Keep operator comprehension unmeasured under the owner waiver; static stories and tests remain observable evidence only.
+- [Phase 257.7]: Preserve exact Phase 257.7 19/257/159 counts separately from Phase 257.6 45/518/350.
+- [Phase 257.7]: Accept only the two exact canonical visual cases; keep the mounted event-detail capture supplemental.
+- [Phase 257.7]: Keep F12 viewport/zoom unknown, full-screen partial-history visuals unassessed, comprehension/adopter fit unmeasured, and provider outcomes unclaimed.
+- [Phase 257.7]: Leave DES-02 support-only and already complete under Phase 257.2; do not change REQUIREMENTS.md.
 
 ### Pending Todos
 
@@ -941,8 +946,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-17T19:10:01.555Z
-Stopped at: Completed 257.7-03-PLAN.md
+Last session: 2026-11-17T20:31:12.858Z
+Stopped at: Completed 257.7-04-PLAN.md
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
