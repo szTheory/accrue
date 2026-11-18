@@ -145,6 +145,25 @@ defmodule AccrueAdmin.PromotionCodesLiveTest do
     assert failed_html =~ "Promotion codes unavailable"
     refute failed_html =~ "selected promotion-code catalog read failed"
     refute failed_html =~ ~s(data-role="empty-state")
+    refute failed_html =~ ~s(data-ax-result-count)
+
+    failures_after_mount = SummaryReadFailureSwitch.failures()
+    failed_retry_html = view |> element("[data-role='retry-summary-read']") |> render_click()
+
+    assert Floki.find(Floki.parse_document!(failed_retry_html), "[data-role='unavailable-state']") !=
+             []
+
+    assert length(
+             Floki.find(
+               Floki.parse_document!(failed_retry_html),
+               "[data-role='retry-summary-read']"
+             )
+           ) == 1
+
+    refute failed_retry_html =~ ~s(data-role="empty-state")
+    refute failed_retry_html =~ ~s(data-ax-result-count)
+    assert SummaryReadFailureSwitch.failures() == failures_after_mount + 1
+
     SummaryReadFailureSwitch.allow_reads()
     recovered_html = view |> element("[data-role='retry-summary-read']") |> render_click()
     recovered_document = Floki.parse_document!(recovered_html)
@@ -152,9 +171,11 @@ defmodule AccrueAdmin.PromotionCodesLiveTest do
     assert recovered_html =~ "BUNDLE10"
     refute recovered_html =~ "BUNDLEOLD"
     refute recovered_html =~ ~s(data-role="unavailable-state")
-    assert Floki.attribute(Floki.find(recovered_document, "#promotion-codes-filter-q"), "value") == [
-             "BUNDLE"
-           ]
+
+    assert Floki.attribute(Floki.find(recovered_document, "#promotion-codes-filter-q"), "value") ==
+             [
+               "BUNDLE"
+             ]
 
     assert recovered_document
            |> Floki.find("[data-ax-result-count]")
@@ -536,24 +557,38 @@ defmodule AccrueAdmin.PromotionCodesLiveTest do
       active: false
     })
 
-    queue_conn =
-      Phoenix.ConnTest.init_test_session(Phoenix.ConnTest.build_conn(), admin_token: "admin")
+    {queue_conn, org_slug} = scoped_admin_conn()
 
-    assert {:ok, _view, queue_html} = live(queue_conn, contract.route <> "?active=true")
+    assert {:ok, _view, queue_html} =
+             live(queue_conn, contract.route <> "?org=#{org_slug}&active=true")
 
-    assert_list_state(queue_html, contract, "filtered-empty")
-    assert queue_html =~ ~s(data-ax-empty-reason="queue")
-    assert queue_html =~ contract.states.queue_empty
+    assert_empty_recovery(
+      queue_html,
+      contract,
+      "queue",
+      contract.states.queue_empty,
+      "View all promotion codes",
+      contract.route <> "?org=#{org_slug}&view=all",
+      "Showing 0 promotion codes"
+    )
 
-    filtered_conn =
-      Phoenix.ConnTest.init_test_session(Phoenix.ConnTest.build_conn(), admin_token: "admin")
+    {filtered_conn, org_slug} = scoped_admin_conn()
 
     assert {:ok, _view, filtered_html} =
-             live(filtered_conn, contract.route <> "?view=all&q=___phase197_no_code___")
+             live(
+               filtered_conn,
+               contract.route <> "?org=#{org_slug}&view=all&q=___phase197_no_code___"
+             )
 
-    assert_list_state(filtered_html, contract, "filtered-empty")
-    assert filtered_html =~ contract.states.filtered_empty
-    assert filtered_html =~ ~s(data-ax-clear-all)
+    assert_empty_recovery(
+      filtered_html,
+      contract,
+      "filter",
+      contract.states.filtered_empty,
+      "Reset filters",
+      contract.route <> "?org=#{org_slug}",
+      "Showing 0 promotion codes"
+    )
 
     loading_conn =
       Phoenix.ConnTest.init_test_session(Phoenix.ConnTest.build_conn(), admin_token: "admin")
@@ -691,6 +726,46 @@ defmodule AccrueAdmin.PromotionCodesLiveTest do
            |> Floki.parse_document!()
            |> Floki.find(~s([data-role="filter-form"]))
            |> length() == 1
+  end
+
+  defp assert_empty_recovery(
+         html,
+         contract,
+         reason,
+         state_copy,
+         action_label,
+         action_href,
+         zero_copy
+       ) do
+    document = Floki.parse_document!(html)
+    [table] = Floki.find(document, "section[data-ax-list='#{contract.list_id}']")
+    assert Floki.attribute(table, "data-ax-state") == ["filtered-empty"]
+    assert Floki.attribute(table, "data-ax-empty-reason") == [reason]
+
+    [empty] = Floki.find(table, "[data-role='empty-state']")
+    assert Floki.text(empty) =~ state_copy
+    assert length(Floki.find(empty, ".ax-empty-title")) == 1
+    assert length(Floki.find(empty, ".ax-empty-copy")) == 1
+    assert Floki.find(document, "[data-ax-result-count]") == []
+
+    [action] = Floki.find(empty, "[data-role='clear-filters']")
+    assert Floki.text(action) |> String.trim() == action_label
+    assert Floki.attribute(action, "href") == [action_href]
+    refute html =~ zero_copy
+  end
+
+  defp scoped_admin_conn do
+    org_id = Ecto.UUID.generate()
+
+    conn =
+      Phoenix.ConnTest.init_test_session(Phoenix.ConnTest.build_conn(),
+        admin_token: "admin",
+        active_organization_id: org_id,
+        active_organization_slug: "allowed-org",
+        admin_organization_ids: [org_id]
+      )
+
+    {conn, "allowed-org"}
   end
 
   defp assert_list_state(html, contract, state) do

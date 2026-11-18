@@ -28,27 +28,48 @@ defmodule AccrueAdmin.Live.PromotionCodesLive do
   def mount(_params, session, socket) do
     admin = Map.get(session, "accrue_admin", %{})
 
-    {:ok,
-     socket
-     |> assign_shell(admin)
-     |> assign(:params, %{})
-     |> assign(
-       :current_path,
-       scoped_path(
-         admin["mount_path"] || "/billing",
-         "/promotion-codes",
-         socket.assigns.current_owner_scope
-       )
-     )
-     |> assign(
-       :table_path,
-       scoped_path(
-         admin["mount_path"] || "/billing",
-         "/promotion-codes",
-         socket.assigns.current_owner_scope
-       )
-     )
-     |> assign(:summary, promotion_code_summary())}
+    socket =
+      socket
+      |> assign_shell(admin)
+      |> assign(:params, %{})
+      |> assign(
+        :current_path,
+        scoped_path(
+          admin["mount_path"] || "/billing",
+          "/promotion-codes",
+          socket.assigns.current_owner_scope
+        )
+      )
+      |> assign(
+        :table_path,
+        scoped_path(
+          admin["mount_path"] || "/billing",
+          "/promotion-codes",
+          socket.assigns.current_owner_scope
+        )
+      )
+
+    case load_promotion_code_summary() do
+      {:ok, summary} ->
+        {:ok, socket |> assign(:summary, summary) |> assign(:summary_error?, false)}
+
+      :unavailable ->
+        {:ok,
+         socket
+         |> assign(:summary, empty_promotion_code_summary())
+         |> assign(:summary_error?, true)}
+    end
+  end
+
+  @impl true
+  def handle_event("retry-promotion-code-summary", _params, socket) do
+    case load_promotion_code_summary() do
+      {:ok, summary} ->
+        {:noreply, socket |> assign(:summary, summary) |> assign(:summary_error?, false)}
+
+      :unavailable ->
+        {:noreply, socket}
+    end
   end
 
   @impl true
@@ -93,6 +114,8 @@ defmodule AccrueAdmin.Live.PromotionCodesLive do
 
   @impl true
   def render(assigns) do
+    assigns = Map.put_new(assigns, :summary_error?, false)
+
     ~H"""
     <AppShell.app_shell
       brand={@brand}
@@ -117,7 +140,7 @@ defmodule AccrueAdmin.Live.PromotionCodesLive do
 
           <:stat_strip>
             <StatStrip.stat_strip
-              :if={catalog_totals_present?(@summary)}
+              :if={!@summary_error? and catalog_totals_present?(@summary)}
               label={Copy.promotion_codes_index_kpi_section_aria_label()}
             >
               <:stat
@@ -150,7 +173,26 @@ defmodule AccrueAdmin.Live.PromotionCodesLive do
 
         <FlashGroup.flash_group flashes={flash_messages(@flash)} />
 
+        <div
+          :if={@summary_error?}
+          class="ax-card ax-data-table-unavailable"
+          data-role="unavailable-state"
+          role="alert"
+        >
+          <p class="ax-empty-title">Promotion codes unavailable</p>
+          <p class="ax-body">Promotion-code catalog totals could not be loaded. Retry to continue.</p>
+          <button
+            type="button"
+            phx-click="retry-promotion-code-summary"
+            class="ax-button ax-button-secondary"
+            data-role="retry-summary-read"
+          >
+            Retry
+          </button>
+        </div>
+
         <.live_component
+          :if={!@summary_error?}
           module={DataTable}
           row_label={Copy.promotion_codes_list_result_label_pair()}
           id="promotion-codes"
@@ -242,6 +284,22 @@ defmodule AccrueAdmin.Live.PromotionCodesLive do
         |> select([promotion_code], coalesce(sum(promotion_code.times_redeemed), 0))
         |> Repo.one()
         |> Kernel.||(0)
+    }
+  end
+
+  defp load_promotion_code_summary do
+    {:ok, promotion_code_summary()}
+  rescue
+    _error in DBConnection.ConnectionError -> :unavailable
+  end
+
+  defp empty_promotion_code_summary do
+    %{
+      total_count: 0,
+      active_count: 0,
+      inactive_count: 0,
+      expiring_count: 0,
+      redeemed_count: 0
     }
   end
 

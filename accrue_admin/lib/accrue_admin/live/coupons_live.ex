@@ -29,35 +29,56 @@ defmodule AccrueAdmin.Live.CouponsLive do
   def mount(_params, session, socket) do
     admin = Map.get(session, "accrue_admin", %{})
 
-    {:ok,
-     socket
-     |> assign_shell(admin)
-     |> assign(:params, %{})
-     |> assign(
-       :current_path,
-       scoped_path(
-         admin["mount_path"] || "/billing",
-         "/coupons",
-         socket.assigns.current_owner_scope
-       )
-     )
-     |> assign(
-       :table_path,
-       scoped_path(
-         admin["mount_path"] || "/billing",
-         "/coupons",
-         socket.assigns.current_owner_scope
-       )
-     )
-     |> assign(
-       :promotion_codes_path,
-       scoped_path(
-         admin["mount_path"] || "/billing",
-         "/promotion-codes",
-         socket.assigns.current_owner_scope
-       )
-     )
-     |> assign(:summary, coupon_summary())}
+    socket =
+      socket
+      |> assign_shell(admin)
+      |> assign(:params, %{})
+      |> assign(
+        :current_path,
+        scoped_path(
+          admin["mount_path"] || "/billing",
+          "/coupons",
+          socket.assigns.current_owner_scope
+        )
+      )
+      |> assign(
+        :table_path,
+        scoped_path(
+          admin["mount_path"] || "/billing",
+          "/coupons",
+          socket.assigns.current_owner_scope
+        )
+      )
+      |> assign(
+        :promotion_codes_path,
+        scoped_path(
+          admin["mount_path"] || "/billing",
+          "/promotion-codes",
+          socket.assigns.current_owner_scope
+        )
+      )
+
+    case load_coupon_summary() do
+      {:ok, summary} ->
+        {:ok, socket |> assign(:summary, summary) |> assign(:summary_error?, false)}
+
+      :unavailable ->
+        {:ok,
+         socket
+         |> assign(:summary, empty_coupon_summary())
+         |> assign(:summary_error?, true)}
+    end
+  end
+
+  @impl true
+  def handle_event("retry-coupon-summary", _params, socket) do
+    case load_coupon_summary() do
+      {:ok, summary} ->
+        {:noreply, socket |> assign(:summary, summary) |> assign(:summary_error?, false)}
+
+      :unavailable ->
+        {:noreply, socket}
+    end
   end
 
   @impl true
@@ -110,6 +131,8 @@ defmodule AccrueAdmin.Live.CouponsLive do
 
   @impl true
   def render(assigns) do
+    assigns = Map.put_new(assigns, :summary_error?, false)
+
     ~H"""
     <AppShell.app_shell
       brand={@brand}
@@ -138,7 +161,7 @@ defmodule AccrueAdmin.Live.CouponsLive do
 
           <:stat_strip>
             <StatStrip.stat_strip
-              :if={catalog_totals_present?(@summary)}
+              :if={!@summary_error? and catalog_totals_present?(@summary)}
               label={Copy.coupon_index_kpi_section_aria_label()}
             >
               <:stat label={Copy.coupon_kpi_label_coupons()} value={Integer.to_string(@summary.total_count)} />
@@ -167,7 +190,26 @@ defmodule AccrueAdmin.Live.CouponsLive do
 
         <FlashGroup.flash_group flashes={flash_messages(@flash)} />
 
+        <div
+          :if={@summary_error?}
+          class="ax-card ax-data-table-unavailable"
+          data-role="unavailable-state"
+          role="alert"
+        >
+          <p class="ax-empty-title">Coupons unavailable</p>
+          <p class="ax-body">Coupon catalog totals could not be loaded. Retry to continue.</p>
+          <button
+            type="button"
+            phx-click="retry-coupon-summary"
+            class="ax-button ax-button-secondary"
+            data-role="retry-summary-read"
+          >
+            Retry
+          </button>
+        </div>
+
         <.live_component
+          :if={!@summary_error?}
           module={DataTable}
           row_label={Copy.coupons_list_result_label_pair()}
           id="coupons"
@@ -245,6 +287,22 @@ defmodule AccrueAdmin.Live.CouponsLive do
         |> select([coupon], coalesce(sum(coupon.times_redeemed), 0))
         |> Repo.one()
         |> Kernel.||(0)
+    }
+  end
+
+  defp load_coupon_summary do
+    {:ok, coupon_summary()}
+  rescue
+    _error in DBConnection.ConnectionError -> :unavailable
+  end
+
+  defp empty_coupon_summary do
+    %{
+      total_count: 0,
+      valid_count: 0,
+      invalid_count: 0,
+      promotion_code_count: 0,
+      redeemed_count: 0
     }
   end
 
