@@ -4,18 +4,18 @@ milestone: v1.69
 milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "257.10"
 current_phase_name: Commercial coupon and promotion-code recovery
-current_plan: 2
+current_plan: 3
 status: executing
-stopped_at: Completed 257.10-01-PLAN.md
-last_updated: "2026-11-18T20:00:03.641Z"
+stopped_at: Completed 257.10-02-PLAN.md
+last_updated: "2026-11-18T21:38:12.757Z"
 last_activity: 2026-11-18
 last_activity_desc: Phase 257.10 execution started
-state_head: 12a235c8ae5f280e05acc6aef5f3eed5345967b8
+state_head: b43957a91d474a609b331dc2700501005efd5ce3
 progress:
   total_phases: 18
   completed_phases: 13
   total_plans: 85
-  completed_plans: 83
+  completed_plans: 84
   percent: 72
 ---
 
@@ -40,7 +40,7 @@ See: .planning/PROJECT.md (updated 2026-11-17)
 ## Current Position
 
 Phase: 257.10 (Commercial coupon and promotion-code recovery) — EXECUTING
-Current Plan: 2
+Current Plan: 3
 Total Plans in Phase: 3
 Status: Ready to execute
 Last activity: 2026-11-18 — Phase 257.10 execution started
@@ -326,6 +326,7 @@ Last activity: 2026-11-18 — Phase 257.10 execution started
 | Phase 257.9 P02 | 50m | 2 tasks | 6 files |
 | Phase 257.9 P03 | 115min | 2 tasks | 23 files |
 | Phase 257.10 P01 | 57m | 3 tasks | 42 files |
+| Phase 257.10 P02 | 96min | 3 tasks | 64 files |
 
 ## Accumulated Context
 
@@ -829,6 +830,9 @@ Last activity: 2026-11-18 — Phase 257.10 execution started
 - [Phase 257.10]: Keep stored coupon validity distinct from current provider applicability.
 - [Phase 257.10]: Use explicit missing-field provenance to distinguish unknown coupon terms from known absence.
 - [Phase 257.10]: Require separate expert acceptance of source-matched pilot evidence before promotion-code expansion.
+- [Phase 257.10]: Require joined coupon ID to equal the promotion code foreign key before rendering a coupon destination.
+- [Phase 257.10]: Keep missing code, parent, expiry, count, and limit evidence distinct from known absence.
+- [Phase 257.10]: Use a full compact viewport capture after moving the Storybook scroll wrapper below the sticky toolbar.
 
 ### Pending Todos
 
@@ -972,8 +976,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-18T20:00:01.411Z
-Stopped at: Completed 257.10-01-PLAN.md
+Last session: 2026-11-18T21:38:10.858Z
+Stopped at: Completed 257.10-02-PLAN.md
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
