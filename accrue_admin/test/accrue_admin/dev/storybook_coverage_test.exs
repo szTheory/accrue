@@ -2654,6 +2654,16 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert detail.responsive_boundaries.widths_css_px == [320, 321]
 
     entry_html = render_catalog(collection.id, "default")
+    entry_document = Floki.parse_document!(entry_html)
+    ordinary_rows = Floki.find(entry_document, "tr[data-row-id]")
+
+    assert Floki.text(entry_document) =~ "Harbor Market"
+    assert length(ordinary_rows) == 1
+    assert Floki.text(hd(ordinary_rows)) =~ "acct_1Qr7Lm4Nv8Kp2Tx6"
+    refute entry_html =~ "acct_storybook_unknown"
+    refute entry_html =~ "acct_storybook_boundary"
+    refute entry_html =~ "phase256-connected-account"
+    refute entry_html =~ "duplicate-payouts@harbor-market.example"
 
     production_html =
       AccrueAdmin.Storybook.AdminCatalogConnectedAccountsScenarios.assigns!(
@@ -2678,6 +2688,8 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     assert Floki.text(queue_empty) =~
              AccrueAdmin.Copy.resource_state_copy(:connect_accounts, :queue_empty).heading
+
+    assert Floki.text(queue_empty) =~ "Willow Home Services"
 
     assert Floki.text(filtered_empty) =~
              AccrueAdmin.Copy.resource_state_copy(:connect_accounts, :filtered_empty).heading
