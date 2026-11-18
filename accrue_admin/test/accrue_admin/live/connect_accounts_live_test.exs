@@ -112,6 +112,81 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
     assert length(Floki.find(card, "[data-clipboard-text]")) == 1
   end
 
+  test "stored readiness is independent of local deauthorization and contact remains separate", %{
+    conn: conn,
+    match: match
+  } do
+    deauthorized =
+      insert_account(%{
+        stripe_account_id: "acct_deauthorized_but_ready",
+        owner_type: "Organization",
+        owner_id: "org_ready",
+        type: "express",
+        charges_enabled: true,
+        payouts_enabled: true,
+        details_submitted: true,
+        country: "us",
+        email: "ready@example.com",
+        deauthorized_at: ~U[2026-11-17 12:00:00Z],
+        data: %{
+          "charges_enabled" => true,
+          "payouts_enabled" => true,
+          "details_submitted" => true
+        }
+      })
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    assert {:ok, _view, html} = live(conn, "/billing/connect?view=all", on_error: :warn)
+    document = Floki.parse_document!(html)
+    headers = Floki.find(document, "thead th") |> Enum.map(&(Floki.text(&1) |> String.trim()))
+
+    readiness_index = Enum.find_index(headers, &(&1 == "Last stored Stripe snapshot readiness"))
+    contact_index = Enum.find_index(headers, &(&1 == "Contact"))
+    authorization_index = Enum.find_index(headers, &(&1 == "Local authorization"))
+    owner_index = Enum.find_index(headers, &(&1 == "Local owner reference"))
+
+    assert readiness_index
+    assert contact_index
+    assert authorization_index
+    assert owner_index
+
+    row_for = fn id ->
+      Floki.find(document, "tr[data-row-id='#{id}']") |> List.first()
+    end
+
+    active_row = row_for.(match.id)
+    deauthorized_row = row_for.(deauthorized.id)
+    assert active_row
+    assert deauthorized_row
+
+    cell_text = fn row, index ->
+      row |> Floki.find("td") |> Enum.at(index) |> Floki.text() |> String.trim()
+    end
+
+    active_readiness = cell_text.(active_row, readiness_index)
+    deauthorized_readiness = cell_text.(deauthorized_row, readiness_index)
+    assert deauthorized_readiness == active_readiness
+    assert active_readiness =~ "charges enabled"
+    assert active_readiness =~ "payouts enabled"
+    assert active_readiness =~ "details submitted"
+
+    assert cell_text.(active_row, authorization_index) =~ "No local deauthorization recorded"
+    assert cell_text.(deauthorized_row, authorization_index) =~ "Local deauthorization recorded"
+    assert cell_text.(deauthorized_row, owner_index) =~ "Organization org_ready"
+    assert cell_text.(deauthorized_row, contact_index) =~ "US"
+    assert cell_text.(deauthorized_row, contact_index) =~ "ready@example.com"
+
+    card =
+      Floki.find(document, ".ax-data-table-card")
+      |> Enum.find(&(Floki.text(&1) =~ "acct_deauthorized_but_ready"))
+
+    assert card
+    assert Floki.text(card) =~ "Local authorization"
+    assert Floki.text(card) =~ "Local deauthorization recorded"
+    assert Floki.text(card) =~ "Contact"
+    assert Floki.text(card) =~ "ready@example.com"
+  end
+
   test "bare connect route represents the Needs attention queue", %{conn: conn} do
     contract = ListContracts.fetch!(:connect)
 

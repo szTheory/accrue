@@ -108,6 +108,32 @@ defmodule AccrueAdmin.ConnectAccountLiveTest do
     refute html =~ ~s(class="ax-kpi-grid")
   end
 
+  test "stored readiness and local owner reference remain distinct from deauthorization", %{
+    conn: conn,
+    account: account
+  } do
+    account =
+      account
+      |> Account.changeset(%{
+        data: %{
+          "charges_enabled" => true,
+          "payouts_enabled" => true,
+          "details_submitted" => true
+        }
+      })
+      |> TestRepo.update!()
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    assert {:ok, _view, html} = live(conn, "/billing/connect/#{account.id}")
+
+    assert html =~ "Last stored Stripe snapshot readiness"
+    assert html =~ "Ready"
+    assert html =~ "Local owner reference"
+    assert html =~ "Team team_override"
+    assert html =~ "Local authorization"
+    assert html =~ "No local deauthorization recorded"
+  end
+
   @tag :phase2574_connect_identity
   test "long Stripe account ID stays escaped, labelled, and secondary to a neutral heading", %{
     conn: conn
