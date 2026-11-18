@@ -71,7 +71,7 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
 
     assert_page_header_contract(html, contract)
     assert html =~ contract.page_header.title
-    assert html =~ Copy.connect_accounts_list_subtitle()
+    assert html =~ "Review all connected accounts and their stored readiness."
     assert_single_filter_form(html)
   end
 
@@ -155,6 +155,7 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
     assert {:ok, _view, attention_html} = live(conn, "/billing/connect?needs_attention=true")
     attention_document = Floki.parse_document!(attention_html)
+
     [attention_current] =
       Floki.find(attention_document, "nav[data-ax-view-nav] a[aria-current='page']")
 
@@ -169,7 +170,9 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
     assert Floki.text(harbor_row) =~ "payments@harbor-market.example"
     assert Floki.find(attention_document, "tr[data-row-id='#{willow.id}']") == []
 
-    all_conn = Phoenix.ConnTest.build_conn() |> Phoenix.ConnTest.init_test_session(admin_token: "admin")
+    all_conn =
+      Phoenix.ConnTest.build_conn() |> Phoenix.ConnTest.init_test_session(admin_token: "admin")
+
     assert {:ok, _view, all_html} = live(all_conn, "/billing/connect?view=all")
     all_document = Floki.parse_document!(all_html)
     [all_current] = Floki.find(all_document, "nav[data-ax-view-nav] a[aria-current='page']")

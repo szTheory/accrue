@@ -110,7 +110,7 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
           title={Copy.connect_accounts_list_heading()}
         >
           <:description>
-            <p class="ax-body"><%= Copy.connect_accounts_list_subtitle() %></p>
+            <p class="ax-body"><%= ConnectCopy.connect_accounts_list_subtitle(@params) %></p>
           </:description>
 
           <:stat_strip :if={@summary.total_count > 0}>
@@ -170,13 +170,14 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
           columns={[
             %{
               label: Copy.connect_accounts_table_column_account(),
+              width: 18,
               render: &account_link(&1, @admin_mount_path, @current_owner_scope, @params, :table)
             },
-            %{label: Copy.connect_accounts_table_column_owner(), render: &owner_summary/1},
-            %{label: ConnectCopy.connect_accounts_table_column_contact(), render: &contact_summary/1},
-            %{label: Copy.connect_accounts_table_column_readiness(), render: &readiness_summary(&1, @current_owner_scope)},
-            %{label: Copy.connect_accounts_table_column_override(), render: &override_summary(&1, @current_owner_scope)},
-            %{label: Copy.connect_accounts_table_column_status(), render: &status_summary/1}
+            %{label: Copy.connect_accounts_table_column_owner(), width: 18, render: &owner_summary/1},
+            %{label: ConnectCopy.connect_accounts_table_column_contact(), width: 16, render: &contact_summary/1},
+            %{label: Copy.connect_accounts_table_column_readiness(), width: 24, render: &readiness_summary(&1, @current_owner_scope)},
+            %{label: Copy.connect_accounts_table_column_override(), width: 12, render: &override_summary(&1, @current_owner_scope)},
+            %{label: Copy.connect_accounts_table_column_status(), width: 12, render: &status_summary/1}
           ]}
           card_title={&account_link(&1, @admin_mount_path, @current_owner_scope, @params, :card)}
           card_fields={[

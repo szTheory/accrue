@@ -20,6 +20,11 @@ defmodule AccrueAdmin.Copy.Connect do
   def connect_accounts_list_subtitle,
     do: "Find connected accounts that need onboarding or capability work."
 
+  def connect_accounts_list_subtitle(%{"view" => "all"}),
+    do: "Review all connected accounts and their stored readiness."
+
+  def connect_accounts_list_subtitle(_params), do: connect_accounts_list_subtitle()
+
   def connect_accounts_list_first_run_empty_title, do: "No connected accounts yet."
 
   def connect_accounts_list_first_run_empty_body,
