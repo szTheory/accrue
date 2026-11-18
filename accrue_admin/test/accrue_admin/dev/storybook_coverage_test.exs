@@ -15,14 +15,16 @@ defmodule AccrueAdmin.Dev.StorybookCatalogExport do
         requested = Path.expand(requested_path, app_root)
 
         unless requested == expected do
-          raise ArgumentError, "ACCRUE_ADMIN_CATALOG_EXPORT does not resolve to its declared Phase 256.1 evidence directory"
+          raise ArgumentError,
+                "ACCRUE_ADMIN_CATALOG_EXPORT does not resolve to its declared Phase 256.1 evidence directory"
         end
 
         assert_real_bundle_path!(root, bundle_dir)
         expected
 
       _ ->
-        raise ArgumentError, "ACCRUE_ADMIN_CATALOG_EXPORT must name the exact catalog file in a dated Plan 13, Plan 14, Plan 15, Plan 16, Plan 17 or Plan 18 evidence directory"
+        raise ArgumentError,
+              "ACCRUE_ADMIN_CATALOG_EXPORT must name the exact catalog file in a dated Plan 13, Plan 14, Plan 15, Plan 16, Plan 17 or Plan 18 evidence directory"
     end
   end
 
@@ -33,18 +35,25 @@ defmodule AccrueAdmin.Dev.StorybookCatalogExport do
     unless relative_path != "" and Path.type(relative_path) == :relative and
              not String.contains?(relative_path, "\\") and
              Enum.all?(String.split(relative_path, "/"), &(&1 not in ["", ".", ".."])) do
-      raise ArgumentError, "source path is not canonical and repository-relative: #{inspect(relative_path)}"
+      raise ArgumentError,
+            "source path is not canonical and repository-relative: #{inspect(relative_path)}"
     end
 
     candidates =
       [Path.expand(relative_path, root)] ++
-        if(String.starts_with?(relative_path, "accrue_admin/"), do: [], else: [Path.expand(relative_path, Path.join(root, "accrue_admin"))])
+        if(String.starts_with?(relative_path, "accrue_admin/"),
+          do: [],
+          else: [Path.expand(relative_path, Path.join(root, "accrue_admin"))]
+        )
 
-    existing = Enum.map(candidates, &safe_source_candidate!(root, &1, relative_path)) |> Enum.reject(&is_nil/1)
+    existing =
+      Enum.map(candidates, &safe_source_candidate!(root, &1, relative_path))
+      |> Enum.reject(&is_nil/1)
 
     case existing do
       [] ->
-        raise ArgumentError, "source file is missing beneath the repository root: #{relative_path}"
+        raise ArgumentError,
+              "source file is missing beneath the repository root: #{relative_path}"
 
       [target] ->
         target
@@ -56,7 +65,8 @@ defmodule AccrueAdmin.Dev.StorybookCatalogExport do
         app_identity = {app_stat.major_device, app_stat.minor_device, app_stat.inode}
 
         if direct_identity != app_identity do
-          raise ArgumentError, "source path is ambiguous across direct/app-relative targets: #{relative_path}"
+          raise ArgumentError,
+                "source path is ambiguous across direct/app-relative targets: #{relative_path}"
         end
 
         direct
@@ -66,7 +76,8 @@ defmodule AccrueAdmin.Dev.StorybookCatalogExport do
     end
   end
 
-  def browser_source_digests!(repository_root, snapshot) when is_binary(repository_root) and is_map(snapshot) do
+  def browser_source_digests!(repository_root, snapshot)
+      when is_binary(repository_root) and is_map(snapshot) do
     root = Path.expand(repository_root)
     paths = browser_source_paths!(root, snapshot)
 
@@ -127,7 +138,10 @@ defmodule AccrueAdmin.Dev.StorybookCatalogExport do
   defp browser_source_paths!(root, snapshot) do
     descriptor_path = resolve_source_file!(root, "scripts/dev/admin_catalog_browser_sources.json")
     descriptor = descriptor_path |> File.read!() |> Jason.decode!()
-    unless descriptor["schema_version"] == 1, do: raise(ArgumentError, "browser source descriptor schema differs")
+
+    unless descriptor["schema_version"] == 1,
+      do: raise(ArgumentError, "browser source descriptor schema differs")
+
     discovery = descriptor["support_discovery"] || %{}
     directory = discovery["directory"]
     key_prefix = discovery["key_prefix"]
@@ -140,19 +154,28 @@ defmodule AccrueAdmin.Dev.StorybookCatalogExport do
       |> Enum.filter(&Regex.match?(pattern, &1))
       |> Enum.sort()
 
-    if length(support_names) > discovery["maximum_matches"], do: raise(ArgumentError, "browser support discovery exceeded its declared limit")
+    if length(support_names) > discovery["maximum_matches"],
+      do: raise(ArgumentError, "browser support discovery exceeded its declared limit")
 
     dynamic_paths =
       Enum.flat_map(snapshot[:entries] || [], fn entry ->
-          evidence_refs = Enum.flat_map(entry[:evidence] || [], &source_ref_paths([&1], :source_refs))
-          source_ref_paths(entry[:source_refs], nil) ++ evidence_refs ++
-            List.wrap(entry[:story_refs]) ++ List.wrap(entry[:discovered_story_refs]) ++
-            Enum.flat_map(entry[:state_matrix] || [], fn state -> [state[:source], state[:story]] end)
-        end) ++
+        evidence_refs =
+          Enum.flat_map(entry[:evidence] || [], &source_ref_paths([&1], :source_refs))
+
+        source_ref_paths(entry[:source_refs], nil) ++
+          evidence_refs ++
+          List.wrap(entry[:story_refs]) ++
+          List.wrap(entry[:discovered_story_refs]) ++
+          Enum.flat_map(entry[:state_matrix] || [], fn state ->
+            [state[:source], state[:story]]
+          end)
+      end) ++
         Enum.flat_map(snapshot[:rendered_sections] || [], &List.wrap(&1[:source_files])) ++
         Enum.flat_map(snapshot[:rendered_actions] || [], &List.wrap(&1[:source_files]))
 
-    (List.wrap(descriptor["common_paths"]) ++ List.wrap(descriptor["driver_paths"]) ++ dynamic_paths ++
+    (List.wrap(descriptor["common_paths"]) ++
+       List.wrap(descriptor["driver_paths"]) ++
+       dynamic_paths ++
        Enum.map(support_names, &Path.join(key_prefix, &1)))
     |> Enum.filter(&(is_binary(&1) and &1 != ""))
     |> Enum.uniq()
@@ -167,10 +190,12 @@ defmodule AccrueAdmin.Dev.StorybookCatalogExport do
   end
 
   defp resolve_source_directory!(root, relative_path) do
-    unless is_binary(relative_path) and relative_path != "" and Path.type(relative_path) == :relative and
+    unless is_binary(relative_path) and relative_path != "" and
+             Path.type(relative_path) == :relative and
              not String.contains?(relative_path, "\\") and
              Enum.all?(String.split(relative_path, "/"), &(&1 not in ["", ".", ".."])) do
-      raise ArgumentError, "source directory is not canonical and repository-relative: #{inspect(relative_path)}"
+      raise ArgumentError,
+            "source directory is not canonical and repository-relative: #{inspect(relative_path)}"
     end
 
     absolute = Path.expand(relative_path, root)
@@ -195,7 +220,10 @@ defmodule AccrueAdmin.Dev.StorybookCatalogExport do
           raise ArgumentError, "source directory component is not a directory: #{relative_path}"
 
         {:error, reason} ->
-          raise File.Error, reason: reason, action: "inspect browser source directory", path: candidate
+          raise File.Error,
+            reason: reason,
+            action: "inspect browser source directory",
+            path: candidate
       end
     end)
   end
@@ -207,9 +235,18 @@ defmodule AccrueAdmin.Dev.StorybookCatalogExport do
 
       {:ok, %File.Stat{type: :regular}} ->
         case File.read(path) do
-          {:ok, ^bytes} -> :ok
-          {:ok, _existing} -> raise ArgumentError, "refusing to replace a differing immutable Plan 13 catalog: #{path}"
-          {:error, reason} -> raise File.Error, reason: reason, action: "read immutable catalog snapshot", path: path
+          {:ok, ^bytes} ->
+            :ok
+
+          {:ok, _existing} ->
+            raise ArgumentError,
+                  "refusing to replace a differing immutable Plan 13 catalog: #{path}"
+
+          {:error, reason} ->
+            raise File.Error,
+              reason: reason,
+              action: "read immutable catalog snapshot",
+              path: path
         end
 
       {:ok, _other} ->
@@ -225,10 +262,14 @@ defmodule AccrueAdmin.Dev.StorybookCatalogExport do
             end
 
           {:error, :eexist} ->
-            raise ArgumentError, "refusing a concurrently-created Plan 13 catalog destination: #{path}"
+            raise ArgumentError,
+                  "refusing a concurrently-created Plan 13 catalog destination: #{path}"
 
           {:error, reason} ->
-            raise File.Error, reason: reason, action: "create immutable catalog snapshot", path: path
+            raise File.Error,
+              reason: reason,
+              action: "create immutable catalog snapshot",
+              path: path
         end
 
       {:error, reason} ->
@@ -260,7 +301,10 @@ defmodule AccrueAdmin.Dev.StorybookCatalogExport do
           raise ArgumentError, "Plan 13 bundle path component is not a directory: #{path}"
 
         {:error, reason} ->
-          raise File.Error, reason: reason, action: "inspect Plan 13 evidence directory", path: path
+          raise File.Error,
+            reason: reason,
+            action: "inspect Plan 13 evidence directory",
+            path: path
       end
     end)
 
@@ -277,7 +321,9 @@ defmodule AccrueAdmin.Dev.StorybookCatalogExportTest do
   @phase_relative ".planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook"
 
   setup do
-    repository_root = Path.join(System.tmp_dir!(), "plan13-export-#{System.unique_integer([:positive])}")
+    repository_root =
+      Path.join(System.tmp_dir!(), "plan13-export-#{System.unique_integer([:positive])}")
+
     admin_cwd = Path.join(repository_root, "accrue_admin")
     evidence_root = Path.join([repository_root, @phase_relative, "evidence"])
     bundle_dir = Path.join(evidence_root, "2026-11-16-plan13")
@@ -286,7 +332,12 @@ defmodule AccrueAdmin.Dev.StorybookCatalogExportTest do
 
     on_exit(fn -> File.rm_rf!(repository_root) end)
 
-    %{repository_root: repository_root, admin_cwd: admin_cwd, evidence_root: evidence_root, bundle_dir: bundle_dir}
+    %{
+      repository_root: repository_root,
+      admin_cwd: admin_cwd,
+      evidence_root: evidence_root,
+      bundle_dir: bundle_dir
+    }
   end
 
   test "accepts only the canonical Plan 13 destination and exact filename", context do
@@ -337,7 +388,8 @@ defmodule AccrueAdmin.Dev.StorybookCatalogExportTest do
              requested
            ) == Path.join(bundle_dir, "256.1-CATALOG.json")
 
-    nonce_bundle = "../#{@phase_relative}/evidence/2026-11-16-plan16-source-bound-sample-123/256.1-CATALOG.json"
+    nonce_bundle =
+      "../#{@phase_relative}/evidence/2026-11-16-plan16-source-bound-sample-123/256.1-CATALOG.json"
 
     assert_raise ArgumentError, fn ->
       StorybookCatalogExport.resolve_bundle_catalog_path!(
@@ -362,7 +414,7 @@ defmodule AccrueAdmin.Dev.StorybookCatalogExportTest do
 
     for invalid_name <- [
           "2026-11-16-plan17-nonce-123",
-          "2026-11-16-plan17-sibling",
+          "2026-11-16-plan17-sibling"
         ] do
       invalid = "../#{@phase_relative}/evidence/#{invalid_name}/256.1-CATALOG.json"
 
@@ -379,7 +431,7 @@ defmodule AccrueAdmin.Dev.StorybookCatalogExportTest do
       StorybookCatalogExport.resolve_bundle_catalog_path!(
         context.repository_root,
         context.admin_cwd,
-      "../#{@phase_relative}/evidence/2026-11-16-plan17/child/256.1-CATALOG.json"
+        "../#{@phase_relative}/evidence/2026-11-16-plan17/child/256.1-CATALOG.json"
       )
     end
 
@@ -457,8 +509,11 @@ defmodule AccrueAdmin.Dev.StorybookCatalogExportTest do
     end
   end
 
-  test "source resolution rejects symlink escapes, ambiguous aliases, and sibling prefixes", context do
-    outside = Path.join(System.tmp_dir!(), "plan14-export-outside-#{System.unique_integer([:positive])}")
+  test "source resolution rejects symlink escapes, ambiguous aliases, and sibling prefixes",
+       context do
+    outside =
+      Path.join(System.tmp_dir!(), "plan14-export-outside-#{System.unique_integer([:positive])}")
+
     File.mkdir_p!(outside)
     File.write!(Path.join(outside, "private.ex"), "outside")
     File.ln_s!(Path.join(outside, "private.ex"), Path.join(context.repository_root, "escape.ex"))
@@ -484,14 +539,18 @@ defmodule AccrueAdmin.Dev.StorybookCatalogExportTest do
     File.write!(Path.join(sibling, "leak.ex"), "sibling")
 
     assert_raise ArgumentError, fn ->
-      StorybookCatalogExport.resolve_source_file!(context.repository_root, "../#{Path.basename(sibling)}/leak.ex")
+      StorybookCatalogExport.resolve_source_file!(
+        context.repository_root,
+        "../#{Path.basename(sibling)}/leak.ex"
+      )
     end
 
     File.rm_rf!(outside)
     File.rm_rf!(sibling)
   end
 
-  test "rejects traversal, arbitrary destinations, wrong filenames, and symlink escapes", context do
+  test "rejects traversal, arbitrary destinations, wrong filenames, and symlink escapes",
+       context do
     invalid = [
       "../../outside/256.1-CATALOG.json",
       "../#{@phase_relative}/evidence/../256.1-CATALOG.json",
@@ -1234,8 +1293,13 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert flow.parent_id == area.id
     assert dashboard.route_keys == ["/"]
     assert dashboard.production_renderer == "AccrueAdmin.Live.DashboardLive.render/1"
-    assert Enum.find(dashboard.control_records, &(&1.id == "control.activity-development.dashboard.view-events")).label ==
+
+    assert Enum.find(
+             dashboard.control_records,
+             &(&1.id == "control.activity-development.dashboard.view-events")
+           ).label ==
              Copy.billing_events_dashboard_history_link_label()
+
     assert clock.route_keys == ["/dev/clock"]
     assert clock.production_renderer == "AccrueAdmin.Dev.ClockLive.render/1"
     assert flow.flow_contract.steps != []
@@ -1401,6 +1465,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     stale = AdminCatalogActivityDevelopmentScenarios.assigns!(dashboard_id, "stale_evidence")
     assert [stale_event] = stale.recent_events
     assert stale_event.at == ~U[2020-01-01 00:00:00Z]
+
     assert render_catalog(dashboard_id, "stale_evidence") =~
              ~s(data-iso="2020-01-01T00:00:00Z")
 
@@ -1417,7 +1482,9 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert unknown_html =~ "Unknown actor"
     refute unknown_html =~ "admin_01J8K2M4"
 
-    duplicate = AdminCatalogActivityDevelopmentScenarios.assigns!(dashboard_id, "duplicate_labels")
+    duplicate =
+      AdminCatalogActivityDevelopmentScenarios.assigns!(dashboard_id, "duplicate_labels")
+
     assert [first, second] = duplicate.recent_events
     assert first.title == second.title
     assert first.event_type == second.event_type
@@ -1446,6 +1513,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       AdminCatalogAuditDeliveryScenarios.assigns!("screen.event.detail", "default")
 
     event = detail_assigns.event
+
     dashboard_origin =
       AccrueAdmin.ScopedPath.build(
         detail_assigns.admin_mount_path,
@@ -1481,6 +1549,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     assert Floki.attribute(return_link, "href") == [dashboard_origin]
     assert flow_html =~ "static"
+
     assert AdminCatalogStory.metadata("flow.activity-development-review").flow_contract.return_context.source_href ==
              "/billing"
   end
@@ -3839,81 +3908,90 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
         historical = Path.expand("../#{@catalog_snapshot_path}", cwd)
         current = Path.expand("../#{@phase2571_catalog_snapshot_path}", cwd)
         phase2572 = Path.expand("../#{@phase2572_catalog_snapshot_path}", cwd)
-      repository_root = Path.expand("../../../../", __DIR__)
-      bundle_target =
-        if requested in [historical, current, phase2572] do
-          nil
-        else
-          AccrueAdmin.Dev.StorybookCatalogExport.resolve_bundle_catalog_path!(
-            repository_root,
-            cwd,
-            requested_path
-          )
-        end
+        repository_root = Path.expand("../../../../", __DIR__)
 
-      unless requested in [historical, current, phase2572] or requested == bundle_target do
+        bundle_target =
+          if requested in [historical, current, phase2572] do
+            nil
+          else
+            AccrueAdmin.Dev.StorybookCatalogExport.resolve_bundle_catalog_path!(
+              repository_root,
+              cwd,
+              requested_path
+            )
+          end
+
+        unless requested in [historical, current, phase2572] or requested == bundle_target do
           raise ArgumentError,
-              "ACCRUE_ADMIN_CATALOG_EXPORT must resolve to an allowlisted phase catalog or exact Plan 13 evidence file; received #{inspect(requested_path)}"
+                "ACCRUE_ADMIN_CATALOG_EXPORT must resolve to an allowlisted phase catalog or exact Plan 13 evidence file; received #{inspect(requested_path)}"
         end
 
         export_snapshot =
           if requested == bundle_target do
-            Map.put(snapshot, :source_file_digests, AccrueAdmin.Dev.StorybookCatalogExport.browser_source_digests!(repository_root, snapshot))
+            Map.put(
+              snapshot,
+              :source_file_digests,
+              AccrueAdmin.Dev.StorybookCatalogExport.browser_source_digests!(
+                repository_root,
+                snapshot
+              )
+            )
           else
             snapshot
           end
 
         bytes = Jason.encode!(json_safe(export_snapshot), pretty: true) <> "\n"
 
-      cond do
-        requested == bundle_target ->
-          AccrueAdmin.Dev.StorybookCatalogExport.write_immutable!(requested, bytes)
+        cond do
+          requested == bundle_target ->
+            AccrueAdmin.Dev.StorybookCatalogExport.write_immutable!(requested, bytes)
 
-        requested == current ->
-          case File.read(requested) do
-            {:ok, ^bytes} ->
-              :ok
+          requested == current ->
+            case File.read(requested) do
+              {:ok, ^bytes} ->
+                :ok
 
-            {:ok, _existing} ->
-              raise ArgumentError,
-                    "refusing to replace a differing immutable Phase 257.1 catalog snapshot: #{requested}"
+              {:ok, _existing} ->
+                raise ArgumentError,
+                      "refusing to replace a differing immutable Phase 257.1 catalog snapshot: #{requested}"
 
-            {:error, :enoent} ->
-              case File.open(requested, [:write, :exclusive, :binary]) do
-                {:ok, file} ->
-                  try do
-                    :ok = IO.binwrite(file, bytes)
-                  after
-                    File.close(file)
-                  end
+              {:error, :enoent} ->
+                case File.open(requested, [:write, :exclusive, :binary]) do
+                  {:ok, file} ->
+                    try do
+                      :ok = IO.binwrite(file, bytes)
+                    after
+                      File.close(file)
+                    end
 
-                {:error, :eexist} ->
-                  case File.read(requested) do
-                    {:ok, ^bytes} ->
-                      :ok
+                  {:error, :eexist} ->
+                    case File.read(requested) do
+                      {:ok, ^bytes} ->
+                        :ok
 
-                    _ ->
-                      raise ArgumentError,
-                            "refusing to replace a concurrently-created differing Phase 257.1 catalog snapshot: #{requested}"
-                  end
+                      _ ->
+                        raise ArgumentError,
+                              "refusing to replace a concurrently-created differing Phase 257.1 catalog snapshot: #{requested}"
+                    end
 
-                {:error, reason} ->
-                  raise File.Error,
-                    reason: reason,
-                    action: "create immutable catalog snapshot",
-                    path: requested
-              end
+                  {:error, reason} ->
+                    raise File.Error,
+                      reason: reason,
+                      action: "create immutable catalog snapshot",
+                      path: requested
+                end
 
-            {:error, reason} ->
-              raise File.Error,
-                reason: reason,
-                action: "read immutable catalog snapshot",
-                path: requested
-          end
-        true ->
-          # The Phase 257.2 snapshot tracks the latest selected source changes in this
-          # active phase. Older phase snapshots remain untouched.
-          File.write!(requested, bytes)
+              {:error, reason} ->
+                raise File.Error,
+                  reason: reason,
+                  action: "read immutable catalog snapshot",
+                  path: requested
+            end
+
+          true ->
+            # The Phase 257.2 snapshot tracks the latest selected source changes in this
+            # active phase. Older phase snapshots remain untouched.
+            File.write!(requested, bytes)
         end
     end
   end
@@ -4654,19 +4732,30 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert Floki.text(inspection) =~ delivery_id
     assert Floki.text(confirmation) =~ event_id
     assert Floki.text(confirmation) =~ delivery_id
+    assert Floki.find(confirmation, "[data-static-flow-confirmation]") != []
+    [confirm_button] = Floki.find(confirmation, "[data-static-action='confirm-replay']")
+    assert Floki.attribute(confirm_button, "disabled") == ["disabled"]
+    assert Floki.attribute(confirm_button, "phx-click") == []
+    assert Floki.find(confirmation, "[data-static-preview-limit]") != []
+    assert Floki.find(confirmation, "[data-static-confirmation-story]") != []
     assert Floki.text(outcome) =~ "Dispatch result could not be confirmed."
     assert Floki.text(outcome) =~ delivery_id
     assert Floki.find(unavailable, "[data-role='webhook-unavailable']") != []
     assert Floki.text(returned) =~ event_id
     assert Floki.text(returned) =~ "Needs replay"
     assert flow_html =~ "A queue request is not proof of provider receipt or processing."
-    assert flow.flow_contract.return_context.href == "/pages/audit_delivery?tab=webhook_collection_default"
-    assert flow.flow_contract.return_context.source_href == "/billing/webhooks?status=failed,dead"
+
+    assert flow.flow_contract.return_context.href ==
+             "/pages/audit_delivery?tab=webhook_collection_default"
+
+    assert flow.flow_contract.return_context.source_href ==
+             "/billing/webhooks?status=failed,dead&type=invoice.payment_failed"
   end
 
   test "webhook recovery catalog covers delivery states and keeps the flow scoped" do
     alias AccrueAdmin.Dev.AdminCatalog
     alias AccrueAdmin.Storybook.AdminCatalogStory
+    alias AccrueAdmin.Storybook.AdminCatalogAuditDeliveryScenarios
 
     area = AdminCatalog.entry!("area.audit-delivery")
     collection = AdminCatalog.entry!("screen.webhook.collection")
@@ -4735,6 +4824,16 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     flow_html = render_catalog(flow.id, "journey")
 
     assert collection_html =~ "evt_1Qv8Mn2Kp6Lr4Tx9"
+
+    ordinary_rows =
+      collection_html
+      |> Floki.parse_document!()
+      |> Floki.find("[data-ax-list='webhooks'] [data-row-id]")
+      |> Enum.flat_map(&Floki.attribute(&1, "data-row-id"))
+      |> Enum.uniq()
+
+    assert ordinary_rows == ["00000000-0000-0000-0000-000000002601"]
+
     assert detail_html =~ "Replay webhook"
     assert bulk_review_html =~ ~s(data-role="bulk-replay-confirm")
     assert bulk_review_html =~ "Replay 1 selected delivery?"
@@ -4752,8 +4851,10 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert raw_payload_html =~ "webhook-payload"
     refute long_content_html =~ "<script>"
     assert long_content_html =~ "顧客🧾"
+    assert long_content_html =~ AdminCatalogAuditDeliveryScenarios.long_webhook_type()
     assert duplicate_labels_html =~ "00000000-0000-0000-0000-000000002604"
     assert duplicate_labels_html =~ "00000000-0000-0000-0000-000000002605"
+    assert duplicate_labels_html =~ AdminCatalogAuditDeliveryScenarios.duplicate_webhook_type()
     assert flow_html =~ ~s(data-flow-entry="#{flow.id}")
 
     assert flow_html =~
@@ -4762,7 +4863,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert flow.flow_contract.evidence =~
              "A queue request is not proof of provider receipt or processing."
 
-    refute flow_html =~ "A queue request is not proof of provider receipt or processing."
+    assert flow_html =~ "A queue request is not proof of provider receipt or processing."
     assert area_html =~ ~s(data-catalog-child="#{collection.id}")
     assert area_html =~ ~s(data-catalog-child="#{flow.id}")
     assert AdminCatalogStory.metadata(flow.id) == flow

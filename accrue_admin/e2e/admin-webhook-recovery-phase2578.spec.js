@@ -22,6 +22,7 @@ const sourcePaths = [
   "accrue_admin/assets/css/app.css",
   "accrue_admin/assets/css/theme.css",
   "accrue_admin/storybook/_support/admin_catalog_audit_delivery_scenarios.ex",
+  "accrue_admin/test/support/admin_catalog_test_fixtures.ex",
   "accrue_admin/lib/accrue_admin/dev/admin_catalog/audit_delivery.ex",
   "storybook/pages/audit_delivery.story.exs",
   "storybook/flows/audit_delivery.story.exs"
@@ -107,9 +108,8 @@ async function scrollLiveContainerTo(page, selector) {
         if (style.display === "none" || style.visibility === "hidden" || Number(style.opacity) === 0) return maxBottom;
         const rect = element.getBoundingClientRect();
         const overlapsHorizontally = rect.right > targetBounds.left && rect.left < targetBounds.right;
-        const inScrollport = rect.bottom > scrollportTop && rect.top < scrollport.bottom;
-        const aboveTarget = rect.top <= targetBounds.top + 1;
-        if (!overlapsHorizontally || !inScrollport || !aboveTarget) return maxBottom;
+        const overlapsScrollport = rect.top <= scrollportTop + 1 && rect.bottom > scrollportTop;
+        if (!overlapsHorizontally || !overlapsScrollport) return maxBottom;
         candidates.push({
           node: `${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ""}`,
           class_name: typeof element.className === "string" ? element.className : "",
@@ -285,7 +285,7 @@ async function inspectBrand(page, expectedTheme, expectedViewportWidth, { requir
   return result;
 }
 
-async function capture(page, testInfo, captures, id, scenario, visibleRegions, fixtureId = null, fullPage = true) {
+async function capture(page, testInfo, captures, id, scenario, visibleRegions, fixtureId = null, fullPage = true, scrollDiagnostic = null) {
   await page.evaluate(async () => { await document.fonts.ready; });
   const outputPath = testInfo.outputPath(`${captureStage}-${id}.png`);
   await page.screenshot({ path: outputPath, fullPage, animations: "disabled" });
@@ -315,6 +315,7 @@ async function capture(page, testInfo, captures, id, scenario, visibleRegions, f
     zoom: 1,
     brand_profile: pageState.brandProfile,
     visible_regions: visibleRegions,
+    scroll_diagnostic: scrollDiagnostic,
     page_measure: pageState.scroll,
     source_revision: execFileSync("git", ["rev-parse", "HEAD"], { cwd: repoRoot, encoding: "utf8" }).trim(),
     source_sha256: sourceHashes(),
@@ -362,22 +363,98 @@ test.describe("Phase 257.8 webhook recovery identity and replay review", () => {
       .evaluateAll((elements) => elements.map((element) => ({ id: element.id, text: element.innerText })));
     const profiles = await page.locator("#accrue-admin-shell")
       .evaluateAll((elements) => elements.map((element) => element.dataset.adminProfile));
-    expect(profiles).toEqual(Array(steps.length).fill("accrue"));
+    expect(profiles).toEqual(Array(steps.length - 1).fill("accrue"));
     expect(steps.map((step) => step.id)).toEqual([
       "webhook-entry",
       "webhook-review",
+      "webhook-confirmation",
+      "webhook-outcome",
       "webhook-uncertainty",
       "webhook-return"
     ]);
-    await capture(
-      page,
-      testInfo,
-      captures,
-      "static-flow-1280",
-      "flow.webhook-recovery / journey / admin-catalog-storybook / light",
-      ["1280x900 Storybook recovery-flow viewport; the fixed confirmation drawer occupies the right half and blurs/obscures entry and review content, retained as the baseline visibility limit"],
-      null,
-      true
+    const flowScenario = "flow.webhook-recovery / journey / admin-catalog-storybook / light";
+    const entry = page.locator('[data-flow-step="webhook-entry"]');
+    const inspection = page.locator('[data-flow-step="webhook-review"]');
+    const confirmation = page.locator('[data-flow-step="webhook-confirmation"]');
+    const outcome = page.locator('[data-flow-step="webhook-outcome"]');
+    const unavailable = page.locator('[data-flow-step="webhook-uncertainty"]');
+    const returned = page.locator('[data-flow-step="webhook-return"]');
+    const returnLink = page.locator(
+      '[data-flow-entry="flow.webhook-recovery"] [aria-label="Recovery and return"] [data-catalog-return="screen.webhook.collection"]'
+    );
+    await expect(confirmation.locator("#accrue-admin-shell")).toHaveCount(0);
+    const eventId = "evt_1Qv8Mn2Kp6Lr4Tx9";
+    const deliveryId = "00000000-0000-0000-0000-000000002601";
+    const visibleEntryIds = await entry.locator("[data-row-id]:visible")
+      .evaluateAll((elements) => [...new Set(elements.map((element) => element.dataset.rowId))].sort());
+    expect(visibleEntryIds).toEqual([deliveryId]);
+    await expect(entry).toContainText(eventId);
+    await expect(inspection).toContainText(eventId);
+    await expect(inspection).toContainText(deliveryId);
+    await expect(confirmation).toContainText(eventId);
+    await expect(confirmation).toContainText(deliveryId);
+    await expect(confirmation.locator("[data-static-preview-limit]"))
+      .toContainText("sends no replay, step-up, or provider request");
+    const confirmAction = confirmation.locator("[data-static-action='confirm-replay']");
+    await expect(confirmAction).toBeDisabled();
+    await expect(confirmAction).not.toHaveAttribute("phx-click", /.+/);
+    await expect(confirmation.locator("[data-static-confirmation-story]")).toHaveAttribute(
+      "href",
+      "../pages/audit_delivery?tab=webhook_detail_replay_confirmation"
+    );
+    await expect(outcome).toContainText("Dispatch result could not be confirmed.");
+    await expect(outcome).toContainText(deliveryId);
+    await expect(unavailable.locator("[data-role='webhook-unavailable']"))
+      .toContainText("current status and ownership are unknown");
+    await expect(returned).toContainText("Needs replay");
+    await expect(returnLink)
+      .toHaveAttribute("href", "../pages/audit_delivery?tab=webhook_collection_default");
+    await expect(page.locator('[data-flow-entry="flow.webhook-recovery"]'))
+      .toContainText("A queue request is not proof of provider receipt or processing.");
+
+    const captureStep = async (id, locator, region) => {
+      const scrollDiagnostic = await scrollLiveContainerTo(page, locator);
+      await capture(
+        page,
+        testInfo,
+        captures,
+        id,
+        flowScenario,
+        [region],
+        null,
+        false,
+        scrollDiagnostic
+      );
+    };
+    await captureStep(
+      "static-flow-entry-1280",
+      '[data-flow-step="webhook-entry"] h2',
+      "1280x900 visible viewport centered on the Needs replay entry step; adjacent flow content is only claimed where visible in these pixels"
+    );
+    await captureStep(
+      "static-flow-inspection-1280",
+      '[data-flow-step="webhook-review"] [data-role="webhook-processor-event-id"]',
+      "1280x900 visible viewport showing the processor event ID, local delivery ID, replay action, and current queue-acceptance limit; the flow step heading is outside this saved region"
+    );
+    await captureStep(
+      "static-flow-confirmation-1280",
+      '[data-flow-step="webhook-confirmation"] [data-static-flow-confirmation] h3',
+      "1280x900 visible viewport aligned to the static confirmation card; exact IDs, production copy, and disabled no-handler action are asserted"
+    );
+    await captureStep(
+      "static-flow-outcome-1280",
+      '[data-flow-step="webhook-outcome"] [data-role="bulk-replay-results"]',
+      "1280x900 visible viewport aligned to the local unknown-result step; provider processing is unmeasured"
+    );
+    await captureStep(
+      "static-flow-recovery-return-1280",
+      '[data-flow-step="webhook-uncertainty"] [data-role="webhook-unavailable"]',
+      "1280x900 visible viewport aligned to the unavailable reread state; the return link is captured separately below"
+    );
+    await captureStep(
+      "static-flow-return-1280",
+      '[data-flow-entry="flow.webhook-recovery"] [aria-label="Recovery and return"] [data-catalog-return="screen.webhook.collection"]',
+      "1280x900 visible viewport aligned to return to the same Needs replay collection"
     );
 
     const receipt = {
@@ -391,6 +468,19 @@ test.describe("Phase 257.8 webhook recovery identity and replay review", () => {
       elapsed_ms: Date.now() - Date.parse(startedAt),
       brand_check: brandCheck,
       flow_steps: steps.map(({ id }) => id),
+      brand_profile_context: "Five production screen previews carry nested accrue Admin shells; the inline static confirmation card is inside the Accrue Storybook lane and has no nested Admin shell.",
+      rendered_claims: {
+        event_id: eventId,
+        delivery_id: deliveryId,
+        ordinary_queue_contains_single_delivery: true,
+        ordinary_queue_visible_delivery_ids: visibleEntryIds,
+        named_long_and_duplicate_fixtures_excluded_from_default_queue: true,
+        confirmation_disabled: true,
+        confirmation_has_no_liveview_handler: true,
+        confirmation_page_story_link: true,
+        local_unknown_result_and_unavailable_reread: true,
+        same_needs_replay_return: true
+      },
       command: "CI=1 ACCRUE_PHASE2578_REVIEW=1 ACCRUE_PHASE2578_CAPTURE_STAGE=<stage> ACCRUE_ADMIN_E2E_BRAND_PROFILE=accrue node scripts/dev/phase252_lab.mjs exec --lane admin-test -- sh -c 'export PLAYWRIGHT_OUTPUT_DIR=tmp/phase2578/$PHASE252_E2E_NONCE; cd accrue_admin && ./node_modules/.bin/playwright test e2e/admin-webhook-recovery-phase2578.spec.js --project=chromium-desktop --workers=1 --grep \"257.8 static flow\" --reporter=list'",
       captures,
       claim_limits: [

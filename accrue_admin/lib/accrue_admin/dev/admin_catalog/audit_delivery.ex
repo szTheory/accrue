@@ -1186,13 +1186,29 @@ if Mix.env() != :prod do
               id: "webhook-review",
               order: 2,
               entry_id: @webhook_detail_id,
+              state: "default",
+              decision:
+                "Match the processor event ID to the local delivery ID, then inspect its stored status, endpoint, and history."
+            },
+            %{
+              id: "webhook-confirmation",
+              order: 3,
+              entry_id: @webhook_detail_id,
               state: "replay_confirmation",
               decision:
-                "Review the stored endpoint, status, target ID, local history, and replay guard before any request."
+                "Review the exact requeue target and eligibility context; this Storybook confirmation is static and non-submitting."
+            },
+            %{
+              id: "webhook-outcome",
+              order: 4,
+              entry_id: @webhook_collection_id,
+              state: "replay_result_unknown",
+              decision:
+                "If dispatch is uncertain, inspect the local result and reread this same delivery before deciding what to do next."
             },
             %{
               id: "webhook-uncertainty",
-              order: 3,
+              order: 5,
               entry_id: @webhook_detail_id,
               state: "unavailable",
               decision:
@@ -1200,7 +1216,7 @@ if Mix.env() != :prod do
             },
             %{
               id: "webhook-return",
-              order: 4,
+              order: 6,
               entry_id: @webhook_collection_id,
               state: "default",
               decision: "Return to the same Needs replay queue and scope."
@@ -1211,7 +1227,7 @@ if Mix.env() != :prod do
           return_context: %{
             entry_id: @webhook_collection_id,
             href: "/pages/audit_delivery?tab=webhook_collection_default",
-            source_href: "/billing/webhooks?status=failed,dead",
+            source_href: "/billing/webhooks?status=failed,dead&type=invoice.payment_failed",
             label: "Return to the Needs replay queue in the same scope"
           }
         },

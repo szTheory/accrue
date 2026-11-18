@@ -187,12 +187,12 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
     fixture_rows = [
       {ids.default, "fixture", "evt_1Qv8Mn2Kp6Lr4Tx9", "invoice.payment_failed", :dead, :default},
       {ids.succeeded, "fixture", "evt_1Qv9Lp4Kn8Mr2Tx6", "invoice.paid", :succeeded, :default},
-      {ids.long, "fixture", scenario.long_processor_event_id(), "invoice.payment_failed", :failed,
-       :connect},
+      {ids.long, "fixture", scenario.long_processor_event_id(), scenario.long_webhook_type(),
+       :failed, :connect},
       {ids.duplicate_a, "fixture-duplicate-a", scenario.duplicate_processor_event_id(),
-       "invoice.payment_failed", :dead, :default},
+       scenario.duplicate_webhook_type(), :dead, :default},
       {ids.duplicate_b, "fixture-duplicate-b", scenario.duplicate_processor_event_id(),
-       "invoice.payment_failed", :failed, :connect}
+       scenario.duplicate_webhook_type(), :failed, :connect}
     ]
 
     Enum.each(fixture_rows, fn {id, processor, processor_event_id, type, status, endpoint} ->

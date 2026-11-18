@@ -16,6 +16,8 @@ if Mix.env() != :prod do
     @webhook_long_id "00000000-0000-0000-0000-000000002603"
     @webhook_duplicate_a_id "00000000-0000-0000-0000-000000002604"
     @webhook_duplicate_b_id "00000000-0000-0000-0000-000000002605"
+    @webhook_long_type "invoice.finalization_failed"
+    @webhook_duplicate_type "invoice.payment_action_required"
     @webhook_collection_id "screen.webhook.collection"
     @webhook_detail_id "screen.webhook.detail"
     @webhook_flow_id "flow.webhook-recovery"
@@ -161,6 +163,12 @@ if Mix.env() != :prod do
 
     @doc "Shared processor event label for distinct duplicate-label fixtures."
     def duplicate_processor_event_id, do: "evt_duplicate_display_label"
+
+    @doc "Event type reserved for the named long-content webhook fixture."
+    def long_webhook_type, do: @webhook_long_type
+
+    @doc "Event type reserved for the named duplicate-label webhook fixtures."
+    def duplicate_webhook_type, do: @webhook_duplicate_type
 
     def owner_scope do
       %OwnerScope{
@@ -318,7 +326,7 @@ if Mix.env() != :prod do
           else: TestRepo.get!(Accrue.Webhook.WebhookEvent, selected_id)
 
       derived_events = if webhook, do: derived_events(webhook.id), else: []
-      return_params = %{"status" => "failed,dead"}
+      return_params = %{"status" => "failed,dead", "type" => "invoice.payment_failed"}
       return_path = ScopedPath.build(mount_path, "/webhooks", scope, return_params)
 
       return_destination =
@@ -360,12 +368,30 @@ if Mix.env() != :prod do
 
     defp webhook_params(state) do
       case state do
-        "loading" -> %{"status" => "failed,dead", "phase197_state" => "loading-skeleton"}
-        "empty" -> %{"view" => "all", "type" => "no-such-storybook-webhook-type"}
-        "queue_empty" -> %{"status" => "failed,dead", "type" => "no-such-storybook-webhook-type"}
-        "long_content" -> %{"view" => "all", "type" => "invoice.payment_failed"}
-        "duplicate_labels" -> %{"view" => "all", "type" => "invoice.payment_failed"}
-        _ -> %{"status" => "failed,dead"}
+        "loading" ->
+          %{
+            "status" => "failed,dead",
+            "type" => "invoice.payment_failed",
+            "phase197_state" => "loading-skeleton"
+          }
+
+        "empty" ->
+          %{"view" => "all", "type" => "no-such-storybook-webhook-type"}
+
+        "queue_empty" ->
+          %{"status" => "failed,dead", "type" => "no-such-storybook-webhook-type"}
+
+        state when state in ["default", "bulk_review", "replay_result_unknown"] ->
+          %{"status" => "failed,dead", "type" => "invoice.payment_failed"}
+
+        "long_content" ->
+          %{"view" => "all", "type" => @webhook_long_type}
+
+        "duplicate_labels" ->
+          %{"view" => "all", "type" => @webhook_duplicate_type}
+
+        _ ->
+          %{"status" => "failed,dead"}
       end
     end
 
