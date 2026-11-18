@@ -146,6 +146,8 @@ defmodule AccrueAdmin.Copy.Connect do
 
   def connect_accounts_status_no_email, do: "No email"
 
+  def connect_accounts_error_heading, do: "Connected accounts unavailable"
+
   def connect_accounts_error_view_failed,
     do:
       "This Connect view failed to load. Retry from the Connect list; if it persists, inspect logs for the owner scope you selected."

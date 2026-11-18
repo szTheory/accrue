@@ -143,20 +143,31 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
     previous_repo = Application.fetch_env!(:accrue, :repo)
     on_exit(fn -> Application.put_env(:accrue, :repo, previous_repo) end)
     Application.put_env(:accrue, :repo, ForwardingRepo)
-    RepoFailureSwitch.fail_next_collection_read()
 
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
 
     assert {:ok, view, failed_html} =
-             live(conn, "/billing/connect?needs_attention=true&q=acct_other")
+             live(conn, "/billing/connect?needs_attention=true")
+
+    assert failed_html =~ "Showing 1 connected account"
+    RepoFailureSwitch.fail_next_collection_read()
+
+    failed_html =
+      view
+      |> element("[data-role='filter-form']")
+      |> render_change(%{"q" => "acct_other"})
 
     failed_document = Floki.parse_document!(failed_html)
-    assert failed_html =~ "Connected accounts unavailable"
+    assert Floki.find(failed_document, "[data-role='unavailable-state']") != []
+
+    [unavailable_heading] =
+      Floki.find(failed_document, "[data-role='unavailable-state'] .ax-empty-title")
+
+    assert Floki.text(unavailable_heading) == "Connected accounts unavailable"
     assert failed_html =~ Copy.connect_accounts_error_view_failed()
     refute failed_html =~ "History unavailable"
     refute failed_html =~ "selected Connect collection read failed"
     refute failed_html =~ "Showing 0 connected accounts"
-    assert Floki.find(failed_document, "[data-role='unavailable-state']") != []
     assert RepoFailureSwitch.failed_collection_reads() == 1
 
     recovered_html = view |> element("[data-role='retry-read']") |> render_click()

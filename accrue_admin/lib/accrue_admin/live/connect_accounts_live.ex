@@ -163,6 +163,8 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
           empty_reason={empty_reason(@params, @summary)}
           loading_fixture={phase197_loading_fixture?(@params)}
           loading_label={list_state_copy(:loading).heading}
+          unavailable_title={ConnectCopy.connect_accounts_error_heading()}
+          unavailable_copy={ConnectCopy.connect_accounts_error_view_failed()}
           render_filter_toolbar={false}
           clear_href={attention_href(@table_path)}
           row_label={Copy.connect_accounts_list_result_label_pair()}
