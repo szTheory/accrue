@@ -4,6 +4,7 @@ defmodule AccrueAdmin.PromotionCodesLiveTest do
   alias Accrue.Billing.{Coupon, PromotionCode}
   alias AccrueAdmin.Copy
   alias AccrueAdmin.ListContracts
+  alias AccrueAdmin.Queries.PromotionCodes
   alias AccrueAdmin.TestRepo
 
   defmodule AuthAdapter do
@@ -496,6 +497,57 @@ defmodule AccrueAdmin.PromotionCodesLiveTest do
 
     assert identity =~ "BUNDLE10"
     assert identity =~ "promo_bundle"
+  end
+
+  test "promotion-code rows confirm the joined parent and label compact redemption facts", %{
+    conn: conn
+  } do
+    coupon = TestRepo.get_by!(Coupon, processor_id: "coupon_bundle")
+
+    filter =
+      PromotionCodes.decode_filter(%{
+        "q" => "BUNDLE10",
+        "active" => "true",
+        "coupon_id" => coupon.id
+      })
+
+    {[row], nil} = PromotionCodes.list(filter: filter)
+
+    assert Map.get(row, :joined_coupon_id) == coupon.id
+
+    capped_code =
+      insert_promotion_code(coupon, %{
+        code: "CARD-BUNDLE",
+        processor_id: "promo_card_bundle",
+        active: true,
+        times_redeemed: 3,
+        max_redemptions: 5
+      })
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+
+    assert {:ok, _view, html} =
+             live(
+               conn,
+               "/billing/promotion-codes?view=all&q=CARD-BUNDLE&active=true&coupon_id=#{coupon.id}"
+             )
+
+    [card] =
+      html
+      |> Floki.parse_document!()
+      |> Floki.find("article.ax-data-table-card[data-row-id='#{capped_code.id}']")
+
+    card_fields =
+      card
+      |> Floki.find(".ax-data-table-card-fields > .ax-data-table-card-field")
+      |> Map.new(fn field ->
+        label = field |> Floki.find("dt") |> Floki.text() |> String.trim()
+        value = field |> Floki.find("dd") |> Floki.text() |> String.trim()
+        {label, value}
+      end)
+
+    assert card_fields["Redemption count"] == "3"
+    assert card_fields["Redemption limit"] == "5 max"
   end
 
   defp insert_coupon(attrs) do
