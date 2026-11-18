@@ -273,14 +273,16 @@ test("257.10 promotion review - records exact code, parent, boundaries, and moun
     entryId: "screen.promotion-code.collection",
     state: "default",
     captureName: "collection-default-compact",
-    screenshotSelector: `[data-row-id="${ANNUAL_CODE_ID}"]:visible`,
+    screenshotSelector: `.ax-data-table-cards article[data-row-id="${ANNUAL_CODE_ID}"]`,
     viewport: { width: 390, height: 844 },
     sourceCases: [
       "commercial::screen.promotion-code.collection::default::light::viewport-390",
       "commercial::BR-ORDINARY-PROMOTION-SUPPLEMENTAL-02",
       "commercial::BR-EXCEPTIONAL-PROMOTION-SUPPLEMENTAL-06",
     ],
-    visibleRegion: "The compact promotion-code collection with exact ANNUAL15 identity, parent, stored status, expiry and redemption facts.",
+    visibleRegion: "The centered compact promotion-code result with exact ANNUAL15 identity, parent, stored status, expiry and labeled redemption facts.",
+    scrollToCenter: true,
+    captureViewport: true,
     captures,
   });
 
@@ -444,6 +446,8 @@ async function capturePromotionStoryState({
   viewport,
   sourceCases,
   visibleRegion,
+  scrollToCenter = false,
+  captureViewport = false,
   captures,
 }) {
   const route = await openCatalogState(page, storyRoute, entryId, state);
@@ -467,8 +471,63 @@ async function capturePromotionStoryState({
 
   const target = marker.locator(screenshotSelector).first();
   await expect(target).toBeVisible();
-  await target.scrollIntoViewIfNeeded();
-  const bytes = await target.screenshot({ animations: "disabled" });
+  if (scrollToCenter) {
+    await target.evaluate((element) => element.scrollIntoView({ block: "center", inline: "nearest" }));
+    if (captureViewport) {
+      const scrollAdjustment = await target.evaluate((element) => {
+        const header = element.querySelector(".ax-data-table-card-header");
+        const headerRect = header?.getBoundingClientRect();
+        const shell = element.closest(".ax-shell");
+        const topbar = shell?.querySelector(".ax-topbar");
+        const topbarRect = topbar?.getBoundingClientRect();
+        if (!headerRect || !topbarRect) return 0;
+
+        const scrollableAncestors = [];
+        for (let ancestor = element.parentElement; ancestor; ancestor = ancestor.parentElement) {
+          const style = getComputedStyle(ancestor);
+          const rect = ancestor.getBoundingClientRect();
+          const containsToolbar = topbarRect.top >= rect.top && topbarRect.bottom <= rect.bottom;
+          const containsHeader = headerRect.top >= rect.top && headerRect.bottom <= rect.bottom;
+          if (
+            (style.overflowY === "auto" || style.overflowY === "scroll") &&
+            ancestor.scrollHeight > ancestor.clientHeight + 1 &&
+            containsToolbar &&
+            containsHeader
+          ) {
+            scrollableAncestors.push(ancestor);
+          }
+        }
+        const scrollContainer = scrollableAncestors.at(-1);
+        const overlap = Math.max(0, topbarRect.bottom + 12 - headerRect.top);
+        if (scrollContainer && overlap > 0) scrollContainer.scrollTop -= overlap;
+        return overlap;
+      });
+
+      const geometry = await target.evaluate((element) => {
+        const header = element.querySelector(".ax-data-table-card-header");
+        const topbar = element.closest(".ax-shell")?.querySelector(".ax-topbar");
+        return {
+          header_text: header?.innerText?.trim() || null,
+          header_top: header?.getBoundingClientRect().top ?? null,
+          toolbar_bottom: topbar?.getBoundingClientRect().bottom ?? null,
+          header_visible: Boolean(header && topbar && header.getBoundingClientRect().top >= topbar.getBoundingClientRect().bottom),
+        };
+      });
+      expect(scrollAdjustment).toBeGreaterThan(0);
+      expect(geometry.header_text).toContain("ANNUAL15");
+      expect(geometry.header_visible).toBeTruthy();
+      expect(geometry.header_top).toBeGreaterThan(geometry.toolbar_bottom + 8);
+      await expect(target.locator(".ax-data-table-card-header")).toBeVisible();
+    }
+    const bounds = await target.boundingBox();
+    expect(bounds.y).toBeGreaterThan(80);
+    expect(bounds.y + bounds.height).toBeLessThan(viewport.height - 8);
+  } else {
+    await target.scrollIntoViewIfNeeded();
+  }
+  const bytes = captureViewport
+    ? await page.screenshot({ animations: "disabled" })
+    : await target.screenshot({ animations: "disabled" });
   const imagePath = path.join(runDir, `${captureName}.png`);
   fs.writeFileSync(imagePath, bytes, { flag: "wx" });
 
@@ -538,6 +597,7 @@ async function capturePromotionStoryState({
     device_scale_factor: observed.device_scale_factor,
     zoom: observed.zoom,
     visible_region: visibleRegion,
+    image_capture: captureViewport ? "viewport" : "element",
     observed: {
       row_identity: observed.row_identity,
       row_identities: observed.row_identities,

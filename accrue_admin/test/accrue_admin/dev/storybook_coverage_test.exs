@@ -2543,6 +2543,73 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     assert length(duplicate_destinations) == 2
 
+    duplicate_row_ids = [
+      AdminCatalogCommercialScenarios.duplicate_promotion_code_id(),
+      AdminCatalogCommercialScenarios.duplicate_promotion_code_peer_id()
+    ]
+
+    duplicate_rows =
+      Floki.find(duplicate_collection, "table tbody tr[data-row-id]")
+      |> Enum.filter(fn row ->
+        (Floki.attribute(row, "data-row-id") |> hd()) in duplicate_row_ids
+      end)
+
+    assert Enum.map(duplicate_rows, &(Floki.attribute(&1, "data-row-id") |> hd()))
+           |> Enum.sort() == Enum.sort(duplicate_row_ids)
+
+    duplicate_contexts =
+      Enum.map(duplicate_rows, fn row ->
+        id = Floki.attribute(row, "data-row-id") |> hd()
+
+        [code_link] =
+          Floki.find(row, "a.ax-link")
+          |> Enum.filter(fn link ->
+            href = Floki.attribute(link, "href") |> hd()
+            URI.parse(href).path == "/billing/promotion-codes/#{id}"
+          end)
+
+        coupon_href =
+          case Floki.find(row, "a[href*='/billing/coupons/']") do
+            [] ->
+              nil
+
+            [coupon_link] ->
+              coupon_link
+              |> Floki.attribute("href")
+              |> hd()
+              |> URI.parse()
+              |> Map.get(:path)
+          end
+
+        label = String.normalize(Floki.text(code_link), :nfc) |> String.trim()
+        code_href = Floki.attribute(code_link, "href") |> hd()
+        row_text = Floki.text(row)
+
+        {id, label, URI.parse(code_href).path, coupon_href, row_text}
+      end)
+
+    assert Enum.all?(duplicate_contexts, fn {_id, label, _path, _coupon_href, _row_text} ->
+             label == "CAFÉ"
+           end)
+
+    assert Enum.map(duplicate_contexts, fn {id, _label, code_path, _coupon_href, _row_text} ->
+             {id, code_path}
+           end)
+           |> Enum.sort() ==
+             Enum.map(duplicate_row_ids, &{&1, "/billing/promotion-codes/#{&1}"}) |> Enum.sort()
+
+    assert Enum.any?(duplicate_contexts, fn {id, _label, _path, coupon_href, row_text} ->
+             id == AdminCatalogCommercialScenarios.duplicate_promotion_code_id() and
+               row_text =~ "promo_duplicate_a" and
+               coupon_href ==
+                 "/billing/coupons/#{AdminCatalogCommercialScenarios.annual_coupon_id()}"
+           end)
+
+    assert Enum.any?(duplicate_contexts, fn {id, _label, _path, coupon_href, row_text} ->
+             id == AdminCatalogCommercialScenarios.duplicate_promotion_code_peer_id() and
+               row_text =~ "promo_duplicate_b" and coupon_href == nil
+           end)
+
     no_coupon = render_catalog(detail.id, "no_coupon")
     unavailable = render_catalog(detail.id, "read_unavailable")
     missing = render_catalog(detail.id, "missing_evidence")
@@ -2551,6 +2618,24 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     assert no_coupon =~ AccrueAdmin.Copy.promotion_codes_coupon_none_label()
     assert no_coupon =~ AccrueAdmin.Copy.promotion_code_detail_no_coupon_projection()
+
+    no_coupon_document = Floki.parse_document!(no_coupon)
+
+    [no_coupon_parent_section] =
+      Floki.find(no_coupon_document, "[data-ax-drill-section='parent-coupon']")
+
+    refute Floki.find(no_coupon_parent_section, "a[href*='/coupons/']") != []
+
+    default_parent_document = Floki.parse_document!(detail_html)
+
+    [default_parent_section] =
+      Floki.find(default_parent_document, "[data-ax-drill-section='parent-coupon']")
+
+    [default_parent_link] = Floki.find(default_parent_section, "a[href*='/coupons/']")
+
+    assert URI.parse(Floki.attribute(default_parent_link, "href") |> hd()).path ==
+             "/billing/coupons/#{AdminCatalogCommercialScenarios.annual_coupon_id()}"
+
     assert unavailable =~ "Promotion code record unavailable"
     assert unavailable =~ ~s(phx-click="retry_read")
     assert missing =~ AccrueAdmin.Copy.PromotionCode.promotion_code_status_unknown()
@@ -2647,6 +2732,26 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     assert detail_boundary =~ "1 of 1"
     assert detail_boundary =~ "1 max"
+
+    detail_boundary_document = Floki.parse_document!(detail_boundary)
+
+    [detail_boundary_section] =
+      Floki.find(detail_boundary_document, "[data-ax-drill-section='redemption-boundaries']")
+
+    boundary_terms =
+      detail_boundary_section
+      |> Floki.find(".ax-field")
+      |> Map.new(fn field ->
+        label = field |> Floki.find(".ax-field-label") |> Floki.text() |> String.trim()
+        value = field |> Floki.find(".ax-field-value") |> Floki.text() |> String.trim()
+        {label, value}
+      end)
+
+    assert boundary_terms["Active state"] =~ "Active"
+    assert boundary_terms["Expiry"] != "Not recorded"
+    assert boundary_terms["Redemption count"] == "1"
+    assert boundary_terms["Redemption limit"] == "1 max"
+
     assert detail_long =~ "&lt;script&gt;phase256-commercial-code"
     refute detail_long =~ "<script>phase256-commercial-code"
 
