@@ -134,6 +134,111 @@ defmodule AccrueAdmin.ConnectAccountLiveTest do
     assert html =~ "No local deauthorization recorded"
   end
 
+  test "detail preserves unknown snapshot fields and reports local evidence ownership", %{} do
+    all_true = %{
+      "charges_enabled" => true,
+      "payouts_enabled" => true,
+      "details_submitted" => true
+    }
+
+    cases = [
+      {"acct_detail_all_true", all_true, "Ready", nil},
+      {"acct_detail_explicit_false", %{"charges_enabled" => false}, "Needs attention", nil},
+      {"acct_detail_mixed_unknown", %{"charges_enabled" => true}, "Unknown", nil},
+      {"acct_detail_all_missing", %{}, "Unknown", nil},
+      {
+        "acct_detail_deauthorized_all_true",
+        all_true,
+        "Ready",
+        ~U[2026-11-17 12:00:00Z]
+      }
+    ]
+
+    results =
+      Enum.map(cases, fn {stripe_account_id, data, _expected_readiness, deauthorized_at} ->
+        account =
+          insert_account(%{
+            stripe_account_id: stripe_account_id,
+            data: data,
+            deauthorized_at: deauthorized_at
+          })
+
+        conn =
+          Phoenix.ConnTest.init_test_session(Phoenix.ConnTest.build_conn(), admin_token: "admin")
+
+        assert {:ok, _view, html} = live(conn, "/billing/connect/#{account.id}")
+        document = Floki.parse_document!(html)
+
+        readiness_row =
+          document
+          |> Floki.find(".ax-summary-list-row")
+          |> Enum.find(fn row ->
+            row |> Floki.find("dt") |> Floki.text() |> String.trim() ==
+              "Last stored Stripe snapshot readiness"
+          end)
+
+        authorization_row =
+          document
+          |> Floki.find(".ax-summary-list-row")
+          |> Enum.find(fn row ->
+            row |> Floki.find("dt") |> Floki.text() |> String.trim() == "Local authorization"
+          end)
+
+        assert readiness_row
+        assert authorization_row
+
+        readiness_value =
+          readiness_row
+          |> Floki.find("dd.ax-summary-list-value")
+          |> List.first()
+          |> Floki.text()
+          |> String.trim()
+
+        authorization_value =
+          authorization_row
+          |> Floki.find("dd.ax-summary-list-value")
+          |> List.first()
+          |> Floki.text()
+          |> String.trim()
+
+        authorization_value =
+          if deauthorized_at do
+            assert String.starts_with?(authorization_value, "Local deauthorization recorded")
+            "Local deauthorization recorded"
+          else
+            authorization_value
+          end
+
+        {stripe_account_id, readiness_value, authorization_value, html}
+      end)
+
+    observed =
+      Enum.map(results, fn {stripe_account_id, readiness, authorization, _html} ->
+        {stripe_account_id, readiness, authorization}
+      end)
+
+    expected =
+      Enum.map(cases, fn {stripe_account_id, _data, expected_readiness, deauthorized_at} ->
+        expected_authorization =
+          if deauthorized_at,
+            do: "Local deauthorization recorded",
+            else: "No local deauthorization recorded"
+
+        {stripe_account_id, expected_readiness, expected_authorization}
+      end)
+
+    assert observed == expected
+
+    recovery_view_html = results |> List.last() |> elem(3)
+    assert recovery_view_html =~ "Missing values remain unknown."
+    assert recovery_view_html =~ "ask the team responsible for your Stripe integration"
+
+    recovery_copy = AccrueAdmin.Copy.Connect.connect_account_not_found()
+    assert recovery_copy =~ "host authorization"
+    assert recovery_copy =~ "integration owner"
+    assert recovery_copy =~ "stored Stripe evidence"
+  end
+
   @tag :phase2574_connect_identity
   test "long Stripe account ID stays escaped, labelled, and secondary to a neutral heading", %{
     conn: conn

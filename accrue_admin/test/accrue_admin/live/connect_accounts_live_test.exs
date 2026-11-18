@@ -708,11 +708,51 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
     assert {:ok, _view, html} = live(conn, "/billing/connect?view=all")
 
     assert html =~ "Last stored Stripe snapshot"
-    assert html =~ "Last stored Stripe snapshot: unavailable"
+    assert html =~ "Last stored Stripe snapshot: unknown"
     assert html =~ "Local platform fee override"
     assert html =~ "Override saved"
     assert html =~ "/billing/connect/#{unknown.id}"
     refute html =~ "Ready"
+  end
+
+  test "collection keeps mixed and missing observations explicit", %{conn: conn} do
+    cases = [
+      {
+        "acct_mixed_false_unknown",
+        %{"charges_enabled" => false},
+        "Last stored Stripe snapshot: charges disabled · Unknown · Unknown"
+      },
+      {
+        "acct_mixed_true_unknown",
+        %{"charges_enabled" => true},
+        "Last stored Stripe snapshot: charges enabled · Unknown · Unknown"
+      },
+      {"acct_all_observations_missing", %{}, "Last stored Stripe snapshot: unknown"}
+    ]
+
+    accounts =
+      Enum.map(cases, fn {stripe_account_id, data, expected_readiness} ->
+        account = insert_account(%{stripe_account_id: stripe_account_id, data: data})
+        {account, expected_readiness}
+      end)
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    assert {:ok, _view, html} = live(conn, "/billing/connect?view=all")
+    document = Floki.parse_document!(html)
+    headers = Floki.find(document, "thead th") |> Enum.map(&(Floki.text(&1) |> String.trim()))
+    readiness_index = Enum.find_index(headers, &(&1 == "Last stored Stripe snapshot readiness"))
+
+    assert readiness_index
+
+    Enum.each(accounts, fn {account, expected_readiness} ->
+      row = Floki.find(document, "tr[data-row-id='#{account.id}']") |> List.first()
+      assert row
+
+      actual_readiness =
+        row |> Floki.find("td") |> Enum.at(readiness_index) |> Floki.text() |> String.trim()
+
+      assert actual_readiness == expected_readiness
+    end)
   end
 
   test "equal observation timestamps order account rows by stable ID", %{conn: conn} do
