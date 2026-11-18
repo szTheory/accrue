@@ -455,8 +455,13 @@ Plans:
 **Plans:** 0/3 plans executed across 3 serialized waves
 
 Plans:
+**Wave 1**
 - [ ] 257.9-01-PLAN.md — Separate stored readiness and local authorization, prove the mounted scoped investigation pilot, and independently accept its rendered job.
+
+**Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 257.9-02-PLAN.md — After pilot acceptance, verify queue/filter/read-recovery boundaries and preserve truthful production-backed scenarios with explicit visual limits.
+
+**Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 257.9-03-PLAN.md — After production/scenario expansion, review useful rendered boundaries and close bounded source-linked evidence.
 
 ### Phase 257.10: Commercial coupon and promotion-code recovery (INSERTED)
