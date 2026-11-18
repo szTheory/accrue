@@ -106,7 +106,7 @@ defmodule AccrueAdmin.ListContracts do
       quick_lenses: [%{label: "All coupons", params: %{"view" => "all"}}],
       result_label: {"coupon", "coupons"},
       page_header: %{
-        title: "Review usable discounts",
+        title: "Coupon definitions",
         description_key: :coupons_index_description
       },
       states: %{

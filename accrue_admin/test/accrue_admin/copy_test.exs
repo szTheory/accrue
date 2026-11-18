@@ -122,6 +122,7 @@ defmodule AccrueAdmin.CopyTest do
     assert subscription =~ "billing period"
     assert subscription =~ "admin audit row"
     assert subscription =~ "evt_phase191"
+    assert single_webhook =~ "Owner scope: organization org_phase191"
 
     assert charge =~ "Refund charge ch_phase191"
     assert charge =~ "$12.00 USD"
@@ -235,8 +236,8 @@ defmodule AccrueAdmin.CopyTest do
       %{
         heading: Copy.coupons_list_heading(),
         subtitle: Copy.coupons_list_subtitle(),
-        expected_heading: "Review usable discounts",
-        expected_subtitle: "Check which coupon definitions can still be applied.",
+        expected_heading: "Coupon definitions",
+        expected_subtitle: "Review stored terms and recorded validity for each coupon.",
         states: [
           Copy.coupons_list_first_run_empty_title(),
           Copy.coupons_list_queue_empty_title(),

@@ -9,11 +9,11 @@ defmodule AccrueAdmin.Copy.Coupon do
 
   def coupon_index_body_primary,
     do:
-      "Discounts you can apply to subscriptions and invoices. Filter by validity or search to find a coupon and see how often it's been redeemed."
+      "Browse locally stored coupon definitions and their recorded terms, validity, and redemption counts."
 
-  def coupons_list_heading, do: "Review usable discounts"
+  def coupons_list_heading, do: "Coupon definitions"
 
-  def coupons_list_subtitle, do: "Check which coupon definitions can still be applied."
+  def coupons_list_subtitle, do: "Review stored terms and recorded validity for each coupon."
 
   def coupons_list_first_run_empty_title, do: "No coupons yet."
 
