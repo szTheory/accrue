@@ -7,6 +7,46 @@ defmodule AccrueAdmin.PromotionCodesLiveTest do
   alias AccrueAdmin.Queries.PromotionCodes
   alias AccrueAdmin.TestRepo
 
+  defmodule SummaryReadFailureSwitch do
+    use Agent
+
+    def start_link(_opts),
+      do: Agent.start_link(fn -> %{failing?: false, failures: 0} end, name: __MODULE__)
+
+    def fail_reads, do: Agent.update(__MODULE__, &Map.put(&1, :failing?, true))
+    def allow_reads, do: Agent.update(__MODULE__, &Map.put(&1, :failing?, false))
+
+    def intercept_read? do
+      Agent.get_and_update(__MODULE__, fn
+        %{failing?: true} = state -> {true, %{state | failures: state.failures + 1}}
+        state -> {false, state}
+      end)
+    end
+
+    def failures, do: Agent.get(__MODULE__, & &1.failures)
+  end
+
+  defmodule ForwardingRepo do
+    alias AccrueAdmin.PromotionCodesLiveTest.SummaryReadFailureSwitch
+    alias AccrueAdmin.TestRepo
+
+    def all(queryable, opts \\ []), do: TestRepo.all(queryable, opts)
+    def one(queryable, opts \\ []), do: TestRepo.one(queryable, opts)
+    def get(schema, id, opts \\ []), do: TestRepo.get(schema, id, opts)
+
+    def aggregate(queryable, aggregate, field \\ nil, opts \\ []) do
+      if SummaryReadFailureSwitch.intercept_read?() do
+        raise DBConnection.ConnectionError,
+          message: "selected promotion-code catalog read failed"
+      end
+
+      case field do
+        nil -> TestRepo.aggregate(queryable, aggregate, opts)
+        field -> TestRepo.aggregate(queryable, aggregate, field, opts)
+      end
+    end
+  end
+
   defmodule AuthAdapter do
     @behaviour Accrue.Auth
 
@@ -67,6 +107,58 @@ defmodule AccrueAdmin.PromotionCodesLiveTest do
     assert html =~ "/billing/promotion-codes/"
     assert html =~ "/billing/coupons/"
     refute html =~ "BUNDLEOLD"
+  end
+
+  test "promotion-code catalog read failure stays mounted and retry preserves scoped filters", %{
+    conn: conn
+  } do
+    start_supervised!(SummaryReadFailureSwitch)
+    previous_repo = Application.fetch_env!(:accrue, :repo)
+    on_exit(fn -> Application.put_env(:accrue, :repo, previous_repo) end)
+    Application.put_env(:accrue, :repo, ForwardingRepo)
+    SummaryReadFailureSwitch.fail_reads()
+
+    org_id = Ecto.UUID.generate()
+
+    conn =
+      Phoenix.ConnTest.init_test_session(conn,
+        admin_token: "admin",
+        active_organization_id: org_id,
+        active_organization_slug: "allowed-org",
+        admin_organization_ids: [org_id]
+      )
+
+    result =
+      try do
+        live(
+          conn,
+          "/billing/promotion-codes?org=allowed-org&active=true&q=BUNDLE&coupon_id=#{TestRepo.get_by!(Coupon, processor_id: "coupon_bundle").id}"
+        )
+      rescue
+        _error -> {:mount_failed, SummaryReadFailureSwitch.failures()}
+      end
+
+    assert SummaryReadFailureSwitch.failures() >= 1
+    assert {:ok, view, failed_html} = result
+    assert failed_html =~ ~s(data-role="unavailable-state")
+    assert failed_html =~ ~s(data-role="retry-summary-read")
+    assert failed_html =~ "Promotion codes unavailable"
+    refute failed_html =~ "selected promotion-code catalog read failed"
+    refute failed_html =~ ~s(data-role="empty-state")
+    SummaryReadFailureSwitch.allow_reads()
+    recovered_html = view |> element("[data-role='retry-summary-read']") |> render_click()
+    recovered_document = Floki.parse_document!(recovered_html)
+
+    assert recovered_html =~ "BUNDLE10"
+    refute recovered_html =~ "BUNDLEOLD"
+    refute recovered_html =~ ~s(data-role="unavailable-state")
+    assert Floki.attribute(Floki.find(recovered_document, "#promotion-codes-filter-q"), "value") == [
+             "BUNDLE"
+           ]
+
+    assert recovered_document
+           |> Floki.find("[data-ax-result-count]")
+           |> Enum.map(&(Floki.text(&1) |> String.trim())) == ["Showing 1 promotion code"]
   end
 
   test "catalog totals describe stored code populations independently of result state", %{
