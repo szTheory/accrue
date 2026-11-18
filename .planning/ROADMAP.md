@@ -473,10 +473,12 @@ Plans:
   1. Coupon and promotion-code identities and parent/detail destinations remain distinct.
   2. Validity, missing-evidence, loading, error, and query-result states are truthful.
   3. Redundant count/completion noise is removed while real result and pagination behavior is preserved.
-**Plans:** Not planned yet
+**Plans:** 3 plans across 3 waves
 
 Plans:
-- [ ] TBD (run $gsd-plan-phase 257.10 to break down)
+- [ ] 257.10-01-PLAN.md — Prove the ordinary coupon review, stored validity and scoped recovery.
+- [ ] 257.10-02-PLAN.md — Clarify promotion-code identity, the optional parent and redemption facts.
+- [ ] 257.10-03-PLAN.md — Verify collection retry, matching results and real pagination, then record the review.
 
 ### Phase 257.11: Coherent customer-to-subscription investigation (INSERTED)
 
