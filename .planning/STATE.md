@@ -4,18 +4,18 @@ milestone: v1.69
 milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "257.10"
 current_phase_name: Commercial coupon and promotion-code recovery
-current_plan: Not started
-status: planning
-stopped_at: Phase 257.9 complete, ready to plan Phase 257.10
-last_updated: "2026-11-18T16:52:21.381Z"
+current_plan: 2
+status: executing
+stopped_at: Completed 257.10-01-PLAN.md
+last_updated: "2026-11-18T20:00:03.641Z"
 last_activity: 2026-11-18
-last_activity_desc: Phase 257.9 complete, transitioned to Phase 257.10
-state_head: b0c8a7a6f8efbac50286fac71094c8ad57e318d0
+last_activity_desc: Phase 257.10 execution started
+state_head: 12a235c8ae5f280e05acc6aef5f3eed5345967b8
 progress:
   total_phases: 18
   completed_phases: 13
-  total_plans: 82
-  completed_plans: 82
+  total_plans: 85
+  completed_plans: 83
   percent: 72
 ---
 
@@ -27,7 +27,7 @@ See: .planning/PROJECT.md (updated 2026-11-17)
 
 **Core value:** A Phoenix developer can install Accrue and its companion admin UI and launch a real SaaS with subscription billing on day one, without avoidable integration or release risk.
 
-**Current focus:** Phase 257.9 — Connect closeout complete; phase verification remains. The approved next phase has not started.
+**Current focus:** Phase 257.10 — Commercial coupon and promotion-code recovery
 **Owner direction and next boundary:** Plans 01–03 of Phase 257.9 are complete; Plan 03 evidence, review, and dispositions are recorded. The two nonblocking findings are assigned to 257.12. Phase 257.10 remains next after verification; Phase 258 stays downstream until required follow-ups are complete or a specific deferral consequence is accepted. Operator comprehension remains unmeasured and nonblocking.
 **Review setup correction:** The owner found the initial mounted review used the legacy branding fallback. The server on port 42179 was launched with `ACCRUE_ADMIN_E2E_BRAND_PROFILE=accrue`, matching Phoenix Storybook. Its current Storybook JavaScript asset is now older than the checked-in bundle, so restart it before presenting a later review. Focused headless checks verified the profile, fonts/marks, light/dark palettes, narrow reflow and scoped customer/subscription return. Use the corrected startup in `257-UAT-RUNBOOK.md`; operator comprehension remains unmeasured/non-blocking under the owner-revised acceptance.
 **Component-theme correction:** Subsequent owner screenshots found a saved-dark AppShell overriding the root profile with legacy tokens. The shared CSS now inherits mounted theme state correctly and applies the missing brandbook Admin type/shape/title-line roles. The saved-preference regression passes on desktop/mobile; detailed current checks are in `.planning/notes/2026-11-10-admin-brand-theme-correction.md`. This supersedes the earlier canvas-only evidence; the reported gap is now closed by independent automated/expert verification; the owner waived manual observation.
@@ -39,11 +39,11 @@ See: .planning/PROJECT.md (updated 2026-11-17)
 
 ## Current Position
 
-Phase: 257.10 — Commercial coupon and promotion-code recovery
-Current Plan: Not started
+Phase: 257.10 (Commercial coupon and promotion-code recovery) — EXECUTING
+Current Plan: 2
 Total Plans in Phase: 3
-Status: Ready to plan
-Last activity: 2026-11-18 — Phase 257.9 complete, transitioned to Phase 257.10
+Status: Ready to execute
+Last activity: 2026-11-18 — Phase 257.10 execution started
 
 
 ## Performance Metrics
@@ -325,6 +325,7 @@ Last activity: 2026-11-18 — Phase 257.9 complete, transitioned to Phase 257.10
 | Phase 257.9 P01 | 146min | 3 tasks | 54 files |
 | Phase 257.9 P02 | 50m | 2 tasks | 6 files |
 | Phase 257.9 P03 | 115min | 2 tasks | 23 files |
+| Phase 257.10 P01 | 57m | 3 tasks | 42 files |
 
 ## Accumulated Context
 
@@ -825,6 +826,9 @@ Last activity: 2026-11-18 — Phase 257.9 complete, transitioned to Phase 257.10
 - [Phase 257.9]: Only visibly captured content supports visual claims; initial-error, Unknown-snapshot, and local-deauthorization remain visually unassessed.
 - [Phase 257.9]: Preserve the Storybook owner routing key and assign a separate human-facing label and resting detail-link review to Phase 257.12 with exact reopening evidence.
 - [Phase 257.9]: DES-02 is supporting authority and Plan 03 does not independently close the milestone requirement.
+- [Phase 257.10]: Keep stored coupon validity distinct from current provider applicability.
+- [Phase 257.10]: Use explicit missing-field provenance to distinguish unknown coupon terms from known absence.
+- [Phase 257.10]: Require separate expert acceptance of source-matched pilot evidence before promotion-code expansion.
 
 ### Pending Todos
 
@@ -968,8 +972,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-18T15:22:52.171Z
-Stopped at: Phase 257.9 complete, ready to plan Phase 257.10
+Last session: 2026-11-18T20:00:01.411Z
+Stopped at: Completed 257.10-01-PLAN.md
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
