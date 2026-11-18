@@ -61,7 +61,7 @@ v1.69 has 16 requirements and 18 roadmap phases. Phases 255, 256, 256.1, 257, 25
 - [x] **Phase 257.7: Activity, actor, and return context** — Clarify event/actor context and distinguish Recent activity from Audit Events. (completed 2026-11-17)
 - [x] **Phase 257.8: Webhook failure and replay reachability** — Make supported delivery recovery and replay outcomes reachable. (completed 2026-11-18)
 - [x] **Phase 257.9: Connected-account readiness and attention** — Clarify account readiness, attention, filters, and detail recovery. (completed 2026-11-18)
-- [ ] **Phase 257.10: Commercial coupon and promotion-code recovery** — Clarify commercial identities, validity, results, and recovery states.
+- [x] **Phase 257.10: Commercial coupon and promotion-code recovery** — Clarify commercial identities, validity, results, and recovery states. (completed 2026-11-18)
 - [ ] **Phase 257.11: Coherent customer-to-subscription investigation** — Connect representative customer search results to subscription investigation.
 - [ ] **Phase 257.12: Phoenix Storybook specimens and contract documentation** — Map inventoried JTBD Areas and Screens to useful, realistic specimens or explicit gaps.
 - [ ] **Phase 257.13: Residual billing detail evidence and legibility** — Improve remaining billing detail realism, hierarchy, spacing, contrast, and actions.
@@ -473,7 +473,7 @@ Plans:
   1. Coupon and promotion-code identities and parent/detail destinations remain distinct.
   2. Validity, missing-evidence, loading, error, and query-result states are truthful.
   3. Redundant count/completion noise is removed while real result and pagination behavior is preserved.
-**Plans:** 3/3 plans executed across 3 waves
+**Plans:** 3/3 plans complete across 3 waves
 
 Plans:
 - [x] 257.10-01-PLAN.md — Prove the ordinary coupon review, stored validity and scoped recovery.
@@ -560,7 +560,7 @@ Plans:
 | 257.7 Activity, actor, and return context | 4/4 | Complete    | 2026-11-17 |
 | 257.8 Webhook failure and replay reachability | 2/2 | Complete    | 2026-11-18 |
 | 257.9 Connected-account readiness and attention | 3/3 | Complete    | 2026-11-18 |
-| 257.10 Commercial coupon and promotion-code recovery | 3/3 | In Progress | — |
+| 257.10 Commercial coupon and promotion-code recovery | 3/3 | Complete    | 2026-11-18 |
 | 257.11 Coherent customer-to-subscription investigation | 0/TBD | Not started | — |
 | 257.12 Phoenix Storybook specimens and contract documentation | 0/TBD | Not started | — |
 | 257.13 Residual billing detail evidence and legibility | 0/TBD | Not started | — |
