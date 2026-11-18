@@ -112,6 +112,87 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
     assert length(Floki.find(card, "[data-clipboard-text]")) == 1
   end
 
+  test "Connect collection keeps account facts readable across the attention and all-account lenses",
+       %{conn: conn} do
+    TestRepo.delete_all(Account)
+
+    harbor =
+      insert_account(%{
+        stripe_account_id: "acct_harbor_market",
+        owner_type: "Organization",
+        owner_id: "org-harbor-market",
+        country: "us",
+        email: "payments@harbor-market.example",
+        type: "express",
+        charges_enabled: false,
+        payouts_enabled: true,
+        details_submitted: false,
+        data: %{
+          "charges_enabled" => false,
+          "payouts_enabled" => true,
+          "details_submitted" => false
+        }
+      })
+
+    willow =
+      insert_account(%{
+        stripe_account_id: "acct_willow_home_services",
+        owner_type: "Organization",
+        owner_id: "org-willow-home-services",
+        country: "us",
+        email: "billing@willow-home.example",
+        type: "standard",
+        charges_enabled: true,
+        payouts_enabled: true,
+        details_submitted: true,
+        data: %{
+          "charges_enabled" => true,
+          "payouts_enabled" => true,
+          "details_submitted" => true
+        }
+      })
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    assert {:ok, _view, attention_html} = live(conn, "/billing/connect?needs_attention=true")
+    attention_document = Floki.parse_document!(attention_html)
+    [attention_current] =
+      Floki.find(attention_document, "nav[data-ax-view-nav] a[aria-current='page']")
+
+    assert Floki.text(attention_current) |> String.trim() == "Needs attention"
+    assert attention_html =~ "Find connected accounts that need onboarding or capability work."
+
+    harbor_row = Floki.find(attention_document, "tr[data-row-id='#{harbor.id}']") |> List.first()
+    refute is_nil(harbor_row)
+    assert Floki.text(harbor_row) =~ "acct_harbor_market"
+    assert Floki.text(harbor_row) =~ "Organization org-harbor-market"
+    assert Floki.text(harbor_row) =~ "charges disabled"
+    assert Floki.text(harbor_row) =~ "payments@harbor-market.example"
+    assert Floki.find(attention_document, "tr[data-row-id='#{willow.id}']") == []
+
+    all_conn = Phoenix.ConnTest.build_conn() |> Phoenix.ConnTest.init_test_session(admin_token: "admin")
+    assert {:ok, _view, all_html} = live(all_conn, "/billing/connect?view=all")
+    all_document = Floki.parse_document!(all_html)
+    [all_current] = Floki.find(all_document, "nav[data-ax-view-nav] a[aria-current='page']")
+
+    assert Floki.text(all_current) |> String.trim() == "All accounts"
+    assert all_html =~ "Review all connected accounts and their stored readiness."
+
+    willow_row = Floki.find(all_document, "tr[data-row-id='#{willow.id}']") |> List.first()
+    assert willow_row
+    assert Floki.text(willow_row) =~ "acct_willow_home_services"
+    assert Floki.text(willow_row) =~ "Organization org-willow-home-services"
+    assert Floki.text(willow_row) =~ "charges enabled"
+    assert Floki.text(willow_row) =~ "billing@willow-home.example"
+    assert Floki.find(all_document, "tr[data-row-id='#{harbor.id}']") != []
+
+    widths =
+      all_document
+      |> Floki.find("table.ax-data-table-grid-fixed col[data-width]")
+      |> Floki.attribute("data-width")
+
+    assert widths == ["18", "18", "16", "24", "12", "12"]
+  end
+
   test "stored readiness is independent of local deauthorization and contact remains separate", %{
     conn: conn,
     match: match
