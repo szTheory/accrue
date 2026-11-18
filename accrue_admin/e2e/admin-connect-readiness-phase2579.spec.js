@@ -364,13 +364,13 @@ async function prepareSearchedCollection(page, view) {
     await expect(page.locator("nav[data-ax-view-nav] a[aria-current='page']")).toHaveText("Needs attention");
     await expect(page.locator(".ax-page-header .ax-page-copy")).toHaveText("Find connected accounts that need onboarding or capability work.");
   }
-  const expectedRoute = view === "all"
-    ? filteredRoute
-    : `/billing/connect?q=${encodeURIComponent(stripeAccountId)}&needs_attention=true`;
-  if (`${route.pathname}${route.search}` !== expectedRoute) {
-    await page.goto(expectedRoute);
-    await waitForSettledAdminPage(page);
-  }
+  expect(route.pathname).toBe("/billing/connect");
+  const expectedParameters = view === "all"
+    ? [["q", stripeAccountId], ["view", "all"]]
+    : [["needs_attention", "true"], ["q", stripeAccountId]];
+  expect([...route.searchParams.entries()].sort(([left], [right]) => left.localeCompare(right))).toEqual(
+    expectedParameters.sort(([left], [right]) => left.localeCompare(right))
+  );
   const matchingRow = page.locator(`[data-row-id="${connectedAccountId}"]:visible`).first();
   await expect(matchingRow).toBeVisible();
   await expect(matchingRow).toContainText(stripeAccountId);
