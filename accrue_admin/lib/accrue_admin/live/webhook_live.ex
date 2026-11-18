@@ -16,6 +16,7 @@ defmodule AccrueAdmin.Live.WebhookLive do
     Detail,
     DetailDrawer,
     FlashGroup,
+    IdBadge,
     JsonViewer,
     PageHeader,
     RelatedResources,
@@ -229,6 +230,27 @@ defmodule AccrueAdmin.Live.WebhookLive do
               <span aria-hidden="true"> · </span>
               <span data-role="webhook-observed-status"><%= humanize(@webhook.status) %></span>
             </p>
+
+            <div class="ax-stack-sm" data-role="webhook-identity">
+              <div class="ax-data-table-value">
+                <span class="ax-label" data-role="webhook-processor-event-label">Processor event ID</span>
+                <IdBadge.id_badge
+                  :if={processor_event_id_available?(@webhook)}
+                  id={"ax-id-badge-webhook-event-#{@webhook.id}"}
+                  id_value={@webhook.processor_event_id}
+                  label={"Copy " <> processor_event_copy_label(@webhook)}
+                  copy_label={processor_event_copy_label(@webhook)}
+                  variant="plain"
+                  data-role="webhook-processor-event-id"
+                />
+                <span :if={!processor_event_id_available?(@webhook)} data-role="webhook-processor-event-unavailable">Unavailable</span>
+              </div>
+
+              <div class="ax-data-table-value">
+                <span class="ax-label" data-role="webhook-local-delivery-label">Webhook delivery ID</span>
+                <span data-role="webhook-local-delivery-id"><%= @webhook.id %></span>
+              </div>
+            </div>
           </:description>
         </PageHeader.page_header>
 
@@ -500,7 +522,14 @@ defmodule AccrueAdmin.Live.WebhookLive do
   end
 
   defp webhook_heading(%{webhook: nil}), do: "Webhook unavailable"
-  defp webhook_heading(%{webhook: webhook}), do: webhook.processor_event_id || webhook.id
+  defp webhook_heading(%{webhook: _webhook}), do: "Webhook"
+
+  defp processor_event_id_available?(%WebhookEvent{processor_event_id: value}),
+    do: is_binary(value) and value != ""
+
+  defp processor_event_copy_label(%WebhookEvent{processor: "stripe"}), do: "Stripe event ID"
+  defp processor_event_copy_label(%WebhookEvent{processor: "braintree"}), do: "Braintree event ID"
+  defp processor_event_copy_label(_webhook), do: "Processor event ID"
 
   defp webhook_breadcrumbs(assigns) do
     [

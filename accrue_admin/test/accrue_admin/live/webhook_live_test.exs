@@ -102,11 +102,10 @@ defmodule AccrueAdmin.WebhookLiveTest do
 
     assert heading_count(html, "h1") == 1
     assert has_element?(view, "[data-role='webhook-page-header']")
-    assert has_element?(view, "h1", webhook.processor_event_id)
+    assert has_element?(view, "h1", "Webhook")
     assert has_element?(view, "[aria-label='Breadcrumb'] a", "Webhooks")
     assert has_element?(view, "[aria-label='Breadcrumb'] [aria-current='page']", "Webhook")
     refute html =~ "Webhook inspector"
-    refute html =~ "Processor event ID"
     refute html =~ "Replay eligibility"
     refute html =~ "Dispatch / retry lifecycle"
     refute html =~ "Derived ledger rows"
@@ -230,7 +229,11 @@ defmodule AccrueAdmin.WebhookLiveTest do
       |> hd()
 
     assert Floki.attribute(processor_button, "type") == ["button"]
-    assert Floki.attribute(processor_button, "data-clipboard-text") == [webhook.processor_event_id]
+
+    assert Floki.attribute(processor_button, "data-clipboard-text") == [
+             webhook.processor_event_id
+           ]
+
     assert Floki.attribute(processor_button, "data-clipboard-label") == ["Stripe event ID"]
     assert Floki.attribute(processor_button, "class") == ["ax-id-badge ax-id-badge-plain"]
     assert Floki.find(processor_button, "svg") == []
@@ -240,11 +243,39 @@ defmodule AccrueAdmin.WebhookLiveTest do
     assert has_element?(view, "[data-role='webhook-local-delivery-id']", webhook.id)
   end
 
-  @tag :phase2578_identity_contract
-  test "D-04 keeps a missing processor event ID unavailable instead of substituting delivery ID", %{
+  test "unknown processor uses a generic copy label for its exact event identity", %{
     conn: conn,
     webhook: webhook
   } do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    unknown_processor_webhook = %{webhook | processor: "unlisted"}
+
+    Application.put_env(:accrue_admin, :webhook_detail_fun, fn requested_id, _scope ->
+      if requested_id == to_string(webhook.id) do
+        {:ok, unknown_processor_webhook, [], []}
+      else
+        :not_found
+      end
+    end)
+
+    assert {:ok, _view, html} = live(conn, "/billing/webhooks/#{webhook.id}")
+
+    [button] =
+      html
+      |> Floki.parse_document!()
+      |> Floki.find("[data-role='webhook-processor-event-id']")
+
+    assert Floki.attribute(button, "data-clipboard-text") == [webhook.processor_event_id]
+    assert Floki.attribute(button, "data-clipboard-label") == ["Processor event ID"]
+    assert Floki.attribute(button, "aria-label") == ["Copy Processor event ID"]
+  end
+
+  @tag :phase2578_identity_contract
+  test "D-04 keeps a missing processor event ID unavailable instead of substituting delivery ID",
+       %{
+         conn: conn,
+         webhook: webhook
+       } do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
     unavailable_webhook = %{webhook | processor_event_id: nil}
 
