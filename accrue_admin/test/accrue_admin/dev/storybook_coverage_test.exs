@@ -2554,6 +2554,97 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert unavailable =~ "Promotion code record unavailable"
     assert unavailable =~ ~s(phx-click="retry_read")
     assert missing =~ AccrueAdmin.Copy.PromotionCode.promotion_code_status_unknown()
+
+    missing_document = Floki.parse_document!(missing)
+    [missing_title] = Floki.find(missing_document, ".ax-summary-card h1")
+    assert Floki.text(missing_title) |> String.trim() == "Promotion code"
+
+    missing_terms =
+      missing_document
+      |> Floki.find("[data-ax-summary-list] .ax-summary-list-row")
+      |> Map.new(fn row ->
+        label = row |> Floki.find("dt") |> Floki.text() |> String.trim()
+        value = row |> Floki.find("dd.ax-summary-list-value") |> Floki.text() |> String.trim()
+        {label, value}
+      end)
+
+    assert missing_terms["Code"] ==
+             AccrueAdmin.Copy.PromotionCode.promotion_code_unknown_value()
+
+    assert missing_terms["Local promotion code ID"] ==
+             AdminCatalogCommercialScenarios.annual_promotion_code_id()
+
+    assert missing_terms["Parent coupon"] == "Parent coupon not recorded"
+
+    assert missing_terms["Expiry"] ==
+             AccrueAdmin.Copy.PromotionCode.promotion_code_unknown_value()
+
+    assert missing_terms["Active state"] ==
+             AccrueAdmin.Copy.PromotionCode.promotion_code_status_unknown()
+
+    assert missing_terms["Redemption count"] ==
+             AccrueAdmin.Copy.PromotionCode.promotion_code_redemptions_unknown()
+
+    assert missing_terms["Redemption limit"] ==
+             AccrueAdmin.Copy.PromotionCode.promotion_code_unknown_value()
+
+    assert missing_terms["Customer restriction"] ==
+             AccrueAdmin.Copy.PromotionCode.promotion_code_customer_restriction_unknown()
+
+    unavailable_parent_code =
+      Map.merge(detail_assigns.promotion_code, %{coupon: nil})
+
+    unavailable_parent_assigns =
+      Map.merge(detail_assigns, %{
+        promotion_code: unavailable_parent_code,
+        related_items: []
+      })
+
+    unavailable_parent_html =
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &PromotionCodeLive.render/1,
+        unavailable_parent_assigns,
+        []
+      )
+
+    unavailable_parent_document = Floki.parse_document!(unavailable_parent_html)
+
+    [unavailable_parent_section] =
+      Floki.find(unavailable_parent_document, "[data-ax-drill-section='parent-coupon']")
+
+    assert Floki.text(unavailable_parent_section) =~
+             "Coupon record unavailable (#{detail_assigns.promotion_code.coupon_id})"
+
+    refute Floki.find(unavailable_parent_section, "a[href*='/coupons/']") != []
+
+    mismatched_parent_code =
+      Map.merge(detail_assigns.promotion_code, %{
+        coupon: %{id: "00000000-0000-0000-0000-000000009999", name: "Wrong coupon"}
+      })
+
+    mismatched_parent_assigns =
+      Map.merge(detail_assigns, %{
+        promotion_code: mismatched_parent_code,
+        related_items: []
+      })
+
+    mismatched_parent_html =
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &PromotionCodeLive.render/1,
+        mismatched_parent_assigns,
+        []
+      )
+
+    mismatched_parent_document = Floki.parse_document!(mismatched_parent_html)
+
+    [mismatched_parent_section] =
+      Floki.find(mismatched_parent_document, "[data-ax-drill-section='parent-coupon']")
+
+    assert Floki.text(mismatched_parent_section) =~ "Parent coupon could not be verified"
+    refute Floki.find(mismatched_parent_section, "a[href*='/coupons/']") != []
+
     assert detail_boundary =~ "1 of 1"
     assert detail_boundary =~ "1 max"
     assert detail_long =~ "&lt;script&gt;phase256-commercial-code"
