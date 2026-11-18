@@ -560,7 +560,7 @@ test.describe("Phase 257.8 webhook recovery identity and replay review", () => {
       "long-identity-320",
       longScenario,
       captureStage === "after"
-        ? ["320px viewport showing the descriptive Webhook heading, exact long processor event ID copy control, and separately labeled local delivery ID"]
+        ? ["320px identity region showing the exact long processor event ID copy control and separately labeled local delivery ID; the descriptive Webhook heading is above this scrolled viewport and is asserted by the mounted test and shown in the matched desktop detail capture"]
         : ["320px top viewport showing the leading visible portion of the pre-change raw processor ID heading; the full value continues below and no separately labeled processor identity is present"],
       "00000000-0000-0000-0000-000000002603",
       false
