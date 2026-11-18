@@ -136,7 +136,7 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
       })
 
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
-    assert {:ok, _view, html} = live(conn, "/billing/connect?view=all", on_error: :warn)
+    assert {:ok, _view, html} = live(conn, "/billing/connect?view=all")
     document = Floki.parse_document!(html)
     headers = Floki.find(document, "thead th") |> Enum.map(&(Floki.text(&1) |> String.trim()))
 

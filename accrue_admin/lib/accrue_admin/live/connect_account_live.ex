@@ -180,8 +180,7 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
           <:facts>
             <.account_identity_badge account={@account} />
             <span><%= @account.type |> humanize() %></span>
-            <span><%= owner_summary(@account) %></span>
-            <span><%= account_status(@account) %></span>
+            <span>Local owner reference: <%= owner_summary(@account) %></span>
           </:facts>
         </Detail.summary_card>
 
@@ -596,7 +595,11 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
         value: readiness_summary(account)
       },
       %{
-        label: AccrueAdmin.Copy.connect_account_summary_label_owner(),
+        label: "Local authorization",
+        value: local_authorization_summary(account)
+      },
+      %{
+        label: "Local owner reference",
         value: owner_summary(account)
       },
       %{
@@ -692,7 +695,7 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
   defp capability_requirement_fields(account) do
     [
       %{
-        label: AccrueAdmin.Copy.connect_account_detail_label_owner(),
+        label: "Local owner reference",
         value: owner_summary(account)
       },
       %{
@@ -1109,9 +1112,6 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
     do:
       "#{account.owner_type || AccrueAdmin.Copy.connect_accounts_row_owner_fallback()} #{account.owner_id || "--"}"
 
-  defp readiness_summary(%{deauthorized_at: %DateTime{} = value}),
-    do: account_status(%{deauthorized_at: value})
-
   defp readiness_summary(account) do
     observations =
       Enum.map(["charges_enabled", "payouts_enabled", "details_submitted"], fn key ->
@@ -1130,16 +1130,15 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
     end
   end
 
-  defp account_status(%{deauthorized_at: %DateTime{} = value} = account) do
-    assigns = %{value: value, id: "connect-account-deauthorized-#{account.id}"}
+  defp local_authorization_summary(%{deauthorized_at: %DateTime{} = value, id: id}) do
+    assigns = %{value: value, id: "connect-account-local-deauthorization-#{id}"}
 
     ~H"""
-    <span><%= AccrueAdmin.Copy.connect_account_status_deauthorized_prefix() %> <Timestamp.timestamp value={@value} id={@id} /></span>
+    <span>Local deauthorization recorded <Timestamp.timestamp value={@value} id={@id} /></span>
     """
   end
 
-  defp account_status(_account),
-    do: AccrueAdmin.Copy.connect_account_status_active_authorization()
+  defp local_authorization_summary(_account), do: "No local deauthorization recorded"
 
   defp observed_enabled_label(account, key) do
     case Map.fetch(account.data || %{}, key) do

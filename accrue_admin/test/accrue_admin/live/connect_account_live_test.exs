@@ -83,7 +83,7 @@ defmodule AccrueAdmin.ConnectAccountLiveTest do
 
     for label <- [
           "Last stored Stripe snapshot readiness",
-          "Owner",
+          "Local owner reference",
           "Country",
           "Charges enabled",
           "Payouts enabled",
@@ -173,7 +173,8 @@ defmodule AccrueAdmin.ConnectAccountLiveTest do
            ) == 1
 
     assert Floki.text(summary_card) =~ "Organization storybook-connected-accounts"
-    assert Floki.text(summary_card) =~ "active authorization"
+    assert Floki.text(summary_card) =~ "Local owner reference"
+    assert html =~ "No local deauthorization recorded"
   end
 
   test "renders RelatedResources card with events link", %{

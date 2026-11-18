@@ -17,8 +17,6 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
     StatStrip
   }
 
-  alias AccrueAdmin.Components.Timestamp
-
   alias AccrueAdmin.Copy
   alias AccrueAdmin.Queries.ConnectAccounts
   alias AccrueAdmin.ScopedPath
@@ -173,17 +171,19 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
               label: Copy.connect_accounts_table_column_account(),
               render: &account_link(&1, @admin_mount_path, @current_owner_scope, @params, :table)
             },
-            %{label: Copy.connect_accounts_table_column_owner(), render: &owner_summary/1},
+            %{label: "Local owner reference", render: &owner_summary/1},
+            %{label: "Contact", render: &contact_summary/1},
             %{label: "Last stored Stripe snapshot readiness", render: &readiness_summary(&1, @current_owner_scope)},
             %{label: "Local platform fee override", render: &override_summary(&1, @current_owner_scope)},
-            %{label: Copy.connect_accounts_table_column_status(), render: &status_summary/1}
+            %{label: "Local authorization", render: &status_summary/1}
           ]}
           card_title={&account_link(&1, @admin_mount_path, @current_owner_scope, @params, :card)}
           card_fields={[
-            %{label: Copy.connect_accounts_table_column_owner(), render: &owner_summary/1},
+            %{label: "Local owner reference", render: &owner_summary/1},
+            %{label: "Contact", render: &contact_summary/1},
             %{label: "Last stored Stripe snapshot readiness", render: &readiness_summary(&1, @current_owner_scope)},
             %{label: "Local platform fee override", render: &override_summary(&1, @current_owner_scope)},
-            %{label: Copy.connect_accounts_table_column_status(), render: &status_summary/1}
+            %{label: "Local authorization", render: &status_summary/1}
           ]}
           filter_fields={connect_filter_fields(@params)}
           empty_action_href={
@@ -556,6 +556,18 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
   defp owner_summary(row),
     do: "#{row.owner_type || Copy.connect_accounts_row_owner_fallback()} #{row.owner_id || "--"}"
 
+  defp contact_summary(row) do
+    [
+      if(is_binary(row.country) and row.country != "", do: String.upcase(row.country)),
+      if(is_binary(row.email) and row.email != "", do: row.email)
+    ]
+    |> Enum.reject(&is_nil/1)
+    |> case do
+      [] -> "Contact unavailable"
+      values -> Enum.join(values, " · ")
+    end
+  end
+
   defp readiness_summary(row, owner_scope) do
     case load_scoped_account(row.id, owner_scope) do
       nil ->
@@ -614,21 +626,8 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
 
   defp load_scoped_account(id, _owner_scope), do: Repo.get(Account, id)
 
-  defp status_summary(%{deauthorized_at: %DateTime{} = value} = row) do
-    assigns = %{value: value, id: "connect-account-row-deauthorized-#{row.id}"}
-
-    ~H"""
-    <span><%= Copy.connect_accounts_status_deauthorized_prefix() %> <Timestamp.timestamp value={@value} id={@id} /></span>
-    """
-  end
-
-  defp status_summary(row) do
-    if row.country do
-      "#{String.upcase(row.country)} · #{row.email || Copy.connect_accounts_status_no_email()}"
-    else
-      row.email || Copy.connect_accounts_status_no_email()
-    end
-  end
+  defp status_summary(%{deauthorized_at: %DateTime{}}), do: "Local deauthorization recorded"
+  defp status_summary(_row), do: "No local deauthorization recorded"
 
   defp has_override?(account) do
     account

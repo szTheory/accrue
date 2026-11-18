@@ -78,6 +78,15 @@ async function settledPilotContext(page, route) {
   await page.evaluate(async () => { await document.fonts.ready; });
 }
 
+async function resetScrollForCapture(page) {
+  await page.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    window.scrollTo(0, 0);
+    for (const element of document.querySelectorAll("*")) element.scrollTop = 0;
+  });
+  await page.locator("h1").first().scrollIntoViewIfNeeded();
+}
+
 async function recordCapture(page, name, outputSuffix, captures) {
   await page.evaluate(async () => { await document.fonts.ready; });
   const imagePath = path.join(phaseEvidenceDir, `pilot-${captureStage}-${name}-${outputSuffix}.png`);
@@ -182,6 +191,7 @@ test.describe("Phase 257.9 connected account mounted pilot", () => {
     await expect(page).not.toHaveURL(/(?:^|[?&])org=/);
     const collectionUrl = new URL(page.url());
     const collectionRoute = `${collectionUrl.pathname}${collectionUrl.search}`;
+    await resetScrollForCapture(page);
     await recordCapture(page, "collection", runSuffix, captures);
 
     const accountLink = collectionRow.locator("a.ax-link").first();
@@ -206,15 +216,18 @@ test.describe("Phase 257.9 connected account mounted pilot", () => {
     await recordCapture(page, "detail", runSuffix, captures);
 
     if (captureStage === "after") {
-      await page.getByRole("button", { name: "Edit platform fee override" }).click();
-      const feeForm = page.locator('form[data-ax-action-drawer-form][phx-submit="save_override"]');
+      await page.locator('[data-ax-primary-action]').click();
+      const feeDrawer = page.locator("#connect-platform-fee-drawer");
+      const feeForm = feeDrawer.locator('form[data-ax-action-drawer-form][phx-submit="save_override"]');
       await expect(feeForm).toBeVisible();
       await feeForm.locator('input[name="override[preview_amount_minor]"]').fill("10000");
       await feeForm.locator('input[name="override[preview_currency]"]').fill("usd");
       await expect(feeForm).toContainText("Preview");
-      await feeForm.getByRole("button", { name: "Cancel", exact: true }).click();
-      await expect(feeForm).toHaveCount(0);
-      await expect(page.locator(".ax-summary-list")).toContainText("1.5% percent");
+      await feeDrawer.getByRole("button", { name: "Close", exact: true }).click();
+      await expect(feeDrawer).toHaveCount(0);
+      const feePolicySection = page.locator('details[data-ax-drill-section="platform-fee-policy"]');
+      await feePolicySection.locator("summary").click();
+      await expect(feePolicySection).toContainText("1.5% percent");
       const breadcrumbReturn = page.locator('[aria-label="Breadcrumb"] a').first();
       const breadcrumbHref = await breadcrumbReturn.getAttribute("href");
       expectSameFilteredCollection(new URL(breadcrumbHref, page.url()).toString());
