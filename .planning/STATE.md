@@ -4,18 +4,18 @@ milestone: v1.69
 milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "257.8"
 current_phase_name: Webhook failure and replay reachability
-current_plan: Not started
-status: planning
-stopped_at: Phase 257.7 complete, ready to plan Phase 257.8
-last_updated: "2026-11-17T22:22:44.105Z"
+current_plan: 2
+status: executing
+stopped_at: Completed 257.8-01-PLAN.md; next is 257.8-02
+last_updated: "2026-11-18T01:20:44.410Z"
 last_activity: 2026-11-17
 last_activity_desc: Phase 257.7 complete, transitioned to Phase 257.8
-state_head: d8efb3380f22a774f89c92e03389c1baf544cd4d
+state_head: 569ea0ed0b06f6f7c8250abd75f19fb4e52dd945
 progress:
   total_phases: 18
   completed_phases: 11
-  total_plans: 77
-  completed_plans: 77
+  total_plans: 79
+  completed_plans: 78
   percent: 61
 ---
 
@@ -40,9 +40,9 @@ See: .planning/PROJECT.md (updated 2026-11-17)
 ## Current Position
 
 Phase: 257.8 — Webhook failure and replay reachability
-Current Plan: Not started
-Total Plans in Phase: 4
-Status: Ready to plan
+Current Plan: 2
+Total Plans in Phase: 2
+Status: Ready to execute
 Last activity: 2026-11-17 — Phase 257.7 complete, transitioned to Phase 257.8
 
 
@@ -318,6 +318,7 @@ Last activity: 2026-11-17 — Phase 257.7 complete, transitioned to Phase 257.8
 | Phase 257.7 P02 | 34m | 2 tasks | 10 files |
 | Phase 257.7 P03 | 28m | 2 tasks | 7 files |
 | Phase 257.7 P04 | 75m | 3 tasks | 15 files |
+| Phase 257.8 P01 | 89min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -805,6 +806,9 @@ Last activity: 2026-11-17 — Phase 257.7 complete, transitioned to Phase 257.8
 - [Phase 257.7]: Accept only the two exact canonical visual cases; keep the mounted event-detail capture supplemental.
 - [Phase 257.7]: Keep F12 viewport/zoom unknown, full-screen partial-history visuals unassessed, comprehension/adopter fit unmeasured, and provider outcomes unclaimed.
 - [Phase 257.7]: Leave DES-02 support-only and already complete under Phase 257.2; do not change REQUIREMENTS.md.
+- [Phase 257.8]: Reuse the unchanged IdBadge and clipboard hook; display processor event and local delivery IDs as separate labeled values.
+- [Phase 257.8]: Preserve scoped reread, validated return, fresh step-up, eligibility, and claim-time owner checks without changing replay production code.
+- [Phase 257.8]: Use separate narrow identity and recovery screenshots and bind acceptance to current source, receipt, image, and reviewer hashes.
 
 ### Pending Todos
 
@@ -948,8 +952,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-17T20:31:12.858Z
-Stopped at: Phase 257.7 complete, ready to plan Phase 257.8
+Last session: 2026-11-18T01:20:42.580Z
+Stopped at: Completed 257.8-01-PLAN.md; next is 257.8-02
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
