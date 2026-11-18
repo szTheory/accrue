@@ -2196,6 +2196,29 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert detail_html =~ "Annual discount"
     assert detail_html =~ "ANNUAL15"
 
+    annual_coupon_id = AdminCatalogCommercialScenarios.annual_coupon_id()
+    stored_coupon = TestRepo.get!(Accrue.Billing.Coupon, annual_coupon_id)
+    assert stored_coupon.valid == false
+
+    collection_document = Floki.parse_document!(collection_production_html)
+
+    collection_row =
+      collection_document
+      |> Floki.find("tr[data-row-id='#{annual_coupon_id}']")
+      |> hd()
+
+    assert Floki.text(collection_row) =~ AccrueAdmin.Copy.coupon_status_invalid()
+
+    detail_document = Floki.parse_document!(detail_production_html)
+
+    detail_summary =
+      detail_document
+      |> Floki.find("[data-ax-summary-list]")
+      |> hd()
+
+    assert Floki.text(detail_summary) =~ AccrueAdmin.Copy.coupon_status_invalid(),
+           "the detail keeps the persisted validity for the same Annual discount ID"
+
     states = Map.new(collection.state_matrix, &{&1.name, &1})
 
     assert MapSet.new(Map.keys(states)) ==
@@ -2292,6 +2315,31 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
              :coupon_review,
              :promotion_code_review
            ]
+  end
+
+  test "ordinary Annual coupon detail contains only its named promotion-code record" do
+    alias AccrueAdmin.Storybook.AdminCatalogCommercialScenarios
+    alias AccrueAdmin.Storybook.AdminCatalogStory
+
+    detail = AdminCatalogStory.metadata("screen.coupon.detail")
+    html = render_catalog(detail.id, "default") |> Floki.parse_document!()
+    annual_coupon_id = AdminCatalogCommercialScenarios.annual_coupon_id()
+
+    annual_code =
+      TestRepo.get_by!(Accrue.Billing.PromotionCode,
+        coupon_id: annual_coupon_id,
+        code: "ANNUAL15"
+      )
+
+    rows = Floki.find(html, "[data-ax-drill-section='promotion-codes'] .ax-list-row")
+    assert length(rows) == 1, "ordinary detail must not pull in named stress records"
+
+    [row] = rows
+    [link] = Floki.find(row, "a")
+    assert Floki.text(link) == "ANNUAL15"
+
+    assert Floki.attribute(link, "href") |> hd() =~
+             "/promotion-codes/#{annual_code.id}"
   end
 
   test "promotion-code collection and detail catalog entries preserve code and coupon identity" do
