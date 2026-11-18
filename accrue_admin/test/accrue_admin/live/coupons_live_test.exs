@@ -512,7 +512,10 @@ defmodule AccrueAdmin.CouponsLiveTest do
     assert row
 
     assert length(
-             Floki.find(row, "[data-clipboard-text='coupon_spring'][aria-label='Copy coupon ID']")
+             Floki.find(
+               row,
+               "[data-clipboard-text='coupon_spring'][aria-label='Copy coupon processor ID'][data-clipboard-label='coupon processor ID']"
+             )
            ) == 1
 
     card =
@@ -524,11 +527,63 @@ defmodule AccrueAdmin.CouponsLiveTest do
     assert length(
              Floki.find(
                card,
-               "[data-clipboard-text='coupon_spring'][aria-label='Copy coupon ID']"
+               "[data-clipboard-text='coupon_spring'][aria-label='Copy coupon processor ID'][data-clipboard-label='coupon processor ID']"
              )
            ) == 1
 
     assert length(Floki.find(card, "[data-clipboard-text]")) == 1
+  end
+
+  test "unnamed coupons keep a neutral identity and label the copied identifier", %{conn: conn} do
+    processor_coupon =
+      insert_coupon(%{
+        name: nil,
+        processor_id: "coupon_unnamed_identity",
+        valid: true
+      })
+
+    local_coupon =
+      insert_coupon(%{
+        name: nil,
+        processor_id: nil,
+        valid: true
+      })
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    assert {:ok, _view, html} = live(conn, "/billing/coupons?view=all")
+    document = Floki.parse_document!(html)
+
+    for coupon <- [processor_coupon, local_coupon] do
+      [row] = Floki.find(document, "tr[data-row-id='#{coupon.id}']")
+      assert row |> Floki.find(".ax-data-table-identity-primary") |> Floki.text() == "Coupon"
+    end
+
+    [processor_row] = Floki.find(document, "tr[data-row-id='#{processor_coupon.id}']")
+
+    assert length(
+             Floki.find(
+               processor_row,
+               "[data-clipboard-text='coupon_unnamed_identity'][aria-label='Copy coupon processor ID'][data-clipboard-label='coupon processor ID']"
+             )
+           ) == 1
+
+    [local_row] = Floki.find(document, "tr[data-row-id='#{local_coupon.id}']")
+
+    assert length(
+             Floki.find(
+               local_row,
+               "[data-clipboard-text='#{local_coupon.id}'][aria-label='Copy local coupon ID'][data-clipboard-label='local coupon ID']"
+             )
+           ) == 1
+
+    for coupon <- [processor_coupon, local_coupon] do
+      detail_conn =
+        Phoenix.ConnTest.init_test_session(Phoenix.ConnTest.build_conn(), admin_token: "admin")
+
+      assert {:ok, _detail_view, detail_html} = live(detail_conn, "/billing/coupons/#{coupon.id}")
+      detail_document = Floki.parse_document!(detail_html)
+      assert detail_document |> Floki.find("h1") |> Enum.map(&Floki.text/1) == ["Coupon"]
+    end
   end
 
   test "filter patches keep the coupon name, ID, and detail link in agreement", %{conn: conn} do

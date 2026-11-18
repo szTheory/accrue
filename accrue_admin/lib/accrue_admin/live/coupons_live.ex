@@ -312,6 +312,7 @@ defmodule AccrueAdmin.Live.CouponsLive do
 
   defp coupon_link(row, mount_path, owner_scope, params, presentation) do
     label = coupon_label(row)
+    {id_value, id_label, id_copy_label} = coupon_id_badge(row)
     return_to = coupon_return_path(mount_path, owner_scope, params)
 
     href =
@@ -323,16 +324,26 @@ defmodule AccrueAdmin.Live.CouponsLive do
       href: href,
       label: label,
       badge_id: "ax-id-badge-coupon-#{row.id}#{if presentation == :card, do: "-card", else: ""}",
-      id_value: row.processor_id || to_string(row.id)
+      id_value: id_value,
+      id_label: id_label,
+      id_copy_label: id_copy_label
     }
 
     ~H"""
     <DataTable.identity_cell label={@label}>
       <:primary><.link href={@href} class="ax-link"><%= @label %></.link></:primary>
-      <:secondary><IdBadge.id_badge id={@badge_id} id_value={@id_value} label="Copy coupon ID" copy_label="coupon ID" variant="plain" /></:secondary>
+      <:secondary><IdBadge.id_badge id={@badge_id} id_value={@id_value} label={@id_label} copy_label={@id_copy_label} variant="plain" /></:secondary>
     </DataTable.identity_cell>
     """
   end
+
+  defp coupon_id_badge(%{processor_id: processor_id})
+       when is_binary(processor_id) and processor_id != "" do
+    {processor_id, "Copy coupon processor ID", "coupon processor ID"}
+  end
+
+  defp coupon_id_badge(%{id: id}),
+    do: {to_string(id), "Copy local coupon ID", "local coupon ID"}
 
   defp coupon_return_path(mount_path, owner_scope, params) do
     filters = filter_params(params)
@@ -341,7 +352,11 @@ defmodule AccrueAdmin.Live.CouponsLive do
     AccrueAdmin.ScopedPath.build(mount_path, "/coupons", owner_scope, Map.merge(filters, view))
   end
 
-  defp coupon_label(row), do: row.name || row.processor_id || row.id
+  defp coupon_label(%{name: name}) when is_binary(name) do
+    if String.trim(name) != "", do: name, else: Copy.coupon_page_title_show()
+  end
+
+  defp coupon_label(_row), do: Copy.coupon_page_title_show()
 
   defp discount_summary(%{amount_off_minor: amount, currency: currency})
        when is_integer(amount) and amount > 0,
