@@ -4,18 +4,18 @@ milestone: v1.69
 milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "257.9"
 current_phase_name: Connected-account readiness and attention
-current_plan: 2
+current_plan: 3
 status: executing
-stopped_at: Completed 257.9-01-PLAN.md
-last_updated: "2026-11-18T12:32:22Z"
+stopped_at: Completed 257.9-02-PLAN.md
+last_updated: "2026-11-18T13:25:59.409Z"
 last_activity: 2026-11-18
 last_activity_desc: Phase 257.9 Plan 01 complete; Plan 02 ready
-state_head: c287da87167c73e3a5be899d5cc4664907c050ac
+state_head: 07b20be56edaee0ecbc5215afcb6b5355a30f5ad
 progress:
   total_phases: 18
   completed_phases: 12
   total_plans: 82
-  completed_plans: 80
+  completed_plans: 81
   percent: 67
 ---
 
@@ -40,7 +40,7 @@ See: .planning/PROJECT.md (updated 2026-11-17)
 ## Current Position
 
 Phase: 257.9 (Connected-account readiness and attention) — READY TO EXECUTE
-Current Plan: 2
+Current Plan: 3
 Total Plans in Phase: 3
 Status: Ready to execute
 Last activity: 2026-11-18 — Phase 257.9 Plan 01 complete; Plan 02 ready
@@ -322,6 +322,7 @@ Last activity: 2026-11-18 — Phase 257.9 Plan 01 complete; Plan 02 ready
 | Phase 257.8 P01 | 89min | 3 tasks | 6 files |
 | Phase 257.8 P02 | 149min | 3 tasks | 12 files |
 | Phase 257.9 P01 | 146min | 3 tasks | 54 files |
+| Phase 257.9 P02 | 50m | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -815,6 +816,9 @@ Last activity: 2026-11-18 — Phase 257.9 Plan 01 complete; Plan 02 ready
 - [Phase 257.9]: Stored readiness uses only recorded snapshot fields; absent fields stay Unknown and local deauthorization remains separate.
 - [Phase 257.9]: The mounted pilot preserves session-resolved global scope and the validated filtered return path; no provider outcome is inferred.
 - [Phase 257.9]: DES-02 is supporting authority for this pilot; this plan does not independently complete it.
+- [Phase 257.9]: Needs attention remains the exact local predicate; All accounts is a separate lens with neutral copy.
+- [Phase 257.9]: Connect failure recovery uses existing DataTable copy options and a test-only runtime Repo forwarder; no production failure seam was added.
+- [Phase 257.9]: Storybook stress fixtures use a named owner scope while stable fixture identities remain unchanged.
 
 ### Pending Todos
 
@@ -958,8 +962,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-18T12:27:29.845Z
-Stopped at: Completed 257.9-01-PLAN.md
+Last session: 2026-11-18T13:25:57.627Z
+Stopped at: Completed 257.9-02-PLAN.md
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
