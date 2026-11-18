@@ -351,12 +351,29 @@ defmodule AccrueAdmin.CouponLiveTest do
 
   test "redirects with flash when coupon id is malformed", %{conn: conn} do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    test_pid = self()
 
-    result = live(conn, "/billing/coupons/not-a-uuid")
+    log =
+      ExUnit.CaptureLog.capture_log(fn ->
+        result =
+          try do
+            {:returned, live(conn, "/billing/coupons/not-a-uuid")}
+          rescue
+            error -> {:raised, error}
+          end
 
-    assert {:error, {:redirect, redirect_info}} = result
+        send(test_pid, {:malformed_id_live_result, result})
+      end)
+
+    assert_receive {:malformed_id_live_result, result}
+
+    assert match?({:returned, {:error, {:redirect, _redirect_info}}}, result),
+           "expected a not-found redirect, got #{inspect(result)}; captured log: #{log}"
+
+    assert {:returned, {:error, {:redirect, redirect_info}}} = result
     assert redirect_info.to =~ "/billing/coupons"
     assert redirect_info[:flash] != nil
+    refute log =~ "Ecto.Query.CastError"
   end
 
   test "detail read failure is distinct from not-found and retry restores coupon terms and codes",
