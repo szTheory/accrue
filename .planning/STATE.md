@@ -4,18 +4,18 @@ milestone: v1.69
 milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "257.9"
 current_phase_name: Connected-account readiness and attention
-current_plan: Not started
+current_plan: 2
 status: executing
-stopped_at: Phase 257.8 complete, ready to plan Phase 257.9
-last_updated: "2026-11-18T09:25:51.069Z"
+stopped_at: Completed 257.9-01-PLAN.md
+last_updated: "2026-11-18T12:32:22Z"
 last_activity: 2026-11-18
-last_activity_desc: Phase 257.8 complete, transitioned to Phase 257.9
-state_head: be9851dbfb3bed7d05f4d8034b043fc68e48483d
+last_activity_desc: Phase 257.9 Plan 01 complete; Plan 02 ready
+state_head: c287da87167c73e3a5be899d5cc4664907c050ac
 progress:
   total_phases: 18
   completed_phases: 12
   total_plans: 82
-  completed_plans: 79
+  completed_plans: 80
   percent: 67
 ---
 
@@ -27,8 +27,8 @@ See: .planning/PROJECT.md (updated 2026-11-17)
 
 **Core value:** A Phoenix developer can install Accrue and its companion admin UI and launch a real SaaS with subscription billing on day one, without avoidable integration or release risk.
 
-**Current focus:** Phase 257.8 — webhook-failure-and-replay-reachability
-**Owner direction and next boundary:** Phases 257.3–257.7 are complete. The owner approved follow-ups 257.5–257.13 in order with recorded dependencies; Phase 257.8 is next. Phase 258 stays downstream until required follow-up work is complete or the owner explicitly accepts a specific deferral consequence. Operator comprehension remains unmeasured and nonblocking.
+**Current focus:** Phase 257.9 — connected-account readiness and attention; Plan 01 is complete and Plan 02 is next.
+**Owner direction and next boundary:** Phases 257.3–257.8 are complete. The owner approved follow-ups 257.9–257.13 in order with recorded dependencies; Plan 01 is accepted and Plan 02 is next. Phase 258 stays downstream until required follow-up work is complete or the owner explicitly accepts a specific deferral consequence. Operator comprehension remains unmeasured and nonblocking.
 **Review setup correction:** The owner found the initial mounted review used the legacy branding fallback. The server on port 42179 was launched with `ACCRUE_ADMIN_E2E_BRAND_PROFILE=accrue`, matching Phoenix Storybook. Its current Storybook JavaScript asset is now older than the checked-in bundle, so restart it before presenting a later review. Focused headless checks verified the profile, fonts/marks, light/dark palettes, narrow reflow and scoped customer/subscription return. Use the corrected startup in `257-UAT-RUNBOOK.md`; operator comprehension remains unmeasured/non-blocking under the owner-revised acceptance.
 **Component-theme correction:** Subsequent owner screenshots found a saved-dark AppShell overriding the root profile with legacy tokens. The shared CSS now inherits mounted theme state correctly and applies the missing brandbook Admin type/shape/title-line roles. The saved-preference regression passes on desktop/mobile; detailed current checks are in `.planning/notes/2026-11-10-admin-brand-theme-correction.md`. This supersedes the earlier canvas-only evidence; the reported gap is now closed by independent automated/expert verification; the owner waived manual observation.
 **Progress:** [███████░░░] 67%
@@ -40,10 +40,10 @@ See: .planning/PROJECT.md (updated 2026-11-17)
 ## Current Position
 
 Phase: 257.9 (Connected-account readiness and attention) — READY TO EXECUTE
-Current Plan: Not started
+Current Plan: 2
 Total Plans in Phase: 3
 Status: Ready to execute
-Last activity: 2026-11-18 — Phase 257.8 complete, transitioned to Phase 257.9
+Last activity: 2026-11-18 — Phase 257.9 Plan 01 complete; Plan 02 ready
 
 
 ## Performance Metrics
@@ -321,6 +321,7 @@ Last activity: 2026-11-18 — Phase 257.8 complete, transitioned to Phase 257.9
 | Phase 257.7 P04 | 75m | 3 tasks | 15 files |
 | Phase 257.8 P01 | 89min | 3 tasks | 6 files |
 | Phase 257.8 P02 | 149min | 3 tasks | 12 files |
+| Phase 257.9 P01 | 146min | 3 tasks | 54 files |
 
 ## Accumulated Context
 
@@ -811,6 +812,9 @@ Last activity: 2026-11-18 — Phase 257.8 complete, transitioned to Phase 257.9
 - [Phase 257.8]: Reuse the unchanged IdBadge and clipboard hook; display processor event and local delivery IDs as separate labeled values.
 - [Phase 257.8]: Preserve scoped reread, validated return, fresh step-up, eligibility, and claim-time owner checks without changing replay production code.
 - [Phase 257.8]: Use separate narrow identity and recovery screenshots and bind acceptance to current source, receipt, image, and reviewer hashes.
+- [Phase 257.9]: Stored readiness uses only recorded snapshot fields; absent fields stay Unknown and local deauthorization remains separate.
+- [Phase 257.9]: The mounted pilot preserves session-resolved global scope and the validated filtered return path; no provider outcome is inferred.
+- [Phase 257.9]: DES-02 is supporting authority for this pilot; this plan does not independently complete it.
 
 ### Pending Todos
 
@@ -954,8 +958,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-18T03:51:53.304Z
-Stopped at: Phase 257.8 complete, ready to plan Phase 257.9
+Last session: 2026-11-18T12:27:29.845Z
+Stopped at: Completed 257.9-01-PLAN.md
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
