@@ -463,11 +463,12 @@ async function exerciseMountedCouponJob(page, { captureStage: stage, expectCorre
   await page.goBack();
   await expect(page.locator(".ax-summary-card")).toContainText("Annual discount");
 
-  const returnLink = page.locator(".ax-page > p > a").first();
+  const returnLink = page.getByRole("link", { name: "Back to coupons", exact: true });
+  await expect(returnLink).toHaveCount(1);
   const returnHref = await returnLink.getAttribute("href");
   const validatedReturn = new URL(returnHref, page.url());
   expect(validatedReturn.pathname).toBe("/billing/coupons");
-  expect(validatedReturn.searchParams.get("view")).toBe("all");
+  expect(validatedReturn.searchParams.get("view"), `return link must preserve the All lens: ${returnHref}`).toBe("all");
   expect(validatedReturn.searchParams.get("q")).toBe("Annual discount");
   await returnLink.click();
   await assertMatchingCouponResults(page);
