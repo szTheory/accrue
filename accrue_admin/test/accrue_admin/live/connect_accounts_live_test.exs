@@ -27,6 +27,67 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
     def actor_id(user), do: user[:id]
   end
 
+  defmodule RepoFailureSwitch do
+    use Agent
+
+    def start_link(_opts) do
+      Agent.start_link(fn -> %{armed?: false, failed_collection_reads: 0} end, name: __MODULE__)
+    end
+
+    def fail_next_collection_read,
+      do: Agent.update(__MODULE__, &Map.put(&1, :armed?, true))
+
+    def intercept_collection_read?(queryable) do
+      if connected_account_query?(queryable) do
+        Agent.get_and_update(__MODULE__, fn
+          %{armed?: true} = state ->
+            {true,
+             %{state | armed?: false, failed_collection_reads: state.failed_collection_reads + 1}}
+
+          state ->
+            {false, state}
+        end)
+      else
+        false
+      end
+    end
+
+    def failed_collection_reads,
+      do: Agent.get(__MODULE__, & &1.failed_collection_reads)
+
+    defp connected_account_query?(queryable) do
+      case Ecto.Queryable.to_query(queryable).from do
+        %Ecto.Query.FromExpr{source: {_table, Accrue.Connect.Account}} -> true
+        _ -> false
+      end
+    end
+  end
+
+  defmodule ForwardingRepo do
+    alias AccrueAdmin.ConnectAccountsLiveTest.RepoFailureSwitch
+    alias AccrueAdmin.TestRepo
+
+    def all(queryable, opts \\ []) do
+      if RepoFailureSwitch.intercept_collection_read?(queryable) do
+        raise DBConnection.ConnectionError, message: "selected Connect collection read failed"
+      end
+
+      TestRepo.all(queryable, opts)
+    end
+
+    def one(queryable, opts \\ []), do: TestRepo.one(queryable, opts)
+
+    def get(schema, id, opts \\ []), do: TestRepo.get(schema, id, opts)
+
+    def aggregate(queryable, aggregate, field \\ nil, opts \\ [])
+
+    def aggregate(queryable, aggregate, nil, opts),
+      do: TestRepo.aggregate(queryable, aggregate, opts)
+
+    def aggregate(queryable, aggregate, field, opts),
+      do: TestRepo.aggregate(queryable, aggregate, field, opts)
+  end
+
   setup do
     prior = Application.get_env(:accrue, :auth_adapter)
     Application.put_env(:accrue, :auth_adapter, AuthAdapter)
@@ -73,6 +134,42 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
     assert html =~ contract.page_header.title
     assert html =~ "Review all connected accounts and their stored readiness."
     assert_single_filter_form(html)
+  end
+
+  test "Connect initial read uses its own failure copy and Retry restores the queue", %{
+    conn: conn
+  } do
+    start_supervised!(RepoFailureSwitch)
+    previous_repo = Application.fetch_env!(:accrue, :repo)
+    on_exit(fn -> Application.put_env(:accrue, :repo, previous_repo) end)
+    Application.put_env(:accrue, :repo, ForwardingRepo)
+    RepoFailureSwitch.fail_next_collection_read()
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+
+    assert {:ok, view, failed_html} =
+             live(conn, "/billing/connect?needs_attention=true&q=acct_other")
+
+    failed_document = Floki.parse_document!(failed_html)
+    assert failed_html =~ "Connected accounts unavailable"
+    assert failed_html =~ Copy.connect_accounts_error_view_failed()
+    refute failed_html =~ "History unavailable"
+    refute failed_html =~ "selected Connect collection read failed"
+    refute failed_html =~ "Showing 0 connected accounts"
+    assert Floki.find(failed_document, "[data-role='unavailable-state']") != []
+    assert RepoFailureSwitch.failed_collection_reads() == 1
+
+    recovered_html = view |> element("[data-role='retry-read']") |> render_click()
+    recovered_document = Floki.parse_document!(recovered_html)
+
+    [active_lens] =
+      Floki.find(recovered_document, "nav[data-ax-view-nav] a[aria-current='page']")
+
+    assert Floki.text(active_lens) |> String.trim() == "Needs attention"
+    assert recovered_html =~ "acct_other"
+    assert recovered_html =~ "Showing 1 connected account"
+    assert Floki.find(recovered_document, "[data-role='unavailable-state']") == []
+    assert RepoFailureSwitch.failed_collection_reads() == 1
   end
 
   test "connected account identity exposes the full Stripe ID through a copy action", %{
