@@ -252,6 +252,30 @@ defmodule AccrueAdmin.PromotionCodeLiveTest do
     refute html =~ "Navigate back to the discount definition"
   end
 
+  test "missing customer-facing code stays unknown and labels its processor identifier", %{
+    conn: conn
+  } do
+    code =
+      insert_promotion_code(nil, %{
+        code: nil,
+        processor_id: "promo_missing_customer_code",
+        active: true,
+        times_redeemed: 0,
+        max_redemptions: nil
+      })
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    assert {:ok, _view, html} = live(conn, "/billing/promotion-codes/#{code.id}")
+
+    document = Floki.parse_document!(html)
+    [title] = Floki.find(document, ".ax-summary-card h1")
+    assert Floki.text(title) |> String.trim() == "Promotion code"
+
+    terms = summary_terms(document)
+    assert terms["Code"] == Copy.PromotionCode.promotion_code_unknown_value()
+    assert terms["Processor code ID"] == "promo_missing_customer_code"
+  end
+
   test "breadcrumbs preserve active organization scope", %{
     conn: conn,
     promotion_code: promotion_code
@@ -366,6 +390,16 @@ defmodule AccrueAdmin.PromotionCodeLiveTest do
     |> Floki.find("[data-ax-drill-section=parent-coupon] summary")
     |> Floki.text()
     |> String.trim()
+  end
+
+  defp summary_terms(document) do
+    document
+    |> Floki.find("[data-ax-summary-list] .ax-summary-list-row")
+    |> Map.new(fn row ->
+      label = row |> Floki.find("dt") |> Floki.text() |> String.trim()
+      value = row |> Floki.find("dd.ax-summary-list-value") |> Floki.text() |> String.trim()
+      {label, value}
+    end)
   end
 
   defp major_band_order(html) do

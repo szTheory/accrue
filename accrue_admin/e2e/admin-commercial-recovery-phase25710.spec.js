@@ -16,6 +16,10 @@ const expectMissingCorrection = process.env.ACCRUE_PHASE25710_TDD_MISSING_RED ==
 const laneNonce = process.env.PHASE252_E2E_NONCE;
 const COUPON_ID = "00000000-0000-0000-0000-000000002573";
 const ANNUAL_CODE_ID = "00000000-0000-0000-0000-000000002579";
+const UNLINKED_CODE_ID = "00000000-0000-0000-0000-000000002581";
+const BOUNDARY_CODE_ID = "00000000-0000-0000-0000-000000002582";
+const DUPLICATE_CODE_ID = "00000000-0000-0000-0000-000000002584";
+const DUPLICATE_CODE_PEER_ID = "00000000-0000-0000-0000-000000002585";
 const LONG_CODE_FRAGMENT = "phase256-commercial-code";
 const STORY_ROUTE = "/billing/dev/storybook/pages/commercial";
 const STORY_ROOT = "/billing/dev/storybook";
@@ -27,7 +31,11 @@ const sourcePaths = [
   "accrue_admin/e2e/support/admin-visual-helpers.js",
   "accrue_admin/lib/accrue_admin/live/coupons_live.ex",
   "accrue_admin/lib/accrue_admin/live/coupon_live.ex",
+  "accrue_admin/lib/accrue_admin/live/promotion_codes_live.ex",
+  "accrue_admin/lib/accrue_admin/live/promotion_code_live.ex",
+  "accrue_admin/lib/accrue_admin/queries/promotion_codes.ex",
   "accrue_admin/lib/accrue_admin/copy/coupon.ex",
+  "accrue_admin/lib/accrue_admin/copy/promotion_code.ex",
   "accrue_admin/lib/accrue_admin/scoped_path.ex",
   "accrue_admin/lib/accrue_admin/components/app_shell.ex",
   "accrue_admin/lib/accrue_admin/components/data_table.ex",
@@ -35,8 +43,6 @@ const sourcePaths = [
   "accrue_admin/storybook/_support/admin_catalog_commercial_scenarios.ex",
   "accrue_admin/storybook/_support/admin_catalog_story.ex",
   "storybook/pages/commercial.story.exs",
-  "accrue_admin/test/accrue_admin/dev/storybook_coverage_test.exs",
-  "accrue_admin/test/support/admin_catalog_test_fixtures.ex",
   "accrue_admin/assets/css/app.css",
   "accrue_admin/assets/css/theme.css",
   "accrue_admin/priv/static/accrue_admin.css",
@@ -233,6 +239,442 @@ test("257.10 coupon pilot - records matching identity, terms, recovery, and retu
   fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, { flag: "wx" });
   console.log(`Phase 257.10 coupon ${captureStage} manifest: ${path.relative(REPO_ROOT, manifestPath)}`);
 });
+
+test("257.10 promotion review - records exact code, parent, boundaries, and mounted return", async (
+  { page, request },
+  testInfo
+) => {
+  test.setTimeout(120_000);
+  const runDir = path.join(EVIDENCE_ROOT, `promotion-${captureStage}-${laneNonce}`);
+  if (fs.existsSync(runDir)) throw new Error(`Refusing to replace immutable evidence: ${runDir}`);
+  fs.mkdirSync(EVIDENCE_ROOT, { recursive: true });
+  fs.mkdirSync(runDir, { recursive: false });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await reset(request);
+  const seeded = await seed(request, "admin-catalog-storybook");
+
+  const storyUrls = await discoverStorybookStoryUrls(page, {
+    rootPath: STORY_ROOT,
+    loginPath: "/__e2e__/login",
+  });
+  const storyRoute = storyUrls.find((route) => {
+    const url = new URL(route, page.url());
+    return url.pathname.replace(/\/$/, "") === STORY_ROUTE;
+  });
+  expect(storyRoute, "Phoenix Storybook exposes the source-backed commercial page").toBeTruthy();
+
+  const captures = [];
+  const collection = await capturePromotionStoryState({
+    page,
+    storyRoute,
+    runDir,
+    entryId: "screen.promotion-code.collection",
+    state: "default",
+    captureName: "collection-default-compact",
+    screenshotSelector: `[data-row-id="${ANNUAL_CODE_ID}"]:visible`,
+    viewport: { width: 390, height: 844 },
+    sourceCases: [
+      "commercial::screen.promotion-code.collection::default::light::viewport-390",
+      "commercial::BR-ORDINARY-PROMOTION-SUPPLEMENTAL-02",
+      "commercial::BR-EXCEPTIONAL-PROMOTION-SUPPLEMENTAL-06",
+    ],
+    visibleRegion: "The compact promotion-code collection with exact ANNUAL15 identity, parent, stored status, expiry and redemption facts.",
+    captures,
+  });
+
+  const defaultCode = await capturePromotionStoryState({
+    page,
+    storyRoute,
+    runDir,
+    entryId: "screen.promotion-code.detail",
+    state: "default",
+    captureName: "detail-default-summary",
+    screenshotSelector: ".ax-summary-card",
+    viewport: { width: 1280, height: 900 },
+    sourceCases: [
+      "commercial::screen.promotion-code.detail::default::light::viewport-1280",
+      "commercial::BR-ORDINARY-PROMOTION-SUPPLEMENTAL-02",
+    ],
+    visibleRegion: "The exact customer-facing ANNUAL15 code identity and its separately labeled stored summary facts.",
+    captures,
+  });
+
+  const linkedParent = await capturePromotionStoryState({
+    page,
+    storyRoute,
+    runDir,
+    entryId: "screen.promotion-code.detail",
+    state: "default",
+    captureName: "detail-default-parent",
+    screenshotSelector: '[data-ax-drill-section="parent-coupon"]',
+    viewport: { width: 1280, height: 900 },
+    sourceCases: ["commercial::screen.promotion-code.detail::default::light::viewport-1280"],
+    visibleRegion: "The matching parent-coupon disclosure and scoped coupon destination for ANNUAL15.",
+    captures,
+  });
+
+  const noCoupon = await capturePromotionStoryState({
+    page,
+    storyRoute,
+    runDir,
+    entryId: "screen.promotion-code.detail",
+    state: "no_coupon",
+    captureName: "detail-no-coupon-parent",
+    screenshotSelector: '[data-ax-drill-section="parent-coupon"]',
+    viewport: { width: 1280, height: 900 },
+    sourceCases: [
+      "commercial::screen.promotion-code.detail::no_coupon::light::viewport-1280",
+      "commercial::BR-EXCEPTIONAL-PROMOTION-SUPPLEMENTAL-01",
+    ],
+    visibleRegion: "The explicitly unlinked code parent state without a coupon navigation link.",
+    captures,
+  });
+
+  const missing = await capturePromotionStoryState({
+    page,
+    storyRoute,
+    runDir,
+    entryId: "screen.promotion-code.detail",
+    state: "missing_evidence",
+    captureName: "detail-missing-evidence",
+    screenshotSelector: ".ax-page",
+    viewport: { width: 1280, height: 900 },
+    sourceCases: [
+      "commercial::screen.promotion-code.detail::missing_evidence::light::viewport-1280",
+      "commercial::BR-EXCEPTIONAL-PROMOTION-SUPPLEMENTAL-03",
+    ],
+    visibleRegion: "Unknown code, parent, activity, expiry and redemption fields with each missing field labeled as unrecorded.",
+    captures,
+  });
+
+  const boundary = await capturePromotionStoryState({
+    page,
+    storyRoute,
+    runDir,
+    entryId: "screen.promotion-code.detail",
+    state: "boundary",
+    captureName: "detail-redemption-boundary",
+    screenshotSelector: '[data-ax-drill-section="redemption-boundaries"]',
+    viewport: { width: 390, height: 844 },
+    sourceCases: [
+      "commercial::screen.promotion-code.detail::boundary::light::viewport-390",
+      "commercial::BR-EXCEPTIONAL-PROMOTION-SUPPLEMENTAL-04",
+    ],
+    visibleRegion: "The compact redemption-boundary disclosure showing its recorded count and reached limit as separately labeled values.",
+    captures,
+  });
+
+  if (captureStage === "before") {
+    expect(collection.rowIdentities).toContain(ANNUAL_CODE_ID);
+    expect(defaultCode.text).toContain("ANNUAL15");
+    expect(noCoupon.parentText).toContain("No coupon linked");
+    expect(missing.text).toContain(ANNUAL_CODE_ID);
+    expect(missing.parentText).toContain("No coupon linked");
+    expect(boundary.text).toContain("1 of 1");
+  } else {
+    expect(collection.rowIdentities).toContain(ANNUAL_CODE_ID);
+    expect(collection.text).toContain("ANNUAL15");
+    expect(collection.text).toContain("Redemption count");
+    expect(collection.text).toContain("Redemption limit");
+    expect(defaultCode.title).toBe("ANNUAL15");
+    expect(linkedParent.parentHref).toContain(`/coupons/${COUPON_ID}`);
+    expect(noCoupon.parentText).toContain("No coupon linked");
+    expect(noCoupon.parentHref).toBeNull();
+    expect(missing.title).toBe("Promotion code");
+    expect(missing.terms.Code).toBe("Not recorded");
+    expect(missing.parentText).toContain("Parent coupon not recorded");
+    expect(missing.text).toContain("Expiry");
+    expect(missing.text).toContain("Redemption count not recorded");
+    expect(boundary.text).toContain("Redemption count");
+    expect(boundary.text).toContain("1");
+    expect(boundary.text).toContain("Redemption limit");
+    expect(boundary.text).toContain("1 max");
+  }
+
+  const mounted = await exerciseMountedPromotionJob(page, { runDir, captures });
+  const manifest = {
+    schema: "phase25710-promotion-review-v1",
+    stage: captureStage,
+    lane_nonce: laneNonce,
+    generated_at: new Date().toISOString(),
+    source_revision: commitRevision(),
+    source_sha256: currentSourceHashes(),
+    brand_profile: "accrue",
+    theme: "light",
+    viewport_css_px: { width: 1280, height: 900 },
+    compact_viewport_css_px: { width: 390, height: 844 },
+    device_scale_factor: 1,
+    zoom: 1,
+    story_route: storyRoute,
+    identity: {
+      coupon_id: COUPON_ID,
+      promotion_code_id: ANNUAL_CODE_ID,
+      unlinked_promotion_code_id: UNLINKED_CODE_ID,
+      boundary_promotion_code_id: BOUNDARY_CODE_ID,
+      duplicate_promotion_code_ids: [DUPLICATE_CODE_ID, DUPLICATE_CODE_PEER_ID],
+      customer_facing_code: "ANNUAL15",
+      fixture_route: "admin-catalog-storybook",
+      fixture_counts: seeded,
+    },
+    captures,
+    mounted,
+    limits: [
+      "Static Phoenix Storybook images prove source-backed rendering only; the separate mounted receipt proves only local fixture navigation.",
+      "The stored active, expiry and redemption fields are local observations and do not prove provider freshness, eligibility or redemption outcomes.",
+      "Real operator comprehension and adopter fit remain unmeasured.",
+      "Only promotion-code states named in this manifest were visually reviewed.",
+    ],
+    captured_from_test_output: path.relative(REPO_ROOT, testInfo.outputDir),
+  };
+  const manifestPath = path.join(runDir, "manifest.json");
+  fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, { flag: "wx" });
+  console.log(`Phase 257.10 promotion ${captureStage} manifest: ${path.relative(REPO_ROOT, manifestPath)}`);
+});
+
+async function capturePromotionStoryState({
+  page,
+  storyRoute,
+  runDir,
+  entryId,
+  state,
+  captureName,
+  screenshotSelector,
+  viewport,
+  sourceCases,
+  visibleRegion,
+  captures,
+}) {
+  const route = await openCatalogState(page, storyRoute, entryId, state);
+  await page.setViewportSize(viewport);
+  await setSettledThemeForScan(page, "light");
+  const markerSelector = `[data-catalog-entry="${entryId}"][data-catalog-state="${state}"]`;
+  const marker = page.locator(`#psb-story-live ${markerSelector}`).first();
+  const sandbox = page
+    .locator("#psb-story-live .psb-sandbox.accrue-admin")
+    .filter({ has: page.locator(markerSelector) })
+    .first();
+  await expect(marker, `the exact ${entryId}/${state} story state is visible`).toBeVisible();
+  await page.evaluate(async () => { await document.fonts.ready; });
+
+  if (state === "boundary") {
+    const disclosure = marker.locator('[data-ax-drill-section="redemption-boundaries"]');
+    if (await disclosure.getAttribute("open") === null) {
+      await disclosure.locator("summary").click();
+    }
+  }
+
+  const target = marker.locator(screenshotSelector).first();
+  await expect(target).toBeVisible();
+  await target.scrollIntoViewIfNeeded();
+  const bytes = await target.screenshot({ animations: "disabled" });
+  const imagePath = path.join(runDir, `${captureName}.png`);
+  fs.writeFileSync(imagePath, bytes, { flag: "wx" });
+
+  const observed = await sandbox.evaluate((element, { rowId }) => {
+    const shell = element.querySelector("#accrue-admin-shell");
+    const pageRegion = element.querySelector(".ax-page");
+    const row = element.querySelector(`[data-row-id="${rowId}"]`);
+    const summary = element.querySelector("[data-ax-summary-list]");
+    const card = element.querySelector(".ax-summary-card");
+    const parent = element.querySelector('[data-ax-drill-section="parent-coupon"]');
+    const boundaries = element.querySelector('[data-ax-drill-section="redemption-boundaries"]');
+    const terms = Object.fromEntries(
+      Array.from(summary?.querySelectorAll(".ax-summary-list-row") || []).map((item) => [
+        item.querySelector("dt")?.innerText?.trim() || "",
+        item.querySelector("dd.ax-summary-list-value")?.innerText?.trim() || "",
+      ])
+    );
+    const parentLink = parent?.querySelector("a[href]");
+    return {
+      brand_profile: shell?.dataset.adminProfile || null,
+      theme: element.classList.contains("ax-theme-dark-shim") ? "dark" : "light",
+      title_font: element.querySelector(".ax-page h1") ? getComputedStyle(element.querySelector(".ax-page h1")).fontFamily : null,
+      besley_loaded: document.fonts.check('600 28px "Besley"'),
+      viewport_css_px: { width: innerWidth, height: innerHeight },
+      device_scale_factor: devicePixelRatio,
+      zoom: window.visualViewport?.scale ?? null,
+      container_css_px: pageRegion ? Math.round(pageRegion.getBoundingClientRect().width) : null,
+      route: `${location.pathname}${location.search}`,
+      row_identity: row?.dataset.rowId || null,
+      row_identities: Array.from(element.querySelectorAll("[data-row-id]")).map((item) => item.dataset.rowId),
+      row_text: row?.innerText?.trim() || "",
+      title: card?.querySelector("h1")?.innerText?.trim() || null,
+      card_facts: card?.querySelector(".ax-summary-facts")?.innerText?.trim() || "",
+      terms,
+      detail_text: element.querySelector(".ax-page")?.innerText?.trim() || "",
+      parent_text: parent?.innerText?.trim() || "",
+      parent_href: parentLink?.getAttribute("href") || null,
+      boundary_text: boundaries?.innerText?.trim() || "",
+    };
+  }, { rowId: ANNUAL_CODE_ID });
+
+  expect(observed.brand_profile).toBe("accrue");
+  expect(observed.theme).toBe("light");
+  if (observed.title_font) expect(observed.title_font).toContain("Besley");
+  expect(observed.besley_loaded).toBeTruthy();
+  expect(observed.viewport_css_px).toEqual(viewport);
+  expect(observed.device_scale_factor).toBe(1);
+  expect(observed.zoom).toBe(1);
+
+  const capture = {
+    path: path.relative(REPO_ROOT, imagePath),
+    sha256: sha256Bytes(bytes),
+    scenario_id: `commercial::${entryId}::${state}::light::viewport-${viewport.width}`,
+    source_cases: sourceCases,
+    identity: {
+      coupon_id: COUPON_ID,
+      promotion_code_id: ANNUAL_CODE_ID,
+      customer_facing_code: "ANNUAL15",
+    },
+    route: observed.route,
+    story_entry: entryId,
+    story_state: state,
+    brand_profile: observed.brand_profile,
+    theme: observed.theme,
+    viewport_css_px: observed.viewport_css_px,
+    container_css_px: observed.container_css_px,
+    device_scale_factor: observed.device_scale_factor,
+    zoom: observed.zoom,
+    visible_region: visibleRegion,
+    observed: {
+      row_identity: observed.row_identity,
+      row_identities: observed.row_identities,
+      row_text: observed.row_text,
+      title: observed.title,
+      card_facts: observed.card_facts,
+      terms: observed.terms,
+      detail_text: observed.detail_text,
+      parent_text: observed.parent_text,
+      parent_href: observed.parent_href,
+      boundary_text: observed.boundary_text,
+    },
+    source_sha256: currentSourceHashes(),
+  };
+  captures.push(capture);
+  return {
+    route,
+    text: observed.detail_text,
+    rowIdentities: observed.row_identities,
+    rowText: observed.row_text,
+    title: observed.title,
+    terms: observed.terms,
+    parentText: observed.parent_text,
+    parentHref: observed.parent_href,
+    boundaryText: observed.boundary_text,
+  };
+}
+
+async function exerciseMountedPromotionJob(page, { runDir, captures }) {
+  const collectionRoute = `/billing/promotion-codes?view=all&active=true&coupon_id=${COUPON_ID}&q=ANNUAL15`;
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await login(page, collectionRoute);
+  await waitForMountedAccrue(page, "light");
+
+  const row = page.locator(`#main-content [data-row-id="${ANNUAL_CODE_ID}"]:visible`);
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText("ANNUAL15");
+  await expect(row).toContainText("Annual discount");
+  const codeLink = row.locator(`a[href*="/promotion-codes/${ANNUAL_CODE_ID}"]`).first();
+  await expect(codeLink).toHaveText("ANNUAL15");
+  const codeHref = await codeLink.getAttribute("href");
+  expect(new URL(codeHref, page.url()).pathname).toBe(`/billing/promotion-codes/${ANNUAL_CODE_ID}`);
+  const couponLink = row.locator(`a[href*="/coupons/${COUPON_ID}"]`).first();
+  await expect(couponLink).toContainText("Annual discount");
+  const couponHref = await couponLink.getAttribute("href");
+  expect(new URL(couponHref, page.url()).pathname).toBe(`/billing/coupons/${COUPON_ID}`);
+
+  await codeLink.click();
+  await expect(page.locator(".ax-summary-card")).toContainText("ANNUAL15");
+  const detailUrl = `${new URL(page.url()).pathname}${new URL(page.url()).search}`;
+  const parentHref = await page
+    .locator('[data-ax-drill-section="parent-coupon"] a[href]')
+    .getAttribute("href");
+  expect(new URL(parentHref, page.url()).pathname).toBe(`/billing/coupons/${COUPON_ID}`);
+  const detailImage = await page.locator("main .ax-page").first().screenshot({ animations: "disabled" });
+  const detailImagePath = path.join(runDir, "mounted-detail-default.png");
+  fs.writeFileSync(detailImagePath, detailImage, { flag: "wx" });
+  captures.push({
+    path: path.relative(REPO_ROOT, detailImagePath),
+    sha256: sha256Bytes(detailImage),
+    scenario_id: "mounted::promotion-code-review::detail::light::viewport-1280",
+    source_cases: ["commercial::BR-ORDINARY-PROMOTION-SUPPLEMENTAL-02"],
+    route: detailUrl,
+    story_entry: null,
+    story_state: "mounted-detail",
+    brand_profile: "accrue",
+    theme: "light",
+    viewport_css_px: { width: 1280, height: 900 },
+    device_scale_factor: 1,
+    zoom: 1,
+    visible_region: "Mounted local promotion-code detail after following the exact ANNUAL15 result.",
+    observed: { code: "ANNUAL15", parent_href: parentHref },
+    source_sha256: currentSourceHashes(),
+  });
+
+  const returnLink = page.getByRole("link", { name: "Back to promotion codes", exact: true });
+  await expect(returnLink).toHaveCount(1);
+  const returnHref = await returnLink.getAttribute("href");
+  const validatedReturn = new URL(returnHref, page.url());
+  expect(validatedReturn.pathname).toBe("/billing/promotion-codes");
+  expect(validatedReturn.searchParams.get("view")).toBe("all");
+  expect(validatedReturn.searchParams.get("active")).toBe("true");
+  expect(validatedReturn.searchParams.get("coupon_id")).toBe(COUPON_ID);
+  expect(validatedReturn.searchParams.get("q")).toBe("ANNUAL15");
+  await returnLink.click();
+  await assertMatchingPromotionResults(page);
+  const returnRoute = `${new URL(page.url()).pathname}${new URL(page.url()).search}`;
+
+  await page.goBack();
+  await expect(page.locator(".ax-summary-card")).toContainText("ANNUAL15");
+  const backRoute = `${new URL(page.url()).pathname}${new URL(page.url()).search}`;
+  await page.goForward();
+  await assertMatchingPromotionResults(page);
+  const forwardRoute = `${new URL(page.url()).pathname}${new URL(page.url()).search}`;
+
+  return {
+    source_cases: [
+      "commercial::flow.promotion-code-review::journey",
+      "commercial::BR-ORDINARY-PROMOTION-SUPPLEMENTAL-02",
+    ],
+    reset_and_seed: {
+      fixture: "admin-catalog-storybook",
+      coupon_id: COUPON_ID,
+      promotion_code_id: ANNUAL_CODE_ID,
+    },
+    profile: "accrue",
+    theme: "light",
+    viewport_css_px: { width: 1280, height: 900 },
+    zoom: 1,
+    collection_route: collectionRoute,
+    promotion_code_route: detailUrl,
+    promotion_code_href: codeHref,
+    coupon_href: couponHref,
+    parent_href: parentHref,
+    validated_return: `${validatedReturn.pathname}${validatedReturn.search}`,
+    return_route: returnRoute,
+    browser_back_route: backRoute,
+    browser_forward_route: forwardRoute,
+    matching_result_ids: [ANNUAL_CODE_ID],
+    local_fixture_only: true,
+    no_provider_calls: true,
+  };
+}
+
+async function assertMatchingPromotionResults(page) {
+  const url = new URL(page.url());
+  expect(url.pathname).toBe("/billing/promotion-codes");
+  expect(url.searchParams.get("view")).toBe("all");
+  expect(url.searchParams.get("active")).toBe("true");
+  expect(url.searchParams.get("coupon_id")).toBe(COUPON_ID);
+  expect(url.searchParams.get("q")).toBe("ANNUAL15");
+  const row = page.locator(`#main-content [data-row-id="${ANNUAL_CODE_ID}"]:visible`);
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText("ANNUAL15");
+  await expect(row).toContainText("Annual discount");
+  await expect(page.locator("[data-ax-result-count]")).toContainText("Showing 1 promotion code");
+}
 
 async function captureStoryState({
   page,
