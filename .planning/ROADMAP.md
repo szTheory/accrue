@@ -437,11 +437,11 @@ Plans:
   1. Reachable review states show exact event/delivery identity and the supported recovery action.
   2. Replay remains authorized and distinct from queued, failed, or completed outcomes.
   3. Clipboard and narrow/long-ID behavior use source-backed current evidence.
-**Plans:** 1/2 plans executed across 2 serialized waves
+**Plans:** 2/2 plans executed across 2 serialized waves
 
 Plans:
 - [x] 257.8-01-PLAN.md — Clarify exact delivery identity and prove the mounted review, guard, cancellation and scoped-return pilot.
-- [ ] 257.8-02-PLAN.md — Expose the production-shared recovery story and close bounded source-backed evidence with independent review.
+- [x] 257.8-02-PLAN.md — Expose the production-shared recovery story and close bounded source-backed evidence with independent review.
 
 ### Phase 257.9: Connected-account readiness and attention (INSERTED)
 
@@ -549,7 +549,7 @@ Plans:
 | 257.5 Collection summaries and empty/loading/error states | 7/7 | Complete    | 2026-11-15 |
 | 257.6 Recovery queue and recorded-outcome truth | 5/5 | Complete    | 2026-11-17 |
 | 257.7 Activity, actor, and return context | 4/4 | Complete    | 2026-11-17 |
-| 257.8 Webhook failure and replay reachability | 1/2 | In Progress | — |
+| 257.8 Webhook failure and replay reachability | 2/2 | In Progress | — |
 | 257.9 Connected-account readiness and attention | 0/TBD | Not started | — |
 | 257.10 Commercial coupon and promotion-code recovery | 0/TBD | Not started | — |
 | 257.11 Coherent customer-to-subscription investigation | 0/TBD | Not started | — |
