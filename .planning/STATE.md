@@ -2,21 +2,21 @@
 gsd_state_version: "1.0"
 milestone: v1.69
 milestone_name: Audience & Brand-Aligned Admin Experience
-current_phase: "257.9"
-current_phase_name: Connected-account readiness and attention
-current_plan: 3
-status: verifying
-stopped_at: Completed 257.9-03-PLAN.md
-last_updated: "2026-11-18T15:27:26.781Z"
+current_phase: "257.10"
+current_phase_name: Commercial coupon and promotion-code recovery
+current_plan: Not started
+status: planning
+stopped_at: Phase 257.9 complete, ready to plan Phase 257.10
+last_updated: "2026-11-18T16:52:21.381Z"
 last_activity: 2026-11-18
-last_activity_desc: Phase 257.9 Plan 03 complete; ready for phase verification
-state_head: ceef563785619b077cd104a00e211cdbda634a74
+last_activity_desc: Phase 257.9 complete, transitioned to Phase 257.10
+state_head: b0c8a7a6f8efbac50286fac71094c8ad57e318d0
 progress:
   total_phases: 18
-  completed_phases: 12
+  completed_phases: 13
   total_plans: 82
   completed_plans: 82
-  percent: 67
+  percent: 72
 ---
 
 # Project State
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-11-17)
 **Owner direction and next boundary:** Plans 01–03 of Phase 257.9 are complete; Plan 03 evidence, review, and dispositions are recorded. The two nonblocking findings are assigned to 257.12. Phase 257.10 remains next after verification; Phase 258 stays downstream until required follow-ups are complete or a specific deferral consequence is accepted. Operator comprehension remains unmeasured and nonblocking.
 **Review setup correction:** The owner found the initial mounted review used the legacy branding fallback. The server on port 42179 was launched with `ACCRUE_ADMIN_E2E_BRAND_PROFILE=accrue`, matching Phoenix Storybook. Its current Storybook JavaScript asset is now older than the checked-in bundle, so restart it before presenting a later review. Focused headless checks verified the profile, fonts/marks, light/dark palettes, narrow reflow and scoped customer/subscription return. Use the corrected startup in `257-UAT-RUNBOOK.md`; operator comprehension remains unmeasured/non-blocking under the owner-revised acceptance.
 **Component-theme correction:** Subsequent owner screenshots found a saved-dark AppShell overriding the root profile with legacy tokens. The shared CSS now inherits mounted theme state correctly and applies the missing brandbook Admin type/shape/title-line roles. The saved-preference regression passes on desktop/mobile; detailed current checks are in `.planning/notes/2026-11-10-admin-brand-theme-correction.md`. This supersedes the earlier canvas-only evidence; the reported gap is now closed by independent automated/expert verification; the owner waived manual observation.
-**Progress:** [███████░░░] 67%
+**Progress:** [███████░░░] 72%
 **Completed work:** Phase 257.2 completed all six plans. The selected 160-case payment/invoice/subscription batch has focused, full, mounted, matched-rendered, expert, and security evidence with stated limits. The 267-row source ledger accounts for 16 repaired, 9 source-backed equivalents, and 242 owner-approved assignments across Phases 257.3–257.13; new Phoenix Storybook feedback and screenshot hashes are source-mapped. No manual comprehension PASS or live-provider result is claimed.
 **Phase 257.3:** All six plans are complete and the goal verifier passed 22/22 truths. Nine collection jobs preserve filter history and primary-action access, with visible focus and responsive toolbar behavior. The current-source Admin suite passed 925 tests, mounted filter checks passed 11/11, and prior-phase Node regression checks passed 32/32 in a fixture bound to the historical source CSS. The independent expert, security, UI and code reviews are recorded; Webhooks and Connect follow-ups remain assigned to Phases 257.8 and 257.9. Operator comprehension and provider outcomes remain unmeasured.
 **Phase 257.6:** All five plans are complete and the independent goal verifier passed 15/15 must-haves. Full Admin/Core suites passed 964/2,101 tests; the final recursive baseline and all 25 real-consumer corruption controls passed. The 45/518/350 assignment remains intact, with all 350 expanded variants explicitly visually unassessed; operator comprehension, adopter fit, provider outcomes, and unreconstructable historical amounts remain unmeasured.
@@ -39,18 +39,18 @@ See: .planning/PROJECT.md (updated 2026-11-17)
 
 ## Current Position
 
-Phase: 257.9 (Connected-account readiness and attention)
-Current Plan: 3
+Phase: 257.10 — Commercial coupon and promotion-code recovery
+Current Plan: Not started
 Total Plans in Phase: 3
-Status: Phase complete — ready for verification
-Last activity: 2026-11-18 — Phase 257.9 Plan 03 complete; ready for phase verification
+Status: Ready to plan
+Last activity: 2026-11-18 — Phase 257.9 complete, transitioned to Phase 257.10
 
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 237
+- Total plans completed: 240
 - Average duration: —
 - Total execution time: —
 
@@ -96,6 +96,7 @@ Last activity: 2026-11-18 — Phase 257.9 Plan 03 complete; ready for phase veri
 | 257.6 | 5 | - | - |
 | 257.7 | 4 | - | - |
 | 257.8 | 2 | - | - |
+| 257.9 | 3 | - | - |
 **Per-Plan Metrics:**
 
 | Plan | Duration | Tasks | Files |
@@ -968,7 +969,7 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 ## Session Continuity
 
 Last session: 2026-11-18T15:22:52.171Z
-Stopped at: Completed 257.9-03-PLAN.md
+Stopped at: Phase 257.9 complete, ready to plan Phase 257.10
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
