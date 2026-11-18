@@ -5,17 +5,17 @@ milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "257.10"
 current_phase_name: Commercial coupon and promotion-code recovery
 current_plan: 3
-status: executing
-stopped_at: Completed 257.10-02-PLAN.md
-last_updated: "2026-11-18T21:38:12.757Z"
+status: verifying
+stopped_at: Completed 257.10-03-PLAN.md
+last_updated: "2026-11-18T22:56:37.306Z"
 last_activity: 2026-11-18
 last_activity_desc: Phase 257.10 execution started
-state_head: b43957a91d474a609b331dc2700501005efd5ce3
+state_head: 5d403b2d3973f3418c8089eddfc3f56b83c5d2d9
 progress:
   total_phases: 18
   completed_phases: 13
   total_plans: 85
-  completed_plans: 84
+  completed_plans: 85
   percent: 72
 ---
 
@@ -42,7 +42,7 @@ See: .planning/PROJECT.md (updated 2026-11-17)
 Phase: 257.10 (Commercial coupon and promotion-code recovery) — EXECUTING
 Current Plan: 3
 Total Plans in Phase: 3
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-11-18 — Phase 257.10 execution started
 
 
@@ -327,6 +327,7 @@ Last activity: 2026-11-18 — Phase 257.10 execution started
 | Phase 257.9 P03 | 115min | 2 tasks | 23 files |
 | Phase 257.10 P01 | 57m | 3 tasks | 42 files |
 | Phase 257.10 P02 | 96min | 3 tasks | 64 files |
+| Phase 257.10 P03 | 75min | 2 tasks | 23 files |
 
 ## Accumulated Context
 
@@ -833,6 +834,9 @@ Last activity: 2026-11-18 — Phase 257.10 execution started
 - [Phase 257.10]: Require joined coupon ID to equal the promotion code foreign key before rendering a coupon destination.
 - [Phase 257.10]: Keep missing code, parent, expiry, count, and limit evidence distinct from known absence.
 - [Phase 257.10]: Use a full compact viewport capture after moving the Storybook scroll wrapper below the sticky toolbar.
+- [Phase 257.10]: Keep collection-specific unavailable copy at each DataTable consumer while preserving shared table retry behavior.
+- [Phase 257.10]: Reuse the shared exact-cursor contract and add one >25-row Coupon seam fixture rather than duplicate it for promotion codes.
+- [Phase 257.10]: Keep unpictured initial-error and partial-page states explicitly visually unassessed; automated recovery and independent review do not substitute for those images.
 
 ### Pending Todos
 
@@ -976,8 +980,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-18T21:38:10.858Z
-Stopped at: Completed 257.10-02-PLAN.md
+Last session: 2026-11-18T22:56:35.350Z
+Stopped at: Completed 257.10-03-PLAN.md
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):

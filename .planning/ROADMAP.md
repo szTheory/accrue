@@ -473,12 +473,12 @@ Plans:
   1. Coupon and promotion-code identities and parent/detail destinations remain distinct.
   2. Validity, missing-evidence, loading, error, and query-result states are truthful.
   3. Redundant count/completion noise is removed while real result and pagination behavior is preserved.
-**Plans:** 2/3 plans executed across 3 waves
+**Plans:** 3/3 plans executed across 3 waves
 
 Plans:
 - [x] 257.10-01-PLAN.md — Prove the ordinary coupon review, stored validity and scoped recovery.
 - [x] 257.10-02-PLAN.md — Clarify promotion-code identity, the optional parent and redemption facts.
-- [ ] 257.10-03-PLAN.md — Verify collection retry, matching results and real pagination, then record the review.
+- [x] 257.10-03-PLAN.md — Verify collection retry, matching results and real pagination, then record the review.
 
 ### Phase 257.11: Coherent customer-to-subscription investigation (INSERTED)
 
@@ -560,7 +560,7 @@ Plans:
 | 257.7 Activity, actor, and return context | 4/4 | Complete    | 2026-11-17 |
 | 257.8 Webhook failure and replay reachability | 2/2 | Complete    | 2026-11-18 |
 | 257.9 Connected-account readiness and attention | 3/3 | Complete    | 2026-11-18 |
-| 257.10 Commercial coupon and promotion-code recovery | 2/3 | In Progress | — |
+| 257.10 Commercial coupon and promotion-code recovery | 3/3 | In Progress | — |
 | 257.11 Coherent customer-to-subscription investigation | 0/TBD | Not started | — |
 | 257.12 Phoenix Storybook specimens and contract documentation | 0/TBD | Not started | — |
 | 257.13 Residual billing detail evidence and legibility | 0/TBD | Not started | — |
