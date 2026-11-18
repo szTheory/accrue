@@ -177,7 +177,8 @@ defmodule AccrueAdmin.Live.PromotionCodesLive do
             %{label: Copy.promotion_codes_table_column_status(), render: &status_summary(&1, :card)},
             %{label: Copy.promotion_codes_table_column_coupon(), render: &coupon_label/1},
             %{label: Copy.promotion_codes_table_column_expires(), render: &expires_summary(&1, :card)},
-            %{label: Copy.promotion_codes_table_column_redemptions(), render: &redemption_summary/1}
+            %{label: "Redemption count", render: &redemption_count_summary/1},
+            %{label: "Redemption limit", render: &max_redemptions_summary/1}
           ]}
           filter_fields={promotion_code_filter_fields()}
           empty_action_href={if empty_reason(@params, @summary) == "queue", do: clear_all_href(@params, @table_path), else: @table_path}
@@ -249,7 +250,7 @@ defmodule AccrueAdmin.Live.PromotionCodesLive do
   end
 
   defp promotion_code_link(row, mount_path, owner_scope, params, surface) do
-    label = row.code || row.processor_id || row.id
+    label = promotion_code_code_label(row)
     return_to = promotion_code_return_path(mount_path, owner_scope, params)
 
     href =
@@ -257,20 +258,28 @@ defmodule AccrueAdmin.Live.PromotionCodesLive do
         "return_to" => return_to
       })
 
+    processor_id? = is_binary(row.processor_id) and row.processor_id != ""
+
     assigns = %{
       href: href,
       label: label,
       badge_id: "ax-id-badge-promotion-code-#{surface}-#{row.id}",
-      id_value: row.processor_id || to_string(row.id)
+      id_value: if(processor_id?, do: row.processor_id, else: to_string(row.id)),
+      id_label:
+        if(processor_id?, do: "Copy processor code ID", else: "Copy local promotion code ID"),
+      copy_label: if(processor_id?, do: "processor code ID", else: "local promotion code ID")
     }
 
     ~H"""
     <DataTable.identity_cell label={@label}>
       <:primary><.link href={@href} class="ax-link"><%= @label %></.link></:primary>
-      <:secondary><IdBadge.id_badge id={@badge_id} id_value={@id_value} label="Copy promotion code ID" copy_label="promotion code ID" variant="plain" /></:secondary>
+      <:secondary><IdBadge.id_badge id={@badge_id} id_value={@id_value} label={@id_label} copy_label={@copy_label} variant="plain" /></:secondary>
     </DataTable.identity_cell>
     """
   end
+
+  defp promotion_code_code_label(%{code: code}) when is_binary(code) and code != "", do: code
+  defp promotion_code_code_label(_row), do: Copy.PromotionCode.promotion_code_unknown_value()
 
   defp promotion_code_return_path(mount_path, owner_scope, params) do
     filters = filter_params(params)
@@ -287,29 +296,71 @@ defmodule AccrueAdmin.Live.PromotionCodesLive do
   defp coupon_link(%{coupon_id: nil}, _mount_path, _owner_scope),
     do: Copy.promotion_codes_coupon_none_label()
 
-  defp coupon_link(row, mount_path, owner_scope),
-    do:
-      safe_link(
-        scoped_path(mount_path, "/coupons/#{row.coupon_id}", owner_scope),
-        coupon_label(row)
-      )
+  defp coupon_link(
+         %{coupon_id: coupon_id, joined_coupon_id: coupon_id} = row,
+         mount_path,
+         owner_scope
+       )
+       when is_binary(coupon_id),
+       do:
+         safe_link(
+           scoped_path(mount_path, "/coupons/#{coupon_id}", owner_scope),
+           coupon_label(row)
+         )
+
+  defp coupon_link(%{coupon_id: coupon_id}, _mount_path, _owner_scope)
+       when is_binary(coupon_id),
+       do: Copy.PromotionCode.promotion_code_coupon_unavailable(coupon_id)
+
+  defp coupon_link(_row, _mount_path, _owner_scope),
+    do: "Parent coupon could not be verified"
 
   defp coupon_label(%{coupon_name: nil, coupon_id: nil}),
     do: Copy.promotion_codes_coupon_none_label()
 
-  defp coupon_label(%{coupon_name: nil, coupon_id: coupon_id}), do: coupon_id
-  defp coupon_label(%{coupon_name: coupon_name}), do: coupon_name
+  defp coupon_label(%{
+         coupon_id: coupon_id,
+         joined_coupon_id: coupon_id,
+         coupon_name: coupon_name
+       })
+       when is_binary(coupon_id) and is_binary(coupon_name) and coupon_name != "",
+       do: coupon_name
+
+  defp coupon_label(%{coupon_id: coupon_id, joined_coupon_id: coupon_id})
+       when is_binary(coupon_id),
+       do: coupon_id
+
+  defp coupon_label(%{coupon_id: coupon_id}) when is_binary(coupon_id),
+    do: Copy.PromotionCode.promotion_code_coupon_unavailable(coupon_id)
+
+  defp coupon_label(_row), do: "Parent coupon could not be verified"
 
   defp status_summary(%{active: true}, _surface), do: Copy.promotion_codes_status_active()
   defp status_summary(%{active: false}, _surface), do: Copy.promotion_codes_status_inactive()
   defp status_summary(_row, _surface), do: Copy.PromotionCode.promotion_code_status_unknown()
 
   defp redemption_summary(row) do
-    case row.times_redeemed do
-      used when is_integer(used) -> Integer.to_string(used)
+    case {row.times_redeemed, row.max_redemptions} do
+      {used, max} when is_integer(used) and is_integer(max) -> "#{used} of #{max}"
+      {used, _max} when is_integer(used) -> Integer.to_string(used)
       _ -> Copy.PromotionCode.promotion_code_redemptions_unknown()
     end
   end
+
+  defp redemption_count_summary(%{times_redeemed: count}) when is_integer(count),
+    do: Integer.to_string(count)
+
+  defp redemption_count_summary(_row),
+    do: Copy.PromotionCode.promotion_code_redemptions_unknown()
+
+  defp max_redemptions_summary(%{max_redemptions: limit}) when is_integer(limit),
+    do: "#{limit} max"
+
+  defp max_redemptions_summary(%{max_redemptions: nil}),
+    do: Copy.promotion_code_kpi_meta_unlimited_cap()
+
+  defp max_redemptions_summary(_row),
+    do: Copy.PromotionCode.promotion_code_unknown_value()
 
   defp expires_summary(%{expires_at: %DateTime{} = value} = row, surface) do
     assigns = %{value: value, id: "promotion-code-row-expires-#{surface}-#{row.id}"}

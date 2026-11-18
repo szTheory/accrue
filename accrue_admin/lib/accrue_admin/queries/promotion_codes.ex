@@ -31,6 +31,7 @@ defmodule AccrueAdmin.Queries.PromotionCodes do
     |> select([promotion_code, coupon], %{
       id: promotion_code.id,
       coupon_id: promotion_code.coupon_id,
+      joined_coupon_id: coupon.id,
       coupon_name: coupon.name,
       processor_id: promotion_code.processor_id,
       code: promotion_code.code,
