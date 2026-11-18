@@ -239,6 +239,7 @@ if Mix.env() != :prod do
         current_path: path,
         promotion_code_id: promotion_code.id,
         promotion_code: promotion_code,
+        missing_fields: Map.get(promotion_code, :missing_fields, MapSet.new()),
         related_items: promotion_code_related_items(promotion_code, mount_path, scope),
         activity_loaded?: false,
         raw_json_loaded?: false,
@@ -259,7 +260,18 @@ if Mix.env() != :prod do
         expires_at: nil,
         data: %{},
         coupon: nil,
-        coupon_id: nil
+        coupon_id: nil,
+        missing_fields:
+          MapSet.new([
+            :code,
+            :processor_id,
+            :active,
+            :max_redemptions,
+            :times_redeemed,
+            :expires_at,
+            :data,
+            :coupon_id
+          ])
       })
     end
 
