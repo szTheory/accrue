@@ -31,7 +31,17 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
     use Agent
 
     def start_link(_opts) do
-      Agent.start_link(fn -> %{armed?: false, failed_collection_reads: 0} end, name: __MODULE__)
+      Agent.start_link(
+        fn ->
+          %{
+            armed?: false,
+            failed_collection_reads: 0,
+            summary_reads_failing?: false,
+            failed_summary_reads: 0
+          }
+        end,
+        name: __MODULE__
+      )
     end
 
     def fail_next_collection_read,
@@ -54,6 +64,25 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
 
     def failed_collection_reads,
       do: Agent.get(__MODULE__, & &1.failed_collection_reads)
+
+    def fail_summary_reads,
+      do: Agent.update(__MODULE__, &Map.put(&1, :summary_reads_failing?, true))
+
+    def allow_summary_reads,
+      do: Agent.update(__MODULE__, &Map.put(&1, :summary_reads_failing?, false))
+
+    def intercept_summary_read? do
+      Agent.get_and_update(__MODULE__, fn
+        %{summary_reads_failing?: true} = state ->
+          {true, %{state | failed_summary_reads: state.failed_summary_reads + 1}}
+
+        state ->
+          {false, state}
+      end)
+    end
+
+    def failed_summary_reads,
+      do: Agent.get(__MODULE__, & &1.failed_summary_reads)
 
     defp connected_account_query?(queryable) do
       case Ecto.Queryable.to_query(queryable).from do
@@ -82,10 +111,21 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
     def aggregate(queryable, aggregate, field \\ nil, opts \\ [])
 
     def aggregate(queryable, aggregate, nil, opts),
-      do: TestRepo.aggregate(queryable, aggregate, opts)
+      do: aggregate_or_fail(queryable, aggregate, nil, opts)
 
     def aggregate(queryable, aggregate, field, opts),
-      do: TestRepo.aggregate(queryable, aggregate, field, opts)
+      do: aggregate_or_fail(queryable, aggregate, field, opts)
+
+    defp aggregate_or_fail(queryable, aggregate, field, opts) do
+      if RepoFailureSwitch.intercept_summary_read?() do
+        raise DBConnection.ConnectionError, message: "selected Connect summary read failed"
+      end
+
+      case field do
+        nil -> TestRepo.aggregate(queryable, aggregate, opts)
+        field -> TestRepo.aggregate(queryable, aggregate, field, opts)
+      end
+    end
   end
 
   setup do
@@ -181,6 +221,39 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
     assert recovered_html =~ "Showing 1 connected account"
     assert Floki.find(recovered_document, "[data-role='unavailable-state']") == []
     assert RepoFailureSwitch.failed_collection_reads() == 1
+  end
+
+  test "Connect summary read failure renders a retry state and reloads the collection", %{
+    conn: conn
+  } do
+    start_supervised!(RepoFailureSwitch)
+    previous_repo = Application.fetch_env!(:accrue, :repo)
+    on_exit(fn -> Application.put_env(:accrue, :repo, previous_repo) end)
+    Application.put_env(:accrue, :repo, ForwardingRepo)
+    RepoFailureSwitch.fail_summary_reads()
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+
+    assert {:ok, view, failed_html} = live(conn, "/billing/connect?view=all")
+    failed_document = Floki.parse_document!(failed_html)
+
+    assert Floki.find(failed_document, "[data-role='unavailable-state']") != []
+    assert Floki.find(failed_document, "[data-role='retry-summary-read']") != []
+    assert failed_html =~ "Connected accounts unavailable"
+    assert RepoFailureSwitch.failed_summary_reads() >= 1
+
+    RepoFailureSwitch.allow_summary_reads()
+
+    recovered_html =
+      view
+      |> element("[data-role='retry-summary-read']")
+      |> render_click()
+
+    recovered_document = Floki.parse_document!(recovered_html)
+
+    assert Floki.find(recovered_document, "[data-role='unavailable-state']") == []
+    assert recovered_html =~ "acct_match"
+    assert recovered_html =~ "Showing 2 connected accounts"
   end
 
   test "connected account identity exposes the full Stripe ID through a copy action", %{
@@ -625,6 +698,17 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
     assert queue_html =~ ~s(data-ax-empty-reason="queue")
     assert queue_html =~ contract.states.queue_empty
     refute queue_html =~ contract.states.first_run_empty
+
+    filtered_queue_conn =
+      Phoenix.ConnTest.init_test_session(Phoenix.ConnTest.build_conn(), admin_token: "admin")
+
+    assert {:ok, _view, filtered_queue_html} =
+             live(filtered_queue_conn, contract.route <> "?needs_attention=true&q=acct_missing")
+
+    assert filtered_queue_html =~ contract.states.filtered_empty
+    refute filtered_queue_html =~ contract.states.queue_empty
+    assert filtered_queue_html =~ ~s(data-ax-clear-all)
+    refute filtered_queue_html =~ "View all connected accounts"
 
     loading_conn =
       Phoenix.ConnTest.init_test_session(Phoenix.ConnTest.build_conn(), admin_token: "admin")

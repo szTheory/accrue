@@ -28,27 +28,48 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
   def mount(_params, session, socket) do
     admin = Map.get(session, "accrue_admin", %{})
 
-    {:ok,
-     socket
-     |> assign_shell(admin)
-     |> assign(:params, %{})
-     |> assign(
-       :current_path,
-       ScopedPath.build(
-         admin["mount_path"] || "/billing",
-         "/connect",
-         socket.assigns.current_owner_scope
-       )
-     )
-     |> assign(
-       :table_path,
-       ScopedPath.build(
-         admin["mount_path"] || "/billing",
-         "/connect",
-         socket.assigns.current_owner_scope
-       )
-     )
-     |> assign(:summary, connect_summary(socket.assigns.current_owner_scope))}
+    socket =
+      socket
+      |> assign_shell(admin)
+      |> assign(:params, %{})
+      |> assign(
+        :current_path,
+        ScopedPath.build(
+          admin["mount_path"] || "/billing",
+          "/connect",
+          socket.assigns.current_owner_scope
+        )
+      )
+      |> assign(
+        :table_path,
+        ScopedPath.build(
+          admin["mount_path"] || "/billing",
+          "/connect",
+          socket.assigns.current_owner_scope
+        )
+      )
+
+    case load_connect_summary(socket.assigns.current_owner_scope) do
+      {:ok, summary} ->
+        {:ok, socket |> assign(:summary, summary) |> assign(:summary_error?, false)}
+
+      :unavailable ->
+        {:ok,
+         socket
+         |> assign(:summary, empty_connect_summary())
+         |> assign(:summary_error?, true)}
+    end
+  end
+
+  @impl true
+  def handle_event("retry-connect-summary", _params, socket) do
+    case load_connect_summary(socket.assigns.current_owner_scope) do
+      {:ok, summary} ->
+        {:noreply, socket |> assign(:summary, summary) |> assign(:summary_error?, false)}
+
+      :unavailable ->
+        {:noreply, socket}
+    end
   end
 
   @impl true
@@ -91,6 +112,8 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
 
   @impl true
   def render(assigns) do
+    assigns = Map.put_new(assigns, :summary_error?, false)
+
     ~H"""
     <AppShell.app_shell
       brand={@brand}
@@ -113,7 +136,7 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
             <p class="ax-body"><%= ConnectCopy.connect_accounts_list_subtitle(@params) %></p>
           </:description>
 
-          <:stat_strip :if={@summary.total_count > 0}>
+          <:stat_strip :if={not @summary_error? and @summary.total_count > 0}>
             <div class="ax-stack-xs">
               <StatStrip.stat_strip label={Copy.connect_accounts_kpi_section_aria_label()}>
                 <:stat
@@ -151,7 +174,26 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
           </:filter_toolbar>
         </PageHeader.page_header>
 
+        <div
+          :if={@summary_error?}
+          class="ax-card ax-data-table-unavailable"
+          data-role="unavailable-state"
+          role="alert"
+        >
+          <p class="ax-empty-title"><%= ConnectCopy.connect_accounts_error_heading() %></p>
+          <p class="ax-body"><%= ConnectCopy.connect_accounts_error_view_failed() %></p>
+          <button
+            type="button"
+            phx-click="retry-connect-summary"
+            class="ax-button ax-button-secondary"
+            data-role="retry-summary-read"
+          >
+            Retry
+          </button>
+        </div>
+
         <.live_component
+          :if={!@summary_error?}
           module={DataTable}
           id="connect-accounts"
           query_module={ConnectAccounts}
@@ -431,7 +473,7 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
     cond do
       phase197_loading_fixture?(params) -> nil
       first_run_empty?(params, summary) -> "first-run"
-      queue_active?(params) -> "queue"
+      queue_active?(params) and not non_lens_filter_active?(params) -> "queue"
       filter_active?(params) -> "filter"
       true -> nil
     end
@@ -454,7 +496,7 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
   defp empty_state(params, summary) do
     cond do
       first_run_empty?(params, summary) -> :first_run_empty
-      queue_active?(params) -> :queue_empty
+      queue_active?(params) and not non_lens_filter_active?(params) -> :queue_empty
       filter_active?(params) -> :filtered_empty
       true -> :first_run_empty
     end
@@ -515,6 +557,22 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
           fragment("?->'platform_fee_override' IS NOT NULL", account.data)
         )
         |> Repo.aggregate(:count, :id)
+    }
+  end
+
+  defp load_connect_summary(owner_scope) do
+    {:ok, connect_summary(owner_scope)}
+  rescue
+    _error in DBConnection.ConnectionError -> :unavailable
+  end
+
+  defp empty_connect_summary do
+    %{
+      total_count: 0,
+      charges_enabled_count: 0,
+      details_submitted_count: 0,
+      deauthorized_count: 0,
+      override_count: 0
     }
   end
 
