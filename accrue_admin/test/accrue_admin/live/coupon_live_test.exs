@@ -359,6 +359,7 @@ defmodule AccrueAdmin.CouponLiveTest do
 
     assert {:ok, view, _html} =
              live(conn, "/billing/coupons/#{coupon.id}?return_to=#{return_to}")
+
     on_exit(fn -> Application.delete_env(:accrue_admin, :phase238_read_failure_fixture) end)
     Application.put_env(:accrue_admin, :phase238_read_failure_fixture, :coupon_detail)
 

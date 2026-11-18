@@ -130,6 +130,12 @@ defmodule AccrueAdmin.Copy.Coupon do
 
   def coupon_unknown_value, do: "Not recorded"
 
+  def coupon_processor_id_label, do: "Processor ID"
+
+  def coupon_local_id_label, do: "Local coupon ID"
+
+  def coupon_promotion_code_local_id_label, do: "Local promotion code ID"
+
   def coupon_redemptions_unknown, do: "Redemption count not recorded"
 
   def coupon_provider_restrictions_unknown, do: "Provider restrictions not recorded"

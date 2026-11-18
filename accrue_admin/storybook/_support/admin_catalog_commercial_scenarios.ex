@@ -363,6 +363,7 @@ if Mix.env() != :prod do
         activity_loaded?: false,
         raw_json_loaded?: false,
         read_unavailable?: false,
+        coupon_missing_fields: coupon_missing_fields(state),
         return_path: return.path,
         return_label: return.label,
         scenario_state: state
@@ -377,6 +378,7 @@ if Mix.env() != :prod do
         amount_off_cents: nil,
         percent_off: nil,
         valid: nil,
+        max_redemptions: nil,
         times_redeemed: nil,
         redeem_by: nil
       })
@@ -453,10 +455,27 @@ if Mix.env() != :prod do
         admin_mount_path: mount_path,
         page_title: "Coupon",
         theme: "system",
+        coupon_missing_fields: MapSet.new(),
         active_organization_name: scope.organization_display_name,
         current_owner_scope: scope
       }
     end
+
+    defp coupon_missing_fields("missing_evidence") do
+      MapSet.new([
+        :name,
+        :processor_id,
+        :amount_off_minor,
+        :amount_off_cents,
+        :percent_off,
+        :valid,
+        :max_redemptions,
+        :times_redeemed,
+        :redeem_by
+      ])
+    end
+
+    defp coupon_missing_fields(_state), do: MapSet.new()
 
     defp related_items(coupon, mount_path, scope) do
       [

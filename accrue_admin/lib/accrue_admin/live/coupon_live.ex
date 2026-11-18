@@ -31,6 +31,7 @@ defmodule AccrueAdmin.Live.CouponLive do
          socket
          |> assign_shell(admin)
          |> assign(:coupon_id, coupon_id)
+         |> assign(:coupon_missing_fields, MapSet.new())
          |> assign(:coupon, nil)
          |> assign(:promotion_codes, [])
          |> assign(:related_items, [])
@@ -52,6 +53,7 @@ defmodule AccrueAdmin.Live.CouponLive do
          socket
          |> assign_shell(admin)
          |> assign(:coupon_id, coupon_id)
+         |> assign(:coupon_missing_fields, MapSet.new())
          |> assign(:coupon, coupon)
          |> assign(:promotion_codes, codes)
          |> assign(:related_items, related_items(coupon, mount_path, scope))
@@ -143,7 +145,7 @@ defmodule AccrueAdmin.Live.CouponLive do
               label: AccrueAdmin.Copy.coupon_breadcrumb_coupons(),
               href: ScopedPath.build(@admin_mount_path, "/coupons", @current_owner_scope)
             },
-            %{label: coupon_label(@coupon)}
+            %{label: coupon_label(@coupon, @coupon_missing_fields)}
           ]}
         />
         <p :if={@coupon} class="ax-body"><a class="ax-link" href={@return_path}><%= @return_label %></a></p>
@@ -151,16 +153,19 @@ defmodule AccrueAdmin.Live.CouponLive do
         <Detail.summary_card
           :if={@coupon}
           eyebrow={AccrueAdmin.Copy.coupon_detail_eyebrow()}
-          title={coupon_label(@coupon)}
+          title={coupon_label(@coupon, @coupon_missing_fields)}
         >
           <:facts>
-            <span><%= @coupon.processor_id || @coupon.id %></span>
-            <span><%= discount_summary(@coupon) %></span>
-            <span><%= status_summary(@coupon) %></span>
+            <span><%= coupon_identifier_summary(@coupon, @coupon_missing_fields) %></span>
+            <span><%= discount_summary(@coupon, @coupon_missing_fields) %></span>
+            <span><%= status_summary(@coupon, @coupon_missing_fields) %></span>
           </:facts>
         </Detail.summary_card>
 
-        <Detail.summary_list :if={@coupon} rows={summary_rows(@coupon, @promotion_codes)} />
+        <Detail.summary_list
+          :if={@coupon}
+          rows={summary_rows(@coupon, @promotion_codes, @coupon_missing_fields)}
+        />
 
         <section :if={@coupon} class="ax-stack-xl" aria-label="Coupon details">
           <details class="ax-detail-section" data-ax-drill-section="promotion-codes" open>
@@ -180,8 +185,11 @@ defmodule AccrueAdmin.Live.CouponLive do
                 }
                 class="ax-link"
               >
-                <%= promotion_code.code || promotion_code.processor_id || promotion_code.id %>
+                <%= promotion_code_label(promotion_code) %>
               </a>
+              <span :if={promotion_code_identifier(promotion_code)} class="ax-list-row-identifier">
+                <%= promotion_code_identifier(promotion_code) %>
+              </span>
               <Detail.detail_field_list fields={promotion_code_drill_fields(promotion_code)} />
             </div>
 
@@ -194,7 +202,9 @@ defmodule AccrueAdmin.Live.CouponLive do
             <summary class="ax-detail-section-head">
               <span class="ax-detail-section-title"><%= AccrueAdmin.Copy.coupon_detail_section_projection_heading() %></span>
             </summary>
-            <Detail.detail_field_list fields={projection_detail_fields(@coupon)} />
+            <Detail.detail_field_list
+              fields={projection_detail_fields(@coupon, @coupon_missing_fields)}
+            />
           </details>
         </section>
 
@@ -271,14 +281,14 @@ defmodule AccrueAdmin.Live.CouponLive do
     |> Repo.all()
   end
 
-  defp summary_rows(coupon, promotion_codes) do
+  defp summary_rows(coupon, promotion_codes, missing_fields) do
     [
-      %{label: "Valid state", value: status_summary(coupon)},
-      %{label: "Discount", value: discount_summary(coupon)},
+      %{label: "Valid state", value: status_summary(coupon, missing_fields)},
+      %{label: "Discount", value: discount_summary(coupon, missing_fields)},
       %{label: "Duration", value: duration_summary(coupon)},
-      %{label: "Redeem by", value: redeem_by_summary(coupon)},
-      %{label: "Max redemptions", value: max_redemptions_summary(coupon)},
-      %{label: "Current redemptions", value: redemptions_summary(coupon)},
+      %{label: "Redeem by", value: redeem_by_summary(coupon, missing_fields)},
+      %{label: "Max redemptions", value: max_redemptions_summary(coupon, missing_fields)},
+      %{label: "Current redemptions", value: redemptions_summary(coupon, missing_fields)},
       %{
         label: "Provider restrictions",
         value: AccrueAdmin.Copy.Coupon.coupon_provider_restrictions_unknown()
@@ -310,16 +320,16 @@ defmodule AccrueAdmin.Live.CouponLive do
     |> Enum.join(" ")
   end
 
-  defp projection_detail_fields(coupon) do
+  defp projection_detail_fields(coupon, missing_fields) do
     [
       %{label: AccrueAdmin.Copy.coupon_detail_label_duration(), value: duration_summary(coupon)},
       %{
         label: AccrueAdmin.Copy.coupon_detail_label_currency(),
-        value: coupon.currency || "Unavailable"
+        value: projected_value(coupon.currency, :currency, missing_fields)
       },
       %{
         label: AccrueAdmin.Copy.coupon_detail_label_processor(),
-        value: coupon.processor || "Unavailable"
+        value: projected_value(coupon.processor, :processor, missing_fields)
       }
     ]
   end
@@ -336,39 +346,135 @@ defmodule AccrueAdmin.Live.CouponLive do
     }
   end
 
-  defp coupon_label(coupon), do: coupon.name || coupon.processor_id || coupon.id
+  defp coupon_label(coupon, missing_fields) do
+    if missing_field?(missing_fields, :name) or not present_text?(coupon.name) do
+      AccrueAdmin.Copy.coupon_page_title_show()
+    else
+      coupon.name
+    end
+  end
 
-  defp discount_summary(%{amount_off_minor: amount, currency: currency})
+  defp coupon_identifier_summary(coupon, missing_fields) do
+    if not missing_field?(missing_fields, :processor_id) and present_text?(coupon.processor_id) do
+      "#{AccrueAdmin.Copy.Coupon.coupon_processor_id_label()}: #{coupon.processor_id}"
+    else
+      "#{AccrueAdmin.Copy.Coupon.coupon_local_id_label()}: #{coupon.id}"
+    end
+  end
+
+  defp discount_summary(coupon, missing_fields) do
+    if Enum.any?(
+         [:amount_off_minor, :amount_off_cents, :percent_off],
+         &missing_field?(missing_fields, &1)
+       ) do
+      AccrueAdmin.Copy.Coupon.coupon_unknown_value()
+    else
+      discount_summary_from_record(coupon)
+    end
+  end
+
+  defp discount_summary_from_record(%{amount_off_minor: amount, currency: currency})
        when is_integer(amount) and amount > 0,
        do: format_minor(amount, currency)
 
-  defp discount_summary(%{amount_off_cents: amount, currency: currency})
+  defp discount_summary_from_record(%{amount_off_cents: amount, currency: currency})
        when is_integer(amount) and amount > 0,
        do: format_minor(amount, currency)
 
-  defp discount_summary(%{percent_off: %Decimal{} = percent}),
+  defp discount_summary_from_record(%{percent_off: %Decimal{} = percent}),
     do: Decimal.to_string(percent, :normal) <> "% off"
 
-  defp discount_summary(_coupon), do: AccrueAdmin.Copy.coupon_discount_processor_defined()
+  defp discount_summary_from_record(_coupon),
+    do: AccrueAdmin.Copy.coupon_discount_processor_defined()
 
-  defp status_summary(%{valid: true}), do: AccrueAdmin.Copy.coupon_status_valid()
-  defp status_summary(%{valid: false}), do: AccrueAdmin.Copy.coupon_status_invalid()
-  defp status_summary(_coupon), do: AccrueAdmin.Copy.Coupon.coupon_unknown_value()
+  defp status_summary(coupon, missing_fields) do
+    cond do
+      missing_field?(missing_fields, :valid) -> AccrueAdmin.Copy.Coupon.coupon_unknown_value()
+      coupon.valid == true -> AccrueAdmin.Copy.coupon_status_valid()
+      coupon.valid == false -> AccrueAdmin.Copy.coupon_status_invalid()
+      true -> AccrueAdmin.Copy.Coupon.coupon_unknown_value()
+    end
+  end
 
-  defp redeem_by_summary(%{redeem_by: %DateTime{} = value} = coupon),
-    do: timestamp_value(value, "coupon-redeem-by-#{coupon.id}")
+  defp redeem_by_summary(coupon, missing_fields) do
+    cond do
+      missing_field?(missing_fields, :redeem_by) ->
+        AccrueAdmin.Copy.Coupon.coupon_unknown_value()
 
-  defp redeem_by_summary(_coupon), do: AccrueAdmin.Copy.coupon_redeem_by_no_expiry()
+      match?(%DateTime{}, coupon.redeem_by) ->
+        timestamp_value(coupon.redeem_by, "coupon-redeem-by-#{coupon.id}")
 
-  defp max_redemptions_summary(%{max_redemptions: nil}),
-    do: AccrueAdmin.Copy.coupon_kpi_meta_redemptions_cap()
+      true ->
+        AccrueAdmin.Copy.coupon_redeem_by_no_expiry()
+    end
+  end
 
-  defp max_redemptions_summary(%{max_redemptions: max}), do: "#{max} max"
+  defp max_redemptions_summary(coupon, missing_fields) do
+    if missing_field?(missing_fields, :max_redemptions) or is_nil(coupon.max_redemptions) do
+      AccrueAdmin.Copy.coupon_kpi_meta_redemptions_cap()
+    else
+      "#{coupon.max_redemptions} max"
+    end
+  end
 
-  defp redemptions_summary(%{times_redeemed: count}) when is_integer(count),
-    do: Integer.to_string(count)
+  defp redemptions_summary(coupon, missing_fields) do
+    if missing_field?(missing_fields, :times_redeemed) do
+      AccrueAdmin.Copy.Coupon.coupon_redemptions_unknown()
+    else
+      case coupon.times_redeemed do
+        count when is_integer(count) -> Integer.to_string(count)
+        _ -> AccrueAdmin.Copy.Coupon.coupon_redemptions_unknown()
+      end
+    end
+  end
 
-  defp redemptions_summary(_coupon), do: AccrueAdmin.Copy.Coupon.coupon_redemptions_unknown()
+  defp promotion_code_label(%{code: code}) when is_binary(code) do
+    if present_text?(code),
+      do: code,
+      else: AccrueAdmin.Copy.PromotionCode.promotion_code_unknown_value()
+  end
+
+  defp promotion_code_label(_promotion_code),
+    do: AccrueAdmin.Copy.PromotionCode.promotion_code_unknown_value()
+
+  defp promotion_code_identifier(%{code: code} = promotion_code) when is_binary(code) do
+    if present_text?(code), do: nil, else: promotion_code_fallback_identifier(promotion_code)
+  end
+
+  defp promotion_code_identifier(promotion_code),
+    do: promotion_code_fallback_identifier(promotion_code)
+
+  defp promotion_code_fallback_identifier(%{processor_id: processor_id})
+       when is_binary(processor_id) and processor_id != "" do
+    "#{AccrueAdmin.Copy.Coupon.coupon_processor_id_label()}: #{processor_id}"
+  end
+
+  defp promotion_code_fallback_identifier(promotion_code) do
+    case Map.get(promotion_code, :id) do
+      id when is_binary(id) and id != "" ->
+        "#{AccrueAdmin.Copy.Coupon.coupon_promotion_code_local_id_label()}: #{id}"
+
+      _ ->
+        nil
+    end
+  end
+
+  defp missing_field?(missing_fields, field) when is_struct(missing_fields, MapSet),
+    do: MapSet.member?(missing_fields, field)
+
+  defp missing_field?(missing_fields, field) when is_list(missing_fields),
+    do: field in missing_fields
+
+  defp missing_field?(_missing_fields, _field), do: false
+
+  defp present_text?(value) when is_binary(value), do: String.trim(value) != ""
+  defp present_text?(_value), do: false
+
+  defp projected_value(value, field, missing_fields) do
+    if missing_field?(missing_fields, field) or is_nil(value),
+      do: AccrueAdmin.Copy.Coupon.coupon_unknown_value(),
+      else: value
+  end
 
   defp duration_summary(%{duration: nil}), do: "One-off"
 
