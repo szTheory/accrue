@@ -18,6 +18,7 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
   }
 
   alias AccrueAdmin.Copy
+  alias AccrueAdmin.Copy.Connect, as: ConnectCopy
   alias AccrueAdmin.Queries.ConnectAccounts
   alias AccrueAdmin.ScopedPath
 
@@ -171,19 +172,19 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
               label: Copy.connect_accounts_table_column_account(),
               render: &account_link(&1, @admin_mount_path, @current_owner_scope, @params, :table)
             },
-            %{label: "Local owner reference", render: &owner_summary/1},
-            %{label: "Contact", render: &contact_summary/1},
-            %{label: "Last stored Stripe snapshot readiness", render: &readiness_summary(&1, @current_owner_scope)},
-            %{label: "Local platform fee override", render: &override_summary(&1, @current_owner_scope)},
-            %{label: "Local authorization", render: &status_summary/1}
+            %{label: Copy.connect_accounts_table_column_owner(), render: &owner_summary/1},
+            %{label: ConnectCopy.connect_accounts_table_column_contact(), render: &contact_summary/1},
+            %{label: Copy.connect_accounts_table_column_readiness(), render: &readiness_summary(&1, @current_owner_scope)},
+            %{label: Copy.connect_accounts_table_column_override(), render: &override_summary(&1, @current_owner_scope)},
+            %{label: Copy.connect_accounts_table_column_status(), render: &status_summary/1}
           ]}
           card_title={&account_link(&1, @admin_mount_path, @current_owner_scope, @params, :card)}
           card_fields={[
-            %{label: "Local owner reference", render: &owner_summary/1},
-            %{label: "Contact", render: &contact_summary/1},
-            %{label: "Last stored Stripe snapshot readiness", render: &readiness_summary(&1, @current_owner_scope)},
-            %{label: "Local platform fee override", render: &override_summary(&1, @current_owner_scope)},
-            %{label: "Local authorization", render: &status_summary/1}
+            %{label: Copy.connect_accounts_table_column_owner(), render: &owner_summary/1},
+            %{label: ConnectCopy.connect_accounts_table_column_contact(), render: &contact_summary/1},
+            %{label: Copy.connect_accounts_table_column_readiness(), render: &readiness_summary(&1, @current_owner_scope)},
+            %{label: Copy.connect_accounts_table_column_override(), render: &override_summary(&1, @current_owner_scope)},
+            %{label: Copy.connect_accounts_table_column_status(), render: &status_summary/1}
           ]}
           filter_fields={connect_filter_fields(@params)}
           empty_action_href={
@@ -563,7 +564,7 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
     ]
     |> Enum.reject(&is_nil/1)
     |> case do
-      [] -> "Contact unavailable"
+      [] -> ConnectCopy.connect_accounts_contact_unavailable()
       values -> Enum.join(values, " · ")
     end
   end
@@ -571,7 +572,7 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
   defp readiness_summary(row, owner_scope) do
     case load_scoped_account(row.id, owner_scope) do
       nil ->
-        "Last stored Stripe snapshot: unavailable"
+        ConnectCopy.connect_accounts_snapshot_unknown()
 
       account ->
         facts = [
@@ -586,7 +587,7 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
         ]
 
         if Enum.all?(facts, &(&1 == "Unknown")) do
-          "Last stored Stripe snapshot: unavailable"
+          ConnectCopy.connect_accounts_snapshot_unknown()
         else
           "Last stored Stripe snapshot: " <>
             Enum.join(facts, Copy.connect_accounts_readiness_joiner())
@@ -598,7 +599,7 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
     case Map.fetch(account.data || %{}, key) do
       {:ok, true} -> true_label
       {:ok, false} -> false_label
-      _ -> "Unknown"
+      _ -> Copy.connect_account_enabled_label_unknown()
     end
   end
 
@@ -626,8 +627,10 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
 
   defp load_scoped_account(id, _owner_scope), do: Repo.get(Account, id)
 
-  defp status_summary(%{deauthorized_at: %DateTime{}}), do: "Local deauthorization recorded"
-  defp status_summary(_row), do: "No local deauthorization recorded"
+  defp status_summary(%{deauthorized_at: %DateTime{}}),
+    do: ConnectCopy.connect_accounts_status_local_deauthorization()
+
+  defp status_summary(_row), do: ConnectCopy.connect_accounts_status_no_deauthorization()
 
   defp has_override?(account) do
     account

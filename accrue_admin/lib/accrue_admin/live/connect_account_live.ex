@@ -23,6 +23,7 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
   alias AccrueAdmin.Components.Timestamp
 
   alias AccrueAdmin.Copy
+  alias AccrueAdmin.Copy.Connect, as: ConnectCopy
   alias AccrueAdmin.ScopedPath
   alias AccrueAdmin.StepUp
 
@@ -180,7 +181,7 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
           <:facts>
             <.account_identity_badge account={@account} />
             <span><%= @account.type |> humanize() %></span>
-            <span>Local owner reference: <%= owner_summary(@account) %></span>
+            <span><%= ConnectCopy.connect_accounts_table_column_owner() %>: <%= owner_summary(@account) %></span>
           </:facts>
         </Detail.summary_card>
 
@@ -591,15 +592,15 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
 
     [
       %{
-        label: "Last stored Stripe snapshot readiness",
+        label: ConnectCopy.connect_accounts_table_column_readiness(),
         value: readiness_summary(account)
       },
       %{
-        label: "Local authorization",
+        label: ConnectCopy.connect_accounts_table_column_status(),
         value: local_authorization_summary(account)
       },
       %{
-        label: "Local owner reference",
+        label: ConnectCopy.connect_accounts_table_column_owner(),
         value: owner_summary(account)
       },
       %{
@@ -619,7 +620,7 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
         value: observed_enabled_label(account, "details_submitted")
       },
       %{
-        label: "Local platform fee override",
+        label: ConnectCopy.connect_accounts_table_column_override(),
         value: override_state_label(account),
         action_label: "Change",
         action_context:
@@ -695,7 +696,7 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
   defp capability_requirement_fields(account) do
     [
       %{
-        label: "Local owner reference",
+        label: AccrueAdmin.Copy.connect_account_detail_label_owner(),
         value: owner_summary(account)
       },
       %{
@@ -1126,7 +1127,7 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
         AccrueAdmin.Copy.connect_account_readiness_needs_attention()
 
       true ->
-        "Unavailable"
+        ConnectCopy.connect_account_readiness_unknown()
     end
   end
 
@@ -1134,17 +1135,18 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
     assigns = %{value: value, id: "connect-account-local-deauthorization-#{id}"}
 
     ~H"""
-    <span>Local deauthorization recorded <Timestamp.timestamp value={@value} id={@id} /></span>
+    <span><%= ConnectCopy.connect_accounts_status_local_deauthorization() %> <Timestamp.timestamp value={@value} id={@id} /></span>
     """
   end
 
-  defp local_authorization_summary(_account), do: "No local deauthorization recorded"
+  defp local_authorization_summary(_account),
+    do: ConnectCopy.connect_accounts_status_no_deauthorization()
 
   defp observed_enabled_label(account, key) do
     case Map.fetch(account.data || %{}, key) do
       {:ok, true} -> AccrueAdmin.Copy.connect_account_enabled_label_true()
       {:ok, false} -> AccrueAdmin.Copy.connect_account_enabled_label_false()
-      _ -> "Unavailable"
+      _ -> AccrueAdmin.Copy.connect_account_enabled_label_unknown()
     end
   end
 

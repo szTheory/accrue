@@ -736,13 +736,23 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
         {account, expected_readiness}
       end)
 
+    contact_unknown =
+      insert_account(%{
+        stripe_account_id: "acct_contact_unknown",
+        country: nil,
+        email: nil,
+        data: %{}
+      })
+
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
     assert {:ok, _view, html} = live(conn, "/billing/connect?view=all")
     document = Floki.parse_document!(html)
     headers = Floki.find(document, "thead th") |> Enum.map(&(Floki.text(&1) |> String.trim()))
     readiness_index = Enum.find_index(headers, &(&1 == "Last stored Stripe snapshot readiness"))
+    contact_index = Enum.find_index(headers, &(&1 == "Contact"))
 
     assert readiness_index
+    assert contact_index
 
     Enum.each(accounts, fn {account, expected_readiness} ->
       row = Floki.find(document, "tr[data-row-id='#{account.id}']") |> List.first()
@@ -753,6 +763,15 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
 
       assert actual_readiness == expected_readiness
     end)
+
+    contact_row = Floki.find(document, "tr[data-row-id='#{contact_unknown.id}']") |> List.first()
+    assert contact_row
+
+    assert contact_row
+           |> Floki.find("td")
+           |> Enum.at(contact_index)
+           |> Floki.text()
+           |> String.trim() == "Contact unavailable"
   end
 
   test "equal observation timestamps order account rows by stable ID", %{conn: conn} do

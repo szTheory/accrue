@@ -100,7 +100,7 @@ defmodule AccrueAdmin.ConnectAccountLiveTest do
 
     assert html =~ "this page does not track when Stripe last reported them"
     assert html =~ "Platform fee policy"
-    assert html =~ "Unavailable"
+    assert html =~ "Unknown"
 
     assert has_element?(view, "[data-ax-primary-action]", "Edit platform fee override")
     refute has_element?(view, "form[phx-submit='save_override']")
@@ -312,7 +312,7 @@ defmodule AccrueAdmin.ConnectAccountLiveTest do
     assert html =~ "Default policy"
     assert html =~ "Account under review:"
     assert html =~ account.stripe_account_id
-    assert html =~ "Owner under review:"
+    assert html =~ "Local owner reference under review:"
     assert html =~ "Team team_override"
     assert html =~ "Remove local override; use the global default"
 

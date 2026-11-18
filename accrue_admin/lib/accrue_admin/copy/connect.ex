@@ -66,13 +66,15 @@ defmodule AccrueAdmin.Copy.Connect do
 
   def connect_accounts_table_column_account, do: "Account"
 
-  def connect_accounts_table_column_owner, do: "Owner"
+  def connect_accounts_table_column_owner, do: "Local owner reference"
 
-  def connect_accounts_table_column_readiness, do: "Readiness"
+  def connect_accounts_table_column_contact, do: "Contact"
 
-  def connect_accounts_table_column_override, do: "Override"
+  def connect_accounts_table_column_readiness, do: "Last stored Stripe snapshot readiness"
 
-  def connect_accounts_table_column_status, do: "Status"
+  def connect_accounts_table_column_override, do: "Local platform fee override"
+
+  def connect_accounts_table_column_status, do: "Local authorization"
 
   def connect_accounts_filter_label_search, do: "Search"
 
@@ -126,7 +128,16 @@ defmodule AccrueAdmin.Copy.Connect do
 
   def connect_accounts_override_saved, do: "Override saved"
 
-  def connect_accounts_status_deauthorized_prefix, do: "Deauthorized · "
+  def connect_accounts_status_deauthorized_prefix,
+    do: connect_accounts_status_local_deauthorization()
+
+  def connect_accounts_status_local_deauthorization, do: "Local deauthorization recorded"
+
+  def connect_accounts_status_no_deauthorization, do: "No local deauthorization recorded"
+
+  def connect_accounts_contact_unavailable, do: "Contact unavailable"
+
+  def connect_accounts_snapshot_unknown, do: "Last stored Stripe snapshot: unknown"
 
   def connect_accounts_status_no_email, do: "No email"
 
@@ -183,9 +194,11 @@ defmodule AccrueAdmin.Copy.Connect do
 
   def connect_account_readiness_needs_attention, do: "Needs attention"
 
+  def connect_account_readiness_unknown, do: "Unknown"
+
   def connect_account_provider_snapshot_note,
     do:
-      "Provider readiness, capabilities, and requirements below are the last stored Stripe snapshot; this page does not track when Stripe last reported them."
+      "Provider readiness, capabilities, and requirements below are the last stored Stripe snapshot; this page does not track when Stripe last reported them. Missing values remain unknown. If an observation appears stale, ask the team responsible for your Stripe integration to verify the stored source."
 
   def connect_account_kpi_section_aria_label, do: "Connect account summary"
 
@@ -211,7 +224,7 @@ defmodule AccrueAdmin.Copy.Connect do
 
   def connect_account_section_capabilities_heading, do: "Capabilities / requirements"
 
-  def connect_account_detail_label_owner, do: "Owner:"
+  def connect_account_detail_label_owner, do: "Local owner reference:"
 
   def connect_account_detail_label_email, do: "Email:"
 
@@ -229,7 +242,7 @@ defmodule AccrueAdmin.Copy.Connect do
 
   def connect_account_detail_label_review_account, do: "Account under review:"
 
-  def connect_account_detail_label_review_owner, do: "Owner under review:"
+  def connect_account_detail_label_review_owner, do: "Local owner reference under review:"
 
   def connect_account_detail_label_current_override, do: "Current local override:"
 
@@ -301,9 +314,11 @@ defmodule AccrueAdmin.Copy.Connect do
 
   def connect_account_preview_gross_invalid, do: "Invalid preview gross"
 
-  def connect_account_status_deauthorized_prefix, do: "deauthorized "
+  def connect_account_status_deauthorized_prefix,
+    do: connect_accounts_status_local_deauthorization()
 
-  def connect_account_status_active_authorization, do: "active authorization"
+  def connect_account_status_active_authorization,
+    do: connect_accounts_status_no_deauthorization()
 
   def connect_account_enabled_label_true, do: "Enabled"
 
@@ -331,5 +346,5 @@ defmodule AccrueAdmin.Copy.Connect do
 
   def connect_account_not_found,
     do:
-      "Connect account not found. Open the Connect list and confirm owner scope before retrying."
+      "Connect account not found. Open the Connect list and confirm host authorization and owner scope before retrying. If the record should exist, ask the integration owner to verify the stored Stripe evidence."
 end
