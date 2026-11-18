@@ -73,6 +73,7 @@ defmodule AccrueAdmin.CouponLiveTest do
     assert html =~ "Discount"
     assert html =~ "Duration"
     assert html =~ "Redeem by"
+    assert html =~ Copy.coupon_redeem_by_no_expiry()
     assert html =~ "Max redemptions"
     assert html =~ "Current redemptions"
     assert html =~ "Promotion codes"
@@ -354,7 +355,10 @@ defmodule AccrueAdmin.CouponLiveTest do
          coupon: coupon
        } do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
-    assert {:ok, view, _html} = live(conn, "/billing/coupons/#{coupon.id}")
+    return_to = URI.encode_www_form("/billing/coupons?view=all&q=Spring")
+
+    assert {:ok, view, _html} =
+             live(conn, "/billing/coupons/#{coupon.id}?return_to=#{return_to}")
     on_exit(fn -> Application.delete_env(:accrue_admin, :phase238_read_failure_fixture) end)
     Application.put_env(:accrue_admin, :phase238_read_failure_fixture, :coupon_detail)
 
@@ -368,6 +372,19 @@ defmodule AccrueAdmin.CouponLiveTest do
     refute html =~ ~s(data-role="coupon-unavailable")
     assert html =~ "Annual discount"
     assert html =~ "ANNUAL15"
+
+    return_href =
+      html
+      |> Floki.parse_document!()
+      |> Floki.find("a")
+      |> Enum.find(&(Floki.text(&1) == "Back to coupons"))
+      |> Floki.attribute("href")
+      |> hd()
+
+    assert URI.decode_query(URI.parse(return_href).query) == %{
+             "q" => "Spring",
+             "view" => "all"
+           }
   end
 
   defp insert_coupon(attrs) do

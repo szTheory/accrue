@@ -12,6 +12,7 @@ const PHASE_DIR = ".planning/phases/257.10-commercial-coupon-and-promotion-code-
 const EVIDENCE_ROOT = path.join(REPO_ROOT, PHASE_DIR, "evidence");
 const captureStage = process.env.ACCRUE_PHASE25710_CAPTURE_STAGE;
 const expectCorrection = process.env.ACCRUE_PHASE25710_TDD_RED === "1";
+const expectMissingCorrection = process.env.ACCRUE_PHASE25710_TDD_MISSING_RED === "1";
 const laneNonce = process.env.PHASE252_E2E_NONCE;
 const COUPON_ID = "00000000-0000-0000-0000-000000002573";
 const ANNUAL_CODE_ID = "00000000-0000-0000-0000-000000002579";
@@ -44,8 +45,8 @@ const sourcePaths = [
 
 test.use({ trace: "off" });
 
-if (!["before", "after"].includes(captureStage)) {
-  throw new Error("Set ACCRUE_PHASE25710_CAPTURE_STAGE=before|after");
+if (!["before", "after", "tdd-missing"].includes(captureStage)) {
+  throw new Error("Set ACCRUE_PHASE25710_CAPTURE_STAGE=before|after|tdd-missing");
 }
 
 if (!laneNonce) {
@@ -177,7 +178,15 @@ test("257.10 coupon pilot - records matching identity, terms, recovery, and retu
     expect.soft(relatedIds).toEqual([ANNUAL_CODE_ID]);
   }
 
-  if (captureStage === "after") expect(missing.text).toContain("Not recorded");
+  if (captureStage === "after" || captureStage === "tdd-missing" || expectMissingCorrection) {
+    expect.soft(missing.terms["Valid state"]).toBe("Not recorded");
+    expect.soft(missing.terms.Discount).toBe("Not recorded");
+    expect.soft(missing.terms["Current redemptions"]).toBe("Redemption count not recorded");
+    expect.soft(missing.terms["Redeem by"]).toBe("Not recorded");
+    expect.soft(missing.cardTitle).toBe("Coupon");
+    expect.soft(missing.cardFacts).toContain(`Local coupon ID: ${COUPON_ID}`);
+    expect.soft(missing.cardTitle).not.toContain(COUPON_ID);
+  }
 
   expect(missing.text).toContain("Current redemptions");
   expect(unavailable.text).toContain("Coupon record unavailable");
@@ -274,6 +283,13 @@ async function captureStoryState({
     const heading = element.querySelector(".ax-page h1");
     const couponRow = element.querySelector(`tr[data-row-id="${"00000000-0000-0000-0000-000000002573"}"]`);
     const summary = element.querySelector("[data-ax-summary-list]");
+    const summaryCard = element.querySelector(".ax-summary-card");
+    const summaryTerms = Object.fromEntries(
+      Array.from(summary?.querySelectorAll(".ax-summary-list-row") || []).map((row) => [
+        row.querySelector("dt")?.innerText?.trim() || "",
+        row.querySelector("dd.ax-summary-list-value")?.innerText?.trim() || "",
+      ])
+    );
     const related = element.querySelector('[data-ax-drill-section="promotion-codes"]');
     const relatedRows = Array.from(related?.querySelectorAll(".ax-list-row") || []);
     return {
@@ -289,6 +305,9 @@ async function captureStoryState({
       row_identity: couponRow?.dataset.rowId || null,
       collection_text: couponRow?.innerText?.trim() || null,
       detail_summary_text: summary?.innerText?.trim() || null,
+      summary_terms: summaryTerms,
+      summary_card_title: summaryCard?.querySelector("h1")?.innerText?.trim() || null,
+      summary_card_facts: summaryCard?.querySelector(".ax-summary-facts")?.innerText?.trim() || null,
       missing_terms_text: summary?.innerText?.trim() || null,
       unavailable_text: element.querySelector('[data-role="coupon-unavailable"]')?.innerText?.trim() || null,
       related_texts: relatedRows.map((row) => row.innerText.trim()),
@@ -329,6 +348,9 @@ async function captureStoryState({
     observed: {
       collection_text: actual.collection_text,
       detail_summary_text: actual.detail_summary_text,
+      summary_terms: actual.summary_terms,
+      summary_card_title: actual.summary_card_title,
+      summary_card_facts: actual.summary_card_facts,
       missing_terms_text: actual.missing_terms_text,
       unavailable_text: actual.unavailable_text,
       related_texts: actual.related_texts,
@@ -343,6 +365,9 @@ async function captureStoryState({
       ? actual.collection_text
       : state === "read_unavailable" ? actual.unavailable_text : actual.detail_summary_text,
     rowIdentity: actual.row_identity,
+    terms: actual.summary_terms,
+    cardTitle: actual.summary_card_title,
+    cardFacts: actual.summary_card_facts,
     relatedTexts: actual.related_texts,
     relatedIds: actual.related_ids,
   };

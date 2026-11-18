@@ -2342,6 +2342,95 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
              "/promotion-codes/#{annual_code.id}"
   end
 
+  test "missing-evidence coupon story renders unknown terms as unknown" do
+    html = render_catalog("screen.coupon.detail", "missing_evidence")
+    document = Floki.parse_document!(html)
+
+    terms =
+      document
+      |> Floki.find("[data-ax-summary-list] .ax-summary-list-row")
+      |> Map.new(fn row ->
+        label = row |> Floki.find("dt") |> Floki.text() |> String.trim()
+        value = row |> Floki.find("dd.ax-summary-list-value") |> Floki.text() |> String.trim()
+        {label, value}
+      end)
+
+    assert terms["Valid state"] == AccrueAdmin.Copy.Coupon.coupon_unknown_value()
+    assert terms["Discount"] == AccrueAdmin.Copy.Coupon.coupon_unknown_value()
+
+    assert terms["Current redemptions"] ==
+             AccrueAdmin.Copy.Coupon.coupon_redemptions_unknown()
+
+    assert terms["Redeem by"] == AccrueAdmin.Copy.Coupon.coupon_unknown_value()
+  end
+
+  test "missing-evidence story declares which coupon fields are unknown" do
+    missing =
+      AccrueAdmin.Storybook.AdminCatalogCommercialScenarios.assigns!(
+        "screen.coupon.detail",
+        "missing_evidence"
+      )
+
+    assert missing.coupon_missing_fields ==
+             MapSet.new([
+               :name,
+               :processor_id,
+               :amount_off_minor,
+               :amount_off_cents,
+               :percent_off,
+               :valid,
+               :max_redemptions,
+               :times_redeemed,
+               :redeem_by
+             ])
+  end
+
+  test "missing coupon name and processor ID use a neutral title and labeled local identity" do
+    document =
+      render_catalog("screen.coupon.detail", "missing_evidence")
+      |> Floki.parse_document!()
+
+    [title] = Floki.find(document, ".ax-summary-card h1")
+    [card] = Floki.find(document, ".ax-summary-card")
+
+    assert Floki.text(title) |> String.trim() == AccrueAdmin.Copy.coupon_page_title_show()
+    assert Floki.text(card) =~ "Local coupon ID"
+    assert Floki.text(card) =~ "00000000-0000-0000-0000-000000002573"
+  end
+
+  test "missing promotion-code text uses unknown copy and labels its local ID" do
+    alias AccrueAdmin.Live.CouponLive
+    alias AccrueAdmin.Storybook.AdminCatalogCommercialScenarios
+    alias AccrueAdmin.Storybook.AdminCatalogStory
+
+    detail = AdminCatalogStory.metadata("screen.coupon.detail")
+    assigns = AdminCatalogCommercialScenarios.assigns!(detail.id, "default")
+    [promotion_code] = assigns.promotion_codes
+    missing_text_code = %{promotion_code | code: nil, processor_id: nil}
+    assigns = Map.put(assigns, :promotion_codes, [missing_text_code])
+
+    html =
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &CouponLive.render/1,
+        assigns,
+        []
+      )
+
+    document = Floki.parse_document!(html)
+    [row] = Floki.find(document, "[data-ax-drill-section='promotion-codes'] .ax-list-row")
+    [link] = Floki.find(row, "a")
+
+    assert Floki.text(link) |> String.trim() ==
+             AccrueAdmin.Copy.PromotionCode.promotion_code_unknown_value()
+
+    assert Floki.text(row) =~ "Local promotion code ID"
+    assert Floki.text(row) =~ promotion_code.id
+
+    assert Floki.attribute(link, "href") |> hd() =~
+             "/promotion-codes/#{promotion_code.id}"
+  end
+
   test "promotion-code collection and detail catalog entries preserve code and coupon identity" do
     alias AccrueAdmin.Dev.AdminCatalog
     alias AccrueAdmin.Live.{PromotionCodeLive, PromotionCodesLive}
