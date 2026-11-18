@@ -296,6 +296,16 @@ defmodule AccrueAdmin.PromotionCodeLiveTest do
     assert flash["error"] != nil
   end
 
+  test "redirects with flash when promotion_code id is malformed", %{conn: conn} do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+
+    result = live(conn, "/billing/promotion-codes/not-a-uuid")
+
+    assert {:error, {:redirect, redirect_info}} = result
+    assert redirect_info.to =~ "/billing/promotion-codes"
+    assert redirect_info[:flash] != nil
+  end
+
   test "detail read failure is distinct from not-found and retry restores code restrictions", %{
     conn: conn,
     promotion_code: promotion_code

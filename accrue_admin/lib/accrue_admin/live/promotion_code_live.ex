@@ -252,9 +252,15 @@ defmodule AccrueAdmin.Live.PromotionCodeLive do
         raise DBConnection.ConnectionError, message: "fixture database unavailable"
       end
 
-      case Repo.get(PromotionCode, promotion_code_id) |> maybe_preload_coupon() do
-        nil -> nil
-        promotion_code -> {:ok, promotion_code}
+      case Ecto.UUID.cast(promotion_code_id) do
+        :error ->
+          nil
+
+        {:ok, id} ->
+          case Repo.get(PromotionCode, id) |> maybe_preload_coupon() do
+            nil -> nil
+            promotion_code -> {:ok, promotion_code}
+          end
       end
     rescue
       _error in DBConnection.ConnectionError -> :unavailable

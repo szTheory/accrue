@@ -349,6 +349,16 @@ defmodule AccrueAdmin.CouponLiveTest do
     assert flash["error"] != nil
   end
 
+  test "redirects with flash when coupon id is malformed", %{conn: conn} do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+
+    result = live(conn, "/billing/coupons/not-a-uuid")
+
+    assert {:error, {:redirect, redirect_info}} = result
+    assert redirect_info.to =~ "/billing/coupons"
+    assert redirect_info[:flash] != nil
+  end
+
   test "detail read failure is distinct from not-found and retry restores coupon terms and codes",
        %{
          conn: conn,
