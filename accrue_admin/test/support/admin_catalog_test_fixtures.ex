@@ -391,6 +391,8 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
       data: observations
     }
 
+    stress_base = Map.put(base, :owner_id, scenario.stress_fixture_owner_id())
+
     fixtures = [
       {ids.default,
        Map.merge(base, %{
@@ -405,7 +407,7 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
          requirements: %{"currently_due" => ["external_account"]}
        })},
       {ids.unknown,
-       Map.merge(base, %{
+       Map.merge(stress_base, %{
          stripe_account_id: "acct_storybook_unknown",
          charges_enabled: false,
          payouts_enabled: false,
@@ -415,7 +417,7 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
          data: %{}
        })},
       {ids.boundary,
-       Map.merge(base, %{
+       Map.merge(stress_base, %{
          stripe_account_id: "acct_storybook_boundary",
          email: nil,
          country: nil,
@@ -431,7 +433,7 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
          requirements: %{"disabled_reason" => "requirements.past_due"}
        })},
       {ids.detail_boundary,
-       Map.merge(base, %{
+       Map.merge(stress_base, %{
          stripe_account_id: "acct_storybook_detail_boundary",
          email: nil,
          country: nil,
@@ -455,18 +457,18 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
          data: %{}
        })},
       {ids.long,
-       Map.merge(base, %{
+       Map.merge(stress_base, %{
          stripe_account_id: scenario.fixture_long_account_id(),
          email:
            "<script>phase256-connected-account 顧客🧾" <> String.duplicate("契約🧾", 10) <> "</script>"
        })},
       {ids.duplicate_a,
-       Map.merge(base, %{
+       Map.merge(stress_base, %{
          stripe_account_id: "acct_storybook_duplicate_a",
          email: scenario.duplicate_email()
        })},
       {ids.duplicate_b,
-       Map.merge(base, %{
+       Map.merge(stress_base, %{
          stripe_account_id: "acct_storybook_duplicate_b",
          email: scenario.duplicate_email()
        })},

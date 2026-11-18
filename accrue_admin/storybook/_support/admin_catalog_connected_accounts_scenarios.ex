@@ -11,6 +11,7 @@ if Mix.env() != :prod do
     @detail_id "screen.connected-account.detail"
     @flow_id "flow.connected-account-investigation"
     @organization_id "storybook-connected-accounts"
+    @stress_organization_id "storybook-connected-accounts-harbor-market-stress"
     @account_id "00000000-0000-0000-0000-000000002586"
     @unknown_account_id "00000000-0000-0000-0000-000000002587"
     @boundary_account_id "00000000-0000-0000-0000-000000002588"
@@ -72,6 +73,7 @@ if Mix.env() != :prod do
 
     @doc "Stable fixture identity used by the Storybook coverage owner."
     def fixture_owner_id, do: @organization_id
+    def stress_fixture_owner_id, do: @stress_organization_id
     def connected_account_id, do: @account_id
     def ready_fixture_owner_id, do: @ready_organization_id
 
@@ -103,6 +105,7 @@ if Mix.env() != :prod do
           case organization_id do
             @ready_organization_id -> "Willow Home Services"
             @empty_organization_id -> "Cedar Trail Guides"
+            @stress_organization_id -> "Harbor Market"
             _ -> "Harbor Market"
           end,
         platform_admin?: false,
@@ -129,6 +132,15 @@ if Mix.env() != :prod do
     defp scope_for(@detail_id, "owner_identity_unknown"), do: global_owner_scope()
     defp scope_for(@collection_id, "first_run_empty"), do: owner_scope(@empty_organization_id)
     defp scope_for(@collection_id, "queue_empty"), do: owner_scope(@ready_organization_id)
+
+    defp scope_for(@collection_id, state)
+         when state in ["stale_unknown", "boundary", "long_content", "duplicate_labels"],
+         do: owner_scope(@stress_organization_id)
+
+    defp scope_for(@detail_id, state)
+         when state in ["stale_unknown", "boundary", "long_content"],
+         do: owner_scope(@stress_organization_id)
+
     defp scope_for(_entry_id, _state), do: owner_scope()
 
     defp collection_assigns(mount_path, scope, state) do

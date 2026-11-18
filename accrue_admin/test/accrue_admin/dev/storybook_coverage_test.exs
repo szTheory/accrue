@@ -2511,6 +2511,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     assert html =~ ~s(data-catalog-entry="screen.connected-account.collection")
     assert html =~ AccrueAdmin.Copy.connect_accounts_list_heading()
+    assert html =~ "Review all connected accounts and their stored readiness."
     assert html =~ "acct_1Qr7Lm4Nv8Kp2Tx6"
 
     detail_html = render_catalog("screen.connected-account.detail", "default")
@@ -2530,6 +2531,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert flow_html =~ ~s(data-catalog-return="screen.connected-account.collection")
     assert flow_html =~ "Admin preview"
     assert flow_html =~ "Sample data · controls are not connected"
+    assert flow_html =~ "Review all connected accounts and their stored readiness."
     assert flow_html =~ ~s{href="../pages/connected_accounts?tab=collection_default"}
     refute flow_html =~ "Roles and evidence"
     refute flow_html =~ "Catalog record:"
