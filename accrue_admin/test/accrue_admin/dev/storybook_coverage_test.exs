@@ -2336,7 +2336,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     [row] = rows
     [link] = Floki.find(row, "a")
-    assert Floki.text(link) == "ANNUAL15"
+    assert Floki.text(link) |> String.trim() == "ANNUAL15"
 
     assert Floki.attribute(link, "href") |> hd() =~
              "/promotion-codes/#{annual_code.id}"

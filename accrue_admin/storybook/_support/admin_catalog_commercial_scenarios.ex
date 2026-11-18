@@ -334,15 +334,20 @@ if Mix.env() != :prod do
       coupon = TestRepo.get!(Coupon, coupon_id) |> detail_coupon(state)
 
       codes =
-        if state == "no_promotion_codes" do
-          []
-        else
-          TestRepo.all(
-            from(code in PromotionCode,
-              where: code.coupon_id == ^coupon.id,
-              order_by: [desc: code.inserted_at, desc: code.id]
+        case state do
+          "no_promotion_codes" ->
+            []
+
+          "default" ->
+            [TestRepo.get!(PromotionCode, annual_promotion_code_id())]
+
+          _state ->
+            TestRepo.all(
+              from(code in PromotionCode,
+                where: code.coupon_id == ^coupon.id,
+                order_by: [desc: code.inserted_at, desc: code.id]
+              )
             )
-          )
         end
 
       return = ScopedPath.return_destination(mount_path, nil, scope, nil, "/coupons")
@@ -399,7 +404,7 @@ if Mix.env() != :prod do
       })
     end
 
-    defp detail_coupon(coupon, _state), do: Map.put(coupon, :valid, true)
+    defp detail_coupon(coupon, _state), do: coupon
 
     defp collection_params("queue_empty"),
       do: %{"valid" => "true", "q" => "coupon_storybook_boundary"}
