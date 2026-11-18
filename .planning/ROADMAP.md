@@ -452,10 +452,11 @@ Plans:
   1. Readiness, authorization, and attention meanings remain distinct and source-supported.
   2. Filters, summaries, empty/error states, and account identity remain useful and stable.
   3. Owner screenshot viewport/zoom limits are retained; unmeasured geometry is not inferred.
-**Plans:** Not planned yet
+**Plans:** 2 plans across 2 serialized waves
 
 Plans:
-- [ ] TBD (run $gsd-plan-phase 257.9 to break down)
+- [ ] 257.9-01-PLAN.md — Separate stored readiness and local authorization, prove the mounted scoped investigation pilot, and independently accept its rendered job.
+- [ ] 257.9-02-PLAN.md — Verify queue/filter/read-recovery boundaries, preserve truthful production-backed scenarios, and close bounded source-linked evidence.
 
 ### Phase 257.10: Commercial coupon and promotion-code recovery (INSERTED)
 
