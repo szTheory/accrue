@@ -1,0 +1,618 @@
+const fs = require("fs");
+const path = require("path");
+const crypto = require("crypto");
+const { execFileSync } = require("child_process");
+
+const { test, expect } = require("@playwright/test");
+const { reset, seed, login } = require("./support/admin-visual-helpers");
+const { setSettledThemeForScan } = require("./phase200-storybook-helpers.js");
+
+const repoRoot = path.resolve(__dirname, "../..");
+const captureStage = process.env.ACCRUE_PHASE2578_CAPTURE_STAGE;
+const reviewEnabled = process.env.ACCRUE_PHASE2578_REVIEW === "1";
+const sourcePaths = [
+  "accrue_admin/lib/accrue_admin/live/webhook_live.ex",
+  "accrue_admin/lib/accrue_admin/components/app_shell.ex",
+  "accrue_admin/lib/accrue_admin/components/sidebar.ex",
+  "accrue_admin/lib/accrue_admin/components/theme_picker.ex",
+  "accrue_admin/lib/accrue_admin/components/topbar.ex",
+  "accrue_admin/lib/accrue_admin/components/page_header.ex",
+  "accrue_admin/lib/accrue_admin/components/id_badge.ex",
+  "accrue_admin/assets/js/hooks/clipboard.js",
+  "accrue_admin/assets/css/app.css",
+  "accrue_admin/assets/css/theme.css",
+  "accrue_admin/storybook/_support/admin_catalog_audit_delivery_scenarios.ex",
+  "accrue_admin/lib/accrue_admin/dev/admin_catalog/audit_delivery.ex",
+  "storybook/pages/audit_delivery.story.exs"
+];
+
+test.skip(!reviewEnabled, "Opt in with ACCRUE_PHASE2578_REVIEW=1");
+test.use({ trace: "off" });
+
+async function installClipboardStub(page) {
+  await page.addInitScript(() => {
+    const state = { mode: "defer", writes: [], resolve: null, reject: null };
+    window.__phase2578Clipboard = state;
+    if (!window.localStorage.getItem("accrue_theme")) window.localStorage.setItem("accrue_theme", "light");
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText(text) {
+          state.writes.push(text);
+          return new Promise((resolve, reject) => {
+            state.resolve = resolve;
+            state.reject = reject;
+            if (state.mode === "resolve") resolve();
+            if (state.mode === "reject") reject(new Error("permission denied"));
+          });
+        }
+      }
+    });
+  });
+}
+
+async function waitForMainLiveView(page) {
+  await page.waitForFunction(
+    () => Boolean(window.liveSocket?.main?.isConnected?.()),
+    null,
+    { timeout: 15_000 }
+  );
+}
+
+async function waitForClipboardHook(page, button) {
+  const element = await button.elementHandle();
+  await page.waitForFunction(
+    (target) => Boolean(window.liveSocket?.main?.getHook?.(target)?.clipboardClickHandler),
+    element,
+    { timeout: 15_000 }
+  );
+}
+
+async function scrollLiveContainerTo(page, selector) {
+  const targetLocator = page.locator(selector);
+  await expect(targetLocator).toBeVisible();
+  return targetLocator.evaluate(async (target) => {
+    const scrollable = [];
+    for (let element = target.parentElement; element; element = element.parentElement) {
+      const style = getComputedStyle(element);
+      if (element.scrollHeight > element.clientHeight + 1 && /^(auto|scroll|overlay|hidden)$/.test(style.overflowY)) {
+        scrollable.push(element);
+      }
+    }
+    const pageScroller = document.scrollingElement;
+    const scroller = scrollable.find((element) => element.id === "psb-live-container") ||
+      scrollable[0] ||
+      (pageScroller && pageScroller.scrollHeight > pageScroller.clientHeight + 1 ? pageScroller : null);
+    if (!scroller) throw new Error("Webhook Storybook capture found no native scroll ancestor");
+
+    const identity = (element) => {
+      if (element === pageScroller) return "window";
+      if (element.id) return `#${element.id}`;
+      return element.tagName.toLowerCase();
+    };
+    const before = scroller === pageScroller ? window.scrollY : scroller.scrollTop;
+    const scrollport = scroller === pageScroller
+      ? { top: 0, left: 0, right: innerWidth, bottom: innerHeight }
+      : scroller.getBoundingClientRect();
+    const scrollportTop = scrollport.top + (scroller === pageScroller ? 0 : scroller.clientTop);
+    const visibleChrome = () => {
+      const targetBounds = target.getBoundingClientRect();
+      const candidates = [];
+      const bottom = [...document.querySelectorAll("body *")].reduce((maxBottom, element) => {
+        const style = getComputedStyle(element);
+        if (style.position !== "fixed" && style.position !== "sticky") return maxBottom;
+        if (element.contains(target)) return maxBottom;
+        if (element.matches('[data-ax-command-palette-shell][data-open="false"]')) return maxBottom;
+        if (style.display === "none" || style.visibility === "hidden" || Number(style.opacity) === 0) return maxBottom;
+        const rect = element.getBoundingClientRect();
+        const overlapsHorizontally = rect.right > targetBounds.left && rect.left < targetBounds.right;
+        const inScrollport = rect.bottom > scrollportTop && rect.top < scrollport.bottom;
+        const aboveTarget = rect.top <= targetBounds.top + 1;
+        if (!overlapsHorizontally || !inScrollport || !aboveTarget) return maxBottom;
+        candidates.push({
+          node: `${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ""}`,
+          class_name: typeof element.className === "string" ? element.className : "",
+          top: rect.top,
+          bottom: rect.bottom
+        });
+        return Math.max(maxBottom, rect.bottom);
+      }, scrollportTop);
+      return { bottom, candidates };
+    };
+
+    let requestedTop = scrollportTop + 16;
+    let chromeCandidates = [];
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const chrome = visibleChrome();
+      chromeCandidates = chrome.candidates;
+      requestedTop = Math.max(scrollportTop, chrome.bottom) + 16;
+      const delta = target.getBoundingClientRect().top - requestedTop;
+      if (Math.abs(delta) <= 1) break;
+      const current = scroller === pageScroller ? window.scrollY : scroller.scrollTop;
+      const max = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+      const next = Math.min(max, Math.max(0, current + delta));
+      if (scroller === pageScroller) window.scrollTo({ top: next, behavior: "auto" });
+      else scroller.scrollTop = next;
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    }
+    const finalChrome = visibleChrome();
+    chromeCandidates = finalChrome.candidates;
+    requestedTop = Math.max(scrollportTop, finalChrome.bottom) + 16;
+    const bounds = target.getBoundingClientRect();
+    if (bounds.top < requestedTop - 2 || bounds.top >= scrollport.bottom) {
+      throw new Error(`Storybook target ${target.tagName.toLowerCase()} did not settle below sticky chrome`);
+    }
+    return {
+      scroll_container: identity(scroller),
+      scroll_before: before,
+      scroll_after: scroller === pageScroller ? window.scrollY : scroller.scrollTop,
+      requested_top: requestedTop,
+      chrome_candidates: chromeCandidates,
+      target_bounds: { top: bounds.top, bottom: bounds.bottom, left: bounds.left, right: bounds.right },
+      scrollport_bounds: { top: scrollport.top, bottom: scrollport.bottom }
+    };
+  });
+}
+
+function sha256(filePath) {
+  return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
+function sourceHashes() {
+  return Object.fromEntries(sourcePaths.map((relativePath) => [
+    relativePath,
+    sha256(path.join(repoRoot, relativePath))
+  ]));
+}
+
+function recorderAssetHashes() {
+  return {
+    spec: sha256(__filename),
+    helper: sha256(path.join(repoRoot, "accrue_admin/e2e/support/admin-visual-helpers.js"))
+  };
+}
+
+async function inspectBrand(page, expectedTheme, expectedViewportWidth) {
+  await page.evaluate(async () => { await document.fonts.ready; });
+  const result = await page.evaluate(() => {
+    const shell = document.querySelector("#accrue-admin-shell");
+    const heading = document.querySelector("main h1");
+    const navigation = document.querySelector("#admin-navigation");
+    const panel = document.querySelector(".ax-page") || document.querySelector("main");
+    const selectedControl = document.querySelector('[data-theme-target][aria-checked="true"]');
+    const lightMark = document.querySelector(".ax-sidebar-logo-profile-light");
+    const darkMark = document.querySelector(".ax-sidebar-logo-profile-dark");
+    const parseColor = (value) => {
+      if (typeof value !== "string") return null;
+      const hex = value.trim().match(/^#([\da-f]{3}|[\da-f]{6})$/i);
+      if (hex) {
+        const digits = hex[1].length === 3 ? hex[1].split("").map((digit) => digit + digit).join("") : hex[1];
+        return [0, 2, 4].map((offset) => parseInt(digits.slice(offset, offset + 2), 16) / 255);
+      }
+      const match = value.match(/rgba?\(([^)]+)\)/i);
+      if (!match) return null;
+      const channels = match[1].split(",").map((part) => Number.parseFloat(part.trim()));
+      if (channels.length < 3 || channels.slice(0, 3).some((channel) => !Number.isFinite(channel))) return null;
+      if (channels.length === 4 && channels[3] < 0.99) return null;
+      return channels.slice(0, 3).map((channel) => channel / 255);
+    };
+    const luminance = (channels) => channels
+      .map((channel) => channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4)
+      .reduce((sum, channel, index) => sum + channel * [0.2126, 0.7152, 0.0722][index], 0);
+    const contrastRatio = (foreground, background) => {
+      const foregroundChannels = parseColor(foreground);
+      const backgroundChannels = parseColor(background);
+      if (!foregroundChannels || !backgroundChannels) return null;
+      const values = [luminance(foregroundChannels), luminance(backgroundChannels)].sort((a, b) => b - a);
+      return (values[0] + 0.05) / (values[1] + 0.05);
+    };
+    const visible = (element) => {
+      if (!element) return false;
+      const style = getComputedStyle(element);
+      const rect = element.getBoundingClientRect();
+      return style.display !== "none" && style.visibility !== "hidden" && Number(style.opacity) > 0 && rect.width > 0 && rect.height > 0;
+    };
+    const shellStyle = shell ? getComputedStyle(shell) : null;
+    const titleStyle = heading ? getComputedStyle(heading) : null;
+    const bodyText = document.querySelector(".ax-body") || heading;
+    const bodyTextStyle = bodyText ? getComputedStyle(bodyText) : null;
+    const navigationStyle = navigation ? getComputedStyle(navigation) : null;
+    const panelStyle = panel ? getComputedStyle(panel) : null;
+    const selectedStyle = selectedControl ? getComputedStyle(selectedControl) : null;
+    const rootStyle = getComputedStyle(document.documentElement);
+    const panelBackground = panelStyle?.backgroundColor;
+    const rootBackground = rootStyle.backgroundColor;
+    return {
+      profile: shell?.dataset.adminProfile || null,
+      theme: document.documentElement.dataset.theme || null,
+      viewport: { width: innerWidth, height: innerHeight, devicePixelRatio },
+      titleFont: titleStyle?.fontFamily || null,
+      titleColor: titleStyle?.color || null,
+      fontLoaded: document.fonts.check('600 28px "Besley"'),
+      textContrast: contrastRatio(bodyTextStyle?.color, panelBackground) ?? contrastRatio(bodyTextStyle?.color, rootBackground),
+      panelColor: panelStyle?.color || null,
+      panelBackground: panelBackground || null,
+      navigationColor: navigationStyle?.color || null,
+      navigationBackground: navigationStyle?.backgroundColor || null,
+      selectedControlColor: selectedStyle?.color || null,
+      selectedControlBackground: selectedStyle?.backgroundColor || null,
+      palette: shellStyle ? {
+        base: shellStyle.getPropertyValue("--ax-base").trim(),
+        elevated: shellStyle.getPropertyValue("--ax-elevated").trim(),
+        primary: shellStyle.getPropertyValue("--ax-primary").trim(),
+        muted: shellStyle.getPropertyValue("--ax-muted").trim()
+      } : {},
+      visibleBrandMark: visible(lightMark) || visible(darkMark),
+      visibleLightMark: visible(lightMark),
+      visibleDarkMark: visible(darkMark)
+    };
+  });
+
+  expect(result.profile, "mounted shell uses the Accrue brand profile").toBe("accrue");
+  expect(result.theme).toBe(expectedTheme);
+  expect(result.viewport.width).toBe(expectedViewportWidth);
+  expect(result.viewport.devicePixelRatio).toBe(1);
+  expect(result.titleFont).toContain("Besley");
+  expect(result.fontLoaded).toBeTruthy();
+  expect(result.textContrast).not.toBeNull();
+  expect(result.textContrast).toBeGreaterThanOrEqual(4.5);
+  expect(result.titleColor).toBeTruthy();
+  expect(result.panelColor).toBeTruthy();
+  expect(result.navigationColor).toBeTruthy();
+  expect(result.selectedControlColor).toBeTruthy();
+  expect(Object.values(result.palette).every(Boolean)).toBeTruthy();
+  expect(result.visibleBrandMark).toBeTruthy();
+  if (expectedTheme === "dark") expect(result.visibleDarkMark).toBeTruthy();
+  if (expectedTheme === "light" || expectedTheme === "system") expect(result.visibleLightMark).toBeTruthy();
+  return result;
+}
+
+async function capture(page, testInfo, captures, id, scenario, visibleRegions, fixtureId = null, fullPage = true) {
+  await page.evaluate(async () => { await document.fonts.ready; });
+  const outputPath = testInfo.outputPath(`${captureStage}-${id}.png`);
+  await page.screenshot({ path: outputPath, fullPage, animations: "disabled" });
+  const pageState = await page.evaluate(() => ({
+    viewport: { width: innerWidth, height: innerHeight, devicePixelRatio },
+    scroll: {
+      pageWidth: document.documentElement.scrollWidth,
+      pageHeight: document.documentElement.scrollHeight,
+      identityWidth: document.querySelector('[data-role="webhook-identity"]')?.scrollWidth ?? null,
+      identityClientWidth: document.querySelector('[data-role="webhook-identity"]')?.clientWidth ?? null
+    },
+    theme:
+      document.querySelector("#psb-colormode-dropdown")?.dataset.psbSelectedMode ||
+      document.documentElement.dataset.theme ||
+      null,
+    brandProfile: document.querySelector("#accrue-admin-shell")?.dataset.adminProfile || null
+  }));
+  captures.push({
+    id: `${captureStage}-${id}`,
+    path: path.relative(repoRoot, outputPath),
+    sha256: sha256(outputPath),
+    route: new URL(page.url()).pathname + new URL(page.url()).search,
+    scenario,
+    fixture_id: fixtureId,
+    viewport: pageState.viewport,
+    theme: pageState.theme,
+    zoom: 1,
+    brand_profile: pageState.brandProfile,
+    visible_regions: visibleRegions,
+    page_measure: pageState.scroll,
+    source_revision: execFileSync("git", ["rev-parse", "HEAD"], { cwd: repoRoot, encoding: "utf8" }).trim(),
+    source_sha256: sourceHashes(),
+    recorder_asset_sha256: recorderAssetHashes(),
+    claim_limits: [
+      "No live provider delivery or processing is observed.",
+      "No operator comprehension claim is made; the approved manual comprehension gate remains waived."
+    ]
+  });
+}
+
+test.describe("Phase 257.8 webhook recovery identity and replay review", () => {
+  test.describe.configure({ timeout: 120_000 });
+
+  test.beforeEach(async ({ request }) => {
+    await reset(request);
+  });
+
+  test("257.8 mounted pilot covers collection, identity, cancellation, return, and narrow long ID", async ({ page, request }, testInfo) => {
+    if (!reviewEnabled) test.skip();
+    if (!new Set(["before", "after"]).has(captureStage)) {
+      throw new Error("ACCRUE_PHASE2578_CAPTURE_STAGE must be before or after");
+    }
+    const launcherNonce = process.env.PHASE252_E2E_NONCE;
+    if (!launcherNonce || !process.env.PLAYWRIGHT_OUTPUT_DIR?.includes(launcherNonce)) {
+      throw new Error("Playwright output must be scoped to the phase252_lab launcher nonce");
+    }
+
+    const captures = [];
+    const brandChecks = [];
+    const startedAt = new Date().toISOString();
+    const fixture = await seed(request, "phase191-matrix");
+    const eventId = "evt_e2e_phase191_dead";
+    const listPath = "/billing/webhooks?status=dead&type=invoice.payment_failed&livemode=false";
+    const scenario = "phase191-matrix / one dead Webhook delivery in the filtered Webhooks collection";
+    const longScenario = "screen.webhook.detail / long_content / source-backed escaped processor event ID";
+    await installClipboardStub(page);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.emulateMedia({ colorScheme: "light" });
+    await login(page, listPath);
+    await waitForMainLiveView(page);
+    await expect(page).toHaveURL(/status=dead.*type=invoice.payment_failed.*livemode=false/);
+    await expect(page.locator("#accrue-admin-shell")).toHaveAttribute("data-admin-profile", "accrue");
+    brandChecks.push({ theme: "light", result: await inspectBrand(page, "light", 1280) });
+
+    const row = page.locator(`[data-ax-list="webhooks"] tr[data-row-id="${fixture.phase191_webhook_id}"]:visible, [data-ax-list="webhooks"] article[data-row-id="${fixture.phase191_webhook_id}"]:visible`);
+    await expect(row).toHaveCount(1);
+    const detailLink = row.getByRole("link", { name: "View webhook delivery: invoice.payment_failed" });
+    const detailPath = await detailLink.getAttribute("href");
+    expect(detailPath).toContain("return_to=");
+    await capture(
+      page,
+      testInfo,
+      captures,
+      "collection",
+      scenario,
+      ["Needs replay filter, one dead delivery, and the separate delivery-detail link"],
+      fixture.phase191_webhook_id
+    );
+    await detailLink.click();
+    await expect(page).toHaveURL(new RegExp(`/billing/webhooks/${fixture.phase191_webhook_id}\\?`));
+    await waitForMainLiveView(page);
+
+    // Check the saved Light/Dark/System preference across reloads and navigation.
+    for (const theme of ["light", "dark", "system"]) {
+      const themeButton = page.locator(`[data-theme-target="${theme}"]`);
+      await themeButton.click();
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      await expect(themeButton).toHaveAttribute("aria-checked", "true");
+      await expect.poll(() => page.evaluate(() => window.localStorage.getItem("accrue_theme"))).toBe(theme);
+      brandChecks.push({ theme, result: await inspectBrand(page, theme, 1280) });
+      await page.reload();
+      await waitForMainLiveView(page);
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      await expect(page.locator(`[data-theme-target="${theme}"]`)).toHaveAttribute("aria-checked", "true");
+      await page.goto(listPath);
+      await waitForMainLiveView(page);
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      await expect(page.locator("#accrue-admin-shell")).toHaveAttribute("data-admin-profile", "accrue");
+      await page.goto(detailPath);
+      await waitForMainLiveView(page);
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      await expect(page.locator("#accrue-admin-shell")).toHaveAttribute("data-admin-profile", "accrue");
+    }
+
+    await page.locator('[data-theme-target="light"]').click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    brandChecks.push({ theme: "light-restored", result: await inspectBrand(page, "light", 1280) });
+    await page.reload();
+    await waitForMainLiveView(page);
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+
+    const heading = page.locator('[data-role="webhook-page-header"] h1');
+    await expect(page.locator('[data-role="webhook-observed-status"]')).toHaveText("Dead");
+    await expect(page.locator("[data-ax-primary-action]")).toBeVisible();
+    await expect(page.locator("[data-ax-primary-action]")).toContainText("Replay webhook");
+    await expect(page.getByText("Queue acceptance does not confirm processing.")).toBeVisible();
+
+    if (captureStage === "before") {
+      await expect(heading).toHaveText(eventId);
+    } else {
+      await expect(heading).toHaveText("Webhook");
+      await expect(page.locator('[data-role="webhook-processor-event-label"]')).toHaveText("Processor event ID");
+      await expect(page.locator('[data-role="webhook-processor-event-id"]')).toHaveAttribute("data-clipboard-text", eventId);
+      await expect(page.locator('[data-role="webhook-processor-event-id"]')).toHaveAttribute("data-clipboard-label", "Stripe event ID");
+      await expect(page.locator('[data-role="webhook-processor-event-id"]')).toHaveAttribute("aria-label", "Copy Stripe event ID");
+      await expect(page.locator('[data-role="webhook-processor-event-id"] svg')).toHaveCount(0);
+      await expect(page.locator('[data-role="webhook-local-delivery-label"]')).toHaveText("Webhook delivery ID");
+      await expect(page.locator('[data-role="webhook-local-delivery-id"]')).toHaveText(fixture.phase191_webhook_id);
+
+      const copyButton = page.locator('[data-role="webhook-processor-event-id"]');
+      await waitForClipboardHook(page, copyButton);
+      const detailUrlBeforeCopy = page.url();
+      await copyButton.focus();
+      await page.keyboard.press("Enter");
+      await expect.poll(() => page.evaluate(() => window.__phase2578Clipboard.writes)).toEqual([eventId]);
+      await expect(page.locator("[data-ax-toast]")).toHaveCount(0);
+      await expect(copyButton).toBeFocused();
+      await page.evaluate(() => window.__phase2578Clipboard.resolve());
+      await expect(page.locator("[data-ax-toast]")).toHaveText("Copied Stripe event ID to clipboard");
+      await expect(copyButton).toBeFocused();
+      await expect(page).toHaveURL(detailUrlBeforeCopy);
+
+      await page.evaluate(() => { window.__phase2578Clipboard.mode = "reject"; });
+      await page.keyboard.press("Space");
+      await expect.poll(() => page.evaluate(() => window.__phase2578Clipboard.writes.length)).toBe(2);
+      await expect(page.locator("[data-ax-toast]")).toHaveText("Could not copy. Select the text to copy it manually.");
+      const recovery = page.locator('[data-clipboard-recovery-for]');
+      await expect(recovery).toHaveValue(eventId);
+      await expect(recovery).toHaveAttribute("readonly", "");
+      await expect(recovery).toHaveAccessibleName("Full Stripe event ID");
+      await expect(copyButton).toBeFocused();
+      await expect(page).toHaveURL(detailUrlBeforeCopy);
+    }
+
+    await page.evaluate(() => window.scrollTo(0, 0));
+    brandChecks.push({ theme: "light-final", result: await inspectBrand(page, "light", 1280) });
+    await capture(
+      page,
+      testInfo,
+      captures,
+      "detail",
+      scenario,
+      ["Webhook title, event type, Dead status, exact identity area, primary replay action, and queue-processing limit"],
+      fixture.phase191_webhook_id
+    );
+
+    const replayButton = page.locator('[data-role="replay-single"]');
+    await replayButton.click();
+    const review = page.locator('[data-ax-action-drawer-form][data-role="replay-confirm"]:visible');
+    await expect(review).toBeVisible();
+    await expect(review).toContainText(eventId);
+    await expect(review).toContainText("requeue the webhook delivery");
+    await expect(review).toContainText("admin audit event");
+    await expect(page.locator('[data-role="webhook-observed-status"]')).toHaveText("Dead");
+    await expect(page.getByText("Queue acceptance does not confirm processing.")).toBeVisible();
+    await capture(
+      page,
+      testInfo,
+      captures,
+      "review",
+      scenario,
+      ["Exact processor target, Dead status, scoped requeue and audit consequence, Cancel replay, and queue-acceptance limit"],
+      fixture.phase191_webhook_id
+    );
+
+    await page.getByRole("button", { name: "Cancel replay" }).last().click();
+    await expect(page.locator('[data-role="replay-confirm"]')).toHaveCount(0);
+    await expect(page.locator('[data-role="webhook-observed-status"]')).toHaveText("Dead");
+    await expect(page.locator('[data-role="replay-single"]')).toBeVisible();
+    const returnLink = page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Webhooks" });
+    await expect.poll(async () => {
+      const href = await returnLink.getAttribute("href");
+      if (!href) return null;
+      const url = new URL(href, page.url());
+      return [url.pathname, url.searchParams.get("status"), url.searchParams.get("type"), url.searchParams.get("livemode")];
+    }).toEqual(["/billing/webhooks", "dead", "invoice.payment_failed", "false"]);
+    await returnLink.click();
+    await waitForMainLiveView(page);
+    await expect.poll(() => {
+      const url = new URL(page.url());
+      return [url.pathname, url.searchParams.get("status"), url.searchParams.get("type"), url.searchParams.get("livemode")];
+    }).toEqual(["/billing/webhooks", "dead", "invoice.payment_failed", "false"]);
+    await expect(page.locator(`[data-ax-list="webhooks"] tr[data-row-id="${fixture.phase191_webhook_id}"]:visible, [data-ax-list="webhooks"] article[data-row-id="${fixture.phase191_webhook_id}"]:visible`)).toHaveCount(1);
+
+    await page.goto(detailPath);
+    await waitForMainLiveView(page);
+    await page.setViewportSize({ width: 320, height: 900 });
+    await expect(page.locator("#accrue-admin-shell")).toHaveAttribute("data-admin-profile", "accrue");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    const detailOverflow = await page.evaluate(() => {
+      const identity = document.querySelector('[data-role="webhook-identity"]');
+      const status = document.querySelector('[data-role="webhook-observed-status"]');
+      const action = document.querySelector('[data-role="replay-single"]');
+      return {
+        pageWidth: document.documentElement.scrollWidth,
+        viewportWidth: innerWidth,
+        identityWidth: identity?.scrollWidth ?? null,
+        identityClientWidth: identity?.clientWidth ?? null,
+        statusReachable: Boolean(status && status.getBoundingClientRect().width > 0),
+        actionReachable: Boolean(action && action.getBoundingClientRect().width > 0)
+      };
+    });
+    expect(detailOverflow.pageWidth).toBeLessThanOrEqual(detailOverflow.viewportWidth);
+    if (captureStage === "after") {
+      expect(detailOverflow.identityWidth).not.toBeNull();
+      expect(detailOverflow.identityWidth).toBeLessThanOrEqual(detailOverflow.identityClientWidth);
+    }
+    expect(detailOverflow.statusReachable).toBeTruthy();
+    expect(detailOverflow.actionReachable).toBeTruthy();
+
+    // The mounted pilot uses phase191-matrix. Storybook detail rows live in a
+    // separate deterministic catalog fixture set, so seed it after the mounted
+    // checks (the seed endpoint resets TestRepo) before opening the static story.
+    await seed(request, "admin-catalog-storybook");
+    const storybookLongDetail = "/billing/dev/storybook/pages/audit_delivery?tab=webhook_detail_long_content";
+    await login(page, storybookLongDetail);
+    await expect(page).toHaveURL(/tab=webhook_detail_long_content/);
+    await expect(page.locator('[data-catalog-entry="screen.webhook.detail"][data-catalog-state="long_content"]')).toBeVisible();
+    await setSettledThemeForScan(page, "light");
+    await expect(page.locator("#psb-colormode-dropdown")).toHaveAttribute("data-psb-selected-mode", "light");
+    await page.setViewportSize({ width: 320, height: 900 });
+    await expect(page.locator("#accrue-admin-shell")).toHaveAttribute("data-admin-profile", "accrue");
+    const longProcessorId = `evt_<script>顧客🧾${"contract-契約🧾-".repeat(12)}</script>`;
+    if (captureStage === "before") {
+      await expect(page.locator('[data-role="webhook-page-header"] h1')).toHaveText(longProcessorId);
+    } else {
+      await expect(page.locator('[data-role="webhook-page-header"] h1')).toHaveText("Webhook");
+      await expect(page.locator('[data-role="webhook-processor-event-id"]')).toHaveAttribute("data-clipboard-text", longProcessorId);
+      await expect(page.locator('[data-role="webhook-processor-event-id"]')).toContainText(longProcessorId);
+      await expect(page.locator('[data-role="webhook-local-delivery-id"]')).toHaveText("00000000-0000-0000-0000-000000002603");
+    }
+    await expect(page.locator('[data-role="webhook-observed-status"]')).toBeVisible();
+    await expect(page.locator('[data-ax-primary-action]')).toBeVisible();
+    const longOverflow = await page.evaluate(() => {
+      const identity = document.querySelector('[data-role="webhook-identity"]');
+      return {
+        pageWidth: document.documentElement.scrollWidth,
+        viewportWidth: innerWidth,
+        identityWidth: identity?.scrollWidth ?? null,
+        identityClientWidth: identity?.clientWidth ?? null
+      };
+    });
+    expect(longOverflow.pageWidth).toBeLessThanOrEqual(longOverflow.viewportWidth);
+    if (captureStage === "after") {
+      expect(longOverflow.identityWidth).not.toBeNull();
+      expect(longOverflow.identityWidth).toBeLessThanOrEqual(longOverflow.identityClientWidth);
+    }
+    await page.evaluate(async () => { await document.fonts.ready; });
+    await expect(page.locator('[data-role="webhook-page-header"] h1')).toHaveCSS("font-family", /Besley/);
+    const identityScroll = await scrollLiveContainerTo(
+      page,
+      captureStage === "after"
+        ? '[data-role="webhook-identity"]'
+        : '[data-role="webhook-page-header"] h1'
+    );
+    await capture(
+      page,
+      testInfo,
+      captures,
+      "long-identity-320",
+      longScenario,
+      captureStage === "after"
+        ? ["320px viewport showing the descriptive Webhook heading, exact long processor event ID copy control, and separately labeled local delivery ID"]
+        : ["320px top viewport showing the leading visible portion of the pre-change raw processor ID heading; the full value continues below and no separately labeled processor identity is present"],
+      "00000000-0000-0000-0000-000000002603",
+      false
+    );
+    captures[captures.length - 1].scroll_target = identityScroll;
+
+    const recoveryScroll = await scrollLiveContainerTo(page, '[data-role="webhook-observed-status"]');
+    await expect(page.locator('[data-role="webhook-observed-status"]')).toBeVisible();
+    await expect(page.locator('[data-ax-primary-action]')).toBeVisible();
+    await capture(
+      page,
+      testInfo,
+      captures,
+      "long-recovery-320",
+      longScenario,
+      ["320px viewport anchored at the current delivery status; replay content below is claimed only if visible in the saved pixels; this static Storybook state does not execute replay"],
+      "00000000-0000-0000-0000-000000002603",
+      false
+    );
+    captures[captures.length - 1].scroll_target = recoveryScroll;
+
+    const receipt = {
+      phase: "257.8-01",
+      stage: captureStage,
+      test: "257.8 mounted pilot covers collection, identity, cancellation, return, and narrow long ID",
+      result: "passed",
+      skipped: false,
+      started_at: startedAt,
+      finished_at: new Date().toISOString(),
+      elapsed_ms: Date.now() - Date.parse(startedAt),
+      brand_checks: brandChecks,
+      command: "CI=1 ACCRUE_PHASE2578_REVIEW=1 ACCRUE_PHASE2578_CAPTURE_STAGE=<stage> ACCRUE_ADMIN_E2E_BRAND_PROFILE=accrue node scripts/dev/phase252_lab.mjs exec --lane admin-test -- sh -c 'export PLAYWRIGHT_OUTPUT_DIR=tmp/phase2578/$PHASE252_E2E_NONCE; cd accrue_admin && ./node_modules/.bin/playwright test e2e/admin-webhook-recovery-phase2578.spec.js --project=chromium-desktop --workers=1 --grep \"257.8 mounted pilot\" --reporter=list'",
+      covered_inputs: [
+        "phase191-matrix dead delivery from the validated status/type/livemode collection",
+        "separate delivery navigation and validated scoped return",
+        "deferred-success and rejected clipboard write through keyboard activation",
+        "single replay review and inert cancellation",
+        "saved Light, Dark, and System preferences across reload and navigation",
+        "source-backed long escaped processor ID at 320px with identity and recovery regions captured separately"
+      ],
+      captures,
+      claim_limits: [
+        "Queue acceptance or local completion does not establish provider processing.",
+        "Clipboard behavior is a local controlled browser stub, not an operating-system permission outcome.",
+        "The Storybook long-ID route is static production-shared rendering and does not establish mounted authorization.",
+        "Real operator comprehension is not measured and remains waived as an acceptance gate.",
+        "Historical owner screenshot viewport and zoom remain unknown."
+      ]
+    };
+    const outputDir = path.resolve(repoRoot, "accrue_admin", process.env.PLAYWRIGHT_OUTPUT_DIR);
+    fs.mkdirSync(outputDir, { recursive: true });
+    fs.writeFileSync(path.join(outputDir, `${captureStage}-run-receipt.json`), `${JSON.stringify(receipt, null, 2)}\n`);
+  });
+
+});
