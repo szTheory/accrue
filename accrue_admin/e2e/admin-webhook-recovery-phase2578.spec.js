@@ -155,6 +155,56 @@ async function scrollLiveContainerTo(page, selector) {
   });
 }
 
+async function alignTargetBelowProductTopbar(page, selector) {
+  return page.locator(selector).evaluate(async (target) => {
+    const scroller = document.querySelector("#psb-live-container");
+    if (!scroller) throw new Error("Webhook Storybook capture found no #psb-live-container scrollport");
+    const shell = target.closest("#accrue-admin-shell");
+    const topbar = shell?.querySelector(".ax-topbar");
+    const targetBefore = target.getBoundingClientRect();
+    const scrollport = scroller.getBoundingClientRect();
+    const topbarStyle = topbar ? getComputedStyle(topbar) : null;
+    const topbarBounds = topbar?.getBoundingClientRect();
+    const visibleStickyTopbar = Boolean(
+      topbar &&
+      topbarBounds &&
+      topbarStyle?.position === "sticky" &&
+      topbarStyle.display !== "none" &&
+      topbarStyle.visibility !== "hidden" &&
+      Number(topbarStyle.opacity) > 0 &&
+      topbarBounds.top < scrollport.bottom &&
+      topbarBounds.bottom > scrollport.top
+    );
+    if (!visibleStickyTopbar) {
+      return {
+        adjusted: false,
+        scroll_after: scroller.scrollTop,
+        target_bounds: { top: targetBefore.top, bottom: targetBefore.bottom },
+        product_topbar_bounds: topbarBounds
+          ? { top: topbarBounds.top, bottom: topbarBounds.bottom }
+          : null,
+        reason: "no visible sticky product topbar"
+      };
+    }
+
+    const targetTop = targetBefore.top;
+    const desiredTop = Math.max(scrollport.top + scroller.clientTop, topbarBounds.bottom) + 16;
+    const before = scroller.scrollTop;
+    const max = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+    scroller.scrollTop = Math.min(max, Math.max(0, before + targetTop - desiredTop));
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const targetAfter = target.getBoundingClientRect();
+    return {
+      adjusted: scroller.scrollTop !== before,
+      scroll_before: before,
+      scroll_after: scroller.scrollTop,
+      desired_top: desiredTop,
+      target_bounds: { top: targetAfter.top, bottom: targetAfter.bottom },
+      product_topbar_bounds: { top: topbarBounds.top, bottom: topbarBounds.bottom }
+    };
+  });
+}
+
 function sha256(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
 }
@@ -492,6 +542,357 @@ test.describe("Phase 257.8 webhook recovery identity and replay review", () => {
     const outputDir = path.resolve(repoRoot, "accrue_admin", process.env.PLAYWRIGHT_OUTPUT_DIR);
     fs.mkdirSync(outputDir, { recursive: true });
     fs.writeFileSync(path.join(outputDir, `${captureStage}-static-flow-receipt.json`), `${JSON.stringify(receipt, null, 2)}\n`);
+  });
+
+  test("257.8 assigned boundaries records current narrow webhook states", async ({ page, request }, testInfo) => {
+    if (!reviewEnabled) test.skip();
+    if (captureStage !== "after") {
+      throw new Error("The assigned-boundary recorder writes current after evidence only");
+    }
+    const launcherNonce = process.env.PHASE252_E2E_NONCE;
+    if (!launcherNonce || !process.env.PLAYWRIGHT_OUTPUT_DIR?.includes(launcherNonce)) {
+      throw new Error("Playwright output must be scoped to the phase252_lab launcher nonce");
+    }
+
+    const startedAt = new Date().toISOString();
+    const captures = [];
+    const brandChecks = [];
+    const defaultDeliveryId = "00000000-0000-0000-0000-000000002601";
+    const longDeliveryId = "00000000-0000-0000-0000-000000002603";
+    const longProcessorId = `evt_<script>顧客🧾${"contract-契約🧾-".repeat(12)}</script>`;
+    const ordinaryProcessorId = "evt_1Qv8Mn2Kp6Lr4Tx9";
+    const queueRoute = "/billing/dev/storybook/pages/audit_delivery?tab=webhook_collection_default";
+    const longRoute = "/billing/dev/storybook/pages/audit_delivery?tab=webhook_detail_long_content";
+    const confirmationRoute = "/billing/dev/storybook/pages/audit_delivery?tab=webhook_detail_replay_confirmation";
+    const queueScenario = "screen.webhook.collection/default";
+    const longScenario = "screen.webhook.detail/long_content";
+    const confirmationScenario = "screen.webhook.detail/replay_confirmation";
+
+    const captureCase = async (id, caseId, scenario, region, fixtureId = null, scrollDiagnostic = null) => {
+      await capture(page, testInfo, captures, id, scenario, [region], fixtureId, false, scrollDiagnostic);
+      captures[captures.length - 1].case_id = caseId;
+      captures[captures.length - 1].evidence_lane = "static_storybook_render_only";
+    };
+    const setStoryTheme = async (theme) => {
+      await setSettledThemeForScan(page, theme);
+      await expect(page.locator("#psb-colormode-dropdown")).toHaveAttribute("data-psb-selected-mode", theme);
+      await expect(page.locator("#accrue-admin-shell").first()).toHaveAttribute("data-admin-profile", "accrue");
+    };
+
+    await seed(request, "admin-catalog-storybook");
+    await page.setViewportSize({ width: 320, height: 900 });
+    await page.emulateMedia({ colorScheme: "light" });
+    await login(page, queueRoute);
+    await waitForMainLiveView(page);
+    await expect(page).toHaveURL(/tab=webhook_collection_default/);
+
+    const queue = page.locator('[data-catalog-entry="screen.webhook.collection"][data-catalog-state="default"]');
+    const assertOrdinaryQueue = async (theme) => {
+      await setStoryTheme(theme);
+      await expect(queue).toBeVisible();
+      brandChecks.push({ state: `ordinary-queue-${theme}-320`, result: await inspectBrand(page, theme, 320, { requireBrandMark: false }) });
+      await expect(queue).toContainText("Needs replay");
+      await expect(queue).toContainText("invoice.payment_failed");
+      const visibleIds = await queue.locator("[data-row-id]:visible")
+        .evaluateAll((elements) => [...new Set(elements.map((element) => element.dataset.rowId))].sort());
+      expect(visibleIds).toEqual([defaultDeliveryId]);
+      await expect(queue).toContainText(ordinaryProcessorId);
+      await expect(queue).not.toContainText(longProcessorId);
+      await expect(queue).not.toContainText("evt_duplicate_display_label");
+      const overflow = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, viewport: innerWidth }));
+      expect(overflow.page).toBeLessThanOrEqual(overflow.viewport);
+      const scroll = await scrollLiveContainerTo(
+        page,
+        `[data-catalog-entry="screen.webhook.collection"][data-catalog-state="default"] article[data-row-id="${defaultDeliveryId}"]:visible`
+      );
+      const topbarAlignment = await alignTargetBelowProductTopbar(
+        page,
+        `[data-catalog-entry="screen.webhook.collection"][data-catalog-state="default"] article[data-row-id="${defaultDeliveryId}"]:visible`
+      );
+      await captureCase(
+        `ordinary-queue-320-${theme}`,
+        `screen.webhook.collection::default::${theme}::viewport-320`,
+        queueScenario,
+        `320x900 visible Storybook viewport aligned to the single ordinary invoice.payment_failed Needs replay row; long and duplicate-label fixtures are absent from the default result scope`,
+        defaultDeliveryId,
+        { ...scroll, product_topbar_alignment: topbarAlignment }
+      );
+      return visibleIds;
+    };
+
+    const lightQueueIds = await assertOrdinaryQueue("light");
+    const darkQueueIds = await assertOrdinaryQueue("dark");
+    expect(lightQueueIds).toEqual(darkQueueIds);
+
+    await page.setViewportSize({ width: 320, height: 900 });
+    await page.goto(new URL(longRoute, page.url()).toString());
+    await waitForMainLiveView(page);
+    await setStoryTheme("light");
+    const longStory = page.locator('[data-catalog-entry="screen.webhook.detail"][data-catalog-state="long_content"]');
+    await expect(longStory).toBeVisible();
+    const longIdControl = page.locator('[data-role="webhook-processor-event-id"]');
+    await expect(page.locator('[data-role="webhook-page-header"] h1')).toHaveText("Webhook");
+    await expect(page.locator('[data-role="webhook-processor-event-label"]')).toHaveText("Processor event ID");
+    await expect(longIdControl).toHaveAttribute("data-clipboard-text", longProcessorId);
+    await expect(longIdControl).toHaveAccessibleName("Copy Processor event ID");
+    await expect(longIdControl.locator(".ax-id-badge-text")).toHaveText(longProcessorId);
+    await expect(longIdControl.locator("script")).toHaveCount(0);
+    await expect(page.locator('[data-role="webhook-local-delivery-label"]')).toHaveText("Webhook delivery ID");
+    await expect(page.locator('[data-role="webhook-local-delivery-id"]')).toHaveText(longDeliveryId);
+    await expect(page.locator('[data-role="webhook-observed-status"]')).toHaveText("Failed");
+    await expect(page.locator('[data-role="replay-single"]')).toBeVisible();
+    await expect(page.locator('[data-role="replay-single"]')).toContainText("Replay webhook");
+    const longOverflow = await page.evaluate(() => {
+      const identity = document.querySelector('[data-role="webhook-identity"]');
+      return {
+        page: document.documentElement.scrollWidth,
+        viewport: innerWidth,
+        identity: identity?.scrollWidth ?? null,
+        identityClient: identity?.clientWidth ?? null
+      };
+    });
+    expect(longOverflow.page).toBeLessThanOrEqual(longOverflow.viewport);
+    expect(longOverflow.identity).not.toBeNull();
+    expect(longOverflow.identity).toBeLessThanOrEqual(longOverflow.identityClient);
+
+    const identitySelector = '[data-role="webhook-identity"]';
+    const identityScroll = await scrollLiveContainerTo(page, identitySelector);
+    const identityTopbarAlignment = await alignTargetBelowProductTopbar(page, identitySelector);
+    const identityBounds = await page.locator('[data-role="webhook-identity"]').evaluate((element) => {
+      const bounds = element.getBoundingClientRect();
+      const container = document.querySelector("#psb-live-container");
+      const scrollport = container?.getBoundingClientRect();
+      return {
+        top: bounds.top,
+        bottom: bounds.bottom,
+        scrollportTop: scrollport?.top ?? 0,
+        scrollportBottom: scrollport?.bottom ?? innerHeight
+      };
+    });
+    expect(identityBounds.top).toBeGreaterThanOrEqual(identityBounds.scrollportTop + 1);
+    expect(identityBounds.bottom).toBeLessThanOrEqual(identityBounds.scrollportBottom);
+    await longIdControl.evaluate((element) => element.focus({ focusVisible: true }));
+    const focus = await longIdControl.evaluate((element) => ({
+      active: document.activeElement === element,
+      visible: element.matches(":focus-visible"),
+      outlineStyle: getComputedStyle(element).outlineStyle,
+      outlineWidth: getComputedStyle(element).outlineWidth
+    }));
+    expect(focus.active).toBeTruthy();
+    expect(focus.visible).toBeTruthy();
+    expect(focus.outlineStyle).not.toBe("none");
+    expect(focus.outlineWidth).not.toBe("0px");
+    brandChecks.push({ state: "long-detail-light-320", result: await inspectBrand(page, "light", 320, { requireBrandMark: false }) });
+    await captureCase(
+      "long-identity-320",
+      "screen.webhook.detail::long_content::light::viewport-320",
+      longScenario,
+      "320x900 light viewport aligned to the Processor event ID identity block; the evt_ prefix, full escaped value, separate local ID label/value, and visible keyboard focus ring are in the saved pixels",
+      longDeliveryId,
+      { ...identityScroll, product_topbar_alignment: identityTopbarAlignment }
+    );
+
+    const recoverySelector = '[data-role="webhook-observed-status"]';
+    const recoveryScroll = await scrollLiveContainerTo(page, recoverySelector);
+    const recoveryTopbarAlignment = await alignTargetBelowProductTopbar(page, recoverySelector);
+    await expect(page.locator('[data-role="webhook-observed-status"]')).toHaveText("Failed");
+    await expect(page.locator('[data-role="replay-single"]')).toBeVisible();
+    await expect(page.getByText("Queue acceptance does not confirm processing.")).toBeVisible();
+    await captureCase(
+      "long-recovery-320",
+      "screen.webhook.detail::long_content::light::viewport-320",
+      longScenario,
+      "320x900 light viewport centered on the current Failed status, reachable replay action, and queue-processing limit; the long identity block is captured separately above",
+      longDeliveryId,
+      { ...recoveryScroll, product_topbar_alignment: recoveryTopbarAlignment }
+    );
+
+    await page.setViewportSize({ width: 320, height: 900 });
+    await page.goto(new URL(confirmationRoute, page.url()).toString());
+    await waitForMainLiveView(page);
+    await setStoryTheme("light");
+    const confirmationStory = page.locator('[data-catalog-entry="screen.webhook.detail"][data-catalog-state="replay_confirmation"]');
+    const confirmation = page.locator('[data-ax-action-drawer-form][data-role="replay-confirm"]:visible');
+    await expect(confirmationStory).toBeVisible();
+    await expect(confirmation).toBeVisible();
+    await expect(confirmation).toContainText(ordinaryProcessorId);
+    await expect(page.locator('[data-role="webhook-local-delivery-id"]')).toHaveText(defaultDeliveryId);
+    await expect(confirmation).toContainText("requeue the webhook delivery");
+    await expect(confirmation).toContainText("admin audit event");
+    const confirmButton = confirmation.getByRole("button", { name: "Confirm replay" });
+    const cancelButton = confirmation.getByRole("button", { name: "Cancel replay" });
+    await expect(confirmButton).toBeVisible();
+    await expect(cancelButton).toBeVisible();
+    const confirmBounds = await confirmation.boundingBox();
+    expect(confirmBounds).not.toBeNull();
+    expect(confirmBounds.x).toBeGreaterThanOrEqual(0);
+    expect(confirmBounds.x + confirmBounds.width).toBeLessThanOrEqual(320);
+    expect(confirmBounds.y).toBeGreaterThanOrEqual(0);
+    expect(confirmBounds.y + confirmBounds.height).toBeLessThanOrEqual(900);
+    const narrowOverflow = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, viewport: innerWidth }));
+    expect(narrowOverflow.page).toBeLessThanOrEqual(narrowOverflow.viewport);
+    await cancelButton.evaluate((element) => element.focus({ focusVisible: true }));
+    const cancelFocus = await cancelButton.evaluate((element) => ({
+      active: document.activeElement === element,
+      visible: element.matches(":focus-visible"),
+      outlineStyle: getComputedStyle(element).outlineStyle,
+      outlineWidth: getComputedStyle(element).outlineWidth
+    }));
+    expect(cancelFocus.active).toBeTruthy();
+    expect(cancelFocus.visible).toBeTruthy();
+    expect(cancelFocus.outlineStyle).not.toBe("none");
+    expect(cancelFocus.outlineWidth).not.toBe("0px");
+    await captureCase(
+      "confirmation-light-320",
+      "screen.webhook.detail::replay_confirmation::light::viewport-320",
+      confirmationScenario,
+      "320x900 light Storybook viewport showing the exact processor event target, enabled Confirm and Cancel controls, and keyboard focus on Cancel; the underlying local delivery ID is obscured by the active drawer and is not claimed visible; no confirmation action is activated",
+      defaultDeliveryId
+    );
+
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(new URL(confirmationRoute, page.url()).toString());
+    await waitForMainLiveView(page);
+    await setStoryTheme("dark");
+    const darkConfirmation = page.locator('[data-ax-action-drawer-form][data-role="replay-confirm"]:visible');
+    await expect(darkConfirmation).toBeVisible();
+    await expect(darkConfirmation).toContainText(ordinaryProcessorId);
+    await expect(darkConfirmation.getByRole("button", { name: "Confirm replay" })).toBeVisible();
+    await expect(darkConfirmation.getByRole("button", { name: "Cancel replay" })).toBeVisible();
+    const darkBrandCheck = await inspectBrand(page, "dark", 1280, { requireBrandMark: false });
+    brandChecks.push({ state: "confirmation-dark-1280", result: darkBrandCheck });
+    const cancelReplayButton = darkConfirmation.getByRole("button", { name: "Cancel replay" });
+    await expect.poll(
+      () => cancelReplayButton.evaluate((button) => getComputedStyle(button).color),
+      { timeout: 5000 }
+    ).toBe("rgb(243, 238, 223)");
+    const darkCancelTextBounds = await cancelReplayButton.evaluate((button) => {
+      const range = document.createRange();
+      range.selectNodeContents(button);
+      const bounds = range.getBoundingClientRect();
+      return { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height };
+    });
+    const darkScreenshot = await page.screenshot({ animations: "disabled" });
+    const darkCancelTextPixels = await page.evaluate(async ({ pngBase64, bounds }) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${pngBase64}`;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      context.drawImage(image, 0, 0);
+      const ratio = window.devicePixelRatio || 1;
+      const left = Math.max(0, Math.floor(bounds.x * ratio));
+      const top = Math.max(0, Math.floor(bounds.y * ratio));
+      const width = Math.max(1, Math.ceil(bounds.width * ratio));
+      const height = Math.max(1, Math.ceil(bounds.height * ratio));
+      const pixels = context.getImageData(left, top, width, height).data;
+      const histogram = new Map();
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i + 3] < 128) continue;
+        const key = [pixels[i], pixels[i + 1], pixels[i + 2]].map((value) => Math.round(value / 8) * 8).join(",");
+        histogram.set(key, (histogram.get(key) || 0) + 1);
+      }
+      return [...histogram].sort((left, right) => right[1] - left[1]).slice(0, 8).map(([rgb, count]) => ({ rgb, count }));
+    }, { pngBase64: darkScreenshot.toString("base64"), bounds: darkCancelTextBounds });
+    const darkConfirmationThemeContext = await cancelReplayButton.evaluate((button) => {
+      const style = getComputedStyle(button);
+      const panel = button.closest(".ax-overlay-panel.ax-detail-drawer");
+      const panelStyle = panel ? getComputedStyle(panel) : null;
+      const channels = (value) => value.match(/[\d.]+/g)?.slice(0, 3).map(Number) || null;
+      const luminance = (value) => {
+        const values = channels(value);
+        if (!values) return null;
+        const linear = values.map((channel) => {
+          const normalized = channel / 255;
+          return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
+        });
+        return linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722;
+      };
+      const foreground = style.webkitTextFillColor || style.color;
+      const background = panelStyle?.backgroundColor || "transparent";
+      const foregroundLuminance = luminance(foreground);
+      const backgroundLuminance = luminance(background);
+      const contrastRatio = foregroundLuminance == null || backgroundLuminance == null
+        ? null
+        : (Math.max(foregroundLuminance, backgroundLuminance) + 0.05) /
+          (Math.min(foregroundLuminance, backgroundLuminance) + 0.05);
+      return {
+        button: {
+          className: button.className,
+          color: style.color,
+          webkitTextFillColor: style.webkitTextFillColor,
+          opacity: style.opacity,
+          textShadow: style.textShadow,
+          mixBlendMode: style.mixBlendMode,
+          pseudoElements: ["::before", "::after"].map((pseudo) => {
+            const pseudoStyle = getComputedStyle(button, pseudo);
+            return {
+              pseudo,
+              content: pseudoStyle.content,
+              color: pseudoStyle.color,
+              webkitTextFillColor: pseudoStyle.webkitTextFillColor,
+              opacity: pseudoStyle.opacity,
+              background: pseudoStyle.backgroundColor,
+              textShadow: pseudoStyle.textShadow
+            };
+          }),
+          background: style.backgroundColor,
+          primary: style.getPropertyValue("--ax-primary").trim(),
+          inlineStyle: button.getAttribute("style")
+        },
+        panel: panel ? { className: panel.className, background: background, colorToken: panelStyle.getPropertyValue("--ax-primary").trim() } : null,
+        contrast_ratio: contrastRatio,
+        storybook_theme: document.querySelector("#psb-colormode-dropdown")?.dataset.psbSelectedMode || null
+      };
+    });
+    expect(darkConfirmationThemeContext.button.color).toBe("rgb(243, 238, 223)");
+    expect(darkConfirmationThemeContext.button.webkitTextFillColor).toBe("rgb(243, 238, 223)");
+    expect(darkConfirmationThemeContext.button.opacity).toBe("1");
+    expect(darkConfirmationThemeContext.button.pseudoElements.every(({ content }) => content === "none")).toBe(true);
+    expect(darkConfirmationThemeContext.contrast_ratio).toBeGreaterThanOrEqual(4.5);
+    expect(darkCancelTextPixels.some(({ rgb, count }) => rgb === "240,240,224" && count > 0)).toBe(true);
+    await captureCase(
+      "confirmation-dark-1280",
+      "screen.webhook.detail::replay_confirmation::dark::viewport-1280",
+      confirmationScenario,
+      "1280x900 dark Storybook viewport showing the current replay confirmation surface, exact processor event target, scope/consequence, and confirm/cancel boundary; the underlying local delivery ID is obscured by the active drawer; no action is activated",
+      defaultDeliveryId
+    );
+
+    const receipt = {
+      phase: "257.8-02",
+      stage: "after",
+      test: "257.8 assigned boundaries records current narrow webhook states",
+      result: "passed",
+      skipped: false,
+      started_at: startedAt,
+      finished_at: new Date().toISOString(),
+      elapsed_ms: Date.now() - Date.parse(startedAt),
+      command: "CI=1 ACCRUE_PHASE2578_REVIEW=1 ACCRUE_PHASE2578_CAPTURE_STAGE=after ACCRUE_ADMIN_E2E_BRAND_PROFILE=accrue node scripts/dev/phase252_lab.mjs exec --lane admin-test -- sh -c 'export PLAYWRIGHT_OUTPUT_DIR=tmp/phase2578/$PHASE252_E2E_NONCE; cd accrue_admin && exec ./node_modules/.bin/playwright test e2e/admin-webhook-recovery-phase2578.spec.js --project=chromium-desktop --workers=1 --grep \"257.8 assigned boundaries\" --reporter=list'",
+      brand_checks: brandChecks,
+      rendered_claims: {
+        default_queue_contains_only_ordinary_delivery: defaultDeliveryId,
+        default_queue_light_and_dark_rows_match: true,
+        exact_long_processor_id_and_local_delivery_id: true,
+        long_identity_keyboard_focus_visible: focus,
+        long_status_and_replay_action_reachable: true,
+        confirmation_identity_and_cancel_focus_visible: cancelFocus,
+        confirmation_not_submitted: true,
+        dark_confirmation_theme_context: darkConfirmationThemeContext,
+        dark_cancel_text_pixels: darkCancelTextPixels
+      },
+      captures,
+      claim_limits: [
+        "Storybook renders production-shared templates with deterministic local data; it does not submit replay, step-up, or provider requests.",
+        "The screenshots do not establish mounted authorization, provider processing, or operator comprehension.",
+        "Twenty adjacent developer cases remain outside this Webhook implementation boundary and visually unassessed."
+      ]
+    };
+    const outputDir = path.resolve(repoRoot, "accrue_admin", process.env.PLAYWRIGHT_OUTPUT_DIR);
+    fs.mkdirSync(outputDir, { recursive: true });
+    fs.writeFileSync(path.join(outputDir, "after-assigned-boundaries-receipt.json"), `${JSON.stringify(receipt, null, 2)}\n`);
   });
 
   test("257.8 mounted pilot covers collection, identity, cancellation, return, and narrow long ID", async ({ page, request }, testInfo) => {
