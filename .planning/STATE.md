@@ -5,17 +5,17 @@ milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "257.9"
 current_phase_name: Connected-account readiness and attention
 current_plan: 3
-status: executing
-stopped_at: Completed 257.9-02-PLAN.md
-last_updated: "2026-11-18T13:25:59.409Z"
+status: verifying
+stopped_at: Completed 257.9-03-PLAN.md
+last_updated: "2026-11-18T15:27:26.781Z"
 last_activity: 2026-11-18
-last_activity_desc: Phase 257.9 Plan 02 complete; Plan 03 ready
-state_head: 07b20be56edaee0ecbc5215afcb6b5355a30f5ad
+last_activity_desc: Phase 257.9 Plan 03 complete; ready for phase verification
+state_head: ceef563785619b077cd104a00e211cdbda634a74
 progress:
   total_phases: 18
   completed_phases: 12
   total_plans: 82
-  completed_plans: 81
+  completed_plans: 82
   percent: 67
 ---
 
@@ -27,8 +27,8 @@ See: .planning/PROJECT.md (updated 2026-11-17)
 
 **Core value:** A Phoenix developer can install Accrue and its companion admin UI and launch a real SaaS with subscription billing on day one, without avoidable integration or release risk.
 
-**Current focus:** Phase 257.9 — connected-account readiness and attention; Plans 01 and 02 are complete and Plan 03 is next.
-**Owner direction and next boundary:** Phases 257.3–257.8 are complete. The owner approved follow-ups 257.9–257.13 in order with recorded dependencies; Plans 01 and 02 are accepted and Plan 03 is next. Phase 258 stays downstream until required follow-up work is complete or the owner explicitly accepts a specific deferral consequence. Operator comprehension remains unmeasured and nonblocking.
+**Current focus:** Phase 257.9 — Connect closeout complete; phase verification remains. The approved next phase has not started.
+**Owner direction and next boundary:** Plans 01–03 of Phase 257.9 are complete; Plan 03 evidence, review, and dispositions are recorded. The two nonblocking findings are assigned to 257.12. Phase 257.10 remains next after verification; Phase 258 stays downstream until required follow-ups are complete or a specific deferral consequence is accepted. Operator comprehension remains unmeasured and nonblocking.
 **Review setup correction:** The owner found the initial mounted review used the legacy branding fallback. The server on port 42179 was launched with `ACCRUE_ADMIN_E2E_BRAND_PROFILE=accrue`, matching Phoenix Storybook. Its current Storybook JavaScript asset is now older than the checked-in bundle, so restart it before presenting a later review. Focused headless checks verified the profile, fonts/marks, light/dark palettes, narrow reflow and scoped customer/subscription return. Use the corrected startup in `257-UAT-RUNBOOK.md`; operator comprehension remains unmeasured/non-blocking under the owner-revised acceptance.
 **Component-theme correction:** Subsequent owner screenshots found a saved-dark AppShell overriding the root profile with legacy tokens. The shared CSS now inherits mounted theme state correctly and applies the missing brandbook Admin type/shape/title-line roles. The saved-preference regression passes on desktop/mobile; detailed current checks are in `.planning/notes/2026-11-10-admin-brand-theme-correction.md`. This supersedes the earlier canvas-only evidence; the reported gap is now closed by independent automated/expert verification; the owner waived manual observation.
 **Progress:** [███████░░░] 67%
@@ -39,11 +39,11 @@ See: .planning/PROJECT.md (updated 2026-11-17)
 
 ## Current Position
 
-Phase: 257.9 (Connected-account readiness and attention) — READY TO EXECUTE
+Phase: 257.9 (Connected-account readiness and attention)
 Current Plan: 3
 Total Plans in Phase: 3
-Status: Ready to execute
-Last activity: 2026-11-18 — Phase 257.9 Plan 02 complete; Plan 03 ready
+Status: Phase complete — ready for verification
+Last activity: 2026-11-18 — Phase 257.9 Plan 03 complete; ready for phase verification
 
 
 ## Performance Metrics
@@ -323,6 +323,7 @@ Last activity: 2026-11-18 — Phase 257.9 Plan 02 complete; Plan 03 ready
 | Phase 257.8 P02 | 149min | 3 tasks | 12 files |
 | Phase 257.9 P01 | 146min | 3 tasks | 54 files |
 | Phase 257.9 P02 | 50m | 2 tasks | 6 files |
+| Phase 257.9 P03 | 115min | 2 tasks | 23 files |
 
 ## Accumulated Context
 
@@ -819,6 +820,10 @@ Last activity: 2026-11-18 — Phase 257.9 Plan 02 complete; Plan 03 ready
 - [Phase 257.9]: Needs attention remains the exact local predicate; All accounts is a separate lens with neutral copy.
 - [Phase 257.9]: Connect failure recovery uses existing DataTable copy options and a test-only runtime Repo forwarder; no production failure seam was added.
 - [Phase 257.9]: Storybook stress fixtures use a named owner scope while stable fixture identities remain unchanged.
+- [Phase 257.9]: Compare S2 at the same route, scenario, viewport, theme, zoom, and DPR; retain the missing historical product-width measurement as a limit.
+- [Phase 257.9]: Only visibly captured content supports visual claims; initial-error, Unknown-snapshot, and local-deauthorization remain visually unassessed.
+- [Phase 257.9]: Preserve the Storybook owner routing key and assign a separate human-facing label and resting detail-link review to Phase 257.12 with exact reopening evidence.
+- [Phase 257.9]: DES-02 is supporting authority and Plan 03 does not independently close the milestone requirement.
 
 ### Pending Todos
 
@@ -962,8 +967,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-18T13:25:57.627Z
-Stopped at: Completed 257.9-02-PLAN.md
+Last session: 2026-11-18T15:22:52.171Z
+Stopped at: Completed 257.9-03-PLAN.md
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):

@@ -452,7 +452,7 @@ Plans:
   1. Readiness, authorization, and attention meanings remain distinct and source-supported.
   2. Filters, summaries, empty/error states, and account identity remain useful and stable.
   3. Owner screenshot viewport/zoom limits are retained; unmeasured geometry is not inferred.
-**Plans:** 2/3 plans executed across 3 serialized waves
+**Plans:** 3/3 plans executed across 3 serialized waves
 
 Plans:
 **Wave 1**
@@ -462,7 +462,7 @@ Plans:
 - [x] 257.9-02-PLAN.md — After pilot acceptance, verify queue/filter/read-recovery boundaries and preserve truthful production-backed scenarios with explicit visual limits.
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 257.9-03-PLAN.md — After production/scenario expansion, review useful rendered boundaries and close bounded source-linked evidence.
+- [x] 257.9-03-PLAN.md — After production/scenario expansion, review useful rendered boundaries and close bounded source-linked evidence.
 
 ### Phase 257.10: Commercial coupon and promotion-code recovery (INSERTED)
 
@@ -557,7 +557,7 @@ Plans:
 | 257.6 Recovery queue and recorded-outcome truth | 5/5 | Complete    | 2026-11-17 |
 | 257.7 Activity, actor, and return context | 4/4 | Complete    | 2026-11-17 |
 | 257.8 Webhook failure and replay reachability | 2/2 | Complete    | 2026-11-18 |
-| 257.9 Connected-account readiness and attention | 2/3 | In Progress | — |
+| 257.9 Connected-account readiness and attention | 3/3 | In Progress | — |
 | 257.10 Commercial coupon and promotion-code recovery | 0/TBD | Not started | — |
 | 257.11 Coherent customer-to-subscription investigation | 0/TBD | Not started | — |
 | 257.12 Phoenix Storybook specimens and contract documentation | 0/TBD | Not started | — |
