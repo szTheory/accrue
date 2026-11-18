@@ -23,7 +23,8 @@ const sourcePaths = [
   "accrue_admin/assets/css/theme.css",
   "accrue_admin/storybook/_support/admin_catalog_audit_delivery_scenarios.ex",
   "accrue_admin/lib/accrue_admin/dev/admin_catalog/audit_delivery.ex",
-  "storybook/pages/audit_delivery.story.exs"
+  "storybook/pages/audit_delivery.story.exs",
+  "storybook/flows/audit_delivery.story.exs"
 ];
 
 test.skip(!reviewEnabled, "Opt in with ACCRUE_PHASE2578_REVIEW=1");
@@ -172,7 +173,7 @@ function recorderAssetHashes() {
   };
 }
 
-async function inspectBrand(page, expectedTheme, expectedViewportWidth) {
+async function inspectBrand(page, expectedTheme, expectedViewportWidth, { requireBrandMark = true } = {}) {
   await page.evaluate(async () => { await document.fonts.ready; });
   const result = await page.evaluate(() => {
     const shell = document.querySelector("#accrue-admin-shell");
@@ -222,14 +223,29 @@ async function inspectBrand(page, expectedTheme, expectedViewportWidth) {
     const rootStyle = getComputedStyle(document.documentElement);
     const panelBackground = panelStyle?.backgroundColor;
     const rootBackground = rootStyle.backgroundColor;
+    let effectiveTextBackground = null;
+    for (let ancestor = bodyText; ancestor; ancestor = ancestor.parentElement) {
+      const background = getComputedStyle(ancestor).backgroundColor;
+      if (parseColor(background)) {
+        effectiveTextBackground = background;
+        break;
+      }
+    }
     return {
       profile: shell?.dataset.adminProfile || null,
-      theme: document.documentElement.dataset.theme || null,
+      theme:
+        document.querySelector("#psb-colormode-dropdown")?.dataset.psbSelectedMode ||
+        document.documentElement.dataset.theme ||
+        null,
       viewport: { width: innerWidth, height: innerHeight, devicePixelRatio },
       titleFont: titleStyle?.fontFamily || null,
       titleColor: titleStyle?.color || null,
       fontLoaded: document.fonts.check('600 28px "Besley"'),
-      textContrast: contrastRatio(bodyTextStyle?.color, panelBackground) ?? contrastRatio(bodyTextStyle?.color, rootBackground),
+      textContrast:
+        contrastRatio(bodyTextStyle?.color, panelBackground) ??
+        contrastRatio(bodyTextStyle?.color, effectiveTextBackground) ??
+        contrastRatio(bodyTextStyle?.color, rootBackground),
+      effectiveTextBackground,
       panelColor: panelStyle?.color || null,
       panelBackground: panelBackground || null,
       navigationColor: navigationStyle?.color || null,
@@ -248,7 +264,7 @@ async function inspectBrand(page, expectedTheme, expectedViewportWidth) {
     };
   });
 
-  expect(result.profile, "mounted shell uses the Accrue brand profile").toBe("accrue");
+  expect(result.profile, "Admin shell uses the Accrue brand profile").toBe("accrue");
   expect(result.theme).toBe(expectedTheme);
   expect(result.viewport.width).toBe(expectedViewportWidth);
   expect(result.viewport.devicePixelRatio).toBe(1);
@@ -261,9 +277,11 @@ async function inspectBrand(page, expectedTheme, expectedViewportWidth) {
   expect(result.navigationColor).toBeTruthy();
   expect(result.selectedControlColor).toBeTruthy();
   expect(Object.values(result.palette).every(Boolean)).toBeTruthy();
-  expect(result.visibleBrandMark).toBeTruthy();
-  if (expectedTheme === "dark") expect(result.visibleDarkMark).toBeTruthy();
-  if (expectedTheme === "light" || expectedTheme === "system") expect(result.visibleLightMark).toBeTruthy();
+  if (requireBrandMark) {
+    expect(result.visibleBrandMark).toBeTruthy();
+    if (expectedTheme === "dark") expect(result.visibleDarkMark).toBeTruthy();
+    if (expectedTheme === "light" || expectedTheme === "system") expect(result.visibleLightMark).toBeTruthy();
+  }
   return result;
 }
 
@@ -313,6 +331,77 @@ test.describe("Phase 257.8 webhook recovery identity and replay review", () => {
 
   test.beforeEach(async ({ request }) => {
     await reset(request);
+  });
+
+  test("257.8 static flow records the current recovery composition", async ({ page, request }, testInfo) => {
+    if (!reviewEnabled) test.skip();
+    if (!new Set(["before", "after"]).has(captureStage)) {
+      throw new Error("ACCRUE_PHASE2578_CAPTURE_STAGE must be before or after");
+    }
+    const launcherNonce = process.env.PHASE252_E2E_NONCE;
+    if (!launcherNonce || !process.env.PLAYWRIGHT_OUTPUT_DIR?.includes(launcherNonce)) {
+      throw new Error("Playwright output must be scoped to the phase252_lab launcher nonce");
+    }
+
+    const startedAt = new Date().toISOString();
+    const captures = [];
+    await seed(request, "admin-catalog-storybook");
+    const route = "/billing/dev/storybook/flows/audit_delivery?tab=webhook_recovery";
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.emulateMedia({ colorScheme: "light" });
+    await login(page, route);
+    await waitForMainLiveView(page);
+    await expect(page).toHaveURL(/flows\/audit_delivery\?tab=webhook_recovery/);
+    await expect(page.locator('[data-flow-entry="flow.webhook-recovery"]')).toBeVisible();
+    await setSettledThemeForScan(page, "light");
+    await expect(page.locator("#psb-colormode-dropdown")).toHaveAttribute("data-psb-selected-mode", "light");
+    await expect(page.locator("#accrue-admin-shell").first()).toHaveAttribute("data-admin-profile", "accrue");
+    const brandCheck = await inspectBrand(page, "light", 1280, { requireBrandMark: false });
+
+    const steps = await page.locator('[data-flow-entry="flow.webhook-recovery"] [data-flow-step]')
+      .evaluateAll((elements) => elements.map((element) => ({ id: element.id, text: element.innerText })));
+    const profiles = await page.locator("#accrue-admin-shell")
+      .evaluateAll((elements) => elements.map((element) => element.dataset.adminProfile));
+    expect(profiles).toEqual(Array(steps.length).fill("accrue"));
+    expect(steps.map((step) => step.id)).toEqual([
+      "webhook-entry",
+      "webhook-review",
+      "webhook-uncertainty",
+      "webhook-return"
+    ]);
+    await capture(
+      page,
+      testInfo,
+      captures,
+      "static-flow-1280",
+      "flow.webhook-recovery / journey / admin-catalog-storybook / light",
+      ["1280x900 Storybook recovery-flow viewport; the fixed confirmation drawer occupies the right half and blurs/obscures entry and review content, retained as the baseline visibility limit"],
+      null,
+      true
+    );
+
+    const receipt = {
+      phase: "257.8-02",
+      stage: captureStage,
+      test: "257.8 static flow records the current recovery composition",
+      result: "passed",
+      skipped: false,
+      started_at: startedAt,
+      finished_at: new Date().toISOString(),
+      elapsed_ms: Date.now() - Date.parse(startedAt),
+      brand_check: brandCheck,
+      flow_steps: steps.map(({ id }) => id),
+      command: "CI=1 ACCRUE_PHASE2578_REVIEW=1 ACCRUE_PHASE2578_CAPTURE_STAGE=<stage> ACCRUE_ADMIN_E2E_BRAND_PROFILE=accrue node scripts/dev/phase252_lab.mjs exec --lane admin-test -- sh -c 'export PLAYWRIGHT_OUTPUT_DIR=tmp/phase2578/$PHASE252_E2E_NONCE; cd accrue_admin && ./node_modules/.bin/playwright test e2e/admin-webhook-recovery-phase2578.spec.js --project=chromium-desktop --workers=1 --grep \"257.8 static flow\" --reporter=list'",
+      captures,
+      claim_limits: [
+        "This static Storybook flow does not submit replay or step-up and does not establish mounted authorization.",
+        "Queue acceptance or local completion does not establish provider processing.",
+        "Real operator comprehension is not measured and remains waived as an acceptance gate."
+      ]
+    };
+    const outputDir = path.resolve(repoRoot, "accrue_admin", process.env.PLAYWRIGHT_OUTPUT_DIR);
+    fs.mkdirSync(outputDir, { recursive: true });
+    fs.writeFileSync(path.join(outputDir, `${captureStage}-static-flow-receipt.json`), `${JSON.stringify(receipt, null, 2)}\n`);
   });
 
   test("257.8 mounted pilot covers collection, identity, cancellation, return, and narrow long ID", async ({ page, request }, testInfo) => {

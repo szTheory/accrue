@@ -4604,6 +4604,66 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert flow_html =~ "Admin preview"
   end
 
+  test "webhook recovery flow renders inspection before confirmation and local recovery before return" do
+    alias AccrueAdmin.Dev.AdminCatalog
+
+    flow = AdminCatalog.entry!("flow.webhook-recovery")
+    flow_html = render_catalog(flow.id, "journey")
+    document = Floki.parse_document!(flow_html)
+    steps = Floki.find(document, "[data-flow-step]")
+
+    step_ids =
+      Enum.map(steps, fn step ->
+        step |> Floki.attribute("id") |> List.first()
+      end)
+
+    assert step_ids == [
+             "webhook-entry",
+             "webhook-review",
+             "webhook-confirmation",
+             "webhook-outcome",
+             "webhook-uncertainty",
+             "webhook-return"
+           ]
+
+    step_states =
+      Enum.map(steps, fn step ->
+        [preview] = Floki.find(step, "[data-catalog-entry]")
+
+        {
+          preview |> Floki.attribute("data-catalog-entry") |> List.first(),
+          preview |> Floki.attribute("data-catalog-state") |> List.first()
+        }
+      end)
+
+    assert step_states == [
+             {"screen.webhook.collection", "default"},
+             {"screen.webhook.detail", "default"},
+             {"screen.webhook.detail", "replay_confirmation"},
+             {"screen.webhook.collection", "replay_result_unknown"},
+             {"screen.webhook.detail", "unavailable"},
+             {"screen.webhook.collection", "default"}
+           ]
+
+    [entry, inspection, confirmation, outcome, unavailable, returned] = steps
+    event_id = "evt_1Qv8Mn2Kp6Lr4Tx9"
+    delivery_id = "00000000-0000-0000-0000-000000002601"
+
+    assert Floki.text(entry) =~ event_id
+    assert Floki.text(inspection) =~ event_id
+    assert Floki.text(inspection) =~ delivery_id
+    assert Floki.text(confirmation) =~ event_id
+    assert Floki.text(confirmation) =~ delivery_id
+    assert Floki.text(outcome) =~ "Dispatch result could not be confirmed."
+    assert Floki.text(outcome) =~ delivery_id
+    assert Floki.find(unavailable, "[data-role='webhook-unavailable']") != []
+    assert Floki.text(returned) =~ event_id
+    assert Floki.text(returned) =~ "Needs replay"
+    assert flow_html =~ "A queue request is not proof of provider receipt or processing."
+    assert flow.flow_contract.return_context.href == "/pages/audit_delivery?tab=webhook_collection_default"
+    assert flow.flow_contract.return_context.source_href == "/billing/webhooks?status=failed,dead"
+  end
+
   test "webhook recovery catalog covers delivery states and keeps the flow scoped" do
     alias AccrueAdmin.Dev.AdminCatalog
     alias AccrueAdmin.Storybook.AdminCatalogStory
