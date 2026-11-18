@@ -195,6 +195,8 @@ defmodule AccrueAdmin.Live.PromotionCodesLive do
           :if={!@summary_error?}
           module={DataTable}
           row_label={Copy.promotion_codes_list_result_label_pair()}
+          unavailable_title="Promotion codes unavailable"
+          unavailable_copy="Promotion-code records could not be loaded. Try again."
           id="promotion-codes"
           query_module={PromotionCodes}
           current_owner_scope={@current_owner_scope}

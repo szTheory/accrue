@@ -10,11 +10,22 @@ defmodule AccrueAdmin.PromotionCodesLiveTest do
   defmodule SummaryReadFailureSwitch do
     use Agent
 
+    alias Accrue.Billing.PromotionCode
+
     def start_link(_opts),
-      do: Agent.start_link(fn -> %{failing?: false, failures: 0} end, name: __MODULE__)
+      do:
+        Agent.start_link(
+          fn ->
+            %{failing?: false, failures: 0, fail_next_collection?: false, collection_failures: 0}
+          end,
+          name: __MODULE__
+        )
 
     def fail_reads, do: Agent.update(__MODULE__, &Map.put(&1, :failing?, true))
     def allow_reads, do: Agent.update(__MODULE__, &Map.put(&1, :failing?, false))
+
+    def fail_next_collection_read,
+      do: Agent.update(__MODULE__, &Map.put(&1, :fail_next_collection?, true))
 
     def intercept_read? do
       Agent.get_and_update(__MODULE__, fn
@@ -24,13 +35,45 @@ defmodule AccrueAdmin.PromotionCodesLiveTest do
     end
 
     def failures, do: Agent.get(__MODULE__, & &1.failures)
+
+    def failed_collection_reads, do: Agent.get(__MODULE__, & &1.collection_failures)
+
+    def intercept_collection_read?(queryable) do
+      query = Ecto.Queryable.to_query(queryable)
+
+      case query.from do
+        %Ecto.Query.FromExpr{source: {_table, PromotionCode}} ->
+          Agent.get_and_update(__MODULE__, fn state ->
+            if state.fail_next_collection? do
+              {true,
+               %{
+                 state
+                 | fail_next_collection?: false,
+                   collection_failures: state.collection_failures + 1
+               }}
+            else
+              {false, state}
+            end
+          end)
+
+        _ ->
+          false
+      end
+    end
   end
 
   defmodule ForwardingRepo do
     alias AccrueAdmin.PromotionCodesLiveTest.SummaryReadFailureSwitch
     alias AccrueAdmin.TestRepo
 
-    def all(queryable, opts \\ []), do: TestRepo.all(queryable, opts)
+    def all(queryable, opts \\ []) do
+      if SummaryReadFailureSwitch.intercept_collection_read?(queryable) do
+        raise DBConnection.ConnectionError, message: "selected promotion-code page read failed"
+      end
+
+      TestRepo.all(queryable, opts)
+    end
+
     def one(queryable, opts \\ []), do: TestRepo.one(queryable, opts)
     def get(schema, id, opts \\ []), do: TestRepo.get(schema, id, opts)
 
@@ -180,6 +223,30 @@ defmodule AccrueAdmin.PromotionCodesLiveTest do
     assert recovered_document
            |> Floki.find("[data-ax-result-count]")
            |> Enum.map(&(Floki.text(&1) |> String.trim())) == ["Showing 1 promotion code"]
+  end
+
+  test "promotion-code first-page row failure uses collection-specific unavailable copy", %{
+    conn: conn
+  } do
+    start_supervised!(SummaryReadFailureSwitch)
+    previous_repo = Application.fetch_env!(:accrue, :repo)
+    on_exit(fn -> Application.put_env(:accrue, :repo, previous_repo) end)
+    Application.put_env(:accrue, :repo, ForwardingRepo)
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+
+    assert {:ok, view, _initial_html} = live(conn, "/billing/promotion-codes?view=all")
+    SummaryReadFailureSwitch.fail_next_collection_read()
+    html = render_patch(view, "/billing/promotion-codes?view=all&q=BUNDLE")
+
+    assert SummaryReadFailureSwitch.failed_collection_reads() == 1
+    [table] = Floki.find(Floki.parse_document!(html), "#promotion-codes")
+    assert Floki.attribute(table, "data-ax-state") == ["unavailable"]
+    assert html =~ "Promotion codes unavailable"
+    assert html =~ "Promotion-code records could not be loaded. Try again."
+    refute html =~ "History unavailable"
+    refute html =~ "This history could not be loaded"
+    refute html =~ ~s(data-role="empty-state")
+    refute html =~ ~s(data-ax-result-count)
   end
 
   test "catalog totals describe stored code populations independently of result state", %{

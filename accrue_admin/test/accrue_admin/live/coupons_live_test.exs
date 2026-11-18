@@ -232,6 +232,28 @@ defmodule AccrueAdmin.CouponsLiveTest do
            |> Enum.map(&(Floki.text(&1) |> String.trim())) == ["Showing 1 coupon"]
   end
 
+  test "coupon first-page row failure uses collection-specific unavailable copy", %{conn: conn} do
+    start_supervised!(SummaryReadFailureSwitch)
+    previous_repo = Application.fetch_env!(:accrue, :repo)
+    on_exit(fn -> Application.put_env(:accrue, :repo, previous_repo) end)
+    Application.put_env(:accrue, :repo, ForwardingRepo)
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+
+    assert {:ok, view, _initial_html} = live(conn, "/billing/coupons?view=all")
+    SummaryReadFailureSwitch.fail_next_collection_read()
+    html = render_patch(view, "/billing/coupons?view=all&q=Spring")
+
+    assert SummaryReadFailureSwitch.failed_collection_reads() == 1
+    [table] = Floki.find(Floki.parse_document!(html), "#coupons")
+    assert Floki.attribute(table, "data-ax-state") == ["unavailable"]
+    assert html =~ "Coupons unavailable"
+    assert html =~ "Coupon records could not be loaded. Try again."
+    refute html =~ "History unavailable"
+    refute html =~ "This history could not be loaded"
+    refute html =~ ~s(data-role="empty-state")
+    refute html =~ ~s(data-ax-result-count)
+  end
+
   test "coupon cursor retry uses the same filtered page and appends each row once", %{conn: conn} do
     start_supervised!(SummaryReadFailureSwitch)
     previous_repo = Application.fetch_env!(:accrue, :repo)

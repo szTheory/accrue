@@ -212,6 +212,8 @@ defmodule AccrueAdmin.Live.CouponsLive do
           :if={!@summary_error?}
           module={DataTable}
           row_label={Copy.coupons_list_result_label_pair()}
+          unavailable_title="Coupons unavailable"
+          unavailable_copy="Coupon records could not be loaded. Try again."
           id="coupons"
           query_module={Coupons}
           current_owner_scope={@current_owner_scope}
