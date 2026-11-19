@@ -616,7 +616,7 @@ defmodule AccrueAdmin.OverlayComponentsTest do
                  "#{client.name} must route sensitive confirmation through StepUpAuthModal"
 
           assert source =~
-                   ~r/<div\s+:if=\{@step_up_pending\}\s+hidden\s+aria-hidden="true"\s+data-role="step-up-test-mirror"/s,
+                   ~r/<div\s+:if=\{(?:not @storybook_static_preview\? and )?@step_up_pending\}\s+hidden\s+aria-hidden="true"\s+data-role="step-up-test-mirror"/s,
                  "#{client.name} step-up mirror must stay hidden and aria-hidden"
         end
       end
