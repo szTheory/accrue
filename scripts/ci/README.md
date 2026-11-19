@@ -1,5 +1,7 @@
 # scripts/ci — contributor map
 
+**Pipeline efficiency:** When changing CI workflows or reviewing a run, follow the [shift-left verification and CI/CD efficiency policy](../../.planning/notes/2026-11-04-shift-left-verification-and-ci-efficiency.md) for critical-path measurement, safe artifact reuse, and coverage-preserving before/after checks.
+
 ## Phase 226 CI evidence: read this first
 
 Phase 226 keeps one durable baseline and two small, privacy-safe runtime records. Read every incident in this order: **fact**, **literal state**, **owner**, **next command**, then the linked evidence artifact or log. A green job conclusion is a raw fact; it is not provider proof by itself.
