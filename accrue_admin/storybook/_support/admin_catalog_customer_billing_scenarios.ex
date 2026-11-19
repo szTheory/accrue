@@ -153,6 +153,39 @@ if Mix.env() != :prod do
       end
     end
 
+    @doc "Returns the trusted Riverside all-subscriptions projection used by the investigation return."
+    def investigation_queue_projection do
+      customer = ordinary_investigation_fixture().customer
+      scope = owner_scope()
+
+      params = %{
+        "view" => "all",
+        "q" => customer.email,
+        "customer_id" => customer.id
+      }
+
+      %{
+        entry_id: "screen.subscription.collection",
+        state: "all",
+        tab: "subscriptions_customer_return",
+        params: params,
+        path: ScopedPath.build("/billing", "/subscriptions", scope, params)
+      }
+    end
+
+    @doc "Builds the production all-subscriptions assigns for the fixed Riverside return projection."
+    def assigns!(entry_id, state, projection) when is_binary(entry_id) and is_map(projection) do
+      expected = investigation_queue_projection()
+
+      if entry_id == expected.entry_id and to_string(state) == expected.state and
+           projection == expected do
+        assigns!(entry_id, state)
+        |> Map.merge(%{current_path: expected.path, params: expected.params})
+      else
+        raise ArgumentError, "unsupported customer investigation queue projection"
+      end
+    end
+
     @doc "Returns the bounded synthetic collection scope used by this adapter and its fixtures."
     def owner_scope do
       %OwnerScope{

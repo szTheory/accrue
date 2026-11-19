@@ -9,6 +9,7 @@ defmodule AccrueAdmin.Storybook.Pages.CustomerBilling do
   use PhoenixStorybook.Story, :page
 
   alias AccrueAdmin.Storybook.AdminCatalogStory
+  alias AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios
   alias PhoenixStorybook.Stories.Variation
 
   @variations [
@@ -53,6 +54,13 @@ defmodule AccrueAdmin.Storybook.Pages.CustomerBilling do
       entry_id: "screen.subscription.collection",
       state: "all",
       description: "Subscriptions · All records"
+    },
+    %{
+      id: :subscriptions_customer_return,
+      entry_id: "screen.subscription.collection",
+      state: "all",
+      queue_projection: :investigation_return,
+      description: "Subscriptions · Riverside customer return"
     },
     %{
       id: :subscriptions_filtered_empty,
@@ -109,7 +117,14 @@ defmodule AccrueAdmin.Storybook.Pages.CustomerBilling do
     variation =
       Enum.find(@variations, &(to_string(&1.id) == to_string(selected))) || hd(@variations)
 
-    render_catalog_entry(variation.entry_id, variation.state)
+    case Map.get(variation, :queue_projection) do
+      :investigation_return ->
+        projection = AdminCatalogCustomerBillingScenarios.investigation_queue_projection()
+        render_catalog_entry(variation.entry_id, variation.state, projection)
+
+      nil ->
+        render_catalog_entry(variation.entry_id, variation.state)
+    end
   end
 
   def coverage_rows do
@@ -117,12 +132,17 @@ defmodule AccrueAdmin.Storybook.Pages.CustomerBilling do
     |> Enum.flat_map(&AdminCatalogStory.coverage_rows/1)
   end
 
-  defp render_catalog_entry(entry_id, state) do
+  defp render_catalog_entry(entry_id, state, queue_projection \\ nil) do
+    input = %{entry_id: entry_id, state: state, compact_preview: true}
+
+    input =
+      if queue_projection, do: Map.put(input, :queue_projection, queue_projection), else: input
+
     html =
       Phoenix.LiveViewTest.__render_component__(
         AccrueAdmin.Endpoint,
         &AdminCatalogStory.render/1,
-        %{entry_id: entry_id, state: state, compact_preview: true},
+        input,
         []
       )
 

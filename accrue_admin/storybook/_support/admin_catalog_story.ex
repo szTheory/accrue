@@ -41,7 +41,15 @@ if Mix.env() != :prod do
 
       story_output =
         if state_row.applicable do
-          Phoenix.HTML.raw(render_story(entry, state, static_flow_step?, static_flow_context))
+          case Map.get(input, :queue_projection) do
+            projection when is_map(projection) ->
+              Phoenix.HTML.raw(
+                render_investigation_subscription_collection(entry, state, projection)
+              )
+
+            _ ->
+              Phoenix.HTML.raw(render_story(entry, state, static_flow_step?, static_flow_context))
+          end
         else
           Phoenix.HTML.raw("")
         end
@@ -250,6 +258,16 @@ if Mix.env() != :prod do
         assigns,
         []
       )
+    end
+
+    defp render_story(
+           %{tier: "Screen", id: "screen.subscription.collection"} = entry,
+           state,
+           true,
+           context
+         ) do
+      projection = Map.fetch!(context, :queue_projection)
+      render_investigation_subscription_collection(entry, state, projection)
     end
 
     defp render_story(%{tier: "Screen", id: "screen.subscription.detail"}, state, true, context) do
@@ -1052,6 +1070,22 @@ if Mix.env() != :prod do
     defp render_screen(entry, _state) do
       raise ArgumentError,
             "catalog screen #{inspect(entry.id)} does not match a known story reference and scenario provider"
+    end
+
+    defp render_investigation_subscription_collection(entry, state, projection) do
+      assigns =
+        AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios.assigns!(
+          entry.id,
+          state,
+          projection
+        )
+
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AccrueAdmin.Live.SubscriptionsLive.render/1,
+        assigns,
+        []
+      )
     end
   end
 end

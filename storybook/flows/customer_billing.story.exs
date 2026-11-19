@@ -31,6 +31,9 @@ defmodule AccrueAdmin.Storybook.Flows.CustomerBilling do
   def render(assigns) do
     contract = AdminCatalog.entry!("flow.customer-subscription-investigation").flow_contract
 
+    queue_projection =
+      AdminCatalogCustomerBillingScenarios.investigation_queue_projection()
+
     investigation_context = %{
       fixture: AdminCatalogCustomerBillingScenarios.ordinary_investigation_fixture(),
       owner_scope: AdminCatalogCustomerBillingScenarios.owner_scope()
@@ -40,9 +43,12 @@ defmodule AccrueAdmin.Storybook.Flows.CustomerBilling do
       Phoenix.Component.assign(assigns,
         steps:
           Enum.map(contract.steps, fn step ->
-            Map.put(step, :html, render_step(step, investigation_context))
+            Map.put(step, :html, render_step(step, investigation_context, queue_projection))
           end),
-        return_href: AdminCatalogStory.return_story_href(contract.return_context)
+        return_href:
+          AdminCatalogStory.catalog_story_href(queue_projection.entry_id, %{
+            "tab" => queue_projection.tab
+          })
       )
 
     ~H"""
@@ -56,16 +62,23 @@ defmodule AccrueAdmin.Storybook.Flows.CustomerBilling do
 
       <section id="flow-customer-subscription-return" class="ax-card ax-stack-sm" aria-label="Recovery and return">
         <h2 class="ax-heading-md">Recovery and return</h2>
-        <p>For an unconfirmed outcome, inspect scoped activity before deciding whether another action is needed. Return through the subscription link with the active organization and queue filters intact.</p>
-        <a href={@return_href} data-catalog-return="screen.subscription.collection">Return to all subscriptions in the same scope</a>
+        <p>For an unconfirmed outcome, inspect scoped activity before deciding whether another action is needed. Return to the Riverside all-subscriptions view with the organization and customer filters intact.</p>
+        <a href={@return_href} data-catalog-return="screen.subscription.collection">Return to Riverside Dental subscriptions</a>
       </section>
 
     </section>
     """
   end
 
-  defp render_step(%{entry_id: entry_id, state: state}, investigation_context)
+  defp render_step(%{entry_id: entry_id, state: state}, investigation_context, queue_projection)
        when entry_id in @flow_catalog_entries do
+    step_context =
+      if entry_id == queue_projection.entry_id and to_string(state) == queue_projection.state do
+        Map.put(investigation_context, :queue_projection, queue_projection)
+      else
+        investigation_context
+      end
+
     Phoenix.LiveViewTest.__render_component__(
       AccrueAdmin.Endpoint,
       &AdminCatalogStory.render/1,
@@ -74,13 +87,13 @@ defmodule AccrueAdmin.Storybook.Flows.CustomerBilling do
         state: state,
         static_flow_step: true,
         flow_entry_id: @flow_entry_id,
-        static_flow_context: investigation_context
+        static_flow_context: step_context
       },
       []
     )
   end
 
-  defp render_step(%{entry_id: entry_id}, _investigation_context),
+  defp render_step(%{entry_id: entry_id}, _investigation_context, _queue_projection),
     do:
       raise(ArgumentError, "unsupported customer investigation flow child: #{inspect(entry_id)}")
 end
