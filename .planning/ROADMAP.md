@@ -63,7 +63,7 @@ v1.69 has 16 requirements and 18 roadmap phases. Phases 255, 256, 256.1, 257, 25
 - [x] **Phase 257.9: Connected-account readiness and attention** — Clarify account readiness, attention, filters, and detail recovery. (completed 2026-11-18)
 - [x] **Phase 257.10: Commercial coupon and promotion-code recovery** — Clarify commercial identities, validity, results, and recovery states. (completed 2026-11-18)
 - [x] **Phase 257.11: Coherent customer-to-subscription investigation** — Connect representative customer search results to subscription investigation. (completed 2026-11-18)
-- [ ] **Phase 257.12: Phoenix Storybook specimens and contract documentation** — Map inventoried JTBD Areas and Screens to useful, realistic specimens or explicit gaps.
+- [x] **Phase 257.12: Phoenix Storybook specimens and contract documentation** — Map inventoried JTBD Areas and Screens to useful, realistic specimens or explicit gaps. (completed 2026-11-19)
 - [ ] **Phase 257.13: Residual billing detail evidence and legibility** — Improve remaining billing detail realism, hierarchy, spacing, contrast, and actions.
 - [ ] **Phase 258: Audience-Led Demo & Developer Entry** — Align the demo identity, product pitch and first-hour path with the audience and implemented experience.
 
@@ -509,7 +509,7 @@ Plans:
   3. Business names, amounts, statuses, provider-shaped identifiers, and scenarios fit the job; scenario keys are not shown as domain data.
   4. Overlays and interactions use Phoenix Storybook-supported page/component/live-component/container composition while preserving workbench navigation and return behavior.
   5. Existing useful Screen stories are retained and only job-relevant states are added; no placeholder or Cartesian capture matrix is created.
-**Plans:** 4/4 plans executed
+**Plans:** 4/4 plans complete
 
 Plans:
 - [x] 257.12-01-PLAN.md — Verify the fresh Commercial task and shared caption contract
@@ -568,7 +568,7 @@ Plans:
 | 257.9 Connected-account readiness and attention | 3/3 | Complete    | 2026-11-18 |
 | 257.10 Commercial coupon and promotion-code recovery | 3/3 | Complete    | 2026-11-18 |
 | 257.11 Coherent customer-to-subscription investigation | 3/3 | Complete    | 2026-11-18 |
-| 257.12 Phoenix Storybook specimens and contract documentation | 4/4 | In Progress | — |
+| 257.12 Phoenix Storybook specimens and contract documentation | 4/4 | Complete    | 2026-11-19 |
 | 257.13 Residual billing detail evidence and legibility | 0/TBD | Not started | — |
 | 258. Audience-Led Demo & Developer Entry | 0/TBD | Not started | — |
 
