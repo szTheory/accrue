@@ -509,10 +509,12 @@ Plans:
   3. Business names, amounts, statuses, provider-shaped identifiers, and scenarios fit the job; scenario keys are not shown as domain data.
   4. Overlays and interactions use Phoenix Storybook-supported page/component/live-component/container composition while preserving workbench navigation and return behavior.
   5. Existing useful Screen stories are retained and only job-relevant states are added; no placeholder or Cartesian capture matrix is created.
-**Plans:** Not planned yet
+**Plans:** 3 plans
 
 Plans:
-- [ ] TBD (run $gsd-plan-phase 257.12 to break down)
+- [ ] 257.12-01-PLAN.md — Verify the fresh Commercial task and shared caption contract
+- [ ] 257.12-02-PLAN.md — Review payment and Connect specimens, identity, and return
+- [ ] 257.12-03-PLAN.md — Publish the canonical specimen and finding map and verify phase acceptance
 
 ### Phase 257.13: Residual billing detail evidence and legibility (INSERTED)
 
