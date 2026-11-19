@@ -556,6 +556,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
           class="ax-card ax-refund-outcome"
           data-role="refund-outcome"
           data-status={@refund_outcome.status}
+          data-kind={@refund_outcome.kind}
         >
           <h2 class="ax-heading"><%= refund_outcome_heading(@refund_outcome.kind) %></h2>
           <FlashGroup.flash_group flashes={@flashes} />
@@ -607,7 +608,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
             @storybook_static_preview? and not is_nil(@pending_refund) and
               refund_eligible?(@charge, @refunds)
           }
-          class="ax-card"
+          class="ax-refund-confirm-review"
           data-role="storybook-static-refund-review"
         >
           <p class="ax-label">Static sample · refund review</p>
@@ -764,10 +765,23 @@ defmodule AccrueAdmin.Live.ChargeLive do
   attr(:dispatching?, :boolean, default: false)
 
   defp refund_confirm_panel(assigns) do
+    assigns =
+      assign(
+        assigns,
+        :review_fields,
+        refund_review_fields(
+          assigns.pending_refund,
+          assigns.charge,
+          assigns.customer,
+          assigns.current_admin,
+          assigns.current_owner_scope
+        )
+      )
+
     ~H"""
     <section class="ax-refund-confirm-panel" data-role="confirm-panel">
       <h3 class="ax-refund-confirm-panel__title">Review refund</h3>
-      <p class="ax-body ax-measure"><%= refund_copy(@pending_refund, @charge) %></p>
+      <p class="ax-body ax-measure ax-refund-confirm-panel__summary"><%= refund_copy(@pending_refund, @charge) %></p>
       <p
         :if={@dispatching?}
         class="ax-body"
@@ -777,10 +791,25 @@ defmodule AccrueAdmin.Live.ChargeLive do
       >
         <%= Copy.charge_refund_dispatching_info(@pending_refund.charge_identity) %>
       </p>
-      <Detail.detail_field_list
-        fields={refund_review_fields(@pending_refund, @charge, @customer, @current_admin, @current_owner_scope)}
-      />
-      <p class="ax-body ax-measure">
+      <section
+        class="ax-refund-confirm-panel__group"
+        role="group"
+        aria-label="Payment target"
+        data-role="refund-target"
+      >
+        <h4 class="ax-refund-confirm-panel__group-title">Payment target</h4>
+        <Detail.detail_field_list fields={@review_fields.target} />
+      </section>
+      <section
+        class="ax-refund-confirm-panel__group"
+        role="group"
+        aria-label="Refund amount"
+        data-role="refund-amount"
+      >
+        <h4 class="ax-refund-confirm-panel__group-title">Refund amount</h4>
+        <Detail.detail_field_list fields={@review_fields.amount} />
+      </section>
+      <p class="ax-body ax-measure ax-refund-confirm-panel__caveat" data-role="refund-settlement-caveat">
         This creates a refund request in Accrue. Provider acceptance or a new refund record does not confirm settlement; check charge activity for the observed result.
       </p>
     </section>
@@ -1615,27 +1644,34 @@ defmodule AccrueAdmin.Live.ChargeLive do
   end
 
   defp refund_review_fields(action, charge, customer, current_admin, owner_scope) do
-    [
-      %{label: "Payment", value: charge.processor_id || charge.id},
-      %{label: "Payment record ID", value: charge.id},
-      %{label: Copy.charge_scope_label(), value: charge_scope_summary(owner_scope)},
-      %{label: "Billed customer", value: customer_label(customer)},
-      %{label: "Customer ID", value: customer.id},
-      %{label: "Billed owner", value: charge_owner_summary(customer, owner_scope)},
-      %{
-        label: "Billed owner record ID",
-        value: customer.owner_id || "Unavailable"
-      },
-      %{label: "Acting Admin", value: current_admin_summary(current_admin)},
-      %{label: "Current payment state", value: humanize(charge.status)},
-      %{label: "Refund amount", value: money_text(action.amount_minor, action.currency)},
-      %{
-        label: "Remaining refundable before this request",
-        value: money_text(action.reviewed_refundable_minor, action.currency)
-      },
-      %{label: "Requested amount in minor units", value: Integer.to_string(action.amount_minor)},
-      %{label: "Currency", value: String.upcase(action.currency)}
-    ]
+    %{
+      target: [
+        %{label: "Payment", value: charge.processor_id || charge.id},
+        %{label: "Payment record ID", value: charge.id},
+        %{label: Copy.charge_scope_label(), value: charge_scope_summary(owner_scope)},
+        %{label: "Billed customer", value: customer_label(customer)},
+        %{label: "Customer ID", value: customer.id},
+        %{label: "Billed owner", value: charge_owner_summary(customer, owner_scope)},
+        %{
+          label: "Billed owner record ID",
+          value: customer.owner_id || "Unavailable"
+        },
+        %{label: "Acting Admin", value: current_admin_summary(current_admin)},
+        %{label: "Current payment state", value: humanize(charge.status)}
+      ],
+      amount: [
+        %{label: "Refund amount", value: money_text(action.amount_minor, action.currency)},
+        %{
+          label: "Remaining refundable before this request",
+          value: money_text(action.reviewed_refundable_minor, action.currency)
+        },
+        %{
+          label: "Requested amount in minor units",
+          value: Integer.to_string(action.amount_minor)
+        },
+        %{label: "Currency", value: String.upcase(action.currency)}
+      ]
+    }
   end
 
   defp current_admin_summary(nil), do: "Signed-in Admin"
