@@ -4,18 +4,18 @@ milestone: v1.69
 milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "257.13"
 current_phase_name: Residual billing detail evidence and legibility
-current_plan: 3
+current_plan: 4
 status: executing
-stopped_at: Completed 257.13-02-PLAN.md
-last_updated: "2026-11-19T18:30:49.888Z"
+stopped_at: Completed 257.13-03-PLAN.md
+last_updated: "2026-11-19T20:03:29.076Z"
 last_activity: 2026-11-19
 last_activity_desc: Completed Phase 257.13 Plan 01; Plan 02 is next
-state_head: c621065e2f06fc6d599e26c7ae0148857201ab33
+state_head: fc7fa349516916f5b4730a4145566e82c5911b9a
 progress:
   total_phases: 18
   completed_phases: 16
   total_plans: 96
-  completed_plans: 94
+  completed_plans: 95
   percent: 89
 ---
 
@@ -41,7 +41,7 @@ See: .planning/PROJECT.md (updated 2026-11-17)
 ## Current Position
 
 Phase: 257.13 — Residual billing detail evidence and legibility
-Current Plan: 3
+Current Plan: 4
 Total Plans in Phase: 4
 Status: Ready to execute
 Last activity: 2026-11-19 — Completed Phase 257.13 Plan 01
@@ -340,6 +340,7 @@ Last activity: 2026-11-19 — Completed Phase 257.13 Plan 01
 | Phase 257.12 P4 | 61m | 2 tasks | 6 files |
 | Phase 257.13 P01 | 31min | 3 tasks | 5 files |
 | Phase 257.13 P02 | 36min | 2 tasks | 8 files |
+| Phase 257.13 P03 | 62min | 3 tasks | 17 files |
 
 ## Accumulated Context
 
@@ -873,6 +874,8 @@ Last activity: 2026-11-19 — Completed Phase 257.13 Plan 01
 - [Phase 257.13]: Payment results follow the investigation order; static previews navigate to already-rendered Activity evidence.
 - [Phase 257.13]: RelatedResources owns accessible decorative icon semantics and theme-token focus treatment while caller hrefs remain scoped.
 - [Phase 257.13]: Build and commit Plan 02 CSS in isolation; keep the combined Webhook source and output diff unstaged.
+- [Phase 257.13]: Preserve ConnectionState.ensurePageFocus; record the actual main-to-breadcrumb first Tab and reverse keyboard path to the skip link.
+- [Phase 257.13]: Keep embedded width/refund CSS unchanged until Plan 04 measures the registered Storybook invoice specimen on a fresh route.
 
 ### Pending Todos
 
@@ -1018,8 +1021,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-19T18:30:47.004Z
-Stopped at: Completed 257.13-02-PLAN.md
+Last session: 2026-11-19T20:03:26.183Z
+Stopped at: Completed 257.13-03-PLAN.md
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):

@@ -529,7 +529,7 @@ Plans:
   4. Activity and Raw JSON affordances work in their story context or are presented as truthful static samples without dead controls.
   5. Zero-refundable and fully-refunded scenarios do not open refund confirmation; awaiting-step-up remains intentional, scoped, and returnable.
   6. Confirmed-result, missing-evidence, zero-refund, step-up, and refund states are rechecked on a fresh rendered route.
-**Plans:** 2/4 plans executed
+**Plans:** 3/4 plans executed
 
 Plans:
 **Wave 1**
@@ -539,7 +539,7 @@ Plans:
 - [x] 257.13-02-PLAN.md — Make payment results and shared related-resource evidence legible.
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 257.13-03-PLAN.md — Clarify invoice reconciliation and verify real narrow-layout behavior.
+- [x] 257.13-03-PLAN.md — Clarify invoice reconciliation and verify real narrow-layout behavior.
 
 **Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 257.13-04-PLAN.md — Fresh-render the assigned states and reconcile verified evidence.
@@ -579,7 +579,7 @@ Plans:
 | 257.10 Commercial coupon and promotion-code recovery | 3/3 | Complete    | 2026-11-18 |
 | 257.11 Coherent customer-to-subscription investigation | 3/3 | Complete    | 2026-11-18 |
 | 257.12 Phoenix Storybook specimens and contract documentation | 4/4 | Complete    | 2026-11-19 |
-| 257.13 Residual billing detail evidence and legibility | 2/4 | In Progress | — |
+| 257.13 Residual billing detail evidence and legibility | 3/4 | In Progress | — |
 | 258. Audience-Led Demo & Developer Entry | 0/TBD | Not started | — |
 
 **Coverage:** 16/16 active requirements map to exactly one phase; no active requirement is deferred or duplicated.

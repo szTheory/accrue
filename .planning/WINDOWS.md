@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 0
+open_count: 1
 waived_count: 12
 fixed_count: 39
-total_count: 51
-last_updated: 2026-11-17T18:36:20.055Z
+total_count: 52
+last_updated: 2026-11-19T20:00:31.764Z
 ---
 
 # Broken Windows Ledger
@@ -66,6 +66,7 @@ last_updated: 2026-11-17T18:36:20.055Z
 | 49 | 257.7 | deviation | accrue_admin/lib/accrue_admin/copy.ex |  | Expose shared BillingEvent actor labels through the existing Copy facade for both event views. | fixed |  | 2026-11-17T18:28:05.703Z | 2026-11-17T18:28:17.108Z |
 | 50 | 257.7 | deviation | accrue_admin/test/support/list_contracts.ex |  | Align the test-only page title contract with the Audit Events destination copy. | fixed |  | 2026-11-17T18:28:17.208Z | 2026-11-17T18:28:17.305Z |
 | 51 | 257.7 | deviation | accrue_admin/test/accrue_admin/copy_test.exs |  | Update the stale Phase 197 heading expectation and regenerate the adjacent browser copy snapshot after the Admin gate found both consumers. | fixed |  | 2026-11-17T18:36:19.966Z | 2026-11-17T18:36:20.055Z |
+| 52 | 257.13 | unrun-verify | .planning/phases/257.13-residual-billing-detail-evidence-and-legibility/257.13-03-PLAN.md |  | Embedded invoice workbench geometry remains unassessed because the registered billing_records invoice specimen never reached .phx-connected; Plan 04 owns fresh-route verification. | open |  | 2026-11-19T20:00:31.764Z |  |
 
 ````json
 [
@@ -720,6 +721,19 @@ last_updated: 2026-11-17T18:36:20.055Z
     "reason": "",
     "recorded_at": "2026-11-17T18:36:19.966Z",
     "resolved_at": "2026-11-17T18:36:20.055Z",
+    "milestone": "v1.69"
+  },
+  {
+    "id": 52,
+    "kind": "unrun-verify",
+    "phase": "257.13",
+    "file": ".planning/phases/257.13-residual-billing-detail-evidence-and-legibility/257.13-03-PLAN.md",
+    "line": null,
+    "description": "Embedded invoice workbench geometry remains unassessed because the registered billing_records invoice specimen never reached .phx-connected; Plan 04 owns fresh-route verification.",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-11-19T20:00:31.764Z",
+    "resolved_at": null,
     "milestone": "v1.69"
   }
 ]
