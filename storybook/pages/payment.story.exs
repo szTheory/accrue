@@ -71,11 +71,15 @@ defmodule AccrueAdmin.Storybook.Pages.Payment do
           PaymentPageScenarios.attributes(scenario_for_tab!(tab))
       end
 
+    page_assigns =
+      PaymentPageScenarios.assigns!(page_attributes)
+      |> Map.put(:storybook_static_preview?, true)
+
     html =
       Phoenix.LiveViewTest.__render_component__(
         AccrueAdmin.Endpoint,
         &ChargeLive.payment_page/1,
-        PaymentPageScenarios.assigns!(page_attributes),
+        page_assigns,
         []
       )
 

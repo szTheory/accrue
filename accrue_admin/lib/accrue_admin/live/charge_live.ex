@@ -326,10 +326,12 @@ defmodule AccrueAdmin.Live.ChargeLive do
   attr(:step_up_pending, :boolean, default: false)
   attr(:step_up_challenge, :map, default: nil)
   attr(:step_up_error, :any, default: nil)
+  attr(:storybook_static_preview?, :boolean, default: false)
 
   def payment_page(assigns) do
     assigns =
       assigns
+      |> assign_new(:storybook_static_preview?, fn -> false end)
       |> assign_new(:step_up_pending, fn -> false end)
       |> assign_new(:step_up_challenge, fn -> nil end)
       |> assign_new(:step_up_error, fn -> nil end)
@@ -349,8 +351,8 @@ defmodule AccrueAdmin.Live.ChargeLive do
     >
       <section
         class="ax-page"
-        phx-window-keydown="step_up_escape"
-        phx-key="escape"
+        phx-window-keydown={if @storybook_static_preview?, do: nil, else: "step_up_escape"}
+        phx-key={if @storybook_static_preview?, do: nil, else: "escape"}
       >
         <Breadcrumbs.breadcrumbs
           group="Billing"
@@ -389,8 +391,11 @@ defmodule AccrueAdmin.Live.ChargeLive do
           <Detail.summary_list
             rows={refund_outcome_rows(@refund_outcome, @customer, @current_owner_scope)}
           />
-          <p class="ax-body">
+          <p :if={not @storybook_static_preview?} class="ax-body">
             <a class="ax-link" href="#charge-activity" phx-click="load_activity">View payment activity</a>
+          </p>
+          <p :if={@storybook_static_preview?} class="ax-body">
+            This static sample does not load provider events; use the Activity disclosure below to review the available evidence.
           </p>
         </section>
 
@@ -404,7 +409,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
             </div>
             <div class="ax-page-actions">
               <button
-                :if={refund_action_available?(@charge, @refunds, @refund_outcome)}
+                :if={refund_action_available?(@charge, @refunds, @refund_outcome) and not @storybook_static_preview?}
                 type="button"
                 class="ax-button ax-button-primary"
                 phx-click="open_refund_drawer"
@@ -413,8 +418,52 @@ defmodule AccrueAdmin.Live.ChargeLive do
               >
                 Refund charge
               </button>
+              <p
+                :if={@storybook_static_preview? and refundable_minor(@charge, @refunds) == 0}
+                class="ax-body"
+                data-role="storybook-zero-refund"
+              >
+                No refundable balance is available in this static sample.
+              </p>
+              <p
+                :if={@storybook_static_preview? and is_integer(refundable_minor(@charge, @refunds)) and refundable_minor(@charge, @refunds) > 0}
+                class="ax-body"
+                data-role="storybook-static-refund-action"
+              >
+                This static sample shows refund eligibility; it does not submit a refund.
+              </p>
             </div>
           </header>
+        </section>
+
+        <div
+          :if={@storybook_static_preview? and @pending_refund}
+          class="ax-card"
+          data-role="storybook-static-refund-review"
+        >
+          <p class="ax-label">Static sample · refund review</p>
+          <.refund_confirm_panel
+            pending_refund={@pending_refund}
+            charge={@charge}
+            customer={@customer}
+            current_admin={@current_admin}
+            current_owner_scope={@current_owner_scope}
+            dispatching?={@refund_dispatching?}
+          />
+        </div>
+
+        <section
+          :if={@storybook_static_preview? and @step_up_pending}
+          class="ax-card"
+          data-role="storybook-static-step-up"
+        >
+          <h2 class="ax-heading"><%= Copy.step_up_title() %></h2>
+          <p class="ax-body ax-measure">
+            <%= get_in(@step_up_challenge || %{}, [:message]) || Copy.step_up_default_challenge_message() %>
+          </p>
+          <p class="ax-body ax-measure">
+            This static sample shows the verification boundary; verification is only available on a mounted payment.
+          </p>
         </section>
 
         <section class="ax-stack-xl" aria-label="Charge details">
@@ -431,7 +480,15 @@ defmodule AccrueAdmin.Live.ChargeLive do
             </summary>
 
             <div class="ax-stack-md">
-              <p :if={refund_eligible?(@charge, @refunds)} class="ax-body ax-measure">
+              <p
+                :if={
+                  refund_eligible?(@charge, @refunds) and
+                    (not @storybook_static_preview? or
+                       (is_integer(refundable_minor(@charge, @refunds)) and
+                          refundable_minor(@charge, @refunds) > 0))
+                }
+                class="ax-body ax-measure"
+              >
                 Leave the amount blank to refund the remaining refundable balance.
               </p>
               <div :if={@charge.processor == "braintree"} class="ax-stack-sm">
@@ -486,7 +543,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
           id="charge-activity"
           data-ax-lazy-activity
           aria-busy={if(@timeline_events_loading?, do: "true", else: "false")}
-          phx-click="load_activity"
+          phx-click={if @storybook_static_preview?, do: nil, else: "load_activity"}
           open={@timeline_events_loaded? || @timeline_events_loading? || @timeline_events_error?}
         >
           <summary class="ax-detail-section-head">
@@ -500,7 +557,19 @@ defmodule AccrueAdmin.Live.ChargeLive do
             />
           <% else %>
             <p :if={@timeline_events_loading?} class="ax-body" role="status" aria-live="polite">Loading charge activity…</p>
-            <p :if={!@timeline_events_loading? && !@timeline_events_error?} class="ax-body">Open this section to load charge activity.</p>
+            <p
+              :if={@storybook_static_preview? and @charge.last_stripe_event_id == nil}
+              class="ax-body"
+            >
+              No provider event was stored for this payment in this static sample.
+            </p>
+            <p
+              :if={@storybook_static_preview? and @charge.last_stripe_event_id != nil}
+              class="ax-body"
+            >
+              Charge activity is not loaded in this static sample.
+            </p>
+            <p :if={!@storybook_static_preview? && !@timeline_events_loading? && !@timeline_events_error?} class="ax-body">Open this section to load charge activity.</p>
             <p :if={@timeline_events_error?} class="ax-body" role="alert">Charge activity could not be loaded. Open the section to try again.</p>
           <% end %>
         </details>
@@ -509,7 +578,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
           class="ax-detail-section"
           data-ax-lazy-json
           aria-busy={if(@raw_json_loading?, do: "true", else: "false")}
-          phx-click="load_raw_json"
+          phx-click={if @storybook_static_preview?, do: nil, else: "load_raw_json"}
           open={@raw_json_loaded? || @raw_json_loading? || @raw_json_error?}
         >
           <summary class="ax-detail-section-head">
@@ -519,12 +588,25 @@ defmodule AccrueAdmin.Live.ChargeLive do
             <JsonViewer.json_viewer id="charge-data" label="Charge payload" payload={@raw_json_payload} />
           <% else %>
             <p :if={@raw_json_loading?} class="ax-body" role="status" aria-live="polite">Loading charge payload…</p>
-            <p :if={!@raw_json_loading? && !@raw_json_error?} class="ax-body">Open this section to load the escaped charge payload.</p>
+            <p
+              :if={@storybook_static_preview? and @charge.data == %{}}
+              class="ax-body"
+            >
+              No provider payload was stored for this payment in this static sample.
+            </p>
+            <p
+              :if={@storybook_static_preview? and @charge.data != %{}}
+              class="ax-body"
+            >
+              Stored provider payload is not loaded in this static sample.
+            </p>
+            <p :if={!@storybook_static_preview? && !@raw_json_loading? && !@raw_json_error?} class="ax-body">Open this section to load the escaped charge payload.</p>
             <p :if={@raw_json_error?} class="ax-body" role="alert">Charge payload could not be loaded. Open the section to try again.</p>
           <% end %>
         </details>
 
         <DetailDrawer.detail_drawer
+          :if={not @storybook_static_preview?}
           id="charge-refund-drawer"
           open={refund_drawer_open?(@refund_drawer_open?, @pending_refund)}
           title={refund_drawer_title(@pending_refund)}
@@ -566,7 +648,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
         </DetailDrawer.detail_drawer>
 
         <div
-          :if={refund_drawer_open?(@refund_drawer_open?, @pending_refund)}
+          :if={not @storybook_static_preview? and refund_drawer_open?(@refund_drawer_open?, @pending_refund)}
           hidden
           aria-hidden="true"
           data-role="charge-refund-drawer-test-mirror"
@@ -602,13 +684,14 @@ defmodule AccrueAdmin.Live.ChargeLive do
         </div>
 
         <StepUpAuthModal.step_up_auth_modal
+          :if={not @storybook_static_preview?}
           pending={@step_up_pending}
           challenge={@step_up_challenge}
           error={@step_up_error}
           return_focus="#charge-refund-confirm"
         />
 
-        <div :if={@step_up_pending} hidden aria-hidden="true" data-role="step-up-test-mirror">
+        <div :if={not @storybook_static_preview? and @step_up_pending} hidden aria-hidden="true" data-role="step-up-test-mirror">
           <p><%= Copy.step_up_title() %></p>
           <form phx-submit="step_up_submit">
             <input type="text" name="code" value="" />

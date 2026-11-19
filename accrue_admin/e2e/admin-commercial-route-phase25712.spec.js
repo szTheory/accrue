@@ -48,6 +48,12 @@ const SOURCE_IDENTITY_PATHS = [
   "storybook/pages/commercial.story.exs",
   "storybook/flows/commercial.story.exs",
 ];
+const PAYMENT_SOURCE_PATHS = [
+  "accrue_admin/e2e/admin-commercial-route-phase25712.spec.js",
+  "accrue_admin/storybook/_support/payment_page_scenarios.ex",
+  "storybook/pages/payment.story.exs",
+  "accrue_admin/lib/accrue_admin/live/charge_live.ex",
+];
 
 test.use({ trace: "off" });
 
@@ -736,6 +742,175 @@ test("257.12 Commercial story route, job evidence, and native color-mode prefere
   const receiptPath = path.join(runDir, `receipt-${LANE_NONCE}.json`);
   fs.writeFileSync(receiptPath, `${JSON.stringify(receipt, null, 2)}\n`, { flag: "wx" });
   console.log(`Phase 257.12 Commercial receipt: ${path.relative(REPO_ROOT, receiptPath)}`);
+});
+
+test("257.12 payment Storybook previews keep native navigation and static evidence", async (
+  { page, request },
+  testInfo,
+) => {
+  const startedAt = performance.now();
+  const health = await assertOwnedLaneIdentity(request, testInfo);
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+
+  const sourceRevisionSha = sourceRevision();
+  const sourceDigests = fileDigests(PAYMENT_SOURCE_PATHS);
+  const evidenceDir = path.join(EVIDENCE_ROOT, `payment-after-task2-${LANE_NONCE}`);
+  fs.mkdirSync(evidenceDir, { recursive: true });
+
+  const assetResponses = [];
+  const scriptResponses = [];
+  page.on("response", (response) => {
+    if (/storybook.*\.(js|css)/.test(response.url())) {
+      assetResponses.push({ url: response.url(), status: response.status() });
+    }
+
+    if (response.request().resourceType() === "script") {
+      scriptResponses.push({ url: response.url(), status: response.status() });
+    }
+  });
+
+  async function capturePaymentScenario(scenario) {
+    const route = `${STORY_ROOT}/pages/payment?tab=${scenario}`;
+    await page.goto(route);
+    await waitForStorybook(page);
+    await expect(page.locator("#accrue-admin-shell")).toHaveAttribute("data-admin-profile", "accrue");
+    await expect(page.locator("html")).not.toHaveClass(/psb:dark/);
+
+    const imageName = `${scenario}.png`;
+    const imagePath = path.join(evidenceDir, imageName);
+    const image = await page.screenshot({ path: imagePath });
+    const observableState = await page.evaluate(() => ({
+      documentTitle: document.title,
+      storybookRootClass: document.documentElement.className,
+      profile: document.querySelector("#accrue-admin-shell")?.getAttribute("data-admin-profile") ?? null,
+      previewTheme: document.querySelector("#accrue-admin-shell")?.getAttribute("data-theme") ?? null,
+      activityDispatch: document.querySelector("#charge-activity")?.getAttribute("phx-click") ?? null,
+      rawJsonDispatch: document.querySelector("[data-ax-lazy-json]")?.getAttribute("phx-click") ?? null,
+      visibleDialogs: [...document.querySelectorAll('[role="dialog"]')]
+        .filter((element) => element.getAttribute("aria-hidden") !== "true")
+        .map((element) => element.id),
+      scriptUrls: [...document.querySelectorAll("script[src]")].map((element) => element.src),
+      returnHref: document.querySelector(".ax-detail-back-link a")?.getAttribute("href") ?? null,
+      visibleText: document.body.innerText.slice(0, 5000),
+    }));
+
+    const manifest = {
+      schema: "phase25712-payment-preview-v1",
+      generated_at: new Date().toISOString(),
+      source_revision: sourceRevisionSha,
+      source_sha256: sourceDigests,
+      lane: {
+        name: "admin-test",
+        nonce: LANE_NONCE,
+        database: health.database,
+        role: health.role,
+        address: health.address,
+        port: health.port,
+        partition: health.partition,
+        pid: health.pid,
+        base_url: testInfo.project.use.baseURL,
+      },
+      route,
+      scenario,
+      browser_identity: {
+        viewport_css_px: page.viewportSize(),
+        device_scale_factor: 1,
+        theme: "effective Light",
+        zoom: 1,
+      },
+      assets: assetResponses,
+      script_responses: scriptResponses,
+      observable_state: observableState,
+      image: { path: imageName, sha256: sha256(image) },
+    };
+    fs.writeFileSync(
+      path.join(evidenceDir, `manifest-${scenario}.json`),
+      `${JSON.stringify(manifest, null, 2)}\n`,
+      { flag: "wx" },
+    );
+    return { route, imageName, imageSha256: manifest.image.sha256, observableState };
+  }
+
+  const missingEvidence = await capturePaymentScenario("missing_evidence");
+  const activity = page.locator("#charge-activity");
+  const rawJson = page.locator("[data-ax-lazy-json]");
+  await expect(activity.locator("summary")).toBeVisible();
+  await expect(rawJson.locator("summary")).toBeVisible();
+  expect(await activity.getAttribute("phx-click")).toBeNull();
+  expect(await rawJson.getAttribute("phx-click")).toBeNull();
+  expect(await page.locator(".ax-page").getAttribute("phx-window-keydown")).toBeNull();
+
+  await activity.locator("summary").click();
+  await expect(activity).toHaveAttribute("open", "");
+  await expect(activity).toContainText("No provider event was stored for this payment in this static sample.");
+  await rawJson.locator("summary").click();
+  await expect(rawJson).toHaveAttribute("open", "");
+  await expect(rawJson).toContainText("No provider payload was stored for this payment in this static sample.");
+
+  const zeroRefundable = await capturePaymentScenario("zero_refundable");
+  await expect(page.locator(".psb-story-tabs")).toBeVisible();
+  await expect(page.locator(".ax-page")).toContainText("$0.00 (USD)");
+  await expect(page.locator("[data-role='storybook-zero-refund']")).toContainText("No refundable balance");
+  await expect(page.locator("#charge-refund-drawer")).toHaveCount(0);
+  await expect(page.locator("[data-role='charge-refund-drawer-test-mirror']")).toHaveCount(0);
+  await expect(page.locator("#accrue-admin-step-up-dialog")).toHaveCount(0);
+  const zeroReturnHref = await page.locator(".ax-detail-back-link a").getAttribute("href");
+  expect(zeroReturnHref).toBe("/billing/payments?org=cadence-demo");
+
+  const awaitingStepUp = await capturePaymentScenario("awaiting_step_up");
+  const refundReview = page.locator("[data-role='storybook-static-refund-review']");
+  const stepUpReview = page.locator("[data-role='storybook-static-step-up']");
+  await expect(refundReview).toBeVisible();
+  await expect(stepUpReview).toContainText("Step-up required");
+  await expect(stepUpReview).toContainText("verification is only available on a mounted payment");
+  await expect(stepUpReview).toContainText("ch_3Q4mN8pV2xR6kL9aY5tB7cD");
+  await expect(page.locator("#accrue-admin-step-up-dialog")).toHaveCount(0);
+  await expect(page.locator("[data-role='confirm-refund']")).toHaveCount(0);
+  await expect(page.locator(".psb-story-tabs")).toBeVisible();
+  const paymentReturn = page.locator('#psb-story-live .psb-story-tabs [phx-value-tab="questioned_payment"]');
+  await expect(paymentReturn).toBeVisible();
+  await paymentReturn.click();
+  await expect(page).toHaveURL(/\/pages\/payment\?tab=questioned_payment/);
+  await expect(page.locator("#charge-provider-id")).toHaveText("ch_3Q4mN8pV2xR6kL9aY5tB7cD");
+
+  expect(assetResponses.some(({ url, status }) => url.includes("storybook") && url.endsWith(".css") && status === 200)).toBe(true);
+  const scriptUrls = await page.locator("script[src]").evaluateAll((elements) => elements.map((element) => element.src));
+  expect(scriptUrls.length).toBeGreaterThan(0);
+  expect(scriptResponses.some(({ url, status }) => scriptUrls.includes(url) && status === 200)).toBe(true);
+
+  const receipt = {
+    schema: "phase25712-payment-preview-run-v1",
+    generated_at: new Date().toISOString(),
+    source_revision: sourceRevisionSha,
+    source_sha256: sourceDigests,
+    lane: {
+      name: "admin-test",
+      nonce: LANE_NONCE,
+      database: health.database,
+      role: health.role,
+      address: health.address,
+      port: health.port,
+      partition: health.partition,
+      pid: health.pid,
+      base_url: testInfo.project.use.baseURL,
+    },
+    scenarios: { missing_evidence: missingEvidence, zero_refundable: zeroRefundable, awaiting_step_up: awaitingStepUp },
+    script_responses: scriptResponses,
+    return: {
+      scoped_payment_collection: zeroReturnHref,
+      workbench_tab: "questioned_payment",
+      route_after_return: page.url(),
+    },
+    limits: [
+      "This receipt records local Storybook rendering and static assertions; it does not establish mounted Admin authorization or live-provider outcomes.",
+      "Operator comprehension and adopter fit remain unmeasured.",
+    ],
+    elapsed_ms: Math.round(performance.now() - startedAt),
+    test_output: path.relative(REPO_ROOT, testInfo.outputDir),
+  };
+  const receiptPath = path.join(evidenceDir, `receipt-${LANE_NONCE}.json`);
+  fs.writeFileSync(receiptPath, `${JSON.stringify(receipt, null, 2)}\n`, { flag: "wx" });
+  console.log(`Phase 257.12 payment receipt: ${path.relative(REPO_ROOT, receiptPath)}`);
 });
 
 async function assetIdentity(page) {
