@@ -7,6 +7,8 @@ const CUSTOMER_ID = "00000000-0000-0000-0000-000000002561";
 const DUPLICATE_CUSTOMER_ID = "00000000-0000-0000-0000-000000002563";
 const HOSTILE_CUSTOMER_ID = "00000000-0000-0000-0000-000000002564";
 const ORDINARY_EMAIL = "billing@riverside-dental.example";
+const NO_MATCH_EMAIL = "jamie@riverside-dental.example";
+const LONG_TEXT_QUERY = "phase257-customer";
 
 test.describe("Phase 257.11 customer investigation", () => {
   test.skip(
@@ -49,6 +51,52 @@ test.describe("Phase 257.11 customer investigation", () => {
     expect(returnUrl.searchParams.get("org")).toBe("storybook-customer-billing");
 
     recordLaneEvidence(testInfo, health, startedAt, "Find one");
+  });
+
+  test("257.11 Long text and no match", async ({ page, request }, testInfo) => {
+    test.setTimeout(120_000);
+    const startedAt = performance.now();
+    const health = await assertOwnedLaneIdentity(request, testInfo);
+
+    // A reset without the catalog seed must not satisfy the positive row checks.
+    await reset(request);
+    let marker = await openCatalogState(page, `${STORY_ROUTE}?tab=customers_default`, "default");
+    await expect(marker.locator('input[name="q"]')).toHaveValue(ORDINARY_EMAIL);
+    await expect(marker.locator("table tbody tr[data-row-id]:visible")).toHaveCount(0);
+
+    // Only after confirming the empty reset state do we add the disposable catalog rows.
+    const seeded = await seed(request, "admin-catalog-storybook");
+    expect(seeded.ok).toBe(true);
+    expect(seeded.counts.customers).toBe(3);
+
+    marker = await openCatalogState(
+      page,
+      `${STORY_ROUTE}?tab=customers_long_content`,
+      "long_content"
+    );
+    await expect(marker.locator('input[name="q"]')).toHaveValue(LONG_TEXT_QUERY);
+    const rows = marker.locator("table tbody tr[data-row-id]:visible");
+    await expect(rows).toHaveCount(1);
+    const hostileRow = rows.first();
+    await expect(hostileRow).toHaveAttribute("data-row-id", HOSTILE_CUSTOMER_ID);
+    const identityCell = hostileRow.locator("td").first();
+    await expect(identityCell).toContainText("hostile-text@example.test");
+    await expect(identityCell).toContainText(LONG_TEXT_QUERY);
+    await expect(identityCell).toContainText("<script>");
+    await expect(identityCell).toContainText("顧客🧾");
+    await expect(identityCell).toContainText("契約🧾".repeat(20));
+    await expect(identityCell).toContainText("</script>");
+    await expect(hostileRow.locator("script")).toHaveCount(0);
+
+    marker = await openCatalogState(
+      page,
+      `${STORY_ROUTE}?tab=customers_filtered_empty`,
+      "filtered_empty"
+    );
+    await expect(marker.locator('input[name="q"]')).toHaveValue(NO_MATCH_EMAIL);
+    await expect(marker.locator("table tbody tr[data-row-id]:visible")).toHaveCount(0);
+
+    recordLaneEvidence(testInfo, health, startedAt, "Long text and no match");
   });
 
 });
