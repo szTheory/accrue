@@ -2,21 +2,21 @@
 gsd_state_version: "1.0"
 milestone: v1.69
 milestone_name: Audience & Brand-Aligned Admin Experience
-current_phase: "257.11"
-current_phase_name: Coherent customer-to-subscription investigation
+current_phase: "257.12"
+current_phase_name: Phoenix Storybook specimens and contract documentation
 current_plan: Not started
 status: planning
-stopped_at: Phase 257.10 complete, ready to plan Phase 257.11
-last_updated: "2026-11-18T23:49:56.872Z"
+stopped_at: Phase 257.11 complete, ready to plan Phase 257.12
+last_updated: "2026-11-19T03:26:29.660Z"
 last_activity: 2026-11-18
-last_activity_desc: Phase 257.10 complete, transitioned to Phase 257.11
-state_head: 6b66f1636c198f72299a8cee76bb20f1d829a3f3
+last_activity_desc: Phase 257.11 complete, transitioned to Phase 257.12
+state_head: 5dac7c2d1442ace7b74ed194ffae147a08d53352
 progress:
   total_phases: 18
-  completed_phases: 14
-  total_plans: 85
-  completed_plans: 85
-  percent: 78
+  completed_phases: 15
+  total_plans: 88
+  completed_plans: 88
+  percent: 83
 ---
 
 # Project State
@@ -28,11 +28,11 @@ See: .planning/PROJECT.md (updated 2026-11-17)
 **Core value:** A Phoenix developer can install Accrue and its companion admin UI and launch a real SaaS with subscription billing on day one, without avoidable integration or release risk.
 **Cross-project knowledge:** [Scrypath handoff verification](notes/2026-11-18-scrypath-handoff-verification.md) records the locally verified UI, Storybook, and dependency lessons; its confirmed token-parity and dependency findings are tracked in the pending todos below.
 
-**Current focus:** Phase 257.10 — Commercial coupon and promotion-code recovery
-**Owner direction and next boundary:** Plans 01–03 of Phase 257.9 are complete; Plan 03 evidence, review, and dispositions are recorded. The two nonblocking findings are assigned to 257.12. Phase 257.10 remains next after verification; Phase 258 stays downstream until required follow-ups are complete or a specific deferral consequence is accepted. Operator comprehension remains unmeasured and nonblocking.
+**Current focus:** Phase 257.11 verified complete; Phase 257.12 is next.
+**Owner direction and next boundary:** Phase 257.11 is verified complete. Review the eight existing Storybook Admin preview expectation failures in Phase 257.12. Proceed through Phase 257.12 and 257.13; stop at the Phase 258 milestone boundary unless required residual remediation is complete or the owner accepts a specific deferral consequence. Operator comprehension remains unmeasured and nonblocking.
 **Review setup correction:** The owner found the initial mounted review used the legacy branding fallback. The server on port 42179 was launched with `ACCRUE_ADMIN_E2E_BRAND_PROFILE=accrue`, matching Phoenix Storybook. Its current Storybook JavaScript asset is now older than the checked-in bundle, so restart it before presenting a later review. Focused headless checks verified the profile, fonts/marks, light/dark palettes, narrow reflow and scoped customer/subscription return. Use the corrected startup in `257-UAT-RUNBOOK.md`; operator comprehension remains unmeasured/non-blocking under the owner-revised acceptance.
 **Component-theme correction:** Subsequent owner screenshots found a saved-dark AppShell overriding the root profile with legacy tokens. The shared CSS now inherits mounted theme state correctly and applies the missing brandbook Admin type/shape/title-line roles. The saved-preference regression passes on desktop/mobile; detailed current checks are in `.planning/notes/2026-11-10-admin-brand-theme-correction.md`. This supersedes the earlier canvas-only evidence; the reported gap is now closed by independent automated/expert verification; the owner waived manual observation.
-**Progress:** [████████░░] 78%
+**Progress:** [████████░░] 83%
 **Completed work:** Phase 257.2 completed all six plans. The selected 160-case payment/invoice/subscription batch has focused, full, mounted, matched-rendered, expert, and security evidence with stated limits. The 267-row source ledger accounts for 16 repaired, 9 source-backed equivalents, and 242 owner-approved assignments across Phases 257.3–257.13; new Phoenix Storybook feedback and screenshot hashes are source-mapped. No manual comprehension PASS or live-provider result is claimed.
 **Phase 257.3:** All six plans are complete and the goal verifier passed 22/22 truths. Nine collection jobs preserve filter history and primary-action access, with visible focus and responsive toolbar behavior. The current-source Admin suite passed 925 tests, mounted filter checks passed 11/11, and prior-phase Node regression checks passed 32/32 in a fixture bound to the historical source CSS. The independent expert, security, UI and code reviews are recorded; Webhooks and Connect follow-ups remain assigned to Phases 257.8 and 257.9. Operator comprehension and provider outcomes remain unmeasured.
 **Phase 257.6:** All five plans are complete and the independent goal verifier passed 15/15 must-haves. Full Admin/Core suites passed 964/2,101 tests; the final recursive baseline and all 25 real-consumer corruption controls passed. The 45/518/350 assignment remains intact, with all 350 expanded variants explicitly visually unassessed; operator comprehension, adopter fit, provider outcomes, and unreconstructable historical amounts remain unmeasured.
@@ -40,18 +40,18 @@ See: .planning/PROJECT.md (updated 2026-11-17)
 
 ## Current Position
 
-Phase: 257.11 — Coherent customer-to-subscription investigation
+Phase: 257.12 — Phoenix Storybook specimens and contract documentation
 Current Plan: Not started
 Total Plans in Phase: 3
 Status: Ready to plan
-Last activity: 2026-11-18 — Phase 257.10 complete, transitioned to Phase 257.11
+Last activity: 2026-11-18 — Phase 257.11 complete, transitioned to Phase 257.12
 
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 243
+- Total plans completed: 246
 - Average duration: —
 - Total execution time: —
 
@@ -99,6 +99,7 @@ Last activity: 2026-11-18 — Phase 257.10 complete, transitioned to Phase 257.1
 | 257.8 | 2 | - | - |
 | 257.9 | 3 | - | - |
 | 257.10 | 3 | - | - |
+| 257.11 | 3 | - | - |
 **Per-Plan Metrics:**
 
 | Plan | Duration | Tasks | Files |
@@ -330,6 +331,8 @@ Last activity: 2026-11-18 — Phase 257.10 complete, transitioned to Phase 257.1
 | Phase 257.10 P01 | 57m | 3 tasks | 42 files |
 | Phase 257.10 P02 | 96min | 3 tasks | 64 files |
 | Phase 257.10 P03 | 75min | 2 tasks | 23 files |
+| Phase 257.11 P01 | 25m | 2 tasks | 5 files |
+| Phase 257.11 P02 | 45 minutes | 3 tasks | 37 files |
 
 ## Accumulated Context
 
@@ -839,6 +842,13 @@ Last activity: 2026-11-18 — Phase 257.10 complete, transitioned to Phase 257.1
 - [Phase 257.10]: Keep collection-specific unavailable copy at each DataTable consumer while preserving shared table retry behavior.
 - [Phase 257.10]: Reuse the shared exact-cursor contract and add one >25-row Coupon seam fixture rather than duplicate it for promotion codes.
 - [Phase 257.10]: Keep unpictured initial-error and partial-page states explicitly visually unassessed; automated recovery and independent review do not substitute for those images.
+- [Phase 257.11]: Reuse the existing Riverside Dental customer and subscription identities; keep duplicate-label and hostile records in their named edge states.
+- [Phase 257.11]: Keep the production predicates and authorization unchanged because the fresh-source browser baseline already passed.
+- [Phase 257.11]: Use one trusted, owner-scoped Riverside fixture projection for the investigation and native queue return. — This keeps the customer, subscription, and static return on the exact same owner and filter scope.
+- [Phase 257.11]: Keep action, step-up, dispatch, and outcome panels static and tied to the same subscription identity. — Storybook previews are illustrative only; mounted Fake-provider checks cover guarded local behavior.
+- [Phase 257.11]: Show truthful plan and amount unavailability before the labeled exact price reference; do not infer plan details from the ID. — A raw processor ID does not establish the friendly plan name or amount.
+- [Phase 257.11]: Preserve the original flow baseline images and correct their fixture-provenance claims rather than overwrite them. — Historical evidence remains immutable; provenance mismatches stay visible.
+- [Phase 257.11]: Keep eight unrelated Storybook copy assertion failures visible for the owning specimen/contract phase. — The mismatches concern other catalog flows and belong to Phase 257.12.
 
 ### Pending Todos
 
@@ -984,8 +994,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-18T22:56:35.350Z
-Stopped at: Phase 257.10 complete, ready to plan Phase 257.11
+Last session: 2026-11-19T03:22:39.414Z
+Stopped at: Phase 257.11 complete, ready to plan Phase 257.12
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):

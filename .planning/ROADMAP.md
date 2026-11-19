@@ -62,7 +62,7 @@ v1.69 has 16 requirements and 18 roadmap phases. Phases 255, 256, 256.1, 257, 25
 - [x] **Phase 257.8: Webhook failure and replay reachability** — Make supported delivery recovery and replay outcomes reachable. (completed 2026-11-18)
 - [x] **Phase 257.9: Connected-account readiness and attention** — Clarify account readiness, attention, filters, and detail recovery. (completed 2026-11-18)
 - [x] **Phase 257.10: Commercial coupon and promotion-code recovery** — Clarify commercial identities, validity, results, and recovery states. (completed 2026-11-18)
-- [ ] **Phase 257.11: Coherent customer-to-subscription investigation** — Connect representative customer search results to subscription investigation.
+- [x] **Phase 257.11: Coherent customer-to-subscription investigation** — Connect representative customer search results to subscription investigation. (completed 2026-11-18)
 - [ ] **Phase 257.12: Phoenix Storybook specimens and contract documentation** — Map inventoried JTBD Areas and Screens to useful, realistic specimens or explicit gaps.
 - [ ] **Phase 257.13: Residual billing detail evidence and legibility** — Improve remaining billing detail realism, hierarchy, spacing, contrast, and actions.
 - [ ] **Phase 258: Audience-Led Demo & Developer Entry** — Align the demo identity, product pitch and first-hour path with the audience and implemented experience.
@@ -493,6 +493,9 @@ Plans:
 **Plans:** Not planned yet
 
 Plans:
+- [x] 257.11-01-PLAN.md
+- [x] 257.11-02-PLAN.md
+- [x] 257.11-03-PLAN.md
 - [ ] TBD (run $gsd-plan-phase 257.11 to break down)
 
 ### Phase 257.12: Phoenix Storybook specimens and contract documentation (INSERTED)
@@ -561,7 +564,7 @@ Plans:
 | 257.8 Webhook failure and replay reachability | 2/2 | Complete    | 2026-11-18 |
 | 257.9 Connected-account readiness and attention | 3/3 | Complete    | 2026-11-18 |
 | 257.10 Commercial coupon and promotion-code recovery | 3/3 | Complete    | 2026-11-18 |
-| 257.11 Coherent customer-to-subscription investigation | 0/TBD | Not started | — |
+| 257.11 Coherent customer-to-subscription investigation | 3/3 | Complete    | 2026-11-18 |
 | 257.12 Phoenix Storybook specimens and contract documentation | 0/TBD | Not started | — |
 | 257.13 Residual billing detail evidence and legibility | 0/TBD | Not started | — |
 | 258. Audience-Led Demo & Developer Entry | 0/TBD | Not started | — |
