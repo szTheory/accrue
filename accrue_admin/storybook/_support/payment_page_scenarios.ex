@@ -137,7 +137,7 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
       customer_id: customer.id,
       subscription_id: subscription_id,
       processor: "stripe",
-      processor_id: "ch_257_questioned_payment",
+      processor_id: "ch_3Q4mN8pV2xR6kL9aY5tB7cD",
       amount_cents: 12_500,
       currency: "usd",
       status: "succeeded",
@@ -145,10 +145,10 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
       stripe_fee_currency: "usd",
       fees_settled_at: @instant,
       last_stripe_event_ts: @instant,
-      last_stripe_event_id: "evt_257_payment_recorded",
+      last_stripe_event_id: "evt_3Q7mP2vK9xR4nL6aY8tB5cD",
       data: %{
         "created" => 1_741_440_000,
-        "invoice" => %{"id" => "in_257_payment_context"},
+        "invoice" => %{"id" => "in_3Q8nV4mP7xK2rL5aY9tB6cD"},
         "application_fee_amount" => 375,
         "balance_transaction" => %{"net" => 11_750}
       }
@@ -194,7 +194,7 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
   defp refunds_for(@canonical, charge) do
     [
       refund(charge, @refund_record_id, %{
-        processor_id: "re_257_payment_partial",
+        processor_id: "re_3Q9pM4vK7xR2nL6aY8tB5cD",
         amount_minor: 2_500,
         status: :succeeded
       })
@@ -204,7 +204,7 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
   defp refunds_for(:fully_refunded, charge) do
     [
       refund(charge, "25700000-0000-4000-8000-000000000021", %{
-        processor_id: "re_257_payment_full",
+        processor_id: "re_3Q2mV8nP4xK6rL9aY5tB7cD",
         amount_minor: 12_500,
         status: :succeeded
       })
@@ -214,7 +214,7 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
   defp refunds_for(:result_confirmed, charge) do
     [
       refund(charge, "25700000-0000-4000-8000-000000000031", %{
-        processor_id: "re_257_payment_confirmed",
+        processor_id: "re_3Q5vN2pK8xM4rL7aY9tB6cD",
         amount_minor: 4_000,
         status: :succeeded
       })
@@ -224,7 +224,7 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
   defp refunds_for(:result_pending, charge) do
     [
       refund(charge, "25700000-0000-4000-8000-000000000032", %{
-        processor_id: "re_257_payment_pending",
+        processor_id: "re_3Q7nP4vK2xM6rL9aY8tB5cD",
         amount_minor: 4_000,
         status: :pending
       })
