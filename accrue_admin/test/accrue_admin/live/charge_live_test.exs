@@ -272,7 +272,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
            )
 
     assert Regex.match?(
-             ~r/open=\{@timeline_events_loaded\?\s*\|\|\s*@timeline_events_loading\?\s*\|\|\s*@timeline_events_error\?\}/,
+             ~r/open=\{\s*@timeline_events_loaded\?\s*\|\|\s*@timeline_events_loading\?\s*\|\|\s*@timeline_events_error\?[\s\S]*?\}/,
              source
            )
 

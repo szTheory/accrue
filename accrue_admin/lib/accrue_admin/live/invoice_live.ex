@@ -695,6 +695,9 @@ defmodule AccrueAdmin.Live.InvoiceLive do
           data-role="storybook-static-step-up"
         >
           <h2 class="ax-heading"><%= Copy.step_up_title() %></h2>
+          <p class="ax-body" data-role="step-up-challenge-message">
+            <%= Map.get(@step_up_challenge || %{}, :message) || Copy.step_up_default_challenge_message() %>
+          </p>
           <p class="ax-body">
             Additional verification is required to continue this invoice action. Verification is only available on a mounted invoice; this static sample cannot submit or dismiss the challenge.
           </p>

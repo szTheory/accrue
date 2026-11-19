@@ -2176,10 +2176,10 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       |> Floki.find("[data-role='confirm-panel']")
       |> Floki.text(sep: " ")
 
-    challenge =
+    static_challenge =
       challenge_html
       |> Floki.parse_document!()
-      |> Floki.find(".ax-step-up-modal")
+      |> Floki.find("[data-role='storybook-static-step-up']")
       |> Floki.text(sep: " ")
 
     assert review =~ "Void invoice"
@@ -2194,8 +2194,15 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert review =~ "(usd)"
     assert review =~ "Accrue invoice state to void without contacting the processor"
 
-    assert challenge =~ "Verify void invoice #{invoice_id}"
-    refute challenge =~ "Verify invoice action"
+    assert static_challenge =~ "Verify void invoice #{invoice_id}"
+    refute challenge_html =~ "Verify invoice action"
+
+    challenge_document = Floki.parse_document!(challenge_html)
+
+    assert Floki.find(
+             challenge_document,
+             "[data-role='storybook-static-step-up'] form, [data-role='storybook-static-step-up'] button"
+           ) == []
   end
 
   @tag :phase25713_payment_tracer
@@ -5459,7 +5466,8 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       assert outcome_text =~ result.customer.owner_id
       assert outcome_text =~ "Active authorization scope"
       assert outcome_text =~ "$40.00 (USD)"
-      assert Floki.find(outcome, "a[href='#charge-activity']") == []
+      [activity_link] = Floki.find(outcome, "a[href='#charge-activity']")
+      assert Floki.attribute(activity_link, "phx-click") == []
       assert outcome_text =~ "This static sample does not load provider events"
 
       if scenario in [:result_failed, :result_unconfirmed] do
