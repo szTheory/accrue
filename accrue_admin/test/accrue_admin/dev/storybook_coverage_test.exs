@@ -4761,6 +4761,74 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert catalog_html =~ assigns.charge.processor_id
   end
 
+  @tag :phase25713_payment_guard
+  test "nonrefundable and Braintree payment specimens show only compatible facts" do
+    alias AccrueAdmin.Live.ChargeLive
+    alias AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios
+    alias AccrueAdmin.Storybook.PaymentPageScenarios
+
+    render_payment = fn assigns ->
+      assigns = Map.put(assigns, :storybook_static_preview?, true)
+
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &ChargeLive.payment_page/1,
+        assigns,
+        []
+      )
+      |> Floki.parse_document!()
+    end
+
+    for scenario <- [:zero_refundable, :fully_refunded] do
+      html =
+        PaymentPageScenarios.assigns!(PaymentPageScenarios.attributes(scenario))
+        |> render_payment.()
+
+      assert Floki.find(html, "[data-role='refund-unavailable']") != []
+      assert Floki.text(html) =~ "No refundable balance is available for this payment."
+      assert Floki.find(html, "[data-role='storybook-static-refund-review']") == []
+      assert Floki.find(html, "[data-role='refund-form']") == []
+      assert Floki.find(html, "[data-role='confirm-refund']") == []
+    end
+
+    zero = PaymentPageScenarios.assigns!(PaymentPageScenarios.attributes(:zero_refundable))
+    staged_review = PaymentPageScenarios.assigns!(PaymentPageScenarios.attributes(:review_refund))
+
+    inconsistent_zero = Map.put(zero, :pending_refund, staged_review.pending_refund)
+    inconsistent_html = inconsistent_zero |> render_payment.()
+    assert Floki.find(inconsistent_html, "[data-role='storybook-static-refund-review']") == []
+    assert Floki.find(inconsistent_html, "[data-role='confirm-refund']") == []
+
+    braintree =
+      AdminCatalogBillingRecordsScenarios.assigns!(
+        "screen.payment.detail",
+        "braintree_capability"
+      )
+
+    assert braintree.charge.processor == "braintree"
+    assert braintree.charge.processor_id =~ ~r/^txn_/
+    assert braintree.customer.processor_id =~ ~r/^customer_/
+    assert braintree.charge.status == "settling"
+    assert braintree.charge.stripe_fee_amount_minor == nil
+    assert braintree.charge.fees_settled_at == nil
+    assert braintree.charge.last_stripe_event_id == nil
+    assert braintree.charge.last_stripe_event_ts == nil
+    assert braintree.charge.data == %{}
+    assert braintree.refunds == []
+
+    braintree_html = braintree |> render_payment.()
+    braintree_text = Floki.text(braintree_html)
+
+    assert braintree_text =~ AccrueAdmin.Copy.charge_refund_braintree_eligibility_info()
+    assert braintree_text =~ "Pre-settlement voids are separate."
+    assert braintree_text =~ braintree.charge.processor_id
+    refute braintree_text =~ "Stripe fee"
+    refute braintree_text =~ "Stored provider event ID"
+    refute braintree_text =~ "ch_T5nR8kM2pV6qL9"
+    refute braintree_text =~ "evt_K3qM7nR2pV8lT6"
+    refute braintree_text =~ "re_3Q9pM4vK7xR2nL6aY8tB5cD"
+  end
+
   test "payment page story uses the production payment composition with bounded static facts" do
     alias AccrueAdmin.Live.ChargeLive
     alias AccrueAdmin.Storybook.Pages.Payment
@@ -4925,7 +4993,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       |> Floki.parse_document!()
 
     assert Floki.text(zero_html) =~ "$0.00 (USD)"
-    assert Floki.find(zero_html, "[data-role='storybook-zero-refund']") != []
+    assert Floki.find(zero_html, "[data-role='refund-unavailable']") != []
     assert Floki.find(zero_html, "#charge-refund-drawer") == []
     assert Floki.find(zero_html, "[data-role='charge-refund-drawer-test-mirror']") == []
     assert Floki.find(zero_html, ".ax-detail-back-link a") != []

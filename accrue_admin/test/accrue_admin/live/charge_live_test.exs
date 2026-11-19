@@ -379,6 +379,61 @@ defmodule AccrueAdmin.ChargeLiveTest do
     assert Accrue.Processor.Fake.call_count(:create_refund) == 0
   end
 
+  @tag :phase25713_payment_guard
+  test "direct refund intents reject zero and fully refunded balances", %{
+    conn: conn,
+    charge: charge,
+    customer: customer
+  } do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    subscription = TestRepo.get!(Subscription, charge.subscription_id)
+
+    assert {:ok, positive_view, _html} = live(conn, "/billing/payments/#{charge.id}")
+    assert has_element?(positive_view, "[data-ax-primary-action]", "Refund charge")
+
+    zero_charge =
+      insert_charge(customer, subscription, %{
+        processor: "fake",
+        processor_id: "ch_phase25713_zero_#{System.unique_integer([:positive])}",
+        status: "succeeded",
+        amount_cents: 0
+      })
+
+    full_charge =
+      insert_charge(customer, subscription, %{
+        processor: "fake",
+        processor_id: "ch_phase25713_full_#{System.unique_integer([:positive])}",
+        status: "succeeded",
+        amount_cents: 10_000
+      })
+
+    insert_refund(full_charge, %{
+      stripe_id: "re_phase25713_full_#{System.unique_integer([:positive])}",
+      amount_minor: 10_000,
+      currency: "usd",
+      status: :succeeded
+    })
+
+    for target <- [zero_charge, full_charge] do
+      assert {:ok, view, _html} = live(conn, "/billing/payments/#{target.id}")
+
+      render_click(view, "open_refund_drawer", %{})
+
+      render_click(view, "prepare_refund", %{
+        "amount_minor" => "1000",
+        "reason" => "requested_by_customer"
+      })
+
+      html = render(view)
+      assert html =~ "No refundable balance is available for this payment."
+      refute has_element?(view, "[data-ax-action-band]")
+      refute has_element?(view, "[data-role='refund-form']")
+      refute has_element?(view, "[data-role='confirm-refund']")
+    end
+
+    assert Accrue.Processor.Fake.call_count(:create_refund) == 0
+  end
+
   test "payment contextual return accepts only its loaded customer's local detail origin", %{
     conn: conn,
     charge: charge,
@@ -831,6 +886,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
            ) == 1
   end
 
+  @tag :phase25713_payment_guard
   test "braintree charge displays explicit eligibility and void copy, calls refund/2, and renders rollups",
        %{
          conn: conn
@@ -941,6 +997,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
     assert html =~ ~s(class="ax-body ax-measure")
   end
 
+  @tag :phase25713_payment_guard
   test "refund review identifies the exact charge and refuses an amount above its remaining balance",
        %{
          conn: conn,
@@ -1007,6 +1064,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
     assert html =~ "Back to payment"
   end
 
+  @tag :phase25713_payment_guard
   test "refund amount boundaries preserve blank remaining intent and reject zero, negative, and excess",
        %{
          conn: conn,
@@ -1126,6 +1184,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
     assert Accrue.Processor.Fake.call_count(:create_refund) == 0
   end
 
+  @tag :phase25713_payment_guard
   test "refund review keeps large and zero-decimal minor units exact", %{conn: conn} do
     customer = insert_customer(%{name: "JPY Review", email: "jpy-review@example.com"})
     subscription = insert_subscription(customer)
@@ -1157,6 +1216,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
     refute html =~ "2,147,482,999"
   end
 
+  @tag :phase25713_payment_guard
   test "refund confirmation revalidates the reviewed charge after step-up", %{
     conn: conn,
     charge: charge
@@ -1187,6 +1247,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
            ) == 1
   end
 
+  @tag :phase25713_payment_guard
   test "refund revalidation rejects changed money, payment identity, owner, status, and refund rows",
        %{
          conn: conn
@@ -1279,6 +1340,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
     end
   end
 
+  @tag :phase25713_payment_guard
   test "refund confirmation rejects a payment whose owner leaves active scope", %{conn: conn} do
     customer =
       insert_customer(%{owner_type: "Organization", owner_id: "org_refund_allowed"})
@@ -1435,6 +1497,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
     assert three_decimal_html =~ AccrueAdmin.Components.MoneyFormatter.format_money(1, "bhd")
   end
 
+  @tag :phase25713_payment_guard
   test "an ineligible charge exposes no refund action", %{conn: conn, charge: charge} do
     charge
     |> Charge.changeset(%{status: "failed"})
@@ -1446,6 +1509,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
     refute has_element?(view, "[data-role='confirm-refund']")
   end
 
+  @tag :phase25713_payment_guard
   test "a processor without the refund capability exposes no refund action", %{conn: conn} do
     customer = insert_customer(%{name: "Unsupported refund provider"})
     subscription = insert_subscription(customer)
