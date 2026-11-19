@@ -10,6 +10,7 @@ const FLOW_ROUTE = "/billing/dev/storybook/flows/customer_billing";
 const CUSTOMER_ID = "00000000-0000-0000-0000-000000002561";
 const SUBSCRIPTION_ID = "00000000-0000-0000-0000-000000002562";
 const CUSTOMER_ORG = "storybook-customer-billing";
+const CUSTOMER_ORG_ID = "storybook-customer-billing-org";
 const SUBSCRIPTION_PROCESSOR_ID = "sub_P4mV8kL2qR6nT9";
 const DUPLICATE_CUSTOMER_ID = "00000000-0000-0000-0000-000000002563";
 const HOSTILE_CUSTOMER_ID = "00000000-0000-0000-0000-000000002564";
@@ -32,7 +33,11 @@ const JOURNEY_REGIONS = [
   { label: "customer-review", selector: '[data-flow-step="customer-review"]' },
   { label: "subscription-queue", selector: '[data-flow-step="subscription-queue"]' },
   { label: "action-review", selector: '[data-flow-step="action-review"]' },
+  { label: "step-up", selector: '[data-flow-step="step-up"]' },
+  { label: "dispatching", selector: '[data-flow-step="dispatch"]' },
   { label: "confirmed-result", selector: '[data-flow-step="confirmed-result"]' },
+  { label: "pending-result", selector: '[data-flow-step="pending-result"]' },
+  { label: "failed-result", selector: '[data-flow-step="failed-result"]' },
   { label: "unconfirmed-result", selector: '[data-flow-step="uncertain-result"]' },
   { label: "recovery-activity", selector: '[data-flow-step="recovery-activity"]' },
   { label: "context-return", selector: "#flow-customer-subscription-return" },
@@ -132,6 +137,15 @@ test.describe("Phase 257.11 customer investigation", () => {
     const startedAt = performance.now();
     const health = await assertOwnedLaneIdentity(request, testInfo);
     const captureMode = process.env.PHASE25711_CAPTURE_MODE || "";
+    const captureDirectory = captureMode
+      ? path.join(
+          PROJECT_ROOT,
+          ".planning/phases/257.11-coherent-customer-to-subscription-investigation/evidence",
+          captureMode
+        )
+      : null;
+
+    if (captureDirectory) await mkdir(captureDirectory, { recursive: true });
 
     await reset(request);
     const seeded = await seed(request, "admin-catalog-storybook");
@@ -158,12 +172,6 @@ test.describe("Phase 257.11 customer investigation", () => {
       };
 
       if (captureMode) {
-        const captureDirectory = path.join(
-          PROJECT_ROOT,
-          ".planning/phases/257.11-coherent-customer-to-subscription-investigation/evidence",
-          captureMode
-        );
-        await mkdir(captureDirectory, { recursive: true });
         await region.scrollIntoViewIfNeeded();
         await region.screenshot({
           path: path.join(captureDirectory, `${label}.png`),
@@ -187,7 +195,193 @@ test.describe("Phase 257.11 customer investigation", () => {
       confirmedActivityHref: await confirmedActivity.getAttribute("href").catch(() => null),
     };
 
-    if (captureMode) {
+    if (captureMode !== "baseline") {
+      const expectedStepOrder = [
+        "customer-entry",
+        "customer-review",
+        "subscription-queue",
+        "action-review",
+        "step-up",
+        "dispatch",
+        "confirmed-result",
+        "pending-result",
+        "failed-result",
+        "uncertain-result",
+        "recovery-activity",
+        "context-return",
+      ];
+      const servedStepOrder = await flow
+        .locator("[data-flow-step]")
+        .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-flow-step")));
+      expect(servedStepOrder).toEqual(expectedStepOrder);
+
+      const customerReview = flow.locator('[data-flow-step="customer-review"]');
+      await expect(customerReview).toContainText("Riverside Dental");
+      await expect(customerReview).toContainText(ORDINARY_EMAIL);
+      await expect(customerRecord).toHaveAttribute("data-clipboard-text", CUSTOMER_ID);
+
+      const linkedSubscription = customerReview.locator('a[href*="/subscriptions/"]');
+      const linkedSubscriptionUrl = new URL(await linkedSubscription.getAttribute("href"), page.url());
+      expect(linkedSubscriptionUrl.pathname).toBe(`/billing/subscriptions/${SUBSCRIPTION_ID}`);
+      expect(linkedSubscriptionUrl.searchParams.get("org")).toBe(CUSTOMER_ORG);
+
+      const subscriptionQueue = flow.locator('[data-flow-step="subscription-queue"]');
+      await expect(subscriptionQueue).toContainText("Showing 1 subscription");
+      await expect(
+        subscriptionQueue.locator('[data-ax-view-nav] a[aria-current="page"]')
+      ).toHaveText("All subscriptions");
+      await expect(subscriptionQueue.locator('input[name="q"]')).toHaveValue(ORDINARY_EMAIL);
+      await expect(subscriptionQueue.locator('input[name="customer_id"]')).toHaveValue(CUSTOMER_ID);
+      const subscriptionRows = subscriptionQueue.locator("table tbody tr[data-row-id]:visible");
+      await expect(subscriptionRows).toHaveCount(1);
+      const subscriptionRow = subscriptionRows.first();
+      await expect(subscriptionRow).toHaveAttribute("data-row-id", SUBSCRIPTION_ID);
+      await expect(subscriptionRow).toContainText("Riverside Dental");
+      await expect(subscriptionRow).toContainText(SUBSCRIPTION_PROCESSOR_ID);
+      await expect(subscriptionRows.filter({ hasText: "hostile-text@example.test" })).toHaveCount(0);
+      await expect(subscriptionRows.filter({ hasText: "accounts@riverside-labs.example" })).toHaveCount(0);
+
+      const queueSubscriptionLink = subscriptionRow.locator('a[href*="/subscriptions/"]').first();
+      const queueSubscriptionUrl = new URL(await queueSubscriptionLink.getAttribute("href"), page.url());
+      expect(queueSubscriptionUrl.pathname).toBe(`/billing/subscriptions/${SUBSCRIPTION_ID}`);
+      expect(queueSubscriptionUrl.searchParams.get("org")).toBe(CUSTOMER_ORG);
+      const queueReturnUrl = new URL(queueSubscriptionUrl.searchParams.get("return_to"), page.url());
+      expect(queueReturnUrl.pathname).toBe("/billing/subscriptions");
+      expect(queueReturnUrl.searchParams.get("view")).toBe("all");
+      expect(queueReturnUrl.searchParams.get("q")).toBe(ORDINARY_EMAIL);
+      expect(queueReturnUrl.searchParams.get("customer_id")).toBe(CUSTOMER_ID);
+      expect(queueReturnUrl.searchParams.get("org")).toBe(CUSTOMER_ORG);
+
+      const actionReview = flow.locator('[data-flow-step="action-review"]');
+      await expect(actionReview).toContainText("Riverside Dental");
+      await expect(actionReview).toContainText(ORDINARY_EMAIL);
+      await expect(actionReview).toContainText("Active authorization scope organization storybook-customer-billing");
+      await expect(subscriptionIdentity).toHaveAttribute(
+        "data-clipboard-text",
+        SUBSCRIPTION_PROCESSOR_ID
+      );
+      const actionPreview = actionReview.locator('[data-static-overlay-preview="action-review"]');
+      await expect(actionPreview).toBeVisible();
+      await expect(actionPreview).toHaveAttribute("data-target-subscription-id", SUBSCRIPTION_ID);
+      await expect(actionPreview).toHaveAttribute("data-target-organization-id", CUSTOMER_ORG_ID);
+      await expect(actionReview.locator("[data-ax-overlay-shell]")).toHaveCount(0);
+
+      const stepUp = flow.locator('[data-flow-step="step-up"]');
+      const stepUpPreview = stepUp.locator('[data-static-overlay-preview="step-up"]');
+      await expect(stepUpPreview).toBeVisible();
+      await expect(stepUpPreview).toHaveAttribute("data-target-subscription-id", SUBSCRIPTION_ID);
+      await expect(stepUpPreview).toHaveAttribute("data-target-organization-id", CUSTOMER_ORG_ID);
+      await expect(stepUp).toContainText("Step-up required");
+      await expect(stepUp).toContainText("does not request or verify a code");
+      await expect(stepUp.locator("[data-ax-overlay-shell]")).toHaveCount(0);
+
+      const dispatching = flow.locator('[data-flow-step="dispatch"]');
+      const dispatchPreview = dispatching.locator('[data-static-overlay-preview="dispatching"]');
+      await expect(dispatchPreview).toBeVisible();
+      await expect(dispatchPreview).toHaveAttribute("data-target-subscription-id", SUBSCRIPTION_ID);
+      await expect(dispatchPreview).toHaveAttribute("data-target-organization-id", CUSTOMER_ORG_ID);
+      await expect(dispatching).toContainText("does not send a request or contact a billing provider");
+
+      const confirmedResult = flow.locator('[data-flow-step="confirmed-result"]');
+      await expect(confirmedResult).toContainText("Riverside Dental");
+      await expect(confirmedResult.locator('[data-role="subscription-action-result-heading"]'))
+        .toHaveText("Subscription change confirmed");
+      const activityUrl = new URL(await confirmedActivity.getAttribute("href"), page.url());
+      expect(activityUrl.pathname).toBe("/billing/events");
+      expect(activityUrl.searchParams.get("subject_type")).toBe("Subscription");
+      expect(activityUrl.searchParams.get("subject_id")).toBe(SUBSCRIPTION_ID);
+      expect(activityUrl.searchParams.get("org")).toBe(CUSTOMER_ORG);
+
+      const pendingResult = flow.locator('[data-flow-step="pending-result"]');
+      await expect(pendingResult.locator('[data-role="subscription-action-result-heading"]'))
+        .toHaveText("Subscription change pending");
+      await expect(pendingResult).toContainText("remains pending");
+
+      const failedResult = flow.locator('[data-flow-step="failed-result"]');
+      await expect(failedResult.locator('[data-role="subscription-action-result-heading"]'))
+        .toHaveText("Subscription change rejected");
+      await expect(failedResult).toContainText("No change was accepted");
+
+      const uncertainResult = flow.locator('[data-flow-step="uncertain-result"]');
+      await expect(uncertainResult.locator('[data-role="subscription-action-result-heading"]'))
+        .toHaveText("Outcome not confirmed");
+      await expect(uncertainResult).toContainText("Accrue will not retry automatically");
+
+      const recoveryActivity = flow.locator('[data-flow-step="recovery-activity"]');
+      await expect(recoveryActivity).toContainText("Open scoped subscription activity");
+      await expect(recoveryActivity).toContainText("reload this subscription before starting another action");
+      await expect(recoveryActivity.locator('[data-role="confirm-action"]')).toHaveCount(0);
+
+      for (const { label, selector } of [
+        {
+          label: "action-review-preview",
+          selector: '[data-flow-step="action-review"] [data-static-overlay-preview="action-review"]',
+        },
+        {
+          label: "step-up-preview",
+          selector: '[data-flow-step="step-up"] [data-static-overlay-preview="step-up"]',
+        },
+        {
+          label: "dispatching-preview",
+          selector: '[data-flow-step="dispatch"] [data-static-overlay-preview="dispatching"]',
+        },
+      ]) {
+        const preview = flow.locator(selector);
+        await expect(preview).toBeVisible();
+        regions[label] = {
+          selector,
+          text: (await preview.innerText()).replace(/\s+/g, " ").trim(),
+        };
+
+        if (captureDirectory) {
+          await preview.scrollIntoViewIfNeeded();
+          await preview.screenshot({
+            path: path.join(captureDirectory, `${label}.png`),
+            animations: "disabled",
+          });
+        }
+      }
+
+      const returnLink = flow.locator('#flow-customer-subscription-return [data-catalog-return]');
+      const returnHref = await returnLink.getAttribute("href");
+      const storyReturnUrl = new URL(returnHref, page.url());
+      expect(storyReturnUrl.pathname).toBe("/billing/dev/storybook/pages/customer_billing");
+      expect(storyReturnUrl.searchParams.get("tab")).toBe("subscriptions_customer_return");
+      await expect(returnLink).toHaveText("Return to Riverside Dental subscriptions");
+
+      await returnLink.click();
+      await expect(page).toHaveURL((url) =>
+        url.pathname === "/billing/dev/storybook/pages/customer_billing" &&
+          url.searchParams.get("tab") === "subscriptions_customer_return"
+      );
+      const returnedQueue = page.locator(
+        '#psb-story-live [data-catalog-entry="screen.subscription.collection"][data-catalog-state="all"]'
+      );
+      await expect(returnedQueue).toBeVisible();
+      await expect(
+        returnedQueue.locator('[data-ax-view-nav] a[aria-current="page"]')
+      ).toHaveText("All subscriptions");
+      await expect(returnedQueue.locator('input[name="q"]')).toHaveValue(ORDINARY_EMAIL);
+      await expect(returnedQueue.locator('input[name="customer_id"]')).toHaveValue(CUSTOMER_ID);
+      const returnedRows = returnedQueue.locator("table tbody tr[data-row-id]:visible");
+      await expect(returnedRows).toHaveCount(1);
+      await expect(returnedRows.first()).toHaveAttribute("data-row-id", SUBSCRIPTION_ID);
+      await expect(returnedRows.first()).toContainText("Riverside Dental");
+
+      regions["returned-queue"] = {
+        selector: '#psb-story-live [data-catalog-entry="screen.subscription.collection"][data-catalog-state="all"]',
+        text: (await returnedQueue.innerText()).replace(/\s+/g, " ").trim(),
+      };
+      if (captureDirectory) {
+        await returnedQueue.scrollIntoViewIfNeeded();
+        await returnedQueue.screenshot({
+          path: path.join(captureDirectory, "returned-queue.png"),
+          animations: "disabled",
+        });
+      }
+    }
+
+    if (captureDirectory) {
       const sourceDigests = {};
       for (const file of JOURNEY_SOURCE_FILES) {
         const content = await readFile(path.join(PROJECT_ROOT, file));
@@ -213,42 +407,7 @@ test.describe("Phase 257.11 customer investigation", () => {
         observed,
         regions,
       };
-      const captureDirectory = path.join(
-        PROJECT_ROOT,
-        ".planning/phases/257.11-coherent-customer-to-subscription-investigation/evidence",
-        captureMode
-      );
       await writeFile(path.join(captureDirectory, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
-    }
-
-    if (captureMode !== "baseline") {
-      const customerReview = flow.locator('[data-flow-step="customer-review"]');
-      await expect(customerReview).toContainText("Riverside Dental");
-      await expect(customerReview).toContainText(ORDINARY_EMAIL);
-      await expect(customerRecord).toHaveAttribute("data-clipboard-text", CUSTOMER_ID);
-
-      const linkedSubscription = customerReview.locator('a[href*="/subscriptions/"]');
-      const linkedSubscriptionUrl = new URL(await linkedSubscription.getAttribute("href"), page.url());
-      expect(linkedSubscriptionUrl.pathname).toBe(`/billing/subscriptions/${SUBSCRIPTION_ID}`);
-      expect(linkedSubscriptionUrl.searchParams.get("org")).toBe(CUSTOMER_ORG);
-
-      const actionReview = flow.locator('[data-flow-step="action-review"]');
-      await expect(actionReview).toContainText("Riverside Dental");
-      await expect(actionReview).toContainText(ORDINARY_EMAIL);
-      await expect(subscriptionIdentity).toHaveAttribute(
-        "data-clipboard-text",
-        SUBSCRIPTION_PROCESSOR_ID
-      );
-      await expect(actionReview.locator('[data-static-overlay-preview="action-review"]')).toBeVisible();
-      await expect(actionReview.locator("[data-ax-overlay-shell]")).toHaveCount(0);
-
-      const confirmedResult = flow.locator('[data-flow-step="confirmed-result"]');
-      await expect(confirmedResult).toContainText("Riverside Dental");
-      const activityUrl = new URL(await confirmedActivity.getAttribute("href"), page.url());
-      expect(activityUrl.pathname).toBe("/billing/events");
-      expect(activityUrl.searchParams.get("subject_type")).toBe("Subscription");
-      expect(activityUrl.searchParams.get("subject_id")).toBe(SUBSCRIPTION_ID);
-      expect(activityUrl.searchParams.get("org")).toBe(CUSTOMER_ORG);
     }
 
     recordLaneEvidence(testInfo, health, startedAt, "Storybook journey");
