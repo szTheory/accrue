@@ -175,6 +175,7 @@ if Mix.env() != :prod do
 
         {@payment_detail, state} when state in @payment_detail_states ->
           PaymentPageScenarios.assigns!(payment_scenario(state))
+          |> Map.put(:storybook_static_preview?, true)
 
         {@payment_flow, "journey"} ->
           %{}

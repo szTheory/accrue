@@ -1445,6 +1445,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
       },
       %{label: "Billed customer", value: customer_label(customer)},
       %{label: "Billed owner", value: charge_owner_summary(customer, owner_scope)},
+      %{label: "Billed owner record ID", value: customer.owner_id || unknown_evidence()},
       %{label: Copy.charge_scope_label(), value: charge_scope_summary(owner_scope)}
     ]
   end
