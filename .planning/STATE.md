@@ -4,18 +4,18 @@ milestone: v1.69
 milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "257.13"
 current_phase_name: Residual billing detail evidence and legibility
-current_plan: Not started
-status: planning
-stopped_at: Phase 257.13 context gathered
-last_updated: "2026-11-19T15:40:40.555Z"
+current_plan: 2
+status: executing
+stopped_at: Completed 257.13-01-PLAN.md
+last_updated: "2026-11-19T17:31:37.414Z"
 last_activity: 2026-11-19
-last_activity_desc: Phase 257.12 complete, transitioned to Phase 257.13
-state_head: 8455dfafe8e0e7c83a8c085c058a8ae355e48bb3
+last_activity_desc: Completed Phase 257.13 Plan 01; Plan 02 is next
+state_head: 7d3b1fb05fc1605c1aee639098e6013f6e62da81
 progress:
   total_phases: 18
   completed_phases: 16
-  total_plans: 92
-  completed_plans: 92
+  total_plans: 96
+  completed_plans: 93
   percent: 89
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-11-17)
 **Core value:** A Phoenix developer can install Accrue and its companion admin UI and launch a real SaaS with subscription billing on day one, without avoidable integration or release risk.
 **Cross-project knowledge:** [Scrypath handoff verification](notes/2026-11-18-scrypath-handoff-verification.md) records the locally verified UI, Storybook, and dependency lessons; its confirmed token-parity and dependency findings are tracked in the pending todos below.
 
-**Current focus:** Phase 257.12 Plan 04 is complete; the phase verifier is next.
+**Current focus:** Phase 257.13 Plan 01 is complete; continue with Plan 02. Stop at the Phase 258 milestone boundary unless required remediation is complete or a specific deferral consequence is accepted.
 **Owner direction and next boundary:** Phase 257.11 is verified complete. Review the eight existing Storybook Admin preview expectation failures in Phase 257.12. Proceed through Phase 257.12 and 257.13; stop at the Phase 258 milestone boundary unless required residual remediation is complete or the owner accepts a specific deferral consequence. Operator comprehension remains unmeasured and nonblocking.
 **Review setup correction:** The owner found the initial mounted review used the legacy branding fallback. The server on port 42179 was launched with `ACCRUE_ADMIN_E2E_BRAND_PROFILE=accrue`, matching Phoenix Storybook. Its current Storybook JavaScript asset is now older than the checked-in bundle, so restart it before presenting a later review. Focused headless checks verified the profile, fonts/marks, light/dark palettes, narrow reflow and scoped customer/subscription return. Use the corrected startup in `257-UAT-RUNBOOK.md`; operator comprehension remains unmeasured/non-blocking under the owner-revised acceptance.
 **Component-theme correction:** Subsequent owner screenshots found a saved-dark AppShell overriding the root profile with legacy tokens. The shared CSS now inherits mounted theme state correctly and applies the missing brandbook Admin type/shape/title-line roles. The saved-preference regression passes on desktop/mobile; detailed current checks are in `.planning/notes/2026-11-10-admin-brand-theme-correction.md`. This supersedes the earlier canvas-only evidence; the reported gap is now closed by independent automated/expert verification; the owner waived manual observation.
@@ -41,10 +41,10 @@ See: .planning/PROJECT.md (updated 2026-11-17)
 ## Current Position
 
 Phase: 257.13 — Residual billing detail evidence and legibility
-Current Plan: Not started
+Current Plan: 2
 Total Plans in Phase: 4
-Status: Ready to plan
-Last activity: 2026-11-19 — Phase 257.12 complete, transitioned to Phase 257.13
+Status: Ready to execute
+Last activity: 2026-11-19 — Completed Phase 257.13 Plan 01
 
 
 ## Performance Metrics
@@ -338,6 +338,7 @@ Last activity: 2026-11-19 — Phase 257.12 complete, transitioned to Phase 257.1
 | Phase 257.12 P02 | unmeasured | 2 tasks | 5 files |
 | Phase 257.12 P03 | 55m | 2 tasks | 13 files |
 | Phase 257.12 P4 | 61m | 2 tasks | 6 files |
+| Phase 257.13 P01 | 31min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -865,6 +866,9 @@ Last activity: 2026-11-19 — Phase 257.12 complete, transitioned to Phase 257.1
 - [Phase 257.12]: Assert the synthetic Storybook organization href without opening it; verify detail and return on the seeded global mounted route.
 - [Phase 257.12]: Generate the specimen and finding crosswalk from canonical sources and derive exact case sets; keep source-backed gaps explicitly open.
 - [Phase 257.12]: Keep the Plan 02 static-preview guard; update its stale source-contract assertion without weakening hidden and aria-hidden checks.
+- [Phase 257.13]: Keep the canonical Riverside payment fixture and add Braintree as an internal capability variation without expanding public story navigation.
+- [Phase 257.13]: Use the existing refundable-minor calculation for a positive-balance guard while preserving currency precision and current authorization checks.
+- [Phase 257.13]: Keep payment_page/1 mounted by default and explicitly mark Storybook catalog detail fixtures static.
 
 ### Pending Todos
 
@@ -1010,9 +1014,9 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-19T15:40:37.646Z
-Stopped at: Phase 257.13 context gathered
-Resume file: .planning/phases/257.13-residual-billing-detail-evidence-and-legibility/257.13-CONTEXT.md
+Last session: 2026-11-19T17:30:29.448Z
+Stopped at: Completed 257.13-01-PLAN.md
+Resume file: .planning/phases/257.13-residual-billing-detail-evidence-and-legibility/257.13-02-PLAN.md
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
 
