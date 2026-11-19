@@ -5184,11 +5184,16 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
 .ax-skip-link {
   position: absolute;
   left: -9999px;
+  grid-column: 1 / -1;
 }
 
 .ax-skip-link:focus-visible {
-  left: 1rem;
-  top: 1rem;
+  position: relative;
+  left: auto;
+  top: auto;
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin: var(--ax-space-xs) var(--ax-space-sm);
   z-index: var(--ax-z-sticky);
   padding: 0.5rem 0.75rem;
   border-radius: var(--ax-radius-sm);
