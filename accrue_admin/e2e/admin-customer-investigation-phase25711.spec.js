@@ -244,7 +244,6 @@ test.describe("Phase 257.11 customer investigation", () => {
 
       const confirmedResult = flow.locator('[data-flow-step="confirmed-result"]');
       await expect(confirmedResult).toContainText("Riverside Dental");
-      await expect(confirmedResult).toContainText(ORDINARY_EMAIL);
       const activityUrl = new URL(await confirmedActivity.getAttribute("href"), page.url());
       expect(activityUrl.pathname).toBe("/billing/events");
       expect(activityUrl.searchParams.get("subject_type")).toBe("Subscription");

@@ -1,8 +1,91 @@
+defmodule AccrueAdmin.Storybook.CustomerBillingInvestigationRecords do
+  @moduledoc false
+
+  alias Accrue.Billing.{Customer, Subscription}
+  alias AccrueAdmin.OwnerScope
+  alias Ecto.Changeset
+
+  @customer_fields MapSet.new([
+                     :id,
+                     :owner_type,
+                     :owner_id,
+                     :processor,
+                     :processor_id,
+                     :name,
+                     :email
+                   ])
+  @subscription_fields MapSet.new([
+                         :id,
+                         :customer_id,
+                         :processor,
+                         :processor_id,
+                         :status,
+                         :current_period_start,
+                         :current_period_end
+                       ])
+
+  @doc "Builds the trusted static Riverside records from the flow's catalog fixture and scope."
+  def records!(
+        %{
+          fixture: %{customer: customer_attrs, subscription: subscription_attrs} = fixture,
+          owner_scope: %OwnerScope{} = scope
+        } = context
+      )
+      when map_size(fixture) == 2 and map_size(context) == 2 do
+    valid_fixture? =
+      MapSet.new(Map.keys(customer_attrs)) == @customer_fields and
+        MapSet.new(Map.keys(subscription_attrs)) == @subscription_fields and
+        subscription_attrs.customer_id == customer_attrs.id and
+        customer_attrs.owner_type == "Organization" and
+        scope.mode == :organization and scope.organization_id == customer_attrs.owner_id and
+        scope.platform_admin? == false
+
+    unless valid_fixture? do
+      raise ArgumentError, "customer investigation fixture does not match its organization scope"
+    end
+
+    customer =
+      customer_attrs
+      |> Map.drop([:id])
+      |> then(&Customer.changeset(%Customer{}, &1))
+      |> apply_record!("customer")
+      |> Map.put(:id, customer_attrs.id)
+
+    subscription =
+      subscription_attrs
+      |> Map.drop([:id])
+      |> then(&Subscription.changeset(%Subscription{}, &1))
+      |> apply_record!("subscription")
+      |> Map.merge(%{
+        id: subscription_attrs.id,
+        customer: customer,
+        subscription_items: []
+      })
+
+    %{customer: customer, subscription: subscription, owner_scope: scope}
+  end
+
+  def records!(_context),
+    do:
+      raise(
+        ArgumentError,
+        "customer investigation requires the fixed Riverside fixture and owner scope"
+      )
+
+  defp apply_record!(%Changeset{valid?: true} = changeset, _label),
+    do: Changeset.apply_changes(changeset)
+
+  defp apply_record!(%Changeset{errors: errors}, label),
+    do: raise(ArgumentError, "invalid Riverside #{label} fixture: #{inspect(errors)}")
+end
+
 defmodule AccrueAdmin.Storybook.CustomerPageScenarios do
   @moduledoc false
 
+  alias AccrueAdmin.OwnerScope
   alias AccrueAdmin.ScopedPath
   alias AccrueAdmin.Storybook.SubscriptionScenarios
+  alias AccrueAdmin.Storybook.CustomerBillingInvestigationRecords
   alias AccrueAdmin.TaxOwnershipRow
 
   @scenarios [
@@ -91,6 +174,46 @@ defmodule AccrueAdmin.Storybook.CustomerPageScenarios do
       drawer_action_type: nil,
       pending_payment_method_action: nil
     }
+  end
+
+  @doc "Builds the customer page for the fixed Riverside flow without changing standalone scenarios."
+  def investigation_assigns!(context) do
+    %{customer: customer, subscription: subscription, owner_scope: scope} =
+      CustomerBillingInvestigationRecords.records!(context)
+
+    base = assigns!(:launch)
+    mount_path = base.admin_mount_path
+
+    destination =
+      ScopedPath.return_destination(mount_path, nil, scope, customer.id, "/customers")
+
+    journey_path =
+      ScopedPath.build(mount_path, "/customers/#{customer.id}", scope, %{
+        "tab" => "subscriptions"
+      })
+
+    Map.merge(base, %{
+      current_path: ScopedPath.build(mount_path, "/customers/#{customer.id}", scope),
+      current_owner_scope: scope,
+      active_organization_name: scope.organization_display_name,
+      current_admin: scope.current_admin,
+      customer: customer,
+      return_path: destination.path,
+      return_label: destination.label,
+      tab_counts: %{subscriptions: 1, invoices: 0, charges: 0},
+      peer_records: [subscription],
+      journey_path: journey_path,
+      peer_return_path: journey_path,
+      tax_ownership_row: TaxOwnershipRow.from_subscription(subscription, customer),
+      related_items: related_items(customer, mount_path, scope),
+      payment_methods: [],
+      active_subscription_payment_method_ids: MapSet.new(),
+      timeline_events: [],
+      timeline_events_loaded?: true,
+      raw_json_loaded?: false,
+      drawer_action_type: nil,
+      pending_payment_method_action: nil
+    })
   end
 
   defp scenario!(scenario) when scenario in @scenarios, do: scenario

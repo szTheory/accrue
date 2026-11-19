@@ -11,6 +11,14 @@ if Mix.env() != :prod do
 
     alias AccrueAdmin.Dev.AdminCatalog
 
+    @customer_subscription_flow_id "flow.customer-subscription-investigation"
+    @customer_subscription_flow_entries [
+      "screen.customer.collection",
+      "screen.customer.detail",
+      "screen.subscription.collection",
+      "screen.subscription.detail"
+    ]
+
     @doc "Returns the catalog metadata for an ID or `{id, state}` map."
     def metadata(input), do: input |> resolve_entry() |> elem(0)
 
@@ -19,12 +27,21 @@ if Mix.env() != :prod do
       {entry, requested_state} = resolve_entry(input)
       state = requested_state || default_state(entry)
       state_row = state_row!(entry, state)
-      static_flow_step? = match?(%{static_flow_step: true}, input)
-      compact_preview? = static_flow_step? or match?(%{compact_preview: true}, input)
+
+      static_flow_step? =
+        is_map(input) and Map.get(input, :static_flow_step) == true and
+          Map.get(input, :flow_entry_id) == @customer_subscription_flow_id and
+          Map.get(input, :entry_id) in @customer_subscription_flow_entries
+
+      compact_preview? =
+        static_flow_step? or (is_map(input) and match?(%{compact_preview: true}, input))
+
+      static_flow_context =
+        if static_flow_step?, do: Map.get(input, :static_flow_context), else: nil
 
       story_output =
         if state_row.applicable do
-          Phoenix.HTML.raw(render_story(entry, state, static_flow_step?))
+          Phoenix.HTML.raw(render_story(entry, state, static_flow_step?, static_flow_context))
         else
           Phoenix.HTML.raw("")
         end
@@ -224,16 +241,29 @@ if Mix.env() != :prod do
       end
     end
 
-    defp render_story(%{tier: "Screen", id: "screen.subscription.detail"}, state, true) do
+    defp render_story(%{tier: "Screen", id: "screen.customer.detail"}, _state, true, context) do
+      assigns = AccrueAdmin.Storybook.CustomerPageScenarios.investigation_assigns!(context)
+
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AccrueAdmin.Live.CustomerLive.customer_page/1,
+        assigns,
+        []
+      )
+    end
+
+    defp render_story(%{tier: "Screen", id: "screen.subscription.detail"}, state, true, context) do
       AccrueAdmin.Storybook.Pages.Subscription.render_content(%{
         tab: state,
-        storybook_static_preview?: true
+        storybook_static_preview?: true,
+        investigation_context: context
       })
       |> Phoenix.HTML.safe_to_string()
     end
 
-    defp render_story(entry, state, static_flow_step?) when is_boolean(static_flow_step?),
-      do: render_story(entry, state)
+    defp render_story(entry, state, static_flow_step?, _context)
+         when is_boolean(static_flow_step?),
+         do: render_story(entry, state)
 
     defp render_story(%{tier: "Screen"} = entry, state) do
       render_screen(entry, state)

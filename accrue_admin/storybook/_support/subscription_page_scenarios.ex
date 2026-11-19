@@ -1,10 +1,12 @@
 Code.ensure_compiled!(AccrueAdmin.Storybook.SubscriptionScenarios)
+Code.ensure_compiled!(AccrueAdmin.Storybook.CustomerBillingInvestigationRecords)
 
 defmodule AccrueAdmin.Storybook.SubscriptionPageScenarios do
   @moduledoc false
 
   alias AccrueAdmin.Copy
   alias AccrueAdmin.ScopedPath
+  alias AccrueAdmin.Storybook.CustomerBillingInvestigationRecords
   alias AccrueAdmin.Storybook.SubscriptionScenarios
 
   @scenarios [:active, :scheduled_cancellation, :incomplete_evidence]
@@ -93,6 +95,60 @@ defmodule AccrueAdmin.Storybook.SubscriptionPageScenarios do
 
     apply_snapshot(page, snapshot)
   end
+
+  @doc "Builds the static subscription panel from the same Riverside customer and owner scope."
+  def investigation_assigns!(context, snapshot) when is_binary(snapshot) do
+    case Enum.find(@snapshots, &(Atom.to_string(&1) == snapshot)) do
+      nil ->
+        raise ArgumentError,
+              "unsupported Riverside subscription snapshot: #{inspect(snapshot)}"
+
+      snapshot_atom ->
+        investigation_assigns!(context, snapshot_atom)
+    end
+  end
+
+  def investigation_assigns!(context, snapshot) when snapshot in @snapshots do
+    %{customer: customer, subscription: subscription, owner_scope: scope} =
+      CustomerBillingInvestigationRecords.records!(context)
+
+    base = assigns!(:active)
+    mount_path = base.admin_mount_path
+
+    return_path =
+      ScopedPath.build(mount_path, "/subscriptions", scope, %{
+        "view" => "all",
+        "q" => customer.email,
+        "customer_id" => customer.id
+      })
+
+    page =
+      Map.merge(base, %{
+        subscription: subscription,
+        customer: customer,
+        current_owner_scope: scope,
+        current_admin: scope.current_admin,
+        active_organization_name: scope.organization_display_name,
+        current_path: ScopedPath.build(mount_path, "/subscriptions/#{subscription.id}", scope),
+        return_path: return_path,
+        return_label: "Back to Riverside Dental subscriptions",
+        related_items: related_items(subscription, mount_path, scope, return_path),
+        timeline_events: [],
+        timeline_events_loaded?: true,
+        raw_json_loaded?: false,
+        drawer_action_type: nil,
+        pending_action: nil,
+        dispatch_state: :idle,
+        step_up_pending: false,
+        step_up_challenge: nil,
+        step_up_error: nil
+      })
+
+    apply_snapshot(page, snapshot)
+  end
+
+  def investigation_assigns!(_context, snapshot),
+    do: raise(ArgumentError, "unsupported Riverside subscription snapshot: #{inspect(snapshot)}")
 
   defp scenario!(scenario) when scenario in @scenarios, do: {scenario, :canonical}
 

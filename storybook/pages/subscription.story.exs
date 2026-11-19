@@ -101,21 +101,30 @@ defmodule AccrueAdmin.Storybook.Pages.Subscription do
 
   def render_content(assigns) do
     storybook_static_preview? = Map.get(assigns, :storybook_static_preview?, false)
+    investigation_context = Map.get(assigns, :investigation_context)
 
-    page_attributes =
-      case Map.get(assigns, :tab) do
-        nil when is_map_key(assigns, :scenario) ->
-          Map.drop(assigns, [:__changed__, :id])
+    page_assigns =
+      if storybook_static_preview? and is_map(investigation_context) do
+        SubscriptionPageScenarios.investigation_assigns!(
+          investigation_context,
+          Map.get(assigns, :tab, "active")
+        )
+      else
+        page_attributes =
+          case Map.get(assigns, :tab) do
+            nil when is_map_key(assigns, :scenario) ->
+              Map.drop(assigns, [:__changed__, :id])
 
-        nil ->
-          SubscriptionPageScenarios.attributes(:active, :canonical)
+            nil ->
+              SubscriptionPageScenarios.attributes(:active, :canonical)
 
-        tab ->
-          {scenario, snapshot} = page_state_for_tab!(tab)
-          SubscriptionPageScenarios.attributes(scenario, snapshot)
+            tab ->
+              {scenario, snapshot} = page_state_for_tab!(tab)
+              SubscriptionPageScenarios.attributes(scenario, snapshot)
+          end
+
+        SubscriptionPageScenarios.assigns!(page_attributes)
       end
-
-    page_assigns = SubscriptionPageScenarios.assigns!(page_attributes)
 
     production_assigns =
       if storybook_static_preview? do
@@ -154,10 +163,18 @@ defmodule AccrueAdmin.Storybook.Pages.Subscription do
 
   defp static_overlay_previews(page_assigns) do
     assigns = %{
-      show_action_review: is_map(page_assigns[:pending_action]),
+      show_action_review:
+        is_map(page_assigns[:pending_action]) and page_assigns[:dispatch_state] != :dispatching,
+      show_dispatching: page_assigns[:dispatch_state] == :dispatching,
       show_step_up: page_assigns[:step_up_pending] == true,
       challenge_message:
-        get_in(page_assigns, [:step_up_challenge, :message]) || "Verify admin action"
+        get_in(page_assigns, [:step_up_challenge, :message]) || "Verify admin action",
+      customer_email: page_assigns.customer.email,
+      subscription_id: page_assigns.subscription.id,
+      organization_id: page_assigns.current_owner_scope.organization_id,
+      organization_name:
+        page_assigns.current_owner_scope.organization_display_name ||
+          page_assigns.current_owner_scope.organization_slug
     }
 
     ~H"""
@@ -165,17 +182,36 @@ defmodule AccrueAdmin.Storybook.Pages.Subscription do
       :if={@show_action_review}
       class="ax-card ax-stack-sm"
       data-static-overlay-preview="action-review"
+      data-target-subscription-id={@subscription_id}
+      data-target-organization-id={@organization_id}
       aria-label="Static action review preview"
     >
       <p class="ax-eyebrow">Static action review</p>
       <h2 class="ax-heading-md">Review the staged subscription action</h2>
+      <p class="ax-body-sm">Target subscription record <code>{@subscription_id}</code> in {@organization_name}.</p>
+      <p class="ax-body-sm">Billed customer email {@customer_email}</p>
       <p class="ax-body-sm">This is the source-backed review state. Storybook does not submit or confirm the action.</p>
+    </section>
+
+    <section
+      :if={@show_dispatching}
+      class="ax-card ax-stack-sm"
+      data-static-overlay-preview="dispatching"
+      data-target-subscription-id={@subscription_id}
+      data-target-organization-id={@organization_id}
+      aria-label="Static dispatching preview"
+    >
+      <p class="ax-eyebrow">Static dispatching illustration</p>
+      <h2 class="ax-heading-md">The subscription action is shown as dispatching</h2>
+      <p class="ax-body-sm">This example does not send a request or contact a billing provider.</p>
     </section>
 
     <section
       :if={@show_step_up}
       class="ax-card ax-stack-sm"
       data-static-overlay-preview="step-up"
+      data-target-subscription-id={@subscription_id}
+      data-target-organization-id={@organization_id}
       aria-label="Static step-up preview"
     >
       <p class="ax-eyebrow">Static step-up state</p>
