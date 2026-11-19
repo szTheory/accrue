@@ -59,6 +59,7 @@ defmodule AccrueAdmin.Components.AppShell do
         data-stale-disable-selector={@stale_disable_selector}
         phx-hook="ConnectionState"
       >
+        <a href="#main-content" class="ax-skip-link">Skip to content</a>
         <Sidebar.sidebar brand={@brand} current_path={@current_path} items={@nav_items} />
 
         <div class="ax-shell-main">

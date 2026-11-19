@@ -14,8 +14,6 @@ defmodule AccrueAdmin.Components.Topbar do
   def topbar(assigns) do
     ~H"""
     <header class="ax-topbar">
-      <a href="#main-content" class="ax-skip-link">Skip to content</a>
-
       <div class="ax-topbar-actions">
         <div class="ax-time-preference">
           <label for="admin-time-preference">Time display</label>
