@@ -176,6 +176,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
     assert Copy.charge_evidence_unknown() == "Unavailable in stored charge evidence"
   end
 
+  @tag :phase25713_payment_evidence
   test "charge activity shows accessible progress while events load", %{
     conn: conn,
     charge: charge
@@ -194,6 +195,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
     assert loaded_html =~ "charge.succeeded"
   end
 
+  @tag :phase25713_payment_evidence
   test "charge payload shows accessible progress while it is prepared", %{
     conn: conn,
     charge: charge
@@ -210,6 +212,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
     assert loaded_html =~ ~s(id="charge-data")
   end
 
+  @tag :phase25713_payment_evidence
   test "charge payload ignores completion from a superseded evidence request" do
     charge_id = Ecto.UUID.generate()
     current_request_ref = make_ref()
@@ -230,6 +233,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
              )
   end
 
+  @tag :phase25713_payment_evidence
   test "charge lazy-load failures leave disclosures open with an announced error" do
     charge_id = Ecto.UUID.generate()
     request_ref = make_ref()
@@ -623,6 +627,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
     assert refund.amount_minor == 4_000
   end
 
+  @tag :phase25713_payment_evidence
   test "a non-success refund status remains unconfirmed without claiming provider rejection", %{
     conn: conn,
     charge: charge,
@@ -668,6 +673,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
     assert Accrue.Processor.Fake.call_count(:create_refund) == 1
   end
 
+  @tag :phase25713_payment_evidence
   test "a definitive provider decline keeps the payment context and scoped activity next step", %{
     conn: conn,
     charge: charge,
@@ -708,6 +714,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
     assert Accrue.Processor.Fake.call_count(:create_refund) == 1
   end
 
+  @tag :phase25713_payment_evidence
   test "pending refund outcome stays pending and remains tied to reviewed payment context", %{
     conn: conn,
     charge: charge,
@@ -789,6 +796,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
     refute html =~ "Refund created with fee-aware fields from the billing facade."
   end
 
+  @tag :phase25713_payment_evidence
   test "step-up modal shows Verify identity and dismiss clears challenge", %{
     conn: conn,
     charge: charge,
@@ -821,6 +829,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
     assert Accrue.Processor.Fake.call_count(:create_refund) == 0
   end
 
+  @tag :phase25713_payment_evidence
   test "step-up Escape clears pending challenge", %{
     conn: conn,
     charge: charge,
@@ -849,6 +858,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
     assert Accrue.Processor.Fake.call_count(:create_refund) == 0
   end
 
+  @tag :phase25713_payment_evidence
   test "invalid step-up verification leaves the refund unsubmitted", %{
     conn: conn,
     charge: charge
@@ -1028,6 +1038,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
     refute has_element?(view, "[data-role='confirm-panel']")
   end
 
+  @tag :phase25713_payment_evidence
   test "refund review shows exact payment, customer, owner, state, requested and remaining money",
        %{
          conn: conn,
@@ -1155,6 +1166,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
     assert copied_provider_id == provider_id
   end
 
+  @tag :phase25713_payment_evidence
   test "Back to payment dismisses a staged refund and its step-up continuation", %{
     conn: conn,
     charge: charge
@@ -1388,6 +1400,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
     assert Accrue.Processor.Fake.call_count(:create_refund) == 0
   end
 
+  @tag :phase25713_payment_evidence
   test "refund timeout is counted at the provider boundary and cannot be blindly retried", %{
     conn: conn,
     charge: charge

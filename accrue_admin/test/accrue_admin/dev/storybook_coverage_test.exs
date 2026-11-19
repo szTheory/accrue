@@ -2005,6 +2005,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
   end
 
   @tag :phase25713_payment_tracer
+  @tag :phase25713_payment_evidence
   test "payment investigation catalog preserves refund states, legacy routes and return context" do
     alias AccrueAdmin.Dev.AdminCatalog
     alias AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios
@@ -2052,6 +2053,8 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     payment =
       AdminCatalogBillingRecordsScenarios.assigns!(payment_detail.id, "questioned_payment")
 
+    assert payment.storybook_static_preview?
+
     assert payment.customer.name == "Riverside Dental"
     assert payment.customer.id == "00000000-0000-0000-0000-000000002561"
     assert payment.customer.owner_id == payment.current_owner_scope.organization_id
@@ -2067,8 +2070,35 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert detail_html =~ payment.charge.processor_id
     assert detail_html =~ "$125.00"
     assert detail_html =~ "Refund"
+    assert rendered_events(detail_html) == MapSet.new()
+    assert detail_html =~ "Charge activity is not loaded in this static sample."
+    assert detail_html =~ "Stored provider payload is not loaded in this static sample."
+    assert Floki.find(Floki.parse_document!(detail_html), "#charge-refund-drawer") == []
+    assert Floki.find(Floki.parse_document!(detail_html), "[data-role='confirm-refund']") == []
+
+    awaiting_html = render_catalog(payment_detail.id, "awaiting_step_up")
+    awaiting_document = Floki.parse_document!(awaiting_html)
+    assert rendered_events(awaiting_html) == MapSet.new()
+    assert Floki.find(awaiting_document, "[data-role='storybook-static-step-up']") != []
+    assert Floki.find(awaiting_document, "#accrue-admin-step-up-dialog") == []
+    assert Floki.find(awaiting_document, "[data-role='confirm-refund']") == []
+    assert Floki.find(awaiting_document, ".ax-detail-back-link a") != []
+
     assert flow_html =~ ~s(data-flow-step="refund-review")
     assert flow_html =~ ~s(data-catalog-return="screen.payment.collection")
+
+    flow_events = rendered_events(flow_html)
+
+    for blocked_event <- [
+          "open_refund_drawer",
+          "prepare_refund",
+          "confirm_refund",
+          "step_up_submit",
+          "load_activity",
+          "load_raw_json"
+        ] do
+      refute MapSet.member?(flow_events, blocked_event)
+    end
 
     for entry_id <- [
           "screen.invoice.collection",
@@ -4829,6 +4859,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     refute braintree_text =~ "re_3Q9pM4vK7xR2nL6aY8tB5cD"
   end
 
+  @tag :phase25713_payment_evidence
   test "payment page story uses the production payment composition with bounded static facts" do
     alias AccrueAdmin.Live.ChargeLive
     alias AccrueAdmin.Storybook.Pages.Payment
@@ -5056,7 +5087,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
              "Acting Admin"
 
     assert Floki.text(Floki.find(review_html, "[data-role='confirm-panel']")) =~
-             "Organization Acme Research"
+             "Organization Riverside Dental"
 
     assert Floki.text(Floki.find(review_html, "[data-role='confirm-panel']")) =~ "$40.00"
 
