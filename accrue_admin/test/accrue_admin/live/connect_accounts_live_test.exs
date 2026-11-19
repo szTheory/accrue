@@ -259,7 +259,12 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
   test "connected account identity exposes the full Stripe ID through a copy action", %{
     conn: conn
   } do
-    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    conn =
+      Phoenix.ConnTest.init_test_session(conn,
+        admin_token: "admin",
+        active_organization_name: "Harbor Market"
+      )
+
     assert {:ok, _view, html} = live(conn, "/billing/connect?view=all")
     document = Floki.parse_document!(html)
     row = Floki.find(document, "tr[data-row-id]") |> Enum.find(&(Floki.text(&1) =~ "acct_match"))
@@ -267,6 +272,7 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
     assert row
     row_text = Floki.text(row)
     assert row_text =~ "Team team_123"
+    refute row_text =~ "Harbor Market"
     assert row_text =~ "charges enabled"
     assert row_text =~ "Override saved"
     assert row_text =~ "US · owner@example.com"
@@ -291,6 +297,62 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
            ) == 1
 
     assert length(Floki.find(card, "[data-clipboard-text]")) == 1
+  end
+
+  test "Connect owner label uses the organization name only for the matching scoped account", %{
+    conn: conn
+  } do
+    org_id = Ecto.UUID.generate()
+
+    account =
+      insert_account(%{
+        stripe_account_id: "acct_harbor_scope_match",
+        owner_type: "Organization",
+        owner_id: org_id,
+        type: "express",
+        charges_enabled: true,
+        payouts_enabled: true,
+        details_submitted: true,
+        data: %{
+          "charges_enabled" => true,
+          "payouts_enabled" => true,
+          "details_submitted" => true
+        }
+      })
+
+    conn =
+      Phoenix.ConnTest.init_test_session(conn,
+        admin_token: "admin",
+        active_organization_id: org_id,
+        active_organization_slug: "harbor-market",
+        active_organization_name: "Harbor Market",
+        admin_organization_ids: [org_id]
+      )
+
+    assert {:ok, _view, html} =
+             live(conn, "/billing/connect?org=harbor-market&view=all")
+
+    document = Floki.parse_document!(html)
+    row = Floki.find(document, "tr[data-row-id='#{account.id}']") |> List.first()
+    assert row
+
+    [owner_cell] = Floki.find(row, "td:nth-child(2)")
+    assert Floki.text(owner_cell) |> String.trim() == "Harbor Market"
+    refute Floki.text(owner_cell) =~ org_id
+
+    card =
+      Floki.find(document, ".ax-data-table-card")
+      |> Enum.find(&(Floki.text(&1) =~ "acct_harbor_scope_match"))
+
+    assert card
+    assert Floki.text(card) =~ "Harbor Market"
+    refute Floki.text(card) =~ org_id
+
+    account_link = Floki.find(row, "a[href*='/billing/connect/#{account.id}']") |> List.first()
+    assert account_link
+    [href] = Floki.attribute(account_link, "href")
+    query = href |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+    assert query["org"] == "harbor-market"
   end
 
   test "Connect collection keeps account facts readable across the attention and all-account lenses",
