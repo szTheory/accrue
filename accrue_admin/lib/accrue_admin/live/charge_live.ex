@@ -98,15 +98,21 @@ defmodule AccrueAdmin.Live.ChargeLive do
 
   @impl true
   def handle_event("open_refund_drawer", _params, socket) do
-    if refund_outcome_requires_reconciliation?(socket) do
-      {:noreply, require_refund_outcome_review(socket)}
-    else
-      {:noreply,
-       socket
-       |> ensure_timeline_events()
-       |> assign(:refund_drawer_open?, true)
-       |> assign(:pending_refund, nil)
-       |> assign(:refund_outcome, nil)}
+    cond do
+      refund_outcome_requires_reconciliation?(socket) ->
+        {:noreply, require_refund_outcome_review(socket)}
+
+      not refund_eligible?(socket.assigns.charge, socket.assigns.refunds) ->
+        {:noreply,
+         push_flash(socket, :warning, "This charge is not currently eligible for a refund.")}
+
+      true ->
+        {:noreply,
+         socket
+         |> ensure_timeline_events()
+         |> assign(:refund_drawer_open?, true)
+         |> assign(:pending_refund, nil)
+         |> assign(:refund_outcome, nil)}
     end
   end
 
@@ -419,13 +425,6 @@ defmodule AccrueAdmin.Live.ChargeLive do
                 Refund charge
               </button>
               <p
-                :if={@storybook_static_preview? and refundable_minor(@charge, @refunds) == 0}
-                class="ax-body"
-                data-role="storybook-zero-refund"
-              >
-                No refundable balance is available in this static sample.
-              </p>
-              <p
                 :if={@storybook_static_preview? and is_integer(refundable_minor(@charge, @refunds)) and refundable_minor(@charge, @refunds) > 0}
                 class="ax-body"
                 data-role="storybook-static-refund-action"
@@ -437,7 +436,10 @@ defmodule AccrueAdmin.Live.ChargeLive do
         </section>
 
         <div
-          :if={@storybook_static_preview? and @pending_refund}
+          :if={
+            @storybook_static_preview? and not is_nil(@pending_refund) and
+              refund_eligible?(@charge, @refunds)
+          }
           class="ax-card"
           data-role="storybook-static-refund-review"
         >
@@ -480,6 +482,13 @@ defmodule AccrueAdmin.Live.ChargeLive do
             </summary>
 
             <div class="ax-stack-md">
+              <p
+                :if={is_integer(refundable_minor(@charge, @refunds)) and refundable_minor(@charge, @refunds) == 0}
+                class="ax-body ax-measure"
+                data-role="refund-unavailable"
+              >
+                No refundable balance is available for this payment.
+              </p>
               <p
                 :if={
                   refund_eligible?(@charge, @refunds) and
@@ -527,7 +536,11 @@ defmodule AccrueAdmin.Live.ChargeLive do
           <Detail.detail_field_list fields={related_reference_fields(@charge)} />
         </details>
 
-        <details class="ax-detail-section" data-ax-drill-section="stored-provider-evidence">
+        <details
+          :if={@charge.processor != "braintree"}
+          class="ax-detail-section"
+          data-ax-drill-section="stored-provider-evidence"
+        >
           <summary class="ax-detail-section-head">
             <span class="ax-detail-section-title">Stored provider evidence</span>
           </summary>
@@ -558,13 +571,25 @@ defmodule AccrueAdmin.Live.ChargeLive do
           <% else %>
             <p :if={@timeline_events_loading?} class="ax-body" role="status" aria-live="polite">Loading charge activity…</p>
             <p
-              :if={@storybook_static_preview? and @charge.last_stripe_event_id == nil}
+              :if={
+                @storybook_static_preview? and @charge.processor != "braintree" and
+                  @charge.last_stripe_event_id == nil
+              }
               class="ax-body"
             >
               No provider event was stored for this payment in this static sample.
             </p>
             <p
-              :if={@storybook_static_preview? and @charge.last_stripe_event_id != nil}
+              :if={@storybook_static_preview? and @charge.processor == "braintree"}
+              class="ax-body"
+            >
+              Braintree activity is not loaded in this static sample.
+            </p>
+            <p
+              :if={
+                @storybook_static_preview? and @charge.processor != "braintree" and
+                  @charge.last_stripe_event_id != nil
+              }
               class="ax-body"
             >
               Charge activity is not loaded in this static sample.
@@ -1234,16 +1259,27 @@ defmodule AccrueAdmin.Live.ChargeLive do
   end
 
   defp fee_breakdown_fields(charge, customer, breakdown) do
-    [
-      %{label: "Charge amount", value: money_text(charge.amount_cents, charge.currency)},
-      %{label: "Stripe fee", value: money_text(breakdown.stripe_fee_minor, charge.currency)},
-      %{
-        label: "Platform fee",
-        value: platform_fee_summary(breakdown.platform_fee_minor, charge.currency)
-      },
-      %{label: "Net", value: money_text(breakdown.net_amount_minor, charge.currency)},
-      %{label: "Account type", value: charge_owner_summary(customer)}
-    ]
+    charge_amount = %{
+      label: "Charge amount",
+      value: money_text(charge.amount_cents, charge.currency)
+    }
+
+    account_type = %{label: "Account type", value: charge_owner_summary(customer)}
+
+    if charge.processor == "braintree" do
+      [charge_amount, account_type]
+    else
+      [
+        charge_amount,
+        %{label: "Stripe fee", value: money_text(breakdown.stripe_fee_minor, charge.currency)},
+        %{
+          label: "Platform fee",
+          value: platform_fee_summary(breakdown.platform_fee_minor, charge.currency)
+        },
+        %{label: "Net", value: money_text(breakdown.net_amount_minor, charge.currency)},
+        account_type
+      ]
+    end
   end
 
   defp processor_created(%DateTime{} = value),
@@ -1646,10 +1682,12 @@ defmodule AccrueAdmin.Live.ChargeLive do
   defp blank_to_nil(value), do: value
 
   defp refund_eligible?(charge, refunds) do
+    remaining_minor = refundable_minor(charge, refunds)
+
     charge.processor in ["stripe", "braintree", "fake"] and
       charge.status in ["succeeded", "settling"] and
       is_integer(charge.amount_cents) and
-      is_integer(refundable_minor(charge, refunds)) and
+      is_integer(remaining_minor) and remaining_minor > 0 and
       MoneyFormatter.format_money(charge.amount_cents, charge.currency) != "--"
   end
 

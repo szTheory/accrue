@@ -6,6 +6,7 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
   alias AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios
 
   @canonical :questioned_payment
+  @provider_scenarios [:braintree_capability]
   @charge_record_id "00000000-0000-0000-0000-000000002570"
   @refund_record_id "25700000-0000-4000-8000-000000000004"
   @instant ~U[2025-03-08 12:00:00Z]
@@ -39,6 +40,9 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
   def attributes(scenario) when scenario in @scenarios,
     do: Map.put(@attribution, :scenario, scenario)
 
+  def attributes(scenario) when scenario in @provider_scenarios,
+    do: Map.put(@attribution, :scenario, scenario)
+
   def attributes(scenario),
     do: raise(ArgumentError, "unsupported whole payment page scenario: #{inspect(scenario)}")
 
@@ -47,6 +51,7 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
     scenario = scenario!(input)
     ordinary = AdminCatalogCustomerBillingScenarios.ordinary_investigation_fixture()
     customer = customer_for(scenario, ordinary.customer)
+    customer = provider_customer_for(scenario, customer)
     scope = AdminCatalogCustomerBillingScenarios.owner_scope()
     charge = charge_for(scenario, charge(customer, ordinary.subscription.id))
     refunds = refunds_for(scenario, charge)
@@ -87,6 +92,7 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
 
   defp scenario!(@canonical), do: @canonical
   defp scenario!(scenario) when scenario in @scenarios, do: scenario
+  defp scenario!(scenario) when scenario in @provider_scenarios, do: scenario
 
   defp scenario!(attributes) when is_map(attributes) do
     scenario = Map.fetch!(attributes, :scenario)
@@ -131,6 +137,15 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
 
   defp customer_for(_scenario, customer), do: customer
 
+  defp provider_customer_for(:braintree_capability, customer) do
+    Map.merge(customer, %{
+      processor: "braintree",
+      processor_id: "customer_RiversideDental_Bt7qM4"
+    })
+  end
+
+  defp provider_customer_for(_scenario, customer), do: customer
+
   defp charge(customer, subscription_id) do
     %Charge{}
     |> Charge.changeset(%{
@@ -173,6 +188,20 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
 
   defp charge_for(:zero_refundable, charge), do: Map.put(charge, :amount_cents, 0)
 
+  defp charge_for(:braintree_capability, charge) do
+    Map.merge(charge, %{
+      processor: "braintree",
+      processor_id: "txn_RiversideDental_Bt8vN3",
+      status: "settling",
+      stripe_fee_amount_minor: nil,
+      stripe_fee_currency: nil,
+      fees_settled_at: nil,
+      last_stripe_event_ts: nil,
+      last_stripe_event_id: nil,
+      data: %{}
+    })
+  end
+
   defp charge_for(:long_content, charge) do
     processor_id = "ch_" <> String.duplicate("顧客-🧾", 14)
 
@@ -200,6 +229,8 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
       })
     ]
   end
+
+  defp refunds_for(:braintree_capability, _charge), do: []
 
   defp refunds_for(:fully_refunded, charge) do
     [
@@ -374,8 +405,6 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
   defp refund_drawer_open?(scenario),
     do:
       scenario in [
-        :zero_refundable,
-        :fully_refunded,
         :review_refund,
         :awaiting_step_up,
         :dispatching

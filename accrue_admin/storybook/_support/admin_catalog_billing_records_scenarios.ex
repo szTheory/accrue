@@ -174,13 +174,7 @@ if Mix.env() != :prod do
           }
 
         {@payment_detail, state} when state in @payment_detail_states ->
-          scenario = PaymentPageScenarios.assigns!(payment_scenario(state))
-
-          if state == "braintree_capability" do
-            Map.update!(scenario, :charge, &Map.put(&1, :processor, "braintree"))
-          else
-            scenario
-          end
+          PaymentPageScenarios.assigns!(payment_scenario(state))
 
         {@payment_flow, "journey"} ->
           %{}
@@ -267,7 +261,7 @@ if Mix.env() != :prod do
 
     defp invoice_pending_action(_invoice, _state), do: nil
 
-    defp payment_scenario("braintree_capability"), do: :questioned_payment
+    defp payment_scenario("braintree_capability"), do: :braintree_capability
     defp payment_scenario(state), do: String.to_existing_atom(state)
 
     defp related_items(invoice, mount_path, scope, return_path) do
