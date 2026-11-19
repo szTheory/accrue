@@ -13,6 +13,7 @@
 - Preserve completed UAT and gap-closure evidence. Do not rerun or reopen a verified check unless new evidence, changed behavior, or a regression calls it into question.
 - Record each closed claim's evidence, covered inputs, and concrete reopening trigger in the owning phase. A repeated boilerplate request reaffirms this default; it does not reset completed checks or authorize downstream phases through an unresolved acceptance stop.
 - Reconcile generated UAT with the approved phase contract and executable SUMMARY coverage. Proving that a catalog honestly labels comprehension as unmeasured is different from measuring comprehension. Keep the latter at the phase that actually promises it; preserve genuine gaps and owner feedback when correcting an added workflow prerequisite.
+- Before an expensive test suite, build, browser lane, or other long process, run the cheapest deterministic checks that can catch likely scope, fixture/input, syntax/format, target-discovery, or artifact mismatches. Reuse existing checks; add a targeted preflight when it has clear signal. If a long run fails or drags, inspect the measured critical path and root cause before retrying. Preserve coverage and gates, and do not add speculative caches, concurrency, or dependencies.
 
 ## CI and release/CD efficiency
 
