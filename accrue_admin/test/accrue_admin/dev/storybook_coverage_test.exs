@@ -5334,6 +5334,114 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     end
   end
 
+  @tag :phase25713_shared_detail
+  test "shared related resources preserve accessible scoped links and refund grouping" do
+    items = [
+      %{
+        icon: :users,
+        label: "Billed customer",
+        value: "Riverside Dental",
+        href: "/billing/customers/cus_25713?org=storybook-customer-billing"
+      },
+      %{
+        icon: :invoices,
+        label: "Invoice",
+        value: "in_Q8mL3pV7kR2nT6",
+        href: "/billing/invoices/in_Q8mL3pV7kR2nT6?org=storybook-customer-billing",
+        emphasis: :primary,
+        action_label: "Review invoice"
+      },
+      %{
+        icon: :events,
+        label: "Charge events",
+        value: "1 stored event",
+        href: "/billing/events?subject_id=ch_T5nR8kM2pV6qL9&org=storybook-customer-billing",
+        emphasis: :warning
+      }
+    ]
+
+    html =
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AccrueAdmin.Components.RelatedResources.related_resources/1,
+        %{items: items},
+        []
+      )
+
+    document = Floki.parse_document!(html)
+    links = Floki.find(document, ".ax-related-item")
+    assert length(links) == 3
+
+    assert Enum.map(links, &Floki.attribute(&1, "href")) ==
+             Enum.map(items, &[&1.href])
+
+    assert Floki.text(hd(links)) =~ "Billed customer"
+    assert Floki.text(hd(links)) =~ "Riverside Dental"
+    assert Enum.any?(links, &(Floki.text(&1) =~ "Review invoice"))
+
+    assert Enum.any?(
+             links,
+             &Enum.any?(Floki.attribute(&1, "class"), fn class ->
+               class =~ "ax-related-item-primary"
+             end)
+           )
+
+    assert Enum.any?(
+             links,
+             &Enum.any?(Floki.attribute(&1, "class"), fn class ->
+               class =~ "ax-related-item-warning"
+             end)
+           )
+
+    assert Floki.find(
+             Floki.parse_document!(
+               Phoenix.LiveViewTest.__render_component__(
+                 AccrueAdmin.Endpoint,
+                 &AccrueAdmin.Components.RelatedResources.related_resources/1,
+                 %{items: []},
+                 []
+               )
+             ),
+             ".ax-related-resources"
+           ) == []
+
+    review = Floki.parse_document!(render_catalog("screen.payment.detail", "review_refund"))
+    [panel] = Floki.find(review, "[data-role='confirm-panel']")
+    [target_group] = Floki.find(panel, "[data-role='refund-target']")
+    [amount_group] = Floki.find(panel, "[data-role='refund-amount']")
+    [settlement_caveat] = Floki.find(panel, "[data-role='refund-settlement-caveat']")
+
+    target_text = Floki.text(target_group)
+    assert target_text =~ "ch_T5nR8kM2pV6qL9"
+    assert target_text =~ "Riverside Dental"
+    assert target_text =~ "Billed owner"
+    assert target_text =~ "Current payment state"
+    assert Floki.text(amount_group) =~ "Refund amount"
+    assert Floki.text(amount_group) =~ "$40.00"
+    assert Floki.text(settlement_caveat) =~ "does not confirm settlement"
+    assert Floki.find(review, "#charge-refund-drawer") == []
+    assert Floki.find(review, "[data-role='confirm-refund']") == []
+
+    css = File.read!(Path.expand("../../../assets/css/app.css", __DIR__))
+
+    assert css =~
+             ~r/\.ax-related-icon\s*\{[^}]*background:\s*var\(--ax-sunken\)[^}]*color:\s*var\(--ax-primary\)/s
+
+    assert css =~
+             ~r/\.ax-related-item:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--ax-focus-ring\)[^}]*outline-offset:\s*2px/s
+
+    assert css =~
+             ~r/\.ax-related-item-primary\s+\.ax-related-icon\s*\{[^}]*color:\s*var\(--ax-accent-readable\)/s
+
+    assert css =~
+             ~r/\.ax-related-item-warning\s+\.ax-related-icon\s*\{[^}]*color:\s*var\(--ax-warning-readable\)/s
+
+    assert css =~
+             ~r/\.ax-refund-outcome\[data-kind="created"\][^}]*var\(--ax-status-success-border\)/s
+
+    assert css =~ ".ax-refund-confirm-panel__group"
+  end
+
   test "event investigation catalog links its routes to production renderers and distinct roles" do
     alias AccrueAdmin.Dev.AdminCatalog
 
