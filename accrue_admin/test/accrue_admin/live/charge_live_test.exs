@@ -561,6 +561,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
     refute html =~ "Platform fee $0.00"
   end
 
+  @tag :phase25713_payment_order
   test "refund initiation requires step-up and records admin refund audit linkage", %{
     conn: conn,
     charge: charge,
@@ -601,6 +602,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
     refute html =~ "fee-aware fields"
     refute html =~ "billing facade"
     assert has_element?(view, "[data-role='refund-outcome'][data-status='succeeded']")
+    assert_payment_result_order(html)
     refute html =~ ~s(id="charge-data")
     assert html =~ "Open this section to load the escaped charge payload."
 
@@ -628,6 +630,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
   end
 
   @tag :phase25713_payment_evidence
+  @tag :phase25713_payment_order
   test "a non-success refund status remains unconfirmed without claiming provider rejection", %{
     conn: conn,
     charge: charge,
@@ -670,10 +673,12 @@ defmodule AccrueAdmin.ChargeLiveTest do
     refute html =~ "Refund created with fee-aware fields from the billing facade."
     refute html =~ "The provider declined the refund. No refund was accepted."
     assert has_element?(view, "[data-role='refund-outcome'][data-status='failed']")
+    assert_payment_result_order(html)
     assert Accrue.Processor.Fake.call_count(:create_refund) == 1
   end
 
   @tag :phase25713_payment_evidence
+  @tag :phase25713_payment_order
   test "a definitive provider decline keeps the payment context and scoped activity next step", %{
     conn: conn,
     charge: charge,
@@ -710,11 +715,14 @@ defmodule AccrueAdmin.ChargeLiveTest do
              "View payment activity"
            )
 
+    assert_payment_result_order(html)
+
     refute has_element?(view, "[data-role='confirm-refund']")
     assert Accrue.Processor.Fake.call_count(:create_refund) == 1
   end
 
   @tag :phase25713_payment_evidence
+  @tag :phase25713_payment_order
   test "pending refund outcome stays pending and remains tied to reviewed payment context", %{
     conn: conn,
     charge: charge,
@@ -768,6 +776,8 @@ defmodule AccrueAdmin.ChargeLiveTest do
              "[data-role='refund-outcome'] a[href='#charge-activity']",
              "View payment activity"
            )
+
+    assert_payment_result_order(html)
 
     persisted_refund =
       TestRepo.one!(from(refund in Refund, where: refund.processor_id == ^refund_id))
@@ -1669,5 +1679,29 @@ defmodule AccrueAdmin.ChargeLiveTest do
 
   defp open_refund_drawer(view) do
     render_click(element(view, "[data-ax-primary-action]", "Refund charge"))
+  end
+
+  defp assert_payment_result_order(html) do
+    markers = [
+      "data-ax-summary-list",
+      ~s(data-ax-drill-section="fee-breakdown"),
+      ~s(data-ax-drill-section="refunds"),
+      "data-ax-related-resources",
+      ~s(data-ax-drill-section="related-references"),
+      ~s(data-ax-drill-section="stored-provider-evidence"),
+      "data-ax-lazy-activity",
+      "data-ax-lazy-json",
+      ~s(data-role="refund-outcome")
+    ]
+
+    positions =
+      Enum.map(markers, fn marker ->
+        case :binary.match(html, marker) do
+          {position, _length} -> position
+          :nomatch -> flunk("missing payment result order marker: #{marker}")
+        end
+      end)
+
+    assert positions == Enum.sort(positions)
   end
 end

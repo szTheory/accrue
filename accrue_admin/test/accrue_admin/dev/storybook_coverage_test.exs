@@ -2006,6 +2006,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
   @tag :phase25713_payment_tracer
   @tag :phase25713_payment_evidence
+  @tag :phase25713_payment_order
   test "payment investigation catalog preserves refund states, legacy routes and return context" do
     alias AccrueAdmin.Dev.AdminCatalog
     alias AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios
@@ -2086,6 +2087,13 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     assert flow_html =~ ~s(data-flow-step="refund-review")
     assert flow_html =~ ~s(data-catalog-return="screen.payment.collection")
+    assert flow_html =~ "Refund status not confirmed"
+    assert flow_html =~ "Charge activity is not loaded in this static sample."
+    assert flow_html =~ "Return to payments in the same owner scope"
+
+    {activity_position, _length} = :binary.match(flow_html, "data-ax-lazy-activity")
+    {result_position, _length} = :binary.match(flow_html, ~s(data-role="refund-outcome"))
+    assert result_position > activity_position
 
     flow_events = rendered_events(flow_html)
 
@@ -4857,6 +4865,62 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     refute braintree_text =~ "ch_T5nR8kM2pV6qL9"
     refute braintree_text =~ "evt_K3qM7nR2pV8lT6"
     refute braintree_text =~ "re_3Q9pM4vK7xR2nL6aY8tB5cD"
+  end
+
+  @tag :phase25713_payment_evidence
+  @tag :phase25713_payment_order
+  test "static payment outcomes follow the detail evidence and link to the same activity sample" do
+    outcomes = [
+      {:result_confirmed, AccrueAdmin.Copy.charge_refund_created_heading()},
+      {:result_pending, AccrueAdmin.Copy.charge_refund_pending_heading()},
+      {:result_failed, AccrueAdmin.Copy.charge_refund_declined_heading()},
+      {:result_unconfirmed, AccrueAdmin.Copy.charge_refund_unconfirmed_heading()}
+    ]
+
+    markers = [
+      "data-ax-summary-list",
+      ~s(data-ax-drill-section="fee-breakdown"),
+      ~s(data-ax-drill-section="refunds"),
+      "data-ax-related-resources",
+      ~s(data-ax-drill-section="related-references"),
+      ~s(data-ax-drill-section="stored-provider-evidence"),
+      "data-ax-lazy-activity",
+      "data-ax-lazy-json",
+      ~s(data-role="refund-outcome")
+    ]
+
+    for {scenario, expected_heading} <- outcomes do
+      html = render_catalog("screen.payment.detail", Atom.to_string(scenario))
+      document = Floki.parse_document!(html)
+      outcome = Floki.find(document, "[data-role='refund-outcome']")
+      assert length(outcome) == 1
+      assert Floki.text(hd(outcome)) =~ expected_heading
+
+      activity_link = Floki.find(outcome, "a[href='#charge-activity']")
+      assert length(activity_link) == 1
+      assert Floki.attribute(hd(activity_link), "phx-click") == []
+      assert Floki.text(hd(activity_link)) =~ "View payment activity"
+
+      positions =
+        Enum.map(markers, fn marker ->
+          case :binary.match(html, marker) do
+            {position, _length} -> position
+            :nomatch -> flunk("missing static payment order marker: #{marker}")
+          end
+        end)
+
+      assert positions == Enum.sort(positions)
+      assert rendered_events(html) == MapSet.new()
+
+      if scenario == :result_confirmed do
+        result_text = Floki.text(hd(outcome))
+        assert result_text =~ "Requested amount"
+        assert result_text =~ "Recorded refund amount"
+        assert result_text =~ "Payment record ID"
+        assert result_text =~ "Billed customer"
+        assert result_text =~ "Billed owner"
+      end
+    end
   end
 
   @tag :phase25713_payment_evidence
