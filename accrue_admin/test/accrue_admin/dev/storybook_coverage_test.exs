@@ -1422,7 +1422,18 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       assert flow_html =~ ~s(data-catalog-entry="#{id}")
     end
 
-    assert flow_html =~ "Admin preview"
+    compact_preview_html =
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AdminCatalogStory.render/1,
+        %{entry_id: "screen.coupon.collection", state: "default", compact_preview: true},
+        []
+      )
+
+    assert compact_preview_html =~ "Admin preview"
+    assert compact_preview_html =~ "Sample data · controls are not connected"
+    assert compact_preview_html =~ "Annual discount"
+    refute compact_preview_html =~ "data-ax-page-filter-toolbar"
   end
 
   test "hostile activity labels remain escaped by the production renderer" do
@@ -1700,7 +1711,6 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert flow_html =~ ~s(data-flow-step="recovery-overview")
     assert flow_html =~ ~s(data-flow-step="campaign-history")
     assert flow_html =~ ~s(data-catalog-return="#{overview.id}")
-    assert flow_html =~ "Admin preview"
   end
 
   test "quiet recovery queue has completed recorded outcomes and remains distinct from no history" do
@@ -1957,7 +1967,6 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert detail_html =~ "INV-2026-0042"
     assert flow_html =~ ~s(data-flow-step="invoice-entry")
     assert flow_html =~ ~s(data-catalog-return="screen.invoice.collection")
-    assert flow_html =~ "Admin preview"
   end
 
   test "invoice void review and step-up stories name the current decision context" do
@@ -2043,7 +2052,6 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert detail_html =~ "Refund"
     assert flow_html =~ ~s(data-flow-step="refund-review")
     assert flow_html =~ ~s(data-catalog-return="screen.payment.collection")
-    assert flow_html =~ "Admin preview"
 
     for entry_id <- [
           "screen.invoice.collection",
@@ -2325,7 +2333,6 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert flow_html =~ ~s(data-flow-step="coupon-review")
     assert flow_html =~ ~s(data-flow-step="coupon-return")
     assert flow_html =~ ~s(data-catalog-return="#{collection.id}")
-    assert flow_html =~ "Admin preview"
 
     assert Enum.map(Commercial.variations(), & &1.id) != []
 
@@ -2807,7 +2814,6 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert flow_html =~ ~s(data-flow-step="promotion-code-review")
     assert flow_html =~ ~s(data-flow-step="promotion-code-return")
     assert flow_html =~ ~s(data-catalog-return="#{collection.id}")
-    assert flow_html =~ "Admin preview"
 
     assert Enum.map(Commercial.variations(), & &1.id) != []
 
@@ -2880,8 +2886,6 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert flow_html =~ ~s(data-flow-step="connected-account-entry")
     assert flow_html =~ ~s(data-flow-step="connected-account-evidence")
     assert flow_html =~ ~s(data-catalog-return="screen.connected-account.collection")
-    assert flow_html =~ "Admin preview"
-    assert flow_html =~ "Sample data · controls are not connected"
     assert flow_html =~ "Review all connected accounts and their stored readiness."
     assert flow_html =~ ~s{href="../pages/connected_accounts?tab=collection_default"}
     refute flow_html =~ "Roles and evidence"
@@ -5080,7 +5084,6 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert collection_html =~ "admin.audit.delivery_observed"
     assert detail_html =~ "admin.audit.delivery_observed"
     assert flow_html =~ ~s(data-catalog-return="screen.event.collection")
-    assert flow_html =~ "Admin preview"
   end
 
   test "webhook recovery flow renders inspection before confirmation and local recovery before return" do
