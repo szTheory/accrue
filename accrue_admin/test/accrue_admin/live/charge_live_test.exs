@@ -325,6 +325,60 @@ defmodule AccrueAdmin.ChargeLiveTest do
     assert has_element?(view, "[data-ax-primary-action]", "Refund charge")
   end
 
+  @tag :phase25713_payment_tracer
+  test "scoped payment refund review keeps business identity and exact target", %{
+    conn: conn,
+    charge: charge,
+    customer: customer
+  } do
+    organization_id = "riverside-dental-billing"
+
+    customer
+    |> Customer.changeset(%{
+      name: "Riverside Dental Billing",
+      owner_type: "Organization",
+      owner_id: organization_id
+    })
+    |> TestRepo.update!()
+
+    conn =
+      Phoenix.ConnTest.init_test_session(conn,
+        admin_token: "admin",
+        active_organization_id: organization_id,
+        active_organization_slug: "riverside-dental",
+        active_organization_name: "Riverside Dental Group",
+        admin_organization_ids: [organization_id]
+      )
+
+    assert {:ok, view, html} =
+             live(conn, "/billing/payments/#{charge.id}?org=riverside-dental")
+
+    assert html =~ "Billed customer"
+    assert html =~ "Riverside Dental Billing"
+    assert html =~ "Billed owner"
+    assert html =~ "Riverside Dental Group"
+    assert html =~ "Billed owner record ID"
+    assert html =~ organization_id
+    assert html =~ charge.id
+    assert html =~ "ch_detail"
+
+    render_click(element(view, "[data-ax-primary-action]", "Refund charge"))
+
+    render_submit(
+      element(view, "[data-ax-action-drawer-form][data-role='refund-form']"),
+      %{"amount_minor" => "4000", "reason" => "requested_by_customer"}
+    )
+
+    review = render(view)
+    assert review =~ "Riverside Dental Billing"
+    assert review =~ "Riverside Dental Group"
+    assert review =~ charge.id
+    assert review =~ "ch_detail"
+    assert review =~ "$40.00"
+    assert has_element?(view, "[data-role='confirm-refund']")
+    assert Accrue.Processor.Fake.call_count(:create_refund) == 0
+  end
+
   test "payment contextual return accepts only its loaded customer's local detail origin", %{
     conn: conn,
     charge: charge,

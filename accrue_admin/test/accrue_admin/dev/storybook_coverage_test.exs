@@ -4697,6 +4697,47 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     |> MapSet.new()
   end
 
+  @tag :phase25713_payment_tracer
+  test "ordinary payment story separates customer, billed owner, and payment identifiers" do
+    alias AccrueAdmin.Storybook.Pages.Payment
+    alias AccrueAdmin.Storybook.PaymentPageScenarios
+
+    assigns = PaymentPageScenarios.assigns!(:questioned_payment)
+    scope = assigns.current_owner_scope
+
+    assert assigns.customer.owner_type == "Organization"
+    assert assigns.customer.owner_id == scope.organization_id
+    assert is_binary(scope.organization_display_name)
+
+    html =
+      Payment.render(%{tab: :questioned_payment})
+      |> Phoenix.HTML.safe_to_string()
+
+    document = Floki.parse_document!(html)
+    text = Floki.text(document)
+
+    assert text =~ "Billed customer"
+    assert text =~ assigns.customer.name
+    assert text =~ "Billed owner"
+    assert text =~ scope.organization_display_name
+    assert text =~ "Billed owner record ID"
+
+    for {selector, expected} <- [
+          {"#charge-owner-id", assigns.customer.owner_id},
+          {"#charge-record-id", assigns.charge.id},
+          {"#charge-provider-id", assigns.charge.processor_id}
+        ] do
+      assert Floki.attribute(Floki.find(document, selector), "data-clipboard-text") == [expected]
+    end
+
+    catalog_html = render_catalog("screen.payment.detail", "questioned_payment")
+    assert catalog_html =~ assigns.customer.name
+    assert catalog_html =~ scope.organization_display_name
+    assert catalog_html =~ assigns.customer.owner_id
+    assert catalog_html =~ assigns.charge.id
+    assert catalog_html =~ assigns.charge.processor_id
+  end
+
   test "payment page story uses the production payment composition with bounded static facts" do
     alias AccrueAdmin.Live.ChargeLive
     alias AccrueAdmin.Storybook.Pages.Payment
