@@ -1,14 +1,42 @@
 const { test, expect } = require("@playwright/test");
+const { createHash } = require("node:crypto");
+const { mkdir, readFile, writeFile } = require("node:fs/promises");
+const path = require("node:path");
 const { assertStorybookAssetsLoaded } = require("./phase200-storybook-helpers.js");
 const { login, reset, seed } = require("./support/admin-visual-helpers.js");
 
 const STORY_ROUTE = "/billing/dev/storybook/pages/customer_billing";
+const FLOW_ROUTE = "/billing/dev/storybook/flows/customer_billing";
 const CUSTOMER_ID = "00000000-0000-0000-0000-000000002561";
+const SUBSCRIPTION_ID = "00000000-0000-0000-0000-000000002562";
+const CUSTOMER_ORG = "storybook-customer-billing";
+const SUBSCRIPTION_PROCESSOR_ID = "sub_P4mV8kL2qR6nT9";
 const DUPLICATE_CUSTOMER_ID = "00000000-0000-0000-0000-000000002563";
 const HOSTILE_CUSTOMER_ID = "00000000-0000-0000-0000-000000002564";
 const ORDINARY_EMAIL = "billing@riverside-dental.example";
 const NO_MATCH_EMAIL = "jamie@riverside-dental.example";
 const LONG_TEXT_QUERY = "phase257-customer";
+const PROJECT_ROOT = path.resolve(__dirname, "../..");
+const JOURNEY_SOURCE_FILES = [
+  "accrue_admin/storybook/_support/admin_catalog_story.ex",
+  "accrue_admin/storybook/_support/admin_catalog_customer_billing_scenarios.ex",
+  "accrue_admin/storybook/_support/customer_page_scenarios.ex",
+  "accrue_admin/storybook/_support/subscription_page_scenarios.ex",
+  "storybook/pages/customer_billing.story.exs",
+  "storybook/pages/subscription.story.exs",
+  "storybook/flows/customer_billing.story.exs",
+  "accrue_admin/lib/accrue_admin/dev/admin_catalog/customer_billing.ex",
+];
+const JOURNEY_REGIONS = [
+  { label: "lookup", selector: '[data-flow-step="customer-entry"]' },
+  { label: "customer-review", selector: '[data-flow-step="customer-review"]' },
+  { label: "subscription-queue", selector: '[data-flow-step="subscription-queue"]' },
+  { label: "action-review", selector: '[data-flow-step="action-review"]' },
+  { label: "confirmed-result", selector: '[data-flow-step="confirmed-result"]' },
+  { label: "unconfirmed-result", selector: '[data-flow-step="uncertain-result"]' },
+  { label: "recovery-activity", selector: '[data-flow-step="recovery-activity"]' },
+  { label: "context-return", selector: "#flow-customer-subscription-return" },
+];
 
 test.describe("Phase 257.11 customer investigation", () => {
   test.skip(
@@ -97,6 +125,134 @@ test.describe("Phase 257.11 customer investigation", () => {
     await expect(marker.locator("table tbody tr[data-row-id]:visible")).toHaveCount(0);
 
     recordLaneEvidence(testInfo, health, startedAt, "Long text and no match");
+  });
+
+  test("257.11 Storybook journey", async ({ page, request }, testInfo) => {
+    test.setTimeout(120_000);
+    const startedAt = performance.now();
+    const health = await assertOwnedLaneIdentity(request, testInfo);
+    const captureMode = process.env.PHASE25711_CAPTURE_MODE || "";
+
+    await reset(request);
+    const seeded = await seed(request, "admin-catalog-storybook");
+    expect(seeded.ok).toBe(true);
+    expect(seeded.counts.customers).toBe(3);
+
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.emulateMedia({ colorScheme: "light" });
+    await login(page, FLOW_ROUTE);
+    const flow = page.locator(
+      '[data-flow-entry="flow.customer-subscription-investigation"][data-flow-state="journey"]'
+    );
+    await expect(flow).toBeVisible();
+    await assertStorybookAssetsLoaded(page, page.url());
+    await page.evaluate(() => document.fonts.ready);
+
+    const regions = {};
+    for (const { label, selector } of JOURNEY_REGIONS) {
+      const region = flow.locator(selector);
+      await expect(region, `the ${label} region should be served`).toBeVisible();
+      regions[label] = {
+        selector,
+        text: (await region.innerText()).replace(/\s+/g, " ").trim(),
+      };
+
+      if (captureMode) {
+        const captureDirectory = path.join(
+          PROJECT_ROOT,
+          ".planning/phases/257.11-coherent-customer-to-subscription-investigation/evidence",
+          captureMode
+        );
+        await mkdir(captureDirectory, { recursive: true });
+        await region.scrollIntoViewIfNeeded();
+        await region.screenshot({
+          path: path.join(captureDirectory, `${label}.png`),
+          animations: "disabled",
+        });
+      }
+    }
+
+    const customerRecord = flow.locator('[data-flow-step="customer-review"] #customer-record-id');
+    const subscriptionIdentity = flow.locator(
+      '[data-flow-step="action-review"] #subscription-summary-id'
+    );
+    const confirmedActivity = flow.locator(
+      '[data-flow-step="confirmed-result"] [data-role="subscription-action-result"] a'
+    );
+    const observed = {
+      customerRecordId: await customerRecord.getAttribute("data-clipboard-text").catch(() => null),
+      subscriptionProcessorId: await subscriptionIdentity
+        .getAttribute("data-clipboard-text")
+        .catch(() => null),
+      confirmedActivityHref: await confirmedActivity.getAttribute("href").catch(() => null),
+    };
+
+    if (captureMode) {
+      const sourceDigests = {};
+      for (const file of JOURNEY_SOURCE_FILES) {
+        const content = await readFile(path.join(PROJECT_ROOT, file));
+        sourceDigests[file] = createHash("sha256").update(content).digest("hex");
+      }
+      const manifest = {
+        label: captureMode === "baseline" ? "Before: Riverside customer-to-subscription journey" : `After: ${captureMode}`,
+        route: FLOW_ROUTE,
+        scenario: "Customer to subscription investigation / journey",
+        fixture: "admin-catalog-storybook; Riverside Dental ordinary customer and linked past-due Stripe subscription",
+        identity: {
+          customerId: CUSTOMER_ID,
+          customerEmail: ORDINARY_EMAIL,
+          subscriptionId: SUBSCRIPTION_ID,
+          subscriptionProcessorId: SUBSCRIPTION_PROCESSOR_ID,
+          organization: CUSTOMER_ORG,
+        },
+        viewport: { width: 1440, height: 1000, deviceScaleFactor: 1 },
+        theme: "light",
+        browserZoom: "100%",
+        sourceRevision: process.env.GIT_COMMIT || "working tree",
+        sourceDigests,
+        observed,
+        regions,
+      };
+      const captureDirectory = path.join(
+        PROJECT_ROOT,
+        ".planning/phases/257.11-coherent-customer-to-subscription-investigation/evidence",
+        captureMode
+      );
+      await writeFile(path.join(captureDirectory, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
+    }
+
+    if (captureMode !== "baseline") {
+      const customerReview = flow.locator('[data-flow-step="customer-review"]');
+      await expect(customerReview).toContainText("Riverside Dental");
+      await expect(customerReview).toContainText(ORDINARY_EMAIL);
+      await expect(customerRecord).toHaveAttribute("data-clipboard-text", CUSTOMER_ID);
+
+      const linkedSubscription = customerReview.locator('a[href*="/subscriptions/"]');
+      const linkedSubscriptionUrl = new URL(await linkedSubscription.getAttribute("href"), page.url());
+      expect(linkedSubscriptionUrl.pathname).toBe(`/billing/subscriptions/${SUBSCRIPTION_ID}`);
+      expect(linkedSubscriptionUrl.searchParams.get("org")).toBe(CUSTOMER_ORG);
+
+      const actionReview = flow.locator('[data-flow-step="action-review"]');
+      await expect(actionReview).toContainText("Riverside Dental");
+      await expect(actionReview).toContainText(ORDINARY_EMAIL);
+      await expect(subscriptionIdentity).toHaveAttribute(
+        "data-clipboard-text",
+        SUBSCRIPTION_PROCESSOR_ID
+      );
+      await expect(actionReview.locator('[data-static-overlay-preview="action-review"]')).toBeVisible();
+      await expect(actionReview.locator("[data-ax-overlay-shell]")).toHaveCount(0);
+
+      const confirmedResult = flow.locator('[data-flow-step="confirmed-result"]');
+      await expect(confirmedResult).toContainText("Riverside Dental");
+      await expect(confirmedResult).toContainText(ORDINARY_EMAIL);
+      const activityUrl = new URL(await confirmedActivity.getAttribute("href"), page.url());
+      expect(activityUrl.pathname).toBe("/billing/events");
+      expect(activityUrl.searchParams.get("subject_type")).toBe("Subscription");
+      expect(activityUrl.searchParams.get("subject_id")).toBe(SUBSCRIPTION_ID);
+      expect(activityUrl.searchParams.get("org")).toBe(CUSTOMER_ORG);
+    }
+
+    recordLaneEvidence(testInfo, health, startedAt, "Storybook journey");
   });
 
 });
