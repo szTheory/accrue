@@ -854,3 +854,210 @@ test("@phase25713-fresh rechecks current payment and invoice Storybook claims", 
   fs.writeFileSync(receiptPath, `${JSON.stringify(receipt, null, 2)}\n`, { flag: "wx" });
   console.log(`Phase 257.13 fresh billing receipt: ${path.relative(REPO_ROOT, receiptPath)}`);
 });
+
+test("@phase25713-step-up-current refreshes the changed static invoice challenge", async ({ page, request }, testInfo) => {
+  test.setTimeout(60_000);
+  expect(NONCE, "the isolated admin-test lane supplies an evidence-safe nonce").toMatch(/^[a-zA-Z0-9_-]+$/);
+  expect(process.env.PHASE252_E2E_LANE).toBe("admin-test");
+  expect(process.env.ACCRUE_ADMIN_E2E_BRAND_PROFILE).toBe("accrue");
+  const port = Number(process.env.PHASE252_E2E_PORT);
+  expect(Number.isInteger(port) && port > 0).toBeTruthy();
+  expect(port, "refusing the owner's persistent Admin port").not.toBe(42179);
+
+  const healthResponse = await request.get("/__e2e__/health");
+  expect(healthResponse.ok()).toBeTruthy();
+  const health = await healthResponse.json();
+  expect(health.nonce).toBe(NONCE);
+
+  const evidenceDir = path.join(EVIDENCE_ROOT, `fresh-step-up-${NONCE}`);
+  if (fs.existsSync(evidenceDir)) throw new Error(`Refusing to replace immutable evidence directory ${evidenceDir}`);
+  await reset(request);
+  await seed(request, "admin-catalog-storybook");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+
+  const route = `${INVOICE_STORY_PATH}?tab=invoice_detail_step_up`;
+  await login(page, route);
+  await waitForStorybook(page);
+  await expect(page.locator("#accrue-admin-shell")).toHaveAttribute("data-admin-profile", "accrue");
+  await setSettledThemeForScan(page, "light");
+  const host = page.locator("#psb-story-live .psb-sandbox.accrue-admin .ax-shell-host").first();
+  await expect(host).toBeVisible();
+  await host.evaluate((element) => {
+    element.style.width = "320px";
+    element.style.maxWidth = "320px";
+  });
+  await page.evaluate(() => document.fonts.ready);
+
+  const marker = page.locator('#psb-story-live [data-catalog-entry="screen.invoice.detail"][data-catalog-state="step_up"]');
+  await expect(marker).toBeVisible();
+  const staticStepUp = page.locator("#psb-story-live .psb-sandbox.accrue-admin .ax-page [data-role='storybook-static-step-up']").first();
+  await expect(staticStepUp).toBeVisible();
+  await expect(staticStepUp.locator("[data-role='step-up-challenge-message']")).toHaveText("Verify void invoice 00000000-0000-0000-0000-000000002567");
+  await expect(staticStepUp).toContainText("only available on a mounted invoice");
+  await expect(staticStepUp.locator("button, form, [phx-click], [phx-submit], [phx-change]")).toHaveCount(0);
+
+  await staticStepUp.scrollIntoViewIfNeeded();
+  const geometry = await staticStepUp.evaluate((element) => {
+    const round = (value) => Math.round(value * 100) / 100;
+    const bounds = element.getBoundingClientRect();
+    const sticky = document.querySelector("#psb-story-live .ax-topbar");
+    const stickyBottom = sticky ? sticky.getBoundingClientRect().bottom : 0;
+    const viewport = { width: innerWidth, height: innerHeight };
+    const clip = {
+      x: Math.max(0, bounds.left),
+      y: Math.max(0, stickyBottom + 8, bounds.top),
+      right: Math.min(viewport.width, bounds.right),
+      bottom: Math.min(viewport.height, bounds.bottom),
+    };
+    clip.width = Math.max(0, clip.right - clip.x);
+    clip.height = Math.max(0, clip.bottom - clip.y);
+    const scrollContainers = [];
+    for (let ancestor = element.parentElement; ancestor && ancestor !== document.body; ancestor = ancestor.parentElement) {
+      const style = getComputedStyle(ancestor);
+      if (ancestor.scrollHeight > ancestor.clientHeight + 1 && /auto|scroll/.test(style.overflowY)) {
+        scrollContainers.push({
+          selector: ancestor.id ? `#${ancestor.id}` : ancestor.tagName.toLowerCase(),
+          scroll_top: round(ancestor.scrollTop),
+          client_height: ancestor.clientHeight,
+          scroll_height: ancestor.scrollHeight,
+        });
+      }
+    }
+    return {
+      selector: element.tagName.toLowerCase() + (element.id ? `#${element.id}` : ""),
+      rect: { x: round(bounds.x), y: round(bounds.y), width: round(bounds.width), height: round(bounds.height) },
+      viewport,
+      visible_rect: {
+        x: round(Math.max(0, bounds.left)),
+        y: round(Math.max(0, bounds.top)),
+        width: round(Math.max(0, Math.min(viewport.width, bounds.right) - Math.max(0, bounds.left))),
+        height: round(Math.max(0, Math.min(viewport.height, bounds.bottom) - Math.max(0, bounds.top))),
+      },
+      capture_rect: { x: round(clip.x), y: round(clip.y), width: round(clip.width), height: round(clip.height) },
+      scroll: { x: scrollX, y: scrollY },
+      scroll_containers: scrollContainers,
+      sticky_topbar_bottom: round(stickyBottom),
+      target_clearance: round(clip.y - stickyBottom),
+      container_width: element.closest(".ax-shell-host")?.clientWidth ?? null,
+    };
+  });
+  expect(geometry.target_clearance).toBeGreaterThanOrEqual(8);
+  expect(geometry.capture_rect.width).toBeGreaterThan(0);
+  expect(geometry.capture_rect.height).toBeGreaterThan(0);
+
+  const sourcePaths = [
+    "accrue_admin/e2e/admin-billing-detail-phase25713.spec.js",
+    "accrue_admin/e2e/phase200-storybook-helpers.js",
+    "accrue_admin/lib/accrue_admin/live/invoice_live.ex",
+    "accrue_admin/storybook/_support/admin_catalog_billing_records_scenarios.ex",
+    "accrue_admin/storybook/_support/admin_catalog_story.ex",
+    "storybook/pages/billing_records.story.exs",
+    "accrue_admin/assets/css/app.css",
+    "accrue_admin/assets/css/theme.css",
+    "accrue_admin/assets/css/storybook_shell_nav.css",
+    "accrue_admin/priv/static/accrue_admin.css",
+    "accrue_admin/priv/static/storybook.css",
+    "accrue_admin/priv/static/storybook.js",
+  ];
+  const sourceSha256 = Object.fromEntries(sourcePaths.map((file) => [
+    file,
+    sha256(fs.readFileSync(path.join(REPO_ROOT, file))),
+  ]));
+  const assetRefs = await page.evaluate(() => {
+    const stylesheets = [...document.querySelectorAll('link[rel="stylesheet"][href]')].map((link) => link.href);
+    const scripts = [...document.querySelectorAll("script[src]")].map((script) => script.src);
+    const resources = performance.getEntriesByType("resource").map((entry) => entry.name);
+    return {
+      css: stylesheets.find((url) => url.includes("/dev/storybook/assets/storybook-css-")) ||
+        resources.find((url) => url.includes("/dev/storybook/assets/storybook-css-")),
+      js: scripts.find((url) => url.includes("/dev/storybook/assets/storybook-js-")) ||
+        resources.find((url) => url.includes("/dev/storybook/assets/storybook-js-")),
+    };
+  });
+  const servedAssets = [];
+  for (const [kind, url] of Object.entries(assetRefs)) {
+    expect(url, `Storybook ${kind} asset is referenced`).toBeTruthy();
+    const response = await request.get(url);
+    expect(response.ok(), `${kind}: Storybook asset returns successfully`).toBeTruthy();
+    const bytes = await response.body();
+    servedAssets.push({
+      kind,
+      url,
+      status: response.status(),
+      content_type: response.headers()["content-type"],
+      sha256: sha256(bytes),
+      bytes: bytes.length,
+    });
+  }
+  const assetByKind = new Map(servedAssets.map((asset) => [asset.kind, asset]));
+  for (const [kind, sourcePath] of [["css", "accrue_admin/priv/static/storybook.css"], ["js", "accrue_admin/priv/static/storybook.js"]]) {
+    expect(assetByKind.get(kind).sha256, `${kind}: served asset matches the current checked-in bundle`).toBe(sourceSha256[sourcePath]);
+  }
+
+  const screenshotName = "invoice-static-step-up-current";
+  fs.mkdirSync(evidenceDir, { recursive: false });
+  const imagePath = path.join(evidenceDir, `${screenshotName}.png`);
+  const imageBytes = await page.screenshot({ path: imagePath, clip: geometry.capture_rect, animations: "disabled" });
+  const screenshot = {
+    name: screenshotName,
+    route,
+    geometry,
+    image: { path: path.relative(REPO_ROOT, imagePath), sha256: sha256(imageBytes), bytes: imageBytes.length },
+  };
+  const viewport = page.viewportSize();
+  const shellGeometry = await measureShell(page, "#psb-story-live .psb-sandbox.accrue-admin .ax-shell-host");
+  const observation = {
+    route,
+    status: "connected",
+    surface: "storybook-embedded-preview",
+    outer_viewport: viewport,
+    requested_host_width: 320,
+    geometry: shellGeometry,
+    profile: "accrue",
+    theme: await page.locator("#accrue-admin-shell").first().getAttribute("data-theme"),
+    effective_theme: "light",
+    zoom: await page.evaluate(() => devicePixelRatio),
+    states: [{
+      entry: "screen.invoice.detail",
+      state: "step_up",
+      route,
+      viewport,
+      host: { host_client_width: shellGeometry.host_client_width },
+      marker: "screen.invoice.detail/step_up",
+    }],
+  };
+  const receipt = {
+    schema: "phase25713-fresh-state-delta-v1",
+    generated_at: new Date().toISOString(),
+    source_revision: require("node:child_process").execFileSync("git", ["rev-parse", "HEAD"], { cwd: REPO_ROOT, encoding: "utf8" }).trim(),
+    source_sha256: sourceSha256,
+    lane: {
+      name: "admin-test",
+      nonce: NONCE,
+      database: health.database,
+      address: health.address,
+      port,
+      base_url: testInfo.project.use.baseURL,
+    },
+    browser_identity: {
+      brand_profile: "accrue",
+      outer_viewport_css_px: viewport,
+      embedded_host_width_css_px: 320,
+      device_scale_factor: 1,
+      zoom: 1,
+      theme: "effective Light",
+    },
+    observations: [observation],
+    served_assets: servedAssets,
+    screenshots: [screenshot],
+    limits: [
+      "This targeted state refresh supersedes only the earlier static invoice step-up capture.",
+      "Static Storybook evidence does not establish mounted authorization, persistence, or live-provider outcomes.",
+      "Operator comprehension and adopter fit remain unmeasured.",
+    ],
+  };
+  const receiptPath = path.join(evidenceDir, `fresh-receipt-${NONCE}.json`);
+  fs.writeFileSync(receiptPath, `${JSON.stringify(receipt, null, 2)}\n`, { flag: "wx" });
+  console.log(`Phase 257.13 current invoice step-up receipt: ${path.relative(REPO_ROOT, receiptPath)}`);
+});
