@@ -1123,8 +1123,9 @@ function auditPhase12Ledger({ root = REPO_ROOT, ledgerPath = path.join(root, SPE
   const expectedInventory = catalog.entries.filter((entry) => entry.tier === "Area" || entry.tier === "Screen");
   const expectedFindingRows = dispositions.source_findings.filter((row) => row.followup_proposal_id === PHASE_12_PROPOSAL_ID);
   let sourceDerivedInventory = new Map();
+  let sourceDerivedLedger = null;
   try {
-    const sourceDerivedLedger = buildPhase12Ledger(root);
+    sourceDerivedLedger = buildPhase12Ledger(root);
     sourceDerivedInventory = new Map(sourceDerivedLedger.inventory.map((entry) => [entry.id, entry]));
     if (JSON.stringify(ledger.current_phase_evidence) !== JSON.stringify(sourceDerivedLedger.current_phase_evidence)) {
       fail("current-phase evidence: route/return/receipt metadata differs from the canonical receipt fields");
@@ -1284,6 +1285,10 @@ function auditPhase12Ledger({ root = REPO_ROOT, ledgerPath = path.join(root, SPE
   for (const canonical of expectedFindingRows) {
     const row = currentFindings.find((candidate) => candidate.canonical_finding_id === canonical.canonical_finding_id);
     if (!row) continue;
+    const sourceDerivedFinding = sourceDerivedLedger?.assigned_findings.find((candidate) => candidate.canonical_finding_id === canonical.canonical_finding_id);
+    if (!sourceDerivedFinding || JSON.stringify(row.disposition) !== JSON.stringify(sourceDerivedFinding.disposition)) {
+      fail(`${canonical.canonical_finding_id}: disposition differs from source-derived finding record`);
+    }
     const expectedPath = `${PHASE_1_DIR}/${canonical.source_ledger_path}`;
     const sourceLedger = sourceLedgersByPath.get(expectedPath);
     if (!sourceLedger) fail(`${canonical.canonical_finding_id}: missing canonical source-ledger binding ${expectedPath}`);
@@ -1450,6 +1455,10 @@ function auditPhase12Ledger({ root = REPO_ROOT, ledgerPath = path.join(root, SPE
   const connectReviewText = fs.readFileSync(resolveRepositoryPath(root, CONNECT_REVIEW_PATH), "utf8");
   const expectedConnectCases = [...new Set([...connectReviewText.matchAll(/`(257\.9\.connect_accounts\.[^`]+)`/g)].map((match) => match[1]))].sort();
   for (const row of connectRows) {
+    const sourceDerivedReview = sourceDerivedLedger?.connect_reviews.find((candidate) => candidate.finding_id === row.finding_id);
+    if (!sourceDerivedReview || JSON.stringify(row.current_disposition) !== JSON.stringify(sourceDerivedReview.current_disposition)) {
+      fail(`${row.finding_id}: current disposition differs from source-derived Connect review`);
+    }
     if (JSON.stringify([...(row.affected_case_ids || [])].sort()) !== JSON.stringify(expectedConnectCases)) fail(`${row.finding_id}: exact connected-account review case binding differs`);
     if (row.current_disposition?.status !== "closed_for_measured_scope") fail(`${row.finding_id}: measured review status is not explicit`);
     for (const evidence of row.current_disposition?.evidence_refs || []) verifyEvidence(evidence, `${row.finding_id}: evidence`);
@@ -1612,6 +1621,23 @@ function runLedgerCorruptionSelfTest(ledgerPath = SPECIMENS_JSON_PATH) {
       payment.unassessed_state_ids = payment.unassessed_state_ids.filter((id) => id !== promotedStateId);
     }, "screen.payment.detail: state disposition", "false state promotion");
 
+    let alteredFindingId = null;
+    runCorruption((copy) => {
+      const finding = copy.assigned_findings[0];
+      alteredFindingId = finding.canonical_finding_id;
+      finding.disposition.classification = finding.disposition.classification === "source_backed_gap"
+        ? "missing_useful_story" : "source_backed_gap";
+      finding.disposition.claim = "Forged finding claim.";
+    }, "disposition differs from source-derived finding record", "altered finding disposition");
+
+    let alteredConnectFindingId = null;
+    runCorruption((copy) => {
+      const review = copy.connect_reviews.find((candidate) => candidate.finding_id === "F-257.9-02");
+      alteredConnectFindingId = review.finding_id;
+      review.current_disposition.claim = "Forged Connect claim.";
+      review.current_disposition.limits[0] = "Forged Connect limit.";
+    }, "current disposition differs from source-derived Connect review", "altered Connect disposition");
+
     runCorruption((copy) => {
       const coupon = copy.inventory.find((entry) => entry.id === "screen.coupon.collection");
       const replacement = resolveRepositoryPath(tempRoot, AREA_STORY_PATH);
@@ -1691,6 +1717,8 @@ function runLedgerCorruptionSelfTest(ledgerPath = SPECIMENS_JSON_PATH) {
       "PASS real CLI negative control: swapped canonical source/story binding rejected",
       `PASS real CLI negative control: lost unassessed state ${lostStateId} rejected`,
       `PASS real CLI negative control: false evidence promotion rejected for ${promotedStateId}`,
+      `PASS real CLI negative control: altered finding disposition rejected for ${alteredFindingId}`,
+      `PASS real CLI negative control: altered Connect disposition rejected for ${alteredConnectFindingId}`,
       "PASS real CLI negative control: substituted in-repository entry evidence rejected",
       "PASS real CLI negative control: duplicate/missing proposal finding ID rejected",
       "PASS real CLI negative control: source-ledger traversal path rejected before outside read",
