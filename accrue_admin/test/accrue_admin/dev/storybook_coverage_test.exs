@@ -2004,8 +2004,10 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     refute challenge =~ "Verify invoice action"
   end
 
+  @tag :phase25713_payment_tracer
   test "payment investigation catalog preserves refund states, legacy routes and return context" do
     alias AccrueAdmin.Dev.AdminCatalog
+    alias AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios
 
     entries = AdminCatalog.entries()
     payment_collection = Enum.find(entries, &(&1.id == "screen.payment.collection"))
@@ -2047,7 +2049,22 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     detail_html = render_catalog(payment_detail.id, "questioned_payment")
     flow_html = render_catalog(flow.id, "journey")
 
-    assert collection_html =~ "ch_T5nR8kM2pV6qL9"
+    payment =
+      AdminCatalogBillingRecordsScenarios.assigns!(payment_detail.id, "questioned_payment")
+
+    assert payment.customer.name == "Riverside Dental"
+    assert payment.customer.id == "00000000-0000-0000-0000-000000002561"
+    assert payment.customer.owner_id == payment.current_owner_scope.organization_id
+    assert payment.charge.id == "00000000-0000-0000-0000-000000002570"
+    assert payment.charge.processor_id == "ch_T5nR8kM2pV6qL9"
+    assert payment.charge.subscription_id == "00000000-0000-0000-0000-000000002562"
+    assert get_in(payment.charge.data, ["invoice", "id"]) == "in_Q8mL3pV7kR2nT6"
+
+    assert collection_html =~
+             "/billing/payments/#{payment.charge.id}?org=storybook-customer-billing"
+
+    assert detail_html =~ payment.charge.id
+    assert detail_html =~ payment.charge.processor_id
     assert detail_html =~ "$125.00"
     assert detail_html =~ "Refund"
     assert flow_html =~ ~s(data-flow-step="refund-review")
@@ -4709,6 +4726,12 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert assigns.customer.owner_id == scope.organization_id
     assert is_binary(scope.organization_display_name)
 
+    assert URI.decode_query(URI.parse(assigns.return_path).query)["org"] ==
+             scope.organization_slug
+
+    event_link = Enum.find(assigns.related_items, &(&1.label == "Charge events"))
+    assert URI.decode_query(URI.parse(event_link.href).query)["subject_id"] == assigns.charge.id
+
     html =
       Payment.render(%{tab: :questioned_payment})
       |> Phoenix.HTML.safe_to_string()
@@ -4833,10 +4856,10 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     canonical =
       PaymentPageScenarios.assigns!(PaymentPageScenarios.attributes(:questioned_payment))
 
-    assert canonical.charge.processor_id == "ch_3Q4mN8pV2xR6kL9aY5tB7cD"
-    assert canonical.charge.last_stripe_event_id == "evt_3Q7mP2vK9xR4nL6aY8tB5cD"
-    assert get_in(canonical.charge.data, ["invoice", "id"]) == "in_3Q8nV4mP7xK2rL5aY9tB6cD"
-    assert canonical.charge.id == "25700000-0000-4000-8000-000000000003"
+    assert canonical.charge.processor_id == "ch_T5nR8kM2pV6qL9"
+    assert canonical.charge.last_stripe_event_id == "evt_K3qM7nR2pV8lT6"
+    assert get_in(canonical.charge.data, ["invoice", "id"]) == "in_Q8mL3pV7kR2nT6"
+    assert canonical.charge.id == "00000000-0000-0000-0000-000000002570"
     assert canonical.charge.amount_cents == 12_500
     assert canonical.charge.currency == "usd"
     assert canonical.charge.status == "succeeded"

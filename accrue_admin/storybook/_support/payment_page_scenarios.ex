@@ -3,10 +3,10 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
 
   alias Accrue.Billing.{Charge, Refund}
   alias AccrueAdmin.ScopedPath
-  alias AccrueAdmin.Storybook.SubscriptionScenarios
+  alias AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios
 
   @canonical :questioned_payment
-  @charge_record_id "25700000-0000-4000-8000-000000000003"
+  @charge_record_id "00000000-0000-0000-0000-000000002570"
   @refund_record_id "25700000-0000-4000-8000-000000000004"
   @instant ~U[2025-03-08 12:00:00Z]
   @scenarios [
@@ -26,7 +26,7 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
   @attribution %{
     actor: "vendor billing support operator",
     job: "explain a stored payment and its related refund evidence",
-    input_source: "deterministic Cadence customer facts and static payment facts",
+    input_source: "deterministic Riverside Dental customer facts and static payment facts",
     production_renderer: "AccrueAdmin.Live.ChargeLive.payment_page/1",
     proof_lane: "static whole-page render; no mounted effects or provider calls"
   }
@@ -45,13 +45,13 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
   @doc "Builds deterministic payment page assigns without starting Repo or a provider."
   def assigns!(input) do
     scenario = scenario!(input)
-    base = SubscriptionScenarios.assigns!(:active)
-    customer = customer_for(scenario, base.customer)
-    scope = base.current_owner_scope
-    charge = charge_for(scenario, charge(customer, base.subscription.id))
+    ordinary = AdminCatalogCustomerBillingScenarios.ordinary_investigation_fixture()
+    customer = customer_for(scenario, ordinary.customer)
+    scope = AdminCatalogCustomerBillingScenarios.owner_scope()
+    charge = charge_for(scenario, charge(customer, ordinary.subscription.id))
     refunds = refunds_for(scenario, charge)
     charge = Map.put(charge, :refunds, refunds)
-    mount_path = base.admin_mount_path
+    mount_path = "/billing"
     destination = ScopedPath.return_destination(mount_path, nil, scope, customer.id, "/payments")
     pending_refund = pending_refund(scenario, charge, customer)
 
@@ -137,7 +137,7 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
       customer_id: customer.id,
       subscription_id: subscription_id,
       processor: "stripe",
-      processor_id: "ch_3Q4mN8pV2xR6kL9aY5tB7cD",
+      processor_id: "ch_T5nR8kM2pV6qL9",
       amount_cents: 12_500,
       currency: "usd",
       status: "succeeded",
@@ -145,10 +145,10 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
       stripe_fee_currency: "usd",
       fees_settled_at: @instant,
       last_stripe_event_ts: @instant,
-      last_stripe_event_id: "evt_3Q7mP2vK9xR4nL6aY8tB5cD",
+      last_stripe_event_id: "evt_K3qM7nR2pV8lT6",
       data: %{
         "created" => 1_741_440_000,
-        "invoice" => %{"id" => "in_3Q8nV4mP7xK2rL5aY9tB6cD"},
+        "invoice" => %{"id" => "in_Q8mL3pV7kR2nT6"},
         "application_fee_amount" => 375,
         "balance_transaction" => %{"net" => 11_750}
       }

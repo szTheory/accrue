@@ -1144,7 +1144,17 @@ defmodule AccrueAdmin.Live.ChargeLive do
     [
       %{label: Copy.charge_scope_label(), value: charge_scope_summary(scope)},
       %{label: "Billed customer", value: customer_label(customer)},
-      %{label: "Billed owner", value: charge_owner_summary(customer)},
+      %{label: "Billed owner", value: charge_owner_summary(customer, scope)},
+      %{
+        label: "Billed owner record ID",
+        value:
+          id_badge_value(
+            customer.owner_id,
+            "charge-owner-id",
+            "Copy billed owner record ID",
+            "billed owner record ID"
+          )
+      },
       %{
         label: "Charge record ID",
         value:
@@ -1328,11 +1338,30 @@ defmodule AccrueAdmin.Live.ChargeLive do
     """
   end
 
-  defp charge_owner_summary(nil), do: "Unknown"
+  defp charge_owner_summary(customer), do: charge_owner_summary(customer, nil)
 
-  defp charge_owner_summary(customer) do
-    "#{customer.owner_type || "Owner"} #{customer.owner_id || "Unavailable"}"
+  defp charge_owner_summary(
+         %{owner_type: "Organization", owner_id: owner_id},
+         %{
+           mode: :organization,
+           organization_id: organization_id,
+           organization_display_name: display_name
+         }
+       )
+       when is_binary(owner_id) and owner_id != "" and owner_id == organization_id and
+              is_binary(display_name) do
+    case String.trim(display_name) do
+      "" -> "Organization"
+      name -> name
+    end
   end
+
+  defp charge_owner_summary(%{owner_type: owner_type}, _owner_scope)
+       when is_binary(owner_type) and owner_type != "" do
+    owner_type
+  end
+
+  defp charge_owner_summary(_customer, _owner_scope), do: "Owner"
 
   defp refund_drawer_open?(open?, pending_refund), do: open? || not is_nil(pending_refund)
 
@@ -1379,7 +1408,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
         value: qualified_money_text(outcome.recorded_amount_minor, outcome.recorded_currency)
       },
       %{label: "Billed customer", value: customer_label(customer)},
-      %{label: "Billed owner", value: charge_owner_summary(customer)},
+      %{label: "Billed owner", value: charge_owner_summary(customer, owner_scope)},
       %{label: Copy.charge_scope_label(), value: charge_scope_summary(owner_scope)}
     ]
   end
@@ -1550,7 +1579,11 @@ defmodule AccrueAdmin.Live.ChargeLive do
       %{label: Copy.charge_scope_label(), value: charge_scope_summary(owner_scope)},
       %{label: "Billed customer", value: customer_label(customer)},
       %{label: "Customer ID", value: customer.id},
-      %{label: "Billed owner", value: charge_owner_summary(customer)},
+      %{label: "Billed owner", value: charge_owner_summary(customer, owner_scope)},
+      %{
+        label: "Billed owner record ID",
+        value: customer.owner_id || "Unavailable"
+      },
       %{label: "Acting Admin", value: current_admin_summary(current_admin)},
       %{label: "Current payment state", value: humanize(charge.status)},
       %{label: "Refund amount", value: money_text(action.amount_minor, action.currency)},
