@@ -4782,6 +4782,37 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     canonical =
       PaymentPageScenarios.assigns!(PaymentPageScenarios.attributes(:questioned_payment))
 
+    assert canonical.charge.processor_id == "ch_3Q4mN8pV2xR6kL9aY5tB7cD"
+    assert canonical.charge.last_stripe_event_id == "evt_3Q7mP2vK9xR4nL6aY8tB5cD"
+    assert get_in(canonical.charge.data, ["invoice", "id"]) == "in_3Q8nV4mP7xK2rL5aY9tB6cD"
+    assert canonical.charge.id == "25700000-0000-4000-8000-000000000003"
+    assert canonical.charge.amount_cents == 12_500
+    assert canonical.charge.currency == "usd"
+    assert canonical.charge.status == "succeeded"
+    assert hd(canonical.refunds).processor_id == "re_3Q9pM4vK7xR2nL6aY8tB5cD"
+
+    canonical_html =
+      Payment.render(%{tab: :questioned_payment})
+      |> Phoenix.HTML.safe_to_string()
+      |> Floki.parse_document!()
+
+    assert Floki.text(canonical_html) =~ canonical.charge.processor_id
+    assert Floki.text(canonical_html) =~ hd(canonical.refunds).processor_id
+
+    confirmed_refund =
+      PaymentPageScenarios.assigns!(PaymentPageScenarios.attributes(:result_confirmed))
+
+    assert hd(confirmed_refund.refunds).processor_id == "re_3Q5vN2pK8xM4rL7aY9tB6cD"
+    assert hd(confirmed_refund.refunds).charge_id == confirmed_refund.charge.id
+
+    confirmed_refund_html =
+      Payment.render(%{tab: :result_confirmed})
+      |> Phoenix.HTML.safe_to_string()
+      |> Floki.parse_document!()
+
+    assert Floki.text(confirmed_refund_html) =~ confirmed_refund.charge.processor_id
+    assert Floki.text(confirmed_refund_html) =~ hd(confirmed_refund.refunds).processor_id
+
     missing = PaymentPageScenarios.assigns!(PaymentPageScenarios.attributes(:missing_evidence))
     assert missing.charge.id == canonical.charge.id
     assert missing.customer.id == canonical.customer.id
