@@ -44,7 +44,7 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
         intro:
           if(payment?,
             do:
-              "Verify local and provider identity, processor capability and amount before a reviewed refund; then classify the outcome honestly.",
+              "Confirm local and provider identity, amount, fees and existing refunds; inspect related records and stored evidence before a supported refund result.",
             else:
               "Review the target, owner scope, stored invoice facts and available evidence before describing a supported action or its result."
           ),

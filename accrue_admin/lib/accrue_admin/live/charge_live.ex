@@ -386,88 +386,6 @@ defmodule AccrueAdmin.Live.ChargeLive do
 
         <FlashGroup.flash_group :if={is_nil(@refund_outcome)} flashes={@flashes} />
 
-        <section
-          :if={@refund_outcome}
-          class="ax-card ax-refund-outcome"
-          data-role="refund-outcome"
-          data-status={@refund_outcome.status}
-        >
-          <h2 class="ax-heading"><%= refund_outcome_heading(@refund_outcome.kind) %></h2>
-          <FlashGroup.flash_group flashes={@flashes} />
-          <Detail.summary_list
-            rows={refund_outcome_rows(@refund_outcome, @customer, @current_owner_scope)}
-          />
-          <p :if={not @storybook_static_preview?} class="ax-body">
-            <a class="ax-link" href="#charge-activity" phx-click="load_activity">View payment activity</a>
-          </p>
-          <p :if={@storybook_static_preview?} class="ax-body">
-            This static sample does not load provider events; use the Activity disclosure below to review the available evidence.
-          </p>
-        </section>
-
-        <section :if={refund_action_available?(@charge, @refunds, @refund_outcome)} class="ax-card ax-detail-action-band" data-ax-action-band>
-          <header class="ax-page-header">
-            <div>
-              <h2 class="ax-heading">Refund payment</h2>
-              <p class="ax-body ax-measure">
-                Review the refundable amount before submitting a refund.
-              </p>
-            </div>
-            <div class="ax-page-actions">
-              <button
-                :if={refund_action_available?(@charge, @refunds, @refund_outcome) and not @storybook_static_preview?}
-                type="button"
-                class="ax-button ax-button-primary"
-                phx-click="open_refund_drawer"
-                data-ax-primary-action
-                aria-label={Copy.action_hidden_context("Refund", resource: "charge", object: @charge.processor_id || @charge.id)}
-              >
-                Refund charge
-              </button>
-              <p
-                :if={@storybook_static_preview? and is_integer(refundable_minor(@charge, @refunds)) and refundable_minor(@charge, @refunds) > 0}
-                class="ax-body"
-                data-role="storybook-static-refund-action"
-              >
-                This static sample shows refund eligibility; it does not submit a refund.
-              </p>
-            </div>
-          </header>
-        </section>
-
-        <div
-          :if={
-            @storybook_static_preview? and not is_nil(@pending_refund) and
-              refund_eligible?(@charge, @refunds)
-          }
-          class="ax-card"
-          data-role="storybook-static-refund-review"
-        >
-          <p class="ax-label">Static sample · refund review</p>
-          <.refund_confirm_panel
-            pending_refund={@pending_refund}
-            charge={@charge}
-            customer={@customer}
-            current_admin={@current_admin}
-            current_owner_scope={@current_owner_scope}
-            dispatching?={@refund_dispatching?}
-          />
-        </div>
-
-        <section
-          :if={@storybook_static_preview? and @step_up_pending}
-          class="ax-card"
-          data-role="storybook-static-step-up"
-        >
-          <h2 class="ax-heading"><%= Copy.step_up_title() %></h2>
-          <p class="ax-body ax-measure">
-            <%= get_in(@step_up_challenge || %{}, [:message]) || Copy.step_up_default_challenge_message() %>
-          </p>
-          <p class="ax-body ax-measure">
-            This static sample shows the verification boundary; verification is only available on a mounted payment.
-          </p>
-        </section>
-
         <section class="ax-stack-xl" aria-label="Charge details">
           <details class="ax-detail-section" data-ax-drill-section="fee-breakdown" open>
             <summary class="ax-detail-section-head">
@@ -529,6 +447,10 @@ defmodule AccrueAdmin.Live.ChargeLive do
           </details>
         </section>
 
+        <div data-ax-related-resources>
+          <RelatedResources.related_resources items={@related_items} />
+        </div>
+
         <details class="ax-detail-section" data-ax-drill-section="related-references">
           <summary class="ax-detail-section-head">
             <span class="ax-detail-section-title">Related billing references</span>
@@ -547,17 +469,16 @@ defmodule AccrueAdmin.Live.ChargeLive do
           <Detail.detail_field_list fields={provider_evidence_fields(@charge)} />
         </details>
 
-        <div data-ax-related-resources>
-          <RelatedResources.related_resources items={@related_items} />
-        </div>
-
         <details
           class="ax-detail-section"
           id="charge-activity"
           data-ax-lazy-activity
           aria-busy={if(@timeline_events_loading?, do: "true", else: "false")}
           phx-click={if @storybook_static_preview?, do: nil, else: "load_activity"}
-          open={@timeline_events_loaded? || @timeline_events_loading? || @timeline_events_error?}
+          open={
+            @timeline_events_loaded? || @timeline_events_loading? || @timeline_events_error? ||
+              (@storybook_static_preview? and not is_nil(@refund_outcome))
+          }
         >
           <summary class="ax-detail-section-head">
             <span class="ax-detail-section-title">Activity</span>
@@ -629,6 +550,90 @@ defmodule AccrueAdmin.Live.ChargeLive do
             <p :if={@raw_json_error?} class="ax-body" role="alert">Charge payload could not be loaded. Open the section to try again.</p>
           <% end %>
         </details>
+
+        <section
+          :if={@refund_outcome}
+          class="ax-card ax-refund-outcome"
+          data-role="refund-outcome"
+          data-status={@refund_outcome.status}
+        >
+          <h2 class="ax-heading"><%= refund_outcome_heading(@refund_outcome.kind) %></h2>
+          <FlashGroup.flash_group flashes={@flashes} />
+          <Detail.summary_list
+            rows={refund_outcome_rows(@refund_outcome, @customer, @current_owner_scope)}
+          />
+          <p :if={not @storybook_static_preview?} class="ax-body">
+            <a class="ax-link" href="#charge-activity" phx-click="load_activity">View payment activity</a>
+          </p>
+          <p :if={@storybook_static_preview?} class="ax-body">
+            This static sample does not load provider events.
+            <a class="ax-link" href="#charge-activity">View payment activity</a>
+            to review the available evidence.
+          </p>
+        </section>
+
+        <section :if={refund_action_available?(@charge, @refunds, @refund_outcome)} class="ax-card ax-detail-action-band" data-ax-action-band>
+          <header class="ax-page-header">
+            <div>
+              <h2 class="ax-heading">Refund payment</h2>
+              <p class="ax-body ax-measure">
+                Review the refundable amount before submitting a refund.
+              </p>
+            </div>
+            <div class="ax-page-actions">
+              <button
+                :if={refund_action_available?(@charge, @refunds, @refund_outcome) and not @storybook_static_preview?}
+                type="button"
+                class="ax-button ax-button-primary"
+                phx-click="open_refund_drawer"
+                data-ax-primary-action
+                aria-label={Copy.action_hidden_context("Refund", resource: "charge", object: @charge.processor_id || @charge.id)}
+              >
+                Refund charge
+              </button>
+              <p
+                :if={@storybook_static_preview? and is_integer(refundable_minor(@charge, @refunds)) and refundable_minor(@charge, @refunds) > 0}
+                class="ax-body"
+                data-role="storybook-static-refund-action"
+              >
+                This static sample shows refund eligibility; it does not submit a refund.
+              </p>
+            </div>
+          </header>
+        </section>
+
+        <div
+          :if={
+            @storybook_static_preview? and not is_nil(@pending_refund) and
+              refund_eligible?(@charge, @refunds)
+          }
+          class="ax-card"
+          data-role="storybook-static-refund-review"
+        >
+          <p class="ax-label">Static sample · refund review</p>
+          <.refund_confirm_panel
+            pending_refund={@pending_refund}
+            charge={@charge}
+            customer={@customer}
+            current_admin={@current_admin}
+            current_owner_scope={@current_owner_scope}
+            dispatching?={@refund_dispatching?}
+          />
+        </div>
+
+        <section
+          :if={@storybook_static_preview? and @step_up_pending}
+          class="ax-card"
+          data-role="storybook-static-step-up"
+        >
+          <h2 class="ax-heading"><%= Copy.step_up_title() %></h2>
+          <p class="ax-body ax-measure">
+            <%= get_in(@step_up_challenge || %{}, [:message]) || Copy.step_up_default_challenge_message() %>
+          </p>
+          <p class="ax-body ax-measure">
+            This static sample shows the verification boundary; verification is only available on a mounted payment.
+          </p>
+        </section>
 
         <DetailDrawer.detail_drawer
           :if={not @storybook_static_preview?}
