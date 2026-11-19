@@ -19,12 +19,30 @@ const STORYBOOK_NAV_CSS_PATH = "accrue_admin/assets/css/storybook_shell_nav.css"
 const THEME_CSS_PATH = "accrue_admin/assets/css/theme.css";
 const STORYBOOK_BUNDLE_PATH = "accrue_admin/priv/static/storybook.js";
 const ADMIN_CATALOG_STORY_PATH = "accrue_admin/storybook/_support/admin_catalog_story.ex";
+const CONNECT_ACCOUNTS_LIVE_PATH = "accrue_admin/lib/accrue_admin/live/connect_accounts_live.ex";
 const COUPONS_LIVE_PATH = "accrue_admin/lib/accrue_admin/live/coupons_live.ex";
 const COUPON_LIVE_PATH = "accrue_admin/lib/accrue_admin/live/coupon_live.ex";
 const COMMERCIAL_E2E_PATH = "accrue_admin/e2e/admin-commercial-route-phase25712.spec.js";
 const EXPECTED_CONTENT_PATH = path.resolve(REPO_ROOT, "storybook");
 const EFFECTIVE_LIGHT_SELECTOR = 'html.psb:not([class~="psb:dark"]) .psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"][data-theme="system"]';
 const CANONICAL_SYSTEM_DARK_SELECTOR = '.psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"][data-theme="system"]';
+const CONNECT_ACCOUNT_LINK_CLASS = "ax-connect-account-link";
+const MOUNTED_CONNECT_ACCOUNT_LINK_SELECTORS = [
+  `html.accrue-admin[data-admin-profile="accrue"] .ax-data-table-grid .${CONNECT_ACCOUNT_LINK_CLASS}`,
+  `html.accrue-admin[data-admin-profile="accrue"] .ax-data-table-grid .${CONNECT_ACCOUNT_LINK_CLASS}:hover`,
+  `html.accrue-admin[data-admin-profile="accrue"] .ax-data-table-grid .${CONNECT_ACCOUNT_LINK_CLASS}:focus-visible`,
+  `html.accrue-admin[data-admin-profile="accrue"] .ax-data-table-card .${CONNECT_ACCOUNT_LINK_CLASS}`,
+  `html.accrue-admin[data-admin-profile="accrue"] .ax-data-table-card .${CONNECT_ACCOUNT_LINK_CLASS}:hover`,
+  `html.accrue-admin[data-admin-profile="accrue"] .ax-data-table-card .${CONNECT_ACCOUNT_LINK_CLASS}:focus-visible`,
+];
+const CONNECT_ACCOUNT_LINK_SELECTORS = [
+  `.psb-sandbox.accrue-admin .ax-data-table-grid .${CONNECT_ACCOUNT_LINK_CLASS}`,
+  `.psb-sandbox.accrue-admin .ax-data-table-grid .${CONNECT_ACCOUNT_LINK_CLASS}:hover`,
+  `.psb-sandbox.accrue-admin .ax-data-table-grid .${CONNECT_ACCOUNT_LINK_CLASS}:focus-visible`,
+  `.psb-sandbox.accrue-admin .ax-data-table-card .${CONNECT_ACCOUNT_LINK_CLASS}`,
+  `.psb-sandbox.accrue-admin .ax-data-table-card .${CONNECT_ACCOUNT_LINK_CLASS}:hover`,
+  `.psb-sandbox.accrue-admin .ax-data-table-card .${CONNECT_ACCOUNT_LINK_CLASS}:focus-visible`,
+];
 
 function sha256(buffer) {
   return crypto.createHash("sha256").update(buffer).digest("hex");
@@ -75,7 +93,7 @@ function specificityIsGreater(left, right) {
   return false;
 }
 
-function previewAssetErrors({ hooks, css, bundle, theme }) {
+function previewAssetErrors({ hooks, css, bundle, theme, connectLive }) {
   const errors = [];
   const expect = (condition, assetPath, binding) => {
     if (!condition) errors.push(`${assetPath}: missing ${binding}`);
@@ -134,6 +152,41 @@ function previewAssetErrors({ hooks, css, bundle, theme }) {
   expect(bundle.includes("--ax-base: inherit"), STORYBOOK_BUNDLE_PATH, "effective-Light inherited palette reset");
   expect(bundle.includes("color-scheme: light"), STORYBOOK_BUNDLE_PATH, "effective-Light color scheme");
   expect(bundle.includes("ax-sidebar-logo-profile-light") && bundle.includes("ax-sidebar-logo-profile-dark"), STORYBOOK_BUNDLE_PATH, "effective-Light mark visibility rules");
+
+  expect(connectLive.includes(`class="ax-link ${CONNECT_ACCOUNT_LINK_CLASS}"`), CONNECT_ACCOUNTS_LIVE_PATH, `Connect primary destination opts into ${CONNECT_ACCOUNT_LINK_CLASS}`);
+  expect(connectLive.includes("assign_new(assigns, :csp_nonce, fn -> nil end)"), CONNECT_ACCOUNTS_LIVE_PATH, "Storybook component render defaults the optional CSP nonce to nil");
+  const mountedStyleMatch = connectLive.match(/<style\s+:if=\{@csp_nonce\}\s+nonce=\{@csp_nonce\}\s+id="ax-connect-account-link-styles">([\s\S]*?)<\/style>/);
+  expect(mountedStyleMatch !== null, CONNECT_ACCOUNTS_LIVE_PATH, "nonce-authorized mounted Connect link style");
+  const mountedCss = mountedStyleMatch?.[1] || "";
+  const mountedSelectorStart = mountedCss.indexOf(MOUNTED_CONNECT_ACCOUNT_LINK_SELECTORS[0]);
+  const mountedSelectorOpen = mountedSelectorStart < 0 ? -1 : mountedCss.indexOf("{", mountedSelectorStart);
+  const mountedSelectorGroup = mountedSelectorOpen < 0 ? "" : mountedCss.slice(mountedSelectorStart, mountedSelectorOpen);
+  const mountedRule = mountedSelectorOpen < 0 ? null : extractCssBlock(mountedCss.slice(mountedSelectorStart), MOUNTED_CONNECT_ACCOUNT_LINK_SELECTORS[0]);
+  const mountedDeclarations = mountedRule ? cssDeclarations(mountedRule) : new Map();
+  for (const selector of MOUNTED_CONNECT_ACCOUNT_LINK_SELECTORS) {
+    expect(mountedSelectorGroup.split(",").map((part) => part.trim()).includes(selector), CONNECT_ACCOUNTS_LIVE_PATH, `mounted Connect selector ${selector}`);
+  }
+  expect(mountedDeclarations.get("text-decoration-line") === "underline", CONNECT_ACCOUNTS_LIVE_PATH, "mounted Connect resting and interaction underline");
+  expect(mountedDeclarations.get("text-decoration-color") === "currentColor", CONNECT_ACCOUNTS_LIVE_PATH, "mounted Connect underline follows readable text color");
+  expect(mountedDeclarations.get("text-underline-offset") === "0.15em", CONNECT_ACCOUNTS_LIVE_PATH, "mounted Connect underline offset");
+
+  const connectSelectorStart = css.indexOf(CONNECT_ACCOUNT_LINK_SELECTORS[0]);
+  const connectSelectorOpen = connectSelectorStart < 0 ? -1 : css.indexOf("{", connectSelectorStart);
+  const connectSelectorGroup = connectSelectorOpen < 0 ? "" : css.slice(connectSelectorStart, connectSelectorOpen);
+  const connectRule = connectSelectorOpen < 0 ? null : extractCssBlock(css.slice(connectSelectorStart), CONNECT_ACCOUNT_LINK_SELECTORS[0]);
+  const connectDeclarations = connectRule ? cssDeclarations(connectRule) : new Map();
+  const bundleContainsSelector = (selector) => bundle.includes(`${selector},`) ||
+    bundle.includes(`${selector} {`) || bundle.includes(`${selector}{`);
+  for (const selector of CONNECT_ACCOUNT_LINK_SELECTORS) {
+    expect(connectSelectorGroup.split(",").map((part) => part.trim()).includes(selector), STORYBOOK_NAV_CSS_PATH, `Connect preview selector ${selector}`);
+    expect(bundleContainsSelector(selector), STORYBOOK_BUNDLE_PATH, `Connect preview selector ${selector}`);
+  }
+  expect(connectDeclarations.get("text-decoration-line") === "underline", STORYBOOK_NAV_CSS_PATH, `Connect preview ${CONNECT_ACCOUNT_LINK_CLASS} resting and interaction underline`);
+  expect(connectDeclarations.get("text-decoration-color") === "currentColor", STORYBOOK_NAV_CSS_PATH, `Connect preview ${CONNECT_ACCOUNT_LINK_CLASS} uses readable current text color`);
+  expect(connectDeclarations.get("text-underline-offset") === "0.15em", STORYBOOK_NAV_CSS_PATH, `Connect preview ${CONNECT_ACCOUNT_LINK_CLASS} underline offset`);
+  for (const declaration of ["text-decoration-line: underline;", "text-decoration-color: currentColor;", "text-underline-offset: 0.15em;"]) {
+    expect(bundle.includes(declaration), STORYBOOK_BUNDLE_PATH, `Connect preview declaration ${declaration}`);
+  }
   return errors;
 }
 
@@ -260,11 +313,12 @@ function audit({ root = REPO_ROOT, catalogPath = path.join(root, CATALOG_PATH),
   const shellNavCss = read(path.join(root, STORYBOOK_NAV_CSS_PATH), STORYBOOK_NAV_CSS_PATH);
   const themeCss = read(path.join(root, THEME_CSS_PATH), THEME_CSS_PATH);
   const storybookBundle = read(path.join(root, STORYBOOK_BUNDLE_PATH), STORYBOOK_BUNDLE_PATH);
+  const connectLive = read(path.join(root, CONNECT_ACCOUNTS_LIVE_PATH), CONNECT_ACCOUNTS_LIVE_PATH);
   const adminCatalogStory = read(path.join(root, ADMIN_CATALOG_STORY_PATH), ADMIN_CATALOG_STORY_PATH);
   const couponsLive = read(path.join(root, COUPONS_LIVE_PATH), COUPONS_LIVE_PATH);
   const couponLive = read(path.join(root, COUPON_LIVE_PATH), COUPON_LIVE_PATH);
   const commercialE2e = read(path.join(root, COMMERCIAL_E2E_PATH), COMMERCIAL_E2E_PATH);
-  errors.push(...previewAssetErrors({ hooks, css: shellNavCss, bundle: storybookBundle, theme: themeCss }));
+  errors.push(...previewAssetErrors({ hooks, css: shellNavCss, bundle: storybookBundle, theme: themeCss, connectLive }));
 
   const couponCollectionAdapter = adminCatalogStory.match(/defp\s+render_screen\(\s*%\{\s*id:\s*"screen\.coupon\.collection"[\s\S]*?\n\s*end/);
   const couponDetailAdapter = adminCatalogStory.match(/defp\s+render_screen\(\s*%\{\s*id:\s*"screen\.coupon\.detail"[\s\S]*?\n\s*end/);
@@ -385,6 +439,7 @@ function runSelfTest() {
       css: fs.readFileSync(path.join(REPO_ROOT, STORYBOOK_NAV_CSS_PATH), "utf8"),
       bundle: fs.readFileSync(path.join(REPO_ROOT, STORYBOOK_BUNDLE_PATH), "utf8"),
       theme: fs.readFileSync(path.join(REPO_ROOT, THEME_CSS_PATH), "utf8"),
+      connectLive: fs.readFileSync(path.join(REPO_ROOT, CONNECT_ACCOUNTS_LIVE_PATH), "utf8"),
     };
     if (previewAssetErrors(previewAssets).length > 0) {
       throw new Error("self-test baseline is not clean across all preview source and bundle bindings");
@@ -442,6 +497,42 @@ function runSelfTest() {
       throw new Error("self-test did not reject the missing preview rule with its exact asset path and binding");
     }
 
+    const missingConnectOptIn = previewAssetErrors({
+      ...previewAssets,
+      connectLive: previewAssets.connectLive.replace(`ax-link ${CONNECT_ACCOUNT_LINK_CLASS}`, "ax-link"),
+    });
+    const missingConnectOptInError = `${CONNECT_ACCOUNTS_LIVE_PATH}: missing Connect primary destination opts into ${CONNECT_ACCOUNT_LINK_CLASS}`;
+    if (!missingConnectOptIn.some((error) => error === missingConnectOptInError)) {
+      throw new Error(`self-test did not reject the missing Connect source opt-in ${CONNECT_ACCOUNT_LINK_CLASS}`);
+    }
+
+    const missingMountedNonceStyle = previewAssetErrors({
+      ...previewAssets,
+      connectLive: previewAssets.connectLive.replace("nonce={@csp_nonce}", "nonce={nil}"),
+    });
+    const missingMountedNonceStyleError = `${CONNECT_ACCOUNTS_LIVE_PATH}: missing nonce-authorized mounted Connect link style`;
+    if (!missingMountedNonceStyle.some((error) => error === missingMountedNonceStyleError)) {
+      throw new Error("self-test did not reject a missing mounted Connect style nonce binding");
+    }
+
+    const missingConnectRule = previewAssetErrors({
+      ...previewAssets,
+      css: previewAssets.css.replaceAll(CONNECT_ACCOUNT_LINK_CLASS, "ax-connect-account-link-missing"),
+    });
+    const missingConnectSelectorError = `${STORYBOOK_NAV_CSS_PATH}: missing Connect preview selector ${CONNECT_ACCOUNT_LINK_SELECTORS[0]}`;
+    if (!missingConnectRule.some((error) => error === missingConnectSelectorError)) {
+      throw new Error("self-test did not reject a missing Connect preview selector with its exact selector");
+    }
+
+    const staleConnectBundle = previewAssetErrors({
+      ...previewAssets,
+      bundle: previewAssets.bundle.replaceAll(CONNECT_ACCOUNT_LINK_CLASS, "ax-connect-account-link-stale"),
+    });
+    const staleConnectBundleError = `${STORYBOOK_BUNDLE_PATH}: missing Connect preview selector ${CONNECT_ACCOUNT_LINK_SELECTORS[0]}`;
+    if (!staleConnectBundle.some((error) => error === staleConnectBundleError)) {
+      throw new Error("self-test did not reject a stale Connect preview bundle with its exact selector");
+    }
+
     const missingResetToken = "--ax-base";
     const missingReset = previewAssetErrors({
       ...previewAssets,
@@ -477,6 +568,10 @@ function runSelfTest() {
       "PASS clean asset bindings: hook initializer, nonce style, preview CSS and served bundle",
       `PASS negative control: stale bundle reports ${STORYBOOK_BUNDLE_PATH} and its missing marker`,
       `PASS negative control: missing CSS rule reports ${STORYBOOK_NAV_CSS_PATH} and its missing binding`,
+      `PASS negative control: missing Connect source class reports ${CONNECT_ACCOUNTS_LIVE_PATH} and ${CONNECT_ACCOUNT_LINK_CLASS}`,
+      `PASS negative control: missing mounted Connect style nonce reports ${CONNECT_ACCOUNTS_LIVE_PATH}`,
+      `PASS negative control: missing Connect preview selector reports ${STORYBOOK_NAV_CSS_PATH}`,
+      `PASS negative control: stale Connect bundle reports ${STORYBOOK_BUNDLE_PATH}`,
       `PASS negative control: missing effective-Light reset reports exact token ${missingResetToken}`,
       `PASS negative control: extra effective-Light reset reports exact token ${extraResetToken}`,
       "PASS negative control: corrupted effective-Light selector is rejected",

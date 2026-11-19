@@ -18,6 +18,9 @@ const FLOW_ROUTE = `${STORY_ROOT}/flows/commercial`;
 const COLLECTION_TAB = "coupon_collection_default";
 const COUPON_ID = "00000000-0000-0000-0000-000000002573";
 const CODE_ID = "00000000-0000-0000-0000-000000002579";
+const CONNECT_ACCOUNT_ID = "00000000-0000-0000-0000-000000002586";
+const CONNECT_COLLECTION_ROUTE = `${STORY_ROOT}/pages/connected_accounts?tab=collection_default`;
+const CONNECT_MOUNTED_ROUTE = "/billing/connect?q=acct_1Qr7Lm4Nv8Kp2Tx6&view=all";
 const SOURCE_PATHS = [
   "scripts/dev/phase25712-storybook-preflight.mjs",
   "accrue_admin/e2e/admin-commercial-route-phase25712.spec.js",
@@ -53,6 +56,18 @@ const PAYMENT_SOURCE_PATHS = [
   "accrue_admin/storybook/_support/payment_page_scenarios.ex",
   "storybook/pages/payment.story.exs",
   "accrue_admin/lib/accrue_admin/live/charge_live.ex",
+];
+const CONNECT_SOURCE_PATHS = [
+  "accrue_admin/e2e/admin-commercial-route-phase25712.spec.js",
+  "accrue_admin/lib/accrue_admin/live/connect_accounts_live.ex",
+  "accrue_admin/lib/accrue_admin/live/connect_account_live.ex",
+  "accrue_admin/storybook/_support/admin_catalog_connected_accounts_scenarios.ex",
+  "accrue_admin/storybook/_support/admin_catalog_story.ex",
+  "storybook/pages/connected_accounts.story.exs",
+  "accrue_admin/assets/js/storybook_hooks.js",
+  "accrue_admin/assets/css/storybook_shell_nav.css",
+  "accrue_admin/priv/static/storybook.css",
+  "accrue_admin/priv/static/storybook.js",
 ];
 
 test.use({ trace: "off" });
@@ -911,6 +926,388 @@ test("257.12 payment Storybook previews keep native navigation and static eviden
   const receiptPath = path.join(evidenceDir, `receipt-${LANE_NONCE}.json`);
   fs.writeFileSync(receiptPath, `${JSON.stringify(receipt, null, 2)}\n`, { flag: "wx" });
   console.log(`Phase 257.12 payment receipt: ${path.relative(REPO_ROOT, receiptPath)}`);
+});
+
+test("257.12 Connect Storybook account link stays visible across layouts and preserves return", async (
+  { page, request },
+  testInfo,
+) => {
+  test.setTimeout(90_000);
+  const startedAt = performance.now();
+  const health = await assertOwnedLaneIdentity(request, testInfo);
+  await reset(request);
+  await seed(request, "admin-catalog-storybook");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await setInitialSavedPreference(page.context(), "light");
+
+  const runDir = path.join(EVIDENCE_ROOT, `connect-preview-${LANE_NONCE}`);
+  if (fs.existsSync(runDir)) throw new Error(`Refusing to replace immutable evidence directory ${runDir}`);
+  fs.mkdirSync(EVIDENCE_ROOT, { recursive: true });
+  fs.mkdirSync(runDir, { recursive: false });
+  const sourceDigests = fileDigests(CONNECT_SOURCE_PATHS);
+  const sourceRevisionSha = sourceRevision();
+
+  await login(page, CONNECT_COLLECTION_ROUTE);
+  await waitForStorybook(page);
+  await expect(page).toHaveURL(new RegExp(`/pages/connected_accounts\\?tab=collection_default$`));
+  await expect(page.locator("#accrue-admin-shell")).toHaveAttribute("data-admin-profile", "accrue");
+  await expect(page.locator("#accrue-admin-shell")).toHaveAttribute("data-theme", "system");
+  await assertNativeEffectiveMode(page, "light", "light");
+  const assets = await assetIdentity(page);
+
+  const row = page.locator(`.ax-data-table-grid tr[data-row-id="${CONNECT_ACCOUNT_ID}"]:visible`);
+  const accountLink = row.locator("a.ax-connect-account-link");
+  await expect(row).toBeVisible();
+  await expect(row).toContainText("Harbor Market");
+  await expect(row).toContainText("payouts@harbor-market.example");
+  await expect(accountLink).toBeVisible();
+  await expect(accountLink).toHaveClass(/ax-link.*ax-connect-account-link/);
+  const previewDetailHref = await accountLink.getAttribute("href");
+  expect(previewDetailHref).toContain(`/connect/${CONNECT_ACCOUNT_ID}`);
+  const previewDetailUrl = new URL(previewDetailHref, page.url());
+  const previewReturnTo = previewDetailUrl.searchParams.get("return_to");
+  expect(previewDetailUrl.searchParams.get("org")).toBe("storybook-connected-accounts");
+  expect(new URL(previewReturnTo, page.url()).searchParams.get("view")).toBe("all");
+
+  const readLinkStyle = async (link) => link.evaluate((element) => {
+    const colorChannels = (value) => {
+      const match = value.match(/rgba?\(([^)]+)\)/i);
+      if (!match) return null;
+      const parts = match[1].split(",").map((part) => Number.parseFloat(part.trim()));
+      return [parts[0], parts[1], parts[2], parts[3] === undefined ? 1 : parts[3]];
+    };
+    let background = [255, 255, 255, 1];
+    const ancestors = [];
+    for (let node = element; node; node = node.parentElement) ancestors.push(node);
+    for (const node of ancestors.reverse()) {
+      const foreground = colorChannels(getComputedStyle(node).backgroundColor);
+      if (!foreground) continue;
+      const alpha = foreground[3];
+      background = [0, 1, 2].map((index) => Math.round(foreground[index] * alpha + background[index] * (1 - alpha))).concat(1);
+    }
+    const style = getComputedStyle(element);
+    const luminance = (value) => {
+      const channels = colorChannels(value);
+      if (!channels) return null;
+      const linear = channels.slice(0, 3).map((channel) => {
+        const normalized = channel / 255;
+        return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
+      });
+      return linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722;
+    };
+    const foregroundLuminance = luminance(style.color);
+    const backgroundColor = `rgb(${background[0]}, ${background[1]}, ${background[2]})`;
+    const backgroundLuminance = luminance(backgroundColor);
+    const [lighter, darker] = [foregroundLuminance, backgroundLuminance].sort((left, right) => right - left);
+    const bounds = element.getBoundingClientRect();
+    return {
+      color: style.color,
+      background: backgroundColor,
+      contrast: Number(((lighter + 0.05) / (darker + 0.05)).toFixed(3)),
+      text_decoration_line: style.textDecorationLine,
+      text_decoration_color: style.textDecorationColor,
+      text_underline_offset: style.textUnderlineOffset,
+      hovered: element.matches(":hover"),
+      focus_visible: element.matches(":focus-visible"),
+      visible_rect: { width: Math.round(bounds.width), height: Math.round(bounds.height) },
+    };
+  });
+  const assertVisibleLink = (reading, state) => {
+    expect(reading.text_decoration_line, `${state} link underline`).toContain("underline");
+    expect(reading.text_decoration_color, `${state} underline follows text color`).toBe(reading.color);
+    expect(reading.contrast, `${state} link text contrast`).toBeGreaterThanOrEqual(4.5);
+    expect(reading.visible_rect.width, `${state} link has visible width`).toBeGreaterThan(0);
+  };
+  const captureRect = async (link, state) => {
+    const box = await link.boundingBox();
+    expect(box, `${state} link has a screenshot bounding box`).toBeTruthy();
+    expect(box.x, `${state} link is inside the viewport horizontally`).toBeGreaterThanOrEqual(0);
+    expect(box.y, `${state} link is inside the viewport vertically`).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width, `${state} link fits the viewport horizontally`).toBeLessThanOrEqual(1280);
+    expect(box.y + box.height, `${state} link fits the viewport vertically`).toBeLessThanOrEqual(900);
+    return Object.fromEntries(["x", "y", "width", "height"].map((key) => [key, Math.round(box[key])]));
+  };
+
+  const disabledPreviewRule = await page.evaluate(() => {
+    const style = document.querySelector("style#ax-storybook-shell-nav");
+    if (!style?.sheet) throw new Error("injected Storybook preview stylesheet is unavailable");
+    const sheet = style.sheet;
+    const targets = [...sheet.cssRules]
+      .map((rule, index) => ({ index, cssText: rule.cssText }))
+      .filter(({ cssText }) => cssText.includes("ax-connect-account-link"));
+    if (targets.length !== 1) throw new Error(`expected one Connect preview rule, found ${targets.length}`);
+    sheet.deleteRule(targets[0].index);
+    return targets[0];
+  });
+  expect((await readLinkStyle(accountLink)).text_decoration_line).toBe("none");
+  await accountLink.scrollIntoViewIfNeeded();
+  const previewCaptureRect = await captureRect(accountLink, "Storybook preview");
+  const beforeImage = await page.screenshot({ path: path.join(runDir, "connect-link-preview-rule-disabled-light-1280x900.png") });
+  await page.evaluate(({ cssText, index }) => {
+    const sheet = document.querySelector("style#ax-storybook-shell-nav")?.sheet;
+    if (!sheet) throw new Error("injected Storybook preview stylesheet disappeared");
+    sheet.insertRule(cssText, index);
+  }, disabledPreviewRule);
+
+  const tableRest = await readLinkStyle(accountLink);
+  assertVisibleLink(tableRest, "table resting");
+  expect(await captureRect(accountLink, "Storybook preview after rule restore")).toEqual(previewCaptureRect);
+  const previewAfterImage = await page.screenshot({ path: path.join(runDir, "connect-link-preview-enabled-light-1280x900.png") });
+  expect(sha256(beforeImage), "Storybook before/after screenshots include the visible rule change").not.toBe(sha256(previewAfterImage));
+  await accountLink.hover();
+  const tableHover = await readLinkStyle(accountLink);
+  expect(tableHover.hovered).toBe(true);
+  assertVisibleLink(tableHover, "table hover");
+  await page.keyboard.press("Tab");
+  await accountLink.focus();
+  const tableFocus = await readLinkStyle(accountLink);
+  expect(tableFocus.focus_visible).toBe(true);
+  assertVisibleLink(tableFocus, "table keyboard focus");
+
+  await clickNativeMode(page, "dark");
+  const tableDark = await readLinkStyle(accountLink);
+  assertVisibleLink(tableDark, "table dark-theme resting");
+
+  await page.setViewportSize({ width: 320, height: 900 });
+  const card = page.locator(`.ax-data-table-card[data-row-id="${CONNECT_ACCOUNT_ID}"]:visible`);
+  const cardLink = card.locator("a.ax-connect-account-link");
+  await expect(card).toBeVisible();
+  await expect(card).toContainText("Harbor Market");
+  await expect(cardLink).toBeVisible();
+  const cardRest = await readLinkStyle(cardLink);
+  assertVisibleLink(cardRest, "320px card resting");
+  await cardLink.hover();
+  const cardHover = await readLinkStyle(cardLink);
+  expect(cardHover.hovered).toBe(true);
+  assertVisibleLink(cardHover, "320px card hover");
+  await page.keyboard.press("Tab");
+  await cardLink.focus();
+  const cardFocus = await readLinkStyle(cardLink);
+  expect(cardFocus.focus_visible).toBe(true);
+  assertVisibleLink(cardFocus, "320px card keyboard focus");
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  let mountedDocumentResponse = null;
+  page.on("response", (response) => {
+    if (response.request().resourceType() !== "document") return;
+    try {
+      if (new URL(response.url()).pathname === "/billing/connect") mountedDocumentResponse = response;
+    } catch {
+      // Non-URL browser responses are outside this local owned route receipt.
+    }
+  });
+  await login(page, CONNECT_MOUNTED_ROUTE);
+  await page.waitForFunction(() => document.querySelector(".phx-connected") !== null, undefined, { timeout: 15_000 });
+  await expect(page).toHaveURL(new RegExp(`/billing/connect\\?q=acct_1Qr7Lm4Nv8Kp2Tx6(?:&|$)`));
+  await expect(page.locator("#accrue-admin-shell")).toHaveAttribute("data-admin-profile", "accrue");
+  const mountedLightControl = page.locator('#accrue-admin-shell [data-theme-target="light"]');
+  if (await mountedLightControl.getAttribute("aria-checked") !== "true") await mountedLightControl.click();
+  await expect(mountedLightControl).toHaveAttribute("aria-checked", "true");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+
+  const mountedRow = page.locator(`.ax-data-table-grid tr[data-row-id="${CONNECT_ACCOUNT_ID}"]:visible`);
+  const mountedLink = mountedRow.locator("a.ax-connect-account-link");
+  await expect(mountedRow).toBeVisible();
+  await expect(mountedRow).toContainText("acct_1Qr7Lm4Nv8Kp2Tx6");
+  await expect(mountedRow).toContainText("Organization storybook-connected-accounts");
+  await expect(page).not.toHaveURL(/(?:^|[?&])org=/);
+  await expect(mountedLink).toBeVisible();
+
+  const mountedStyle = page.locator("style#ax-connect-account-link-styles");
+  await expect(mountedStyle).toHaveCount(1);
+  const mountedStyleNonce = await mountedStyle.getAttribute("nonce");
+  expect(mountedStyleNonce).toBeTruthy();
+  expect(mountedDocumentResponse, "mounted document response is recorded").toBeTruthy();
+  const mountedCsp = mountedDocumentResponse.headers()["content-security-policy"];
+  expect(mountedCsp).toContain(`'nonce-${mountedStyleNonce}'`);
+  const mountedStyleIdentity = await mountedStyle.evaluate((element) => ({
+    cssom_usable: Boolean(element.sheet && element.sheet.cssRules.length > 0),
+    rules: element.sheet ? [...element.sheet.cssRules].map((rule) => rule.cssText) : [],
+  }));
+  expect(mountedStyleIdentity.cssom_usable).toBe(true);
+  expect(mountedStyleIdentity.rules.join("\n")).toContain("ax-connect-account-link");
+
+  const disabledMountedRule = await page.evaluate(() => {
+    const style = document.querySelector("style#ax-connect-account-link-styles");
+    if (!style?.sheet) throw new Error("mounted Connect nonce stylesheet is unavailable");
+    const sheet = style.sheet;
+    const targets = [...sheet.cssRules]
+      .map((rule, index) => ({ index, cssText: rule.cssText }))
+      .filter(({ cssText }) => cssText.includes("ax-connect-account-link"));
+    if (targets.length !== 1) throw new Error(`expected one mounted Connect rule, found ${targets.length}`);
+    sheet.deleteRule(targets[0].index);
+    return targets[0];
+  });
+  expect((await readLinkStyle(mountedLink)).text_decoration_line).toBe("none");
+  const mountedCaptureRect = await captureRect(mountedLink, "mounted Connect");
+  const mountedBeforeImage = await page.screenshot({ path: path.join(runDir, "connect-link-mounted-rule-disabled-light-1280x900.png") });
+  await page.evaluate(({ cssText, index }) => {
+    const sheet = document.querySelector("style#ax-connect-account-link-styles")?.sheet;
+    if (!sheet) throw new Error("mounted Connect nonce stylesheet disappeared");
+    sheet.insertRule(cssText, index);
+  }, disabledMountedRule);
+  const mountedTableRest = await readLinkStyle(mountedLink);
+  assertVisibleLink(mountedTableRest, "mounted table resting");
+  expect(await captureRect(mountedLink, "mounted Connect after rule restore")).toEqual(mountedCaptureRect);
+  const mountedAfterImage = await page.screenshot({ path: path.join(runDir, "connect-link-mounted-enabled-light-1280x900.png") });
+  expect(sha256(mountedBeforeImage), "mounted before/after screenshots include the visible rule change").not.toBe(sha256(mountedAfterImage));
+  await mountedLink.hover();
+  const mountedTableHover = await readLinkStyle(mountedLink);
+  expect(mountedTableHover.hovered).toBe(true);
+  assertVisibleLink(mountedTableHover, "mounted table hover");
+  await page.keyboard.press("Tab");
+  await mountedLink.focus();
+  const mountedTableFocus = await readLinkStyle(mountedLink);
+  expect(mountedTableFocus.focus_visible).toBe(true);
+  assertVisibleLink(mountedTableFocus, "mounted table keyboard focus");
+
+  await page.locator('#accrue-admin-shell [data-theme-target="dark"]').click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  const mountedDark = await readLinkStyle(mountedLink);
+  assertVisibleLink(mountedDark, "mounted table dark-theme resting");
+  await page.locator('#accrue-admin-shell [data-theme-target="light"]').click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+
+  await page.setViewportSize({ width: 320, height: 900 });
+  const mountedCard = page.locator(`.ax-data-table-card[data-row-id="${CONNECT_ACCOUNT_ID}"]:visible`);
+  const mountedCardLink = mountedCard.locator("a.ax-connect-account-link");
+  await expect(mountedCard).toBeVisible();
+  await expect(mountedCardLink).toBeVisible();
+  const mountedCardRest = await readLinkStyle(mountedCardLink);
+  assertVisibleLink(mountedCardRest, "mounted 320px card resting");
+  await mountedCardLink.hover();
+  const mountedCardHover = await readLinkStyle(mountedCardLink);
+  expect(mountedCardHover.hovered).toBe(true);
+  assertVisibleLink(mountedCardHover, "mounted 320px card hover");
+  await page.keyboard.press("Tab");
+  await mountedCardLink.focus();
+  const mountedCardFocus = await readLinkStyle(mountedCardLink);
+  expect(mountedCardFocus.focus_visible).toBe(true);
+  assertVisibleLink(mountedCardFocus, "mounted 320px card keyboard focus");
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const productWidth = await page.locator(".ax-page").evaluate((element) => Math.round(element.getBoundingClientRect().width));
+  expect(productWidth).toBe(976);
+  const detailHref = await mountedLink.getAttribute("href");
+  expect(detailHref).toContain(`/connect/${CONNECT_ACCOUNT_ID}`);
+  const detailUrl = new URL(detailHref, page.url());
+  const returnTo = detailUrl.searchParams.get("return_to");
+  expect(returnTo).toBeTruthy();
+  const expectedReturn = new URL(returnTo, page.url());
+  expect(expectedReturn.pathname).toBe("/billing/connect");
+  expect(expectedReturn.searchParams.get("q")).toBe("acct_1Qr7Lm4Nv8Kp2Tx6");
+  expect(expectedReturn.searchParams.get("view")).toBe("all");
+  expect(expectedReturn.searchParams.has("org")).toBe(false);
+  await mountedLink.click();
+  await expect(page).toHaveURL(new RegExp(`/billing/connect/${CONNECT_ACCOUNT_ID}(?:\\?|$)`));
+  await expect(page.locator('[data-role="connect-account-identity"]')).toContainText("acct_1Qr7Lm4Nv8Kp2Tx6");
+  const breadcrumb = page.locator("main .ax-page > nav.ax-breadcrumbs[aria-label=\"Breadcrumb\"]");
+  await expect(breadcrumb).toHaveCount(1);
+  const returnLink = breadcrumb.locator("a.ax-breadcrumbs-link");
+  await expect(returnLink).toHaveCount(1);
+  const breadcrumbUrl = new URL(await returnLink.getAttribute("href"), page.url());
+  expect(breadcrumbUrl.pathname).toBe(expectedReturn.pathname);
+  expect(breadcrumbUrl.searchParams.get("q")).toBe("acct_1Qr7Lm4Nv8Kp2Tx6");
+  expect(breadcrumbUrl.searchParams.get("view")).toBe("all");
+  expect(breadcrumbUrl.searchParams.has("org")).toBe(false);
+  await returnLink.click();
+  await expect(page).toHaveURL(new RegExp(`/billing/connect\\?q=acct_1Qr7Lm4Nv8Kp2Tx6(?:&|$)`));
+  expect(new URL(page.url()).searchParams.get("view")).toBe("all");
+  expect(new URL(page.url()).searchParams.has("org")).toBe(false);
+  await expect(page.locator(`tr[data-row-id="${CONNECT_ACCOUNT_ID}"]`)).toBeVisible();
+
+  const mountedProductWidth = productWidth;
+
+  const receipt = {
+    schema: "phase25712-connect-preview-affordance-v1",
+    generated_at: new Date().toISOString(),
+    source_revision: sourceRevisionSha,
+    source_sha256: sourceDigests,
+    lane: {
+      name: "admin-test",
+      nonce: LANE_NONCE,
+      database: health.database,
+      role: health.role,
+      address: health.address,
+      port: health.port,
+      partition: health.partition,
+      pid: health.pid,
+      base_url: testInfo.project.use.baseURL,
+    },
+    routes: { storybook_collection: CONNECT_COLLECTION_ROUTE, mounted_collection: CONNECT_MOUNTED_ROUTE },
+    browser_identity: {
+      viewport_css_px: { width: 1280, height: 900 },
+      mounted_product_width_css_px: mountedProductWidth,
+      device_scale_factor: 1,
+      zoom: 1,
+      profile: "accrue",
+    },
+    assets,
+    identity: {
+      local_record_id: CONNECT_ACCOUNT_ID,
+      stripe_account_id: "acct_1Qr7Lm4Nv8Kp2Tx6",
+      storybook_owner_label: "Harbor Market",
+      mounted_global_owner_reference: "Organization storybook-connected-accounts",
+    },
+    mounted_nonce_style: {
+      id: "ax-connect-account-link-styles",
+      nonce_matches_document_csp: true,
+      cssom_usable: mountedStyleIdentity.cssom_usable,
+      rules: mountedStyleIdentity.rules,
+    },
+    measurements: {
+      screenshot_targets: {
+        storybook_preview_1280x900: previewCaptureRect,
+        mounted_connect_1280x900: mountedCaptureRect,
+      },
+      preview_table_rest: tableRest,
+      preview_table_hover: tableHover,
+      preview_table_keyboard_focus: tableFocus,
+      preview_table_dark: tableDark,
+      preview_card_320_rest: cardRest,
+      preview_card_320_hover: cardHover,
+      preview_card_320_keyboard_focus: cardFocus,
+      mounted_table_rest: mountedTableRest,
+      mounted_table_hover: mountedTableHover,
+      mounted_table_keyboard_focus: mountedTableFocus,
+      mounted_table_dark: mountedDark,
+      mounted_card_320_rest: mountedCardRest,
+      mounted_card_320_hover: mountedCardHover,
+      mounted_card_320_keyboard_focus: mountedCardFocus,
+    },
+    images: {
+      preview_rule_disabled: { path: "connect-link-preview-rule-disabled-light-1280x900.png", sha256: sha256(beforeImage), meaning: "Matched Storybook route and state with only the new preview opt-in rule temporarily disabled." },
+      preview_rule_enabled: { path: "connect-link-preview-enabled-light-1280x900.png", sha256: sha256(previewAfterImage) },
+      mounted_rule_disabled: { path: "connect-link-mounted-rule-disabled-light-1280x900.png", sha256: sha256(mountedBeforeImage), meaning: "Matched mounted route and state with only the nonce-authorized Connect rule temporarily disabled." },
+      mounted_rule_enabled: { path: "connect-link-mounted-enabled-light-1280x900.png", sha256: sha256(mountedAfterImage) },
+    },
+    return: {
+      storybook_preview_detail_href: previewDetailHref,
+      synthetic_storybook_scope_clicked: false,
+      mounted_detail_href: detailHref,
+      mounted_return_to: returnTo,
+      route_after_return: `${new URL(page.url()).pathname}${new URL(page.url()).search}`,
+    },
+    unassessed_visual_states_preserved: [
+      { id: "initial-error-storybook-visual", status: "unassessed", source: "accrue_admin/lib/accrue_admin/dev/admin_catalog/connected_accounts.ex → Queries.ConnectAccounts/Repo.all; story path: accrue_admin/storybook/pages/connected_accounts.story.exs", reason: "The production story has no safe scenario input to make the initial query fail.", reopening_evidence: "When a safe production-renderer failed-read seam exists, capture the unavailable state with its exact route/scenario/CSS viewport/theme/zoom and current source hashes. Plan 02 real LiveView failure/retry tests remain behavior evidence only." },
+      { id: "unknown-snapshot-visual", status: "not_captured_behavior_checked_only", source: "accrue_admin/lib/accrue_admin/live/connect_accounts_live.ex", reason: "The Unknown-snapshot row has no accepted image.", reopening_evidence: "A useful source-bound image of the Unknown row if a visual review question arises; current DOM assertion is not a visual review." },
+      { id: "local-deauthorization-visual", status: "not_captured_behavior_checked_only", source: "accrue_admin/lib/accrue_admin/live/connect_accounts_live.ex", reason: "The Local-deauthorization row has no accepted image.", reopening_evidence: "A useful source-bound image if a visual review question arises; current DOM assertion keeps authorization distinct from snapshot readiness." },
+      { id: "summary-read-failure-visual", status: "not_captured_behavior_checked_only", source: "accrue_admin/lib/accrue_admin/live/connect_accounts_live.ex and accrue_admin/lib/accrue_admin/copy/connect.ex", reason: "The new parent-level summary read recovery state is covered by a mounted LiveView test but has no accepted browser image.", reopening_evidence: "Capture the mounted Connected accounts unavailable state and successful Retry at an exact route, scenario, CSS viewport, theme, zoom, brand profile, and source revision when a safe browser failure input is available." },
+    ],
+    limits: [
+      "The mounted nonce rule applies only to the Connect component under the Accrue root; the preview rule applies only to the Storybook sandbox. Shared table styles remain unchanged.",
+      "The synthetic Storybook organization link is recorded but never opened as a mounted organization route; AuthHook scope rejection remains intact.",
+      "The matched images isolate each new rule on its own route and state; they do not claim historical Storybook evidence.",
+      "Local fixtures establish no live-provider outcomes, and these checks do not measure operator comprehension.",
+    ],
+    elapsed_ms: Math.round(performance.now() - startedAt),
+    test_output: path.relative(REPO_ROOT, testInfo.outputDir),
+  };
+  const receiptPath = path.join(runDir, `receipt-${LANE_NONCE}.json`);
+  fs.writeFileSync(receiptPath, `${JSON.stringify(receipt, null, 2)}\n`, { flag: "wx" });
+  console.log(`Phase 257.12 Connect preview receipt: ${path.relative(REPO_ROOT, receiptPath)}`);
 });
 
 async function assetIdentity(page) {

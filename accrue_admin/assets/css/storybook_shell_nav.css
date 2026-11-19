@@ -94,3 +94,16 @@ html.psb:not([class~="psb:dark"]) .psb-sandbox.accrue-admin .ax-shell[data-admin
 html.psb:not([class~="psb:dark"]) .psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"][data-theme="system"] .ax-sidebar-logo-profile-dark {
   display: none;
 }
+
+/* Keep the connected-account destination discoverable in the Storybook sample.
+   The opt-in class leaves mounted table links under their shared style owner. */
+.psb-sandbox.accrue-admin .ax-data-table-grid .ax-connect-account-link,
+.psb-sandbox.accrue-admin .ax-data-table-grid .ax-connect-account-link:hover,
+.psb-sandbox.accrue-admin .ax-data-table-grid .ax-connect-account-link:focus-visible,
+.psb-sandbox.accrue-admin .ax-data-table-card .ax-connect-account-link,
+.psb-sandbox.accrue-admin .ax-data-table-card .ax-connect-account-link:hover,
+.psb-sandbox.accrue-admin .ax-data-table-card .ax-connect-account-link:focus-visible {
+  text-decoration-line: underline;
+  text-decoration-color: currentColor;
+  text-underline-offset: 0.15em;
+}

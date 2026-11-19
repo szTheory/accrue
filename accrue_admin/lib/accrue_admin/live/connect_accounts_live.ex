@@ -114,6 +114,7 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
   @impl true
   def render(assigns) do
     assigns = Map.put_new(assigns, :summary_error?, false)
+    assigns = assign_new(assigns, :csp_nonce, fn -> nil end)
 
     ~H"""
     <AppShell.app_shell
@@ -125,6 +126,18 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
       current_owner_scope={assigns[:current_owner_scope]}
       active_organization_name={@active_organization_name}
     >
+      <style :if={@csp_nonce} nonce={@csp_nonce} id="ax-connect-account-link-styles">
+        html.accrue-admin[data-admin-profile="accrue"] .ax-data-table-grid .ax-connect-account-link,
+        html.accrue-admin[data-admin-profile="accrue"] .ax-data-table-grid .ax-connect-account-link:hover,
+        html.accrue-admin[data-admin-profile="accrue"] .ax-data-table-grid .ax-connect-account-link:focus-visible,
+        html.accrue-admin[data-admin-profile="accrue"] .ax-data-table-card .ax-connect-account-link,
+        html.accrue-admin[data-admin-profile="accrue"] .ax-data-table-card .ax-connect-account-link:hover,
+        html.accrue-admin[data-admin-profile="accrue"] .ax-data-table-card .ax-connect-account-link:focus-visible {
+          text-decoration-line: underline;
+          text-decoration-color: currentColor;
+          text-underline-offset: 0.15em;
+        }
+      </style>
       <section class="ax-page">
         <PageHeader.page_header
           breadcrumb_group="Connect"
@@ -607,7 +620,7 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
 
     ~H"""
     <DataTable.identity_cell label={@label}>
-      <:primary><.link href={@href} class="ax-link"><%= @label %></.link></:primary>
+      <:primary><.link href={@href} class="ax-link ax-connect-account-link"><%= @label %></.link></:primary>
       <:secondary><IdBadge.id_badge id={@badge_id} id_value={@id_value} label="Copy connected account ID" copy_label="connected account ID" variant="plain" /></:secondary>
     </DataTable.identity_cell>
     """
