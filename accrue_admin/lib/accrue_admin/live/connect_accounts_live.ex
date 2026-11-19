@@ -19,6 +19,7 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
 
   alias AccrueAdmin.Copy
   alias AccrueAdmin.Copy.Connect, as: ConnectCopy
+  alias AccrueAdmin.OwnerScope
   alias AccrueAdmin.Queries.ConnectAccounts
   alias AccrueAdmin.ScopedPath
 
@@ -217,7 +218,7 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
               width: 18,
               render: &account_link(&1, @admin_mount_path, @current_owner_scope, @params, :table)
             },
-            %{label: Copy.connect_accounts_table_column_owner(), width: 18, render: &owner_summary/1},
+            %{label: Copy.connect_accounts_table_column_owner(), width: 18, render: &owner_summary(&1, @current_owner_scope)},
             %{label: ConnectCopy.connect_accounts_table_column_contact(), width: 16, render: &contact_summary/1},
             %{label: Copy.connect_accounts_table_column_readiness(), width: 24, render: &readiness_summary(&1, @current_owner_scope)},
             %{label: Copy.connect_accounts_table_column_override(), width: 12, render: &override_summary(&1, @current_owner_scope)},
@@ -225,7 +226,7 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
           ]}
           card_title={&account_link(&1, @admin_mount_path, @current_owner_scope, @params, :card)}
           card_fields={[
-            %{label: Copy.connect_accounts_table_column_owner(), render: &owner_summary/1},
+            %{label: Copy.connect_accounts_table_column_owner(), render: &owner_summary(&1, @current_owner_scope)},
             %{label: ConnectCopy.connect_accounts_table_column_contact(), render: &contact_summary/1},
             %{label: Copy.connect_accounts_table_column_readiness(), render: &readiness_summary(&1, @current_owner_scope)},
             %{label: Copy.connect_accounts_table_column_override(), render: &override_summary(&1, @current_owner_scope)},
@@ -615,8 +616,15 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
   defp stringify_keys(map),
     do: Map.new(map, fn {key, value} -> {to_string(key), to_string(value)} end)
 
-  defp owner_summary(row),
-    do: "#{row.owner_type || Copy.connect_accounts_row_owner_fallback()} #{row.owner_id || "--"}"
+  defp owner_summary(row, owner_scope) do
+    case OwnerScope.billed_organization_name(row, owner_scope) do
+      nil ->
+        "#{row.owner_type || Copy.connect_accounts_row_owner_fallback()} #{row.owner_id || "--"}"
+
+      organization_name ->
+        organization_name
+    end
+  end
 
   defp contact_summary(row) do
     [
