@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 
 const SCRIPT_PATH = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(SCRIPT_PATH), "../..");
+const SCRIPT_REPO_PATH = "scripts/dev/phase25712-storybook-preflight.mjs";
 const CATALOG_PATH = ".planning/phases/257.1-admin-scenario-design-review-and-coverage/257.1-CATALOG.json";
 const DISPOSITIONS_PATH = ".planning/phases/257.2-admin-shared-pattern-remediation/257.2-DISPOSITIONS.json";
 const FOLLOWUPS_PATH = ".planning/phases/257.2-admin-shared-pattern-remediation/257.2-FOLLOWUPS.md";
@@ -30,6 +31,53 @@ const PHASE_12_OWNER_FEEDBACK_REFS = [
 const CONNECT_RECEIPT_PATH = `${PHASE_12_DIR}/evidence/connect-preview-0c5d24aa0bdd488dba9ff9616768b7f85d3f/receipt-0c5d24aa0bdd488dba9ff9616768b7f85d3f.json`;
 const COMMERCIAL_RECEIPT_PATH = `${PHASE_12_DIR}/evidence/commercial-ff4516336da133aa8640e517171837530d5c/receipt-ff4516336da133aa8640e517171837530d5c.json`;
 const PAYMENT_RECEIPT_PATH = `${PHASE_12_DIR}/evidence/payment-after-task2-5edd60c40301d06822aefcb0ff8393b7905c/receipt-5edd60c40301d06822aefcb0ff8393b7905c.json`;
+const PAYMENT_TASK1_AFTER_DIR = `${PHASE_12_DIR}/evidence/payment-after-task1-ad7c1e2d540e837f33715305b1300c17cdf0`;
+const PAYMENT_TASK2_AFTER_DIR = `${PHASE_12_DIR}/evidence/payment-after-task2-5edd60c40301d06822aefcb0ff8393b7905c`;
+const PAYMENT_STATE_CAPTURE_FILES = {
+  questioned_payment: { directory: PAYMENT_TASK1_AFTER_DIR, image: "questioned-payment.png", manifest: "manifest.json" },
+  missing_evidence: { directory: PAYMENT_TASK2_AFTER_DIR, image: "missing_evidence.png", manifest: "manifest-missing_evidence.json" },
+  zero_refundable: { directory: PAYMENT_TASK2_AFTER_DIR, image: "zero_refundable.png", manifest: "manifest-zero_refundable.json" },
+  awaiting_step_up: { directory: PAYMENT_TASK2_AFTER_DIR, image: "awaiting_step_up.png", manifest: "manifest-awaiting_step_up.json" },
+};
+const COMMERCIAL_STATE_CAPTURE_FILES = {
+  "screen.coupon.detail::default": [
+    "commercial-light-complete-job-coupon-detail.png",
+    "commercial-dark-complete-job-coupon-detail.png",
+    "commercial-light-open-related-codes.png",
+    "commercial-dark-open-related-codes.png",
+  ],
+  "screen.coupon.detail::read_unavailable": [
+    "commercial-light-unavailable.png",
+    "commercial-dark-unavailable.png",
+  ],
+};
+const NON_RENDERING_SOURCE_HASH_PATHS = new Set([SCRIPT_REPO_PATH]);
+const POST_CAPTURE_SOURCE_CHANGES = {
+  [COMMERCIAL_RECEIPT_PATH]: {
+    "accrue_admin/e2e/admin-commercial-route-phase25712.spec.js": {
+      captured: "414860c6b2dd4352891317cc3abe2a4fe7546c1c4c3f1b5ee9eabc051356c70d",
+      current: "e77df07a9c630bbaecc8115617ec34eba5d8377887368c32be8198db0178e6fd",
+      reason: "Plan 03 added the Connect browser case to the test file; this does not change the captured Commercial rendering.",
+    },
+    "accrue_admin/assets/css/storybook_shell_nav.css": {
+      captured: "cc9ddf981294a5fd43b542afcfc48734c9133ed5209771e533431d491ff44de6",
+      current: "d68f431a07ffee11e4562a951f9ccb8f9fc574e1fd75f873004c3377822bb748",
+      reason: "Plan 03 appended Connect-account-only link selectors; Commercial and Payment selectors are unchanged.",
+    },
+    "accrue_admin/priv/static/storybook.js": {
+      captured: "fd05bd66211a3ca1b46e718c0e3bf6a7e7431f9edb6bfa922b8822c602bfbf0f",
+      current: "d06d8eb34e43ae241eddcf06d2c43d3886b7eda3019597ebd57bfa50078c5743",
+      reason: "Plan 03 rebuilt the bundle for the Connect-account-only preview rule; Commercial and Payment behavior is unchanged.",
+    },
+  },
+  [PAYMENT_RECEIPT_PATH]: {
+    "accrue_admin/e2e/admin-commercial-route-phase25712.spec.js": {
+      captured: "228516062401c9bdec5f46d4bcc9486110f9fbbafeceb7b1e1fd8d7df078f830",
+      current: "e77df07a9c630bbaecc8115617ec34eba5d8377887368c32be8198db0178e6fd",
+      reason: "Plan 03 added the Connect browser case to the test file; this does not change the captured Payment rendering.",
+    },
+  },
+};
 const BACKEND_PATH = "accrue_admin/lib/accrue_admin/dev/storybook.ex";
 const COMMERCIAL_PATH = "accrue_admin/lib/accrue_admin/dev/admin_catalog/commercial.ex";
 const AREA_STORY_PATH = "storybook/areas/commercial.story.exs";
@@ -74,6 +122,69 @@ function isNormalizedRepoPath(value) {
     !value.includes("\\") && !path.posix.isAbsolute(value) &&
     path.posix.normalize(value) === value &&
     value.split("/").every((part) => part !== ".." && part !== ".");
+}
+
+function isWithinDirectory(parent, candidate) {
+  const relative = path.relative(parent, candidate);
+  return relative === "" || (!path.isAbsolute(relative) && relative !== ".." && !relative.startsWith(`..${path.sep}`));
+}
+
+function resolveRepositoryPath(root, relativePath) {
+  if (!isNormalizedRepoPath(relativePath)) throw new Error(`non-normalized repository path ${String(relativePath)}`);
+  const realRoot = fs.realpathSync(root);
+  const lexicalPath = path.resolve(realRoot, relativePath);
+  if (!isWithinDirectory(realRoot, lexicalPath)) throw new Error(`path resolves outside repository root: ${relativePath}`);
+  const realPath = fs.realpathSync(lexicalPath);
+  if (!isWithinDirectory(realRoot, realPath)) throw new Error(`path resolves outside repository root through symlink: ${relativePath}`);
+  return realPath;
+}
+
+function readRepositoryOrExplicitTestFile(root, filePath, encoding = null) {
+  const absolutePath = path.resolve(filePath);
+  const realRoot = fs.realpathSync(root);
+  if (isWithinDirectory(realRoot, absolutePath)) {
+    const relativePath = path.relative(realRoot, absolutePath).split(path.sep).join("/");
+    return fs.readFileSync(resolveRepositoryPath(root, relativePath), encoding || undefined);
+  }
+  // The small source-audit self-test supplies two explicit temporary files outside the repo.
+  return fs.readFileSync(filePath, encoding || undefined);
+}
+
+function repositoryRelativePath(root, filePath) {
+  const realRoot = fs.realpathSync(root);
+  const absolutePath = path.isAbsolute(filePath) ? fs.realpathSync(filePath) : path.resolve(realRoot, filePath);
+  const relativePath = path.relative(realRoot, absolutePath).split(path.sep).join("/");
+  if (!isNormalizedRepoPath(relativePath)) throw new Error(`non-normalized repository path ${String(filePath)}`);
+  return relativePath;
+}
+
+function resolveRepositoryOutputPath(root, relativePath) {
+  if (!isNormalizedRepoPath(relativePath)) throw new Error(`non-normalized repository output path ${String(relativePath)}`);
+  const realRoot = fs.realpathSync(root);
+  const lexicalPath = path.resolve(realRoot, relativePath);
+  if (!isWithinDirectory(realRoot, lexicalPath)) throw new Error(`output path resolves outside repository root: ${relativePath}`);
+  const realParent = fs.realpathSync(path.dirname(lexicalPath));
+  if (!isWithinDirectory(realRoot, realParent)) throw new Error(`output parent resolves outside repository root through symlink: ${relativePath}`);
+  if (realParent !== path.dirname(lexicalPath)) throw new Error(`output parent contains a symlink component: ${relativePath}`);
+  try {
+    const stat = fs.lstatSync(lexicalPath);
+    if (stat.isSymbolicLink()) throw new Error(`output target is a symbolic link: ${relativePath}`);
+    if (!stat.isFile()) throw new Error(`output target is not a regular file: ${relativePath}`);
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+  return path.join(realParent, path.basename(lexicalPath));
+}
+
+function writeRepositoryOutput(root, relativePath, contents) {
+  const outputPath = resolveRepositoryOutputPath(root, relativePath);
+  const flags = fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_TRUNC | (fs.constants.O_NOFOLLOW || 0);
+  const descriptor = fs.openSync(outputPath, flags, 0o600);
+  try {
+    fs.writeFileSync(descriptor, contents);
+  } finally {
+    fs.closeSync(descriptor);
+  }
 }
 
 function parseLiteralStrings(source, pattern) {
@@ -212,7 +323,7 @@ function previewAssetErrors({ hooks, css, bundle, theme, connectLive }) {
 }
 
 function readJson(root, relativePath) {
-  return JSON.parse(fs.readFileSync(path.resolve(root, relativePath), "utf8"));
+  return JSON.parse(fs.readFileSync(resolveRepositoryPath(root, relativePath), "utf8"));
 }
 
 function digestJson(value) {
@@ -220,7 +331,7 @@ function digestJson(value) {
 }
 
 function phase12ProposalFrom(root) {
-  const followups = fs.readFileSync(path.resolve(root, FOLLOWUPS_PATH), "utf8");
+  const followups = fs.readFileSync(resolveRepositoryPath(root, FOLLOWUPS_PATH), "utf8");
   const startMarker = "<!-- phase-257.2-followups-json:start -->";
   const endMarker = "<!-- phase-257.2-followups-json:end -->";
   const start = followups.indexOf(startMarker);
@@ -254,8 +365,7 @@ function navigationRouteFor(entry) {
 }
 
 function evidenceFile(root, relativePath, role, expectedSha256 = null) {
-  if (!isNormalizedRepoPath(relativePath)) throw new Error(`evidence: non-normalized path ${String(relativePath)}`);
-  const bytes = fs.readFileSync(path.resolve(root, relativePath));
+  const bytes = fs.readFileSync(resolveRepositoryPath(root, relativePath));
   const actualSha256 = sha256(bytes);
   if (expectedSha256 && actualSha256 !== expectedSha256) {
     throw new Error(`evidence: SHA-256 mismatch for ${relativePath}: expected ${expectedSha256}, found ${actualSha256}`);
@@ -264,8 +374,7 @@ function evidenceFile(root, relativePath, role, expectedSha256 = null) {
 }
 
 function evidenceDirectoryFiles(root, relativeDir, role) {
-  if (!isNormalizedRepoPath(relativeDir)) throw new Error(`evidence: non-normalized directory ${String(relativeDir)}`);
-  const absoluteDir = path.resolve(root, relativeDir);
+  const absoluteDir = resolveRepositoryPath(root, relativeDir);
   const files = [];
   const walk = (directory) => {
     for (const entry of fs.readdirSync(directory, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
@@ -276,6 +385,19 @@ function evidenceDirectoryFiles(root, relativeDir, role) {
   };
   walk(absoluteDir);
   return files.map((relativePath) => evidenceFile(root, relativePath, role));
+}
+
+function paymentStateEvidencePaths(stateName) {
+  const capture = PAYMENT_STATE_CAPTURE_FILES[stateName];
+  return capture ? [
+    `${capture.directory}/${capture.image}`,
+    `${capture.directory}/${capture.manifest}`,
+  ].sort() : null;
+}
+
+function commercialStateEvidencePaths(entryId, stateName) {
+  const fileNames = COMMERCIAL_STATE_CAPTURE_FILES[`${entryId}::${stateName}`];
+  return fileNames ? fileNames.map((fileName) => `${path.posix.dirname(COMMERCIAL_RECEIPT_PATH)}/${fileName}`).sort() : null;
 }
 
 const ENTRY_REVIEW = {
@@ -352,6 +474,24 @@ function findingDispositionFor(sourceFinding) {
   };
 }
 
+function proposalFindingIdError(proposalIdsValue, assignedFindings) {
+  const proposalIds = Array.isArray(proposalIdsValue) ? proposalIdsValue : [];
+  const sourceIds = assignedFindings.map((row) => row.canonical_finding_id);
+  const duplicates = (values) => values.filter((value, index) => values.indexOf(value) !== index);
+  const duplicateProposalIds = [...new Set(duplicates(proposalIds))].sort();
+  const duplicateSourceIds = [...new Set(duplicates(sourceIds))].sort();
+  if (duplicateProposalIds.length) return `${FOLLOWUPS_PATH}: duplicate canonical finding IDs ${duplicateProposalIds.join(", ")}`;
+  if (duplicateSourceIds.length) return `${DISPOSITIONS_PATH}: duplicate assigned canonical finding IDs ${duplicateSourceIds.join(", ")}`;
+  const proposalSet = new Set(proposalIds);
+  const sourceSet = new Set(sourceIds);
+  const missing = [...sourceSet].filter((id) => !proposalSet.has(id)).sort();
+  const unexpected = [...proposalSet].filter((id) => !sourceSet.has(id)).sort();
+  if (!Array.isArray(proposalIdsValue) || missing.length || unexpected.length || proposalIds.length !== sourceIds.length) {
+    return `${FOLLOWUPS_PATH}: canonical finding ID set differs from assigned source records (missing: ${missing.join(", ") || "none"}; unexpected: ${unexpected.join(", ") || "none"})`;
+  }
+  return null;
+}
+
 function buildPhase12Ledger(root = REPO_ROOT) {
   const catalog = readJson(root, CATALOG_PATH);
   const dispositions = readJson(root, DISPOSITIONS_PATH);
@@ -390,11 +530,12 @@ function buildPhase12Ledger(root = REPO_ROOT) {
     const relativePath = `${PHASE_1_DIR}/${name}`;
     return evidenceFile(root, relativePath, "canonical Phase 257.1 finding source ledger");
   });
-  const catalogSha256 = sha256(fs.readFileSync(path.resolve(root, CATALOG_PATH)));
+  const catalogSha256 = sha256(fs.readFileSync(resolveRepositoryPath(root, CATALOG_PATH)));
   const findingsDigest = digestJson(assignedFindings);
   const proposalDigest = digestJson(proposal);
-  const sourceFindingIds = new Set(assignedFindings.map((row) => row.canonical_finding_id));
-  const proposalFindingIds = [...proposal.canonical_finding_ids];
+  const proposalFindingIds = Array.isArray(proposal.canonical_finding_ids) ? [...proposal.canonical_finding_ids] : [];
+  const findingIdError = proposalFindingIdError(proposalFindingIds, assignedFindings);
+  if (findingIdError) throw new Error(findingIdError);
   const uniqueAffectedCaseIds = [...new Set(assignedFindings.flatMap((row) => row.affected_case_ids))].sort();
 
   const inventory = areaScreens.map((entry) => {
@@ -413,11 +554,22 @@ function buildPhase12Ledger(root = REPO_ROOT) {
       const isObserved = state.applicable && observedNames.has(state.name);
       const matchingCases = assignedFindings.flatMap((finding) => finding.affected_case_ids
         .filter((caseId) => caseId.includes(`::${entry.id}::${state.name}::`)));
+      const stateEvidencePaths = entry.id === "screen.payment.detail" && isObserved
+        ? paymentStateEvidencePaths(state.name)
+        : entry.id === "screen.coupon.detail" && isObserved
+          ? commercialStateEvidencePaths(entry.id, state.name)
+        : null;
+      if (["screen.payment.detail", "screen.coupon.detail"].includes(entry.id) && isObserved && !stateEvidencePaths) {
+        throw new Error(`${entry.id}::${state.name}: no exact state capture mapping is defined`);
+      }
+      const stateEvidenceRefs = stateEvidencePaths
+        ? evidenceRefs.filter((ref) => stateEvidencePaths.includes(ref.path))
+        : evidenceRefs;
       return {
         state_id: stateId,
         status: !state.applicable ? "not_applicable" : isObserved ? "source_bound_evidence" : "unassessed",
         canonical_case_ids: [...new Set(matchingCases)].sort(),
-        evidence_refs: isObserved ? evidenceRefs.map((ref) => ref.path) : [],
+        evidence_refs: isObserved ? stateEvidenceRefs.map((ref) => ref.path) : [],
         reason: !state.applicable
           ? state.reason
           : isObserved
@@ -521,7 +673,7 @@ function buildPhase12Ledger(root = REPO_ROOT) {
       };
     });
 
-  const connectReviewText = fs.readFileSync(path.resolve(root, CONNECT_REVIEW_PATH), "utf8");
+  const connectReviewText = fs.readFileSync(resolveRepositoryPath(root, CONNECT_REVIEW_PATH), "utf8");
   const connectReviewSections = ["F-257.9-01", "F-257.9-02"].map((findingId) => {
     const marker = `### ${findingId}`;
     const start = connectReviewText.indexOf(marker);
@@ -569,7 +721,6 @@ function buildPhase12Ledger(root = REPO_ROOT) {
   if (assignedFindings.length !== 41 || proposalFindingIds.length !== assignedFindings.length) {
     throw new Error(`assigned finding count differs: proposal ${proposalFindingIds.length}, source records ${assignedFindings.length}`);
   }
-  if (proposalFindingIds.some((id) => !sourceFindingIds.has(id))) throw new Error("one or more proposal finding IDs have no canonical source record");
   if (uniqueAffectedCaseIds.length !== proposal.case_ids.length || proposal.case_ids.some((id) => !uniqueAffectedCaseIds.includes(id))) {
     throw new Error(`assigned case set differs: source union ${uniqueAffectedCaseIds.length}, proposal list ${proposal.case_ids.length}`);
   }
@@ -582,13 +733,14 @@ function buildPhase12Ledger(root = REPO_ROOT) {
       static_storybook: "Synthetic story data and local rendering do not establish live-provider outcomes, host authorization, persistence, operator comprehension, or adopter fit.",
       visual_coverage: "Only exact states with source-bound evidence references are marked rendered; catalog bindings, case IDs, and registry/contract cards do not prove a visible specimen.",
       embedded_vs_viewport: "An embedded Storybook width is not a product viewport; the two capture identities remain separate.",
+      receipt_tool_provenance: "Receipt source maps are compared exactly; the recorder/checker script is retained as non-rendering tool provenance and is not used to invalidate a captured UI after checker-only edits.",
     },
     source_bindings: {
       catalog: { path: CATALOG_PATH, sha256: catalogSha256, entry_count: areaScreens.length },
       assigned_findings: { path: DISPOSITIONS_PATH, proposal_id: PHASE_12_PROPOSAL_ID, selected_records_sha256: findingsDigest, count: assignedFindings.length },
       followup_proposal: { path: FOLLOWUPS_PATH, proposal_id: PHASE_12_PROPOSAL_ID, proposal_sha256: proposalDigest, source_path: proposal.source_paths },
-      owner_feedback_note: { path: OWNER_FEEDBACK_NOTE_PATH, sha256: sha256(fs.readFileSync(path.resolve(root, OWNER_FEEDBACK_NOTE_PATH))) },
-      connect_review: { path: CONNECT_REVIEW_PATH, sha256: sha256(fs.readFileSync(path.resolve(root, CONNECT_REVIEW_PATH))) },
+      owner_feedback_note: { path: OWNER_FEEDBACK_NOTE_PATH, sha256: sha256(fs.readFileSync(resolveRepositoryPath(root, OWNER_FEEDBACK_NOTE_PATH))) },
+      connect_review: { path: CONNECT_REVIEW_PATH, sha256: sha256(fs.readFileSync(resolveRepositoryPath(root, CONNECT_REVIEW_PATH))) },
       canonical_source_ledgers: canonicalSourceLedgers,
       assigned_case_count: uniqueAffectedCaseIds.length,
       proposal_catalog_entry_ids: proposal.catalog_entries,
@@ -669,8 +821,8 @@ The 955 unique affected cases are the exact union of the 41 source records and t
 
 ## November 13 owner addenda
 
-| Ref | Entry/state | Current disposition | Remaining owner |
-| --- | --- | --- | --- |
+| Ref | Entry | State | Current disposition | Remaining owner |
+| --- | --- | --- | --- | --- |
 ${addendumRows}
 
 The owner screenshots are source material, not automated acceptance. Original viewport/zoom uncertainty and evidence hashes remain linked in the JSON. Provider-facing fictional IDs do not replace local-record identity or payment hierarchy review. The Phase 257.13 handoff retains those residual payment/invoice questions.
@@ -688,9 +840,21 @@ The measured Plan 03 route and four matched captures are linked in the JSON. Mou
 - [Commercial source-bound receipt](./${COMMERCIAL_RECEIPT_PATH.replace(`${phaseDir}/`, "")}) and [payment source-bound receipt](./${PAYMENT_RECEIPT_PATH.replace(`${phaseDir}/`, "")}) establish local Storybook scenarios only.
 - [Connect source-bound receipt](./${CONNECT_RECEIPT_PATH.replace(`${phaseDir}/`, "")}) links the mounted/preview route identity, return path, source hashes, and four PNG hashes.
 - [Canonical catalog](../257.1-admin-scenario-design-review-and-coverage/257.1-CATALOG.json), [Phase 257.2 dispositions](../257.2-admin-shared-pattern-remediation/257.2-DISPOSITIONS.json), and [owner-approved follow-up manifest](../257.2-admin-shared-pattern-remediation/257.2-FOLLOWUPS.md) remain the source of truth for identity and assignment.
-- Static examples do not prove live-provider outcomes, host authorization, persistence, or operator/adopter comprehension. Embedded previews are not product mobile viewports.
+- Static examples do not prove live-provider outcomes, host authorization, persistence, or operator/adopter comprehension. Embedded previews are not product mobile viewports. Receipt source maps are retained exactly; the capture/checker script is non-rendering tool provenance and is excluded from source-byte invalidation after checker-only edits.
 - Residual billing hierarchy and invoice/payment readability stay with Phase 257.13. Phase 258 remains outside this handoff.
 `;
+}
+
+function assertMarkdownTableColumns(markdown, sectionHeading, expectedColumns) {
+  const sectionStart = markdown.indexOf(sectionHeading);
+  if (sectionStart < 0) throw new Error(`Markdown is missing section ${sectionHeading}`);
+  const section = markdown.slice(sectionStart + sectionHeading.length).split(/\n## /, 1)[0];
+  const tableLines = section.split("\n").filter((line) => line.startsWith("|") && !/^\|\s*[-| :]+\s*\|$/.test(line));
+  if (tableLines.length < 2) throw new Error(`Markdown section ${sectionHeading} has no data table`);
+  const counts = tableLines.map((line) => line.split("|").length - 2);
+  if (counts.some((count) => count !== expectedColumns)) {
+    throw new Error(`Markdown section ${sectionHeading} table columns differ: expected ${expectedColumns}, found ${counts.join(",")}`);
+  }
 }
 
 function audit({ root = REPO_ROOT, catalogPath = path.join(root, CATALOG_PATH),
@@ -703,7 +867,7 @@ function audit({ root = REPO_ROOT, catalogPath = path.join(root, CATALOG_PATH),
   };
   const read = (filePath, label) => {
     try {
-      return fs.readFileSync(filePath, "utf8");
+      return readRepositoryOrExplicitTestFile(root, filePath, "utf8");
     } catch (error) {
       errors.push(`${label}: cannot read ${path.relative(root, filePath)} (${error.code || error.message})`);
       return "";
@@ -712,7 +876,7 @@ function audit({ root = REPO_ROOT, catalogPath = path.join(root, CATALOG_PATH),
 
   let catalog;
   try {
-    catalog = JSON.parse(fs.readFileSync(catalogPath, "utf8"));
+    catalog = JSON.parse(readRepositoryOrExplicitTestFile(root, catalogPath, "utf8"));
   } catch (error) {
     errors.push(`catalog: cannot parse ${path.relative(root, catalogPath)} (${error.message})`);
     return { errors, notes, areaScreenCount: 0, distinctStoryCount: 0, catalogDigest: null };
@@ -750,8 +914,10 @@ function audit({ root = REPO_ROOT, catalogPath = path.join(root, CATALOG_PATH),
       const sourcePath = source?.path;
       if (!isNormalizedRepoPath(sourcePath)) {
         errors.push(`${entry.id}: non-normalized source path ${String(sourcePath)}`);
-      } else if (!fs.existsSync(path.resolve(root, sourcePath))) {
-        errors.push(`${entry.id}: missing source path ${sourcePath}`);
+      } else {
+        try { resolveRepositoryPath(root, sourcePath); } catch (error) {
+          errors.push(`${entry.id}: ${error.code === "ENOENT" ? `missing source path ${sourcePath}` : error.message}`);
+        }
       }
     }
 
@@ -764,11 +930,14 @@ function audit({ root = REPO_ROOT, catalogPath = path.join(root, CATALOG_PATH),
         errors.push(`${entry.id}: wrong-root story path ${ref}; expected a repository-root storybook/*.story.exs path`);
         continue;
       }
-      const absolutePath = path.resolve(root, ref);
-      if (!absolutePath.startsWith(`${expectedContentRoot}${path.sep}`)) {
+      let absolutePath;
+      try { absolutePath = resolveRepositoryPath(root, ref); } catch (error) {
+        errors.push(`${entry.id}: ${error.code === "ENOENT" ? `missing story path ${ref}` : error.message}`);
+        storyRefs.add(ref);
+        continue;
+      }
+      if (!isWithinDirectory(expectedContentRoot, absolutePath) || absolutePath === expectedContentRoot) {
         errors.push(`${entry.id}: story path resolves outside the configured content root: ${ref}`);
-      } else if (!fs.existsSync(absolutePath)) {
-        errors.push(`${entry.id}: missing story path ${ref}`);
       }
       storyRefs.add(ref);
     }
@@ -785,15 +954,19 @@ function audit({ root = REPO_ROOT, catalogPath = path.join(root, CATALOG_PATH),
         errors.push(`${entry.id}::${state.name}: non-normalized state story path ${String(state.story)}`);
       } else if (!entry.story_refs?.includes(state.story)) {
         errors.push(`${entry.id}::${state.name}: state story ${state.story} is not listed in story_refs`);
-      } else if (!fs.existsSync(path.resolve(root, state.story))) {
-        errors.push(`${entry.id}::${state.name}: missing state story path ${state.story}`);
+      } else {
+        try { resolveRepositoryPath(root, state.story); } catch (error) {
+          errors.push(`${entry.id}::${state.name}: ${error.code === "ENOENT" ? `missing state story path ${state.story}` : error.message}`);
+        }
       }
       if (!state.source && state.applicable) {
         errors.push(`${entry.id}::${state.name}: applicable state needs a source path`);
       } else if (state.source && !isNormalizedRepoPath(state.source)) {
         errors.push(`${entry.id}::${state.name}: non-normalized state source path ${state.source}`);
-      } else if (state.source && !fs.existsSync(path.resolve(root, state.source))) {
-        errors.push(`${entry.id}::${state.name}: missing state source path ${state.source}`);
+      } else if (state.source) {
+        try { resolveRepositoryPath(root, state.source); } catch (error) {
+          errors.push(`${entry.id}::${state.name}: ${error.code === "ENOENT" ? `missing state source path ${state.source}` : error.message}`);
+        }
       }
     }
   }
@@ -856,7 +1029,7 @@ function audit({ root = REPO_ROOT, catalogPath = path.join(root, CATALOG_PATH),
   ]) {
     if (!expected) errors.push(`Commercial ${label}: canonical catalog has no required story reference`);
     else if (label !== "Flow" && !storyRefs.has(expected)) errors.push(`Commercial ${label}: ${expected} is not in the canonical Area/Screen story set`);
-    else if (!isNormalizedRepoPath(expected) || !expected.startsWith("storybook/") || !fs.existsSync(path.resolve(root, expected))) {
+    else if (!isNormalizedRepoPath(expected) || !expected.startsWith("storybook/") || (() => { try { resolveRepositoryPath(root, expected); return false; } catch { return true; } })()) {
       errors.push(`Commercial ${label}: invalid or missing canonical story path ${expected}`);
     }
     if (expected && !source.toLowerCase().includes(expected.split("/").at(-1).replace(".story.exs", "").toLowerCase())) {
@@ -915,7 +1088,7 @@ function audit({ root = REPO_ROOT, catalogPath = path.join(root, CATALOG_PATH),
     }
   }
 
-  const catalogBytes = fs.readFileSync(catalogPath);
+  const catalogBytes = readRepositoryOrExplicitTestFile(root, catalogPath);
   return {
     errors,
     notes,
@@ -938,7 +1111,8 @@ function auditPhase12Ledger({ root = REPO_ROOT, ledgerPath = path.join(root, SPE
   const fail = (message) => errors.push(message);
   let ledger;
   try {
-    ledger = JSON.parse(fs.readFileSync(ledgerPath, "utf8"));
+    const relativeLedgerPath = repositoryRelativePath(root, ledgerPath);
+    ledger = JSON.parse(fs.readFileSync(resolveRepositoryPath(root, relativeLedgerPath), "utf8"));
   } catch (error) {
     return { errors: [`ledger: cannot parse ${path.relative(root, ledgerPath)} (${error.message})`] };
   }
@@ -948,17 +1122,25 @@ function auditPhase12Ledger({ root = REPO_ROOT, ledgerPath = path.join(root, SPE
   const catalogEntries = new Map(catalog.entries.map((entry) => [entry.id, entry]));
   const expectedInventory = catalog.entries.filter((entry) => entry.tier === "Area" || entry.tier === "Screen");
   const expectedFindingRows = dispositions.source_findings.filter((row) => row.followup_proposal_id === PHASE_12_PROPOSAL_ID);
+  let sourceDerivedInventory = new Map();
+  try {
+    const sourceDerivedLedger = buildPhase12Ledger(root);
+    sourceDerivedInventory = new Map(sourceDerivedLedger.inventory.map((entry) => [entry.id, entry]));
+    if (JSON.stringify(ledger.current_phase_evidence) !== JSON.stringify(sourceDerivedLedger.current_phase_evidence)) {
+      fail("current-phase evidence: route/return/receipt metadata differs from the canonical receipt fields");
+    }
+  } catch (error) {
+    fail(`source-derived ledger expectations: ${error.message}`);
+  }
+  const proposalIdError = proposalFindingIdError(proposal.canonical_finding_ids, expectedFindingRows);
+  if (proposalIdError) fail(proposalIdError);
   const relativeFromRoot = (candidate, context) => {
-    if (!isNormalizedRepoPath(candidate)) {
-      fail(`${context}: non-normalized repository path ${String(candidate)}`);
+    try {
+      return resolveRepositoryPath(root, candidate);
+    } catch (error) {
+      fail(`${context}: ${error.message}`);
       return null;
     }
-    const absolute = path.resolve(root, candidate);
-    if (absolute !== path.resolve(root) && !absolute.startsWith(`${path.resolve(root)}${path.sep}`)) {
-      fail(`${context}: path resolves outside the repository ${candidate}`);
-      return null;
-    }
-    return absolute;
   };
   const verifyEvidence = (ref, context) => {
     const absolute = relativeFromRoot(ref?.path, context);
@@ -988,10 +1170,10 @@ function auditPhase12Ledger({ root = REPO_ROOT, ledgerPath = path.join(root, SPE
     fail(`inventory count mismatch: expected 34 canonical Area/Screen entries, found ${inventory.length} ledger / ${expectedInventory.length} catalog`);
   }
 
-  const catalogBytes = fs.readFileSync(path.resolve(root, CATALOG_PATH));
+  const catalogBytes = fs.readFileSync(resolveRepositoryPath(root, CATALOG_PATH));
   if (ledger.source_bindings?.catalog?.sha256 !== sha256(catalogBytes)) fail(`${CATALOG_PATH}: catalog digest differs from ledger source binding`);
   if (ledger.source_bindings?.catalog?.entry_count !== expectedInventory.length) fail(`${CATALOG_PATH}: source binding entry count differs`);
-  const ownerNoteSha = sha256(fs.readFileSync(path.resolve(root, OWNER_FEEDBACK_NOTE_PATH)));
+  const ownerNoteSha = sha256(fs.readFileSync(resolveRepositoryPath(root, OWNER_FEEDBACK_NOTE_PATH)));
   if (ledger.source_bindings?.owner_feedback_note?.sha256 !== ownerNoteSha) fail(`${OWNER_FEEDBACK_NOTE_PATH}: source digest differs from ledger binding`);
   const startMarker = "<!-- phase-257.2-followups-json:start -->";
   const endMarker = "<!-- phase-257.2-followups-json:end -->";
@@ -1005,6 +1187,10 @@ function auditPhase12Ledger({ root = REPO_ROOT, ledgerPath = path.join(root, SPE
   for (const entry of inventory) {
     const canonical = catalogEntries.get(entry.id);
     if (!canonical) continue;
+    const sourceDerivedEntry = sourceDerivedInventory.get(entry.id);
+    if (!sourceDerivedEntry || JSON.stringify(entry.current_evidence_refs) !== JSON.stringify(sourceDerivedEntry.current_evidence_refs)) {
+      fail(`${entry.id}: current evidence refs differ from source-derived receipt/capture mapping`);
+    }
     if (JSON.stringify(entry.canonical_entry) !== JSON.stringify(canonical)) {
       fail(`${entry.id}: canonical entry binding differs from ${CATALOG_PATH}`);
     }
@@ -1024,19 +1210,41 @@ function auditPhase12Ledger({ root = REPO_ROOT, ledgerPath = path.join(root, SPE
         fail(`${entry.id}: missing state disposition ${stateId}`);
         continue;
       }
-      const expectedStatus = !state.applicable ? "not_applicable" : row.status;
-      if (!state.applicable && expectedStatus !== "not_applicable") fail(`${entry.id}: non-applicable state ${stateId} must stay not_applicable`);
+      const configuredReview = ENTRY_REVIEW[entry.id] || null;
+      const expectedStatus = !state.applicable
+        ? "not_applicable"
+        : configuredReview?.states?.includes(state.name)
+          ? "source_bound_evidence"
+          : "unassessed";
+      if (row.status !== expectedStatus) {
+        fail(`${entry.id}: state disposition ${stateId} status must be ${expectedStatus}, found ${String(row.status)}`);
+      }
+      const sourceDerivedState = sourceDerivedEntry?.state_dispositions.find((candidate) => candidate.state_id === stateId);
+      if (sourceDerivedState && (row.status !== sourceDerivedState.status ||
+          JSON.stringify(row.evidence_refs) !== JSON.stringify(sourceDerivedState.evidence_refs))) {
+        fail(`${entry.id}: state disposition ${stateId} differs from the source-derived status/evidence set`);
+      }
       if (state.applicable && !["source_bound_evidence", "unassessed"].includes(row.status)) {
         fail(`${entry.id}: invalid applicable-state status ${stateId}: ${String(row.status)}`);
       }
       if (!Array.isArray(row.canonical_case_ids) || !Array.isArray(row.evidence_refs)) {
         fail(`${entry.id}: state disposition ${stateId} needs case and evidence arrays`);
       }
+      if (row.status !== "source_bound_evidence" && (row.evidence_refs || []).length > 0) {
+        fail(`${entry.id}: non-rendered state ${stateId} must not carry evidence refs`);
+      }
       if (row.status === "source_bound_evidence" && (!row.evidence_refs?.length || !row.reason)) {
         fail(`${entry.id}: rendered state ${stateId} needs evidence and a reason`);
       }
       if (row.status === "source_bound_evidence") {
         const entryEvidencePaths = new Set((entry.current_evidence_refs || []).map((ref) => ref.path));
+        const stateSpecificPaths = entry.id === "screen.payment.detail"
+          ? paymentStateEvidencePaths(state.name)
+          : entry.id === "screen.coupon.detail" ? commercialStateEvidencePaths(entry.id, state.name) : null;
+        const expectedEvidencePaths = stateSpecificPaths || [...entryEvidencePaths].sort();
+        if (JSON.stringify([...(row.evidence_refs || [])].sort()) !== JSON.stringify(expectedEvidencePaths)) {
+          fail(`${entry.id}: rendered state ${stateId} evidence set differs from its configured review evidence`);
+        }
         for (const evidencePath of row.evidence_refs || []) {
           if (!entryEvidencePaths.has(evidencePath)) fail(`${entry.id}: rendered state ${stateId} references unattached evidence ${evidencePath}`);
         }
@@ -1086,14 +1294,21 @@ function auditPhase12Ledger({ root = REPO_ROOT, ledgerPath = path.join(root, SPE
     if (JSON.stringify(row.source_record_pointer) !== JSON.stringify(canonical.source_record_pointer)) {
       fail(`${canonical.canonical_finding_id}: canonical source record pointer differs`);
     }
-    const sourceLedgerAbsolute = path.resolve(root, expectedPath);
+    let sourceLedgerAbsolute = null;
     try {
-      const sourceLedgerJson = JSON.parse(fs.readFileSync(sourceLedgerAbsolute, "utf8"));
-      const pointer = canonical.source_record_pointer;
-      const sourceRecord = sourceLedgerJson[pointer.array]?.[pointer.index];
-      if (sourceRecord?.[pointer.key] !== pointer.value) fail(`${canonical.canonical_finding_id}: source record pointer does not resolve to ${pointer.key}=${pointer.value}`);
+      sourceLedgerAbsolute = resolveRepositoryPath(root, expectedPath);
     } catch (error) {
-      fail(`${canonical.canonical_finding_id}: cannot read canonical source record (${error.code || error.message})`);
+      fail(`${canonical.canonical_finding_id}: ${error.message}`);
+    }
+    if (sourceLedgerAbsolute) {
+      try {
+        const sourceLedgerJson = JSON.parse(fs.readFileSync(sourceLedgerAbsolute, "utf8"));
+        const pointer = canonical.source_record_pointer;
+        const sourceRecord = sourceLedgerJson[pointer.array]?.[pointer.index];
+        if (sourceRecord?.[pointer.key] !== pointer.value) fail(`${canonical.canonical_finding_id}: source record pointer does not resolve to ${pointer.key}=${pointer.value}`);
+      } catch (error) {
+        fail(`${canonical.canonical_finding_id}: cannot read canonical source record (${error.code || error.message})`);
+      }
     }
     const sourceSummary = {
       id: canonical.source_record.id,
@@ -1128,6 +1343,61 @@ function auditPhase12Ledger({ root = REPO_ROOT, ledgerPath = path.join(root, SPE
   if (ledger.source_bindings?.assigned_findings?.selected_records_sha256 !== digestJson(expectedFindingRows)) fail("findings: selected canonical records digest differs");
   if (ledger.source_bindings?.followup_proposal?.proposal_sha256 !== digestJson(proposal)) fail("followups: selected proposal digest differs");
 
+  const currentPhaseEvidence = Array.isArray(ledger.current_phase_evidence) ? ledger.current_phase_evidence : [];
+  const expectedReceiptPaths = [COMMERCIAL_RECEIPT_PATH, PAYMENT_RECEIPT_PATH, CONNECT_RECEIPT_PATH].sort();
+  const actualReceiptPaths = currentPhaseEvidence.map((row) => row?.receipt).sort();
+  if (JSON.stringify(actualReceiptPaths) !== JSON.stringify(expectedReceiptPaths)) {
+    fail("current-phase evidence: receipt set differs from the three canonical source-bound receipts");
+  }
+  for (const phaseEvidence of currentPhaseEvidence) {
+    const context = `${String(phaseEvidence.receipt)}: current-phase source receipt`;
+    const receiptPath = relativeFromRoot(phaseEvidence.receipt, context);
+    if (!receiptPath) continue;
+    let receipt;
+    try {
+      receipt = JSON.parse(fs.readFileSync(receiptPath, "utf8"));
+    } catch (error) {
+      fail(`${context}: cannot parse receipt (${error.code || error.message})`);
+      continue;
+    }
+    const receiptSources = receipt.source_sha256;
+    const ledgerSources = phaseEvidence.source_sha256;
+    const receiptSourceEntries = receiptSources && typeof receiptSources === "object" && !Array.isArray(receiptSources)
+      ? Object.entries(receiptSources).sort(([left], [right]) => left.localeCompare(right)) : [];
+    const ledgerSourceEntries = ledgerSources && typeof ledgerSources === "object" && !Array.isArray(ledgerSources)
+      ? Object.entries(ledgerSources).sort(([left], [right]) => left.localeCompare(right)) : [];
+    if (receiptSourceEntries.length === 0 || JSON.stringify(receiptSourceEntries) !== JSON.stringify(ledgerSourceEntries)) {
+      fail(`${context}: embedded source hash map differs from ledger binding`);
+      continue;
+    }
+    for (const [sourcePath, expectedSha] of Object.entries(receiptSources)) {
+      const approvedPostCapture = POST_CAPTURE_SOURCE_CHANGES[phaseEvidence.receipt]?.[sourcePath];
+      if (approvedPostCapture) {
+        if (expectedSha !== approvedPostCapture.captured) {
+          fail(`${context}: captured source hash for ${sourcePath} differs from the reviewed pre-Plan-03 baseline`);
+        }
+        try {
+          const actualSha = sha256(fs.readFileSync(resolveRepositoryPath(root, sourcePath)));
+          if (actualSha !== approvedPostCapture.current) {
+            fail(`${context}: reviewed post-capture source hash differs for ${sourcePath}`);
+          }
+        } catch (error) {
+          fail(`${context}: cannot hash reviewed post-capture source ${sourcePath} (${error.code || error.message})`);
+        }
+        continue;
+      }
+      if (NON_RENDERING_SOURCE_HASH_PATHS.has(sourcePath)) continue;
+      const absolute = relativeFromRoot(sourcePath, `${context}: source`);
+      if (!absolute) continue;
+      try {
+        const actualSha = sha256(fs.readFileSync(absolute));
+        if (actualSha !== expectedSha) fail(`${context}: stale source hash for ${sourcePath}`);
+      } catch (error) {
+        fail(`${context}: cannot hash source ${sourcePath} (${error.code || error.message})`);
+      }
+    }
+  }
+
   const expectedOwnerRefs = [...PHASE_12_OWNER_FEEDBACK_REFS].sort();
   const actualOwnerRows = Array.isArray(ledger.owner_feedback_addenda) ? ledger.owner_feedback_addenda : [];
   const actualOwnerRefs = actualOwnerRows.map((row) => row.feedback_ref).sort();
@@ -1138,8 +1408,7 @@ function auditPhase12Ledger({ root = REPO_ROOT, ledgerPath = path.join(root, SPE
     }
     for (const evidence of row.evidence_refs || []) verifyEvidence(evidence, `${row.feedback_ref}: evidence`);
     for (const sourcePath of row.source_paths || []) {
-      const absolute = relativeFromRoot(sourcePath, `${row.feedback_ref}: source`);
-      if (absolute && !fs.existsSync(absolute)) fail(`${row.feedback_ref}: missing source path ${sourcePath}`);
+      relativeFromRoot(sourcePath, `${row.feedback_ref}: source`);
     }
   }
   const sourceOwnerAssignments = dispositions.owner_feedback_addenda_refs
@@ -1178,18 +1447,17 @@ function auditPhase12Ledger({ root = REPO_ROOT, ledgerPath = path.join(root, SPE
   const connectRows = Array.isArray(ledger.connect_reviews) ? ledger.connect_reviews : [];
   const expectedConnectIds = ["F-257.9-01", "F-257.9-02"];
   if (JSON.stringify(connectRows.map((row) => row.finding_id).sort()) !== JSON.stringify(expectedConnectIds.sort())) fail("Connect reviews: expected F-257.9-01 and F-257.9-02");
-  const connectReviewText = fs.readFileSync(path.resolve(root, CONNECT_REVIEW_PATH), "utf8");
+  const connectReviewText = fs.readFileSync(resolveRepositoryPath(root, CONNECT_REVIEW_PATH), "utf8");
   const expectedConnectCases = [...new Set([...connectReviewText.matchAll(/`(257\.9\.connect_accounts\.[^`]+)`/g)].map((match) => match[1]))].sort();
   for (const row of connectRows) {
     if (JSON.stringify([...(row.affected_case_ids || [])].sort()) !== JSON.stringify(expectedConnectCases)) fail(`${row.finding_id}: exact connected-account review case binding differs`);
     if (row.current_disposition?.status !== "closed_for_measured_scope") fail(`${row.finding_id}: measured review status is not explicit`);
     for (const evidence of row.current_disposition?.evidence_refs || []) verifyEvidence(evidence, `${row.finding_id}: evidence`);
     for (const sourcePath of row.source_paths || []) {
-      const absolute = relativeFromRoot(sourcePath, `${row.finding_id}: source`);
-      if (absolute && !fs.existsSync(absolute)) fail(`${row.finding_id}: missing source path ${sourcePath}`);
+      relativeFromRoot(sourcePath, `${row.finding_id}: source`);
     }
   }
-  const expectedReviewSha = sha256(fs.readFileSync(path.resolve(root, CONNECT_REVIEW_PATH)));
+  const expectedReviewSha = sha256(fs.readFileSync(resolveRepositoryPath(root, CONNECT_REVIEW_PATH)));
   if (ledger.source_bindings?.connect_review?.sha256 !== expectedReviewSha) fail(`${CONNECT_REVIEW_PATH}: source review digest differs`);
   return {
     errors,
@@ -1203,7 +1471,7 @@ function auditPhase12Ledger({ root = REPO_ROOT, ledgerPath = path.join(root, SPE
 
 function collectLedgerInputPaths(root, ledgerPath) {
   const paths = new Set([
-    "scripts/dev/phase25712-storybook-preflight.mjs",
+    SCRIPT_REPO_PATH,
     ledgerPath,
     SPECIMENS_MD_PATH,
     CATALOG_PATH,
@@ -1236,7 +1504,7 @@ function collectLedgerInputPaths(root, ledgerPath) {
   };
   const catalog = readJson(root, CATALOG_PATH);
   for (const entry of catalog.entries.filter((row) => row.tier === "Area" || row.tier === "Screen")) addCanonicalEntryPaths(entry);
-  const ledger = JSON.parse(fs.readFileSync(path.resolve(root, ledgerPath), "utf8"));
+  const ledger = JSON.parse(fs.readFileSync(resolveRepositoryPath(root, ledgerPath), "utf8"));
   for (const entry of ledger.assigned_findings || []) {
     if (entry.source_ledger?.path) paths.add(entry.source_ledger.path);
     for (const related of entry.affected_catalog_entries || []) addCanonicalEntryPaths(catalog.entries.find((row) => row.id === related.id) || {});
@@ -1250,13 +1518,25 @@ function collectLedgerInputPaths(root, ledgerPath) {
     for (const sourcePath of Object.keys(phaseEvidence.source_sha256 || {})) paths.add(sourcePath);
     if (phaseEvidence.receipt) paths.add(phaseEvidence.receipt);
   }
+  const commercialReceipt = readJson(root, COMMERCIAL_RECEIPT_PATH);
+  for (const theme of Object.values(commercialReceipt.images || {})) {
+    for (const image of Object.values(theme || {})) if (image.path) paths.add(image.path);
+  }
+  const connectReceipt = readJson(root, CONNECT_RECEIPT_PATH);
+  for (const image of Object.values(connectReceipt.images || {})) {
+    if (image.path) paths.add(`${path.posix.dirname(CONNECT_RECEIPT_PATH)}/${image.path}`);
+  }
   for (const addendum of ledger.owner_feedback_addenda || []) for (const sourcePath of addendum.source_paths || []) paths.add(sourcePath);
   for (const review of ledger.connect_reviews || []) for (const sourcePath of review.source_paths || []) paths.add(sourcePath);
-  return [...paths].filter(isNormalizedRepoPath).sort();
+  return [...paths].sort().map((relativePath) => {
+    if (!isNormalizedRepoPath(relativePath)) throw new Error(`disposable copy contains non-normalized input path ${String(relativePath)}`);
+    resolveRepositoryPath(root, relativePath);
+    return relativePath;
+  });
 }
 
 function runLedgerCli(root, args) {
-  const scriptPath = path.resolve(root, "scripts/dev/phase25712-storybook-preflight.mjs");
+  const scriptPath = resolveRepositoryPath(root, "scripts/dev/phase25712-storybook-preflight.mjs");
   return spawnSync(process.execPath, [scriptPath, ...args], {
     cwd: root,
     encoding: "utf8",
@@ -1266,15 +1546,18 @@ function runLedgerCli(root, args) {
 
 function runLedgerCorruptionSelfTest(ledgerPath = SPECIMENS_JSON_PATH) {
   const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "phase25712-ledger-preflight-"));
+  let outsideTemp = null;
   try {
-    const baselineLedgerBytes = fs.readFileSync(path.resolve(REPO_ROOT, ledgerPath));
+    const baselineLedgerBytes = fs.readFileSync(resolveRepositoryPath(REPO_ROOT, ledgerPath));
     const inputPaths = collectLedgerInputPaths(REPO_ROOT, ledgerPath);
     for (const relativePath of inputPaths) {
-      const source = path.resolve(REPO_ROOT, relativePath);
+      const source = resolveRepositoryPath(REPO_ROOT, relativePath);
       const destination = path.resolve(tempRoot, relativePath);
       fs.mkdirSync(path.dirname(destination), { recursive: true });
       fs.copyFileSync(source, destination);
+      resolveRepositoryPath(tempRoot, relativePath);
     }
+    const sourceBaselines = new Map(inputPaths.map((relativePath) => [relativePath, fs.readFileSync(resolveRepositoryPath(tempRoot, relativePath))]));
     const tempLedgerPath = path.resolve(tempRoot, ledgerPath);
     const baseline = runLedgerCli(tempRoot, ["--ledger", ledgerPath]);
     if (baseline.status !== 0) {
@@ -1283,9 +1566,20 @@ function runLedgerCorruptionSelfTest(ledgerPath = SPECIMENS_JSON_PATH) {
     const runCorruption = (mutate, expectedMessage, label) => {
       const copy = JSON.parse(baselineLedgerBytes.toString("utf8"));
       mutate(copy);
-      fs.writeFileSync(tempLedgerPath, `${JSON.stringify(copy, null, 2)}\n`);
+      writeRepositoryOutput(tempRoot, ledgerPath, `${JSON.stringify(copy, null, 2)}\n`);
       const result = runLedgerCli(tempRoot, ["--ledger", ledgerPath]);
       const output = `${result.stdout}\n${result.stderr}`;
+      if (result.status === 0 || !output.includes(expectedMessage)) {
+        throw new Error(`${label}: real CLI did not reject the corrupted disposable copy with ${expectedMessage}\n${output}`);
+      }
+    };
+    const runSourceCorruption = (relativePath, mutate, expectedMessage, label) => {
+      const original = sourceBaselines.get(relativePath);
+      if (!original) throw new Error(`${label}: source path was not recursively bound: ${relativePath}`);
+      writeRepositoryOutput(tempRoot, relativePath, mutate(Buffer.from(original)));
+      const result = runLedgerCli(tempRoot, ["--ledger", ledgerPath]);
+      const output = `${result.stdout}\n${result.stderr}`;
+      writeRepositoryOutput(tempRoot, relativePath, original);
       if (result.status === 0 || !output.includes(expectedMessage)) {
         throw new Error(`${label}: real CLI did not reject the corrupted disposable copy with ${expectedMessage}\n${output}`);
       }
@@ -1306,28 +1600,122 @@ function runLedgerCorruptionSelfTest(ledgerPath = SPECIMENS_JSON_PATH) {
       development.state_dispositions = development.state_dispositions.filter((row) => row !== removed);
       development.unassessed_state_ids = development.unassessed_state_ids.filter((id) => id !== lostStateId);
     }, "screen.activity-development.dashboard: missing state disposition", "lost unassessed case");
+
+    let promotedStateId = null;
+    runCorruption((copy) => {
+      const payment = copy.inventory.find((entry) => entry.id === "screen.payment.detail");
+      const promoted = payment.state_dispositions.find((row) => row.status === "unassessed");
+      if (!promoted || !payment.current_evidence_refs.length) throw new Error("clean ledger lacks payment unassessed state or entry evidence");
+      promotedStateId = promoted.state_id;
+      promoted.status = "source_bound_evidence";
+      promoted.evidence_refs = [payment.current_evidence_refs[0].path];
+      payment.unassessed_state_ids = payment.unassessed_state_ids.filter((id) => id !== promotedStateId);
+    }, "screen.payment.detail: state disposition", "false state promotion");
+
+    runCorruption((copy) => {
+      const coupon = copy.inventory.find((entry) => entry.id === "screen.coupon.collection");
+      const replacement = resolveRepositoryPath(tempRoot, AREA_STORY_PATH);
+      coupon.current_evidence_refs = [{
+        path: AREA_STORY_PATH,
+        sha256: sha256(fs.readFileSync(replacement)),
+        role: "substituted in-repository source",
+      }];
+    }, "screen.coupon.collection: current evidence refs differ from source-derived receipt/capture mapping", "substituted entry evidence");
+
+    runSourceCorruption(FOLLOWUPS_PATH, (original) => {
+      const text = original.toString("utf8");
+      const startMarker = "<!-- phase-257.2-followups-json:start -->";
+      const endMarker = "<!-- phase-257.2-followups-json:end -->";
+      const start = text.indexOf(startMarker);
+      const end = text.indexOf(endMarker, start + startMarker.length);
+      const manifest = JSON.parse(text.slice(start + startMarker.length, end).trim());
+      const proposal = manifest.proposals.find((row) => row.proposal_id === PHASE_12_PROPOSAL_ID);
+      proposal.canonical_finding_ids[1] = proposal.canonical_finding_ids[0];
+      return Buffer.from(`${text.slice(0, start + startMarker.length)}\n${JSON.stringify(manifest, null, 2)}\n${text.slice(end)}`);
+    }, `${FOLLOWUPS_PATH}: duplicate canonical finding IDs`, "duplicate/missing proposal ID set");
+
+    outsideTemp = fs.mkdtempSync(path.join(os.tmpdir(), "phase25712-outside-sentinel-"));
+    const outsideSentinel = path.join(outsideTemp, "sentinel.json");
+    fs.writeFileSync(outsideSentinel, JSON.stringify({ sentinel: "untouched" }));
+    runSourceCorruption(DISPOSITIONS_PATH, (original) => {
+      const dispositions = JSON.parse(original.toString("utf8"));
+      const finding = dispositions.source_findings.find((row) => row.followup_proposal_id === PHASE_12_PROPOSAL_ID);
+      finding.source_ledger_path = path.relative(path.resolve(tempRoot, PHASE_1_DIR), outsideSentinel).split(path.sep).join("/");
+      return Buffer.from(`${JSON.stringify(dispositions, null, 2)}\n`);
+    }, "non-normalized repository path", "source-ledger traversal");
+
+    const currentPhaseEvidence = JSON.parse(baselineLedgerBytes.toString("utf8")).current_phase_evidence;
+    const staleReceipt = currentPhaseEvidence[0];
+    const staleSourcePath = Object.keys(staleReceipt.source_sha256).find((candidate) =>
+      !NON_RENDERING_SOURCE_HASH_PATHS.has(candidate) && !POST_CAPTURE_SOURCE_CHANGES[staleReceipt.receipt]?.[candidate]);
+    runSourceCorruption(staleSourcePath, (original) => Buffer.concat([original, Buffer.from("\n/* stale source verification negative */\n")]),
+      `${staleReceipt.receipt}: current-phase source receipt: stale source hash for ${staleSourcePath}`, "stale receipt source hash");
+
+    runCorruption((copy) => {
+      copy.current_phase_evidence = copy.current_phase_evidence.filter((row) => row.receipt !== COMMERCIAL_RECEIPT_PATH);
+    }, "current-phase evidence: receipt set differs from the three canonical source-bound receipts", "missing current receipt");
+    runCorruption((copy) => {
+      const commercial = copy.current_phase_evidence.find((row) => row.receipt === COMMERCIAL_RECEIPT_PATH);
+      commercial.route_evidence.selected_return_route = "/billing/dev/storybook/pages/forged";
+    }, "current-phase evidence: route/return/receipt metadata differs from the canonical receipt fields", "tampered route projection");
+
+    const paymentEntry = JSON.parse(baselineLedgerBytes.toString("utf8")).inventory.find((entry) => entry.id === "screen.payment.detail");
+    const symlinkEvidencePath = paymentEntry.current_evidence_refs.find((ref) => ref.path.endsWith(".png"))?.path;
+    if (!symlinkEvidencePath) throw new Error("clean ledger has no payment image evidence for symlink test");
+    const symlinkEvidenceAbsolute = resolveRepositoryPath(tempRoot, symlinkEvidencePath);
+    const symlinkEvidenceBytes = fs.readFileSync(symlinkEvidenceAbsolute);
+    fs.unlinkSync(symlinkEvidenceAbsolute);
+    fs.symlinkSync(outsideSentinel, symlinkEvidenceAbsolute);
+    const symlinkResult = runLedgerCli(tempRoot, ["--ledger", ledgerPath]);
+    const symlinkOutput = `${symlinkResult.stdout}\n${symlinkResult.stderr}`;
+    fs.unlinkSync(symlinkEvidenceAbsolute);
+    writeRepositoryOutput(tempRoot, symlinkEvidencePath, symlinkEvidenceBytes);
+    if (symlinkResult.status === 0 || !symlinkOutput.includes("path resolves outside repository root through symlink")) {
+      throw new Error(`symlinked evidence escape: real CLI failed to reject the disposable copy\n${symlinkOutput}`);
+    }
+
+    const outsideBefore = fs.readFileSync(outsideSentinel);
+    fs.unlinkSync(tempLedgerPath);
+    fs.symlinkSync(outsideSentinel, tempLedgerPath);
+    const outputSymlinkResult = runLedgerCli(tempRoot, ["--build-ledger"]);
+    const outputSymlinkOutput = `${outputSymlinkResult.stdout}\n${outputSymlinkResult.stderr}`;
+    const outsideAfter = fs.readFileSync(outsideSentinel);
+    fs.unlinkSync(tempLedgerPath);
+    writeRepositoryOutput(tempRoot, ledgerPath, baselineLedgerBytes);
+    if (outputSymlinkResult.status === 0 || !outputSymlinkOutput.includes("output target is a symbolic link") || !outsideBefore.equals(outsideAfter)) {
+      throw new Error(`symlinked output escape: builder did not reject the leaf or changed the outside sentinel\n${outputSymlinkOutput}`);
+    }
     return [
       `PASS disposable-copy clean baseline: ${inputPaths.length} recursively bound files copied`,
       "PASS real CLI negative control: missing Area/Screen entry rejected",
       "PASS real CLI negative control: swapped canonical source/story binding rejected",
       `PASS real CLI negative control: lost unassessed state ${lostStateId} rejected`,
+      `PASS real CLI negative control: false evidence promotion rejected for ${promotedStateId}`,
+      "PASS real CLI negative control: substituted in-repository entry evidence rejected",
+      "PASS real CLI negative control: duplicate/missing proposal finding ID rejected",
+      "PASS real CLI negative control: source-ledger traversal path rejected before outside read",
+      "PASS real CLI negative control: symlinked evidence escape rejected",
+      "PASS real CLI negative control: symlinked output rejected and outside sentinel unchanged",
+      `PASS real CLI negative control: stale receipt source hash rejected for ${staleSourcePath}`,
+      "PASS real CLI negative control: tampered route/return projection rejected",
     ];
   } finally {
     fs.rmSync(tempRoot, { recursive: true, force: true });
+    if (outsideTemp) fs.rmSync(outsideTemp, { recursive: true, force: true });
   }
 }
 
 function runSelfTest() {
   const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "phase25712-preflight-"));
   try {
-    const catalog = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, CATALOG_PATH), "utf8"));
-    const pageSource = fs.readFileSync(path.join(REPO_ROOT, PAGE_STORY_PATH), "utf8");
+    const catalog = readJson(REPO_ROOT, CATALOG_PATH);
+    const pageSource = fs.readFileSync(resolveRepositoryPath(REPO_ROOT, PAGE_STORY_PATH), "utf8");
     const previewAssets = {
-      hooks: fs.readFileSync(path.join(REPO_ROOT, STORYBOOK_HOOKS_PATH), "utf8"),
-      css: fs.readFileSync(path.join(REPO_ROOT, STORYBOOK_NAV_CSS_PATH), "utf8"),
-      bundle: fs.readFileSync(path.join(REPO_ROOT, STORYBOOK_BUNDLE_PATH), "utf8"),
-      theme: fs.readFileSync(path.join(REPO_ROOT, THEME_CSS_PATH), "utf8"),
-      connectLive: fs.readFileSync(path.join(REPO_ROOT, CONNECT_ACCOUNTS_LIVE_PATH), "utf8"),
+      hooks: fs.readFileSync(resolveRepositoryPath(REPO_ROOT, STORYBOOK_HOOKS_PATH), "utf8"),
+      css: fs.readFileSync(resolveRepositoryPath(REPO_ROOT, STORYBOOK_NAV_CSS_PATH), "utf8"),
+      bundle: fs.readFileSync(resolveRepositoryPath(REPO_ROOT, STORYBOOK_BUNDLE_PATH), "utf8"),
+      theme: fs.readFileSync(resolveRepositoryPath(REPO_ROOT, THEME_CSS_PATH), "utf8"),
+      connectLive: fs.readFileSync(resolveRepositoryPath(REPO_ROOT, CONNECT_ACCOUNTS_LIVE_PATH), "utf8"),
     };
     if (previewAssetErrors(previewAssets).length > 0) {
       throw new Error("self-test baseline is not clean across all preview source and bundle bindings");
@@ -1500,8 +1888,9 @@ if (buildLedger && process.exitCode !== 1) {
   try {
     const ledger = buildPhase12Ledger();
     const ledgerMarkdown = renderSpecimensMarkdown(ledger);
-    fs.writeFileSync(path.resolve(REPO_ROOT, SPECIMENS_JSON_PATH), `${JSON.stringify(ledger, null, 2)}\n`);
-    fs.writeFileSync(path.resolve(REPO_ROOT, SPECIMENS_MD_PATH), ledgerMarkdown);
+    assertMarkdownTableColumns(ledgerMarkdown, "## November 13 owner addenda", 5);
+    writeRepositoryOutput(REPO_ROOT, SPECIMENS_JSON_PATH, `${JSON.stringify(ledger, null, 2)}\n`);
+    writeRepositoryOutput(REPO_ROOT, SPECIMENS_MD_PATH, ledgerMarkdown);
     console.log(`WROTE ${SPECIMENS_JSON_PATH} (${ledger.inventory.length} entries, ${ledger.assigned_findings.length} findings, ${ledger.source_bindings.assigned_case_count} unique cases)`);
     console.log(`WROTE ${SPECIMENS_MD_PATH}`);
     selectedLedgerPath = SPECIMENS_JSON_PATH;
