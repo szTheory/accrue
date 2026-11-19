@@ -396,35 +396,6 @@ defmodule AccrueAdmin.Live.InvoiceLive do
 
         <FlashGroup.flash_group flashes={@flashes} />
 
-        <section class="ax-card ax-detail-action-band" data-ax-action-band>
-          <header class="ax-page-header">
-            <div>
-              <p class="ax-eyebrow"><%= Copy.invoice_actions_eyebrow() %></p>
-              <h2 class="ax-heading"><%= Copy.invoice_actions_heading() %></h2>
-              <p class="ax-body ax-measure"><%= Copy.invoice_actions_body() %></p>
-            </div>
-            <div class="ax-page-actions">
-              <button
-                :for={action <- primary_actions(@invoice)}
-                type="button"
-                class="ax-button ax-button-primary"
-                phx-click="open_action_drawer"
-                phx-value-action_type={action.value}
-                data-ax-primary-action
-                aria-label={action.hidden_context}
-              >
-                <%= action.label %>
-              </button>
-              <DropdownMenu.action_menu
-                :if={action_menu_groups(@invoice) != []}
-                label="More actions"
-                groups={action_menu_groups(@invoice)}
-                id="invoice-action-menu"
-              />
-            </div>
-          </header>
-        </section>
-
         <section class="ax-stack-xl" aria-label="Invoice details">
           <details class="ax-detail-section" data-ax-drill-section="collection-actions" open>
             <summary class="ax-detail-section-head">
@@ -466,18 +437,33 @@ defmodule AccrueAdmin.Live.InvoiceLive do
                 />
 
                 <button
-                  :if={@invoice.status == :draft && is_nil(item.price_ref) && @pending_remove_item == nil}
+                  :if={@invoice.status == :draft && is_nil(item.price_ref) && @pending_remove_item == nil && !@storybook_static_preview?}
                   phx-click="stage_remove_item"
                   phx-value-id={item.id}
                   class="ax-button ax-button-ghost ax-button-sm"
                 >
                   Remove
                 </button>
+
+                <p
+                  :if={@storybook_static_preview? && @invoice.status == :draft && is_nil(item.price_ref)}
+                  class="ax-body"
+                  data-role="storybook-static-line-item-action-limit"
+                >
+                  This static invoice sample cannot remove line items; removal is available on a mounted invoice.
+                </p>
               </div>
 
               <div :if={@pending_remove_item && @pending_remove_item.id == item.id} class="ax-card ax-card-elevated ax-col-span-full ax-mt-md">
                 <p class="ax-body"><%= Copy.invoice_remove_manual_item_confirm() %></p>
-                <div class="ax-stack-sm ax-stack-row ax-mt-md">
+                <p
+                  :if={@storybook_static_preview?}
+                  class="ax-body"
+                  data-role="storybook-static-line-item-review-limit"
+                >
+                  This static invoice sample cannot confirm or cancel line-item removal.
+                </p>
+                <div :if={!@storybook_static_preview?} class="ax-stack-sm ax-stack-row ax-mt-md">
                   <button phx-click="confirm_remove_item" class="ax-button ax-button-primary"><%= Copy.invoice_confirm_action_verb() %></button>
                   <button phx-click="cancel_remove_item" class="ax-button ax-button-ghost"><%= Copy.invoice_remove_manual_item_cancel() %></button>
                 </div>
@@ -513,6 +499,7 @@ defmodule AccrueAdmin.Live.InvoiceLive do
                 invoice={@invoice}
                 generated_pdf_href={@generated_pdf_href}
                 generated_pdf_filename={@generated_pdf_filename}
+                storybook_static_preview?={@storybook_static_preview?}
               />
             </div>
           </details>
@@ -562,7 +549,61 @@ defmodule AccrueAdmin.Live.InvoiceLive do
           <% end %>
         </details>
 
+        <section class="ax-card ax-detail-action-band" data-ax-action-band>
+          <header class="ax-page-header">
+            <div>
+              <p class="ax-eyebrow"><%= Copy.invoice_actions_eyebrow() %></p>
+              <h2 class="ax-heading"><%= Copy.invoice_actions_heading() %></h2>
+              <p class="ax-body ax-measure"><%= Copy.invoice_actions_body() %></p>
+            </div>
+            <div :if={!@storybook_static_preview?} class="ax-page-actions">
+              <button
+                :for={action <- primary_actions(@invoice)}
+                type="button"
+                class="ax-button ax-button-primary"
+                phx-click="open_action_drawer"
+                phx-value-action_type={action.value}
+                data-ax-primary-action
+                aria-label={action.hidden_context}
+              >
+                <%= action.label %>
+              </button>
+              <DropdownMenu.action_menu
+                :if={action_menu_groups(@invoice) != []}
+                label="More actions"
+                groups={action_menu_groups(@invoice)}
+                id="invoice-action-menu"
+              />
+            </div>
+            <p :if={@storybook_static_preview?} class="ax-body" data-role="storybook-static-invoice-actions">
+              This static sample does not perform invoice actions.
+            </p>
+          </header>
+        </section>
+
+        <section
+          :if={@storybook_static_preview? && drawer_open?(@drawer_action_type, @pending_action)}
+          class="ax-card ax-static-action-preview ax-stack-md"
+          data-role="storybook-static-action-review"
+        >
+          <h2 class="ax-heading">Invoice action review sample</h2>
+          <p class="ax-body">
+            This static sample can show the reviewed target, but it cannot confirm or cancel an invoice action.
+          </p>
+          <%= if @pending_action do %>
+            <.pending_action_content
+              pending_action={@pending_action}
+              invoice={@invoice}
+              customer={@customer}
+              owner_scope={@current_owner_scope}
+              current_admin={@current_admin}
+              storybook_static_preview?={true}
+            />
+          <% end %>
+        </section>
+
         <DetailDrawer.detail_drawer
+          :if={!@storybook_static_preview?}
           id="invoice-action-drawer"
           open={drawer_open?(@drawer_action_type, @pending_action)}
           title={drawer_title(@drawer_action_type, @pending_action)}
@@ -604,7 +645,7 @@ defmodule AccrueAdmin.Live.InvoiceLive do
         </DetailDrawer.detail_drawer>
 
         <div
-          :if={drawer_open?(@drawer_action_type, @pending_action)}
+          :if={!@storybook_static_preview? && drawer_open?(@drawer_action_type, @pending_action)}
           hidden
           aria-hidden="true"
           data-role="invoice-action-drawer-test-mirror"
@@ -642,12 +683,24 @@ defmodule AccrueAdmin.Live.InvoiceLive do
         </div>
 
         <StepUpAuthModal.step_up_auth_modal
+          :if={!@storybook_static_preview?}
           pending={@step_up_pending}
           challenge={@step_up_challenge}
           error={@step_up_error}
         />
 
-        <div :if={@step_up_pending} hidden aria-hidden="true" data-role="step-up-test-mirror">
+        <section
+          :if={@storybook_static_preview? && @step_up_pending}
+          class="ax-card ax-static-step-up-preview ax-stack-sm"
+          data-role="storybook-static-step-up"
+        >
+          <h2 class="ax-heading"><%= Copy.step_up_title() %></h2>
+          <p class="ax-body">
+            Additional verification is required to continue this invoice action. Verification is only available on a mounted invoice; this static sample cannot submit or dismiss the challenge.
+          </p>
+        </section>
+
+        <div :if={!@storybook_static_preview? && @step_up_pending} hidden aria-hidden="true" data-role="step-up-test-mirror">
           <p><%= Copy.step_up_title() %></p>
           <form phx-submit="step_up_submit">
             <input type="text" name="code" value="" />
@@ -685,11 +738,15 @@ defmodule AccrueAdmin.Live.InvoiceLive do
   attr(:invoice, :map, required: true)
   attr(:generated_pdf_href, :string, default: nil)
   attr(:generated_pdf_filename, :string, default: nil)
+  attr(:storybook_static_preview?, :boolean, default: false)
 
   defp document_links(assigns) do
     ~H"""
-    <div class="ax-stack-md">
-      <button phx-click="open_pdf" class="ax-button ax-button-secondary"><%= Copy.invoice_open_pdf_button() %></button>
+    <div class="ax-stack-md" data-role="invoice-document-links">
+      <button :if={!@storybook_static_preview?} phx-click="open_pdf" class="ax-button ax-button-secondary"><%= Copy.invoice_open_pdf_button() %></button>
+      <p :if={@storybook_static_preview? && is_nil(@generated_pdf_href)} class="ax-body" data-role="storybook-static-document-limit">
+        This static sample does not generate invoice PDFs.
+      </p>
 
       <a
         :if={@invoice.pdf_url}
@@ -739,6 +796,7 @@ defmodule AccrueAdmin.Live.InvoiceLive do
   attr(:customer, :map, required: true)
   attr(:owner_scope, :map, required: true)
   attr(:current_admin, :any, default: nil)
+  attr(:storybook_static_preview?, :boolean, default: false)
 
   defp pending_action_content(assigns) do
     assigns =
@@ -750,7 +808,7 @@ defmodule AccrueAdmin.Live.InvoiceLive do
 
     ~H"""
     <section class="ax-stack-md" data-role="confirm-panel">
-      <p class="ax-label"><%= Copy.invoice_confirm_panel_label() %></p>
+      <p class="ax-label"><%= if @storybook_static_preview?, do: "Reviewed action", else: Copy.invoice_confirm_panel_label() %></p>
       <p :if={@requires_step_up?} class="ax-caption"><%= Copy.step_up_title() %></p>
       <p class="ax-body"><%= confirm_copy(@pending_action, @invoice) %></p>
       <Detail.detail_field_list

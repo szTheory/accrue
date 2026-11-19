@@ -68,7 +68,7 @@ async function openCatalogPair(page, route, entryId, state) {
 }
 
 async function measureShell(page, selector = ".ax-shell-host") {
-  return page.locator(selector).evaluate((host) => {
+  return page.locator(selector).first().evaluate((host) => {
     const rect = (element) => {
       const bounds = element.getBoundingClientRect();
       return {
@@ -356,4 +356,501 @@ test("@phase25713-layout-embedded measures the actual invoice workbench at a 128
   const receiptPath = path.join(evidenceDir, `embedded-receipt-${NONCE}.json`);
   fs.writeFileSync(receiptPath, `${JSON.stringify(receipt, null, 2)}\n`, { flag: "wx" });
   console.log(`Phase 257.13 embedded layout receipt: ${path.relative(REPO_ROOT, receiptPath)}`);
+});
+
+test("@phase25713-fresh rechecks current payment and invoice Storybook claims", async ({ page, request }, testInfo) => {
+  test.setTimeout(120_000);
+  expect(NONCE, "the isolated admin-test lane supplies an evidence-safe nonce").toMatch(/^[a-zA-Z0-9_-]+$/);
+  expect(process.env.PHASE252_E2E_LANE).toBe("admin-test");
+  expect(process.env.ACCRUE_ADMIN_E2E_BRAND_PROFILE).toBe("accrue");
+  const port = Number(process.env.PHASE252_E2E_PORT);
+  expect(Number.isInteger(port) && port > 0).toBeTruthy();
+  expect(port, "refusing the owner's persistent Admin port").not.toBe(42179);
+
+  const healthResponse = await request.get("/__e2e__/health");
+  expect(healthResponse.ok()).toBeTruthy();
+  const health = await healthResponse.json();
+  expect(health.nonce).toBe(NONCE);
+
+  const evidenceDir = path.join(EVIDENCE_ROOT, `fresh-${NONCE}`);
+  if (fs.existsSync(evidenceDir)) throw new Error(`Refusing to replace immutable evidence directory ${evidenceDir}`);
+  fs.mkdirSync(evidenceDir, { recursive: false });
+  await reset(request);
+  await seed(request, "admin-catalog-storybook");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+
+  const sourcePaths = [
+    "accrue_admin/e2e/admin-billing-detail-phase25713.spec.js",
+    "accrue_admin/e2e/phase200-storybook-helpers.js",
+    "accrue_admin/lib/accrue_admin/live/charge_live.ex",
+    "accrue_admin/lib/accrue_admin/live/invoice_live.ex",
+    "accrue_admin/storybook/_support/admin_catalog_billing_records_scenarios.ex",
+    "accrue_admin/storybook/_support/payment_page_scenarios.ex",
+    "accrue_admin/storybook/_support/admin_catalog_story.ex",
+    "storybook/pages/payment.story.exs",
+    "storybook/pages/billing_records.story.exs",
+    "storybook/flows/billing_records.story.exs",
+    "accrue_admin/assets/css/app.css",
+    "accrue_admin/assets/css/storybook_shell_nav.css",
+    "accrue_admin/assets/css/theme.css",
+    "accrue_admin/priv/static/accrue_admin.css",
+    "accrue_admin/priv/static/storybook.css",
+    "accrue_admin/priv/static/storybook.js",
+  ];
+  const sourceSha256 = Object.fromEntries(sourcePaths.map((file) => [
+    file,
+    sha256(fs.readFileSync(path.join(REPO_ROOT, file))),
+  ]));
+  const observations = [];
+  const screenshots = [];
+  const servedAssets = [];
+  const hostSelector = "#psb-story-live .psb-sandbox.accrue-admin .ax-shell-host";
+  const appPageSelector = `${hostSelector} .ax-page`;
+  const paymentRoute = (state) => `${STORY_ROOT}/pages/payment?tab=${state}`;
+
+  async function visitStory(route, { embeddedWidth = 320, expectConnected = true } = {}) {
+    await page.goto(route);
+    if (expectConnected) await waitForStorybook(page);
+    const shellProfiles = await page.locator("#accrue-admin-shell").evaluateAll((shells) => shells.map((shell) => shell.getAttribute("data-admin-profile")));
+    expect(shellProfiles.length, `${route}: at least one rendered Accrue shell`).toBeGreaterThan(0);
+    expect(shellProfiles.every((profile) => profile === "accrue"), `${route}: every embedded shell uses the Accrue profile`).toBe(true);
+    if (expectConnected) {
+      await setSettledThemeForScan(page, "light");
+      const host = page.locator(hostSelector).first();
+      await expect(host).toBeVisible();
+      if (embeddedWidth) {
+        await host.evaluate((element, width) => {
+          element.style.width = `${width}px`;
+          element.style.maxWidth = `${width}px`;
+        }, embeddedWidth);
+      }
+      await page.evaluate(() => document.fonts.ready);
+      const geometry = await measureShell(page, hostSelector);
+      observations.push({
+        route,
+        status: "connected",
+        surface: "storybook-embedded-preview",
+        outer_viewport: page.viewportSize(),
+        requested_host_width: embeddedWidth,
+        geometry,
+        profile: shellProfiles[0],
+        theme: await page.locator("#accrue-admin-shell").first().getAttribute("data-theme"),
+        effective_theme: "light",
+        zoom: await page.evaluate(() => devicePixelRatio),
+      });
+      await expect(page.locator(appPageSelector).first()).toBeVisible();
+    }
+  }
+
+  async function captureRegion(name, selector, route, { offset = 0 } = {}) {
+    const target = page.locator(selector).first();
+    await expect(target, `${route}: visible evidence region ${selector}`).toBeVisible();
+    await target.scrollIntoViewIfNeeded();
+    await target.evaluate((element, requestedOffset) => {
+      const originalMargin = element.style.scrollMarginTop;
+      element.style.scrollMarginTop = "9rem";
+      element.scrollIntoView({ block: "start", behavior: "instant" });
+      element.style.scrollMarginTop = originalMargin;
+      if (requestedOffset > 0) {
+        for (let ancestor = element.parentElement; ancestor; ancestor = ancestor.parentElement) {
+          const style = getComputedStyle(ancestor);
+          if (ancestor.scrollHeight > ancestor.clientHeight + 1 && /auto|scroll/.test(style.overflowY)) {
+            ancestor.scrollTop += requestedOffset;
+            break;
+          }
+        }
+      }
+    }, offset);
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const geometry = await target.evaluate((element) => {
+      const bounds = element.getBoundingClientRect();
+      const host = element.closest(".ax-shell-host");
+      const sticky = document.querySelector("#psb-story-live .ax-topbar");
+      const stickyBottom = sticky ? sticky.getBoundingClientRect().bottom : 0;
+      const viewport = { width: innerWidth, height: innerHeight };
+      const clip = {
+        x: Math.max(0, bounds.left),
+        y: Math.max(0, stickyBottom + 8, bounds.top),
+        right: Math.min(viewport.width, bounds.right),
+        bottom: Math.min(viewport.height, bounds.bottom),
+      };
+      clip.width = Math.max(0, clip.right - clip.x);
+      clip.height = Math.max(0, clip.bottom - clip.y);
+      const scrollContainers = [];
+      for (let ancestor = element.parentElement; ancestor && ancestor !== document.body; ancestor = ancestor.parentElement) {
+        const style = getComputedStyle(ancestor);
+        const scrollable = ancestor.scrollHeight > ancestor.clientHeight + 1 && /auto|scroll/.test(style.overflowY);
+        if (scrollable) {
+          scrollContainers.push({
+            selector: ancestor.id ? `#${ancestor.id}` : ancestor.className?.toString().split(" ").filter(Boolean).map((name) => `.${name}`).join("") || ancestor.tagName.toLowerCase(),
+            scroll_top: Math.round(ancestor.scrollTop * 100) / 100,
+            client_height: ancestor.clientHeight,
+            scroll_height: ancestor.scrollHeight,
+          });
+        }
+      }
+      return {
+        selector: element.tagName.toLowerCase() + (element.id ? `#${element.id}` : ""),
+        rect: {
+          x: Math.round(bounds.x * 100) / 100,
+          y: Math.round(bounds.y * 100) / 100,
+          width: Math.round(bounds.width * 100) / 100,
+          height: Math.round(bounds.height * 100) / 100,
+        },
+        viewport,
+        visible_rect: {
+          x: Math.round(Math.max(0, bounds.left) * 100) / 100,
+          y: Math.round(Math.max(0, bounds.top) * 100) / 100,
+          width: Math.round((Math.min(viewport.width, bounds.right) - Math.max(0, bounds.left)) * 100) / 100,
+          height: Math.round((Math.min(viewport.height, bounds.bottom) - Math.max(0, bounds.top)) * 100) / 100,
+        },
+        capture_rect: Object.fromEntries(Object.entries(clip).filter(([key]) => key !== "right" && key !== "bottom").map(([key, value]) => [key, Math.round(value * 100) / 100])),
+        scroll: { x: scrollX, y: scrollY },
+        scroll_containers: scrollContainers,
+        sticky_topbar_bottom: Math.round(stickyBottom * 100) / 100,
+        target_clearance: Math.round((clip.y - stickyBottom) * 100) / 100,
+        container_width: host?.clientWidth ?? null,
+      };
+    });
+    expect(
+      geometry.target_clearance,
+      `${route}: ${name} visible capture starts below the sticky bar: ${JSON.stringify(geometry)}`
+    ).toBeGreaterThanOrEqual(8);
+    expect(geometry.capture_rect.width, `${route}: ${name} has visible horizontal capture area`).toBeGreaterThan(0);
+    expect(geometry.capture_rect.height, `${route}: ${name} has visible vertical capture area`).toBeGreaterThan(0);
+    const imagePath = path.join(evidenceDir, `${name}.png`);
+    const bytes = await page.screenshot({ path: imagePath, clip: geometry.capture_rect, animations: "disabled" });
+    const image = { path: path.relative(REPO_ROOT, imagePath), sha256: sha256(bytes), bytes: bytes.length };
+    screenshots.push({ name, route, geometry, image });
+    return image;
+  }
+
+  const firstPaymentRoute = paymentRoute("result_confirmed");
+  await login(page, firstPaymentRoute);
+  await waitForStorybook(page);
+  await expect(page.locator("#accrue-admin-shell")).toHaveAttribute("data-admin-profile", "accrue");
+  await setSettledThemeForScan(page, "light");
+  const assetRefs = await page.evaluate(() => {
+    const stylesheets = [...document.querySelectorAll('link[rel="stylesheet"][href]')].map((link) => link.href);
+    const scripts = [...document.querySelectorAll("script[src]")].map((script) => script.src);
+    const resources = performance.getEntriesByType("resource").map((entry) => entry.name);
+    return {
+      css: stylesheets.find((url) => url.includes("/dev/storybook/assets/storybook-css-")) ||
+        resources.find((url) => url.includes("/dev/storybook/assets/storybook-css-")),
+      js: scripts.find((url) => url.includes("/dev/storybook/assets/storybook-js-")) ||
+        resources.find((url) => url.includes("/dev/storybook/assets/storybook-js-")),
+    };
+  });
+  for (const [kind, url] of Object.entries(assetRefs)) {
+    expect(url, `${firstPaymentRoute}: Storybook ${kind} asset is referenced`).toBeTruthy();
+    const response = await request.get(url);
+    expect(response.ok(), `${kind}: Storybook asset returns successfully`).toBeTruthy();
+    const bytes = await response.body();
+    expect(bytes.length, `${kind}: Storybook asset body is nonempty`).toBeGreaterThan(0);
+    expect(response.headers()["content-type"], `${kind}: Storybook asset content type`).toContain(kind === "css" ? "text/css" : "javascript");
+    servedAssets.push({
+      kind,
+      url,
+      status: response.status(),
+      content_type: response.headers()["content-type"],
+      sha256: sha256(bytes),
+      bytes: bytes.length,
+    });
+  }
+  const paymentHost = page.locator(hostSelector).first();
+  await expect(paymentHost).toBeVisible();
+  await paymentHost.evaluate((element) => {
+    element.style.width = "320px";
+    element.style.maxWidth = "320px";
+  });
+  await expect(page.locator('[data-role="refund-outcome"]')).toBeVisible();
+  await expect(page.locator('[data-role="refund-outcome"]')).toHaveAttribute("data-status", "succeeded");
+  await expect(page.locator('[data-role="refund-outcome"]')).toContainText("Refund created");
+  await expect(page.locator(".ax-page")).toContainText("re_3Q5vN2pK8xM4rL7aY9tB6cD");
+  await captureRegion("payment-result-confirmed", '[data-role="refund-outcome"]', firstPaymentRoute);
+  await captureRegion("payment-result-confirmed-lower", '[data-role="refund-outcome"]', firstPaymentRoute, { offset: 440 });
+  await page.locator('[data-role="refund-outcome"] a[href="#charge-activity"]').click();
+  const activityAnchor = await page.evaluate(() => {
+    const target = document.querySelector("#charge-activity").getBoundingClientRect();
+    const sticky = document.querySelector("#psb-story-live .ax-topbar")?.getBoundingClientRect();
+    return {
+      target_top: Math.round(target.top * 100) / 100,
+      sticky_bottom: sticky ? Math.round(sticky.bottom * 100) / 100 : 0,
+    };
+  });
+  expect(
+    activityAnchor.target_top,
+    `payment Activity heading should clear sticky top bar: ${JSON.stringify(activityAnchor)}`
+  ).toBeGreaterThanOrEqual(activityAnchor.sticky_bottom + 8);
+  observations.push({ route: firstPaymentRoute, claim: "payment Activity anchor clears sticky top bar", ...activityAnchor });
+  await captureRegion("payment-result-activity-anchor", "#charge-activity", firstPaymentRoute);
+  observations.push({
+    route: firstPaymentRoute,
+    status: "connected",
+    claim: "confirmed refund is separate from charge state",
+    state: "result_confirmed",
+    profile: "accrue",
+    theme: await page.locator("#accrue-admin-shell").getAttribute("data-theme"),
+    effective_theme: "light",
+    outer_viewport: page.viewportSize(),
+    geometry: await measureShell(page, hostSelector),
+  });
+
+  const missingRoute = paymentRoute("missing_evidence");
+  await visitStory(missingRoute);
+  const activity = page.locator("#charge-activity");
+  const rawJson = page.locator("[data-ax-lazy-json]");
+  await expect(activity.locator("summary")).toBeVisible();
+  await expect(rawJson.locator("summary")).toBeVisible();
+  expect(await activity.getAttribute("phx-click")).toBeNull();
+  expect(await rawJson.getAttribute("phx-click")).toBeNull();
+  await activity.locator("summary").click();
+  await expect(activity).toHaveAttribute("open", "");
+  await expect(activity).toContainText("No provider event was stored for this payment in this static sample.");
+  await captureRegion("payment-missing-evidence-activity", "#charge-activity", missingRoute);
+  await rawJson.locator("summary").click();
+  await expect(rawJson).toHaveAttribute("open", "");
+  await expect(rawJson).toContainText("No provider payload was stored for this payment in this static sample.");
+  await captureRegion("payment-missing-evidence-raw-json", "[data-ax-lazy-json]", missingRoute);
+
+  const zeroRoute = paymentRoute("zero_refundable");
+  await visitStory(zeroRoute);
+  await expect(page.locator("[data-role='refund-unavailable']")).toContainText("No refundable balance");
+  await expect(page.locator("#charge-refund-drawer")).toHaveCount(0);
+  await expect(page.locator("[data-role='storybook-static-refund-action']")).toHaveCount(0);
+  await captureRegion("payment-zero-refundable", "[data-role='refund-unavailable']", zeroRoute);
+
+  const fullRoute = paymentRoute("fully_refunded");
+  await visitStory(fullRoute);
+  await expect(page.locator("[data-role='refund-unavailable']")).toBeVisible();
+  await expect(page.locator(".ax-page")).toContainText("re_3Q2mV8nP4xK6rL9aY5tB7cD");
+  await expect(page.locator("#charge-refund-drawer")).toHaveCount(0);
+
+  const reviewRoute = paymentRoute("review_refund");
+  await visitStory(reviewRoute);
+  await expect(page.locator("[data-role='storybook-static-refund-review']")).toBeVisible();
+  await expect(page.locator("#charge-refund-drawer")).toHaveCount(0);
+
+  const stepUpRoute = paymentRoute("awaiting_step_up");
+  await visitStory(stepUpRoute);
+  await expect(page.locator("[data-role='storybook-static-step-up']")).toContainText("Step-up required");
+  await expect(page.locator("[data-role='storybook-static-step-up']")).toContainText("verification is only available on a mounted payment");
+  await expect(page.locator("[data-role='confirm-refund']")).toHaveCount(0);
+  await captureRegion("payment-awaiting-step-up", "[data-role='storybook-static-step-up']", stepUpRoute);
+
+  const dispatchRoute = paymentRoute("dispatching");
+  await visitStory(dispatchRoute);
+  await expect(page.locator("[data-role='storybook-static-refund-review']")).toBeVisible();
+  await expect(page.locator("[data-role='storybook-static-refund-review']")).toContainText("$0.01");
+
+  const questionedRoute = paymentRoute("questioned_payment");
+  await visitStory(questionedRoute);
+  await expect(page.locator("#charge-provider-id")).toHaveText("ch_T5nR8kM2pV6qL9");
+  await expect(page.locator(".ax-page")).toContainText("Riverside Dental");
+
+  const longPaymentRoute = paymentRoute("long_content");
+  await visitStory(longPaymentRoute, { embeddedWidth: 321 });
+  await expect(page.locator(".ax-page")).toContainText("顧客🧾");
+  await expect(page.locator("#charge-activity")).toContainText("charge.refund");
+
+  const flowRoute = `${STORY_ROOT}/flows/billing_records?tab=payment_journey`;
+  await visitStory(flowRoute, { embeddedWidth: null });
+  await expect(page.locator('[data-flow-entry="flow.payment-investigation"]')).toBeVisible();
+  await expect(page.locator('[data-flow-entry="flow.payment-investigation"]')).toContainText("Return to payments in the same owner scope");
+  const returnLink = page.locator('[data-flow-entry="flow.payment-investigation"] [data-catalog-return="screen.payment.collection"]');
+  const paymentReturn = await returnLink.getAttribute("href");
+  const paymentReturnUrl = new URL(paymentReturn, page.url());
+  expect(paymentReturnUrl.pathname).toBe(`${STORY_ROOT}/pages/billing_records`);
+  expect(paymentReturnUrl.searchParams.get("tab")).toBe("payment_collection_default");
+  await returnLink.click();
+  await waitForStorybook(page);
+  await expect(page).toHaveURL(/\/pages\/billing_records\?tab=payment_collection_default/);
+  await expect(page.locator('#psb-story-live [data-catalog-entry="screen.payment.collection"][data-catalog-state="default"]')).toBeVisible();
+  observations.push({ route: flowRoute, status: "connected", claim: "same-scope workbench return", return_href: paymentReturn, returned_url: page.url() });
+
+  // One fresh invoice route attempt; if the workbench does not connect, preserve the exact failure and do not retry the route.
+  const invoiceRoute = `${INVOICE_STORY_PATH}?tab=invoice_detail_default`;
+  await page.goto(invoiceRoute);
+  let invoiceStatus = "connected";
+  let invoiceConnectionError = null;
+  try {
+    await waitForStorybook(page);
+  } catch (error) {
+    invoiceStatus = "unassessed_not_connected";
+    invoiceConnectionError = error.message;
+  }
+
+  if (invoiceStatus === "connected") {
+    await expect(page.locator("#accrue-admin-shell")).toHaveAttribute("data-admin-profile", "accrue");
+    await setSettledThemeForScan(page, "light");
+    const invoiceHost = page.locator(hostSelector).first();
+    await expect(invoiceHost).toBeVisible();
+    await invoiceHost.evaluate((element) => {
+      element.style.width = "320px";
+      element.style.maxWidth = "320px";
+    });
+    const invoiceMeasurements = [];
+    const catalogStates = [
+      { entry: INVOICE_ENTRY, state: "default", tab: "invoice_detail_default" },
+      { entry: "screen.payment.detail", state: "questioned_payment", tab: "payment_detail_questioned_payment" },
+      { entry: "screen.payment.detail", state: "braintree_capability", tab: "payment_detail_braintree_capability" },
+      { entry: "screen.payment.detail", state: "long_content", tab: "payment_detail_long_content" },
+      ...["action_review", "boundary", "success", "missing_evidence", "long_content", "step_up", "tax_failure"].map((state) => ({
+        entry: INVOICE_ENTRY,
+        state,
+        tab: `invoice_detail_${state}`,
+      })),
+    ];
+    for (const { entry, state, tab } of catalogStates) {
+      const route = `${INVOICE_STORY_PATH}?tab=${tab}`;
+      if (tab !== "invoice_detail_default") {
+        await page.goto(route);
+        await waitForStorybook(page);
+        await setSettledThemeForScan(page, "light");
+        const host = page.locator(hostSelector).first();
+        await host.evaluate((element) => {
+          element.style.width = "320px";
+          element.style.maxWidth = "320px";
+        });
+      }
+      const marker = page.locator(`#psb-story-live [data-catalog-entry="${entry}"][data-catalog-state="${state}"]`).first();
+      await expect(marker).toBeVisible();
+      const invoicePage = page.locator(appPageSelector).first();
+      if (entry === "screen.payment.detail" && state === "questioned_payment") {
+        await expect(invoicePage.locator("#charge-provider-id")).toHaveText("ch_T5nR8kM2pV6qL9");
+      } else if (entry === "screen.payment.detail" && state === "braintree_capability") {
+        await expect(invoicePage).toContainText("Braintree");
+        await expect(invoicePage.locator("[data-role='stored-provider-evidence']")).toHaveCount(0);
+      } else if (entry === "screen.payment.detail" && state === "long_content") {
+        await expect(invoicePage).toContainText("顧客🧾");
+      } else if (state === "action_review") {
+        const review = invoicePage.locator("[data-role='storybook-static-action-review']");
+        await expect(review).toBeVisible();
+        await expect(review).toContainText("cannot confirm or cancel");
+        await expect(review.locator("button, [phx-click], [phx-submit], [phx-change]")).toHaveCount(0);
+        await expect(invoicePage.locator("#invoice-action-drawer")).toHaveCount(0);
+        await captureRegion("invoice-static-action-review", "[data-role='storybook-static-action-review']", route);
+        await captureRegion("invoice-static-action-review-lower", "[data-role='storybook-static-action-review']", route, { offset: 440 });
+      } else if (state === "success") {
+        await expect(invoicePage).toContainText("INV-2026-0042");
+        await expect(invoicePage).toContainText("Amount paid");
+        await expect(invoicePage).toContainText("Mar 08, 2025");
+        await expect(invoicePage.locator(".ax-summary-list")).toContainText("$125.00");
+        await expect(invoicePage.locator(".ax-summary-list")).toContainText("$0.00");
+        await captureRegion("invoice-success-summary", `${appPageSelector} .ax-summary-card`, route);
+        await captureRegion("invoice-success-reconciliation", `${appPageSelector} .ax-summary-list`, route);
+        await captureRegion("invoice-success-reconciliation-lower", `${appPageSelector} .ax-summary-list`, route, { offset: 440 });
+        const lineItems = invoicePage.locator('details[data-ax-drill-section="line-items"]');
+        await expect(lineItems).toContainText("No line items are projected for this invoice yet.");
+        await captureRegion("invoice-success-line-items", 'details[data-ax-drill-section="line-items"]', route);
+      } else if (state === "boundary") {
+        await expect(invoicePage).toContainText("Amount due");
+        await expect(invoicePage.locator(".ax-summary-list")).toContainText("$0.01");
+        await captureRegion("invoice-one-minor-boundary", `${appPageSelector} .ax-summary-list`, route);
+        await captureRegion("invoice-one-minor-boundary-lower", `${appPageSelector} .ax-summary-list`, route, { offset: 440 });
+      } else if (state === "missing_evidence") {
+        await expect(invoicePage).toContainText("evidence");
+      } else if (state === "long_content") {
+        await expect(invoicePage).toContainText("顧客");
+      } else if (state === "tax_failure") {
+        const taxPanel = page.locator("[data-role='tax-risk-panel']");
+        await expect(taxPanel).toBeVisible();
+        await captureRegion("invoice-tax-failure", "[data-role='tax-risk-panel']", route);
+        const taxDocuments = invoicePage.locator("details[data-ax-drill-section='tax-documents']");
+        const documentLinks = taxDocuments.locator("[data-role='invoice-document-links']");
+        await expect(documentLinks.locator("[data-role='storybook-static-document-limit']")).toContainText("does not generate invoice PDFs");
+        await expect(documentLinks.locator("button, [phx-click], [phx-submit]")).toHaveCount(0);
+        await captureRegion("invoice-static-tax-document-boundary", "[data-role='invoice-document-links']", route);
+      } else if (state === "step_up") {
+        const stepUp = invoicePage.locator("[data-role='storybook-static-step-up']");
+        await expect(stepUp).toBeVisible();
+        await expect(stepUp).toContainText("only available on a mounted invoice");
+        await expect(stepUp.locator("button, form, [phx-click], [phx-submit], [phx-change]")).toHaveCount(0);
+        await expect(invoicePage.locator("#accrue-admin-step-up-dialog")).toHaveCount(0);
+        await captureRegion("invoice-static-step-up", "[data-role='storybook-static-step-up']", route);
+      }
+      if (state === "success") {
+        const activityDetails = page.locator("#invoice-activity");
+        const rawInvoice = page.locator("#invoice-raw-json");
+        expect(await activityDetails.getAttribute("phx-click")).toBeNull();
+        expect(await rawInvoice.getAttribute("phx-click")).toBeNull();
+        await expect(activityDetails).toContainText("static sample");
+        await expect(rawInvoice).toContainText("static sample");
+        await captureRegion("invoice-success-activity", "#invoice-activity", route);
+        await page.evaluate(() => {
+          window.location.hash = "#invoice-raw-json";
+        });
+        const invoiceRawAnchor = await page.evaluate(() => {
+          const target = document.querySelector("#invoice-raw-json").getBoundingClientRect();
+          const sticky = document.querySelector("#psb-story-live .ax-topbar")?.getBoundingClientRect();
+          return {
+            target_top: Math.round(target.top * 100) / 100,
+            sticky_bottom: sticky ? Math.round(sticky.bottom * 100) / 100 : 0,
+          };
+        });
+        expect(
+          invoiceRawAnchor.target_top,
+          `invoice Raw JSON heading should clear sticky top bar: ${JSON.stringify(invoiceRawAnchor)}`
+        ).toBeGreaterThanOrEqual(invoiceRawAnchor.sticky_bottom + 8);
+        observations.push({ route, claim: "invoice Raw JSON anchor clears sticky top bar", ...invoiceRawAnchor });
+        await captureRegion("invoice-success-raw-json", "#invoice-raw-json", route);
+        await captureRegion("invoice-success-raw-json-lower", "#invoice-raw-json", route, { offset: 440 });
+      }
+      invoiceMeasurements.push({ route, state, entry, marker: `${entry}/${state}`, viewport: page.viewportSize(), host: await measureShell(page, hostSelector) });
+    }
+    observations.push({ route: invoiceRoute, status: "connected", states: invoiceMeasurements });
+  } else {
+    observations.push({
+      route: invoiceRoute,
+      status: invoiceStatus,
+      connected_root: await page.locator("[data-phx-main].phx-connected").count().catch(() => 0),
+      title: await page.title().catch(() => null),
+      visible_text: await page.locator("body").innerText().catch(() => ""),
+      error: invoiceConnectionError,
+      limit: "One exact fresh invoice-route attempt did not connect; invoice embedded geometry remains unassessed and was not retried.",
+    });
+    const failureImagePath = path.join(evidenceDir, "invoice-route-unconnected.png");
+    const failureBytes = await page.screenshot({ path: failureImagePath, animations: "disabled" });
+    screenshots.push({
+      name: "invoice-route-unconnected",
+      route: invoiceRoute,
+      geometry: { viewport: page.viewportSize(), scroll: await page.evaluate(() => ({ x: scrollX, y: scrollY })) },
+      image: { path: path.relative(REPO_ROOT, failureImagePath), sha256: sha256(failureBytes), bytes: failureBytes.length },
+    });
+  }
+
+  const receipt = {
+    schema: "phase25713-fresh-billing-v1",
+    generated_at: new Date().toISOString(),
+    source_revision: require("node:child_process").execFileSync("git", ["rev-parse", "HEAD"], { cwd: REPO_ROOT, encoding: "utf8" }).trim(),
+    source_sha256: sourceSha256,
+    lane: {
+      name: "admin-test",
+      nonce: NONCE,
+      database: health.database,
+      address: health.address,
+      port,
+      base_url: testInfo.project.use.baseURL,
+    },
+    browser_identity: {
+      brand_profile: "accrue",
+      outer_viewport_css_px: { width: 1280, height: 900 },
+      embedded_payment_widths_css_px: [320, 321],
+      device_scale_factor: 1,
+      zoom: 1,
+      theme: "effective Light",
+    },
+    observations,
+    served_assets: servedAssets,
+    screenshots,
+    limits: [
+      "Static Storybook evidence does not establish mounted authorization, persistence, or live-provider outcomes.",
+      "Operator comprehension and adopter fit remain unmeasured.",
+      ...(invoiceStatus === "connected" ? [] : ["Invoice embedded layout remains unassessed after one exact fresh-route attempt."]),
+    ],
+  };
+  const receiptPath = path.join(evidenceDir, `fresh-receipt-${NONCE}.json`);
+  fs.writeFileSync(receiptPath, `${JSON.stringify(receipt, null, 2)}\n`, { flag: "wx" });
+  console.log(`Phase 257.13 fresh billing receipt: ${path.relative(REPO_ROOT, receiptPath)}`);
 });

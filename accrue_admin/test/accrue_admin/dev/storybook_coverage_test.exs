@@ -1977,6 +1977,8 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     missing_html = render_catalog("screen.invoice.detail", "missing_evidence")
     tax_failure_html = render_catalog("screen.invoice.detail", "tax_failure")
     long_html = render_catalog("screen.invoice.detail", "long_content")
+    action_review_html = render_catalog("screen.invoice.detail", "action_review")
+    step_up_html = render_catalog("screen.invoice.detail", "step_up")
 
     default_text = default_html |> Floki.parse_document!() |> Floki.text(sep: " ")
     boundary_text = boundary_html |> Floki.parse_document!() |> Floki.text(sep: " ")
@@ -2014,8 +2016,31 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
              "This view reflects local invoice state only. Repair the customer tax location, then retry finalization from Accrue."
 
     default_document = Floki.parse_document!(default_html)
+    action_band = Floki.find(default_document, "[data-ax-action-band]") |> hd()
     activity = Floki.find(default_document, "#invoice-activity") |> hd()
     raw_json = Floki.find(default_document, "#invoice-raw-json") |> hd()
+
+    assert Floki.find(action_band, "button, [role='menuitem'], [phx-click], [phx-submit]") == []
+    assert Floki.text(action_band) =~ "This static sample does not perform invoice actions."
+
+    content_order =
+      Enum.map(
+        [
+          "data-ax-summary-list",
+          "data-ax-related-resources",
+          "id=\"invoice-activity\"",
+          "id=\"invoice-raw-json\"",
+          "data-ax-action-band"
+        ],
+        fn marker ->
+          case :binary.match(default_html, marker) do
+            {position, _length} -> position
+            :nomatch -> flunk("missing invoice detail order marker: #{marker}")
+          end
+        end
+      )
+
+    assert content_order == Enum.sort(content_order)
 
     assert Floki.attribute(activity, "phx-click") == []
     assert Floki.attribute(raw_json, "phx-click") == []
@@ -2028,6 +2053,114 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert payload =~ "INV-2026-0042"
     assert payload =~ "amount_due_minor"
     assert payload =~ "12500"
+
+    tax_failure_document = Floki.parse_document!(tax_failure_html)
+
+    document_links =
+      Floki.find(tax_failure_document, "[data-ax-drill-section='tax-documents']") |> hd()
+
+    assert Floki.find(document_links, "[data-role='storybook-static-document-limit']") != []
+    assert Floki.find(document_links, "button[phx-click='open_pdf']") == []
+
+    action_review_document = Floki.parse_document!(action_review_html)
+
+    assert Floki.find(action_review_document, "[data-role='storybook-static-action-review']") !=
+             []
+
+    assert Floki.find(action_review_document, "[data-role='confirm-panel']") != []
+    assert Floki.find(action_review_document, "#invoice-action-drawer") == []
+    assert Floki.find(action_review_document, "[phx-click], [phx-submit], [phx-change]") == []
+
+    step_up_document = Floki.parse_document!(step_up_html)
+    assert Floki.find(step_up_document, "[data-role='storybook-static-step-up']") != []
+    assert Floki.find(step_up_document, "#accrue-admin-step-up-dialog") == []
+
+    assert Floki.find(
+             step_up_document,
+             "[data-role='step-up-submit'], [data-role='step-up-cancel']"
+           ) == []
+
+    assert Floki.find(step_up_document, "[phx-click], [phx-submit], [phx-change]") == []
+  end
+
+  @tag :phase25713_invoice_facts
+  test "static draft invoice line items do not expose remove or confirmation controls" do
+    alias Accrue.Billing.InvoiceItem
+    alias AccrueAdmin.Live.InvoiceLive
+    alias AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios
+
+    base = AdminCatalogBillingRecordsScenarios.assigns!("screen.invoice.detail", "default")
+
+    item = %InvoiceItem{
+      id: "00000000-0000-4000-8000-000000002569",
+      invoice_id: base.invoice.id,
+      description: "Manual work",
+      amount_minor: 1_250,
+      currency: "usd",
+      price_ref: nil
+    }
+
+    invoice = %{base.invoice | status: :draft, items: [item]}
+
+    assigns =
+      base
+      |> Map.put(:invoice, invoice)
+      |> Map.put(:line_items, [item])
+      |> Map.put(:pending_remove_item, nil)
+      |> Map.put(:storybook_static_preview?, true)
+
+    render = fn current_assigns ->
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &InvoiceLive.render/1,
+        current_assigns,
+        []
+      )
+    end
+
+    line_items = fn html ->
+      html
+      |> Floki.parse_document!()
+      |> Floki.find("[data-ax-drill-section='line-items']")
+      |> hd()
+    end
+
+    static_html = render.(assigns)
+    static_section = line_items.(static_html)
+
+    assert Floki.text(static_section) =~ "Manual work"
+    assert Floki.find(static_section, "button") == []
+    assert Floki.find(static_section, "[phx-click], [phx-submit]") == []
+
+    assert Floki.find(static_section, "[data-role='storybook-static-line-item-action-limit']") !=
+             []
+
+    mounted_section =
+      assigns
+      |> Map.put(:storybook_static_preview?, false)
+      |> render.()
+      |> line_items.()
+
+    assert Floki.find(mounted_section, "button[phx-click='stage_remove_item']") != []
+
+    review_assigns = Map.put(assigns, :pending_remove_item, item)
+    review_section = review_assigns |> render.() |> line_items.()
+
+    assert Floki.text(review_section) =~ "Manual work"
+    assert Floki.find(review_section, "button") == []
+    assert Floki.find(review_section, "[phx-click], [phx-submit]") == []
+
+    assert Floki.find(review_section, "[data-role='storybook-static-line-item-review-limit']") !=
+             []
+
+    mounted_review_section =
+      review_assigns
+      |> Map.put(:storybook_static_preview?, false)
+      |> render.()
+      |> line_items.()
+
+    assert Floki.find(mounted_review_section, "button[phx-click='confirm_remove_item']") != []
+    assert Floki.find(mounted_review_section, "button[phx-click='cancel_remove_item']") != []
   end
 
   test "invoice void review and step-up stories name the current decision context" do
@@ -4931,6 +5064,16 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
   @tag :phase25713_payment_evidence
   @tag :phase25713_payment_order
   test "static payment outcomes follow the detail evidence and link to the same activity sample" do
+    assert Enum.any?(AccrueAdmin.Storybook.Pages.Payment.navigation(), fn
+             {:result_confirmed, "Refund result sample", _icon} -> true
+             _ -> false
+           end)
+
+    assert Enum.any?(AccrueAdmin.Storybook.Pages.BillingRecords.navigation(), fn
+             {:payment_detail_result_confirmed, "Refund · result sample", _icon} -> true
+             _ -> false
+           end)
+
     outcomes = [
       {:result_confirmed, AccrueAdmin.Copy.charge_refund_created_heading()},
       {:result_pending, AccrueAdmin.Copy.charge_refund_pending_heading()},
@@ -4956,6 +5099,17 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       outcome = Floki.find(document, "[data-role='refund-outcome']")
       assert length(outcome) == 1
       assert Floki.text(hd(outcome)) =~ expected_heading
+
+      if scenario in [:result_confirmed, :result_pending] do
+        [notice] = Floki.find(hd(outcome), ".ax-flash")
+        notice_classes = notice |> Floki.attribute("class") |> Enum.join(" ")
+
+        expected_notice_class =
+          if scenario == :result_confirmed, do: "ax-flash-success", else: "ax-flash-warning"
+
+        assert notice_classes =~ expected_notice_class
+        assert Floki.text(notice) =~ "Refund status"
+      end
 
       activity_link = Floki.find(outcome, "a[href='#charge-activity']")
       assert length(activity_link) == 1
@@ -5266,9 +5420,9 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert dispatching_variation.description =~ "before mounted dispatch"
 
     result_expectations = [
-      {:result_confirmed, :info, AccrueAdmin.Copy.charge_refund_created_info(), :succeeded,
+      {:result_confirmed, :success, AccrueAdmin.Copy.charge_refund_created_info(), :succeeded,
        "succeeded"},
-      {:result_pending, :info, AccrueAdmin.Copy.charge_refund_pending_info(), :pending,
+      {:result_pending, :warning, AccrueAdmin.Copy.charge_refund_pending_info(), :pending,
        "pending"},
       {:result_failed, :error,
        "The provider declined this refund. No refund was accepted. Check payment activity for the source-confirmed result.",
