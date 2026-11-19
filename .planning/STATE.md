@@ -4,18 +4,18 @@ milestone: v1.69
 milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "257.13"
 current_phase_name: Residual billing detail evidence and legibility
-current_plan: 2
+current_plan: 3
 status: executing
-stopped_at: Completed 257.13-01-PLAN.md
-last_updated: "2026-11-19T17:31:37.414Z"
+stopped_at: Completed 257.13-02-PLAN.md
+last_updated: "2026-11-19T18:30:49.888Z"
 last_activity: 2026-11-19
 last_activity_desc: Completed Phase 257.13 Plan 01; Plan 02 is next
-state_head: 7d3b1fb05fc1605c1aee639098e6013f6e62da81
+state_head: c621065e2f06fc6d599e26c7ae0148857201ab33
 progress:
   total_phases: 18
   completed_phases: 16
   total_plans: 96
-  completed_plans: 93
+  completed_plans: 94
   percent: 89
 ---
 
@@ -41,7 +41,7 @@ See: .planning/PROJECT.md (updated 2026-11-17)
 ## Current Position
 
 Phase: 257.13 — Residual billing detail evidence and legibility
-Current Plan: 2
+Current Plan: 3
 Total Plans in Phase: 4
 Status: Ready to execute
 Last activity: 2026-11-19 — Completed Phase 257.13 Plan 01
@@ -339,6 +339,7 @@ Last activity: 2026-11-19 — Completed Phase 257.13 Plan 01
 | Phase 257.12 P03 | 55m | 2 tasks | 13 files |
 | Phase 257.12 P4 | 61m | 2 tasks | 6 files |
 | Phase 257.13 P01 | 31min | 3 tasks | 5 files |
+| Phase 257.13 P02 | 36min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -869,6 +870,9 @@ Last activity: 2026-11-19 — Completed Phase 257.13 Plan 01
 - [Phase 257.13]: Keep the canonical Riverside payment fixture and add Braintree as an internal capability variation without expanding public story navigation.
 - [Phase 257.13]: Use the existing refundable-minor calculation for a positive-balance guard while preserving currency precision and current authorization checks.
 - [Phase 257.13]: Keep payment_page/1 mounted by default and explicitly mark Storybook catalog detail fixtures static.
+- [Phase 257.13]: Payment results follow the investigation order; static previews navigate to already-rendered Activity evidence.
+- [Phase 257.13]: RelatedResources owns accessible decorative icon semantics and theme-token focus treatment while caller hrefs remain scoped.
+- [Phase 257.13]: Build and commit Plan 02 CSS in isolation; keep the combined Webhook source and output diff unstaged.
 
 ### Pending Todos
 
@@ -1014,9 +1018,9 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-19T17:30:29.448Z
-Stopped at: Completed 257.13-01-PLAN.md
-Resume file: .planning/phases/257.13-residual-billing-detail-evidence-and-legibility/257.13-02-PLAN.md
+Last session: 2026-11-19T18:30:47.004Z
+Stopped at: Completed 257.13-02-PLAN.md
+Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
 
