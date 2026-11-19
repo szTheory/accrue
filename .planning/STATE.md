@@ -5,17 +5,17 @@ milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "257.12"
 current_phase_name: Phoenix Storybook specimens and contract documentation
 current_plan: 4
-status: executing
-stopped_at: Completed 257.12-03-PLAN.md
-last_updated: "2026-11-19T13:39:46.786Z"
+status: verifying
+stopped_at: Completed 257.12-04-PLAN.md
+last_updated: "2026-11-19T14:42:59.781Z"
 last_activity: 2026-11-19
-last_activity_desc: Phase 257.12 Plan 03 complete; Plan 04 is next
-state_head: 840eae3c2cebdee983c8b086975f19514eb5f22b
+last_activity_desc: Phase 257.12 Plan 04 complete; phase ready for verification
+state_head: d626d782c536619a295c0fcb1d87cdc830ef766b
 progress:
   total_phases: 18
   completed_phases: 15
   total_plans: 92
-  completed_plans: 91
+  completed_plans: 92
   percent: 83
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-11-17)
 **Core value:** A Phoenix developer can install Accrue and its companion admin UI and launch a real SaaS with subscription billing on day one, without avoidable integration or release risk.
 **Cross-project knowledge:** [Scrypath handoff verification](notes/2026-11-18-scrypath-handoff-verification.md) records the locally verified UI, Storybook, and dependency lessons; its confirmed token-parity and dependency findings are tracked in the pending todos below.
 
-**Current focus:** Phase 257.12 Plan 03 is complete; Plan 04 is next.
+**Current focus:** Phase 257.12 Plan 04 is complete; the phase verifier is next.
 **Owner direction and next boundary:** Phase 257.11 is verified complete. Review the eight existing Storybook Admin preview expectation failures in Phase 257.12. Proceed through Phase 257.12 and 257.13; stop at the Phase 258 milestone boundary unless required residual remediation is complete or the owner accepts a specific deferral consequence. Operator comprehension remains unmeasured and nonblocking.
 **Review setup correction:** The owner found the initial mounted review used the legacy branding fallback. The server on port 42179 was launched with `ACCRUE_ADMIN_E2E_BRAND_PROFILE=accrue`, matching Phoenix Storybook. Its current Storybook JavaScript asset is now older than the checked-in bundle, so restart it before presenting a later review. Focused headless checks verified the profile, fonts/marks, light/dark palettes, narrow reflow and scoped customer/subscription return. Use the corrected startup in `257-UAT-RUNBOOK.md`; operator comprehension remains unmeasured/non-blocking under the owner-revised acceptance.
 **Component-theme correction:** Subsequent owner screenshots found a saved-dark AppShell overriding the root profile with legacy tokens. The shared CSS now inherits mounted theme state correctly and applies the missing brandbook Admin type/shape/title-line roles. The saved-preference regression passes on desktop/mobile; detailed current checks are in `.planning/notes/2026-11-10-admin-brand-theme-correction.md`. This supersedes the earlier canvas-only evidence; the reported gap is now closed by independent automated/expert verification; the owner waived manual observation.
@@ -43,8 +43,8 @@ See: .planning/PROJECT.md (updated 2026-11-17)
 Phase: 257.12 — Phoenix Storybook specimens and contract documentation
 Current Plan: 4
 Total Plans in Phase: 4
-Status: Ready to execute
-Last activity: 2026-11-19 — Phase 257.12 Plan 03 complete; Plan 04 is next
+Status: Phase complete — ready for verification
+Last activity: 2026-11-19 — Phase 257.12 Plan 04 complete; phase ready for verification
 
 
 ## Performance Metrics
@@ -336,6 +336,7 @@ Last activity: 2026-11-19 — Phase 257.12 Plan 03 complete; Plan 04 is next
 | Phase 257.12 P01 | unmeasured (resumed execution; initial timestamp unavailable) | 2 tasks | 10 files |
 | Phase 257.12 P02 | unmeasured | 2 tasks | 5 files |
 | Phase 257.12 P03 | 55m | 2 tasks | 13 files |
+| Phase 257.12 P4 | 61m | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -861,6 +862,8 @@ Last activity: 2026-11-19 — Phase 257.12 Plan 03 complete; Plan 04 is next
 - [Phase 257.12]: Display the organization name only when connected-account owner type and stable owner ID match; otherwise retain the honest local reference.
 - [Phase 257.12]: Keep the mounted Connect style nonce-authorized and scope the Storybook rule to its preview sandbox; leave shared CSS out of this change.
 - [Phase 257.12]: Assert the synthetic Storybook organization href without opening it; verify detail and return on the seeded global mounted route.
+- [Phase 257.12]: Generate the specimen and finding crosswalk from canonical sources and derive exact case sets; keep source-backed gaps explicitly open.
+- [Phase 257.12]: Keep the Plan 02 static-preview guard; update its stale source-contract assertion without weakening hidden and aria-hidden checks.
 
 ### Pending Todos
 
@@ -1006,8 +1009,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-19T13:39:43.280Z
-Stopped at: Completed 257.12-03-PLAN.md
+Last session: 2026-11-19T14:42:56.465Z
+Stopped at: Completed 257.12-04-PLAN.md
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
