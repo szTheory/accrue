@@ -3172,7 +3172,41 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert flow_html =~ ~s(data-catalog-return="screen.subscription.collection")
     assert flow_html =~ "Admin preview"
     assert flow_html =~ "Sample data · controls are not connected"
-    assert flow_html =~ ~s{href="../pages/customer_billing?tab=subscriptions_all"}
+    flow_document = Floki.parse_document!(flow_html)
+    [queue_step] = Floki.find(flow_document, ~s([data-flow-step="subscription-queue"]))
+    queue_text = Floki.text(queue_step)
+    assert queue_text =~ "Showing 1 subscription"
+    assert queue_text =~ "Riverside Dental"
+    refute queue_text =~ "hostile-text@example.test"
+    refute queue_text =~ "phase257-customer"
+
+    assert Floki.attribute(Floki.find(queue_step, "input[name='q']"), "value") ==
+             ["billing@riverside-dental.example"]
+
+    assert Floki.attribute(Floki.find(queue_step, "input[name='customer_id']"), "value") ==
+             ["00000000-0000-0000-0000-000000002561"]
+
+    [return_link] = Floki.find(flow_document, "[data-catalog-return]")
+
+    assert Floki.attribute(return_link, "href") ==
+             ["../pages/customer_billing?tab=subscriptions_customer_return"]
+
+    returned_queue =
+      AccrueAdmin.Storybook.Pages.CustomerBilling.render(%{tab: :subscriptions_customer_return})
+      |> Phoenix.HTML.safe_to_string()
+      |> Floki.parse_document!()
+
+    assert Floki.find(
+             returned_queue,
+             ~s([data-catalog-entry="screen.subscription.collection"][data-catalog-state="all"])
+           ) != []
+
+    assert Floki.attribute(Floki.find(returned_queue, "input[name='q']"), "value") ==
+             ["billing@riverside-dental.example"]
+
+    assert Floki.attribute(Floki.find(returned_queue, "input[name='customer_id']"), "value") ==
+             ["00000000-0000-0000-0000-000000002561"]
+
     refute flow_html =~ "Catalog record:"
     refute flow_html =~ "Catalog evidence and limits"
     assert AccrueAdmin.Storybook.Flows.CustomerBilling.navigation() == []
