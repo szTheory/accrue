@@ -3367,7 +3367,9 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     flow_html = render_catalog(flow.id, "journey") |> Floki.parse_document!()
     return_href = Floki.attribute(Floki.find(flow_html, "[data-catalog-return]"), "href") |> hd()
-    assert URI.decode(return_href) == "../pages/customer_billing?tab=subscriptions_all"
+
+    assert URI.decode(return_href) ==
+             "../pages/customer_billing?tab=subscriptions_customer_return"
   end
 
   test "customer page story renders the production customer composition with bounded static facts" do

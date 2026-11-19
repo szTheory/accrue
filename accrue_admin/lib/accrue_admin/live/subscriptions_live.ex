@@ -211,7 +211,7 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
           render: &identity_cell(&1, @admin_mount_path, @current_owner_scope, @params, :table)
         },
         %{width: 14, label: "Status", render: &state_cell/1},
-        %{width: 18, label: "Plan", render: &plan_amount_cell/1},
+        %{width: 18, label: "Plan", render: fn row -> plan_amount_cell(row, :table) end},
         %{width: 18, label: "Renews / ends", render: fn row -> time_cell(row, :table) end},
         %{width: 16,
           label: Copy.billing_owner_tax_label(),
@@ -221,7 +221,7 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
       card_title={&identity_cell(&1, @admin_mount_path, @current_owner_scope, @params, :card)}
       card_fields={[
         %{label: "Status", render: &state_cell/1},
-        %{label: "Plan", render: &plan_amount_cell/1},
+        %{label: "Plan", render: fn row -> plan_amount_cell(row, :card) end},
         %{label: "Renews / ends", render: fn row -> time_cell(row, :card) end},
         %{
           label: Copy.billing_owner_tax_label(),
@@ -403,27 +403,54 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
   defp status_tone(status) when status in [:neutral, :canceled, :paused], do: "slate"
   defp status_tone(_status), do: "ink"
 
-  defp plan_amount_cell(%{plan_price_id: price_id} = row) when is_binary(price_id) do
-    quantity = integerish(row[:plan_quantity]) || 1
-    item_count = integerish(row[:plan_item_count]) || 1
+  defp plan_amount_cell(%{plan_price_id: price_id} = row, surface)
+       when is_binary(price_id) and price_id != "" do
+    assigns = %{
+      price_id: price_id,
+      row_id: to_string(row.id),
+      surface: surface,
+      item_context: plan_item_context(row)
+    }
 
-    plan_context =
-      [
-        price_id,
-        quantity > 1 && "qty #{quantity}",
-        item_count > 1 && "#{item_count} items"
-      ]
-      |> Enum.reject(&(&1 in [false, nil, ""]))
-      |> Enum.join(" · ")
-
-    evidence_cell(plan_context, "Amount unavailable")
+    ~H"""
+    <span class="ax-data-table-value">
+      <span>Plan name unavailable</span>
+      <span class="ax-data-table-value-detail">Amount unavailable</span>
+      <span :if={@item_context} class="ax-data-table-value-detail"><%= @item_context %></span>
+      <span class="ax-data-table-value-detail">
+        <span class="ax-label">Price ID</span>
+        <IdBadge.id_badge
+          id={"ax-id-badge-subscription-price-#{@surface}-#{@row_id}"}
+          id_value={@price_id}
+          label="Copy Price ID"
+          copy_label="Price ID"
+          variant="plain"
+        />
+      </span>
+    </span>
+    """
   end
 
-  defp plan_amount_cell(%{cancel_at_period_end: true}),
+  defp plan_amount_cell(%{cancel_at_period_end: true}, _surface),
     do: evidence_cell("Renewal ending", "Price unavailable")
 
-  defp plan_amount_cell(_row),
+  defp plan_amount_cell(_row, _surface),
     do: evidence_cell("Plan unavailable", "Amount unavailable")
+
+  defp plan_item_context(row) do
+    item_count = integerish(row[:plan_item_count])
+    quantity = integerish(row[:plan_quantity])
+
+    [
+      if(is_integer(item_count) and item_count > 1, do: "#{item_count} items"),
+      if(is_integer(quantity) and quantity > 1, do: "Total quantity #{quantity}")
+    ]
+    |> Enum.reject(&is_nil/1)
+    |> case do
+      [] -> nil
+      context -> Enum.join(context, " · ")
+    end
+  end
 
   defp evidence_cell(context, detail) do
     assigns = %{value: context, detail: detail}

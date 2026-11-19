@@ -1,7 +1,7 @@
 defmodule AccrueAdmin.SubscriptionJourneyTest do
   use AccrueAdmin.LiveCase, async: false
 
-  alias Accrue.Billing.{Subscription, SubscriptionItem}
+  alias Accrue.Billing.{Customer, Subscription, SubscriptionItem}
   alias Accrue.Events.Event
   alias Accrue.Processor.Fake
   alias Accrue.Test.Factory
@@ -279,6 +279,25 @@ defmodule AccrueAdmin.SubscriptionJourneyTest do
         email: target_email
       })
 
+    customer =
+      customer
+      |> Customer.changeset(%{name: "Northstar Research"})
+      |> TestRepo.update!()
+
+    foreign_owner_id = Ecto.UUID.generate()
+
+    %{customer: foreign_customer} =
+      Factory.customer(%{
+        owner_type: "Organization",
+        owner_id: foreign_owner_id,
+        email: "#{token}-other@example.test"
+      })
+
+    foreign_customer =
+      foreign_customer
+      |> Customer.changeset(%{name: "Northstar Research"})
+      |> TestRepo.update!()
+
     conn =
       Phoenix.ConnTest.init_test_session(conn,
         admin_token: "admin",
@@ -293,6 +312,15 @@ defmodule AccrueAdmin.SubscriptionJourneyTest do
         URI.encode_query(%{"org" => org_slug, "q" => token, "owner_type" => "Organization"})
 
     assert {:ok, _customers_view, customers_html} = live(conn, list_path)
+
+    customer_rows =
+      customers_html
+      |> Floki.parse_document!()
+      |> Floki.find("tbody > tr[data-row-id]")
+      |> Enum.map(&(Floki.attribute(&1, "data-row-id") |> hd()))
+
+    assert customer_rows == [to_string(customer.id)]
+    refute customers_html =~ to_string(foreign_customer.id)
 
     customer_href =
       customers_html
@@ -311,7 +339,12 @@ defmodule AccrueAdmin.SubscriptionJourneyTest do
 
     customer_list_return = URI.decode_www_form(customer_query["return_to"])
     assert URI.parse(customer_list_return).path == "/billing/customers"
-    assert URI.decode_query(URI.parse(customer_list_return).query)["q"] == token
+
+    assert URI.decode_query(URI.parse(customer_list_return).query) == %{
+             "org" => org_slug,
+             "q" => token,
+             "owner_type" => "Organization"
+           }
 
     assert {:ok, _customer_view, customer_html} = live(conn, customer_href)
     assert customer_html =~ customer.id
@@ -374,11 +407,39 @@ defmodule AccrueAdmin.SubscriptionJourneyTest do
 
     assert render_click(element(view, "[data-role='confirm-action']")) =~ "Step-up required"
 
-    assert render_submit(view, "step_up_submit", %{"code" => "123456"}) =~
-             Copy.subscription_action_recorded_info()
+    result_html = render_submit(view, "step_up_submit", %{"code" => "123456"})
+    assert result_html =~ Copy.subscription_action_recorded_info()
+
+    [activity_link] =
+      result_html
+      |> Floki.parse_document!()
+      |> Floki.find("[data-role='subscription-action-result'] a")
+
+    activity_href = activity_link |> Floki.attribute("href") |> hd()
+    activity_query = URI.decode_query(URI.parse(activity_href).query)
+    assert URI.parse(activity_href).path == "/billing/events"
+    assert activity_query["org"] == org_slug
+    assert activity_query["subject_type"] == "Subscription"
+    assert activity_query["subject_id"] == to_string(subscription.id)
 
     assert Fake.call_count(:cancel_subscription) == 1
     assert Accrue.Billing.Subscription.canceled?(TestRepo.get!(Subscription, subscription.id))
+
+    assert [{:cancel_subscription, [processor_subscription_id, _opts]}] =
+             Enum.filter(Fake.calls(), fn {operation, _args} ->
+               operation == :cancel_subscription
+             end)
+
+    assert processor_subscription_id == subscription.processor_id
+
+    completed_action =
+      TestRepo.get_by!(Event,
+        type: "admin.subscription.action.completed",
+        subject_id: subscription.id
+      )
+
+    assert completed_action.subject_type == "Subscription"
+    assert completed_action.subject_id == to_string(subscription.id)
 
     customer_list_href =
       view
@@ -390,9 +451,18 @@ defmodule AccrueAdmin.SubscriptionJourneyTest do
       |> hd()
 
     assert customer_list_href == customer_list_return
-    assert {:ok, list_view, _returned_list_html} = live(conn, customer_list_href)
+    assert {:ok, list_view, returned_list_html} = live(conn, customer_list_href)
     assert has_element?(list_view, "[name='q'][value='#{token}']")
     assert has_element?(list_view, "[data-row-id='#{customer.id}']")
+
+    returned_customer_ids =
+      returned_list_html
+      |> Floki.parse_document!()
+      |> Floki.find("tbody > tr[data-row-id]")
+      |> Enum.map(&(Floki.attribute(&1, "data-row-id") |> hd()))
+
+    assert returned_customer_ids == [to_string(customer.id)]
+    refute has_element?(list_view, "[data-row-id='#{foreign_customer.id}']")
   end
 
   test "provider timeout stays unconfirmed and scoped activity is the only recovery path", %{

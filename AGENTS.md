@@ -13,6 +13,7 @@
 ## Browser and test execution
 
 - Launch automated apps and tests in the background by default so the user can keep working on the shared computer. Use foreground only when the specific check genuinely requires it, explain that need before activation, and bound the foreground interval. Diagnose background failures within existing limits; a timeout alone is not a reason to take focus. Apply this preference across projects and future sessions.
+- Before a long test/process/suite, verify the runner invocation and run the cheapest meaningful input checks first (syntax/format, scoped diff checks, and evidence/fixture manifest consistency when relevant). After a broad run fails, inspect exact failing cases and rerun only the affected focused check before considering another full run.
 
 ## Shift-left verification and CI/CD efficiency
 

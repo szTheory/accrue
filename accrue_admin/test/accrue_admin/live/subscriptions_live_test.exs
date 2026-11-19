@@ -2,6 +2,7 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
   use AccrueAdmin.LiveCase, async: false
 
   alias Accrue.Billing
+  alias Accrue.Billing.SubscriptionItem
   alias Accrue.Processor.Fake
   alias Accrue.Repo
   alias Accrue.Test.Factory
@@ -148,7 +149,10 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
 
     assert {:ok, _view, html} =
-             live(conn, "/billing/subscriptions?q=___accrue_empty_fixture___&status=past_due%2Ccanceling")
+             live(
+               conn,
+               "/billing/subscriptions?q=___accrue_empty_fixture___&status=past_due%2Ccanceling"
+             )
 
     assert html =~ Copy.subscriptions_list_filtered_empty_title()
     assert html =~ Copy.subscriptions_list_filtered_empty_body()
@@ -875,6 +879,68 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
                  Floki.text(script) =~ "phase253-hostile-name"
                end)
       end
+    end
+  end
+
+  test "presents plan availability before a labeled exact price reference", %{conn: conn} do
+    unique = System.unique_integer([:positive])
+    owner_id = "phase25711-f10-owner-#{unique}"
+    email = "northstar-plan-#{unique}@example.test"
+
+    %{customer: customer, subscription: subscription, items: [first_item]} =
+      Factory.active_subscription(%{
+        owner_type: "Organization",
+        owner_id: owner_id,
+        email: email,
+        price_id: "price_cadence_basic"
+      })
+
+    Repo.update!(Ecto.Changeset.change(customer, name: "Northstar Research", email: email))
+
+    Repo.update!(
+      SubscriptionItem.changeset(first_item, %{price_id: "price_cadence_basic", quantity: 2})
+    )
+
+    Repo.insert!(
+      SubscriptionItem.changeset(%SubscriptionItem{}, %{
+        subscription_id: subscription.id,
+        processor: "fake",
+        processor_id: "si_phase25711_f10_#{unique}",
+        price_id: "price_cadence_pro",
+        quantity: 3
+      })
+    )
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    assert {:ok, _view, html} = live(conn, "/billing/subscriptions?view=all&status=active")
+
+    document = Floki.parse_document!(html)
+
+    row =
+      Floki.find(document, "#subscriptions tbody tr[data-row-id='#{subscription.id}']") |> hd()
+
+    plan_cell = Floki.find(row, "td") |> Enum.at(2)
+    plan_text = Floki.text(plan_cell)
+
+    assert plan_text =~ "Plan name unavailable"
+    assert plan_text =~ "Amount unavailable"
+    assert plan_text =~ "2 items"
+    assert plan_text =~ "Total quantity 5"
+    assert plan_text =~ "Price ID"
+    assert_before(plan_text, "Plan name unavailable", "Amount unavailable")
+    assert_before(plan_text, "Total quantity 5", "Price ID")
+
+    for surface <- ["table", "card"] do
+      id_badge =
+        Floki.find(
+          document,
+          "#ax-id-badge-subscription-price-#{surface}-#{subscription.id}"
+        )
+        |> hd()
+
+      assert Floki.attribute(id_badge, "data-clipboard-text") == ["price_cadence_basic"]
+      assert Floki.attribute(id_badge, "data-clipboard-label") == ["Price ID"]
+      assert Floki.attribute(id_badge, "aria-label") == ["Copy Price ID"]
     end
   end
 

@@ -1,5 +1,6 @@
 const { test, expect } = require("@playwright/test");
 const { createHash } = require("node:crypto");
+const { execFileSync } = require("node:child_process");
 const { mkdir, readFile, writeFile } = require("node:fs/promises");
 const path = require("node:path");
 const { assertStorybookAssetsLoaded } = require("./phase200-storybook-helpers.js");
@@ -18,6 +19,10 @@ const ORDINARY_EMAIL = "billing@riverside-dental.example";
 const NO_MATCH_EMAIL = "jamie@riverside-dental.example";
 const LONG_TEXT_QUERY = "phase257-customer";
 const PROJECT_ROOT = path.resolve(__dirname, "../..");
+const F10_CAPTURE_ROOT = path.join(
+  PROJECT_ROOT,
+  ".planning/phases/257.11-coherent-customer-to-subscription-investigation/evidence/f10"
+);
 const JOURNEY_SOURCE_FILES = [
   "accrue_admin/storybook/_support/admin_catalog_story.ex",
   "accrue_admin/storybook/_support/admin_catalog_customer_billing_scenarios.ex",
@@ -27,6 +32,15 @@ const JOURNEY_SOURCE_FILES = [
   "storybook/pages/subscription.story.exs",
   "storybook/flows/customer_billing.story.exs",
   "accrue_admin/lib/accrue_admin/dev/admin_catalog/customer_billing.ex",
+];
+const F10_SOURCE_FILES = [
+  "accrue_admin/e2e/admin-customer-investigation-phase25711.spec.js",
+  "accrue_admin/lib/accrue_admin/live/subscriptions_live.ex",
+  "accrue_admin/lib/accrue_admin/queries/subscriptions.ex",
+  "accrue_admin/lib/accrue_admin/components/id_badge.ex",
+  "accrue_admin/assets/css/app.css",
+  "accrue_admin/assets/css/theme.css",
+  "accrue_admin/test/support/e2e_fixtures.ex",
 ];
 const JOURNEY_REGIONS = [
   { label: "lookup", selector: '[data-flow-step="customer-entry"]' },
@@ -413,7 +427,165 @@ test.describe("Phase 257.11 customer investigation", () => {
     recordLaneEvidence(testInfo, health, startedAt, "Storybook journey");
   });
 
+  test("257.11 F10 queue", async ({ page, request }, testInfo) => {
+    test.setTimeout(120_000);
+    const startedAt = performance.now();
+    const health = await assertOwnedLaneIdentity(request, testInfo);
+    const captureMode = process.env.PHASE25711_F10_CAPTURE_MODE || "";
+
+    expect(["", "baseline", "final"]).toContain(captureMode);
+    await reset(request);
+    const fixture = await seed(request, "customer-investigation");
+    const org = fixture.organization.slug;
+    const route = `/billing/subscriptions?org=${encodeURIComponent(org)}&view=all&status=active&q=Northstar%20Research`;
+
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.addInitScript(() => {
+      window.__phase25711PriceClipboardWrites = [];
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: {
+          writeText(value) {
+            window.__phase25711PriceClipboardWrites.push(value);
+            return Promise.resolve();
+          },
+        },
+      });
+    });
+    await page.goto(
+      `/__e2e__/login?to=${encodeURIComponent(route)}&scenario=customer-investigation`
+    );
+    await page.waitForFunction(() => Boolean(window.liveSocket?.main?.isConnected?.()));
+    await expect(page.locator('.ax-shell[data-admin-profile="accrue"]')).toHaveCount(1);
+    await expect(page.locator(".ax-active-org-name")).toHaveText("Northstar Research");
+    await page.getByRole("radio", { name: "Light" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+
+    const row = page.locator(
+      `[data-ax-list="subscriptions"] [data-row-id="${fixture.subscription_id}"]:visible`
+    );
+    await expect(row).toHaveCount(1);
+    await expect(row).toContainText("Northstar Research");
+
+    if (captureMode) {
+      await captureF10Queue(page, testInfo, fixture, route, captureMode, row);
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await expect(row).toBeVisible();
+    }
+
+    const planCell = row.locator("td").nth(2);
+    await expect(planCell).toContainText("Amount unavailable");
+    await expect(planCell).toContainText("Plan name unavailable");
+    const priceId = planCell.getByRole("button", { name: "Copy Price ID" });
+    await expect(priceId).toHaveAttribute("data-clipboard-label", "Price ID");
+    await expect(priceId).toHaveAttribute("data-clipboard-text", "price_cadence_basic");
+    await expect(planCell).toContainText("Price ID");
+
+    const subscriptionLink = row.getByRole("link", {
+      name: "Subscription details for Northstar Research",
+    });
+    const subscriptionUrl = new URL(await subscriptionLink.getAttribute("href"), page.url());
+    expect(subscriptionUrl.pathname).toBe(`/billing/subscriptions/${fixture.subscription_id}`);
+    expect(subscriptionUrl.searchParams.get("org")).toBe(org);
+    const customerLink = row.getByRole("link", { name: "Customer details for Northstar Research" });
+    const customerUrl = new URL(await customerLink.getAttribute("href"), page.url());
+    expect(customerUrl.pathname).toBe(`/billing/customers/${fixture.customer_id}`);
+    expect(customerUrl.searchParams.get("org")).toBe(org);
+    expect(customerUrl.pathname).not.toBe(subscriptionUrl.pathname);
+
+    const routeBeforeCopy = page.url();
+    await priceId.focus();
+    await page.keyboard.press("Enter");
+    await expect.poll(() => page.evaluate(() => window.__phase25711PriceClipboardWrites)).toEqual([
+      "price_cadence_basic",
+    ]);
+    await expect(page.locator('[data-ax-toast][role="status"]')).toContainText(
+      "Copied Price ID to clipboard"
+    );
+    await expect(priceId).toBeFocused();
+    expect(page.url()).toBe(routeBeforeCopy);
+
+    recordLaneEvidence(testInfo, health, startedAt, "F10 Northstar plan reference");
+  });
+
 });
+
+async function captureF10Queue(page, testInfo, fixture, route, captureMode, row) {
+  const outputDirectory = path.join(F10_CAPTURE_ROOT, captureMode);
+  await mkdir(outputDirectory, { recursive: true });
+  const sourceDigests = {};
+  for (const file of F10_SOURCE_FILES) {
+    const content = await readFile(path.join(PROJECT_ROOT, file));
+    sourceDigests[file] = createHash("sha256").update(content).digest("hex");
+  }
+
+  const captures = [];
+  for (const width of [1280, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await expect(page.locator('.ax-shell[data-admin-profile="accrue"]')).toHaveCount(1);
+    await expect(row).toBeVisible();
+    await row.scrollIntoViewIfNeeded();
+    await page.evaluate(() => document.fonts.ready);
+
+    const fileName = `F10-subscription-${width}x900-light.png`;
+    const filePath = path.join(outputDirectory, fileName);
+    try {
+      await readFile(filePath);
+      throw new Error(`Refusing to overwrite immutable capture ${filePath}`);
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+    await page.screenshot({ path: filePath, animations: "disabled" });
+    captures.push({
+      finding: "F10",
+      side: captureMode === "baseline" ? "before" : "after",
+      path: path.relative(PROJECT_ROOT, filePath),
+      sha256: createHash("sha256").update(await readFile(filePath)).digest("hex"),
+      route,
+      scenario: "customer-investigation / Northstar Research active subscription in its organization",
+      fixture_customer_id: String(fixture.customer_id),
+      fixture_subscription_id: String(fixture.subscription_id),
+      visible_row_text: (await row.innerText()).replace(/\s+/g, " ").trim(),
+      scroll_y: await page.evaluate(() => Math.round(window.scrollY)),
+      viewport: { width, height: 900 },
+      device_pixel_ratio: await page.evaluate(() => window.devicePixelRatio),
+      theme: "light",
+      zoom: 1,
+      brand_profile: "accrue",
+      captured_from_test_output: path.relative(PROJECT_ROOT, testInfo.outputDir),
+    });
+  }
+
+  const manifest = {
+    phase: "257.11-03",
+    label: captureMode === "baseline" ? "Before: F10 subscription row" : "After: F10 subscription row",
+    source_revision: execFileSync("git", ["rev-parse", "HEAD"], {
+      cwd: PROJECT_ROOT,
+      encoding: "utf8",
+    }).trim(),
+    source_sha256: sourceDigests,
+    route,
+    scenario: "Northstar Research customer and active subscription under its authorized organization",
+    fixture: {
+      customer_id: String(fixture.customer_id),
+      subscription_id: String(fixture.subscription_id),
+      organization: fixture.organization,
+    },
+    viewport_set: [1280, 320].map((width) => ({ width, height: 900 })),
+    theme: "light",
+    zoom: 1,
+    captures,
+  };
+  const manifestPath = path.join(outputDirectory, "manifest.json");
+  try {
+    await readFile(manifestPath);
+    throw new Error(`Refusing to overwrite immutable manifest ${manifestPath}`);
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+  await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+}
 
 async function assertOwnedLaneIdentity(request, testInfo) {
   expect(process.env.PHASE252_E2E_LANE).toBe("admin-test");
