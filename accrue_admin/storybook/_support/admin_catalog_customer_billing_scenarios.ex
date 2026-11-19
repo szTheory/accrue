@@ -14,6 +14,24 @@ if Mix.env() != :prod do
     alias AccrueAdmin.Storybook.SubscriptionPageScenarios
 
     @org_id "storybook-customer-billing-org"
+    @ordinary_customer %{
+      id: "00000000-0000-0000-0000-000000002561",
+      owner_type: "Organization",
+      owner_id: @org_id,
+      processor: "stripe",
+      processor_id: "cus_R7qM4nL8xK2pV6",
+      name: "Riverside Dental",
+      email: "billing@riverside-dental.example"
+    }
+    @ordinary_subscription %{
+      id: "00000000-0000-0000-0000-000000002562",
+      customer_id: "00000000-0000-0000-0000-000000002561",
+      processor: "stripe",
+      processor_id: "sub_P4mV8kL2qR6nT9",
+      status: :past_due,
+      current_period_start: ~U[2025-01-01 00:00:00Z],
+      current_period_end: ~U[2025-02-01 00:00:00Z]
+    }
     @customer_collection_states [
       "default",
       "filtered_empty",
@@ -80,7 +98,7 @@ if Mix.env() != :prod do
         {"screen.customer.collection", state} ->
           params =
             case state do
-              "default" -> %{"q" => "billing@riverside-dental.example"}
+              "default" -> %{"q" => ordinary_investigation_fixture().customer.email}
               "filtered_empty" -> %{"q" => "jamie@riverside-dental.example"}
               "loading" -> %{"phase197_state" => "loading-skeleton"}
               "long_content" -> %{"q" => "phase257-customer"}
@@ -151,6 +169,11 @@ if Mix.env() != :prod do
     end
 
     def fixture_owner_id, do: @org_id
+
+    @doc "Returns the canonical ordinary customer and linked subscription used by the investigation."
+    def ordinary_investigation_fixture do
+      %{customer: @ordinary_customer, subscription: @ordinary_subscription}
+    end
 
     defp customer_filter_counts("default"), do: %{on_file: 0, missing: 1}
     defp customer_filter_counts("filtered_empty"), do: %{on_file: 0, missing: 0}

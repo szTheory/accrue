@@ -7,32 +7,26 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
 
   @doc false
   def seed! do
-    customer_id = "00000000-0000-0000-0000-000000002561"
-    subscription_id = "00000000-0000-0000-0000-000000002562"
-    owner_id = AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios.fixture_owner_id()
+    investigation_fixture =
+      AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios.ordinary_investigation_fixture()
+
+    customer_attributes = investigation_fixture.customer
+    subscription_attributes = investigation_fixture.subscription
+    customer_id = customer_attributes.id
+    subscription_id = subscription_attributes.id
+    owner_id = customer_attributes.owner_id
 
     {:ok, _customer} =
       TestRepo.insert(
-        Customer.changeset(%Customer{id: customer_id}, %{
-          owner_type: "Organization",
-          owner_id: owner_id,
-          processor: "stripe",
-          processor_id: "cus_R7qM4nL8xK2pV6",
-          name: "Riverside Dental",
-          email: "billing@riverside-dental.example"
-        })
+        Customer.changeset(%Customer{id: customer_id}, Map.delete(customer_attributes, :id))
       )
 
     {:ok, _subscription} =
       TestRepo.insert(
-        Subscription.changeset(%Subscription{id: subscription_id}, %{
-          customer_id: customer_id,
-          processor: "stripe",
-          processor_id: "sub_P4mV8kL2qR6nT9",
-          status: :past_due,
-          current_period_start: ~U[2025-01-01 00:00:00Z],
-          current_period_end: ~U[2025-02-01 00:00:00Z]
-        })
+        Subscription.changeset(
+          %Subscription{id: subscription_id},
+          Map.delete(subscription_attributes, :id)
+        )
       )
 
     {:ok, _invoice} =
