@@ -4750,6 +4750,14 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
           []
         )
 
+      preview_page_html =
+        Phoenix.LiveViewTest.__render_component__(
+          AccrueAdmin.Endpoint,
+          &ChargeLive.payment_page/1,
+          Map.put(assigns, :storybook_static_preview?, true),
+          []
+        )
+
       routed_page_html =
         Phoenix.LiveViewTest.__render_component__(
           AccrueAdmin.Endpoint,
@@ -4762,7 +4770,9 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
                normalize_generated_ids.(routed_page_html)
 
       assert normalize_generated_ids.(story_html) =~
-               normalize_generated_ids.(production_page_html)
+               normalize_generated_ids.(preview_page_html)
+
+      assert rendered_events(story_html) == MapSet.new()
 
       rerendered_story_html =
         Payment.render(%{tab: scenario})
@@ -4831,6 +4841,15 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert missing_html =~ AccrueAdmin.Copy.charge_evidence_unknown()
     assert missing_html =~ "$125.00 (USD)"
 
+    missing_document = Floki.parse_document!(missing_html)
+    assert rendered_events(missing_html) == MapSet.new()
+
+    assert Floki.text(missing_document) =~
+             "No provider event was stored for this payment in this static sample."
+
+    assert Floki.text(missing_document) =~
+             "No provider payload was stored for this payment in this static sample."
+
     zero = PaymentPageScenarios.assigns!(PaymentPageScenarios.attributes(:zero_refundable))
     assert zero.charge.amount_cents == 0
     assert zero.charge.currency == "usd"
@@ -4842,6 +4861,10 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       |> Floki.parse_document!()
 
     assert Floki.text(zero_html) =~ "$0.00 (USD)"
+    assert Floki.find(zero_html, "[data-role='storybook-zero-refund']") != []
+    assert Floki.find(zero_html, "#charge-refund-drawer") == []
+    assert Floki.find(zero_html, "[data-role='charge-refund-drawer-test-mirror']") == []
+    assert Floki.find(zero_html, ".ax-detail-back-link a") != []
 
     assert Enum.all?(
              Floki.find(zero_html, "[data-role='refund-form'] input[name='amount_minor']"),
@@ -4881,6 +4904,11 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       |> Phoenix.HTML.safe_to_string()
       |> Floki.parse_document!()
 
+    assert Floki.find(review_html, "[data-role='storybook-static-refund-review']") != []
+
+    assert Floki.text(Floki.find(review_html, "[data-role='storybook-static-refund-review']")) =~
+             "Static sample"
+
     assert Floki.find(review_html, "[data-role='confirm-panel']") != []
 
     assert Floki.text(Floki.find(review_html, "[data-role='confirm-panel']")) =~
@@ -4900,8 +4928,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     assert Floki.text(Floki.find(review_html, "[data-role='confirm-panel']")) =~ "$40.00"
 
-    assert Floki.text(Floki.find(review_html, "button[data-role='confirm-refund']")) =~
-             "Confirm refund"
+    assert Floki.find(review_html, "button[data-role='confirm-refund']") == []
 
     awaiting = PaymentPageScenarios.assigns!(PaymentPageScenarios.attributes(:awaiting_step_up))
     assert awaiting.step_up_pending
@@ -4912,14 +4939,15 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       |> Phoenix.HTML.safe_to_string()
       |> Floki.parse_document!()
 
-    assert Floki.find(awaiting_html, "#accrue-admin-step-up-dialog") != []
+    assert Floki.find(awaiting_html, "#accrue-admin-step-up-dialog") == []
+    assert Floki.find(awaiting_html, "[data-role='storybook-static-step-up']") != []
+    assert Floki.find(awaiting_html, ".ax-detail-back-link a") != []
 
-    step_up_text = Floki.text(Floki.find(awaiting_html, "#accrue-admin-step-up-dialog"))
+    step_up_text = Floki.text(Floki.find(awaiting_html, "[data-role='storybook-static-step-up']"))
     assert step_up_text =~ "refund for payment"
     assert step_up_text =~ awaiting.charge.processor_id
-
-    assert Floki.attribute(Floki.find(awaiting_html, "[data-role='confirm-refund']"), "disabled") !=
-             []
+    assert step_up_text =~ "verification is only available on a mounted payment"
+    assert Floki.find(awaiting_html, "[data-role='confirm-refund']") == []
 
     dispatching = PaymentPageScenarios.assigns!(PaymentPageScenarios.attributes(:dispatching))
     assert dispatching.pending_refund.amount_minor == 1
@@ -4940,9 +4968,8 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     assert dispatching_status =~ dispatching.charge.processor_id
 
-    dispatching_confirm = Floki.find(dispatching_html, "button[data-role='confirm-refund']")
-    assert Floki.text(dispatching_confirm) =~ "Submitting refund"
-    assert Floki.attribute(dispatching_confirm, "disabled") != []
+    assert Floki.find(dispatching_html, "#charge-refund-drawer") == []
+    assert Floki.find(dispatching_html, "button[data-role='confirm-refund']") == []
 
     assert Floki.text(Floki.find(dispatching_html, "[data-role='confirm-panel']")) =~
              dispatching.charge.processor_id
@@ -4990,7 +5017,8 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       assert outcome_text =~ result.customer.owner_id
       assert outcome_text =~ "Active authorization scope"
       assert outcome_text =~ "$40.00 (USD)"
-      assert Floki.find(outcome, "a[href='#charge-activity']") != []
+      assert Floki.find(outcome, "a[href='#charge-activity']") == []
+      assert outcome_text =~ "This static sample does not load provider events"
 
       if scenario in [:result_failed, :result_unconfirmed] do
         refute outcome_text =~ AccrueAdmin.Copy.charge_refund_created_info()
