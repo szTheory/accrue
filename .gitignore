@@ -42,6 +42,9 @@ accrue_admin/tmp/phase253/ci-results/
 # Phase 254 measurement samples, fingerprints, selection reports and Playwright output are regenerated per run.
 accrue_admin/tmp/phase254/
 
+# Phase 257.11 isolated customer-investigation Playwright output is regenerated per run.
+accrue_admin/tmp/phase25711/
+
 # Editor / OS noise
 .DS_Store
 *~
