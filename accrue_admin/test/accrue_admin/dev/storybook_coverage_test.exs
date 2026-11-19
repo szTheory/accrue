@@ -2188,12 +2188,16 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
         []
       )
 
-    assert collection_html =~ collection_production_html
     assert detail_html =~ detail_production_html
 
     assert collection_html =~ "screen.coupon.collection"
     assert collection_html =~ "Annual discount"
+    assert collection_html =~ "data-storybook-static-sample"
+    assert collection_html =~ "collection filters and unavailable-state Retry are omitted"
+    refute collection_html =~ "data-ax-page-filter-toolbar"
+    assert collection_production_html =~ "data-ax-page-filter-toolbar"
     assert detail_html =~ "Annual discount"
+    assert detail_html =~ "data-storybook-static-sample"
     assert detail_html =~ "ANNUAL15"
 
     annual_coupon_id = AdminCatalogCommercialScenarios.annual_coupon_id()
@@ -2260,24 +2264,38 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     no_codes = render_catalog(detail.id, "no_promotion_codes")
     unavailable = render_catalog(detail.id, "read_unavailable")
+
+    unavailable_production_html =
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &CouponLive.render/1,
+        AdminCatalogCommercialScenarios.assigns!(detail.id, "read_unavailable"),
+        []
+      )
+
     missing = render_catalog(detail.id, "missing_evidence")
     detail_boundary = render_catalog(detail.id, "boundary")
     detail_long = render_catalog(detail.id, "long_content")
 
     assert no_codes =~ AccrueAdmin.Copy.coupon_detail_promotion_codes_empty()
     assert unavailable =~ "Coupon record unavailable"
-    assert unavailable =~ ~s(phx-click="retry_read")
+    assert unavailable =~ "data-storybook-static-sample"
+    refute unavailable =~ ~s(phx-click="retry_read")
+    assert unavailable_production_html =~ ~s(phx-click="retry_read")
     assert missing =~ AccrueAdmin.Copy.Coupon.coupon_unknown_value()
     assert detail_boundary =~ "One minor unit"
     assert detail_long =~ "&lt;script&gt;phase256-commercial-coupon"
     refute detail_long =~ "<script>phase256-commercial-coupon"
 
-    assert MapSet.new(rendered_events(collection_html)) == MapSet.new(["data_table_filter"])
+    assert rendered_events(collection_html) == MapSet.new()
+
+    assert MapSet.new(rendered_events(collection_production_html)) ==
+             MapSet.new(["data_table_filter"])
 
     assert MapSet.new(rendered_events(detail_html)) ==
              MapSet.new(["load_activity", "load_raw_json"])
 
-    assert rendered_events(unavailable) == MapSet.new(["retry_read"])
+    assert rendered_events(unavailable) == MapSet.new()
     assert Enum.all?(collection.supported_controls, &Map.has_key?(&1, :source_refs))
     assert Enum.any?(detail.excluded_controls, &(&1.event == "edit_coupon"))
 

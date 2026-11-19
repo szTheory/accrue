@@ -1,0 +1,96 @@
+/* Phoenix Storybook places the Admin shell inside a narrow native preview.
+   Reuse the mounted drawer geometry without changing the document or host rail. */
+@container ax-shell-host (max-width: 64rem) {
+  html.psb.ax-shell-nav-open .psb-sandbox.accrue-admin .ax-sidebar {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: min(18rem, 85vw);
+    height: 100vh;
+    max-height: 100dvh;
+    z-index: var(--ax-z-drawer);
+    overflow-y: auto;
+    margin: 0;
+    box-sizing: border-box;
+  }
+
+  html.psb.ax-shell-nav-open .psb-sandbox.accrue-admin .ax-sidebar-mobile-close {
+    display: inline-flex;
+  }
+}
+
+/* Phoenix Storybook owns the effective mode for an embedded preview. When its
+   root is Light, undo only the AppShell's OS-dark System overrides so the shell
+   inherits the light Accrue palette from its sandbox. */
+html.psb:not([class~="psb:dark"]) .psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"][data-theme="system"] {
+  --ax-accent: inherit;
+  --ax-accent-contrast: inherit;
+  --ax-accent-readable: inherit;
+  --ax-accent-strong: inherit;
+  --ax-base: inherit;
+  --ax-border: inherit;
+  --ax-border-strong: inherit;
+  --ax-brand-closing-line: inherit;
+  --ax-danger: inherit;
+  --ax-danger-readable: inherit;
+  --ax-disabled-bg: inherit;
+  --ax-disabled-border: inherit;
+  --ax-disabled-text: inherit;
+  --ax-elevated: inherit;
+  --ax-focus-ring: inherit;
+  --ax-focus-ring-offset: inherit;
+  --ax-info: inherit;
+  --ax-info-readable: inherit;
+  --ax-interactive-active: inherit;
+  --ax-interactive-hover: inherit;
+  --ax-interactive-selected: inherit;
+  --ax-muted: inherit;
+  --ax-primary: inherit;
+  --ax-readonly-bg: inherit;
+  --ax-readonly-border: inherit;
+  --ax-readonly-text: inherit;
+  --ax-scrollbar-thumb: inherit;
+  --ax-scrollbar-thumb-hover: inherit;
+  --ax-scrollbar-track: inherit;
+  --ax-status-danger-bg: inherit;
+  --ax-status-danger-border: inherit;
+  --ax-status-danger-on-solid: inherit;
+  --ax-status-danger-solid: inherit;
+  --ax-status-danger-text: inherit;
+  --ax-status-info-bg: inherit;
+  --ax-status-info-border: inherit;
+  --ax-status-info-on-solid: inherit;
+  --ax-status-info-solid: inherit;
+  --ax-status-info-text: inherit;
+  --ax-status-neutral-bg: inherit;
+  --ax-status-neutral-border: inherit;
+  --ax-status-neutral-on-solid: inherit;
+  --ax-status-neutral-solid: inherit;
+  --ax-status-neutral-text: inherit;
+  --ax-status-success-bg: inherit;
+  --ax-status-success-border: inherit;
+  --ax-status-success-on-solid: inherit;
+  --ax-status-success-solid: inherit;
+  --ax-status-success-text: inherit;
+  --ax-status-warning-bg: inherit;
+  --ax-status-warning-border: inherit;
+  --ax-status-warning-on-solid: inherit;
+  --ax-status-warning-solid: inherit;
+  --ax-status-warning-text: inherit;
+  --ax-subtle: inherit;
+  --ax-success: inherit;
+  --ax-success-readable: inherit;
+  --ax-sunken: inherit;
+  --ax-warning: inherit;
+  --ax-warning-readable: inherit;
+  color-scheme: light;
+}
+
+html.psb:not([class~="psb:dark"]) .psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"][data-theme="system"] .ax-sidebar-logo-profile-light {
+  display: block;
+}
+
+html.psb:not([class~="psb:dark"]) .psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"][data-theme="system"] .ax-sidebar-logo-profile-dark {
+  display: none;
+}

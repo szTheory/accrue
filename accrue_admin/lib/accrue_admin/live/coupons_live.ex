@@ -131,7 +131,10 @@ defmodule AccrueAdmin.Live.CouponsLive do
 
   @impl true
   def render(assigns) do
-    assigns = Map.put_new(assigns, :summary_error?, false)
+    assigns =
+      assigns
+      |> Map.put_new(:summary_error?, false)
+      |> Map.put_new(:storybook_static_sample?, false)
 
     ~H"""
     <AppShell.app_shell
@@ -176,7 +179,7 @@ defmodule AccrueAdmin.Live.CouponsLive do
             </StatStrip.stat_strip>
           </:stat_strip>
 
-          <:filter_toolbar>
+          <:filter_toolbar :if={!@storybook_static_sample?}>
             <DataTable.filter_toolbar
               id="coupons"
               filter_fields={coupon_filter_fields()}

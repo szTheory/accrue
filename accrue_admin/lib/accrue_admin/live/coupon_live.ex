@@ -121,6 +121,8 @@ defmodule AccrueAdmin.Live.CouponLive do
 
   @impl true
   def render(assigns) do
+    assigns = Map.put_new(assigns, :storybook_static_sample?, false)
+
     ~H"""
     <AppShell.app_shell
       brand={@brand}
@@ -135,7 +137,7 @@ defmodule AccrueAdmin.Live.CouponLive do
         <div :if={@read_unavailable?} class="ax-card ax-data-table-unavailable" data-role="coupon-unavailable" role="alert">
           <p class="ax-heading">Coupon record unavailable</p>
           <p class="ax-body">This coupon and its related codes could not be loaded. Their details are unknown until the read succeeds.</p>
-          <button type="button" phx-click="retry_read" class="ax-button ax-button-secondary" data-role="retry-coupon-read">Retry</button>
+          <button :if={!@storybook_static_sample?} type="button" phx-click="retry_read" class="ax-button ax-button-secondary" data-role="retry-coupon-read">Retry</button>
         </div>
         <Breadcrumbs.breadcrumbs
           group="Catalog"

@@ -11,6 +11,21 @@ import { PreserveDisclosure } from "./hooks/preserve_disclosure";
 import { TimeDisplay } from "./hooks/time_display";
 import { JsonViewerTabs } from "./hooks/json_viewer_tabs";
 import { Pagination } from "./hooks/pagination";
+import { initShellNav } from "./hooks/accrue_shell_nav";
+import shellNavStyles from "../css/storybook_shell_nav.css";
+
+// Phoenix Storybook's root script and inline styles share the active CSP nonce.
+// Install only the preview-scoped drawer rules and keep Phoenix Storybook as the
+// sole LiveSocket owner for this document.
+if (!document.getElementById("ax-storybook-shell-nav")) {
+  const shellNavStyle = document.createElement("style");
+  shellNavStyle.id = "ax-storybook-shell-nav";
+  shellNavStyle.textContent = shellNavStyles;
+  shellNavStyle.nonce = document.currentScript?.nonce || "";
+  document.head.appendChild(shellNavStyle);
+}
+
+initShellNav();
 
 const overlayRoot = document.getElementById("ax-overlay-root") || document.createElement("div");
 overlayRoot.id = "ax-overlay-root";

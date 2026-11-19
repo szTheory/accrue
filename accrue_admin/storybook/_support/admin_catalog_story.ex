@@ -54,7 +54,10 @@ if Mix.env() != :prod do
           Phoenix.HTML.raw("")
         end
 
-      render_entry(entry, state, state_row, story_output, compact_preview?)
+      static_coupon_sample? =
+        not compact_preview? and entry.id in ["screen.coupon.collection", "screen.coupon.detail"]
+
+      render_entry(entry, state, state_row, story_output, compact_preview?, static_coupon_sample?)
     end
 
     @doc "Wraps a native page story body in the same source-linked catalog markers."
@@ -63,19 +66,20 @@ if Mix.env() != :prod do
       state = to_string(state)
       state_row = state_row!(entry, state)
 
-      render_entry(entry, state, state_row, Phoenix.HTML.raw(body), false)
+      render_entry(entry, state, state_row, Phoenix.HTML.raw(body), false, false)
       |> Phoenix.HTML.Safe.to_iodata()
       |> IO.iodata_to_binary()
       |> Phoenix.HTML.raw()
     end
 
-    defp render_entry(entry, state, state_row, story_output, compact?) do
+    defp render_entry(entry, state, state_row, story_output, compact?, static_sample?) do
       assigns = %{
         entry: entry,
         state: state,
         state_row: state_row,
         story_output: story_output,
-        compact?: compact?
+        compact?: compact?,
+        static_sample?: static_sample?
       }
 
       ~H"""
@@ -89,6 +93,9 @@ if Mix.env() != :prod do
           <p class="ax-eyebrow">{@entry.tier} · {@entry.audience}</p>
           <h1 class="ax-heading-xl">{@entry.job}</h1>
           <p class="ax-body-sm">State: {@state_row.reason}</p>
+          <p :if={@static_sample?} class="ax-body-sm" role="note" data-storybook-static-sample>
+            Static sample · collection filters and unavailable-state Retry are omitted in this preview.
+          </p>
         </header>
 
         <p :if={@compact?} class="ax-storybook-preview-caption">
@@ -743,7 +750,9 @@ if Mix.env() != :prod do
            } = entry,
            state
          ) do
-      assigns = AccrueAdmin.Storybook.AdminCatalogCommercialScenarios.assigns!(entry.id, state)
+      assigns =
+        AccrueAdmin.Storybook.AdminCatalogCommercialScenarios.assigns!(entry.id, state)
+        |> Map.put(:storybook_static_sample?, true)
 
       Phoenix.LiveViewTest.__render_component__(
         AccrueAdmin.Endpoint,
@@ -761,7 +770,9 @@ if Mix.env() != :prod do
            } = entry,
            state
          ) do
-      assigns = AccrueAdmin.Storybook.AdminCatalogCommercialScenarios.assigns!(entry.id, state)
+      assigns =
+        AccrueAdmin.Storybook.AdminCatalogCommercialScenarios.assigns!(entry.id, state)
+        |> Map.put(:storybook_static_sample?, true)
 
       Phoenix.LiveViewTest.__render_component__(
         AccrueAdmin.Endpoint,
