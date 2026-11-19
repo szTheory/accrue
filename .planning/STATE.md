@@ -4,18 +4,18 @@ milestone: v1.69
 milestone_name: Audience & Brand-Aligned Admin Experience
 current_phase: "257.12"
 current_phase_name: Phoenix Storybook specimens and contract documentation
-current_plan: 2
+current_plan: 3
 status: executing
-stopped_at: Completed 257.12-01-PLAN.md
-last_updated: "2026-11-19T08:44:38.035Z"
+stopped_at: Completed 257.12-02-PLAN.md
+last_updated: "2026-11-19T11:34:17.888Z"
 last_activity: 2026-11-19
 last_activity_desc: Phase 257.12 Plan 01 complete; Plan 02 is next
-state_head: abaef641643df444d6a59275888b5acd61e35cfc
+state_head: fdbbd9851dca776642abccf1170216ab85a71c7c
 progress:
   total_phases: 18
   completed_phases: 15
   total_plans: 92
-  completed_plans: 89
+  completed_plans: 90
   percent: 83
 ---
 
@@ -41,10 +41,10 @@ See: .planning/PROJECT.md (updated 2026-11-17)
 ## Current Position
 
 Phase: 257.12 — Phoenix Storybook specimens and contract documentation
-Current Plan: 2
+Current Plan: 3
 Total Plans in Phase: 4
 Status: Ready to execute
-Last activity: 2026-11-19 — Phase 257.12 Plan 01 complete; Plan 02 is next
+Last activity: 2026-11-19 — Phase 257.12 Plan 02 complete; Plan 03 is next
 
 
 ## Performance Metrics
@@ -334,6 +334,7 @@ Last activity: 2026-11-19 — Phase 257.12 Plan 01 complete; Plan 02 is next
 | Phase 257.11 P01 | 25m | 2 tasks | 5 files |
 | Phase 257.11 P02 | 45 minutes | 3 tasks | 37 files |
 | Phase 257.12 P01 | unmeasured (resumed execution; initial timestamp unavailable) | 2 tasks | 10 files |
+| Phase 257.12 P02 | unmeasured | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -853,6 +854,9 @@ Last activity: 2026-11-19 — Phase 257.12 Plan 01 complete; Plan 02 is next
 - [Phase 257.12]: Keep the effective-Light theme reset and mark visibility in the Storybook-only preview stylesheet.
 - [Phase 257.12]: Pass static coupon-preview behavior only from Storybook adapters; mounted routes keep interactive defaults.
 - [Phase 257.12]: Assert the compact caption where compact_preview is enabled and preserve each older flow’s substantive route checks.
+- [Phase 257.12]: Use stable, provider-shaped fictional IDs for ordinary payment/refund examples while preserving local associations, stored facts, and stress fixtures.
+- [Phase 257.12]: Opt Storybook into a static payment presentation; keep mounted ChargeLive interactive by default.
+- [Phase 257.12]: Hand off missing-evidence UUID fallback and payment hierarchy to Phase 257.13 with immutable captures.
 
 ### Pending Todos
 
@@ -998,9 +1002,9 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-19T08:43:57.282Z
-Stopped at: Completed 257.12-01-PLAN.md
-Resume file: 257.12-02-PLAN.md
+Last session: 2026-11-19T11:34:15.694Z
+Stopped at: Completed 257.12-02-PLAN.md
+Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
 
