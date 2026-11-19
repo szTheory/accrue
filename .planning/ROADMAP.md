@@ -509,12 +509,12 @@ Plans:
   3. Business names, amounts, statuses, provider-shaped identifiers, and scenarios fit the job; scenario keys are not shown as domain data.
   4. Overlays and interactions use Phoenix Storybook-supported page/component/live-component/container composition while preserving workbench navigation and return behavior.
   5. Existing useful Screen stories are retained and only job-relevant states are added; no placeholder or Cartesian capture matrix is created.
-**Plans:** 2/4 plans executed
+**Plans:** 3/4 plans executed
 
 Plans:
 - [x] 257.12-01-PLAN.md — Verify the fresh Commercial task and shared caption contract
 - [x] 257.12-02-PLAN.md — Review payment specimens, fixture identity, and native return
-- [ ] 257.12-03-PLAN.md — Review Connect owner display and the account detail link
+- [x] 257.12-03-PLAN.md — Review Connect owner display and the account detail link
 - [ ] 257.12-04-PLAN.md — Publish the canonical specimen and finding map and verify phase acceptance
 
 ### Phase 257.13: Residual billing detail evidence and legibility (INSERTED)
@@ -568,7 +568,7 @@ Plans:
 | 257.9 Connected-account readiness and attention | 3/3 | Complete    | 2026-11-18 |
 | 257.10 Commercial coupon and promotion-code recovery | 3/3 | Complete    | 2026-11-18 |
 | 257.11 Coherent customer-to-subscription investigation | 3/3 | Complete    | 2026-11-18 |
-| 257.12 Phoenix Storybook specimens and contract documentation | 2/4 | In Progress | — |
+| 257.12 Phoenix Storybook specimens and contract documentation | 3/4 | In Progress | — |
 | 257.13 Residual billing detail evidence and legibility | 0/TBD | Not started | — |
 | 258. Audience-Led Demo & Developer Entry | 0/TBD | Not started | — |
 
