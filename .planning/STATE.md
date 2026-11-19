@@ -26,6 +26,7 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-17)
 
 **Core value:** A Phoenix developer can install Accrue and its companion admin UI and launch a real SaaS with subscription billing on day one, without avoidable integration or release risk.
+**Cross-project knowledge:** [Scrypath handoff verification](notes/2026-11-18-scrypath-handoff-verification.md) records the locally verified UI, Storybook, and dependency lessons; its confirmed token-parity and dependency findings are tracked in the pending todos below.
 
 **Current focus:** Phase 257.10 — Commercial coupon and promotion-code recovery
 **Owner direction and next boundary:** Plans 01–03 of Phase 257.9 are complete; Plan 03 evidence, review, and dispositions are recorded. The two nonblocking findings are assigned to 257.12. Phase 257.10 remains next after verification; Phase 258 stays downstream until required follow-ups are complete or a specific deferral consequence is accepted. Operator comprehension remains unmeasured and nonblocking.
@@ -850,6 +851,8 @@ Last activity: 2026-11-18 — Phase 257.10 complete, transitioned to Phase 257.1
 - [2026-11-16] [testing] Add route-target reconciliation coverage — [todo file](.planning/todos/pending/2026-11-15-add-route-target-reconciliation-coverage.md)
 - [2026-11-15] [testing] Keep Phase 257.2 evidence-consumer tests valid after later invoice-source changes — [todo file](.planning/todos/pending/2026-11-15-refresh-phase2572-historical-source-binding-consumer.md)
 - [2026-11-15] [planning] Resume whole-number phase numbering — [todo file](.planning/todos/pending/2026-11-15-resume-whole-number-phase-numbering.md)
+- [2026-11-18] [testing] Add Admin brand v2 token parity — [todo file](.planning/todos/pending/2026-11-18-add-admin-brand-v2-token-parity.md)
+- [2026-11-18] [security] Update advisory-affected Hex dependencies — [todo file](.planning/todos/pending/2026-11-18-update-advisory-affected-hex-dependencies.md)
 
 ### Deferred / Dormant
 
