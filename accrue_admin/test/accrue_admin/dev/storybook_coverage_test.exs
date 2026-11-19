@@ -1969,6 +1969,67 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert flow_html =~ ~s(data-catalog-return="screen.invoice.collection")
   end
 
+  @tag :phase25713_invoice_facts
+  test "static invoice facts and evidence are truthful without mounted controls" do
+    default_html = render_catalog("screen.invoice.detail", "default")
+    boundary_html = render_catalog("screen.invoice.detail", "boundary")
+    success_html = render_catalog("screen.invoice.detail", "success")
+    missing_html = render_catalog("screen.invoice.detail", "missing_evidence")
+    tax_failure_html = render_catalog("screen.invoice.detail", "tax_failure")
+    long_html = render_catalog("screen.invoice.detail", "long_content")
+
+    default_text = default_html |> Floki.parse_document!() |> Floki.text(sep: " ")
+    boundary_text = boundary_html |> Floki.parse_document!() |> Floki.text(sep: " ")
+    success_text = success_html |> Floki.parse_document!() |> Floki.text(sep: " ")
+    missing_text = missing_html |> Floki.parse_document!() |> Floki.text(sep: " ")
+    tax_failure_text = tax_failure_html |> Floki.parse_document!() |> Floki.text(sep: " ")
+    long_text = long_html |> Floki.parse_document!() |> Floki.text(sep: " ")
+
+    assert default_text =~ "INV-2026-0042"
+    assert default_text =~ "Riverside Dental"
+    assert default_text =~ "Billed owner"
+    assert default_text =~ "Amount due $125.00"
+    assert default_text =~ "Amount paid $0.00"
+    assert default_text =~ "Amount remaining $125.00"
+
+    assert boundary_text =~ "Amount due $0.01"
+    assert boundary_text =~ "Amount paid $0.00"
+    assert boundary_text =~ "Amount remaining $0.01"
+
+    assert success_text =~ "Paid"
+    assert success_text =~ "Amount due $125.00"
+    assert success_text =~ "Amount paid $125.00"
+    assert success_text =~ "Amount remaining $0.00"
+    assert success_text =~ "Paid at Mar 08, 2025 12:00:00 UTC"
+
+    assert long_text =~ "Amount due $125.00"
+    assert long_text =~ "Amount paid $0.00"
+    assert long_text =~ "Amount remaining $125.00"
+
+    assert missing_text =~ "Invoice record ID"
+    assert missing_text =~ "No invoice-scoped activity is included in this static sample."
+    assert tax_failure_text =~ "customer_tax_location_invalid"
+
+    assert tax_failure_text =~
+             "This view reflects local invoice state only. Repair the customer tax location, then retry finalization from Accrue."
+
+    default_document = Floki.parse_document!(default_html)
+    activity = Floki.find(default_document, "#invoice-activity") |> hd()
+    raw_json = Floki.find(default_document, "#invoice-raw-json") |> hd()
+
+    assert Floki.attribute(activity, "phx-click") == []
+    assert Floki.attribute(raw_json, "phx-click") == []
+    assert Floki.attribute(activity, "open") != []
+    assert Floki.attribute(raw_json, "open") != []
+    assert Floki.text(activity) =~ "No invoice-scoped activity is included in this static sample."
+    assert Floki.text(raw_json) =~ "Invoice payload from this deterministic static sample."
+
+    payload = Floki.find(raw_json, "#invoice-data") |> Floki.text(sep: " ")
+    assert payload =~ "INV-2026-0042"
+    assert payload =~ "amount_due_minor"
+    assert payload =~ "12500"
+  end
+
   test "invoice void review and step-up stories name the current decision context" do
     invoice_id =
       AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios.invoice_id()

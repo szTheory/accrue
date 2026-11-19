@@ -151,6 +151,25 @@ defmodule AccrueAdmin.InvoiceLiveTest do
     refute html =~ ~s(class="ax-kpi-grid")
   end
 
+  @tag :phase25713_invoice_facts
+  test "mounted invoice activity and payload remain available on demand", %{
+    conn: conn,
+    invoice: invoice
+  } do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    {:ok, view, html} = live(conn, "/billing/invoices/#{invoice.id}")
+
+    assert has_element?(view, "[data-ax-lazy-activity][phx-click='load_activity']")
+    assert has_element?(view, "[data-ax-lazy-json][phx-click='load_raw_json']")
+
+    activity_html = render_click(view, "load_activity", %{})
+    assert activity_html =~ "invoice.created"
+
+    payload_html = render_click(view, "load_raw_json", %{})
+    assert payload_html =~ invoice.id
+    assert payload_html =~ "amount_due_minor"
+  end
+
   test "invoice summary labels and copies the exact processor invoice ID", %{
     conn: conn,
     invoice: invoice
