@@ -692,6 +692,7 @@ if Mix.env() != :prod do
          ) do
       assigns =
         AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios.assigns!(entry.id, state)
+        |> Map.put(:storybook_static_preview?, true)
 
       Phoenix.LiveViewTest.__render_component__(
         AccrueAdmin.Endpoint,

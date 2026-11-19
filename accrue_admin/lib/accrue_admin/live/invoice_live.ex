@@ -342,6 +342,8 @@ defmodule AccrueAdmin.Live.InvoiceLive do
 
   @impl true
   def render(assigns) do
+    assigns = assign_new(assigns, :storybook_static_preview?, fn -> false end)
+
     ~H"""
     <AppShell.app_shell
       brand={@brand}
@@ -354,8 +356,8 @@ defmodule AccrueAdmin.Live.InvoiceLive do
     >
       <section
         class="ax-page ax-invoice-detail-page"
-        phx-window-keydown="step_up_escape"
-        phx-key="escape"
+        phx-window-keydown={if @storybook_static_preview?, do: nil, else: "step_up_escape"}
+        phx-key={if @storybook_static_preview?, do: nil, else: "escape"}
       >
         <Breadcrumbs.breadcrumbs
           group="Billing"
@@ -520,7 +522,13 @@ defmodule AccrueAdmin.Live.InvoiceLive do
           <RelatedResources.related_resources items={@related_items} />
         </div>
 
-        <details class="ax-detail-section" data-ax-lazy-activity phx-click="load_activity">
+        <details
+          id="invoice-activity"
+          class="ax-detail-section"
+          data-ax-lazy-activity
+          phx-click={if @storybook_static_preview?, do: nil, else: "load_activity"}
+          open={@storybook_static_preview? || @timeline_events_loaded?}
+        >
           <summary class="ax-detail-section-head">
             <span class="ax-detail-section-title"><%= Copy.invoice_timeline_heading() %></span>
           </summary>
@@ -531,15 +539,23 @@ defmodule AccrueAdmin.Live.InvoiceLive do
               items={timeline_items(@timeline_events)}
             />
           <% else %>
-            <p class="ax-body"><%= Copy.invoice_lazy_activity_prompt() %></p>
+            <p :if={@storybook_static_preview?} class="ax-body"><%= Copy.Invoice.invoice_static_activity_empty() %></p>
+            <p :if={!@storybook_static_preview?} class="ax-body"><%= Copy.invoice_lazy_activity_prompt() %></p>
           <% end %>
         </details>
 
-        <details class="ax-detail-section" data-ax-lazy-json phx-click="load_raw_json">
+        <details
+          id="invoice-raw-json"
+          class="ax-detail-section"
+          data-ax-lazy-json
+          phx-click={if @storybook_static_preview?, do: nil, else: "load_raw_json"}
+          open={@storybook_static_preview? || @raw_json_loaded?}
+        >
           <summary class="ax-detail-section-head">
             <span class="ax-detail-section-title">Raw JSON</span>
           </summary>
-          <%= if @raw_json_loaded? do %>
+          <%= if @raw_json_loaded? or @storybook_static_preview? do %>
+            <p :if={@storybook_static_preview?} class="ax-body"><%= Copy.Invoice.invoice_static_payload_intro() %></p>
             <JsonViewer.json_viewer id="invoice-data" label={Copy.invoice_json_payload_label()} payload={raw_payload(@invoice)} />
           <% else %>
             <p class="ax-body"><%= Copy.invoice_lazy_json_prompt() %></p>
@@ -924,6 +940,13 @@ defmodule AccrueAdmin.Live.InvoiceLive do
   defp summary_rows(invoice, customer, mount_path, scope) do
     invoice_label = invoice_label(invoice)
 
+    paid_at_row =
+      if invoice.paid_at,
+        do: [
+          %{label: "Paid at", value: timestamp_value(invoice.paid_at, "invoice-paid-at-summary")}
+        ],
+        else: []
+
     [
       %{label: "Status", value: invoice_status_summary(invoice)},
       %{
@@ -942,16 +965,19 @@ defmodule AccrueAdmin.Live.InvoiceLive do
         label: "Amount remaining",
         value: money_text(invoice.amount_remaining_minor, invoice.currency)
       },
-      %{label: "Amount paid", value: money_text(invoice.amount_paid_minor, invoice.currency)},
-      %{label: "Due / finalized", value: invoice_boundary_summary(invoice, :summary)},
-      %{
-        label: "Collection method",
-        value: Copy.invoices_collection_method_label(invoice.collection_method)
-      },
-      %{label: "Document state", value: pdf_summary(invoice)},
-      %{label: "Tax risk", value: tax_risk_summary(invoice)},
-      %{label: "Line items", value: Integer.to_string(length(invoice.items || []))}
-    ]
+      %{label: "Amount paid", value: money_text(invoice.amount_paid_minor, invoice.currency)}
+    ] ++
+      paid_at_row ++
+      [
+        %{label: "Due / finalized", value: invoice_boundary_summary(invoice, :summary)},
+        %{
+          label: "Collection method",
+          value: Copy.invoices_collection_method_label(invoice.collection_method)
+        },
+        %{label: "Document state", value: pdf_summary(invoice)},
+        %{label: "Tax risk", value: tax_risk_summary(invoice)},
+        %{label: "Line items", value: Integer.to_string(length(invoice.items || []))}
+      ]
   end
 
   defp invoice_status_summary(invoice) do

@@ -162,7 +162,8 @@ defmodule AccrueAdmin.Copy.Invoice do
   def invoice_actions_heading, do: "Invoice workflow controls"
 
   def invoice_actions_body,
-    do: "Actions run through the existing billing facade and record admin audit rows."
+    do:
+      "Review the invoice status and available evidence before choosing an applicable next step."
 
   def invoice_action_finalize, do: "Finalize invoice"
   def invoice_action_add_line_item, do: "Add line item"
@@ -182,7 +183,12 @@ defmodule AccrueAdmin.Copy.Invoice do
 
   def invoice_lazy_activity_prompt, do: "Open this section to load invoice activity."
 
+  def invoice_static_activity_empty,
+    do: "No invoice-scoped activity is included in this static sample."
+
   def invoice_lazy_json_prompt, do: "Open this section to load the escaped invoice payload."
+
+  def invoice_static_payload_intro, do: "Invoice payload from this deterministic static sample."
 
   def invoice_json_payload_label, do: "Invoice payload"
 
