@@ -804,6 +804,7 @@ function parseOptions(args) {
 
 const CATALOG_BROWSER_SPEC = "e2e/admin-storybook-a11y-phase200.spec.js";
 const CATALOG_BROWSER_GREP = "high-volume catalog matrix";
+const FOCUSED_PREFLIGHT_GREP = String.raw`Phase 256\.1 plan20 focused evidence preflight$`;
 
 function readBrowserArgument(args, name) {
   const matches = [];
@@ -856,8 +857,9 @@ export function browserLaneSelection(options = {}, args = []) {
   if (readBrowserArgument(args, "--workers") !== "1") {
     fail("admin-test browser lane requires --workers=1");
   }
-  if (readBrowserArgument(args, "--grep") !== CATALOG_BROWSER_GREP) {
-    fail(`admin-test browser lane requires --grep '${CATALOG_BROWSER_GREP}'`);
+  const grep = readBrowserArgument(args, "--grep");
+  if (![CATALOG_BROWSER_GREP, FOCUSED_PREFLIGHT_GREP].includes(grep)) {
+    fail(`admin-test browser lane requires --grep '${CATALOG_BROWSER_GREP}' or '${FOCUSED_PREFLIGHT_GREP}'`);
   }
   const reporter = readBrowserArgument(args, "--reporter");
   if (reporter != null && !["json", "list"].includes(reporter)) fail("admin-test browser reporter must be json or list");
