@@ -25,7 +25,23 @@ if Mix.env() != :prod do
     @invoice_collection_states ~w(default filtered_empty loading long_content duplicate_labels)
     @invoice_detail_states ~w(default action_review tax_failure missing_evidence boundary success long_content step_up)
     @payment_collection_states ~w(default filtered_empty loading long_content duplicate_labels)
-    @payment_detail_states ~w(questioned_payment missing_evidence zero_refundable fully_refunded braintree_capability review_refund awaiting_step_up dispatching result_confirmed result_pending result_failed result_unconfirmed long_content)
+    @payment_detail_scenarios %{
+      "questioned_payment" => :questioned_payment,
+      "missing_evidence" => :missing_evidence,
+      "zero_refundable" => :zero_refundable,
+      "fully_refunded" => :fully_refunded,
+      "braintree_capability" => :braintree_capability,
+      "review_refund" => :review_refund,
+      "awaiting_step_up" => :awaiting_step_up,
+      "dispatching" => :dispatching,
+      "result_confirmed" => :result_confirmed,
+      "result_pending" => :result_pending,
+      "result_failed" => :result_failed,
+      "result_unconfirmed" => :result_unconfirmed,
+      "long_content" => :long_content
+    }
+
+    @payment_detail_states Map.keys(@payment_detail_scenarios)
 
     @doc "Validates a supported catalog record and state."
     def attributes(entry_id, state) when is_binary(entry_id) do
@@ -262,8 +278,7 @@ if Mix.env() != :prod do
 
     defp invoice_pending_action(_invoice, _state), do: nil
 
-    defp payment_scenario("braintree_capability"), do: :braintree_capability
-    defp payment_scenario(state), do: String.to_existing_atom(state)
+    defp payment_scenario(state), do: Map.fetch!(@payment_detail_scenarios, state)
 
     defp related_items(invoice, mount_path, scope, return_path) do
       [

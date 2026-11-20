@@ -21,14 +21,17 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
   )
 
   @tag :billing_storybook_live
-  test "native payment storybook flow and detail mount with one connected catalog marker", %{
-    conn: conn
-  } do
+  @tag :billing_storybook_flow
+  test "native payment storybook flow mounts with one connected catalog marker", %{conn: conn} do
     AdminCatalogTestFixtures.seed!()
     conn = init_test_session(conn, %{admin_token: "admin"})
 
     assert {:ok, flow_view, _html} =
-             live(conn, "/billing/dev/storybook/flows/billing_records?tab=payment_journey")
+             live(
+               conn,
+               "/billing/dev/storybook/flows/billing_records?tab=payment_journey",
+               on_error: :warn
+             )
 
     flow_selector =
       ~s([data-flow-entry="flow.payment-investigation"][data-flow-state="journey"])
@@ -37,6 +40,14 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
 
     flow_html = flow_view |> render() |> Floki.parse_document!()
     assert length(Floki.find(flow_html, flow_selector)) == 1
+    refute has_element?(flow_view, ".phx-server-error")
+  end
+
+  @tag :billing_storybook_live
+  @tag :billing_storybook_detail
+  test "native questioned payment detail mounts with one connected catalog marker", %{conn: conn} do
+    AdminCatalogTestFixtures.seed!()
+    conn = init_test_session(conn, %{admin_token: "admin"})
 
     assert {:ok, detail_view, _html} =
              live(

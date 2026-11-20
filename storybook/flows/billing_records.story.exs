@@ -33,7 +33,7 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
   def render(assigns) do
     flow_id = resolve_flow(assigns)
     contract = AdminCatalog.entry!(flow_id).flow_contract
-    steps = Enum.map(contract.steps, &Map.put(&1, :html, render_step(&1)))
+    steps = Enum.map(contract.steps, &Map.put(&1, :html, render_step(&1, flow_id)))
     payment? = flow_id == "flow.payment-investigation"
 
     assigns =
@@ -93,11 +93,17 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
   defp resolve_flow(%{tab: "payment_journey"}), do: "flow.payment-investigation"
   defp resolve_flow(_assigns), do: "flow.invoice-investigation"
 
-  defp render_step(%{entry_id: entry_id, state: state}) do
+  defp render_step(%{id: step_id, entry_id: entry_id, state: state}, flow_id) do
     Phoenix.LiveViewTest.__render_component__(
       AccrueAdmin.Endpoint,
       &AdminCatalogStory.render/1,
-      %{entry_id: entry_id, state: state, static_flow_step: true},
+      %{
+        entry_id: entry_id,
+        state: state,
+        static_flow_step: true,
+        flow_entry_id: flow_id,
+        flow_step_id: step_id
+      },
       []
     )
   end

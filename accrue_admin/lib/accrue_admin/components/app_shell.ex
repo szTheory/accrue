@@ -10,6 +10,7 @@ defmodule AccrueAdmin.Components.AppShell do
 
   attr(:brand, :map, required: true)
   attr(:current_path, :string, required: true)
+  attr(:global_search_id, :string, default: "global-search")
   attr(:mount_path, :string, required: true)
   attr(:page_title, :string, required: true)
   attr(:theme, :string, default: "system")
@@ -104,7 +105,7 @@ defmodule AccrueAdmin.Components.AppShell do
 
         <.live_component
           module={AccrueAdmin.Components.GlobalSearch}
-          id="global-search"
+          id={@global_search_id}
           mount_path={@mount_path}
           current_owner_scope={@current_owner_scope}
         />

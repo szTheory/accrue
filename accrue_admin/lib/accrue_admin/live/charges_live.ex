@@ -98,6 +98,7 @@ defmodule AccrueAdmin.Live.ChargesLive do
     <AppShell.app_shell
       brand={@brand}
       current_path={@current_path}
+      global_search_id={assigns[:storybook_global_search_id] || "global-search"}
       mount_path={@admin_mount_path}
       page_title={@page_title}
       theme={@theme}

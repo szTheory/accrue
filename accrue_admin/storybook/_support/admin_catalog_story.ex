@@ -18,6 +18,11 @@ if Mix.env() != :prod do
       "screen.subscription.collection",
       "screen.subscription.detail"
     ]
+    @payment_investigation_flow_id "flow.payment-investigation"
+    @payment_investigation_flow_entries [
+      "screen.payment.collection",
+      "screen.payment.detail"
+    ]
 
     @doc "Returns the catalog metadata for an ID or `{id, state}` map."
     def metadata(input), do: input |> resolve_entry() |> elem(0)
@@ -28,16 +33,45 @@ if Mix.env() != :prod do
       state = requested_state || default_state(entry)
       state_row = state_row!(entry, state)
 
+      flow_entry_id = if is_map(input), do: Map.get(input, :flow_entry_id), else: nil
+
+      flow_entries =
+        case flow_entry_id do
+          @customer_subscription_flow_id -> @customer_subscription_flow_entries
+          @payment_investigation_flow_id -> @payment_investigation_flow_entries
+          _ -> []
+        end
+
       static_flow_step? =
         is_map(input) and Map.get(input, :static_flow_step) == true and
-          Map.get(input, :flow_entry_id) == @customer_subscription_flow_id and
-          Map.get(input, :entry_id) in @customer_subscription_flow_entries
+          (Map.get(input, :entry_id) in flow_entries or
+             (is_nil(flow_entry_id) and
+                Map.get(input, :entry_id) in @payment_investigation_flow_entries))
 
       compact_preview? =
         static_flow_step? or (is_map(input) and match?(%{compact_preview: true}, input))
 
       static_flow_context =
-        if static_flow_step?, do: Map.get(input, :static_flow_context), else: nil
+        cond do
+          not static_flow_step? ->
+            nil
+
+          Map.get(input, :entry_id) in @payment_investigation_flow_entries ->
+            flow_step =
+              AdminCatalog.entry!(@payment_investigation_flow_id).flow_contract.steps
+              |> Enum.find(fn step ->
+                step.id == Map.get(input, :flow_step_id) and
+                  step.entry_id == Map.get(input, :entry_id) and step.state == state
+              end)
+
+            step_id =
+              if flow_step, do: flow_step.id, else: "#{Map.get(input, :entry_id)}-#{state}"
+
+            %{global_search_id: "storybook-flow-#{step_id}-search"}
+
+          true ->
+            Map.get(input, :static_flow_context)
+        end
 
       story_output =
         if state_row.applicable do
@@ -284,6 +318,42 @@ if Mix.env() != :prod do
         investigation_context: context
       })
       |> Phoenix.HTML.safe_to_string()
+    end
+
+    defp render_story(
+           %{tier: "Screen", id: "screen.payment.collection"} = entry,
+           state,
+           true,
+           context
+         ) do
+      assigns =
+        AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios.assigns!(entry.id, state)
+        |> Map.put(:storybook_global_search_id, Map.fetch!(context, :global_search_id))
+
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AccrueAdmin.Live.ChargesLive.render/1,
+        assigns,
+        []
+      )
+    end
+
+    defp render_story(
+           %{tier: "Screen", id: "screen.payment.detail"} = entry,
+           state,
+           true,
+           context
+         ) do
+      assigns =
+        AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios.assigns!(entry.id, state)
+        |> Map.put(:storybook_global_search_id, Map.fetch!(context, :global_search_id))
+
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AccrueAdmin.Live.ChargeLive.payment_page/1,
+        assigns,
+        []
+      )
     end
 
     defp render_story(entry, state, static_flow_step?, _context)
