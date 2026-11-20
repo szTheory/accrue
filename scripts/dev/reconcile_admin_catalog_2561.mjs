@@ -1211,6 +1211,10 @@ function fullBrowserResult(bundleDir) {
   return { evidence, receipt, outputDir };
 }
 
+function assertFullReceiptSampleScope(receipt) {
+  assert.equal(receipt.sample_scope, undefined, "full matrix receipt must not have a sample scope");
+}
+
 function authorizedFullRawResult(bundleDir, snapshot = loadSnapshot(bundleDir)) {
   assert.equal(path.relative(repoRoot, bundleDir).split(path.sep).join("/"), authorizedFullBundleRelative, "full receipt validation is restricted to the exact Plan 20 bundle");
   assertNoBundleSymlinks(bundleDir);
@@ -1234,7 +1238,7 @@ function authorizedFullRawResult(bundleDir, snapshot = loadSnapshot(bundleDir)) 
   assertSameSet(receipt.unfiltered_expected_case_ids, expectedCaseIds, "full receipt unfiltered case set differs from the complete catalog matrix");
   assertSameSet(receipt.selected_case_ids, expectedCaseIds, "full receipt selected case set differs from the complete catalog matrix");
   assert.deepEqual(receipt.omitted_case_ids, [], "full receipt omitted cases");
-  assert.equal(receipt.sample_scope, undefined, "full matrix receipt must not have a sample scope");
+  assertFullReceiptSampleScope(receipt);
   const complete = ["passed", "complete_with_findings"].includes(receipt.run_status);
   if (complete) assert.deepEqual(receipt.failures || [], [], "complete full receipt contains runner failures");
   else assert.ok(Array.isArray(receipt.failures) && receipt.failures.length > 0, "incomplete full receipt must retain an explicit runner failure");
@@ -2164,6 +2168,25 @@ function plan16TestReviewCapture(snapshot, catalog, caseId, runId, capturePath, 
 }
 
 if (isNodeTestWorker) {
+  test("full receipt sample scope accepts null and absence and rejects bounded samples", () => {
+    const explicitNull = JSON.parse('{"schema_version":1,"sample_scope":null}');
+    const legacyAbsence = JSON.parse('{"schema_version":1}');
+    const acceptsScope = (receipt) => {
+      try {
+        assertFullReceiptSampleScope(receipt);
+        return true;
+      } catch (error) {
+        if (error?.code !== "ERR_ASSERTION" || !/full matrix receipt must not have a sample scope/.test(error.message)) throw error;
+        return false;
+      }
+    };
+    assert.equal(acceptsScope(explicitNull), true, "explicit JSON null is a valid full-run sample scope");
+    assert.equal(acceptsScope(legacyAbsence), true, "legacy absence is a valid full-run sample scope");
+    for (const sampleScope of [{ kind: "bounded_sample" }, [], false, 0, ""]) {
+      const malformed = JSON.parse(JSON.stringify({ schema_version: 1, sample_scope: sampleScope }));
+      assert.equal(acceptsScope(malformed), false, "bounded and malformed sample scopes are rejected");
+    }
+  });
   test("full-matrix case identity ignores enumeration order and rejects duplicates", () => {
     const expected = ["entry-a::success::light::viewport-1280", "entry-b::success::dark::viewport-321"];
     assert.doesNotThrow(() => assertSameSet([...expected].reverse(), expected, "full receipt case set differs"));
