@@ -2984,6 +2984,7 @@ if (isNodeTestWorker) {
     const script = path.join(scriptDir, "reconcile_admin_catalog_2561.mjs");
     const childEnv = { ...process.env };
     delete childEnv.NODE_TEST_CONTEXT;
+    const plan19PrimaryError = "Phase 256.1 reconciliation failed: Error: Plan 19 full-matrix evidence is historical and read-only; Plan 20 uses a separate fresh bundle";
 
     for (const operation of ["--freeze-authorized-full", "--preflight-authorized-full", "--assemble-authorized-full"]) {
       const rejected = spawnSync(process.execPath, [script, operation, "--bundle-dir", plan19FullBundleRelative], {
@@ -2992,7 +2993,7 @@ if (isNodeTestWorker) {
         env: childEnv,
       });
       assert.notEqual(rejected.status, 0, `${operation} reused the consumed Plan 19 authorization`);
-      assert.match(rejected.stderr, /Plan 20 bundle/, `${operation} did not explain the fresh Plan 20 scope`);
+      assert.equal(rejected.stderr.split("\n", 1)[0], plan19PrimaryError, `${operation} did not report the exact historical authorization boundary`);
     }
 
     assert.deepEqual(fs.readFileSync(authorizationPath), authorizationBefore, "Plan 19 authorization bytes changed");
