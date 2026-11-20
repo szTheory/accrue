@@ -1109,6 +1109,61 @@ function runSelfTests() {
       writeJson(auditPath, findingAudit);
       assert.equal(validateFullArtifacts(fixture).length, 0, "complete finding evidence should pass the recorder and full consumer");
 
+      const axeFindingReceipt = structuredClone(originalReceipt);
+      const axeFindingMeasurement = structuredClone(originalMeasurement);
+      const axeFindingRow = axeFindingReceipt.rows[0];
+      const blockingAxeViolations = [{ id: "link-name", impact: "serious" }];
+      axeFindingRow.result = "failed";
+      axeFindingRow.measured_property.axe_critical_serious = structuredClone(blockingAxeViolations);
+      axeFindingRow.error = JSON.stringify({
+        geometry: axeFindingRow.measured_property.geometry,
+        missingControlNames: [],
+        keyboard: axeFindingRow.measured_property.keyboard,
+        blockingAxeViolations,
+      });
+      axeFindingReceipt.run_status = "complete_with_findings";
+      axeFindingReceipt.open_findings = [{
+        row_key: rowKey(axeFindingRow),
+        error: axeFindingRow.error,
+        output_locator: axeFindingRow.output_locator,
+      }];
+      axeFindingMeasurement.rows[0] = structuredClone(axeFindingRow);
+      writeJson(measurementPath, axeFindingMeasurement);
+      writeJson(receiptPath, axeFindingReceipt);
+      fs.rmSync(path.join(fixture.phaseDir, "256.1-BROWSER-EVIDENCE.json"));
+      fs.rmSync(path.join(fixture.phaseDir, "256.1-RENDERED-EVIDENCE.md"));
+      recordBrowserEvidence(fixture.phaseDir, fixture.outputDir);
+      writeJson(auditPath, createAuditFixture(fixture));
+      assert.equal(validateFullArtifacts(fixture).length, 0, "complete Axe finding evidence should pass with its measured violation retained");
+
+      const mismatchedAxeErrorReceipt = structuredClone(axeFindingReceipt);
+      mismatchedAxeErrorReceipt.rows[0].error = JSON.stringify({
+        geometry: mismatchedAxeErrorReceipt.rows[0].measured_property.geometry,
+        missingControlNames: [],
+        keyboard: mismatchedAxeErrorReceipt.rows[0].measured_property.keyboard,
+        blockingAxeViolations: [{ id: "label", impact: "serious" }],
+      });
+      mismatchedAxeErrorReceipt.open_findings[0].error = mismatchedAxeErrorReceipt.rows[0].error;
+      const mismatchedAxeErrorMeasurement = structuredClone(axeFindingMeasurement);
+      mismatchedAxeErrorMeasurement.rows[0] = structuredClone(mismatchedAxeErrorReceipt.rows[0]);
+      writeJson(measurementPath, mismatchedAxeErrorMeasurement);
+      writeJson(receiptPath, mismatchedAxeErrorReceipt);
+      fs.rmSync(path.join(fixture.phaseDir, "256.1-BROWSER-EVIDENCE.json"));
+      fs.rmSync(path.join(fixture.phaseDir, "256.1-RENDERED-EVIDENCE.md"));
+      recordBrowserEvidence(fixture.phaseDir, fixture.outputDir);
+      expectRejected("Axe finding error that differs from measured violations", () => validateFullArtifacts(fixture));
+
+      const missingAxeReceipt = structuredClone(axeFindingReceipt);
+      delete missingAxeReceipt.rows[0].measured_property.axe_critical_serious;
+      const missingAxeMeasurement = structuredClone(axeFindingMeasurement);
+      delete missingAxeMeasurement.rows[0].measured_property.axe_critical_serious;
+      writeJson(measurementPath, missingAxeMeasurement);
+      writeJson(receiptPath, missingAxeReceipt);
+      fs.rmSync(path.join(fixture.phaseDir, "256.1-BROWSER-EVIDENCE.json"));
+      fs.rmSync(path.join(fixture.phaseDir, "256.1-RENDERED-EVIDENCE.md"));
+      recordBrowserEvidence(fixture.phaseDir, fixture.outputDir);
+      expectRejected("Axe finding row with missing measured Axe result", () => validateFullArtifacts(fixture));
+
       const mismatchedReceipt = structuredClone(findingReceipt);
       mismatchedReceipt.catalog_snapshot_digest = "0".repeat(64);
       writeJson(receiptPath, mismatchedReceipt);
