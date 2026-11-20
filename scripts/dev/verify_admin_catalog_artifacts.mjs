@@ -668,6 +668,49 @@ function writeExclusive(filePath, bytes) {
   fs.writeFileSync(filePath, bytes, { flag: "wx", mode: 0o600 });
 }
 
+function writeExclusivePair(outputs) {
+  for (const [filePath] of outputs) {
+    try {
+      fs.lstatSync(filePath);
+    } catch (error) {
+      if (error.code === "ENOENT") continue;
+      throw error;
+    }
+    throw new Error(`refusing to replace existing browser evidence output: ${filePath}`);
+  }
+
+  const created = [];
+  try {
+    for (const [filePath, bytes] of outputs) {
+      const descriptor = fs.openSync(filePath, "wx", 0o600);
+      const identity = fs.fstatSync(descriptor);
+      created.push({ filePath, dev: identity.dev, ino: identity.ino });
+      try {
+        fs.writeFileSync(descriptor, bytes);
+      } finally {
+        fs.closeSync(descriptor);
+      }
+    }
+  } catch (error) {
+    const cleanupErrors = [];
+    for (const item of created.reverse()) {
+      try {
+        const current = fs.lstatSync(item.filePath);
+        if (!current.isFile() || current.dev !== item.dev || current.ino !== item.ino) {
+          throw new Error(`partial browser evidence output changed before cleanup: ${item.filePath}`);
+        }
+        fs.unlinkSync(item.filePath);
+      } catch (cleanupError) {
+        if (cleanupError.code !== "ENOENT") cleanupErrors.push(cleanupError);
+      }
+    }
+    if (cleanupErrors.length > 0) {
+      throw new AggregateError([error, ...cleanupErrors], "browser evidence output pair failed and partial-file cleanup was incomplete");
+    }
+    throw error;
+  }
+}
+
 function recordBrowserEvidence(phaseDir, outputDir) {
   const receiptPath = path.join(outputDir, "admin-catalog-browser-receipt.json");
   const receipt = parseJson(readRequired(receiptPath, "raw browser receipt"), receiptPath);
@@ -688,7 +731,7 @@ function recordBrowserEvidence(phaseDir, outputDir) {
     open_findings: receipt.open_findings,
     rows: receipt.rows,
   };
-  writeExclusive(path.join(phaseDir, "256.1-BROWSER-EVIDENCE.json"), `${JSON.stringify(evidence, null, 2)}\n`);
+  const evidencePath = path.join(phaseDir, "256.1-BROWSER-EVIDENCE.json");
 
   const sourceRows = Object.entries(receipt.source_file_digests || {})
     .sort(([left], [right]) => left.localeCompare(right))
@@ -729,7 +772,11 @@ function recordBrowserEvidence(phaseDir, outputDir) {
     caseRows,
     "",
   ].join("\n");
-  writeExclusive(path.join(phaseDir, "256.1-RENDERED-EVIDENCE.md"), markdown);
+  const renderedPath = path.join(phaseDir, "256.1-RENDERED-EVIDENCE.md");
+  writeExclusivePair([
+    [evidencePath, `${JSON.stringify(evidence, null, 2)}\n`],
+    [renderedPath, markdown],
+  ]);
 }
 
 function createFixture() {
@@ -922,6 +969,47 @@ function expectRejected(name, action) {
 function runSelfTests() {
   const fixture = createFixture();
   try {
+    {
+      const transactionFixture = createFixture();
+      const evidencePath = path.join(transactionFixture.phaseDir, "256.1-BROWSER-EVIDENCE.json");
+      const renderedPath = path.join(transactionFixture.phaseDir, "256.1-RENDERED-EVIDENCE.md");
+      const originalOpenSync = fs.openSync;
+      const originalWriteFileSync = fs.writeFileSync;
+      const openedPaths = new Map();
+      try {
+        fs.rmSync(evidencePath, { force: true });
+        fs.rmSync(renderedPath, { force: true });
+        try {
+          fs.openSync = function (filePath, ...args) {
+            const descriptor = originalOpenSync.call(fs, filePath, ...args);
+            openedPaths.set(descriptor, path.resolve(filePath));
+            return descriptor;
+          };
+          fs.writeFileSync = function (file, ...args) {
+            if (typeof file === "number" && openedPaths.get(file) === renderedPath) {
+              throw new Error("simulated rendered evidence write failure");
+            }
+            return originalWriteFileSync.call(fs, file, ...args);
+          };
+          assert.throws(() => recordBrowserEvidence(transactionFixture.phaseDir, transactionFixture.outputDir), /simulated rendered evidence write failure/);
+        } finally {
+          fs.openSync = originalOpenSync;
+          fs.writeFileSync = originalWriteFileSync;
+        }
+        assert.equal(fs.existsSync(evidencePath), false, "failed second output left browser evidence JSON behind");
+        assert.equal(fs.existsSync(renderedPath), false, "failed second output left rendered evidence behind");
+
+        fs.writeFileSync(renderedPath, "pre-existing rendered evidence\n");
+        assert.throws(() => recordBrowserEvidence(transactionFixture.phaseDir, transactionFixture.outputDir), /refusing to replace existing browser evidence output/);
+        assert.equal(fs.existsSync(evidencePath), false, "existing second output allowed a partial JSON artifact");
+        assert.equal(fs.readFileSync(renderedPath, "utf8"), "pre-existing rendered evidence\n", "existing rendered evidence was changed");
+      } finally {
+        fs.openSync = originalOpenSync;
+        fs.writeFileSync = originalWriteFileSync;
+        fs.rmSync(transactionFixture.root, { recursive: true, force: true });
+      }
+    }
+
     const validErrors = validateBrowserEvidence(fixture);
     assert.equal(validErrors.length, 0, "valid evidence fixture should pass");
     const auditPath = path.join(fixture.phaseDir, "256.1-AUDIT.json");
