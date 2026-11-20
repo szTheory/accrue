@@ -14,9 +14,11 @@ const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, "../..");
 const phaseRelative = ".planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook";
 const bundleRelative = `${phaseRelative}/evidence/2026-11-16-plan13`;
-const bundleNamePattern = /^(?:(?:\d{4}-\d{2}-\d{2}-plan13|2026-11-16-plan14|2026-11-16-plan15)(?:-[A-Za-z0-9][A-Za-z0-9-]*)?|2026-11-16-plan16|2026-11-16-plan17|2026-11-16-plan18)$/;
-const authorizedFullBundleRelative = `${phaseRelative}/evidence/2026-11-20-plan13-full`;
-const authorizedFullCommand = "node scripts/dev/phase252_lab.mjs browser --lane admin-test -- e2e/admin-storybook-a11y-phase200.spec.js --project=chromium-desktop --workers=1 --grep 'high-volume catalog matrix' --output=../.planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook/evidence/2026-11-20-plan13-full/checks/browser-runner --reporter=json";
+const bundleNamePattern = /^(?:(?:\d{4}-\d{2}-\d{2}-plan13|2026-11-16-plan14|2026-11-16-plan15)(?:-[A-Za-z0-9][A-Za-z0-9-]*)?|2026-11-16-plan16|2026-11-16-plan17|2026-11-16-plan18|2026-11-20-plan20-(?:preflight|full))$/;
+const plan19FullBundleRelative = `${phaseRelative}/evidence/2026-11-20-plan13-full`;
+const plan19FullCommand = "node scripts/dev/phase252_lab.mjs browser --lane admin-test -- e2e/admin-storybook-a11y-phase200.spec.js --project=chromium-desktop --workers=1 --grep 'high-volume catalog matrix' --output=../.planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook/evidence/2026-11-20-plan13-full/checks/browser-runner --reporter=json";
+const authorizedFullBundleRelative = `${phaseRelative}/evidence/2026-11-20-plan20-full`;
+const authorizedFullCommand = "node scripts/dev/phase252_lab.mjs browser --lane admin-test -- e2e/admin-storybook-a11y-phase200.spec.js --project=chromium-desktop --workers=1 --grep 'high-volume catalog matrix' --output=../.planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook/evidence/2026-11-20-plan20-full/checks/browser-runner --reporter=json";
 const plan16SampleRegionSpecs = {
   "screen.invoice.detail::success::light::viewport-1280": {
     pair_selector: '[data-catalog-entry="screen.invoice.detail"][data-catalog-state="success"]',
@@ -292,8 +294,11 @@ function freezeSources(bundleDir, { authorizedFull = false } = {}) {
   const catalogPath = safeBundleFile(bundleDir, "256.1-CATALOG.json", "exported bundle catalog");
   const catalog = readJson(catalogPath, "exported bundle catalog");
   const historicalCatalogPath = path.join(repoRoot, phaseRelative, "256.1-CATALOG.json");
+  if (path.relative(repoRoot, bundleDir).split(path.sep).join("/") === plan19FullBundleRelative) {
+    throw new Error("Plan 19 full-matrix evidence is historical and read-only");
+  }
   if (authorizedFull && path.relative(repoRoot, bundleDir).split(path.sep).join("/") !== authorizedFullBundleRelative) {
-    throw new Error("owner-authorized full freeze is restricted to the exact Plan 19 bundle");
+    throw new Error("owner-authorized full freeze is restricted to the exact Plan 20 bundle");
   }
   if (!authorizedFull) {
     for (const [relative, expected] of Object.entries(expectedProtectedHashes)) {
@@ -329,7 +334,7 @@ function freezeSources(bundleDir, { authorizedFull = false } = {}) {
       : expectedProtectedHashes,
     ...(authorizedFull ? {
       attempt_scope: "one full Storybook catalog matrix; no sample or retry",
-      owner_authorization: "Owner explicitly authorized exactly one fresh full Phase 256.1 Storybook matrix after Plan 18 stopped before rendering.",
+      owner_authorization: "Owner explicitly authorized exactly one fresh Plan 20 full Phase 256.1 Storybook matrix; Plan 19's incomplete one-attempt disposition remains historical.",
       exact_browser_command: authorizedFullCommand,
       full_matrix_attempt_limit: 1,
     } : {}),
@@ -341,7 +346,7 @@ function freezeSources(bundleDir, { authorizedFull = false } = {}) {
       schema_version: 1,
       authorization: snapshot.owner_authorization,
       scope: snapshot.attempt_scope,
-      supersedes: "Plan 14 historical halt remains unchanged; Plan 19 is a separate owner-approved gap closure.",
+      supersedes: "Plan 14 historical halt and Plan 19's consumed incomplete attempt remain unchanged.",
       exact_browser_command: authorizedFullCommand,
       bundle: authorizedFullBundleRelative,
       authorized_attempts: 1,
@@ -436,7 +441,7 @@ function createSingleAttemptDispatchMarker(bundleDir, marker) {
 }
 
 function freezeAuthorizedFull(bundleDir) {
-  assert.equal(path.relative(repoRoot, bundleDir).split(path.sep).join("/"), authorizedFullBundleRelative, "authorized full freeze is restricted to the exact Plan 19 bundle");
+  assert.equal(path.relative(repoRoot, bundleDir).split(path.sep).join("/"), authorizedFullBundleRelative, "authorized full freeze is restricted to the exact Plan 20 bundle");
   assertFreshDirectory(bundleDir, "browser", "full browser receipt root");
   assertFreshDirectory(bundleDir, "checks", "full matrix checks root");
   const snapshot = freezeSources(bundleDir, { authorizedFull: true });
@@ -445,7 +450,7 @@ function freezeAuthorizedFull(bundleDir) {
 }
 
 function preflightAuthorizedFull(bundleDir) {
-  assert.equal(path.relative(repoRoot, bundleDir).split(path.sep).join("/"), authorizedFullBundleRelative, "full preflight is restricted to the exact Plan 19 bundle");
+  assert.equal(path.relative(repoRoot, bundleDir).split(path.sep).join("/"), authorizedFullBundleRelative, "full preflight is restricted to the exact Plan 20 bundle");
   const snapshot = loadSnapshot(bundleDir);
   assert.equal(snapshot.attempt_scope, "one full Storybook catalog matrix; no sample or retry");
   const authorizationPath = safeBundleFile(bundleDir, "FULL-MATRIX-AUTHORIZATION.json", "owner authorization record");
@@ -824,7 +829,7 @@ function dimensionRecord(record, dimension, prior, sourceDigests, priorSourceDig
     };
   }
   const current = {
-    assessment: "Unassessed in this Plan 19 reconciliation; current source and browser evidence do not independently establish this judgment.",
+    assessment: "Unassessed in this Plan 20 reconciliation; current source and browser evidence do not independently establish this judgment.",
     evidence_type: "Current repository behavior",
     source_refs: record.source_refs,
     story_refs: record.story_refs,
@@ -1207,7 +1212,7 @@ function fullBrowserResult(bundleDir) {
 }
 
 function authorizedFullRawResult(bundleDir, snapshot = loadSnapshot(bundleDir)) {
-  assert.equal(path.relative(repoRoot, bundleDir).split(path.sep).join("/"), authorizedFullBundleRelative, "full receipt validation is restricted to the exact Plan 19 bundle");
+  assert.equal(path.relative(repoRoot, bundleDir).split(path.sep).join("/"), authorizedFullBundleRelative, "full receipt validation is restricted to the exact Plan 20 bundle");
   assertNoBundleSymlinks(bundleDir);
   const catalogPath = safeBundleFile(bundleDir, "256.1-CATALOG.json", "authorized full catalog");
   const catalogBytes = fs.readFileSync(catalogPath);
@@ -1388,7 +1393,7 @@ function assembleLimited(bundleDir, sampleResult) {
 }
 
 function assembleAuthorizedFull(bundleDir) {
-  assert.equal(path.relative(repoRoot, bundleDir).split(path.sep).join("/"), authorizedFullBundleRelative, "full assembly is restricted to the exact Plan 19 bundle");
+  assert.equal(path.relative(repoRoot, bundleDir).split(path.sep).join("/"), authorizedFullBundleRelative, "full assembly is restricted to the exact Plan 20 bundle");
   const snapshot = loadSnapshot(bundleDir);
   const dispatchPath = safeBundleFile(bundleDir, "checks/FULL-MATRIX-DISPATCH.json", "single-attempt dispatch marker");
   const dispatch = readJson(dispatchPath, "single-attempt dispatch marker");
@@ -1450,7 +1455,7 @@ function assembleAuthorizedFull(bundleDir) {
   const crosswalk = {
     schema_version: 1,
     disposition: "one complete full matrix reconciled; current measured findings and all historical findings remain visible",
-    authorization: "Owner-authorized one-attempt full matrix in Plan 19; this supersedes Plan 14's halted sample-only limit for this bundle without changing Plan 14's historical status.",
+    authorization: "Owner-authorized one-attempt full matrix in Plan 20; Plan 19's incomplete attempt and Plan 14's historical halt remain unchanged.",
     run_id: rawResult.receipt.run_id,
     selected_case_ids: rawResult.receipt.selected_case_ids,
     omitted_case_ids: rawResult.receipt.omitted_case_ids,
@@ -1463,11 +1468,11 @@ function assembleAuthorizedFull(bundleDir) {
     unmeasured: ["operator comprehension", "adopter fit", "provider outcomes", "mounted authorization"],
   };
   const reconciliation = [
-    "# Phase 256.1 Plan 19 full reconciliation",
+    "# Phase 256.1 Plan 20 full reconciliation",
     "",
     "Disposition: **one complete source-bound matrix reconciled; current findings remain findings**",
     "",
-    `- Owner authorization: one full matrix, no retry; bundle ${authorizedFullBundleRelative}.`,
+    `- Owner authorization: one Plan 20 full matrix, no retry; bundle ${authorizedFullBundleRelative}.`,
     `- Dispatch command: ${authorizedFullCommand}.`,
     `- Browser run: ${rawResult.receipt.run_id} (${rawResult.receipt.run_status}); measured ${rawResult.receipt.rows.length}/${rawResult.expected_case_ids.length} rows.`,
     `- Browser runtime: ${attempt.elapsed_ms} ms; runner exit ${attempt.exit_code}.`,
@@ -1652,6 +1657,14 @@ function selfTest() {
     ".planning/ROADMAP.md": "04502839b862cc2a3ae4a2b80dcadacbe5761fbfc044468679e36464bf77edb8",
     [`${phaseRelative}/256.1-VERIFICATION.md`]: "17e566654ceadae78803fd9c18454806c20e743e28d05bf1e407a4339b9f5eb8",
   });
+  const plan19AuthorizationPath = path.join(repoRoot, plan19FullBundleRelative, "FULL-MATRIX-AUTHORIZATION.json");
+  const plan19Authorization = readJson(plan19AuthorizationPath, "Plan 19 historical full-matrix authorization");
+  assert.equal(plan19Authorization.bundle, plan19FullBundleRelative, "Plan 19 authorization bundle path changed");
+  assert.equal(plan19Authorization.exact_browser_command, plan19FullCommand, "Plan 19 authorization command changed");
+  assert.equal(plan19Authorization.authorized_attempts, 1, "Plan 19 attempt limit changed");
+  assert.equal(bundleNamePattern.test("2026-11-20-plan20-full"), true, "Plan 20 full bundle is not allowlisted");
+  assert.equal(bundleNamePattern.test("2026-11-20-plan20-preflight"), true, "Plan 20 preflight bundle is not allowlisted");
+  assert.equal(bundleNamePattern.test("2026-11-20-plan20-retry"), false, "unapproved Plan 20 sibling bundle was allowlisted");
   const candidateBundle = path.join(repoRoot, bundleRelative);
   if (["SOURCE-SNAPSHOT.json", "SAMPLE-DISPOSITION.json", "sample"].every((name) => fs.existsSync(path.join(candidateBundle, name)))) {
     const result = verifySample(candidateBundle);
@@ -2934,6 +2947,29 @@ if (isNodeTestWorker) {
       assert.deepEqual(readJson(target), marker, "a second dispatch attempt modified the first marker");
     } finally { fs.rmSync(directory, { recursive: true, force: true }); }
   });
+  test("Plan 19 full authorization remains historical while Plan 20 owns the fresh writable bundle", () => {
+    const plan19Bundle = path.join(repoRoot, plan19FullBundleRelative);
+    const authorizationPath = path.join(plan19Bundle, "FULL-MATRIX-AUTHORIZATION.json");
+    const dispositionPath = path.join(plan19Bundle, "checks", "FULL-MATRIX-DISPOSITION.json");
+    const authorizationBefore = fs.readFileSync(authorizationPath);
+    const dispositionBefore = fs.readFileSync(dispositionPath);
+    const script = path.join(scriptDir, "reconcile_admin_catalog_2561.mjs");
+    const childEnv = { ...process.env };
+    delete childEnv.NODE_TEST_CONTEXT;
+
+    for (const operation of ["--freeze-authorized-full", "--preflight-authorized-full", "--assemble-authorized-full"]) {
+      const rejected = spawnSync(process.execPath, [script, operation, "--bundle-dir", plan19FullBundleRelative], {
+        cwd: repoRoot,
+        encoding: "utf8",
+        env: childEnv,
+      });
+      assert.notEqual(rejected.status, 0, `${operation} reused the consumed Plan 19 authorization`);
+      assert.match(rejected.stderr, /Plan 20 bundle/, `${operation} did not explain the fresh Plan 20 scope`);
+    }
+
+    assert.deepEqual(fs.readFileSync(authorizationPath), authorizationBefore, "Plan 19 authorization bytes changed");
+    assert.deepEqual(fs.readFileSync(dispositionPath), dispositionBefore, "Plan 19 attempt disposition bytes changed");
+  });
 }
 
 function parseArgs(argv) {
@@ -2950,6 +2986,19 @@ function parseArgs(argv) {
 
 function main(argv) {
   const { args, bundleDir, failureReport, hasExplicitBundle } = parseArgs(argv);
+  if (path.relative(repoRoot, bundleDir).split(path.sep).join("/") === plan19FullBundleRelative) {
+    const mutatingOperations = [
+      "--freeze-sources",
+      "--freeze-authorized-full",
+      "--preflight-authorized-full",
+      "--assemble-authorized-full",
+      "--assemble-audit",
+      "--assemble-preflight-failure",
+    ];
+    if (mutatingOperations.some((operation) => args.has(operation))) {
+      throw new Error("Plan 19 full-matrix evidence is historical and read-only; Plan 20 uses a separate fresh bundle");
+    }
+  }
   if (args.has("--self-test")) {
     process.stdout.write(`${selfTest()}\n`);
     return;

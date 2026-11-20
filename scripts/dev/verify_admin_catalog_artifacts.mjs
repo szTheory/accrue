@@ -472,7 +472,11 @@ function assertCompleteRowOutcome(row, expected) {
   if (row.width === "embedded-320") assert.ok(geometry.container_width <= 321, `${key} embedded container exceeds 321px`);
   if (row.width === "embedded-321") assert.ok(geometry.container_width >= 320 && geometry.container_width <= 322, `${key} embedded container misses 321px boundary`);
   assert.ok(Array.isArray(measured.axe_critical_serious), `${key} axe result is missing`);
-  assert.deepEqual(measured.axe_critical_serious, [], `${key} has critical or serious axe findings`);
+  const blockingAxeViolations = measured.axe_critical_serious.map((violation) => ({ id: violation?.id, impact: violation?.impact }));
+  for (const violation of blockingAxeViolations) {
+    assert.ok(typeof violation.id === "string" && violation.id.length > 0, `${key} measured Axe violation ID is missing`);
+    assert.ok(typeof violation.impact === "string" && violation.impact.length > 0, `${key} measured Axe violation impact is missing`);
+  }
   assert.ok(measured.keyboard && typeof measured.keyboard.applicable === "boolean", `${key} keyboard evidence is missing`);
   assert.equal(typeof measured.keyboard.target_active, "boolean", `${key} keyboard target assertion is missing`);
   assert.equal(typeof measured.keyboard.focus_visible, "boolean", `${key} visible focus measurement is missing`);
@@ -485,6 +489,7 @@ function assertCompleteRowOutcome(row, expected) {
     geometry.viewport_overflow_px > 1 ||
     geometry.marker_outside_container === true ||
     missingControlNames.length > 0 ||
+    blockingAxeViolations.length > 0 ||
     (measured.keyboard.applicable &&
       (!measured.keyboard.target_active || !measured.keyboard.focus_visible || !measured.keyboard.accessible_name));
 
@@ -505,7 +510,7 @@ function assertCompleteRowOutcome(row, expected) {
   assert.deepEqual(failure.geometry, geometry, `${key} finding geometry differs from measured geometry`);
   assert.deepEqual(failure.missingControlNames, missingControlNames, `${key} missing control names differ from the measured controls`);
   assert.deepEqual(failure.keyboard, measured.keyboard, `${key} keyboard finding differs from measured keyboard evidence`);
-  assert.deepEqual(failure.blockingAxeViolations, [], `${key} has a blocking axe violation`);
+  assert.deepEqual(failure.blockingAxeViolations, blockingAxeViolations, `${key} Axe finding IDs or impacts differ from measured results`);
 }
 
 function expectedViewportWidth(width) {

@@ -3407,7 +3407,6 @@ function hasCompleteCatalogMeasurement(row) {
       geometry.rendered_text_chars > 0 &&
       geometry.hostile_markup_nodes === 0 &&
       Array.isArray(measured.axe_critical_serious) &&
-      measured.axe_critical_serious.length === 0 &&
       measured.keyboard &&
       typeof measured.keyboard.applicable === "boolean" &&
       typeof measured.keyboard.target_active === "boolean" &&
