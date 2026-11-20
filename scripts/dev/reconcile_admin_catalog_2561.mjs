@@ -14,7 +14,7 @@ const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, "../..");
 const phaseRelative = ".planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook";
 const bundleRelative = `${phaseRelative}/evidence/2026-11-16-plan13`;
-const bundleNamePattern = /^(?:(?:\d{4}-\d{2}-\d{2}-plan13|2026-11-16-plan14|2026-11-16-plan15)(?:-[A-Za-z0-9][A-Za-z0-9-]*)?|2026-11-16-plan16|2026-11-16-plan17|2026-11-16-plan18|2026-11-20-plan20-(?:preflight|full))$/;
+const bundleNamePattern = /^(?:(?:\d{4}-\d{2}-\d{2}-plan13|2026-11-16-plan14|2026-11-16-plan15)(?:-[A-Za-z0-9][A-Za-z0-9-]*)?|2026-11-16-plan16|2026-11-16-plan17|2026-11-16-plan18|2026-11-20-plan20-(?:preflight|full)|2026-11-20-plan21-plan20-preflight)$/;
 const plan19FullBundleRelative = `${phaseRelative}/evidence/2026-11-20-plan13-full`;
 const plan19FullCommand = "node scripts/dev/phase252_lab.mjs browser --lane admin-test -- e2e/admin-storybook-a11y-phase200.spec.js --project=chromium-desktop --workers=1 --grep 'high-volume catalog matrix' --output=../.planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook/evidence/2026-11-20-plan13-full/checks/browser-runner --reporter=json";
 const authorizedFullBundleRelative = `${phaseRelative}/evidence/2026-11-20-plan20-full`;
@@ -1664,7 +1664,9 @@ function selfTest() {
   assert.equal(plan19Authorization.authorized_attempts, 1, "Plan 19 attempt limit changed");
   assert.equal(bundleNamePattern.test("2026-11-20-plan20-full"), true, "Plan 20 full bundle is not allowlisted");
   assert.equal(bundleNamePattern.test("2026-11-20-plan20-preflight"), true, "Plan 20 preflight bundle is not allowlisted");
+  assert.equal(bundleNamePattern.test("2026-11-20-plan21-plan20-preflight"), true, "Plan 21 focused preflight bundle is not allowlisted");
   assert.equal(bundleNamePattern.test("2026-11-20-plan20-retry"), false, "unapproved Plan 20 sibling bundle was allowlisted");
+  assert.equal(bundleNamePattern.test("2026-11-20-plan21-plan20-preflight-retry"), false, "unapproved Plan 21 preflight sibling was allowlisted");
   const candidateBundle = path.join(repoRoot, bundleRelative);
   if (["SOURCE-SNAPSHOT.json", "SAMPLE-DISPOSITION.json", "sample"].every((name) => fs.existsSync(path.join(candidateBundle, name)))) {
     const result = verifySample(candidateBundle);

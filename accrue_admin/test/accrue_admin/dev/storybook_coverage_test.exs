@@ -2,7 +2,7 @@ defmodule AccrueAdmin.Dev.StorybookCatalogExport do
   @moduledoc false
 
   @phase_relative ".planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook"
-  @bundle_export_pattern ~r<\A\.\./\.planning/phases/256\.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook/evidence/((?:(?:\d{4}-\d{2}-\d{2}-plan13|2026-11-16-plan14|2026-11-16-plan15)(?:-[A-Za-z0-9][A-Za-z0-9-]*)?|2026-11-16-plan16|2026-11-16-plan17|2026-11-16-plan18|2026-11-20-plan20-(?:preflight|full)))/256\.1-CATALOG\.json\z>
+  @bundle_export_pattern ~r<\A\.\./\.planning/phases/256\.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook/evidence/((?:(?:\d{4}-\d{2}-\d{2}-plan13|2026-11-16-plan14|2026-11-16-plan15)(?:-[A-Za-z0-9][A-Za-z0-9-]*)?|2026-11-16-plan16|2026-11-16-plan17|2026-11-16-plan18|2026-11-20-plan20-(?:preflight|full)|2026-11-20-plan21-plan20-preflight))/256\.1-CATALOG\.json\z>
 
   def resolve_bundle_catalog_path!(repository_root, admin_cwd, requested_path)
       when is_binary(repository_root) and is_binary(admin_cwd) and is_binary(requested_path) do
@@ -509,8 +509,12 @@ defmodule AccrueAdmin.Dev.StorybookCatalogExportTest do
     end
   end
 
-  test "accepts only the fixed Plan 20 preflight and full destinations", context do
-    for bundle_name <- ["2026-11-20-plan20-preflight", "2026-11-20-plan20-full"] do
+  test "accepts only the fixed Plan 20 and Plan 21 preflight destinations", context do
+    for bundle_name <- [
+          "2026-11-20-plan20-preflight",
+          "2026-11-20-plan20-full",
+          "2026-11-20-plan21-plan20-preflight"
+        ] do
       bundle_dir = Path.join(context.evidence_root, bundle_name)
       File.mkdir_p!(bundle_dir)
       requested = "../#{@phase_relative}/evidence/#{bundle_name}/256.1-CATALOG.json"
@@ -526,7 +530,10 @@ defmodule AccrueAdmin.Dev.StorybookCatalogExportTest do
           "2026-11-20-plan20-retry",
           "2026-11-20-plan20-preflight-retry",
           "2026-11-20-plan20-full-retry",
-          "2026-11-20-plan20-sibling"
+          "2026-11-20-plan20-sibling",
+          "2026-11-20-plan21-plan20-preflight-retry",
+          "2026-11-20-plan21-plan20-full",
+          "2026-11-20-plan21-plan20-sibling"
         ] do
       invalid = "../#{@phase_relative}/evidence/#{invalid_name}/256.1-CATALOG.json"
 

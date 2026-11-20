@@ -13,7 +13,7 @@ const PATTERN_CONTRACT_STYLE_SOURCES = [
   "accrue_admin/assets/css/app.css",
 ];
 const PLAN13_PHASE_RELATIVE = ".planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook";
-const PLAN13_BUNDLE_NAME = /^(?:(?:\d{4}-\d{2}-\d{2}-plan13|2026-11-16-plan14|2026-11-16-plan15)(?:-[A-Za-z0-9][A-Za-z0-9-]*)?|2026-11-16-plan16|2026-11-16-plan17|2026-11-16-plan18|2026-11-20-plan20-(?:preflight|full))$/;
+const PLAN13_BUNDLE_NAME = /^(?:(?:\d{4}-\d{2}-\d{2}-plan13|2026-11-16-plan14|2026-11-16-plan15)(?:-[A-Za-z0-9][A-Za-z0-9-]*)?|2026-11-16-plan16|2026-11-16-plan17|2026-11-16-plan18|2026-11-20-plan20-(?:preflight|full)|2026-11-20-plan21-plan20-preflight)$/;
 
 const PLAN16_SAMPLE_REGION_CASES = {
   "screen.invoice.detail::success": {
@@ -139,7 +139,7 @@ function resolvePlan13BundleDir(repoRoot, requested) {
     underEvidence.includes(path.sep) ||
     !PLAN13_BUNDLE_NAME.test(underEvidence)
   ) {
-    throw new Error("ACCRUE_ADMIN_CATALOG_BUNDLE_DIR must be a canonical dated Phase 256.1 evidence child, including only the exact Plan 20 preflight or full bundle");
+    throw new Error("ACCRUE_ADMIN_CATALOG_BUNDLE_DIR must be a canonical dated Phase 256.1 evidence child, including only the exact Plan 20 preflight/full or Plan 21 focused preflight bundle");
   }
   let current = root;
   for (const part of relative.split(path.sep)) {
@@ -155,7 +155,7 @@ function resolvePlan13BundleDir(repoRoot, requested) {
 function assertPlan20BundleSelectorContract() {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "plan15-selector-")));
   try {
-    for (const name of ["2026-11-16-plan15", "2026-11-16-plan15-capture-path-contract-123", "2026-11-16-plan16", "2026-11-16-plan17", "2026-11-16-plan18", "2026-11-20-plan20-preflight", "2026-11-20-plan20-full"]) {
+    for (const name of ["2026-11-16-plan15", "2026-11-16-plan15-capture-path-contract-123", "2026-11-16-plan16", "2026-11-16-plan17", "2026-11-16-plan18", "2026-11-20-plan20-preflight", "2026-11-20-plan20-full", "2026-11-20-plan21-plan20-preflight"]) {
       const relative = `${PLAN13_PHASE_RELATIVE}/evidence/${name}`;
       fs.mkdirSync(path.join(root, relative), { recursive: true });
       expect(resolvePlan13BundleDir(root, relative)).toBe(path.resolve(root, relative));
@@ -618,7 +618,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
       const startedMs = Date.now();
       const repoRoot = path.resolve(__dirname, "..", "..");
       const phaseDir = path.join(repoRoot, PLAN13_PHASE_RELATIVE);
-      const preflightDir = path.join(phaseDir, "evidence", "2026-11-20-plan20-preflight");
+      const preflightDir = path.join(phaseDir, "evidence", "2026-11-20-plan21-plan20-preflight");
       const catalogPath = path.join(preflightDir, "256.1-CATALOG.json");
       const catalogBytes = fs.readFileSync(catalogPath);
       const catalog = JSON.parse(catalogBytes.toString("utf8"));
@@ -776,7 +776,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
       const measuredCaseIds = measurements.map((row) => row.case_id);
       const focusedReceipt = {
           schema_version: 1,
-          command: "ACCRUE_ADMIN_E2E_BRAND_PROFILE=accrue PLAYWRIGHT_JSON_OUTPUT_FILE=../.planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook/evidence/2026-11-20-plan20-preflight/checks/PLAYWRIGHT-FOCUSED-ADMIN-TEST.json node scripts/dev/phase252_lab.mjs browser --lane admin-test -- e2e/admin-storybook-a11y-phase200.spec.js --project=chromium-desktop --workers=1 --grep 'Phase 256\\.1 plan20 focused evidence preflight$' --output=../.planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook/evidence/2026-11-20-plan20-preflight/checks/browser-runner-admin-test-focused --reporter=json",
+          command: "ACCRUE_ADMIN_E2E_BRAND_PROFILE=accrue PLAYWRIGHT_JSON_OUTPUT_FILE=../.planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook/evidence/2026-11-20-plan21-plan20-preflight/checks/PLAYWRIGHT-FOCUSED-ADMIN-TEST.json node scripts/dev/phase252_lab.mjs browser --lane admin-test -- e2e/admin-storybook-a11y-phase200.spec.js --project=chromium-desktop --workers=1 --grep 'Phase 256\\.1 plan20 focused evidence preflight$' --output=../.planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook/evidence/2026-11-20-plan21-plan20-preflight/checks/browser-runner-admin-test-focused --reporter=json",
           lane: process.env.PHASE252_E2E_LANE,
           database: process.env.PHASE252_E2E_DATABASE,
           partition: process.env.PHASE252_E2E_PARTITION,
