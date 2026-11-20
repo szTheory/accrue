@@ -682,21 +682,42 @@ function writeExclusivePair(outputs) {
   const created = [];
   try {
     for (const [filePath, bytes] of outputs) {
-      const descriptor = fs.openSync(filePath, "wx", 0o600);
-      const identity = fs.fstatSync(descriptor);
-      created.push({ filePath, dev: identity.dev, ino: identity.ino });
+      const item = { filePath, opened: false, identity: null };
+      created.push(item);
+      let descriptor;
+      let operationError = null;
       try {
+        descriptor = fs.openSync(filePath, "wx", 0o600);
+        item.opened = true;
+        const identity = fs.fstatSync(descriptor);
+        item.identity = { dev: identity.dev, ino: identity.ino };
         fs.writeFileSync(descriptor, bytes);
+      } catch (error) {
+        operationError = error;
       } finally {
-        fs.closeSync(descriptor);
+        if (descriptor !== undefined) {
+          try {
+            fs.closeSync(descriptor);
+          } catch (closeError) {
+            operationError = operationError
+              ? new AggregateError([operationError, closeError], `browser evidence output descriptor could not be closed: ${filePath}`)
+              : closeError;
+          }
+        }
       }
+      if (operationError) throw operationError;
     }
   } catch (error) {
     const cleanupErrors = [];
     for (const item of created.reverse()) {
+      if (!item.opened) continue;
+      if (!item.identity) {
+        cleanupErrors.push(new Error(`partial browser evidence output identity could not be verified; left in place for safety: ${item.filePath}`));
+        continue;
+      }
       try {
         const current = fs.lstatSync(item.filePath);
-        if (!current.isFile() || current.dev !== item.dev || current.ino !== item.ino) {
+        if (!current.isFile() || current.dev !== item.identity.dev || current.ino !== item.identity.ino) {
           throw new Error(`partial browser evidence output changed before cleanup: ${item.filePath}`);
         }
         fs.unlinkSync(item.filePath);
@@ -975,6 +996,8 @@ function runSelfTests() {
       const renderedPath = path.join(transactionFixture.phaseDir, "256.1-RENDERED-EVIDENCE.md");
       const originalOpenSync = fs.openSync;
       const originalWriteFileSync = fs.writeFileSync;
+      const originalFstatSync = fs.fstatSync;
+      const originalCloseSync = fs.closeSync;
       const openedPaths = new Map();
       try {
         fs.rmSync(evidencePath, { force: true });
@@ -1003,9 +1026,45 @@ function runSelfTests() {
         assert.throws(() => recordBrowserEvidence(transactionFixture.phaseDir, transactionFixture.outputDir), /refusing to replace existing browser evidence output/);
         assert.equal(fs.existsSync(evidencePath), false, "existing second output allowed a partial JSON artifact");
         assert.equal(fs.readFileSync(renderedPath, "utf8"), "pre-existing rendered evidence\n", "existing rendered evidence was changed");
+
+        fs.rmSync(renderedPath);
+        let firstDescriptor = null;
+        let firstDescriptorClosed = false;
+        let identityFailure;
+        try {
+          fs.openSync = function (filePath, ...args) {
+            const descriptor = originalOpenSync.call(fs, filePath, ...args);
+            if (path.resolve(filePath) === evidencePath) firstDescriptor = descriptor;
+            return descriptor;
+          };
+          fs.fstatSync = function (descriptor, ...args) {
+            if (descriptor === firstDescriptor) throw new Error("simulated file identity lookup failure");
+            return originalFstatSync.call(fs, descriptor, ...args);
+          };
+          fs.closeSync = function (descriptor, ...args) {
+            if (descriptor === firstDescriptor) firstDescriptorClosed = true;
+            return originalCloseSync.call(fs, descriptor, ...args);
+          };
+          try {
+            recordBrowserEvidence(transactionFixture.phaseDir, transactionFixture.outputDir);
+          } catch (error) {
+            identityFailure = error;
+          }
+        } finally {
+          fs.openSync = originalOpenSync;
+          fs.fstatSync = originalFstatSync;
+          fs.closeSync = originalCloseSync;
+        }
+        assert.ok(identityFailure instanceof AggregateError, "identity lookup failure should report incomplete cleanup");
+        assert.ok(identityFailure.errors.some((error) => /identity could not be verified/.test(error.message)), "identity lookup failure should explain why the partial file remains");
+        assert.equal(firstDescriptorClosed, true, "identity lookup failure left the output descriptor open");
+        assert.equal(fs.existsSync(evidencePath), true, "unverified partial output should remain rather than unlinking without identity proof");
+        assert.equal(fs.existsSync(renderedPath), false, "second output should not be created after identity lookup failure");
       } finally {
         fs.openSync = originalOpenSync;
         fs.writeFileSync = originalWriteFileSync;
+        fs.fstatSync = originalFstatSync;
+        fs.closeSync = originalCloseSync;
         fs.rmSync(transactionFixture.root, { recursive: true, force: true });
       }
     }
