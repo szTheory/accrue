@@ -2,13 +2,19 @@
 
 Billing state, modeled clearly.
 
-Accrue is an open-source billing library for Elixir, Ecto, and Phoenix. Your app owns the billing facade, routes, auth boundary, and runtime config; Accrue owns the billing engine behind them.
+Accrue is an open-source Elixir billing library for Ecto and Phoenix applications. It brings subscriptions, invoices, payments, recovery, entitlements, and signed webhooks into a reusable local billing model, with mounted Admin and customer Portal interfaces. Your app owns its billing facade, routes, authentication, authorization policy, sessions, and runtime configuration.
 
-Start one Fake-backed subscription. Post one signed webhook. Inspect and replay the result in admin. Run the focused proof suite.
+For canonical product scope and ownership boundaries, see the [product overview](PRODUCT.md).
+
+Provider and operation availability varies; check the [processor support matrix](.planning/processor-support-matrix.md) for current boundaries.
+
+**For developers:** follow the [First Hour guide](accrue/guides/first_hour.md) from package installation and host-owned setup through a Fake-backed subscription and signed-webhook proof. **For evaluators:** start the [Cadence example host](examples/accrue_host/README.md), a fictional task-tracking SaaS that shows customer billing alongside Accrue Admin.
+
+Cadence uses `Accrue.Processor.Fake` for repeatable local scenarios. That evidence does not establish live-provider outcomes; Stripe test-mode parity is a separate proof path.
 
 ## Proof path (VERIFY-01)
 
-Fake-first evaluation runs from **`examples/accrue_host`** (no live Stripe keys). Pull requests are merge-blocked on GitHub Actions job `host-integration` (see `.github/workflows/ci.yml`). Job `docs-contracts-shift-left` runs `bash scripts/ci/verify_package_docs.sh`, `bash scripts/ci/verify_v1_17_friction_research_contract.sh`, `bash scripts/ci/verify_verify01_readme_contract.sh`, `bash scripts/ci/verify_production_readiness_discoverability.sh`, `bash scripts/ci/verify_adoption_proof_matrix.sh`, `bash scripts/ci/verify_core_admin_invoice_verify_ids.sh`, `bash scripts/ci/verify_stable_core_posture.sh`, and `bash scripts/ci/verify_release_notes_contract.sh`. Job `host-integration` runs `bash scripts/ci/accrue_host_uat.sh` (which delegates to `cd examples/accrue_host && mix verify.full`), with `bash scripts/ci/accrue_host_hex_smoke.sh` on eligible runs. Use `mix verify` for a faster bounded Fake slice that is not CI-complete. Stripe test-mode parity uses job id `live-stripe` on manual runs and the daily schedule; that lane is advisory and not merge-blocking on PRs.
+Fake-first evaluation runs from **`examples/accrue_host`** (no live Stripe keys). Pull requests are merge-blocked on GitHub Actions job `host-integration` (see `.github/workflows/ci.yml`). The `docs-contracts-shift-left` job checks Cadence/VERIFY-01 identity immediately after checkout, before Node or BEAM setup; other package-documentation checks follow. The [CI guide](scripts/ci/README.md) lists its commands and ownership. Job `host-integration` runs the full host proof (`mix verify.full`) and an eligible Hex smoke check. Use `mix verify` for a faster bounded Fake slice that is not CI-complete. Stripe test-mode parity uses job id `live-stripe` on manual runs and the daily schedule; that lane is advisory and not merge-blocking on PRs.
 
 For a **fixture-only** Playwright smoke on `accrue_admin` (not the merge-blocking VERIFY-01 host contract), see [`.github/workflows/accrue_admin_browser.yml`](.github/workflows/accrue_admin_browser.yml).
 
@@ -26,6 +32,8 @@ cd examples/accrue_host && mix verify.full
 ```
 
 [Merge-blocking proof, VERIFY-01 commands, and Playwright entry points](examples/accrue_host/README.md#proof-and-verification).
+
+The [CI guide](scripts/ci/README.md) covers required jobs, local commands, and fast failure checks.
 
 ## Start here
 
