@@ -2185,7 +2185,7 @@ if (isNodeTestWorker) {
     };
     assert.equal(acceptsScope(explicitNull), true, "explicit JSON null is a valid full-run sample scope");
     assert.equal(acceptsScope(legacyAbsence), true, "legacy absence is a valid full-run sample scope");
-    for (const sampleScope of [{ kind: "bounded_sample" }, [], false, 0, ""]) {
+    for (const sampleScope of [{ kind: "bounded_sample" }, {}, [], false, 0, ""]) {
       const malformed = JSON.parse(JSON.stringify({ schema_version: 1, sample_scope: sampleScope }));
       assert.equal(acceptsScope(malformed), false, "bounded and malformed sample scopes are rejected");
     }
