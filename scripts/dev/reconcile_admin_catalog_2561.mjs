@@ -411,14 +411,15 @@ function validateFullCatalog(catalog) {
   assert.ok(Array.isArray(catalog.entries) && catalog.entries.length > 0, "full catalog entries are missing");
   const entryIds = catalog.entries.map((entry) => entry.id);
   assert.equal(new Set(entryIds).size, entryIds.length, "catalog entry IDs are not unique");
-  const stateIds = catalog.entries.flatMap((entry) => (entry.state_matrix || []).map((state) => `${entry.id}::${state.name}`));
-  assert.equal(new Set(stateIds).size, stateIds.length, "catalog entry/state identities are not unique");
-  assert.ok(stateIds.length > 0, "catalog has no state rows");
+  const allStates = catalog.entries.flatMap((entry) => (entry.state_matrix || []).map((state) => ({ entry, state })));
+  const applicableStateIds = allStates.filter(({ state }) => state.applicable).map(({ entry, state }) => `${entry.id}::${state.name}`);
+  assert.equal(new Set(applicableStateIds).size, applicableStateIds.length, "catalog applicable entry/state identities are not unique");
+  assert.ok(applicableStateIds.length > 0, "catalog has no applicable browser states");
   const sectionIds = (catalog.rendered_sections || []).map(auditKey);
   assert.equal(new Set(sectionIds).size, sectionIds.length, "rendered section keys are not unique");
   const anchorIds = catalog.entries.flatMap((entry) => (entry.section_anchors || []).map((anchor) => `${entry.id}::${anchor}`));
   assert.equal(new Set(anchorIds).size, anchorIds.length, "declared entry/anchor keys are not unique");
-  return { entry_count: entryIds.length, state_count: stateIds.length, section_count: sectionIds.length, anchor_count: anchorIds.length };
+  return { entry_count: entryIds.length, state_count: allStates.length, applicable_state_count: applicableStateIds.length, section_count: sectionIds.length, anchor_count: anchorIds.length };
 }
 
 function assertFreshDirectory(bundleDir, relative, label) {
