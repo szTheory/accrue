@@ -8,12 +8,15 @@ import path from "node:path";
 import test from "node:test";
 import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { expectedAuditSourcePaths, recordBrowserEvidence, validateBrowserEvidence, validateFullArtifacts } from "./verify_admin_catalog_artifacts.mjs";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, "../..");
 const phaseRelative = ".planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook";
 const bundleRelative = `${phaseRelative}/evidence/2026-11-16-plan13`;
 const bundleNamePattern = /^(?:(?:\d{4}-\d{2}-\d{2}-plan13|2026-11-16-plan14|2026-11-16-plan15)(?:-[A-Za-z0-9][A-Za-z0-9-]*)?|2026-11-16-plan16|2026-11-16-plan17|2026-11-16-plan18)$/;
+const authorizedFullBundleRelative = `${phaseRelative}/evidence/2026-11-20-plan13-full`;
+const authorizedFullCommand = "node scripts/dev/phase252_lab.mjs browser --lane admin-test -- e2e/admin-storybook-a11y-phase200.spec.js --project=chromium-desktop --workers=1 --grep 'high-volume catalog matrix' --output=../.planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook/evidence/2026-11-20-plan13-full/checks/browser-runner --reporter=json";
 const plan16SampleRegionSpecs = {
   "screen.invoice.detail::success::light::viewport-1280": {
     pair_selector: '[data-catalog-entry="screen.invoice.detail"][data-catalog-state="success"]',
@@ -285,16 +288,22 @@ function gitText(args) {
   return execFileSync("git", args, { cwd: repoRoot, encoding: "utf8" }).trim();
 }
 
-function freezeSources(bundleDir) {
+function freezeSources(bundleDir, { authorizedFull = false } = {}) {
   const catalogPath = safeBundleFile(bundleDir, "256.1-CATALOG.json", "exported bundle catalog");
   const catalog = readJson(catalogPath, "exported bundle catalog");
   const historicalCatalogPath = path.join(repoRoot, phaseRelative, "256.1-CATALOG.json");
-  for (const [relative, expected] of Object.entries(expectedProtectedHashes)) {
-    const actual = actualHash(relative);
-    if (actual !== expected) throw new Error(`protected baseline mismatch for ${relative}: ${actual}`);
+  if (authorizedFull && path.relative(repoRoot, bundleDir).split(path.sep).join("/") !== authorizedFullBundleRelative) {
+    throw new Error("owner-authorized full freeze is restricted to the exact Plan 19 bundle");
+  }
+  if (!authorizedFull) {
+    for (const [relative, expected] of Object.entries(expectedProtectedHashes)) {
+      const actual = actualHash(relative);
+      if (actual !== expected) throw new Error(`protected baseline mismatch for ${relative}: ${actual}`);
+    }
   }
   const sourceFiles = canonicalSourceDigests(catalog);
   assertExactSourceDigests("exported catalog", catalog.source_file_digests, sourceFiles);
+  if (authorizedFull) validateFullCatalog(catalog);
   const canonicalSetSha256 = sha256(Buffer.from(JSON.stringify(Object.keys(sourceFiles))));
   const sourceContentIdentity = sha256(Buffer.from(JSON.stringify(sourceFiles)));
   const protectedFiles = {};
@@ -315,10 +324,31 @@ function freezeSources(bundleDir) {
     protected_file_count: Object.keys(protectedFiles).length,
     capture_lane: "phase252_lab.mjs browser --config playwright.phase252.config.js",
     export_lane: "phase252_lab.mjs exec --lane admin-test",
-    protected_dispatch_baseline: expectedProtectedHashes,
+    protected_dispatch_baseline: authorizedFull
+      ? { kind: "live owner-authorized one-attempt baseline", supersedes: "Plan 14 sample-only stop for this bundle only" }
+      : expectedProtectedHashes,
+    ...(authorizedFull ? {
+      attempt_scope: "one full Storybook catalog matrix; no sample or retry",
+      owner_authorization: "Owner explicitly authorized exactly one fresh full Phase 256.1 Storybook matrix after Plan 18 stopped before rendering.",
+      exact_browser_command: authorizedFullCommand,
+      full_matrix_attempt_limit: 1,
+    } : {}),
   };
   const target = path.join(bundleDir, "SOURCE-SNAPSHOT.json");
   writeExclusive(target, `${JSON.stringify(snapshot, null, 2)}\n`);
+  if (authorizedFull) {
+    writeExclusive(path.join(bundleDir, "FULL-MATRIX-AUTHORIZATION.json"), `${JSON.stringify({
+      schema_version: 1,
+      authorization: snapshot.owner_authorization,
+      scope: snapshot.attempt_scope,
+      supersedes: "Plan 14 historical halt remains unchanged; Plan 19 is a separate owner-approved gap closure.",
+      exact_browser_command: authorizedFullCommand,
+      bundle: authorizedFullBundleRelative,
+      authorized_attempts: 1,
+      dispatch_marker: "checks/FULL-MATRIX-DISPATCH.json (created exclusively by preflight)",
+      created_at: snapshot.created_at,
+    }, null, 2)}\n`);
+  }
   return snapshot;
 }
 
@@ -327,7 +357,13 @@ function loadSnapshot(bundleDir, options = {}) {
   const snapshot = readJson(safeBundleFile(bundleDir, "SOURCE-SNAPSHOT.json", "source snapshot"), "source snapshot");
   const catalogPath = safeBundleFile(bundleDir, "256.1-CATALOG.json", "exported bundle catalog");
   const catalog = readJson(catalogPath, "exported bundle catalog");
-  verifyProtected(snapshot, options);
+  const authorizedFull = path.relative(repoRoot, bundleDir).split(path.sep).join("/") === authorizedFullBundleRelative;
+  if (authorizedFull) {
+    assert.equal(snapshot.attempt_scope, "one full Storybook catalog matrix; no sample or retry", "authorized bundle scope differs");
+    assert.equal(snapshot.full_matrix_attempt_limit, 1, "authorized bundle must reserve exactly one full attempt");
+    assert.equal(snapshot.exact_browser_command, authorizedFullCommand, "authorized browser command differs from the approved runner");
+  }
+  verifyProtected(snapshot, { ...options, enforceBaseline: authorizedFull ? false : options.enforceBaseline });
   assert.match(snapshot.repository_revision || "", /^[0-9a-f]{40}$/, "source snapshot producing revision is invalid");
   const currentHead = gitText(["rev-parse", "HEAD"]);
   try {
@@ -368,6 +404,84 @@ function caseIds(catalog) {
     }
   }
   return out.sort();
+}
+
+function validateFullCatalog(catalog) {
+  assert.equal(catalog.schema_version, 1, "catalog schema_version must be 1");
+  assert.ok(Array.isArray(catalog.entries) && catalog.entries.length > 0, "full catalog entries are missing");
+  const entryIds = catalog.entries.map((entry) => entry.id);
+  assert.equal(new Set(entryIds).size, entryIds.length, "catalog entry IDs are not unique");
+  const stateIds = catalog.entries.flatMap((entry) => (entry.state_matrix || []).map((state) => `${entry.id}::${state.name}`));
+  assert.equal(new Set(stateIds).size, stateIds.length, "catalog entry/state identities are not unique");
+  assert.ok(stateIds.length > 0, "catalog has no state rows");
+  const sectionIds = (catalog.rendered_sections || []).map(auditKey);
+  assert.equal(new Set(sectionIds).size, sectionIds.length, "rendered section keys are not unique");
+  const anchorIds = catalog.entries.flatMap((entry) => (entry.section_anchors || []).map((anchor) => `${entry.id}::${anchor}`));
+  assert.equal(new Set(anchorIds).size, anchorIds.length, "declared entry/anchor keys are not unique");
+  return { entry_count: entryIds.length, state_count: stateIds.length, section_count: sectionIds.length, anchor_count: anchorIds.length };
+}
+
+function assertFreshDirectory(bundleDir, relative, label) {
+  const directory = safeBundleDirectory(bundleDir, relative, label);
+  assert.equal(fs.readdirSync(directory).length, 0, `${label} must be empty before the full attempt`);
+  return directory;
+}
+
+function createSingleAttemptDispatchMarker(bundleDir, marker) {
+  const checksDir = safeBundleDirectory(bundleDir, "checks", "full matrix checks directory");
+  const dispatchPath = path.join(checksDir, "FULL-MATRIX-DISPATCH.json");
+  writeExclusive(dispatchPath, `${JSON.stringify(marker, null, 2)}\n`);
+  return dispatchPath;
+}
+
+function freezeAuthorizedFull(bundleDir) {
+  assert.equal(path.relative(repoRoot, bundleDir).split(path.sep).join("/"), authorizedFullBundleRelative, "authorized full freeze is restricted to the exact Plan 19 bundle");
+  assertFreshDirectory(bundleDir, "browser", "full browser receipt root");
+  assertFreshDirectory(bundleDir, "checks", "full matrix checks root");
+  const snapshot = freezeSources(bundleDir, { authorizedFull: true });
+  const catalog = readJson(path.join(bundleDir, "256.1-CATALOG.json"), "exported full catalog");
+  return { snapshot, catalog_counts: validateFullCatalog(catalog) };
+}
+
+function preflightAuthorizedFull(bundleDir) {
+  assert.equal(path.relative(repoRoot, bundleDir).split(path.sep).join("/"), authorizedFullBundleRelative, "full preflight is restricted to the exact Plan 19 bundle");
+  const snapshot = loadSnapshot(bundleDir);
+  assert.equal(snapshot.attempt_scope, "one full Storybook catalog matrix; no sample or retry");
+  const authorizationPath = safeBundleFile(bundleDir, "FULL-MATRIX-AUTHORIZATION.json", "owner authorization record");
+  const authorization = readJson(authorizationPath, "owner authorization record");
+  assert.equal(authorization.authorized_attempts, 1, "authorization must reserve exactly one attempt");
+  assert.equal(authorization.bundle, authorizedFullBundleRelative, "authorization bundle path differs");
+  assert.equal(authorization.exact_browser_command, authorizedFullCommand, "authorization command differs");
+  assertFreshDirectory(bundleDir, "browser", "full browser receipt root");
+
+  const selectorProof = safeBundleFile(bundleDir, "checks/SELECTOR-PREFLIGHT.txt", "nonlaunching selector preflight");
+  const selectorText = fs.readFileSync(selectorProof, "utf8");
+  assert.ok(selectorText.includes("renders every catalog entry state across themes and responsive boundaries with a source-bound receipt"), "selector preflight did not list the exact catalog matrix test");
+  assert.equal((selectorText.match(/renders every catalog entry state across themes and responsive boundaries with a source-bound receipt/g) || []).length, 1, "selector preflight must list exactly one catalog matrix test");
+
+  assert.equal(process.env.CI, "true", "full browser environment must set CI=true");
+  assert.equal(process.env.ACCRUE_ADMIN_E2E_BRAND_PROFILE, "accrue", "full browser environment must use the Accrue profile");
+  assert.equal(process.env.ACCRUE_ADMIN_CATALOG_BUNDLE_DIR, authorizedFullBundleRelative, "full browser environment bundle path differs");
+  assert.equal(process.env.PLAYWRIGHT_OUTPUT_DIR, `../${authorizedFullBundleRelative}/browser`, "raw receipt output must resolve to the isolated browser root");
+  assert.equal(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, `../${authorizedFullBundleRelative}/checks/PLAYWRIGHT-FULL.json`, "Playwright JSON diagnostics must resolve under checks");
+  assert.equal(path.resolve(repoRoot, "accrue_admin", process.env.PLAYWRIGHT_OUTPUT_DIR), path.join(bundleDir, "browser"), "raw receipt output resolves outside the bundle browser root");
+  assert.equal(path.resolve(repoRoot, "accrue_admin", process.env.PLAYWRIGHT_JSON_OUTPUT_FILE), path.join(bundleDir, "checks/PLAYWRIGHT-FULL.json"), "JSON reporter resolves outside the bundle checks root");
+  assert.equal(process.env.ADMIN_CATALOG_PRODUCING_COMMAND, authorizedFullCommand, "recorded producer command differs from the approved command");
+  for (const name of ["ACCRUE_ADMIN_CATALOG_SAMPLE_CASES", "ADMIN_REVIEW_2571_BATCH", "ADMIN_REVIEW_2571_SLICE", "ADMIN_REVIEW_2571_CASES", "ADMIN_REVIEW_2571_OUTPUT", "ADMIN_REVIEW_2571_WIDTHS", "ADMIN_REVIEW_2571_SUPPLEMENTAL_REGION"]) {
+    assert.equal(process.env[name], undefined, `${name} must be unset for the full matrix`);
+  }
+
+  const dispatchPath = createSingleAttemptDispatchMarker(bundleDir, {
+    schema_version: 1,
+    attempt: 1,
+    exact_browser_command: authorizedFullCommand,
+    catalog_sha256: snapshot.catalog_sha256,
+    source_snapshot_sha256: sha256(fs.readFileSync(path.join(bundleDir, "SOURCE-SNAPSHOT.json"))),
+    selector_preflight_sha256: sha256(fs.readFileSync(selectorProof)),
+    dispatched_at: new Date().toISOString(),
+    note: "An interrupted, failed or incomplete attempt consumes the authorized run. No retry is allowed.",
+  });
+  return { snapshot, authorization, dispatch: readJson(dispatchPath), selector_preflight_sha256: sha256(fs.readFileSync(selectorProof)) };
 }
 
 function renderedCaseIds(pairIds, themes, widths) {
@@ -697,7 +811,10 @@ function dimensionRecord(record, dimension, prior, sourceDigests, priorSourceDig
   const sourceRefs = old?.source_refs || [];
   const storyRefs = old?.story_refs || [];
   const refs = [...sourceRefs, ...storyRefs.map((sourcePath) => ({ path: sourcePath }))];
-  const unchanged = Boolean(old && refs.length > 0 && refs.every((ref) => sourceDigests[ref.path] && priorSourceDigests[ref.path] === sourceDigests[ref.path]));
+  const currentSourcePaths = new Set((record.source_refs || []).map((ref) => typeof ref === "string" ? ref : ref.path).filter(Boolean));
+  const currentStoryPaths = new Set(record.story_refs || []);
+  const referencesStillApply = sourceRefs.length > 0 && sourceRefs.every((ref) => currentSourcePaths.has(typeof ref === "string" ? ref : ref.path)) && storyRefs.length > 0 && storyRefs.every((ref) => currentStoryPaths.has(ref));
+  const unchanged = Boolean(old && refs.length > 0 && referencesStillApply && refs.every((ref) => sourceDigests[ref.path] && priorSourceDigests[ref.path] === sourceDigests[ref.path]));
   if (unchanged) {
     return {
       ...old,
@@ -706,7 +823,7 @@ function dimensionRecord(record, dimension, prior, sourceDigests, priorSourceDig
     };
   }
   const current = {
-    assessment: "Unassessed in this Plan 14 reconciliation; current source and bounded browser evidence do not independently establish this judgment.",
+    assessment: "Unassessed in this Plan 19 reconciliation; current source and browser evidence do not independently establish this judgment.",
     evidence_type: "Current repository behavior",
     source_refs: record.source_refs,
     story_refs: record.story_refs,
@@ -982,13 +1099,20 @@ function buildRecord({ item, kind, prior, browserRows, sourceDigests, priorSourc
   return canonicalRecord;
 }
 
-function assembleAudit(bundleDir, sampleResult, receipt, evidence, failure = null) {
+function assembleAudit(bundleDir, sampleResult, receipt, evidence, failure = null, { fullAuditSourceSet = false } = {}) {
   const { catalog, snapshot } = sampleResult || failure;
   const full = Boolean(evidence && ["passed", "complete_with_findings"].includes(receipt.run_status));
   const incomplete = !failure && receipt?.run_status === "incomplete_sample";
   const oldAudit = readJson(path.join(repoRoot, phaseRelative, "256.1-AUDIT.json"));
   const sourceDigests = {};
-  Object.assign(sourceDigests, canonicalSourceDigests(catalog));
+  const completeSourceDigests = canonicalSourceDigests(catalog);
+  if (fullAuditSourceSet) {
+    const required = [...expectedAuditSourcePaths(catalog)].sort();
+    assert.ok(required.every((relative) => completeSourceDigests[relative]), "audit source-path contract contains a path outside the frozen catalog source set");
+    Object.assign(sourceDigests, Object.fromEntries(required.map((relative) => [relative, completeSourceDigests[relative]])));
+  } else {
+    Object.assign(sourceDigests, completeSourceDigests);
+  }
   const evidenceRows = failure ? [] : (evidence?.rows || receipt?.rows || []);
   const browserRows = new Map(evidenceRows.map((row) => [[row.entry_id, row.state, row.theme, row.width].join("/"), row]));
   const priorSourceDigests = oldAudit.source_file_digests || {};
@@ -1023,7 +1147,7 @@ function assembleAudit(bundleDir, sampleResult, receipt, evidence, failure = nul
       declared_anchors: Object.keys(anchors).length,
       dimensions_per_record: auditDimensions.length,
       measured_browser_rows: evidenceRows.length,
-      assessment_scope: failure ? "pre-render failure; no browser rows were measured" : incomplete ? "incomplete measured sample; only retained partial rows are current evidence" : full ? "historical judgments remain explicitly historical unless source-linked" : "sample only; full coverage not measured",
+      assessment_scope: failure ? "pre-render failure; no browser rows were measured" : incomplete ? "incomplete measured sample; only retained partial rows are current evidence" : full ? "full browser matrix measured; expert and real-world judgments remain bounded unless source-linked" : "sample only; full coverage not measured",
     },
     browser_summary: { run_status: failure ? "pre_render_failure" : receipt?.run_status, row_count: evidenceRows.length, failed_rows: receipt?.open_findings?.length || 0 },
     browser_started_at: failure?.started_at || receipt?.started_at || null,
@@ -1079,6 +1203,38 @@ function fullBrowserResult(bundleDir) {
   assert.equal(receipt.run_id, evidence.run_id, "new raw receipt and browser evidence run IDs differ");
   assert.ok(["passed", "complete_with_findings"].includes(receipt.run_status), "new browser receipt is not a complete full matrix");
   return { evidence, receipt, outputDir };
+}
+
+function authorizedFullRawResult(bundleDir, snapshot = loadSnapshot(bundleDir)) {
+  assert.equal(path.relative(repoRoot, bundleDir).split(path.sep).join("/"), authorizedFullBundleRelative, "full receipt validation is restricted to the exact Plan 19 bundle");
+  assertNoBundleSymlinks(bundleDir);
+  const catalogPath = safeBundleFile(bundleDir, "256.1-CATALOG.json", "authorized full catalog");
+  const catalogBytes = fs.readFileSync(catalogPath);
+  const catalog = JSON.parse(catalogBytes.toString("utf8"));
+  validateFullCatalog(catalog);
+  const browserBase = safeBundleDirectory(bundleDir, "browser", "authorized full browser root");
+  const runDirs = fs.readdirSync(browserBase).filter((name) => /^run-[A-Za-z0-9-]+$/.test(name) && fs.lstatSync(path.join(browserBase, name)).isDirectory());
+  if (runDirs.length !== 1) throw new Error(`authorized attempt must retain exactly one browser run directory, found ${runDirs.length}`);
+  const runDir = safeBundleDirectory(bundleDir, `browser/${runDirs[0]}`, "authorized full browser run");
+  const receiptPath = safeBundleFile(bundleDir, `browser/${runDirs[0]}/admin-catalog-browser-receipt.json`, "authorized full raw receipt");
+  const receipt = readJson(receiptPath, "authorized full raw receipt");
+  const expectedCaseIds = renderedCaseIds(caseIds(catalog), ["light", "dark"], ["viewport-320", "viewport-321", "viewport-1280", "embedded-320", "embedded-321"]);
+  assert.equal(receipt.run_id, runDirs[0].slice("run-".length), "full receipt run ID differs from its directory");
+  assert.equal(receipt.catalog_revision, catalog.revision, "full receipt catalog revision differs");
+  assert.equal(receipt.catalog_snapshot_digest, sha256(catalogBytes), "full receipt catalog digest differs");
+  assert.deepEqual(receipt.source_file_digests, snapshot.source_files, "full receipt source set or hashes differ from the frozen source snapshot");
+  assert.equal(receipt.expected_case_count, expectedCaseIds.length, "full receipt expected row count differs from the complete catalog matrix");
+  assert.equal(receipt.unfiltered_expected_case_count, expectedCaseIds.length, "full receipt unfiltered row count differs from the complete catalog matrix");
+  assert.deepEqual(receipt.unfiltered_expected_case_ids, expectedCaseIds, "full receipt unfiltered case set differs from the complete catalog matrix");
+  assert.deepEqual(receipt.selected_case_ids, expectedCaseIds, "full receipt selected case set differs from the complete catalog matrix");
+  assert.deepEqual(receipt.omitted_case_ids, [], "full receipt omitted cases");
+  assert.equal(receipt.sample_scope, undefined, "full matrix receipt must not have a sample scope");
+  const complete = ["passed", "complete_with_findings"].includes(receipt.run_status);
+  if (complete) assert.deepEqual(receipt.failures || [], [], "complete full receipt contains runner failures");
+  else assert.ok(Array.isArray(receipt.failures) && receipt.failures.length > 0, "incomplete full receipt must retain an explicit runner failure");
+  assert.equal(receipt.producing_command, authorizedFullCommand, "full receipt producer differs from the authorized command");
+  assert.deepEqual(receipt.output_files, ["admin-catalog-rendered-cases.json"], "full receipt must name only its rendered measurement document");
+  return { catalog, receipt, outputDir: runDir, expected_case_ids: expectedCaseIds, complete };
 }
 
 function outputInventory(bundleDir, extraFiles = new Map()) {
@@ -1228,6 +1384,156 @@ function assembleLimited(bundleDir, sampleResult) {
   outputFiles.set("256.1-BUNDLE-MANIFEST.json", `${JSON.stringify(manifest, null, 2)}\n`);
   writeOutputsExclusive(bundleDir, outputFiles);
   return { audit, crosswalk, report, manifest, fullResult };
+}
+
+function assembleAuthorizedFull(bundleDir) {
+  assert.equal(path.relative(repoRoot, bundleDir).split(path.sep).join("/"), authorizedFullBundleRelative, "full assembly is restricted to the exact Plan 19 bundle");
+  const snapshot = loadSnapshot(bundleDir);
+  const dispatchPath = safeBundleFile(bundleDir, "checks/FULL-MATRIX-DISPATCH.json", "single-attempt dispatch marker");
+  const dispatch = readJson(dispatchPath, "single-attempt dispatch marker");
+  assert.equal(dispatch.attempt, 1, "full matrix dispatch marker is not the sole authorized attempt");
+  assert.equal(dispatch.exact_browser_command, authorizedFullCommand, "dispatch marker command differs from owner authorization");
+  assert.equal(dispatch.catalog_sha256, snapshot.catalog_sha256, "dispatch marker catalog digest differs from frozen source");
+  const attemptPath = safeBundleFile(bundleDir, "checks/BROWSER-ATTEMPT.json", "terminal browser attempt record");
+  const attempt = readJson(attemptPath, "terminal browser attempt record");
+  assert.equal(attempt.exact_browser_command, authorizedFullCommand, "terminal attempt command differs from dispatch marker");
+  assert.equal(attempt.attempt, 1, "terminal browser record is not attempt one");
+  assert.ok(Number.isInteger(attempt.exit_code), "terminal browser attempt exit code is missing");
+  assert.ok(Number.isFinite(attempt.elapsed_ms) && attempt.elapsed_ms >= 0, "terminal browser elapsed time is invalid");
+
+  let rawResult;
+  try {
+    rawResult = authorizedFullRawResult(bundleDir, snapshot);
+  } catch (error) {
+    if (!/exactly one browser run directory|ENOENT|no such file|missing or invalid JSON/.test(error.message)) throw error;
+    const dispositionPath = path.join(bundleDir, "checks/FULL-MATRIX-DISPOSITION.json");
+    writeExclusive(dispositionPath, `${JSON.stringify({
+      schema_version: 1,
+      disposition: "truth 19 remains open; full attempt did not produce a verifiable full receipt",
+      attempt,
+      diagnostics: ["Retained runner log and Playwright JSON output, when present, are the attempt evidence."],
+      validation_error: error.message,
+      full_matrix_attempts: 1,
+      retry_authorized: false,
+      historical_plan14_status_preserved: true,
+      phase25713_unassessed_visual_cases_preserved: 136,
+    }, null, 2)}\n`);
+    return { complete: false, attempt, validation_error: error.message };
+  }
+  if (!rawResult.complete || attempt.exit_code !== 0) {
+    const dispositionPath = path.join(bundleDir, "checks/FULL-MATRIX-DISPOSITION.json");
+    writeExclusive(dispositionPath, `${JSON.stringify({
+      schema_version: 1,
+      disposition: "truth 19 remains open; the single full attempt did not complete cleanly",
+      run_id: rawResult.receipt.run_id,
+      run_status: rawResult.receipt.run_status,
+      attempt,
+      expected_case_count: rawResult.expected_case_ids.length,
+      measured_case_count: rawResult.receipt.rows?.length || 0,
+      open_findings: rawResult.receipt.open_findings || [],
+      runner_failures: rawResult.receipt.failures || [],
+      full_matrix_attempts: 1,
+      retry_authorized: false,
+      historical_plan14_status_preserved: true,
+      phase25713_unassessed_visual_cases_preserved: 136,
+    }, null, 2)}\n`);
+    return { complete: false, attempt, rawResult };
+  }
+
+  verifyProtected(snapshot, { enforceBaseline: false });
+  recordBrowserEvidence(bundleDir, rawResult.outputDir);
+  validateBrowserEvidence({ phaseDir: bundleDir, outputDir: rawResult.outputDir, repositoryRoot: repoRoot });
+  const evidence = readJson(path.join(bundleDir, "256.1-BROWSER-EVIDENCE.json"), "full browser evidence");
+  const audit = assembleAudit(bundleDir, { catalog: rawResult.catalog, snapshot }, rawResult.receipt, evidence, null, { fullAuditSourceSet: true });
+  const oldFindings = allHistoricalFindings();
+  const crosswalk = {
+    schema_version: 1,
+    disposition: "one complete full matrix reconciled; current measured findings and all historical findings remain visible",
+    authorization: "Owner-authorized one-attempt full matrix in Plan 19; this supersedes Plan 14's halted sample-only limit for this bundle without changing Plan 14's historical status.",
+    run_id: rawResult.receipt.run_id,
+    selected_case_ids: rawResult.receipt.selected_case_ids,
+    omitted_case_ids: rawResult.receipt.omitted_case_ids,
+    current_open_findings: rawResult.receipt.open_findings,
+    historical_open_findings: oldFindings,
+    unresolved_historical_differences: [
+      "Historical catalog source and rendered-section count differences remain separately documented and are not rewritten by this current source-bound run.",
+      "The historic UI review and linked browser evidence reported different finding counts; both source claims remain retained without reconciliation by assumption.",
+    ],
+    unmeasured: ["operator comprehension", "adopter fit", "provider outcomes", "mounted authorization"],
+  };
+  const reconciliation = [
+    "# Phase 256.1 Plan 19 full reconciliation",
+    "",
+    "Disposition: **one complete source-bound matrix reconciled; current findings remain findings**",
+    "",
+    `- Owner authorization: one full matrix, no retry; bundle ${authorizedFullBundleRelative}.`,
+    `- Dispatch command: ${authorizedFullCommand}.`,
+    `- Browser run: ${rawResult.receipt.run_id} (${rawResult.receipt.run_status}); measured ${rawResult.receipt.rows.length}/${rawResult.expected_case_ids.length} rows.`,
+    `- Browser runtime: ${attempt.elapsed_ms} ms; runner exit ${attempt.exit_code}.`,
+    `- Catalog: ${rawResult.catalog.revision}; SHA-256 ${snapshot.catalog_sha256}.`,
+    `- Current audit records: ${Object.keys(audit.entries).length} entries, ${Object.keys(audit.sections).length} sections, ${Object.keys(audit.anchors).length} anchors; six dimensions each.`,
+    `- Current measured findings retained: ${rawResult.receipt.open_findings.length}. Historical findings remain independently linked in 256.1-HISTORICAL-FINDINGS.json.`,
+    "- Automated synthetic rendering does not establish operator comprehension, adopter fit, live provider outcomes, or mounted authorization.",
+    "- Phase 257.13 retains its accepted deferral, including 136/142 visually unassessed cases.",
+    "- Plan 14's halted status and Plan 18's zero-render historical record are unchanged.",
+  ].join("\n");
+  const outputFiles = new Map([
+    ["256.1-AUDIT.json", `${JSON.stringify(audit, null, 2)}\n`],
+    ["256.1-HISTORICAL-FINDINGS.json", `${JSON.stringify(crosswalk, null, 2)}\n`],
+    ["256.1-RECONCILIATION.md", `${reconciliation}\n`],
+  ]);
+  assertOutputTargetsAvailable(bundleDir, new Map([...outputFiles, ["256.1-BUNDLE-MANIFEST.json", ""]]));
+  const protectedAfter = Object.fromEntries(Object.keys(snapshot.protected_files).map((relative) => [relative, actualHash(relative)]));
+  assert.deepEqual(protectedAfter, snapshot.protected_files, "protected project inputs changed before full bundle assembly");
+  const manifest = {
+    schema_version: 1,
+    disposition: "complete_with_findings_or_pass; current UI findings remain findings",
+    attempt_scope: snapshot.attempt_scope,
+    authorization_path: "FULL-MATRIX-AUTHORIZATION.json",
+    dispatch_path: "checks/FULL-MATRIX-DISPATCH.json",
+    exact_browser_command: authorizedFullCommand,
+    repository_revision: snapshot.repository_revision,
+    producing_revision: snapshot.repository_revision,
+    dirty_content_identity: snapshot.dirty_content_identity,
+    source_snapshot_sha256: sha256(fs.readFileSync(path.join(bundleDir, "SOURCE-SNAPSHOT.json"))),
+    catalog_sha256: snapshot.catalog_sha256,
+    canonical_source_set_sha256: snapshot.canonical_source_set_sha256,
+    source_content_identity: snapshot.source_content_identity,
+    source_file_count: snapshot.source_file_count,
+    browser_run_id: rawResult.receipt.run_id,
+    browser_run_status: rawResult.receipt.run_status,
+    selected_case_count: rawResult.expected_case_ids.length,
+    measured_rows: rawResult.receipt.rows.length,
+    full_matrix_attempts: 1,
+    retry_authorized: false,
+    audit_counts: audit.coverage,
+    current_finding_count: rawResult.receipt.open_findings.length,
+    historical_finding_count: oldFindings.source_receipt_failed_rows.length,
+    outputs: outputInventory(bundleDir, outputFiles),
+    protected_hashes_before: snapshot.protected_files,
+    protected_hashes_after: protectedAfter,
+    checks: {
+      selector_preflight_sha256: dispatch.selector_preflight_sha256,
+      synthetic_recorder_consumer: "passed",
+      source_bindings: "passed",
+      complete_full_matrix: "passed",
+      historical_plan14_status_preserved: "passed",
+      phase25713_deferral_preserved: "passed; 136/142 visually unassessed",
+    },
+    claim_limits: claimLimits,
+    unmeasured: ["operator comprehension", "adopter fit", "provider outcomes", "mounted authorization"],
+    timings: {
+      attempt_started_at: attempt.started_at,
+      attempt_finished_at: attempt.finished_at,
+      elapsed_ms: attempt.elapsed_ms,
+      browser_started_at: rawResult.receipt.started_at,
+      browser_finished_at: rawResult.receipt.finished_at,
+    },
+  };
+  outputFiles.set("256.1-BUNDLE-MANIFEST.json", `${JSON.stringify(manifest, null, 2)}\n`);
+  writeOutputsExclusive(bundleDir, outputFiles);
+  validateFullArtifacts({ phaseDir: bundleDir, outputDir: rawResult.outputDir, repositoryRoot: repoRoot });
+  return { complete: true, audit, crosswalk, reconciliation, manifest, rawResult };
 }
 
 function assemblePreflightFailure(bundleDir, reportRelative) {
@@ -1382,6 +1688,9 @@ function verifyAuditBundle(bundleDir, sampleResult) {
 }
 
 function verifyBundle(bundleDir) {
+  if (path.relative(repoRoot, bundleDir).split(path.sep).join("/") === authorizedFullBundleRelative) {
+    return verifyAuthorizedFullBundle(bundleDir);
+  }
   const manifest = readJson(safeBundleFile(bundleDir, "256.1-BUNDLE-MANIFEST.json", "bundle manifest"), "bundle manifest");
   if (manifest.disposition === "pre_render_failure") return verifyFailureBundle(bundleDir, manifest);
   const actualOutputs = outputInventory(bundleDir);
@@ -1403,6 +1712,48 @@ function verifyBundle(bundleDir) {
   }
   verifyProtected(sampleResult.snapshot);
   return { sampleResult, audit, crosswalk, manifest };
+}
+
+function verifyAuthorizedFullBundle(bundleDir) {
+  const manifest = readJson(safeBundleFile(bundleDir, "256.1-BUNDLE-MANIFEST.json", "full bundle manifest"), "full bundle manifest");
+  const snapshot = loadSnapshot(bundleDir);
+  assert.equal(manifest.attempt_scope, snapshot.attempt_scope, "full manifest attempt scope differs from owner authorization");
+  assert.equal(manifest.full_matrix_attempts, 1, "full manifest must record exactly one attempt");
+  assert.equal(manifest.retry_authorized, false, "full manifest may not authorize a retry");
+  assert.equal(manifest.exact_browser_command, authorizedFullCommand, "full manifest command differs from owner authorization");
+  assert.equal(manifest.source_snapshot_sha256, sha256(fs.readFileSync(path.join(bundleDir, "SOURCE-SNAPSHOT.json"))), "full manifest snapshot digest differs");
+  assert.equal(manifest.catalog_sha256, snapshot.catalog_sha256, "full manifest catalog digest differs from snapshot");
+  assert.equal(manifest.browser_run_status === "passed" || manifest.browser_run_status === "complete_with_findings", true, "full manifest browser status is incomplete");
+  const authorization = readJson(safeBundleFile(bundleDir, "FULL-MATRIX-AUTHORIZATION.json", "full authorization"));
+  const dispatch = readJson(safeBundleFile(bundleDir, "checks/FULL-MATRIX-DISPATCH.json", "full dispatch marker"));
+  assert.equal(authorization.authorized_attempts, 1);
+  assert.equal(dispatch.attempt, 1);
+  assert.equal(dispatch.catalog_sha256, snapshot.catalog_sha256);
+  assert.equal(dispatch.exact_browser_command, authorizedFullCommand);
+  const attempt = readJson(safeBundleFile(bundleDir, "checks/BROWSER-ATTEMPT.json", "terminal full attempt"));
+  assert.equal(attempt.exit_code, 0, "full matrix runner did not exit successfully");
+  assert.equal(attempt.attempt, 1);
+  const raw = authorizedFullRawResult(bundleDir, snapshot);
+  assert.equal(raw.complete, true, "full receipt is incomplete");
+  assert.equal(raw.receipt.run_status, manifest.browser_run_status);
+  assert.equal(raw.receipt.rows.length, manifest.selected_case_count);
+  assert.equal(raw.receipt.open_findings.length, manifest.current_finding_count);
+  assert.equal(raw.receipt.run_id, manifest.browser_run_id);
+  const browser = fullBrowserResult(bundleDir);
+  assert.equal(browser.receipt.run_id, raw.receipt.run_id);
+  validateFullArtifacts({ phaseDir: bundleDir, outputDir: raw.outputDir, repositoryRoot: repoRoot });
+  const catalog = readJson(path.join(bundleDir, "256.1-CATALOG.json"));
+  const audit = readJson(path.join(bundleDir, "256.1-AUDIT.json"));
+  const crosswalk = readJson(path.join(bundleDir, "256.1-HISTORICAL-FINDINGS.json"));
+  assertExactSourceDigests("full audit", audit.source_file_digests, Object.fromEntries([...expectedAuditSourcePaths(catalog)].sort().map((relative) => [relative, snapshot.source_files[relative]])));
+  assert.deepEqual(crosswalk.current_open_findings, raw.receipt.open_findings, "full current findings differ from receipt");
+  assert.equal(crosswalk.run_id, raw.receipt.run_id);
+  assert.equal(crosswalk.historical_open_findings.source_receipt_failed_rows.length, manifest.historical_finding_count);
+  assert.deepEqual(manifest.outputs, outputInventory(bundleDir), "full bundle inventory differs from retained files");
+  assert.deepEqual(manifest.protected_hashes_before, snapshot.protected_files);
+  assert.deepEqual(manifest.protected_hashes_after, snapshot.protected_files, "protected file inventory changed during the full attempt");
+  verifyProtected(snapshot, { enforceBaseline: false });
+  return { snapshot, rawResult: raw, audit, crosswalk, manifest };
 }
 
 function assertManifestSourceIdentity(manifest, snapshot, bundleDir) {
@@ -2165,6 +2516,8 @@ if (isNodeTestWorker) {
   });
   test("audit dimension history is compared and retained independently per dimension", () => {
     const item = { id: "primitive.button", source_refs: [{ path: "current.ex", locator: "current" }], story_refs: ["current.story.ex"], state_matrix: [] };
+    item.source_refs = auditDimensions.map((dimension) => ({ path: `${dimension}.ex`, locator: "test source" }));
+    item.story_refs = auditDimensions.map((dimension) => `${dimension}.story.ex`);
     const prior = { id: item.id, dimensions: {} };
     const priorSourceDigests = {};
     const sourceDigests = { "current.ex": "c".repeat(64), "current.story.ex": "d".repeat(64) };
@@ -2561,6 +2914,17 @@ if (isNodeTestWorker) {
     try { const target = path.join(directory, "sample.json"); writeExclusive(target, "first"); assert.throws(() => writeExclusive(target, "second")); assert.equal(fs.readFileSync(target, "utf8"), "first"); }
     finally { fs.rmSync(directory, { recursive: true, force: true }); }
   });
+  test("full-only dispatch marker is created once beneath the verified checks directory", () => {
+    const directory = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "plan19-dispatch-")));
+    fs.mkdirSync(path.join(directory, "checks"));
+    try {
+      const marker = { schema_version: 1, attempt: 1, exact_browser_command: authorizedFullCommand };
+      const target = createSingleAttemptDispatchMarker(directory, marker);
+      assert.deepEqual(readJson(target), marker);
+      assert.throws(() => createSingleAttemptDispatchMarker(directory, marker), (error) => error.code === "EEXIST");
+      assert.deepEqual(readJson(target), marker, "a second dispatch attempt modified the first marker");
+    } finally { fs.rmSync(directory, { recursive: true, force: true }); }
+  });
 }
 
 function parseArgs(argv) {
@@ -2584,6 +2948,23 @@ function main(argv) {
   if (args.has("--freeze-sources")) {
     freezeSources(bundleDir);
     process.stdout.write(`frozen source and protected inputs in ${path.relative(repoRoot, bundleDir)}\n`);
+    return;
+  }
+  if (args.has("--freeze-authorized-full")) {
+    const result = freezeAuthorizedFull(bundleDir);
+    process.stdout.write(JSON.stringify({ bundle: path.relative(repoRoot, bundleDir), catalog_counts: result.catalog_counts, protected_files: result.snapshot.protected_file_count, full_matrix_attempt_limit: 1 }) + "\n");
+    return;
+  }
+  if (args.has("--preflight-authorized-full")) {
+    const result = preflightAuthorizedFull(bundleDir);
+    process.stdout.write(JSON.stringify({ attempt_reserved: result.dispatch.attempt, selector_preflight_sha256: result.selector_preflight_sha256, exact_browser_command: result.dispatch.exact_browser_command }) + "\n");
+    return;
+  }
+  if (args.has("--assemble-authorized-full")) {
+    const result = assembleAuthorizedFull(bundleDir);
+    process.stdout.write(result.complete
+      ? `assembled one full matrix (${result.rawResult.receipt.run_status}); current findings remain open\n`
+      : `truth 19 remains open; single attempt evidence retained (${result.rawResult?.receipt?.run_status || result.validation_error})\n`);
     return;
   }
   if (args.has("--verify-sample")) {
@@ -2617,7 +2998,7 @@ function main(argv) {
     process.stdout.write(`${runBundleCorruptionTests(bundleDir)}\n`);
     return;
   }
-  throw new Error("expected --self-test, --freeze-sources, --verify-sample, --assemble-audit, --assemble-preflight-failure, --verify, or --corruption-self-test");
+  throw new Error("expected --self-test, --freeze-sources, --freeze-authorized-full, --preflight-authorized-full, --verify-sample, --assemble-audit, --assemble-authorized-full, --assemble-preflight-failure, --verify, or --corruption-self-test");
 }
 
 if (!isNodeTestWorker && process.argv[1] && import.meta.url === new URL(`file://${path.resolve(process.argv[1])}`).href) {

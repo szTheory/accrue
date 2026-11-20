@@ -53,8 +53,11 @@ function validateBrowserEvidence({ phaseDir, outputDir, repositoryRoot = repoRoo
   );
   assert.ok(typeof receipt.run_id === "string" && receipt.run_id.length > 0, "raw receipt run_id is required");
   assert.ok(
-    typeof receipt.producing_command === "string" && receipt.producing_command.includes("npm run phase200:storybook"),
-    "raw receipt must identify the existing phase200:storybook lane"
+    typeof receipt.producing_command === "string" && (
+      receipt.producing_command.includes("npm run phase200:storybook") ||
+      receipt.producing_command.includes("node scripts/dev/phase252_lab.mjs browser --lane admin-test")
+    ),
+    "raw receipt must identify the phase200 Storybook lane or its isolated phase252 admin-test wrapper"
   );
   assertValidTimes(receipt.started_at, receipt.finished_at);
   assert.equal(receipt.catalog_snapshot_digest, sha256(catalogBytes), "raw receipt catalog digest is stale");
@@ -661,6 +664,10 @@ function writeJson(filePath, value) {
   fs.writeFileSync(filePath, `${JSON.stringify(value, null, 2)}\n`);
 }
 
+function writeExclusive(filePath, bytes) {
+  fs.writeFileSync(filePath, bytes, { flag: "wx", mode: 0o600 });
+}
+
 function recordBrowserEvidence(phaseDir, outputDir) {
   const receiptPath = path.join(outputDir, "admin-catalog-browser-receipt.json");
   const receipt = parseJson(readRequired(receiptPath, "raw browser receipt"), receiptPath);
@@ -681,7 +688,7 @@ function recordBrowserEvidence(phaseDir, outputDir) {
     open_findings: receipt.open_findings,
     rows: receipt.rows,
   };
-  writeJson(path.join(phaseDir, "256.1-BROWSER-EVIDENCE.json"), evidence);
+  writeExclusive(path.join(phaseDir, "256.1-BROWSER-EVIDENCE.json"), `${JSON.stringify(evidence, null, 2)}\n`);
 
   const sourceRows = Object.entries(receipt.source_file_digests || {})
     .sort(([left], [right]) => left.localeCompare(right))
@@ -722,7 +729,7 @@ function recordBrowserEvidence(phaseDir, outputDir) {
     caseRows,
     "",
   ].join("\n");
-  fs.writeFileSync(path.join(phaseDir, "256.1-RENDERED-EVIDENCE.md"), markdown);
+  writeExclusive(path.join(phaseDir, "256.1-RENDERED-EVIDENCE.md"), markdown);
 }
 
 function createFixture() {
@@ -921,6 +928,56 @@ function runSelfTests() {
     const audit = createAuditFixture(fixture);
     writeJson(auditPath, audit);
     assert.equal(validateFullArtifacts(fixture).length, 0, "valid complete artifact fixture should pass");
+
+    {
+      const receiptPath = path.join(fixture.outputDir, "admin-catalog-browser-receipt.json");
+      const measurementPath = path.join(fixture.outputDir, "admin-catalog-rendered-cases.json");
+      const originalReceipt = parseJson(readRequired(receiptPath, "self-test receipt"), "self-test receipt");
+      const originalMeasurement = parseJson(readRequired(measurementPath, "self-test measurements"), "self-test measurements");
+      const findingReceipt = structuredClone(originalReceipt);
+      const findingMeasurement = structuredClone(originalMeasurement);
+      findingReceipt.producing_command = "node scripts/dev/phase252_lab.mjs browser --lane admin-test -- e2e/admin-storybook-a11y-phase200.spec.js --project=chromium-desktop --workers=1 --grep 'high-volume catalog matrix' --output=../evidence/checks/browser-runner --reporter=json";
+      const findingRow = findingReceipt.rows[0];
+      findingRow.result = "failed";
+      findingRow.measured_property.geometry.container_overflow_px = 2;
+      findingRow.error = JSON.stringify({
+        geometry: findingRow.measured_property.geometry,
+        missingControlNames: [],
+        keyboard: findingRow.measured_property.keyboard,
+        blockingAxeViolations: [],
+      });
+      findingReceipt.run_status = "complete_with_findings";
+      findingReceipt.open_findings = [{
+        row_key: rowKey(findingRow),
+        error: findingRow.error,
+        output_locator: findingRow.output_locator,
+      }];
+      findingMeasurement.rows[0] = structuredClone(findingRow);
+      writeJson(measurementPath, findingMeasurement);
+      writeJson(receiptPath, findingReceipt);
+      fs.rmSync(path.join(fixture.phaseDir, "256.1-BROWSER-EVIDENCE.json"));
+      fs.rmSync(path.join(fixture.phaseDir, "256.1-RENDERED-EVIDENCE.md"));
+      recordBrowserEvidence(fixture.phaseDir, fixture.outputDir);
+      const findingAudit = createAuditFixture(fixture);
+      writeJson(auditPath, findingAudit);
+      assert.equal(validateFullArtifacts(fixture).length, 0, "complete finding evidence should pass the recorder and full consumer");
+
+      const mismatchedReceipt = structuredClone(findingReceipt);
+      mismatchedReceipt.catalog_snapshot_digest = "0".repeat(64);
+      writeJson(receiptPath, mismatchedReceipt);
+      fs.rmSync(path.join(fixture.phaseDir, "256.1-BROWSER-EVIDENCE.json"));
+      fs.rmSync(path.join(fixture.phaseDir, "256.1-RENDERED-EVIDENCE.md"));
+      recordBrowserEvidence(fixture.phaseDir, fixture.outputDir);
+      expectRejected("mismatched full receipt catalog digest", () => validateFullArtifacts(fixture));
+
+      writeJson(receiptPath, originalReceipt);
+      writeJson(measurementPath, originalMeasurement);
+      fs.rmSync(path.join(fixture.phaseDir, "256.1-BROWSER-EVIDENCE.json"));
+      fs.rmSync(path.join(fixture.phaseDir, "256.1-RENDERED-EVIDENCE.md"));
+      recordBrowserEvidence(fixture.phaseDir, fixture.outputDir);
+      writeJson(auditPath, audit);
+      assert.equal(validateFullArtifacts(fixture).length, 0, "restored complete evidence should pass the full consumer");
+    }
 
     const droppedEntry = structuredClone(audit);
     droppedEntry.entries = {};
@@ -1299,9 +1356,18 @@ function main() {
     : "Admin catalog browser evidence and six-dimension audit verified against the current catalog and sources.\n");
 }
 
-try {
-  main();
-} catch (error) {
-  process.stderr.write(`Admin catalog artifact verification failed: ${error.stack || error.message}\n`);
-  process.exitCode = 1;
+export {
+  expectedAuditSourcePaths,
+  recordBrowserEvidence,
+  validateBrowserEvidence,
+  validateFullArtifacts,
+};
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    main();
+  } catch (error) {
+    process.stderr.write(`Admin catalog artifact verification failed: ${error.stack || error.message}\n`);
+    process.exitCode = 1;
+  }
 }
