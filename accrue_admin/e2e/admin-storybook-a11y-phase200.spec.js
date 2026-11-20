@@ -13,7 +13,7 @@ const PATTERN_CONTRACT_STYLE_SOURCES = [
   "accrue_admin/assets/css/app.css",
 ];
 const PLAN13_PHASE_RELATIVE = ".planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook";
-const PLAN13_BUNDLE_NAME = /^(?:(?:\d{4}-\d{2}-\d{2}-plan13|2026-11-16-plan14|2026-11-16-plan15)(?:-[A-Za-z0-9][A-Za-z0-9-]*)?|2026-11-16-plan16|2026-11-16-plan17|2026-11-16-plan18)$/;
+const PLAN13_BUNDLE_NAME = /^(?:(?:\d{4}-\d{2}-\d{2}-plan13|2026-11-16-plan14|2026-11-16-plan15)(?:-[A-Za-z0-9][A-Za-z0-9-]*)?|2026-11-16-plan16|2026-11-16-plan17|2026-11-16-plan18|2026-11-20-plan20-(?:preflight|full))$/;
 
 const PLAN16_SAMPLE_REGION_CASES = {
   "screen.invoice.detail::success": {
@@ -139,7 +139,7 @@ function resolvePlan13BundleDir(repoRoot, requested) {
     underEvidence.includes(path.sep) ||
     !PLAN13_BUNDLE_NAME.test(underEvidence)
   ) {
-    throw new Error("ACCRUE_ADMIN_CATALOG_BUNDLE_DIR must be a canonical dated Plan 13, Plan 14, Plan 15, Plan 16, Plan 17 or Plan 18 child of Phase 256.1 evidence");
+    throw new Error("ACCRUE_ADMIN_CATALOG_BUNDLE_DIR must be a canonical dated Phase 256.1 evidence child, including only the exact Plan 20 preflight or full bundle");
   }
   let current = root;
   for (const part of relative.split(path.sep)) {
@@ -152,10 +152,10 @@ function resolvePlan13BundleDir(repoRoot, requested) {
   return absolute;
 }
 
-function assertPlan16BundleSelectorContract() {
+function assertPlan20BundleSelectorContract() {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "plan15-selector-")));
   try {
-    for (const name of ["2026-11-16-plan15", "2026-11-16-plan15-capture-path-contract-123", "2026-11-16-plan16", "2026-11-16-plan17", "2026-11-16-plan18"]) {
+    for (const name of ["2026-11-16-plan15", "2026-11-16-plan15-capture-path-contract-123", "2026-11-16-plan16", "2026-11-16-plan17", "2026-11-16-plan18", "2026-11-20-plan20-preflight", "2026-11-20-plan20-full"]) {
       const relative = `${PLAN13_PHASE_RELATIVE}/evidence/${name}`;
       fs.mkdirSync(path.join(root, relative), { recursive: true });
       expect(resolvePlan13BundleDir(root, relative)).toBe(path.resolve(root, relative));
@@ -163,14 +163,15 @@ function assertPlan16BundleSelectorContract() {
     const plan16Nonce = `${PLAN13_PHASE_RELATIVE}/evidence/2026-11-16-plan16-source-bound-sample-123`;
     fs.mkdirSync(path.join(root, plan16Nonce), { recursive: true });
     expect(() => resolvePlan13BundleDir(root, plan16Nonce))
-      .toThrow(/Plan 13, Plan 14, Plan 15, Plan 16, Plan 17 or Plan 18/);
+      .toThrow(/canonical dated Phase 256\.1 evidence child/);
     expect(() => resolvePlan13BundleDir(root, `${PLAN13_PHASE_RELATIVE}/evidence/2026-11-16-plan17-capture-123`))
-      .toThrow(/Plan 13, Plan 14, Plan 15, Plan 16, Plan 17 or Plan 18/);
+      .toThrow(/canonical dated Phase 256\.1 evidence child/);
   for (const invalid of [
     `${PLAN13_PHASE_RELATIVE}/evidence/2026-11-16-plan18-capture-123`,
     `${PLAN13_PHASE_RELATIVE}/evidence/2026-11-16-plan18-sibling`,
     `${PLAN13_PHASE_RELATIVE}/evidence/2026-11-16-plan18/child`,
     `${PLAN13_PHASE_RELATIVE}/evidence/2026-11-16-plan19`,
+    `${PLAN13_PHASE_RELATIVE}/evidence/2026-11-20-plan20-retry`,
     `${PLAN13_PHASE_RELATIVE}/evidence/../2026-11-16-plan18`,
     `/${PLAN13_PHASE_RELATIVE}/evidence/2026-11-16-plan18`,
     `${PLAN13_PHASE_RELATIVE}\\evidence\\2026-11-16-plan18`,
@@ -196,8 +197,54 @@ function assertPlan16BundleSelectorContract() {
   }
 }
 
-test("Plan18 catalog destination accepts only the fixed basename", () => {
-  assertPlan16BundleSelectorContract();
+function resolveAdminCatalogBrowserSource(repoRoot, relative) {
+  if (
+    typeof relative !== "string" ||
+    !relative ||
+    path.isAbsolute(relative) ||
+    relative.includes("\\") ||
+    relative.split("/").some((part) => !part || part === "." || part === "..")
+  ) {
+    throw new Error(`source path is not canonical and repository-relative: ${relative}`);
+  }
+  const root = fs.realpathSync(repoRoot);
+  const candidates = [path.resolve(root, relative)];
+  if (!relative.startsWith("accrue_admin/")) candidates.push(path.resolve(root, "accrue_admin", relative));
+  const resolveCandidate = (candidate) => {
+    const lexicalRelative = path.relative(root, candidate);
+    if (!lexicalRelative || lexicalRelative.startsWith(`..${path.sep}`) || lexicalRelative === ".." || path.isAbsolute(lexicalRelative)) {
+      throw new Error(`source escaped repository root: ${relative}`);
+    }
+    let current = root;
+    const parts = lexicalRelative.split(path.sep);
+    for (let index = 0; index < parts.length; index += 1) {
+      current = path.join(current, parts[index]);
+      let stat;
+      try { stat = fs.lstatSync(current); }
+      catch (error) { if (error.code === "ENOENT" || error.code === "ENOTDIR") return null; throw error; }
+      if (stat.isSymbolicLink()) {
+        const target = fs.realpathSync(current);
+        const targetRelative = path.relative(root, target);
+        if (targetRelative.startsWith(`..${path.sep}`) || targetRelative === ".." || path.isAbsolute(targetRelative)) throw new Error(`source symlink escapes repository root: ${relative}`);
+        throw new Error(`source path contains a symlink component: ${relative}`);
+      }
+      if (index < parts.length - 1 && !stat.isDirectory()) return null;
+    }
+    if (!fs.statSync(candidate).isFile()) return null;
+    const physical = fs.realpathSync(candidate);
+    const physicalRelative = path.relative(root, physical);
+    if (physicalRelative.startsWith(`..${path.sep}`) || physicalRelative === ".." || path.isAbsolute(physicalRelative)) throw new Error(`source resolved outside repository root: ${relative}`);
+    return physical;
+  };
+  const targets = candidates.map(resolveCandidate).filter(Boolean);
+  if (!targets.length) throw new Error(`browser source is missing: ${relative}`);
+  const samePhysicalTarget = targets.length < 2 || (fs.statSync(targets[0]).dev === fs.statSync(targets[1]).dev && fs.statSync(targets[0]).ino === fs.statSync(targets[1]).ino);
+  if (targets.length > 1 && !samePhysicalTarget) throw new Error(`browser source is ambiguous across direct/app-relative targets: ${relative}`);
+  return targets[0];
+}
+
+  test("Plan20 catalog destinations accept only the fixed dated basenames", () => {
+  assertPlan20BundleSelectorContract();
 });
 
 test("Plan18 sample framing and scoped-landmark contracts", async ({ page }) => {
@@ -560,6 +607,209 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
     expect(helperSource).not.toMatch(/\b(?:30|42|8)\b/);
   });
 
+  test.describe("Phase 256.1 plan20 focused preflight", () => {
+    test("Phase 256.1 plan20 focused evidence preflight", async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== "chromium-desktop", "Plan 20 focused evidence preflight runs once in the desktop project");
+      test.setTimeout(180_000);
+      assertPlan20BundleSelectorContract();
+      expect(process.env.PHASE252_E2E_LANE, "the focused preflight must seed only its owned admin-test database").toBe("admin-test");
+
+      const startedAt = new Date().toISOString();
+      const startedMs = Date.now();
+      const repoRoot = path.resolve(__dirname, "..", "..");
+      const phaseDir = path.join(repoRoot, PLAN13_PHASE_RELATIVE);
+      const preflightDir = path.join(phaseDir, "evidence", "2026-11-20-plan20-preflight");
+      const catalogPath = path.join(preflightDir, "256.1-CATALOG.json");
+      const catalogBytes = fs.readFileSync(catalogPath);
+      const catalog = JSON.parse(catalogBytes.toString("utf8"));
+      const sha256 = (bytes) => require("crypto").createHash("sha256").update(bytes).digest("hex");
+      const sourceFileDigests = catalog.source_file_digests || {};
+      const actualSourceFileDigests = {};
+      const sourceDigestMismatches = [];
+      for (const [relative, expectedDigest] of Object.entries(sourceFileDigests)) {
+        let absolute;
+        try {
+          absolute = resolveAdminCatalogBrowserSource(repoRoot, relative);
+        } catch (error) {
+          sourceDigestMismatches.push({ path: relative, expected: expectedDigest, actual: error.message });
+          continue;
+        }
+        const actualDigest = sha256(fs.readFileSync(absolute));
+        actualSourceFileDigests[relative] = actualDigest;
+        if (actualDigest !== expectedDigest) sourceDigestMismatches.push({ path: relative, expected: expectedDigest, actual: actualDigest });
+      }
+      expect(sourceDigestMismatches, "preflight catalog source snapshot must match current source").toEqual([]);
+
+      const entryFor = (entryId) => {
+        const entry = (catalog.entries || []).find((candidate) => candidate.id === entryId);
+        if (!entry) throw new Error(`Plan 20 preflight catalog is missing ${entryId}`);
+        return entry;
+      };
+      const stateFor = (entry, stateName) => {
+        const state = (entry.state_matrix || []).find((candidate) => candidate.name === stateName && candidate.applicable);
+        if (!state) throw new Error(`Plan 20 preflight catalog is missing applicable ${entry.id}/${stateName}`);
+        return state;
+      };
+      const storyPath = (storyRef) => "/billing/dev/storybook/" + storyRef.replace(/^storybook\//, "").replace(/\.story\.exs$/, "");
+      const flowEntry = entryFor("flow.payment-investigation");
+      const flowState = stateFor(flowEntry, "journey");
+      const paymentEntry = entryFor("screen.payment.detail");
+      const paymentState = stateFor(paymentEntry, "questioned_payment");
+      const routeCases = [
+        {
+          route: `${storyPath(flowState.story || flowEntry.story_refs[0])}?tab=payment_journey`,
+          expectedEntry: "flow.payment-investigation",
+          expectedState: "journey",
+          selector: '[data-flow-entry="flow.payment-investigation"][data-flow-state="journey"]',
+        },
+        {
+          route: `${storyPath(paymentState.story || paymentEntry.story_refs[0])}?tab=payment_detail_questioned_payment`,
+          expectedEntry: "screen.payment.detail",
+          expectedState: "questioned_payment",
+          selector: '[data-catalog-entry="screen.payment.detail"][data-catalog-state="questioned_payment"]',
+        },
+      ];
+
+      const routeChecks = [];
+      let activeDiagnostics = null;
+      const freshDiagnostics = () => ({
+        console_errors: [],
+        page_errors: [],
+        failed_requests: [],
+        failed_responses: [],
+        script_responses: [],
+        websockets: [],
+      });
+      page.on("console", (message) => {
+        if (activeDiagnostics && message.type() === "error") activeDiagnostics.console_errors.push(message.text().slice(0, 500));
+      });
+      page.on("pageerror", (error) => {
+        if (activeDiagnostics) activeDiagnostics.page_errors.push(error.message.slice(0, 500));
+      });
+      page.on("requestfailed", (request) => {
+        if (!activeDiagnostics) return;
+        activeDiagnostics.failed_requests.push({ method: request.method(), url: new URL(request.url()).pathname, error: (request.failure()?.errorText || "unknown failure").slice(0, 250) });
+      });
+      page.on("response", (response) => {
+        if (!activeDiagnostics) return;
+        if (response.request().resourceType() === "script") {
+          activeDiagnostics.script_responses.push({ status: response.status(), url: new URL(response.url()).pathname, content_type: response.headers()["content-type"] || "" });
+        }
+        if (response.status() >= 400) activeDiagnostics.failed_responses.push({ status: response.status(), url: new URL(response.url()).pathname });
+      });
+      page.on("websocket", (socket) => {
+        if (!activeDiagnostics) return;
+        const diagnostic = { path: new URL(socket.url()).pathname, socket_errors: [], sent_frames: 0, received_frames: 0, closed: false };
+        activeDiagnostics.websockets.push(diagnostic);
+        socket.on("socketerror", (error) => diagnostic.socket_errors.push(error.slice(0, 250)));
+        socket.on("framesent", () => diagnostic.sent_frames++);
+        socket.on("framereceived", () => diagnostic.received_frames++);
+        socket.on("close", () => { diagnostic.closed = true; });
+      });
+
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await seedAdminCatalogStorybook(page);
+      for (const routeCase of routeCases) {
+        const diagnostics = freshDiagnostics();
+        activeDiagnostics = diagnostics;
+        try {
+          await page.goto(routeCase.route);
+          await page.locator("body").waitFor({ state: "attached" });
+          await waitForStoryLiveView(page, routeCase.route, diagnostics);
+          const marker = page.locator(routeCase.selector);
+          const markerCount = await marker.count();
+          const markerVisible = markerCount === 1 && await marker.isVisible();
+          routeChecks.push({ route: routeCase.route, expected_case_id: `${routeCase.expectedEntry}::${routeCase.expectedState}`, liveview_connected: true, marker_count: markerCount, marker_visible: markerVisible, diagnostics });
+        } catch (error) {
+          routeChecks.push({ route: routeCase.route, expected_case_id: `${routeCase.expectedEntry}::${routeCase.expectedState}`, liveview_connected: false, marker_count: 0, marker_visible: false, error: error.message, diagnostics });
+        }
+      }
+
+      const connectedEntry = entryFor("screen.connected-account.collection");
+      const connectedState = stateFor(connectedEntry, "filtered_empty");
+      const connectedPair = { entry_id: connectedEntry.id, tier: connectedEntry.tier, state: connectedState.name, source_refs: connectedEntry.source_refs || [] };
+      const connectedStory = connectedState.story || connectedEntry.story_refs[0];
+      const connectedRoute = `${storyPath(connectedStory)}?tab=collection_filtered_empty`;
+      const connectedDiagnostics = freshDiagnostics();
+      activeDiagnostics = connectedDiagnostics;
+      const measurements = [];
+      const measurementFailures = [];
+      const themes = ["light", "dark"];
+      const widths = [
+        { name: "viewport-320", viewport: 320 },
+        { name: "viewport-321", viewport: 321 },
+        { name: "viewport-1280", viewport: 1280 },
+        { name: "embedded-320", viewport: 1280, container: 320 },
+        { name: "embedded-321", viewport: 1280, container: 321 },
+      ];
+      try {
+        await page.goto(connectedRoute);
+        await page.locator("body").waitFor({ state: "attached" });
+        await waitForStoryLiveView(page, connectedRoute, connectedDiagnostics);
+        const marker = page.locator(selectorForPair(connectedPair));
+        if ((await marker.count()) !== 1 || !(await marker.isVisible())) throw new Error("Connected-account filtered_empty catalog marker did not enumerate exactly once");
+        for (const theme of themes) {
+          await setSettledThemeForScan(page, theme);
+          for (const width of widths) {
+            const caseId = `${connectedPair.entry_id}::${connectedPair.state}::${theme}::${width.name}`;
+            const row = { entry_id: connectedPair.entry_id, tier: connectedPair.tier, state: connectedPair.state, theme, width: width.name, source_refs: connectedPair.source_refs, measured_property: {}, result: "failed", error: "" };
+            try {
+              await page.setViewportSize({ width: width.viewport, height: 900 });
+              await configureCatalogPairWidths(page, [connectedPair], width);
+              const axeByPair = await scanCatalogAxeBatch(page, [connectedPair], AxeBuilder);
+              await scanCatalogTarget(page, connectedPair, width, selectorForPair(connectedPair), row, theme, axeByPair.get(connectedPair.entry_id + "\u0000" + connectedPair.state) || [], expect, true);
+              if (!row.error) row.result = "passed";
+              if (!hasCompleteCatalogMeasurement(row)) measurementFailures.push(`${caseId}: measurement is incomplete`);
+            } catch (error) {
+              row.error = error.message;
+              measurementFailures.push(`${caseId}: ${error.message}`);
+            }
+            measurements.push({ case_id: caseId, measured: hasCompleteCatalogMeasurement(row), result: row.result, error: row.error, geometry: row.measured_property.geometry || null, keyboard: row.measured_property.keyboard || null, axe_critical_serious: row.measured_property.axe_critical_serious || null });
+          }
+        }
+      } catch (error) {
+        measurementFailures.push(`screen.connected-account.collection::filtered_empty: ${error.message}`);
+      }
+
+      const finishedAt = new Date().toISOString();
+      const expectedMeasurementCaseIds = themes.flatMap((theme) => widths.map((width) => `${connectedPair.entry_id}::${connectedPair.state}::${theme}::${width.name}`));
+      const measuredCaseIds = measurements.map((row) => row.case_id);
+      const focusedReceipt = {
+          schema_version: 1,
+          command: "ACCRUE_ADMIN_E2E_BRAND_PROFILE=accrue PLAYWRIGHT_JSON_OUTPUT_FILE=../.planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook/evidence/2026-11-20-plan20-preflight/checks/PLAYWRIGHT-FOCUSED-ADMIN-TEST.json node scripts/dev/phase252_lab.mjs browser --lane admin-test -- e2e/admin-storybook-a11y-phase200.spec.js --project=chromium-desktop --workers=1 --grep 'Phase 256\\.1 plan20 focused evidence preflight$' --output=../.planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook/evidence/2026-11-20-plan20-preflight/checks/browser-runner-admin-test-focused --reporter=json",
+          lane: process.env.PHASE252_E2E_LANE,
+          database: process.env.PHASE252_E2E_DATABASE,
+          partition: process.env.PHASE252_E2E_PARTITION,
+          owned_cleanup: "phase252_lab owns and tears down the disposable admin-test process group and database when the Playwright child exits",
+          started_at: startedAt,
+          finished_at: finishedAt,
+          elapsed_ms: Date.now() - startedMs,
+          source_snapshot: {
+            catalog_path: path.relative(repoRoot, catalogPath).split(path.sep).join("/"),
+            catalog_revision: catalog.revision,
+            catalog_sha256: sha256(catalogBytes),
+            source_file_count: Object.keys(sourceFileDigests).length,
+            source_file_digests: sourceFileDigests,
+            actual_source_file_digests: actualSourceFileDigests,
+            source_digest_mismatches: sourceDigestMismatches,
+          },
+          route_checks: routeChecks,
+          connected_account_filtered_empty: { route: connectedRoute, expected_case_ids: expectedMeasurementCaseIds, measured_case_ids: measuredCaseIds, observations: measurements, measurement_failures: measurementFailures },
+        };
+      const focusedReceiptBytes = JSON.stringify(focusedReceipt, null, 2) + "\n";
+      fs.writeFileSync(path.join(preflightDir, "checks", `focused-preflight-${startedMs}.json`), focusedReceiptBytes, { flag: "wx" });
+      await testInfo.attach("plan20-focused-preflight.json", {
+        body: focusedReceiptBytes,
+        contentType: "application/json",
+      });
+
+      expect(routeChecks.map((row) => row.liveview_connected && row.marker_visible), "both failed billing routes must connect and enumerate expected markers").toEqual([true, true]);
+      expect(measuredCaseIds.sort(), "all ten focused connected-account variants must be measured").toEqual(expectedMeasurementCaseIds.sort());
+      expect(measurements.every((row) => row.measured), "every focused geometry, keyboard and Axe observation must be complete").toBe(true);
+      expect(measurementFailures, "measurement gaps must remain visible").toEqual([]);
+    });
+  });
+
   test.describe("high-volume catalog matrix", () => {
     test("renders every catalog entry state across themes and responsive boundaries with a source-bound receipt", async ({
       page,
@@ -591,7 +841,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
       if (bundleMode && reviewSelectorNames.some((name) => process.env[name] !== undefined)) {
         throw new Error("Plan 13 bundle capture cannot be combined with Phase 257.1 review selectors");
       }
-      if (bundleMode) assertPlan16BundleSelectorContract();
+      if (bundleMode) assertPlan20BundleSelectorContract();
       const bundleDir = bundleMode ? resolvePlan13BundleDir(repoRoot, bundleSelector) : null;
       if (sampleMode && !sampleSelector.trim()) throw new Error("ACCRUE_ADMIN_CATALOG_SAMPLE_CASES cannot be empty");
       const phase2571Dir = path.join(repoRoot, ".planning", "phases", "257.1-admin-scenario-design-review-and-coverage");
@@ -983,43 +1233,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
       }
 
       function resolveBrowserSource(relative) {
-        if (typeof relative !== "string" || !relative || path.isAbsolute(relative) || relative.includes("\\") || relative.split("/").some((part) => !part || part === "." || part === "..")) {
-          throw new Error(`source path is not canonical and repository-relative: ${relative}`);
-        }
-        const root = fs.realpathSync(repoRoot);
-        const candidates = [path.resolve(root, relative)];
-        if (!relative.startsWith("accrue_admin/")) candidates.push(path.resolve(root, "accrue_admin", relative));
-        const resolveCandidate = (candidate) => {
-          const lexicalRelative = path.relative(root, candidate);
-          if (!lexicalRelative || lexicalRelative.startsWith(`..${path.sep}`) || lexicalRelative === ".." || path.isAbsolute(lexicalRelative)) {
-            throw new Error(`source escaped repository root: ${relative}`);
-          }
-          let current = root;
-          const parts = lexicalRelative.split(path.sep);
-          for (let index = 0; index < parts.length; index += 1) {
-            current = path.join(current, parts[index]);
-            let stat;
-            try { stat = fs.lstatSync(current); }
-            catch (error) { if (error.code === "ENOENT" || error.code === "ENOTDIR") return null; throw error; }
-            if (stat.isSymbolicLink()) {
-              const target = fs.realpathSync(current);
-              const targetRelative = path.relative(root, target);
-              if (targetRelative.startsWith(`..${path.sep}`) || targetRelative === ".." || path.isAbsolute(targetRelative)) throw new Error(`source symlink escapes repository root: ${relative}`);
-              throw new Error(`source path contains a symlink component: ${relative}`);
-            }
-            if (index < parts.length - 1 && !stat.isDirectory()) return null;
-          }
-          if (!fs.statSync(candidate).isFile()) return null;
-          const physical = fs.realpathSync(candidate);
-          const physicalRelative = path.relative(root, physical);
-          if (physicalRelative.startsWith(`..${path.sep}`) || physicalRelative === ".." || path.isAbsolute(physicalRelative)) throw new Error(`source resolved outside repository root: ${relative}`);
-          return physical;
-        };
-        const targets = candidates.map(resolveCandidate).filter(Boolean);
-        if (!targets.length) throw new Error(`browser source is missing: ${relative}`);
-        const samePhysicalTarget = targets.length < 2 || (fs.statSync(targets[0]).dev === fs.statSync(targets[1]).dev && fs.statSync(targets[0]).ino === fs.statSync(targets[1]).ino);
-        if (targets.length > 1 && !samePhysicalTarget) throw new Error(`browser source is ambiguous across direct/app-relative targets: ${relative}`);
-        return targets[0];
+        return resolveAdminCatalogBrowserSource(repoRoot, relative);
       }
 
       function persistReviewRunManifest() {
