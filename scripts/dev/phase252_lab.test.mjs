@@ -358,3 +358,45 @@ test("catalog browser lane opt-in stays on the exact Phase 200 disposable select
     assert.throws(() => select({ lane: "admin-test" }, args), undefined, label);
   }
 });
+
+test("admin-test accepts only the exact Plan20 focused catalog selector", () => {
+  const select = phase252.browserLaneSelection;
+  const focusedGrep = String.raw`Phase 256\.1 plan20 focused evidence preflight$`;
+  const focused = [
+    "e2e/admin-storybook-a11y-phase200.spec.js",
+    "--project=chromium-desktop",
+    "--workers=1",
+    "--grep",
+    focusedGrep,
+    "--reporter=json",
+    "--output",
+    "../bundle/checks/focused-runner",
+  ];
+  const focusedList = [
+    ...focused.slice(0, 5),
+    "--reporter=list",
+    "--output",
+    "../bundle/checks/focused-list",
+    "--list",
+  ];
+
+  assert.equal(select({ lane: "admin-test" }, focused).lane, "admin-test");
+  assert.equal(select({ lane: "admin-test" }, focusedList).lane, "admin-test");
+  assert.equal(select({}, focused).lane, "admin-review", "the default lane remains the seed-refusing review lane");
+
+  const withoutFocusedGrep = focused.filter((argument, index) => index !== 4);
+  const invalidSelections = [
+    ["truncated focused grep", [...focused.slice(0, 4), focusedGrep.slice(0, -1), ...focused.slice(5)]],
+    ["broadened focused grep", [...focused.slice(0, 4), `${focusedGrep}|high-volume catalog matrix`, ...focused.slice(5)]],
+    ["duplicate focused grep", [...focused, "--grep", focusedGrep]],
+    ["unsupported focused spec", ["e2e/other.spec.js", ...focused.slice(1)]],
+    ["unsupported focused option", [...focused, "--forbid-only"]],
+    ["unsupported focused reporter", [...focused.slice(0, 5), "--reporter=html", ...focused.slice(6)]],
+    ["alternate project", [...focused.slice(0, 1), "--project=phase252-owned-stories", ...focused.slice(2)]],
+    ["parallel workers", [...focused.slice(0, 2), "--workers=2", ...focused.slice(3)]],
+    ["missing focused grep", withoutFocusedGrep],
+  ];
+  for (const [label, args] of invalidSelections) {
+    assert.throws(() => select({ lane: "admin-test" }, args), undefined, label);
+  }
+});
