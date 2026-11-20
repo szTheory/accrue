@@ -1212,7 +1212,10 @@ function fullBrowserResult(bundleDir) {
 }
 
 function assertFullReceiptSampleScope(receipt) {
-  assert.equal(receipt.sample_scope, undefined, "full matrix receipt must not have a sample scope");
+  assert.ok(
+    receipt.sample_scope === null || receipt.sample_scope === undefined,
+    "full matrix receipt must not have a sample scope"
+  );
 }
 
 function authorizedFullRawResult(bundleDir, snapshot = loadSnapshot(bundleDir)) {
