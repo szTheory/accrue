@@ -1226,8 +1226,8 @@ function authorizedFullRawResult(bundleDir, snapshot = loadSnapshot(bundleDir)) 
   assert.deepEqual(receipt.source_file_digests, snapshot.source_files, "full receipt source set or hashes differ from the frozen source snapshot");
   assert.equal(receipt.expected_case_count, expectedCaseIds.length, "full receipt expected row count differs from the complete catalog matrix");
   assert.equal(receipt.unfiltered_expected_case_count, expectedCaseIds.length, "full receipt unfiltered row count differs from the complete catalog matrix");
-  assert.deepEqual(receipt.unfiltered_expected_case_ids, expectedCaseIds, "full receipt unfiltered case set differs from the complete catalog matrix");
-  assert.deepEqual(receipt.selected_case_ids, expectedCaseIds, "full receipt selected case set differs from the complete catalog matrix");
+  assertSameSet(receipt.unfiltered_expected_case_ids, expectedCaseIds, "full receipt unfiltered case set differs from the complete catalog matrix");
+  assertSameSet(receipt.selected_case_ids, expectedCaseIds, "full receipt selected case set differs from the complete catalog matrix");
   assert.deepEqual(receipt.omitted_case_ids, [], "full receipt omitted cases");
   assert.equal(receipt.sample_scope, undefined, "full matrix receipt must not have a sample scope");
   const complete = ["passed", "complete_with_findings"].includes(receipt.run_status);
@@ -2149,6 +2149,14 @@ function plan16TestReviewCapture(snapshot, catalog, caseId, runId, capturePath, 
 }
 
 if (isNodeTestWorker) {
+  test("full-matrix case identity ignores enumeration order and rejects duplicates", () => {
+    const expected = ["entry-a::success::light::viewport-1280", "entry-b::success::dark::viewport-321"];
+    assert.doesNotThrow(() => assertSameSet([...expected].reverse(), expected, "full receipt case set differs"));
+    assert.throws(
+      () => assertSameSet([expected[0], expected[0]], expected, "full receipt case set differs"),
+      /actual values contain duplicates/
+    );
+  });
   test("accepts the exact canonical Plan 13 catalog destination", () => {
     const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "plan13-test-")));
     try {
