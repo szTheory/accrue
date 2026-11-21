@@ -25,7 +25,7 @@
 - ✅ **v1.67 Integration & CI Green** — Phases 249–251 (shipped 2026-10-26, released 1.7.0) — [archive](milestones/v1.67-ROADMAP.md)
 - ✅ **v1.68 UI Storybook Stress Testing** — Phases 252–254 (completed 2026-11-04) — [archive](milestones/v1.68-ROADMAP.md)
 - ✅ **v1.69 Audience & Brand-Aligned Admin Experience** — Phases 255–258 (completed 2026-11-20; 18 phases, 101 plans) — [archive](milestones/v1.69-ROADMAP.md)
-- 🟡 **v1.70 Admin UI Quality Continuation** — Phases 259–261 (active; owner-approved 2026-11-21)
+- ✅ **v1.70 Admin UI Quality Continuation** — Phases 259–261 (completed locally 2026-11-21) — [archive](milestones/v1.70-ROADMAP.md)
 
 ## Phases
 
@@ -59,53 +59,14 @@
 
 </details>
 
-## v1.70 Admin UI Quality Continuation
+<details>
+<summary>✅ v1.70 Admin UI Quality Continuation — COMPLETED LOCALLY 2026-11-21</summary>
 
-**Goal:** Improve existing Admin jobs until no high-impact, source-backed improvement remains worth its cost. Do not treat milestone completion as a claim that the Admin UI is done.
+All six requirements and three phase verifications passed. The payment and refund pilot prioritizes billed facts and results, and related billing links restore filtered return. The final checkpoint ranks Audit Events subject-link return first for the next Admin scope.
 
-**Approved scope:** The full [kickoff, current-state review, working role, evidence limits, and rolling roadmap](notes/2026-11-21-admin-ui-quality-continuation.md) is durable and should be read before planning the next UI-quality milestone. Existing v1.68 research and the v1.69 JTBD/feedback artifacts are sufficient; broad discovery is not repeated.
+[Audit](milestones/v1.70-MILESTONE-AUDIT.md) · [Requirements](milestones/v1.70-REQUIREMENTS.md) · [Phase records](milestones/v1.70-phases/)
 
-- [x] **Phase 259: Payment/refund whole-flow pilot** — Improve the questioned-payment investigation and existing guarded refund job. (completed 2026-11-21)
-- [x] **Phase 260: Confirmed cross-flow fixes** — Fix confirmed repeated problems at their shared source. (completed 2026-11-21)
-- [x] **Phase 261: Diminishing-returns checkpoint** — Rank remaining findings and recommend the next focus. (completed 2026-11-21)
-
-**Requirements:** [v1.70 requirement set](REQUIREMENTS.md) (`UIQ-01`–`UIQ-06`; all mapped).
-
-**Separate correctness candidate:** `accrue_events.inserted_at` session-timezone dependence is a bounded GSD quick task, not this UI milestone. Keep it visible in the [rolling roadmap](notes/2026-11-21-admin-ui-quality-continuation.md#prioritized-rolling-roadmap).
-
-## Phase Details
-
-### Phase 259: Payment/refund whole-flow pilot
-
-**Goal**: Explain a questioned charge through the supported entry, sourced facts and uncertainty, and the existing guarded refund path where eligible. Review the whole job, fix confirmed defects and capture matched before/after evidence.
-**Depends on**: Nothing (first phase of v1.70)
-**Requirements**: UIQ-01, UIQ-02, UIQ-03
-**UI hint**: yes
-**Success Criteria** (what must be true):
-1. The production-owned Storybook composition covers the complete operator job and its applicable states.
-2. Mounted checks establish actual authority, action, result and return effects in the test environment.
-3. The job-level review includes matched before/after evidence and resolves or explicitly dispositions confirmed pilot defects.
-
-### Phase 260: Confirmed cross-flow fixes
-
-**Goal**: Recheck current source against the 2026-11-11 owner feedback and Phase 257.2 dispositions, then fix confirmed repeated issues at their shared source across affected catalog consumers.
-**Depends on**: Phase 259
-**Requirements**: UIQ-04
-**UI hint**: yes
-**Success Criteria** (what must be true):
-1. Every selected affected consumer is remeasured and reviewed.
-2. Other observations are retained, resolved or deferred with reasons and the operator consequences.
-
-### Phase 261: Diminishing-returns checkpoint
-
-**Goal**: Rank remaining issues and evidence gaps by task impact, recurrence, source confidence and cost.
-**Depends on**: Phase 260
-**Requirements**: UIQ-05, UIQ-06
-**UI hint**: no
-**Success Criteria** (what must be true):
-1. High-impact findings are closed or explicitly dispositioned while accepted evidence limits remain visible.
-2. The recommendation identifies the next Admin job or change of focus and links the updated rolling roadmap and kickoff seed.
-3. The review selects evidence by decision value and preserves the 136-case limit and separate timezone quick task.
+</details>
 
 ## Planning Doctrine
 
@@ -119,17 +80,17 @@ Deferred StoreKit, Crosswake physical-device, and Admin UI ratchet work must be 
 
 **HIGH:** `accrue_events.inserted_at` still depends on the Postgres session timezone. This is a separate, bounded correctness change for `$gsd-quick`; fixed Storybook clocks do not resolve it. Do not expand it into v1.70 or let UI work make it disappear from the roadmap. The remaining v1.67 future items stay recorded in [its requirements archive](milestones/v1.67-REQUIREMENTS.md#future-requirements).
 
-## Rolling UI Roadmap Beyond v1.70
+## Rolling UI Roadmap
 
 These are directional priorities, not approved future milestones. Refresh them at each milestone kickoff using current source, JTBD evidence, owner feedback, cost, and unresolved findings.
 
 | Priority | Candidate horizon | Entry trigger |
 |---|---|---|
-| 1 | Continue the highest-impact Admin job from the JTBD catalog; inspect recovery decisions and webhook delivery/replay first if current evidence confirms a gap. | Phase 261 finds a concrete unresolved task blocker or repeated shared-source defect. Re-rank by consequences and proof, not old finding counts. |
+| 1 | Verify and preserve filtered return from Audit Events through related billing records. | Confirm the mounted subject-link route and affected destinations at the next approved scope. Recovery and Webhooks rise in priority on a specific reproduced task blocker. |
 | 2 | Complete additional existing Admin jobs across invoice/payment handoffs, activity context, Connect, and coupons; fix responsive, theme, copy, or hierarchy issues at their shared source. | Catalog and current owner feedback establish actionable gaps. Use only useful state/viewport evidence. |
 | 3 | Reassess remaining visual evidence limits and curated stories after selected jobs improve. | New evidence can change a design decision or verify a selected fix; no screenshot-count target. |
 | 4 | Consider host-brand-aware Portal customer journeys. | Admin work has diminishing returns and a concrete adopter or host need authorizes a separate scope. |
 
 ## Next
 
-Phases 259–261 have passed verification. Audit and archive v1.70. At the next milestone kickoff, use the [Phase 261 recommendation](phases/261-diminishing-returns-checkpoint/261-NEXT-JOB.md) and [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md).
+v1.70 is archived locally. The next milestone kickoff can use the [Phase 261 recommendation](milestones/v1.70-phases/261-diminishing-returns-checkpoint/261-NEXT-JOB.md) and [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md).

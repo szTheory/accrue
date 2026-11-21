@@ -1,5 +1,18 @@
 # Milestones
 
+## v1.70 Admin UI Quality Continuation (Completed locally: 2026-11-21)
+
+**Phases completed:** 3 phases, 3 plans, 6 tasks
+
+**Closeout:** All six requirements and three phase verifications passed. The existing evidence acknowledgements carry forward. [Audit](milestones/v1.70-MILESTONE-AUDIT.md) · [Roadmap](milestones/v1.70-ROADMAP.md) · [Phase records](milestones/v1.70-phases/)
+
+**Key accomplishments:**
+- Elevated payment and refund facts, preserved filtered return, and surfaced the complete job in Storybook.
+- Restored filtered Invoices and Payments context through the related billing and customer details.
+- Ranked remaining Admin work and carried Audit Events subject-link return into the next kickoff.
+
+---
+
 ## v1.69 Audience & Brand-Aligned Admin Experience (Completed locally: 2026-11-20)
 
 **Phases completed:** 18 phases, 101 plans, 179 tasks

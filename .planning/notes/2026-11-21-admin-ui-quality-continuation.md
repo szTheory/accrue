@@ -1,7 +1,8 @@
 # v1.70 Admin UI Quality Continuation: kickoff and rolling roadmap
 
 **Recorded:** 2026-11-21  
-**Status:** Owner-approved milestone scope; planning is active.  
+**Status:** Owner-approved milestone completed locally on 2026-11-21. See the [milestone audit](../milestones/v1.70-MILESTONE-AUDIT.md).
+
 **Approval:** The owner selected the recommended Admin UI quality milestone and asked that this roadmap and its takeaways carry into the next milestone kickoff.
 
 ## Why this milestone exists
@@ -55,7 +56,7 @@ The ordering after v1.70 is a priority proposal, not a claim about user frequenc
 
 ## Phase 261 recommendation for the next kickoff
 
-Start with the bounded Audit Events investigation from filtered events to a related billing record and back. Current source carries context for the primary Event link and omits it for related billing subjects. Confirm the operator consequence with one mounted example and enumerate the affected destinations before editing. Recovery and Webhooks retain their existing verification and take priority if a new source-backed task blocker appears. [Ranked disposition and reopening criteria](../phases/261-diminishing-returns-checkpoint/261-NEXT-JOB.md)
+Start with the bounded Audit Events investigation from filtered events to a related billing record and back. Current source carries context for the primary Event link and omits it for related billing subjects. Confirm the operator consequence with one mounted example and enumerate the affected destinations before editing. Recovery and Webhooks retain their existing verification and take priority if a new source-backed task blocker appears. [Ranked disposition and reopening criteria](../milestones/v1.70-phases/261-diminishing-returns-checkpoint/261-NEXT-JOB.md)
 
 Carry forward the existing first-pass review role, historical visual evidence limit and separate timestamp quick task. The milestone audit confirms the approved v1.70 delivery. A new kickoff selects any further scope.
 

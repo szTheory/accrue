@@ -2,19 +2,19 @@
 gsd_state_version: "1.0"
 milestone: v1.70
 milestone_name: Admin UI Quality Continuation
-current_phase: 261
-status: completed
+status: Awaiting next milestone
 stopped_at: Phase 261 complete — all phases complete
-last_updated: "2026-11-21T14:23:52.550Z"
+last_updated: "2026-11-21T14:28:12.094Z"
 last_activity: 2026-11-21
-last_activity_desc: Phase 261 complete
-state_head: 10eee4bf270d141b04e309ad1cdbce6eef5763e7
+last_activity_desc: Milestone v1.70 completed and archived
+state_head: 21c627eabe75467543611b97cee8b729f8256e97
 progress:
   total_phases: 3
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 3
   completed_plans: 3
-  percent: 67
+  percent: 100
+current_phase: 261
 ---
 
 # Project State
@@ -27,14 +27,14 @@ See: .planning/PROJECT.md (updated 2026-11-21)
 **Cross-project knowledge:** [Scrypath handoff verification](notes/2026-11-18-scrypath-handoff-verification.md) records the locally verified UI, Storybook, and dependency lessons; its confirmed token-parity and dependency findings are tracked in the pending todos below.
 
 **Previous milestone:** v1.69 Audience & Brand-Aligned Admin Experience is archived locally with a `tech_debt` override closeout. The audit records 16/16 requirements, 17/18 phase verifications, 5/5 integration seams, and 5/5 end-to-end flows. See [the v1.69 milestone audit](milestones/v1.69-MILESTONE-AUDIT.md).
-**Current milestone:** v1.70 Admin UI Quality Continuation has passed phase verification. Its final checkpoint recommends verifying the Audit Events subject-link return job next.
+**Latest milestone:** v1.70 Admin UI Quality Continuation is completed and archived locally. All six requirements and three phase verifications passed. [Milestone audit](milestones/v1.70-MILESTONE-AUDIT.md)
 **Accepted evidence limit:** Phase 257.13 remains `gaps_found`: six of 142 assigned visual cases have exact current visual-region matches and 136 remain unassessed. The owner accepted this limit on 2026-11-20. Operator comprehension remains unmeasured and nonblocking under the approved automated-check and independent-review contract.
-**Delivery boundary:** This milestone start records local planning only. No remote CI run, push, deployment, or publication is claimed. The CI guide now places dependency-free source and route checks before Node/BEAM setup; time savings were not measured.
-**Next action:** Finish the v1.70 milestone audit and archive. The [ranked Phase 261 recommendation](phases/261-diminishing-returns-checkpoint/261-NEXT-JOB.md) and [kickoff note](notes/2026-11-21-admin-ui-quality-continuation.md) carry forward the next scope decision.
+**Delivery boundary:** Local implementation, verification and milestone archive. The mounted browser and refund checks used isolated test data and the Fake processor.
+**Next action:** At the next kickoff, consider the [Audit Events subject-link return job](milestones/v1.70-phases/261-diminishing-returns-checkpoint/261-NEXT-JOB.md). The [working role and priorities](notes/2026-11-21-admin-ui-quality-continuation.md) and [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md) carry forward the scope, evidence and separate timestamp task.
 
-## Milestone-start archive note
+## Historical archive directories
 
-Four historical working directories remain under `.planning/phases` (200, 233, 240, and 246), each with an existing archive under its original milestone. The routine outgoing-milestone cleanup would misfile these old directories under v1.69, so they were preserved untouched. New v1.70 phase numbering continues from the canonical roadmap at Phase 259.
+Four historical working directories remain under `.planning/phases` (200, 233, 240, and 246), each with an existing archive under its original milestone. The v1.70 cleanup matched and archived only Phases 259–261.
 
 ## Deferred Verification
 
@@ -46,11 +46,10 @@ The owner accepted the specific visual-evidence deferral on 2026-11-20 to unbloc
 
 ## Current Position
 
-Phase: 261
-Plan: Not started
-Status: All phases complete
-Last activity: 2026-11-21 — Phase 261 complete
-
+Phase: Milestone v1.70 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-11-21 — Milestone v1.70 completed and archived
 
 ## Performance Metrics
 
