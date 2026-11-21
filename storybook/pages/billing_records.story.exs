@@ -51,7 +51,7 @@ defmodule AccrueAdmin.Storybook.Pages.BillingRecords do
      "awaiting_step_up"},
     {:payment_detail_dispatching, "Refund · dispatch boundary", "screen.payment.detail",
      "dispatching"},
-    {:payment_detail_result_confirmed, "Refund · confirmed", "screen.payment.detail",
+    {:payment_detail_result_confirmed, "Refund · result sample", "screen.payment.detail",
      "result_confirmed"},
     {:payment_detail_result_pending, "Refund · pending", "screen.payment.detail",
      "result_pending"},

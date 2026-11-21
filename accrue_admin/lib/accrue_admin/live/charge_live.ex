@@ -1499,7 +1499,8 @@ defmodule AccrueAdmin.Live.ChargeLive do
   defp refund_outcome_message(:declined), do: Copy.charge_refund_declined_info()
   defp refund_outcome_message(:unconfirmed), do: Copy.charge_refund_unconfirmed_info()
 
-  defp refund_outcome_flash_kind(:unconfirmed), do: :warning
+  defp refund_outcome_flash_kind(kind) when kind in [:pending, :unconfirmed], do: :warning
+  defp refund_outcome_flash_kind(:created), do: :success
   defp refund_outcome_flash_kind(_kind), do: :info
 
   defp fee_breakdown(charge) do

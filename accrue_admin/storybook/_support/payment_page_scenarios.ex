@@ -369,10 +369,22 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
   end
 
   defp flashes(:result_confirmed),
-    do: [%{kind: :info, message: AccrueAdmin.Copy.charge_refund_created_info()}]
+    do: [
+      %{
+        kind: :success,
+        title: "Refund status",
+        message: AccrueAdmin.Copy.charge_refund_created_info()
+      }
+    ]
 
   defp flashes(:result_pending),
-    do: [%{kind: :info, message: AccrueAdmin.Copy.charge_refund_pending_info()}]
+    do: [
+      %{
+        kind: :warning,
+        title: "Refund status",
+        message: AccrueAdmin.Copy.charge_refund_pending_info()
+      }
+    ]
 
   defp flashes(:result_failed),
     do: [%{kind: :error, message: AccrueAdmin.Copy.charge_refund_declined_info()}]

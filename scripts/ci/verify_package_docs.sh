@@ -346,8 +346,9 @@ require_fixed "$ROOT_DIR/README.md" "## Proof path (VERIFY-01)"
 require_fixed "$ROOT_DIR/README.md" "proof-and-verification"
 require_fixed "$ROOT_DIR/README.md" "[Merge-blocking proof, VERIFY-01 commands, and Playwright entry points](examples/accrue_host/README.md#proof-and-verification)."
 require_fixed "$ROOT_DIR/README.md" "Pull requests are merge-blocked on GitHub Actions job \`host-integration\`"
-require_fixed "$ROOT_DIR/README.md" 'bash scripts/ci/verify_adoption_proof_matrix.sh'
-require_fixed "$ROOT_DIR/README.md" 'bash scripts/ci/accrue_host_uat.sh'
+require_fixed "$ROOT_DIR/README.md" 'The `docs-contracts-shift-left` job checks Cadence/VERIFY-01 identity immediately after checkout, before Node or BEAM setup'
+require_fixed "$ROOT_DIR/README.md" '[CI guide](scripts/ci/README.md) lists its commands and ownership'
+require_fixed "$ROOT_DIR/README.md" '[processor support matrix](.planning/processor-support-matrix.md)'
 require_fixed "$ROOT_DIR/README.md" '> **Hex vs `main`:**'
 require_fixed "$ROOT_DIR/README.md" 'https://hex.pm/packages/accrue'
 require_fixed "$ROOT_DIR/accrue/guides/testing.md" "browser and integration path"

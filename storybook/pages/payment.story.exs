@@ -20,7 +20,7 @@ defmodule AccrueAdmin.Storybook.Pages.Payment do
     review_refund: "Refund review",
     awaiting_step_up: "Awaiting step-up",
     dispatching: "Dispatch boundary",
-    result_confirmed: "Confirmed refund",
+    result_confirmed: "Refund result sample",
     result_pending: "Pending refund",
     result_failed: "Failed refund",
     result_unconfirmed: "Outcome not confirmed",

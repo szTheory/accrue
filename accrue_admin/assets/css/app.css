@@ -4207,6 +4207,15 @@ html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] .ax-button-pri
   white-space: normal;
 }
 
+/* Keep the Webhook event classification readable on narrow record cards. */
+.ax-data-table-cards .ax-data-table-identity-stacked .ax-data-table-identity-primary > a[aria-label^="View webhook delivery:"] {
+  max-inline-size: 100%;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+}
+
 .ax-data-table-identity-stacked .ax-data-table-identity-primary > .ax-event-link {
   display: flex;
 }
@@ -7082,6 +7091,10 @@ details[open] > .ax-record-disclosure-summary .ax-record-disclosure-chevron {
 .ax-detail-section {
   display: grid;
   gap: var(--ax-space-2xs);
+}
+
+.ax-detail-section[id] {
+  scroll-margin-top: 9rem;
 }
 
 .ax-subscription-detail-page .ax-detail-section {

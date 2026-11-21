@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -60,20 +61,24 @@ function createBindingCopy({ includeSourceReconciliation = false } = {}) {
   const ids = cases.cases.map((row) => row.canonical_case_id);
   assert.equal(new Set(ids).size, 160, "binding fixture must start with the complete selected case set");
 
-  const sourcePaths = new Set();
   for (const id of ids) {
     assert.ok(before.has(id), `before capture exists for ${id}`);
     assert.ok(after.has(id), `after capture exists for ${id}`);
     for (const item of [before.get(id), after.get(id)]) {
       const capturePath = path.relative(ROOT, path.resolve(phaseDir, item.capture.capture.path));
       copyBoundFile(ROOT, tempRoot, capturePath);
-      if (item.run.mode === "after") for (const source of item.capture.source_paths || []) sourcePaths.add(source.path);
     }
     const record = cases.cases.find((row) => row.canonical_case_id === id);
     const sourceLedgerRoot = `.planning/phases/257.1-admin-scenario-design-review-and-coverage/${record.source_artifact}`;
     copyBoundFile(ROOT, tempRoot, sourceLedgerRoot);
   }
-  for (const sourcePath of sourcePaths) copyBoundFile(ROOT, tempRoot, sourcePath);
+  const sourceSnapshotReference = evidence.historical_source_snapshot;
+  assert.ok(sourceSnapshotReference, "capture-time source snapshot reference is bound in the evidence ledger");
+  copyBoundFile(ROOT, tempRoot, `${PHASE_REL}/${sourceSnapshotReference.path}`);
+  const sourceSnapshotManifest = JSON.parse(readFileSync(path.join(ROOT, PHASE_REL, sourceSnapshotReference.path), "utf8"));
+  for (const entry of sourceSnapshotManifest.files) {
+    copyBoundFile(ROOT, tempRoot, `${PHASE_REL}/${entry.snapshot_path}`);
+  }
 
   if (includeSourceReconciliation) {
     const dispositions = JSON.parse(readFileSync(path.join(ROOT, DISPOSITIONS_REL), "utf8"));
@@ -88,6 +93,18 @@ function createBindingCopy({ includeSourceReconciliation = false } = {}) {
       dispositions.source_reconciliation.owner_feedback_index_path,
       dispositions.source_reconciliation.specimen_case_source_path,
     ]) copyBoundFile(ROOT, tempRoot, relativePath);
+
+    const followupText = readFileSync(path.join(ROOT, `${PHASE_REL}/257.2-FOLLOWUPS.md`), "utf8");
+    const followups = JSON.parse(followupText.split("<!-- phase-257.2-followups-json:start -->")[1].split("<!-- phase-257.2-followups-json:end -->")[0]);
+    for (const relativePath of [followups.owner_scope_addenda.provenance.note_path, followups.owner_scope_addenda.provenance.index_path]) {
+      copyBoundFile(ROOT, tempRoot, relativePath);
+    }
+    for (const relativePath of new Set(followups.owner_scope_addenda.entries.flatMap((entry) => entry.source_paths))) {
+      copyBoundFile(ROOT, tempRoot, relativePath);
+    }
+    for (const image of new Set(followups.owner_scope_addenda.entries.flatMap((entry) => (entry.evidence_refs || []).map((ref) => ref.file)))) {
+      copyBoundFile(ROOT, tempRoot, `${path.dirname(followups.owner_scope_addenda.provenance.index_path)}/${image}`);
+    }
 
     const source = JSON.parse(readFileSync(path.join(ROOT, REMEDIATION_REL), "utf8"));
     for (const image of new Set(source.owner_feedback.flatMap((row) => (row.owner_image_refs || []).map((ref) => ref.file)))) {
@@ -224,14 +241,22 @@ test("phase evidence verifier checks a full clean source/image binding copy and 
     copyBoundFile(ROOT, tempRoot, DISPOSITIONS_REL);
   });
 
-  await t.test("rejects a stale current source binding", () => {
+  await t.test("rejects a corrupted capture-time source snapshot", () => {
     const item = after.get(cases.cases[0].canonical_case_id);
     const bound = item.capture.source_paths[0].path;
-    const filePath = path.join(tempRoot, bound);
+    const snapshotManifest = JSON.parse(readFileSync(path.join(tempRoot, PHASE_REL, evidence.historical_source_snapshot.path), "utf8"));
+    const snapshot = snapshotManifest.files.find((entry) => entry.source_path === bound);
+    assert.ok(snapshot, `capture-time snapshot exists for ${bound}`);
+    const filePath = path.join(tempRoot, PHASE_REL, snapshot.snapshot_path);
     const original = readFileSync(filePath);
-    writeFileSync(filePath, Buffer.concat([original, Buffer.from("\n// corrupted test binding\n")]));
-    command(/source SHA-256.*differs/i);
-    writeFileSync(filePath, original);
+    const corrupted = Buffer.from(original);
+    corrupted[corrupted.length - 1] ^= 1;
+    writeFileSync(filePath, corrupted);
+    try {
+      command(/historical source snapshot SHA-256.*differs/i);
+    } finally {
+      writeFileSync(filePath, original);
+    }
   });
 
   await t.test("rejects relabeling a static Storybook receipt as mounted evidence", () => {
@@ -276,6 +301,15 @@ test("phase verifier enforces complete source reconciliation and exact follow-up
     const followupsFile = path.join(tempRoot, `${PHASE_REL}/257.2-FOLLOWUPS.md`);
     const originalDispositions = readFileSync(dispositionFile);
     const originalFollowups = readFileSync(followupsFile);
+    const writeFollowups = (text) => {
+      const content = Buffer.isBuffer(text) ? text.toString("utf8") : String(text);
+      writeFileSync(followupsFile, content);
+      const manifest = JSON.parse(content.split("<!-- phase-257.2-followups-json:start -->")[1].split("<!-- phase-257.2-followups-json:end -->")[0]);
+      const dispositions = JSON.parse(originalDispositions.toString("utf8"));
+      dispositions.owner_decision = manifest.owner_decision;
+      dispositions.owner_decision_manifest_sha256 = createHash("sha256").update(content).digest("hex");
+      writeFileSync(dispositionFile, JSON.stringify(dispositions, null, 2));
+    };
     const runCli = () => spawnSync(process.execPath, [
       VERIFIER,
       "--root", tempRoot,
@@ -284,6 +318,15 @@ test("phase verifier enforces complete source reconciliation and exact follow-up
       "--dispositions", DISPOSITIONS_REL,
       "--followups", `${PHASE_REL}/257.2-FOLLOWUPS.md`,
       "--allow-proposed-followups",
+    ], { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
+    const runAssignedCli = () => spawnSync(process.execPath, [
+      VERIFIER,
+      "--root", tempRoot,
+      "--cases", CASES_REL,
+      "--evidence", EVIDENCE_REL,
+      "--dispositions", DISPOSITIONS_REL,
+      "--followups", `${PHASE_REL}/257.2-FOLLOWUPS.md`,
+      "--require-assigned-followups",
     ], { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
     const reject = (label, mutation, expectation, file = dispositionFile, original = originalDispositions) => {
       const value = JSON.parse(original.toString("utf8"));
@@ -302,7 +345,44 @@ test("phase verifier enforces complete source reconciliation and exact follow-up
     await t.test("accepts the clean complete reconciliation", () => {
       const result = runCli();
       assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
-      assert.match(result.stdout, /267 canonical findings.*16 owner observations/i);
+      assert.match(result.stdout, /267 canonical findings.*16 historical owner observations/i);
+    });
+    await t.test("accepts all bounded follow-ups only with the complete recorded owner decision", () => {
+      const result = runAssignedCli();
+      assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
+      assert.match(result.stdout, /242 assigned across 11 owner-approved follow-up slots/i);
+    });
+    await t.test("rejects an incomplete approved phase list", () => {
+      const source = originalFollowups.toString("utf8");
+      const start = "<!-- phase-257.2-followups-json:start -->";
+      const end = "<!-- phase-257.2-followups-json:end -->";
+      const manifest = JSON.parse(source.slice(source.indexOf(start) + start.length, source.indexOf(end)));
+      manifest.owner_decision.approved_proposal_ids.pop();
+      const text = `${source.slice(0, source.indexOf(start) + start.length)}\n${JSON.stringify(manifest, null, 2)}\n${source.slice(source.indexOf(end))}`;
+      writeFollowups(text);
+      try {
+        const result = runAssignedCli();
+        assert.notEqual(result.status, 0, "an incomplete owner-approved phase list must fail");
+        assert.match(`${result.stdout}${result.stderr}`, /owner-approved follow-up slot IDs differs/i);
+      } finally {
+        writeFollowups(originalFollowups);
+      }
+    });
+    await t.test("rejects an addendum with an unbound screenshot digest", () => {
+      const source = originalFollowups.toString("utf8");
+      const start = "<!-- phase-257.2-followups-json:start -->";
+      const end = "<!-- phase-257.2-followups-json:end -->";
+      const manifest = JSON.parse(source.slice(source.indexOf(start) + start.length, source.indexOf(end)));
+      manifest.owner_scope_addenda.entries[0].evidence_refs = [{ file: "owner-feedback-1.png", sha256: "0".repeat(64) }];
+      const text = `${source.slice(0, source.indexOf(start) + start.length)}\n${JSON.stringify(manifest, null, 2)}\n${source.slice(source.indexOf(end))}`;
+      writeFollowups(text);
+      try {
+        const result = runAssignedCli();
+        assert.notEqual(result.status, 0, "an unbound screenshot digest must fail");
+        assert.match(`${result.stdout}${result.stderr}`, /indexed screenshot SHA-256 differs/i);
+      } finally {
+        writeFollowups(originalFollowups);
+      }
     });
     await t.test("rejects an omitted canonical finding", () => reject(
       "missing finding", (value) => { value.source_findings.pop(); }, /source finding dispositions count differs.*expected 267/i,
@@ -315,7 +395,7 @@ test("phase verifier enforces complete source reconciliation and exact follow-up
     ));
     await t.test("rejects an unsupported repaired status", () => reject(
       "unsupported repaired status", (value) => {
-        const row = value.source_findings.find((item) => item.terminal_status === "follow-up-proposed");
+        const row = value.source_findings.find((item) => item.terminal_status === "follow-up-assigned");
         row.terminal_status = "repaired";
         row.followup_proposal_id = null;
       }, /cannot be marked repaired because its complete source case set is not in the selected 160/i,
@@ -326,17 +406,17 @@ test("phase verifier enforces complete source reconciliation and exact follow-up
         row.equivalence_evidence.rationale = "The evidence screenshots have matching hashes, so this finding is equivalent.";
       }, /cannot claim equivalence from matching image hashes alone/i,
     ));
-    await t.test("rejects a proposed follow-up labeled approved", () => {
+    await t.test("rejects a follow-up slot with a withdrawn approval", () => {
       const manifest = JSON.parse(originalFollowups.toString("utf8").split("<!-- phase-257.2-followups-json:start -->")[1].split("<!-- phase-257.2-followups-json:end -->")[0]);
-      manifest.proposals[0].decision_status = "OWNER-APPROVED";
+      manifest.proposals[0].decision_status = "PROPOSED—NOT OWNER-APPROVED";
       const text = `${originalFollowups.toString("utf8").split("<!-- phase-257.2-followups-json:start -->")[0]}<!-- phase-257.2-followups-json:start -->\n${JSON.stringify(manifest, null, 2)}\n<!-- phase-257.2-followups-json:end -->${originalFollowups.toString("utf8").split("<!-- phase-257.2-followups-json:end -->")[1]}`;
-      writeFileSync(followupsFile, text);
+      writeFollowups(text);
       try {
         const result = runCli();
         assert.notEqual(result.status, 0, "a proposed-as-approved slot must fail through the real CLI");
-        assert.match(`${result.stdout}${result.stderr}`, /257\.3 cannot claim owner approval/i);
+        assert.match(`${result.stdout}${result.stderr}`, /257\.3 lacks owner approval/i);
       } finally {
-        writeFileSync(followupsFile, originalFollowups);
+        writeFollowups(originalFollowups);
       }
     });
     await t.test("rejects a proposal with a cross-batch case omission", () => {
@@ -346,13 +426,13 @@ test("phase verifier enforces complete source reconciliation and exact follow-up
       const manifest = JSON.parse(source.slice(source.indexOf(start) + start.length, source.indexOf(end)));
       manifest.proposals[0].case_ids.pop();
       const text = `${source.slice(0, source.indexOf(start) + start.length)}\n${JSON.stringify(manifest, null, 2)}\n${source.slice(source.indexOf(end))}`;
-      writeFileSync(followupsFile, text);
+      writeFollowups(text);
       try {
         const result = runCli();
         assert.notEqual(result.status, 0, "an incomplete proposal case set must fail through the real CLI");
         assert.match(`${result.stdout}${result.stderr}`, /257\.3 affected case ID set differs/i);
       } finally {
-        writeFileSync(followupsFile, originalFollowups);
+        writeFollowups(originalFollowups);
       }
     });
   } finally {

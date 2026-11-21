@@ -400,6 +400,12 @@ bundle membership is:
 - `bash scripts/ci/verify_adoption_proof_matrix.sh` — thin host proof taxonomy in `examples/accrue_host/docs/adoption-proof-matrix.md`
 - `bash scripts/ci/verify_stable_core_posture.sh` — stable-core posture alignment across public docs and planning mirrors
 
+### Cadence identity and first-hour routes (Phase 258)
+
+`bash scripts/ci/verify_verify01_readme_contract.sh` also binds the fictional Cadence name in the host source and visible home page to the root README, First Hour route map, and example-host entry guide. It protects the distinction between `/admin` (Accrue Admin), `/billing` (personal customer Portal), `/shared-billing` (optional context Portal), and `/app/billing` (workspace billing), as well as the Fake-vs-live evidence boundary.
+
+The `docs-contracts-shift-left` workflow runs this Bash-only gate immediately after checkout, before Node setup, BEAM setup, and `mix deps.get`. That catches this class of documentation/source drift before toolchain installation. Passing runs still pay the remaining job setup cost; this placement improves failure feedback time, not successful-run duration.
+
 Run the full bundle from the repo root when you touch support wording:
 
 ```bash

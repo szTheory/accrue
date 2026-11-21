@@ -12,12 +12,15 @@ const captureStage = process.env.ACCRUE_PHASE2578_CAPTURE_STAGE;
 const reviewEnabled = process.env.ACCRUE_PHASE2578_REVIEW === "1";
 const sourcePaths = [
   "accrue_admin/lib/accrue_admin/live/webhook_live.ex",
+  "accrue_admin/lib/accrue_admin/copy/locked.ex",
   "accrue_admin/lib/accrue_admin/components/app_shell.ex",
   "accrue_admin/lib/accrue_admin/components/sidebar.ex",
   "accrue_admin/lib/accrue_admin/components/theme_picker.ex",
   "accrue_admin/lib/accrue_admin/components/topbar.ex",
   "accrue_admin/lib/accrue_admin/components/page_header.ex",
   "accrue_admin/lib/accrue_admin/components/id_badge.ex",
+  "accrue_admin/priv/static/accrue_admin.css",
+  "accrue_admin/priv/static/storybook.css",
   "accrue_admin/assets/js/hooks/clipboard.js",
   "accrue_admin/assets/css/app.css",
   "accrue_admin/assets/css/theme.css",
@@ -225,6 +228,10 @@ function recorderAssetHashes() {
 
 async function inspectBrand(page, expectedTheme, expectedViewportWidth, { requireBrandMark = true } = {}) {
   await page.evaluate(async () => { await document.fonts.ready; });
+  await expect.poll(
+    () => page.evaluate(() => document.getAnimations({ subtree: true }).filter((animation) => animation.playState === "running").length),
+    { timeout: 5_000, intervals: [50, 100, 200] }
+  ).toBe(0);
   const result = await page.evaluate(() => {
     const shell = document.querySelector("#accrue-admin-shell");
     const heading = document.querySelector("main h1");
@@ -478,7 +485,7 @@ test.describe("Phase 257.8 webhook recovery identity and replay review", () => {
     };
     await captureStep(
       "static-flow-entry-1280",
-      '[data-flow-step="webhook-entry"] h2',
+      '[data-flow-step="webhook-entry"] > h2',
       "1280x900 visible viewport centered on the Needs replay entry step; adjacent flow content is only claimed where visible in these pixels"
     );
     await captureStep(
@@ -593,6 +600,24 @@ test.describe("Phase 257.8 webhook recovery identity and replay review", () => {
       brandChecks.push({ state: `ordinary-queue-${theme}-320`, result: await inspectBrand(page, theme, 320, { requireBrandMark: false }) });
       await expect(queue).toContainText("Needs replay");
       await expect(queue).toContainText("invoice.payment_failed");
+      const eventTitle = queue.locator(
+        `.ax-data-table-cards .ax-data-table-identity-primary > a[href*="${defaultDeliveryId}"]`
+      );
+      await expect(eventTitle).toHaveText("Invoice.payment Failed");
+      const eventTitleLayout = await eventTitle.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return {
+          whiteSpace: style.whiteSpace,
+          textOverflow: style.textOverflow,
+          clientWidth: element.clientWidth,
+          scrollWidth: element.scrollWidth,
+          overflow: style.overflow
+        };
+      });
+      expect(eventTitleLayout.whiteSpace).toBe("normal");
+      expect(eventTitleLayout.textOverflow).toBe("clip");
+      expect(eventTitleLayout.overflow).toBe("visible");
+      expect(eventTitleLayout.scrollWidth).toBeLessThanOrEqual(eventTitleLayout.clientWidth);
       const visibleIds = await queue.locator("[data-row-id]:visible")
         .evaluateAll((elements) => [...new Set(elements.map((element) => element.dataset.rowId))].sort());
       expect(visibleIds).toEqual([defaultDeliveryId]);
@@ -613,7 +638,7 @@ test.describe("Phase 257.8 webhook recovery identity and replay review", () => {
         `ordinary-queue-320-${theme}`,
         `screen.webhook.collection::default::${theme}::viewport-320`,
         queueScenario,
-        `320x900 visible Storybook viewport aligned to the single ordinary invoice.payment_failed Needs replay row; long and duplicate-label fixtures are absent from the default result scope`,
+        `320x900 visible Storybook viewport aligned to the single ordinary invoice.payment_failed Needs replay row; the complete event type wraps in the card title; long and duplicate-label fixtures are absent from the default result scope`,
         defaultDeliveryId,
         { ...scroll, product_topbar_alignment: topbarAlignment }
       );
@@ -716,6 +741,11 @@ test.describe("Phase 257.8 webhook recovery identity and replay review", () => {
     await expect(confirmationStory).toBeVisible();
     await expect(confirmation).toBeVisible();
     await expect(confirmation).toContainText(ordinaryProcessorId);
+    await expect(confirmation.locator('[data-role="webhook-replay-processor-event-label"]')).toHaveText("Processor event ID");
+    await expect(confirmation.locator('[data-role="webhook-replay-processor-event-id"]')).toHaveText(ordinaryProcessorId);
+    await expect(confirmation.locator('[data-role="webhook-replay-delivery-label"]')).toHaveText("Webhook delivery ID");
+    await expect(confirmation.locator('[data-role="webhook-replay-delivery-id"]')).toHaveText(defaultDeliveryId);
+    await expect(confirmation).toContainText("Owner scope: Global admin");
     await expect(page.locator('[data-role="webhook-local-delivery-id"]')).toHaveText(defaultDeliveryId);
     await expect(confirmation).toContainText("requeue the webhook delivery");
     await expect(confirmation).toContainText("admin audit event");
@@ -746,7 +776,7 @@ test.describe("Phase 257.8 webhook recovery identity and replay review", () => {
       "confirmation-light-320",
       "screen.webhook.detail::replay_confirmation::light::viewport-320",
       confirmationScenario,
-      "320x900 light Storybook viewport showing the exact processor event target, enabled Confirm and Cancel controls, and keyboard focus on Cancel; the underlying local delivery ID is obscured by the active drawer and is not claimed visible; no confirmation action is activated",
+      "320x900 light Storybook viewport showing separate processor event and local delivery IDs, explicit owner scope, enabled Confirm and Cancel controls, and keyboard focus on Cancel; no confirmation action is activated",
       defaultDeliveryId
     );
 
@@ -757,6 +787,8 @@ test.describe("Phase 257.8 webhook recovery identity and replay review", () => {
     const darkConfirmation = page.locator('[data-ax-action-drawer-form][data-role="replay-confirm"]:visible');
     await expect(darkConfirmation).toBeVisible();
     await expect(darkConfirmation).toContainText(ordinaryProcessorId);
+    await expect(darkConfirmation).toContainText(defaultDeliveryId);
+    await expect(darkConfirmation).toContainText("Owner scope: Global admin");
     await expect(darkConfirmation.getByRole("button", { name: "Confirm replay" })).toBeVisible();
     await expect(darkConfirmation.getByRole("button", { name: "Cancel replay" })).toBeVisible();
     const darkBrandCheck = await inspectBrand(page, "dark", 1280, { requireBrandMark: false });
@@ -857,7 +889,7 @@ test.describe("Phase 257.8 webhook recovery identity and replay review", () => {
       "confirmation-dark-1280",
       "screen.webhook.detail::replay_confirmation::dark::viewport-1280",
       confirmationScenario,
-      "1280x900 dark Storybook viewport showing the current replay confirmation surface, exact processor event target, scope/consequence, and confirm/cancel boundary; the underlying local delivery ID is obscured by the active drawer; no action is activated",
+      "1280x900 dark Storybook viewport showing separate processor event and local delivery IDs, explicit owner scope/consequence, and confirm/cancel boundary; no action is activated",
       defaultDeliveryId
     );
 
@@ -1029,6 +1061,10 @@ test.describe("Phase 257.8 webhook recovery identity and replay review", () => {
     const review = page.locator('[data-ax-action-drawer-form][data-role="replay-confirm"]:visible');
     await expect(review).toBeVisible();
     await expect(review).toContainText(eventId);
+    await expect(review.locator('[data-role="webhook-replay-processor-event-id"]')).toHaveText(eventId);
+    await expect(review.locator('[data-role="webhook-replay-delivery-label"]')).toHaveText("Webhook delivery ID");
+    await expect(review.locator('[data-role="webhook-replay-delivery-id"]')).toHaveText(fixture.phase191_webhook_id);
+    await expect(review).toContainText("Owner scope:");
     await expect(review).toContainText("requeue the webhook delivery");
     await expect(review).toContainText("admin audit event");
     await expect(page.locator('[data-role="webhook-observed-status"]')).toHaveText("Dead");
@@ -1039,7 +1075,7 @@ test.describe("Phase 257.8 webhook recovery identity and replay review", () => {
       captures,
       "review",
       scenario,
-      ["Exact processor target, Dead status, scoped requeue and audit consequence, Cancel replay, and queue-acceptance limit"],
+      ["Exact processor and local delivery targets, explicit owner scope, Dead status, scoped requeue and audit consequence, Cancel replay, and queue-acceptance limit"],
       fixture.phase191_webhook_id
     );
 

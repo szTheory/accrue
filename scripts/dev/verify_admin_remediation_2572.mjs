@@ -250,7 +250,7 @@ function validateVisibleRegion(row, capture, label, mode) {
   }
 }
 
-function validateCapture(root, phaseDir, row, item, mode, caseIndexHash) {
+function validateCapture(root, phaseDir, row, item, mode, caseIndexHash, sourceSnapshots) {
   const { run, capture } = item;
   const label = `${mode} ${row.canonical_case_id}`;
   compare(run.source_case_index_sha256, caseIndexHash, `${label} source case index hash`);
@@ -294,9 +294,9 @@ function validateCapture(root, phaseDir, row, item, mode, caseIndexHash) {
     if (seenSources.has(source.path)) fail(`${label} repeats a source binding: ${source.path}`);
     seenSources.add(source.path);
     if (mode === "after") {
-      const sourcePath = inside(root, source.path, `${label} bound source`);
-      if (!existsSync(sourcePath)) fail(`${label} bound source is missing: ${source.path}`);
-      compare(sha256(readFileSync(sourcePath)), source.sha256, `${label} source SHA-256 for ${source.path}`);
+      const snapshot = sourceSnapshots.get(source.path);
+      if (!snapshot) fail(`${label} has no capture-time source snapshot: ${source.path}`);
+      compare(snapshot.capture_sha256, source.sha256, `${label} historical source SHA-256 for ${source.path}`);
     } else if (!source.path || !/^[a-f0-9]{64}$/.test(source.sha256 || "")) {
       fail(`${label} baseline source binding is malformed`);
     }
@@ -333,6 +333,48 @@ function validateCapture(root, phaseDir, row, item, mode, caseIndexHash) {
   const runDir = `evidence${path.sep}run-${imageRunId}${path.sep}captures${path.sep}`;
   const screenshotRelative = path.relative(phaseDir, screenshotPath);
   if (!screenshotRelative.startsWith(runDir)) fail(`${label} screenshot path is not bound to its recorded run`);
+}
+
+function validateHistoricalSourceSnapshots(root, phaseDir, evidence, after) {
+  const reference = evidence.historical_source_snapshot;
+  if (!reference || typeof reference.path !== "string") fail("historical source snapshot manifest is not bound in the evidence ledger");
+  const manifestPath = inside(phaseDir, reference.path, "historical source snapshot manifest");
+  if (!existsSync(manifestPath)) fail("historical source snapshot manifest is missing");
+  const manifestBytes = readFileSync(manifestPath);
+  compare(sha256(manifestBytes), reference.sha256, "historical source snapshot manifest SHA-256");
+  const manifest = JSON.parse(manifestBytes.toString("utf8"));
+  compare(manifest.schema_version, 1, "historical source snapshot schema version");
+  compare(manifest.artifact_kind, "phase-257.2-capture-time-source-snapshots", "historical source snapshot artifact kind");
+  if (!Array.isArray(manifest.files)) fail("historical source snapshot manifest has no files array");
+
+  const snapshots = new Map();
+  for (const entry of manifest.files) {
+    if (!entry.source_path || snapshots.has(entry.source_path)) fail(`historical source snapshot path is blank or repeated: ${entry.source_path}`);
+    if (!/^[a-f0-9]{64}$/.test(entry.capture_sha256 || "")) fail(`historical source snapshot hash is malformed: ${entry.source_path}`);
+    if (!/^[a-f0-9]{40}$/.test(entry.revision || "")) fail(`historical source snapshot revision is malformed: ${entry.source_path}`);
+    const snapshotPath = inside(phaseDir, entry.snapshot_path, `historical source snapshot ${entry.source_path}`);
+    if (!existsSync(snapshotPath)) fail(`historical source snapshot is missing: ${entry.source_path}`);
+    const snapshotBytes = readFileSync(snapshotPath);
+    compare(snapshotBytes.length, entry.bytes, `historical source snapshot byte length for ${entry.source_path}`);
+    compare(sha256(snapshotBytes), entry.capture_sha256, `historical source snapshot SHA-256 for ${entry.source_path}`);
+    snapshots.set(entry.source_path, entry);
+  }
+
+  const expected = new Map();
+  for (const item of after.values()) {
+    for (const source of item.capture.source_paths || []) {
+      const previous = expected.get(source.path);
+      if (previous && previous !== source.sha256) fail(`after captures contain inconsistent historical source hashes for ${source.path}`);
+      expected.set(source.path, source.sha256);
+    }
+  }
+  compare(snapshots.size, expected.size, "historical source snapshot coverage count");
+  for (const [sourcePath, captureSha256] of expected) {
+    const entry = snapshots.get(sourcePath);
+    if (!entry) fail(`historical source snapshot is missing from the manifest: ${sourcePath}`);
+    compare(entry.capture_sha256, captureSha256, `manifest source SHA-256 for ${sourcePath}`);
+  }
+  return snapshots;
 }
 
 function validateReviewFiles(root, options) {
@@ -566,9 +608,9 @@ function validateSourceReconciliation(root, document, selectedCases, after, opti
       compareJson(equivalence.exact_evidence, original.exact_evidence || [], `${id} source evidence references`);
       if (row.followup_proposal_id) fail(`${id} equivalent disposition cannot also claim a residual follow-up`);
       if (row.residual_case_ids.length) fail(`${id} equivalent disposition has residual case IDs`);
-    } else if (row.terminal_status === "follow-up-proposed") {
-      if (!proposalIds.has(row.followup_proposal_id)) fail(`${id} has no bounded proposed follow-up slot`);
-      if (row.decision_status !== "PROPOSED—NOT OWNER-APPROVED") fail(`${id} follow-up proposal is falsely marked approved`);
+    } else if (row.terminal_status === "follow-up-assigned") {
+      if (!proposalIds.has(row.followup_proposal_id)) fail(`${id} has no bounded assigned follow-up slot`);
+      if (row.decision_status !== "OWNER-APPROVED") fail(`${id} follow-up assignment lacks the owner's approval`);
       compareJson(row.residual_case_ids, sourceCases, `${id} residual source case IDs`);
     } else {
       fail(`${id} has an unsupported terminal disposition: ${row.terminal_status}`);
@@ -590,9 +632,9 @@ function validateSourceReconciliation(root, document, selectedCases, after, opti
     const original = sourceOwners.get(ref);
     if (!original) fail(`orphan owner feedback disposition: ${ref}`);
     compareJson(row.source_record, original, `${ref} owner feedback source record`);
-    if (row.terminal_status !== "follow-up-proposed") fail(`${ref} owner feedback must retain a bounded follow-up proposal`);
-    if (!proposalIds.has(row.followup_proposal_id)) fail(`${ref} owner feedback has no bounded proposed follow-up slot`);
-    if (row.decision_status !== "PROPOSED—NOT OWNER-APPROVED") fail(`${ref} owner follow-up is falsely marked approved`);
+    if (row.terminal_status !== "follow-up-assigned") fail(`${ref} owner feedback must retain a bounded assigned follow-up`);
+    if (!proposalIds.has(row.followup_proposal_id)) fail(`${ref} owner feedback has no bounded assigned follow-up slot`);
+    if (row.decision_status !== "OWNER-APPROVED") fail(`${ref} owner feedback assignment lacks the owner's approval`);
   }
   for (const ref of sourceOwners.keys()) {
     if (!seenOwners.has(ref)) fail(`missing owner feedback disposition: ${ref}`);
@@ -637,7 +679,7 @@ function validateSourceReconciliation(root, document, selectedCases, after, opti
     ownerCount: source.owner_feedback.length,
     repairedCount: document.source_findings.filter((row) => row.terminal_status === "repaired").length,
     equivalentCount: document.source_findings.filter((row) => row.terminal_status === "source-backed-equivalent").length,
-    proposedCount: document.source_findings.filter((row) => row.terminal_status === "follow-up-proposed").length,
+    assignedCount: document.source_findings.filter((row) => row.terminal_status === "follow-up-assigned").length,
     specimenCount: specimenIds.length,
     ledgerCount: batchFiles.size,
   };
@@ -661,20 +703,40 @@ function validateFollowups(root, options, dispositions, source, specimenIds, fol
   if (!existsSync(file)) fail(`bounded follow-up proposals are missing: ${options.followups || followupPath}`);
   const manifest = parseFollowups(readFileSync(file, "utf8"), options.followups || followupPath);
   compare(manifest.schema_version, 1, "follow-up proposal schema version");
-  compare(manifest.artifact_kind, "phase-257.2-proposed-followups", "follow-up proposal artifact kind");
+  compare(manifest.artifact_kind, "phase-257.2-owner-approved-followups", "follow-up assignment artifact kind");
   compare(manifest.source_reconciliation?.remediation_path, SOURCE_REMEDIATION_REL, "follow-up source remediation path");
   compare(manifest.source_reconciliation?.remediation_sha256, dispositions.source_reconciliation.sha256, "follow-up source remediation SHA-256");
   compare(manifest.source_reconciliation?.batches_path, dispositions.source_reconciliation.specimen_case_source_path, "follow-up specimen source path");
   compare(manifest.source_reconciliation?.batches_sha256, dispositions.source_reconciliation.specimen_case_source_sha256, "follow-up specimen source SHA-256");
-  if (!Array.isArray(manifest.proposals)) fail("follow-up proposal manifest has no proposals array");
+  compareJson(dispositions.owner_decision, manifest.owner_decision, "dispositions owner decision");
+  compare(dispositions.owner_decision_manifest_path, path.relative(root, file), "dispositions owner decision manifest path");
+  compare(dispositions.owner_decision_manifest_sha256, sha256(readFileSync(file)), "dispositions owner decision manifest SHA-256");
+  compareJson(
+    dispositions.owner_feedback_addenda_refs,
+    (manifest.owner_scope_addenda?.entries || []).map(({ feedback_ref, assigned_phase_ids }) => ({ feedback_ref, assigned_phase_ids })),
+    "dispositions owner feedback addendum assignments",
+  );
+  if (!Array.isArray(manifest.proposals)) fail("follow-up assignment manifest has no proposals array");
+  const decision = manifest.owner_decision;
+  if (!decision || typeof decision !== "object") fail("follow-up assignments lack the recorded owner decision");
+  compare(manifest.decision_status, "OWNER-APPROVED", "follow-up decision status");
+  compare(decision.decision_id, "OWNER-DECISION-2026-11-13-01", "follow-up owner decision ID");
+  compare(decision.outcome, "accept", "follow-up owner decision outcome");
+  compare(decision.source, "Owner selected option 1 in the Codex conversation on 2026-11-13.", "follow-up owner decision source");
+  compare(decision.recorded_at, "2026-11-13", "follow-up owner decision date");
+  compareJson(decision.approved_proposal_ids, Array.from({ length: 11 }, (_, index) => `257.${index + 3}`), "owner-approved follow-up slot IDs");
+  if (typeof decision.scope_boundary !== "string" || !/does not implement|does not activate/i.test(decision.scope_boundary)) {
+    fail("owner decision does not preserve the phase implementation boundary");
+  }
   const proposalById = new Map();
   for (const proposal of manifest.proposals) {
     if (proposalById.has(proposal.proposal_id)) fail(`duplicate proposed follow-up slot: ${proposal.proposal_id}`);
     proposalById.set(proposal.proposal_id, proposal);
-    if (proposal.decision_status !== "PROPOSED—NOT OWNER-APPROVED") {
-      fail(`${proposal.proposal_id} cannot claim owner approval in the proposal-only plan`);
-    }
-    if (proposal.owner_decision !== null) fail(`${proposal.proposal_id} proposal already contains an owner decision`);
+    if (proposal.decision_status !== "OWNER-APPROVED") fail(`${proposal.proposal_id} lacks owner approval`);
+    compare(proposal.owner_decision?.decision_id, decision.decision_id, `${proposal.proposal_id} owner decision ID`);
+    compare(proposal.owner_decision?.source, decision.source, `${proposal.proposal_id} owner decision source`);
+    compare(proposal.owner_decision?.recorded_at, decision.recorded_at, `${proposal.proposal_id} owner decision date`);
+    compare(proposal.owner_decision?.outcome, decision.outcome, `${proposal.proposal_id} owner decision outcome`);
     for (const key of ["scope", "task_consequence", "accountable_role", "acceptance", "dependencies"]) {
       if (!proposal[key] || (Array.isArray(proposal[key]) && proposal[key].length === 0)) fail(`${proposal.proposal_id} lacks ${key}`);
     }
@@ -684,7 +746,7 @@ function validateFollowups(root, options, dispositions, source, specimenIds, fol
       }
     }
   }
-  compare(proposalById.size, 11, "proposed follow-up slot count");
+  compare(proposalById.size, 11, "owner-approved follow-up slot count");
   for (const proposalId of Array.from({ length: 11 }, (_, index) => `257.${index + 3}`)) {
     if (!proposalById.has(proposalId)) fail(`missing bounded follow-up proposal: ${proposalId}`);
   }
@@ -693,7 +755,7 @@ function validateFollowups(root, options, dispositions, source, specimenIds, fol
   const canonicalByFinding = new Map(source.findings.map((row) => [row.canonical_finding_id, row]));
   const ownerSourceByRef = new Map(source.owner_feedback.map((row) => [row.ref, row]));
   const expectedFindings = new Map(dispositions.source_findings
-    .filter((row) => row.terminal_status === "follow-up-proposed")
+    .filter((row) => row.terminal_status === "follow-up-assigned")
     .map((row) => [row.canonical_finding_id, row.followup_proposal_id]));
   const expectedOwners = new Map(dispositions.owner_feedback_dispositions
     .map((row) => [row.ref, row.followup_proposal_id]));
@@ -764,11 +826,50 @@ function validateFollowups(root, options, dispositions, source, specimenIds, fol
   compareJson([...seenOwners].sort(), [...expectedOwners.keys()].sort(), "follow-up owner observation set");
   const specimenProposal = proposalById.get("257.12");
   compareJson(specimenProposal.documentation_case_ids, specimenIds, "1,130 shared registry/contract case identities");
+  validateOwnerFeedbackAddenda(root, manifest.owner_scope_addenda, proposalById);
   if (!options.allow_proposed_followups && !options.require_assigned_followups) {
-    fail("proposed follow-up slots require --allow-proposed-followups");
+    fail("owner-approved follow-up assignments require --require-assigned-followups");
   }
-  if (options.require_assigned_followups) {
-    fail("follow-up assignments remain proposed and require the distinct owner decision");
+}
+
+function validateOwnerFeedbackAddenda(root, addenda, proposalById) {
+  if (!addenda || typeof addenda !== "object") fail("source-linked owner feedback addenda are missing");
+  const noteFile = inside(root, addenda.provenance?.note_path, "owner feedback addendum note");
+  const indexFile = inside(root, addenda.provenance?.index_path, "owner feedback addendum image index");
+  if (!existsSync(noteFile)) fail("owner feedback addendum note is missing");
+  if (!existsSync(indexFile)) fail("owner feedback addendum image index is missing");
+  compare(addenda.provenance.note_sha256, sha256(readFileSync(noteFile)), "owner feedback addendum note SHA-256");
+  compare(addenda.provenance.index_sha256, sha256(readFileSync(indexFile)), "owner feedback addendum index SHA-256");
+  const imageIndex = readJson(indexFile, "owner feedback addendum image index");
+  const imageDir = path.dirname(addenda.provenance.index_path);
+  const imagesByName = new Map((imageIndex.images || []).map((image) => [image.file, image]));
+  if (!Array.isArray(addenda.entries)) fail("owner feedback addenda have no entries array");
+  compare(addenda.entries.length, 11, "2026-11-13 owner feedback addendum count");
+  const seen = new Set();
+  for (const entry of addenda.entries) {
+    if (typeof entry.feedback_ref !== "string" || !entry.feedback_ref) fail("owner feedback addendum has a blank reference");
+    if (seen.has(entry.feedback_ref)) fail(`duplicate owner feedback addendum: ${entry.feedback_ref}`);
+    seen.add(entry.feedback_ref);
+    for (const key of ["observation", "catalog_entries", "states", "scenario_routes", "source_paths", "owner_consequence", "assigned_phase_ids", "evidence_refs", "uncertainty"]) {
+      if (!entry[key] || (Array.isArray(entry[key]) && key !== "evidence_refs" && entry[key].length === 0)) {
+        fail(`${entry.feedback_ref} owner feedback addendum lacks ${key}`);
+      }
+    }
+    for (const phaseId of entry.assigned_phase_ids) {
+      if (!proposalById.has(phaseId)) fail(`${entry.feedback_ref} is assigned to an unapproved phase ${phaseId}`);
+    }
+    for (const sourcePath of entry.source_paths) {
+      const sourceFile = inside(root, sourcePath, `${entry.feedback_ref} owner feedback source`);
+      if (!existsSync(sourceFile)) fail(`${entry.feedback_ref} owner feedback source is missing: ${sourcePath}`);
+    }
+    for (const evidenceRef of entry.evidence_refs) {
+      const indexed = imagesByName.get(evidenceRef.file);
+      if (!indexed) fail(`${entry.feedback_ref} screenshot is absent from the owner feedback index: ${evidenceRef.file}`);
+      compare(indexed.sha256, evidenceRef.sha256, `${entry.feedback_ref} indexed screenshot SHA-256`);
+      const imageFile = inside(root, path.join(imageDir, evidenceRef.file), `${entry.feedback_ref} owner screenshot`);
+      if (!existsSync(imageFile)) fail(`${entry.feedback_ref} owner screenshot is missing: ${evidenceRef.file}`);
+      compare(sha256(readFileSync(imageFile)), evidenceRef.sha256, `${entry.feedback_ref} screenshot SHA-256`);
+    }
   }
 }
 
@@ -786,14 +887,15 @@ function main(argv) {
   const validated = validateCases(root, casesFile, casesDocument);
   const before = latestRows(evidence, "before", validated.byId);
   const after = latestRows(evidence, "after", validated.byId);
+  const sourceSnapshots = validateHistoricalSourceSnapshots(root, phaseDir, evidence, after);
   compare(before.size, 160, "matched baseline captures");
   compare(after.size, 160, "current after captures");
 
   const afterImagePaths = new Map();
   for (const [id, row] of validated.byId) {
     validateReusedBaseline(evidence, before.get(id), row);
-    validateCapture(root, phaseDir, row, before.get(id), "before", validated.caseIndexHash);
-    validateCapture(root, phaseDir, row, after.get(id), "after", validated.caseIndexHash);
+    validateCapture(root, phaseDir, row, before.get(id), "before", validated.caseIndexHash, sourceSnapshots);
+    validateCapture(root, phaseDir, row, after.get(id), "after", validated.caseIndexHash, sourceSnapshots);
     const imagePath = after.get(id).capture.capture.path;
     const previousId = afterImagePaths.get(imagePath);
     if (previousId) fail(`after ${id} reuses the same screenshot path as ${previousId}: ${imagePath}`);
@@ -818,10 +920,10 @@ function main(argv) {
     const dispositionFile = inside(root, options.dispositions, "visual and source dispositions");
     const dispositionDocument = readJson(dispositionFile, "visual and source dispositions");
     const sourceSummary = validateSourceReconciliation(root, dispositionDocument, validated.byId, after, options);
-    if (sourceSummary) console.log(`Source reconciliation: ${sourceSummary.findingCount} canonical findings, ${sourceSummary.ownerCount} owner observations; ${sourceSummary.repairedCount} repaired, ${sourceSummary.equivalentCount} source-backed, ${sourceSummary.proposedCount} proposed across ${sourceSummary.ledgerCount} source ledgers; ${sourceSummary.specimenCount} static registry/contract IDs retained.`);
+    if (sourceSummary) console.log(`Source reconciliation: ${sourceSummary.findingCount} canonical findings, ${sourceSummary.ownerCount} historical owner observations; ${sourceSummary.repairedCount} repaired, ${sourceSummary.equivalentCount} source-backed, ${sourceSummary.assignedCount} assigned across 11 owner-approved follow-up slots; ${sourceSummary.specimenCount} static registry/contract IDs retained.`);
   }
   validateReviewFiles(root, options);
-  console.log(`Verified 160 selected cases with before/after screenshot coverage, current source bindings, Accrue settled profile, and separate static Storybook authority. Exact measured widths are available for ${assessableExactPairs}/160 visually assessable pairs; ${changedContainerPairs} pairs have different before/after container widths (${changedByEntry}), and ${unassessedBaselineCount} historical subscription embedded result images omit the selected result region and remain unassessed.`);
+  console.log(`Verified 160 selected cases with before/after screenshot coverage, capture-time source snapshots, Accrue settled profile, and separate static Storybook authority. Exact measured widths are available for ${assessableExactPairs}/160 visually assessable pairs; ${changedContainerPairs} pairs have different before/after container widths (${changedByEntry}), and ${unassessedBaselineCount} historical subscription embedded result images omit the selected result region and remain unassessed.`);
   return 0;
 }
 

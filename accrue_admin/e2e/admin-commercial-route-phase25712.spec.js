@@ -865,12 +865,12 @@ test("257.12 payment Storybook previews keep native navigation and static eviden
   const zeroRefundable = await capturePaymentScenario("zero_refundable");
   await expect(page.locator(".psb-story-tabs")).toBeVisible();
   await expect(page.locator(".ax-page")).toContainText("$0.00 (USD)");
-  await expect(page.locator("[data-role='storybook-zero-refund']")).toContainText("No refundable balance");
+  await expect(page.locator("[data-role='refund-unavailable']")).toContainText("No refundable balance");
   await expect(page.locator("#charge-refund-drawer")).toHaveCount(0);
   await expect(page.locator("[data-role='charge-refund-drawer-test-mirror']")).toHaveCount(0);
   await expect(page.locator("#accrue-admin-step-up-dialog")).toHaveCount(0);
   const zeroReturnHref = await page.locator(".ax-detail-back-link a").getAttribute("href");
-  expect(zeroReturnHref).toBe("/billing/payments?org=cadence-demo");
+  expect(zeroReturnHref).toBe("/billing/payments?org=storybook-customer-billing");
 
   const awaitingStepUp = await capturePaymentScenario("awaiting_step_up");
   const refundReview = page.locator("[data-role='storybook-static-refund-review']");
@@ -878,7 +878,7 @@ test("257.12 payment Storybook previews keep native navigation and static eviden
   await expect(refundReview).toBeVisible();
   await expect(stepUpReview).toContainText("Step-up required");
   await expect(stepUpReview).toContainText("verification is only available on a mounted payment");
-  await expect(stepUpReview).toContainText("ch_3Q4mN8pV2xR6kL9aY5tB7cD");
+  await expect(stepUpReview).toContainText("ch_T5nR8kM2pV6qL9");
   await expect(page.locator("#accrue-admin-step-up-dialog")).toHaveCount(0);
   await expect(page.locator("[data-role='confirm-refund']")).toHaveCount(0);
   await expect(page.locator(".psb-story-tabs")).toBeVisible();
@@ -886,7 +886,7 @@ test("257.12 payment Storybook previews keep native navigation and static eviden
   await expect(paymentReturn).toBeVisible();
   await paymentReturn.click();
   await expect(page).toHaveURL(/\/pages\/payment\?tab=questioned_payment/);
-  await expect(page.locator("#charge-provider-id")).toHaveText("ch_3Q4mN8pV2xR6kL9aY5tB7cD");
+  await expect(page.locator("#charge-provider-id")).toHaveText("ch_T5nR8kM2pV6qL9");
 
   expect(assetResponses.some(({ url, status }) => url.includes("storybook") && url.endsWith(".css") && status === 200)).toBe(true);
   const scriptUrls = await page.locator("script[src]").evaluateAll((elements) => elements.map((element) => element.src));
@@ -1207,6 +1207,24 @@ test("257.12 Connect Storybook account link stays visible across layouts and pre
   await expect(breadcrumb).toHaveCount(1);
   const returnLink = breadcrumb.locator("a.ax-breadcrumbs-link");
   await expect(returnLink).toHaveCount(1);
+  // The LiveView patches the validated return destination in handle_params after mount.
+  // Wait for that patch before reading the breadcrumb so the initial fallback href cannot race this check.
+  await expect.poll(async () => {
+    const href = await returnLink.getAttribute("href");
+    if (!href) return null;
+    const destination = new URL(href, page.url());
+    return {
+      pathname: destination.pathname,
+      q: destination.searchParams.get("q"),
+      view: destination.searchParams.get("view"),
+      org: destination.searchParams.get("org"),
+    };
+  }).toEqual({
+    pathname: expectedReturn.pathname,
+    q: "acct_1Qr7Lm4Nv8Kp2Tx6",
+    view: "all",
+    org: null,
+  });
   const breadcrumbUrl = new URL(await returnLink.getAttribute("href"), page.url());
   expect(breadcrumbUrl.pathname).toBe(expectedReturn.pathname);
   expect(breadcrumbUrl.searchParams.get("q")).toBe("acct_1Qr7Lm4Nv8Kp2Tx6");

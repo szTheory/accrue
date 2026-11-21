@@ -1,9 +1,17 @@
 #!/usr/bin/env bash
-# Shift-left gate: README VERIFY-01 prose must stay aligned with CI + seed contract.
+# Shift-left gate: Cadence identity, entry routes, and README VERIFY-01 prose stay aligned with source + CI.
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 readme="${repo_root}/examples/accrue_host/README.md"
+product_doc="${repo_root}/PRODUCT.md"
+root_readme="${repo_root}/README.md"
+first_hour="${repo_root}/accrue/guides/first_hour.md"
+demo_brand="${repo_root}/examples/accrue_host/lib/accrue_host/demo_brand.ex"
+home_template="${repo_root}/examples/accrue_host/lib/accrue_host_web/controllers/page_html/home.html.heex"
+page_test="${repo_root}/examples/accrue_host/test/accrue_host_web/controllers/page_controller_test.exs"
+router="${repo_root}/examples/accrue_host/lib/accrue_host_web/router.ex"
+workflow="${repo_root}/.github/workflows/ci.yml"
 
 if [[ ! -f "${readme}" ]]; then
   echo "verify_verify01_readme_contract: missing ${readme}" >&2
@@ -18,6 +26,65 @@ require_substring() {
     exit 1
   fi
 }
+
+require_source_substring() {
+  local file="$1"
+  local needle="$2"
+  local label="$3"
+  if [[ ! -f "${file}" ]]; then
+    echo "verify_verify01_readme_contract: missing ${file}" >&2
+    exit 1
+  fi
+  if ! grep -Fq "${needle}" "${file}"; then
+    echo "verify_verify01_readme_contract: ${file} missing ${label} (expected substring: ${needle})" >&2
+    exit 1
+  fi
+}
+
+require_source_substring "${product_doc}" "fictional Cadence application" "canonical fictional demo identity"
+require_source_substring "${root_readme}" "open-source Elixir billing library for Ecto and Phoenix applications" "Accrue product positioning"
+require_source_substring "${root_readme}" "For developers:" "developer entry point"
+require_source_substring "${root_readme}" "For evaluators:" "evaluator entry point"
+require_source_substring "${root_readme}" "Cadence uses \`Accrue.Processor.Fake\` for repeatable local scenarios." "deterministic Fake evidence boundary"
+require_source_substring "${root_readme}" "That evidence does not establish live-provider outcomes" "no live-outcome inference"
+require_source_substring "${root_readme}" "Cadence/VERIFY-01 identity immediately after checkout, before Node or BEAM setup" "shift-left CI description"
+require_source_substring "${root_readme}" "[processor support matrix](.planning/processor-support-matrix.md)" "provider-boundary source link"
+
+require_source_substring "${first_hour}" "generic example only" "host-configurable generic Admin mount"
+require_source_substring "${first_hour}" "| \`/admin\` | Accrue Admin | Host-authorized billing operators |" "Cadence operator route"
+require_source_substring "${first_hour}" "| \`/billing\` | Cadence personal customer Portal | Signed-in Cadence customers |" "Cadence personal Portal route"
+require_source_substring "${first_hour}" "| \`/app/billing\` | Cadence workspace billing | Cadence workspace members |" "Cadence workspace route"
+require_source_substring "${first_hour}" "| \`/shared-billing\` | Optional Cadence shared-billing Portal | Customers with a personal or workspace billing context |" "optional Cadence shared-billing route"
+require_source_substring "${first_hour}" "[Cadence host README](../../examples/accrue_host/README.md)" "canonical demo entry link"
+require_source_substring "${first_hour}" "[optional customer Portal context](../../examples/accrue_host/README.md#optional-customer-portal-context)" "optional Portal ownership explanation"
+
+require_source_substring "${demo_brand}" '@product_name "Cadence"' "canonical customer-facing product name"
+require_source_substring "${router}" 'accrue_admin("/admin",' "Cadence operator mount source"
+require_source_substring "${router}" 'accrue_portal("/billing",' "Cadence personal Portal mount source"
+require_source_substring "${router}" 'accrue_portal("/shared-billing",' "optional Cadence shared Portal mount source"
+require_source_substring "${router}" 'live("/app/billing", SubscriptionLive, :show)' "Cadence workspace billing route source"
+require_source_substring "${home_template}" 'href={~p"/admin"}' "visible operator navigation link"
+require_source_substring "${home_template}" 'href={~p"/billing"}' "visible customer Portal navigation link"
+require_source_substring "${home_template}" 'href={~p"/app/billing"}' "visible workspace billing navigation link"
+require_source_substring "${home_template}" "AccrueHost.DemoBrand.product_name()" "home renders the canonical brand helper"
+require_source_substring "${home_template}" "Customer-facing billing uses Cadence. Operator billing uses Accrue Admin." "customer/operator identity split"
+require_source_substring "${page_test}" 'assert html =~ "Cadence"' "existing rendered identity assertion"
+require_source_substring "${page_test}" 'assert html =~ ~p"/admin"' "existing operator path assertion"
+require_source_substring "${page_test}" 'assert html =~ ~p"/billing"' "existing Portal path assertion"
+require_source_substring "${page_test}" 'assert html =~ "/app/billing"' "existing Cadence route assertion"
+require_source_substring "${readme}" "Fake-backed preview does not establish live-provider parity or real customer billing outcomes." "example evidence boundary"
+require_source_substring "${readme}" "Cadence customer portal" "example customer Portal route"
+require_source_substring "${readme}" '`/shared-billing` is a second example' "optional shared-billing route explanation"
+require_source_substring "${readme}" "mounted Accrue Admin UI" "example operator route"
+
+verify01_line="$(grep -nE '^[[:space:]]*run: bash scripts/ci/verify_verify01_readme_contract\.sh[[:space:]]*$' "${workflow}" | cut -d: -f1 | head -n1 || true)"
+node_line="$(grep -nF 'name: Set up Node (contract guards + tokens harness)' "${workflow}" | cut -d: -f1 | head -n1 || true)"
+beam_line="$(grep -nF 'name: Set up BEAM for reference-scenario verification' "${workflow}" | cut -d: -f1 | head -n1 || true)"
+deps_line="$(grep -nF 'name: Install Accrue dependencies for reference-scenario verification' "${workflow}" | cut -d: -f1 | head -n1 || true)"
+if [[ -z "${verify01_line}" || -z "${node_line}" || -z "${beam_line}" || -z "${deps_line}" ]] || (( verify01_line >= node_line || verify01_line >= beam_line || verify01_line >= deps_line )); then
+  echo "verify_verify01_readme_contract: Cadence/VERIFY-01 contract must run before Node setup, BEAM setup, and mix deps.get" >&2
+  exit 1
+fi
 
 require_substring "VERIFY-01" "VERIFY-01 heading marker"
 require_substring "accrue_host_seed_e2e.exs" "E2E seed script path"

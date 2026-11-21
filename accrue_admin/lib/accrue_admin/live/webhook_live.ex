@@ -703,9 +703,21 @@ defmodule AccrueAdmin.Live.WebhookLive do
   defp replay_drawer_form(assigns) do
     ~H"""
     <section data-ax-action-drawer-form data-role="replay-confirm" class="ax-stack-xl">
+      <div class="ax-stack-sm" data-role="webhook-replay-identifiers">
+        <div class="ax-data-table-value">
+          <span class="ax-label" data-role="webhook-replay-processor-event-label">Processor event ID</span>
+          <span data-role="webhook-replay-processor-event-id"><%= @webhook.processor_event_id %></span>
+        </div>
+
+        <div class="ax-data-table-value">
+          <span class="ax-label" data-role="webhook-replay-delivery-label">Webhook delivery ID</span>
+          <span data-role="webhook-replay-delivery-id"><%= @webhook.id %></span>
+        </div>
+      </div>
+
       <p class="ax-body">
         <%= Copy.webhook_single_replay_confirmation(
-          @webhook.processor_event_id || @webhook.id,
+          @webhook.processor_event_id,
           owner_scope: owner_scope_label(@current_owner_scope)
         ) %>
       </p>

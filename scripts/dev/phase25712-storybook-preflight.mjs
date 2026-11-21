@@ -28,11 +28,11 @@ const PHASE_12_OWNER_FEEDBACK_REFS = [
   "2026-11-13-SF08",
   "2026-11-13-SF10",
 ];
-const CONNECT_RECEIPT_PATH = `${PHASE_12_DIR}/evidence/connect-preview-0c5d24aa0bdd488dba9ff9616768b7f85d3f/receipt-0c5d24aa0bdd488dba9ff9616768b7f85d3f.json`;
-const COMMERCIAL_RECEIPT_PATH = `${PHASE_12_DIR}/evidence/commercial-ff4516336da133aa8640e517171837530d5c/receipt-ff4516336da133aa8640e517171837530d5c.json`;
-const PAYMENT_RECEIPT_PATH = `${PHASE_12_DIR}/evidence/payment-after-task2-5edd60c40301d06822aefcb0ff8393b7905c/receipt-5edd60c40301d06822aefcb0ff8393b7905c.json`;
+const CONNECT_RECEIPT_PATH = `${PHASE_12_DIR}/evidence/connect-preview-477eeee5fa958aabf7abbe608baf9391c2b7/receipt-477eeee5fa958aabf7abbe608baf9391c2b7.json`;
+const COMMERCIAL_RECEIPT_PATH = `${PHASE_12_DIR}/evidence/commercial-20771215c31d39930ddb8bc940687253b78a/receipt-20771215c31d39930ddb8bc940687253b78a.json`;
+const PAYMENT_RECEIPT_PATH = `${PHASE_12_DIR}/evidence/payment-after-task2-1e7d7ee6582f3357a3e0297c1bc9dd6b6503/receipt-1e7d7ee6582f3357a3e0297c1bc9dd6b6503.json`;
 const PAYMENT_TASK1_AFTER_DIR = `${PHASE_12_DIR}/evidence/payment-after-task1-ad7c1e2d540e837f33715305b1300c17cdf0`;
-const PAYMENT_TASK2_AFTER_DIR = `${PHASE_12_DIR}/evidence/payment-after-task2-5edd60c40301d06822aefcb0ff8393b7905c`;
+const PAYMENT_TASK2_AFTER_DIR = `${PHASE_12_DIR}/evidence/payment-after-task2-1e7d7ee6582f3357a3e0297c1bc9dd6b6503`;
 const PAYMENT_STATE_CAPTURE_FILES = {
   questioned_payment: { directory: PAYMENT_TASK1_AFTER_DIR, image: "questioned-payment.png", manifest: "manifest.json" },
   missing_evidence: { directory: PAYMENT_TASK2_AFTER_DIR, image: "missing_evidence.png", manifest: "manifest-missing_evidence.json" },
@@ -55,26 +55,16 @@ const NON_RENDERING_SOURCE_HASH_PATHS = new Set([SCRIPT_REPO_PATH]);
 const POST_CAPTURE_SOURCE_CHANGES = {
   [COMMERCIAL_RECEIPT_PATH]: {
     "accrue_admin/e2e/admin-commercial-route-phase25712.spec.js": {
-      captured: "414860c6b2dd4352891317cc3abe2a4fe7546c1c4c3f1b5ee9eabc051356c70d",
-      current: "e77df07a9c630bbaecc8115617ec34eba5d8377887368c32be8198db0178e6fd",
-      reason: "Plan 03 added the Connect browser case to the test file; this does not change the captured Commercial rendering.",
-    },
-    "accrue_admin/assets/css/storybook_shell_nav.css": {
-      captured: "cc9ddf981294a5fd43b542afcfc48734c9133ed5209771e533431d491ff44de6",
-      current: "d68f431a07ffee11e4562a951f9ccb8f9fc574e1fd75f873004c3377822bb748",
-      reason: "Plan 03 appended Connect-account-only link selectors; Commercial and Payment selectors are unchanged.",
-    },
-    "accrue_admin/priv/static/storybook.js": {
-      captured: "fd05bd66211a3ca1b46e718c0e3bf6a7e7431f9edb6bfa922b8822c602bfbf0f",
-      current: "d06d8eb34e43ae241eddcf06d2c43d3886b7eda3019597ebd57bfa50078c5743",
-      reason: "Plan 03 rebuilt the bundle for the Connect-account-only preview rule; Commercial and Payment behavior is unchanged.",
+      captured: "e77df07a9c630bbaecc8115617ec34eba5d8377887368c32be8198db0178e6fd",
+      current: "722028b5cbccfc8cafc58b1647f297caeba014adad198d6710c7f23f84676ad4",
+      reason: "The later edits synchronize the Connect breadcrumb assertion and update Payment-only selectors and synthetic IDs after Phase 257.13; they do not change the captured Commercial route or rendering.",
     },
   },
-  [PAYMENT_RECEIPT_PATH]: {
+  [CONNECT_RECEIPT_PATH]: {
     "accrue_admin/e2e/admin-commercial-route-phase25712.spec.js": {
-      captured: "228516062401c9bdec5f46d4bcc9486110f9fbbafeceb7b1e1fd8d7df078f830",
-      current: "e77df07a9c630bbaecc8115617ec34eba5d8377887368c32be8198db0178e6fd",
-      reason: "Plan 03 added the Connect browser case to the test file; this does not change the captured Payment rendering.",
+      captured: "7b0c340fd9a11696f9022c73aa967506f45fd79ed8eb6c66d090bb89c42b2e24",
+      current: "722028b5cbccfc8cafc58b1647f297caeba014adad198d6710c7f23f84676ad4",
+      reason: "The later edits update only Payment-case selectors and synthetic IDs after Phase 257.13; they do not change the captured Connect route, return, or link style.",
     },
   },
 };
@@ -515,7 +505,7 @@ function buildPhase12Ledger(root = REPO_ROOT) {
     `${PHASE_12_DIR}/evidence/payment-before-task1-3b13ea74df785387396a205f8eace15c9c49`,
     `${PHASE_12_DIR}/evidence/payment-after-task1-ad7c1e2d540e837f33715305b1300c17cdf0`,
     `${PHASE_12_DIR}/evidence/payment-before-task2-3aa0fb5dc28e640eddf5a40a86bd6b66aea0`,
-    `${PHASE_12_DIR}/evidence/payment-after-task2-5edd60c40301d06822aefcb0ff8393b7905c`,
+    PAYMENT_TASK2_AFTER_DIR,
   ];
   const paymentImageRefs = paymentEvidenceDirs.flatMap((dir) => evidenceDirectoryFiles(root, dir, "payment route capture/manifest"));
   const evidenceByKey = {

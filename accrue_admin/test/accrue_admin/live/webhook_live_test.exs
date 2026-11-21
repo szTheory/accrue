@@ -143,6 +143,26 @@ defmodule AccrueAdmin.WebhookLiveTest do
     html = render_click(element(view, "[data-ax-primary-action]", "Replay webhook"))
 
     assert has_element?(view, "[data-ax-action-drawer-form][data-role='replay-confirm']")
+
+    assert has_element?(
+             view,
+             "[data-role='webhook-replay-processor-event-label']",
+             "Processor event ID"
+           )
+
+    assert has_element?(
+             view,
+             "[data-role='webhook-replay-processor-event-id']",
+             webhook.processor_event_id
+           )
+
+    assert has_element?(
+             view,
+             "[data-role='webhook-replay-delivery-label']",
+             "Webhook delivery ID"
+           )
+
+    assert has_element?(view, "[data-role='webhook-replay-delivery-id']", webhook.id)
     assert html =~ "Confirm replay"
     assert html =~ "Cancel replay"
     assert length(Regex.scan(~r/Cancel replay/, html)) == 2
@@ -477,8 +497,25 @@ defmodule AccrueAdmin.WebhookLiveTest do
 
     html = render_click(element(view, "[data-ax-primary-action]", "Replay webhook"))
 
-    assert html =~
+    assert has_element?(
+             view,
+             "[data-role='webhook-replay-processor-event-id']",
+             "evt_scope_confirm"
+           )
+
+    assert has_element?(view, "[data-role='webhook-replay-delivery-id']", webhook.id)
+
+    assert has_element?(
+             view,
+             "[data-role='replay-confirm']",
+             "Owner scope: Organization allowed-org"
+           )
+
+    assert has_element?(
+             view,
+             "[data-role='replay-confirm']",
              "This will requeue the webhook delivery and record an admin audit event. Confirm replay."
+           )
 
     html = render_click(element(view, "[data-ax-action-drawer-confirm]", "Confirm replay"))
     assert html =~ Copy.step_up_title()

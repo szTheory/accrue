@@ -206,7 +206,25 @@ defmodule MyApp.BillingHandler do
 end
 ```
 
-Mount `accrue_admin "/billing"` behind your host auth boundary.
+Admin mount paths are chosen by the host app. The `/billing` path below is a
+generic example only; it does not set a package default or describe the
+checked-in Cadence demo. In that demo, the routes are:
+
+| Cadence route | Surface | Audience |
+| --- | --- | --- |
+| `/admin` | Accrue Admin | Host-authorized billing operators |
+| `/billing` | Cadence personal customer Portal | Signed-in Cadence customers |
+| `/app/billing` | Cadence workspace billing | Cadence workspace members |
+| `/shared-billing` | Optional Cadence shared-billing Portal | Customers with a personal or workspace billing context |
+
+Use the [Cadence host README](../../examples/accrue_host/README.md) for its
+local entry path, seeded personas, and route-specific walkthroughs. Its
+[optional customer Portal context](../../examples/accrue_host/README.md#optional-customer-portal-context)
+shows how a host can resolve personal or workspace billing; `accrue_portal`
+does not require that Cadence-specific adapter.
+
+For your own host, mount `accrue_admin "/billing"` behind your auth boundary
+or choose another path that fits your router:
 `AccrueAdmin.Router.accrue_admin/2` is the public router macro:
 
 ```elixir
