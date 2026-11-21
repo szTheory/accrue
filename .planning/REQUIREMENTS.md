@@ -18,8 +18,8 @@
 
 ### Continue-or-stop decision
 
-- [ ] **UIQ-05**: The milestone closes with a prioritized disposition of high-impact Admin findings and visual-evidence gaps, a cost/impact-based recommendation to continue UI work or change focus, and a linked next-job roadmap. Ending v1.70 does not itself imply that Admin UI quality work is complete.
-- [ ] **UIQ-06**: The next-milestone kickoff can retrieve the approved working role, review contract, v1.69 evidence limits, prioritized candidate jobs, and separate timezone quick-task through a linked planning note and future-trigger seed.
+- [x] **UIQ-05**: The milestone closes with a prioritized disposition of high-impact Admin findings and visual-evidence gaps, a cost/impact-based recommendation to continue UI work or change focus, and a linked next-job roadmap. Ending v1.70 does not itself imply that Admin UI quality work is complete.
+- [x] **UIQ-06**: The next-milestone kickoff can retrieve the approved working role, review contract, v1.69 evidence limits, prioritized candidate jobs, and separate timezone quick-task through a linked planning note and future-trigger seed.
 
 ## Out of Scope
 
@@ -40,7 +40,7 @@
 | UIQ-02 | Phase 259 | Complete |
 | UIQ-03 | Phase 259 | Complete |
 | UIQ-04 | Phase 260 | Complete |
-| UIQ-05 | Phase 261 | Pending |
-| UIQ-06 | Phase 261 | Pending |
+| UIQ-05 | Phase 261 | Complete |
+| UIQ-06 | Phase 261 | Complete |
 
 **Coverage:** 6 requirements; all mapped to one v1.70 phase.

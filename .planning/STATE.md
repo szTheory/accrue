@@ -3,18 +3,17 @@ gsd_state_version: "1.0"
 milestone: v1.70
 milestone_name: Admin UI Quality Continuation
 current_phase: 261
-current_phase_name: Diminishing-returns checkpoint
-status: planning
-stopped_at: Phase 260 complete, ready to plan Phase 261
-last_updated: "2026-11-21T14:21:06.408Z"
+status: completed
+stopped_at: Phase 261 complete — all phases complete
+last_updated: "2026-11-21T14:23:52.550Z"
 last_activity: 2026-11-21
-last_activity_desc: Phase 260 complete, transitioned to Phase 261
-state_head: 788a5a3734f0d1099bc19b0dfb6d1f2bd75635c5
+last_activity_desc: Phase 261 complete
+state_head: 10eee4bf270d141b04e309ad1cdbce6eef5763e7
 progress:
   total_phases: 3
   completed_phases: 2
-  total_plans: 2
-  completed_plans: 2
+  total_plans: 3
+  completed_plans: 3
   percent: 67
 ---
 
@@ -28,10 +27,10 @@ See: .planning/PROJECT.md (updated 2026-11-21)
 **Cross-project knowledge:** [Scrypath handoff verification](notes/2026-11-18-scrypath-handoff-verification.md) records the locally verified UI, Storybook, and dependency lessons; its confirmed token-parity and dependency findings are tracked in the pending todos below.
 
 **Previous milestone:** v1.69 Audience & Brand-Aligned Admin Experience is archived locally with a `tech_debt` override closeout. The audit records 16/16 requirements, 17/18 phase verifications, 5/5 integration seams, and 5/5 end-to-end flows. See [the v1.69 milestone audit](milestones/v1.69-MILESTONE-AUDIT.md).
-**Current milestone:** v1.70 Admin UI Quality Continuation is active. Phases 259 and 260 verified the payment and refund pilot and the confirmed collection-return fixes.
+**Current milestone:** v1.70 Admin UI Quality Continuation has passed phase verification. Its final checkpoint recommends verifying the Audit Events subject-link return job next.
 **Accepted evidence limit:** Phase 257.13 remains `gaps_found`: six of 142 assigned visual cases have exact current visual-region matches and 136 remain unassessed. The owner accepted this limit on 2026-11-20. Operator comprehension remains unmeasured and nonblocking under the approved automated-check and independent-review contract.
 **Delivery boundary:** This milestone start records local planning only. No remote CI run, push, deployment, or publication is claimed. The CI guide now places dependency-free source and route checks before Node/BEAM setup; time savings were not measured.
-**Next action:** Rank remaining Admin findings and record the recommended next job in Phase 261. Use the [pilot verification](phases/259-payment-refund-whole-flow-pilot/259-VERIFICATION.md), [cross-flow dispositions](phases/260-confirmed-cross-flow-fixes/260-DISPOSITIONS.md), and [kickoff note](notes/2026-11-21-admin-ui-quality-continuation.md).
+**Next action:** Finish the v1.70 milestone audit and archive. The [ranked Phase 261 recommendation](phases/261-diminishing-returns-checkpoint/261-NEXT-JOB.md) and [kickoff note](notes/2026-11-21-admin-ui-quality-continuation.md) carry forward the next scope decision.
 
 ## Milestone-start archive note
 
@@ -47,17 +46,17 @@ The owner accepted the specific visual-evidence deferral on 2026-11-20 to unbloc
 
 ## Current Position
 
-Phase: 261 — Diminishing-returns checkpoint
+Phase: 261
 Plan: Not started
-Status: Ready to plan
-Last activity: 2026-11-21 — Phase 260 complete, transitioned to Phase 261
+Status: All phases complete
+Last activity: 2026-11-21 — Phase 261 complete
 
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 354
+- Total plans completed: 355
 - Average duration: —
 - Total execution time: —
 
@@ -110,6 +109,7 @@ Last activity: 2026-11-21 — Phase 260 complete, transitioned to Phase 261
 | 258 | 1 | - | - |
 | 259 | 1 | - | - |
 | 260 | 1 | - | - |
+| 261 | 1 | - | - |
 **Per-Plan Metrics:**
 
 | Plan | Duration | Tasks | Files |
@@ -1044,7 +1044,7 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 ## Session Continuity
 
 Last session: 2026-11-19T20:03:26.183Z
-Stopped at: Phase 260 complete, ready to plan Phase 261
+Stopped at: Phase 261 complete — all phases complete
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):

@@ -53,6 +53,12 @@ Versions beyond v1.70 are directional. At each milestone boundary, show the prop
 
 The ordering after v1.70 is a priority proposal, not a claim about user frequency; Phase 255 records that adopter frequency and comprehension are unmeasured. A specific high-impact defect can reorder the candidates.
 
+## Phase 261 recommendation for the next kickoff
+
+Start with the bounded Audit Events investigation from filtered events to a related billing record and back. Current source carries context for the primary Event link and omits it for related billing subjects. Confirm the operator consequence with one mounted example and enumerate the affected destinations before editing. Recovery and Webhooks retain their existing verification and take priority if a new source-backed task blocker appears. [Ranked disposition and reopening criteria](../phases/261-diminishing-returns-checkpoint/261-NEXT-JOB.md)
+
+Carry forward the existing first-pass review role, historical visual evidence limit and separate timestamp quick task. The milestone audit confirms the approved v1.70 delivery. A new kickoff selects any further scope.
+
 ## Source trail
 
 - [v1.69 audit](../milestones/v1.69-MILESTONE-AUDIT.md), [roadmap archive](../milestones/v1.69-ROADMAP.md), and [accepted requirements](../milestones/v1.69-REQUIREMENTS.md).
