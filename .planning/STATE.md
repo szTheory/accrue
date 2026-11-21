@@ -1,37 +1,36 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.69
-milestone_name: Audience & Brand-Aligned Admin Experience
-status: Awaiting next milestone
-stopped_at: v1.69 milestone archived locally after owner-accepted Phase 257.13 evidence limit
-last_updated: "2026-11-21T04:46:26.456Z"
-last_activity: 2026-11-20
-last_activity_desc: Milestone v1.69 completed and archived
-state_head: 3b5a0db1eeef30a29064f1cc0317cf066cefa3e7
+milestone: v1.70
+milestone_name: Admin UI Quality Continuation
+status: planning
+last_updated: "2026-11-21T11:51:13.370Z"
+last_activity: 2026-11-21
 progress:
-  total_phases: 18
-  completed_phases: 17
-  total_plans: 101
-  completed_plans: 101
-  percent: 94
-current_phase: null
-current_phase_name: null
-current_plan: null
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-20)
+See: .planning/PROJECT.md (updated 2026-11-21)
 
 **Core value:** A Phoenix developer can install Accrue and its companion admin UI and launch a real SaaS with subscription billing on day one, without avoidable integration or release risk.
 **Cross-project knowledge:** [Scrypath handoff verification](notes/2026-11-18-scrypath-handoff-verification.md) records the locally verified UI, Storybook, and dependency lessons; its confirmed token-parity and dependency findings are tracked in the pending todos below.
 
-**Milestone status:** v1.69 Audience & Brand-Aligned Admin Experience is archived locally with a `tech_debt` override closeout. The audit records 16/16 requirements, 17/18 phase verifications, 5/5 integration seams, and 5/5 end-to-end flows. The result is documented in [the v1.69 milestone audit](milestones/v1.69-MILESTONE-AUDIT.md).
+**Previous milestone:** v1.69 Audience & Brand-Aligned Admin Experience is archived locally with a `tech_debt` override closeout. The audit records 16/16 requirements, 17/18 phase verifications, 5/5 integration seams, and 5/5 end-to-end flows. See [the v1.69 milestone audit](milestones/v1.69-MILESTONE-AUDIT.md).
+**Current milestone:** v1.70 Admin UI Quality Continuation is active in planning. Its six requirements map to Phases 259–261; no phase implementation has started.
 **Accepted evidence limit:** Phase 257.13 remains `gaps_found`: six of 142 assigned visual cases have exact current visual-region matches and 136 remain unassessed. The owner accepted this limit on 2026-11-20. Operator comprehension remains unmeasured and nonblocking under the approved automated-check and independent-review contract.
-**Delivery boundary:** Local archive and tag only. No remote CI run, push, deployment, or publication is claimed. The CI guide now places dependency-free source and route checks before Node/BEAM setup; time savings were not measured.
-**Next action:** No owner action is needed for this closeout. Begin new scope through `$gsd-next` or `$gsd-new-milestone`.
+**Delivery boundary:** This milestone start records local planning only. No remote CI run, push, deployment, or publication is claimed. The CI guide now places dependency-free source and route checks before Node/BEAM setup; time savings were not measured.
+**Next action:** Plan Phase 259 from the [approved v1.70 requirements](REQUIREMENTS.md) and [roadmap](ROADMAP.md). The [kickoff note](notes/2026-11-21-admin-ui-quality-continuation.md) preserves the UI review role, visual evidence limits, and rolling priorities for the next milestone.
+
+## Milestone-start archive note
+
+Four historical working directories remain under `.planning/phases` (200, 233, 240, and 246), each with an existing archive under its original milestone. The routine outgoing-milestone cleanup would misfile these old directories under v1.69, so they were preserved untouched. New v1.70 phase numbering continues from the canonical roadmap at Phase 259.
 
 ## Deferred Verification
 
@@ -43,10 +42,11 @@ The owner accepted the specific visual-evidence deferral on 2026-11-20 to unbloc
 
 ## Current Position
 
-Phase: Milestone v1.69 complete
+Phase: Not started (requirements and roadmap defined)
 Plan: —
-Status: Awaiting next milestone
-Last activity: 2026-11-20 — Milestone v1.69 completed and archived
+Status: Planning complete; ready to plan Phase 259
+Last activity: 2026-11-21 — v1.70 requirements and roadmap defined
+
 
 ## Performance Metrics
 

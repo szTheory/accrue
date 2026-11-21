@@ -36,6 +36,8 @@ v1.49 **Realistic Demo App & Adoption Evidence** shipped on **2026-06-02**. The 
 
 **Latest completed milestone: v1.69 — Audience & Brand-Aligned Admin Experience, completed and archived locally 2026-11-20.** It delivered 16 verified requirements across 18 phases, 101 plans, and 101 summaries. Seventeen phase reports passed; Phase 257.13 retains an owner-accepted bounded visual-evidence gap: six of 142 assigned cases have exact current visual-region matches and 136 remain unassessed. Operator comprehension, live-provider outcomes, remote CI, deployment, and publication are not claimed. The source-bound integration audit found all five intended flows wired with no cross-phase blocker. See the [v1.69 archive](milestones/v1.69-ROADMAP.md), [audit](milestones/v1.69-MILESTONE-AUDIT.md), [requirements](milestones/v1.69-REQUIREMENTS.md), and [phase records](milestones/v1.69-phases/).
 
+**Active milestone:** v1.70 Admin UI Quality Continuation (Phases 259–261). The UI remains active work; its approved goal, priorities, current evidence limits, and future horizons are documented in the [v1.70 kickoff note](notes/2026-11-21-admin-ui-quality-continuation.md).
+
 **Previous milestone: v1.68 — UI Storybook Stress Testing, completed 2026-11-04.** All 22 requirements remain complete across Phases 252–254 (34 plans). See the [v1.68 archive](milestones/v1.68-ROADMAP.md), [requirements](milestones/v1.68-REQUIREMENTS.md), and [phase evidence](milestones/v1.68-phases/).
 
 **Previous milestone: v1.67 — Integration & CI Green, shipped 2026-10-26, released as 1.7.0.** All 12 requirements are Complete across Phases 249–251 (32 plans). What it delivered:
@@ -832,11 +834,36 @@ The v1.50→v1.54 arc (Admin UI Foundation → Depth Pass → Brand System → D
 
 **Closeout proof:** Phases 159–162; planning tag `v1.48`; see `.planning/MILESTONES.md` v1.48 entry.
 
+## Current Milestone: v1.70 Admin UI Quality Continuation
+
+**Goal:** Improve existing Admin jobs until no high-impact, source-backed improvement remains worth its cost; do not treat a milestone ending as a claim that the Admin UI is done.
+
+**Authority:** The owner selected this Admin UI quality continuation on 2026-11-21 after requesting the current UI state, the agent's role, and a prioritized rolling roadmap. This is an explicit strategy continuation under the stable-core posture, bounded to existing Admin behavior and UI.
+
+**Target features:**
+- Prove and improve one coherent questioned-payment investigation and eligible refund job through its real entry, supported facts/uncertainty, guarded action/result, and return context (Phase 259).
+- Fix only confirmed repeated cross-flow problems at shared source owners and check each affected Admin catalog consumer (Phase 260).
+- Review unresolved issue impact and cost, preserve evidence limits, and recommend continue-versus-change-focus with the next candidate visible (Phase 261).
+
+**Current state:** v1.69 established a source-linked Admin job/Storybook map and finished its accepted requirements; it did not establish that the UI is complete. Phase 257.13 has six exact matches among 142 assigned visual cases; 136 remain unassessed by owner-accepted disposition. Its report says the complete payment job has source review only and no saved whole-flow screenshot. The best current payment reference is an archived 1280×900 Light Storybook image at source revision `067126072abcbc9aa152675b66af0b7e62163635`; it is synthetic presentation evidence, not live-app or mounted-refund proof. See the [kickoff and rolling roadmap](notes/2026-11-21-admin-ui-quality-continuation.md).
+
+**Boundaries:** No new billing capability, Portal redesign, new Admin room, rebrand, Fablebook migration, broad dependency change, paid/agent critic framework, or automatic 136-case capture matrix. Keep behavior, authority, monetary meaning, identity, provider limits and uncertainty truthful. The previously waived manual comprehension gate remains nonblocking and unmeasured.
+
+**Separate maintenance candidate:** The `accrue_events.inserted_at` session-timezone bug remains a bounded GSD quick task, separate from this milestone.
+
+## v1.70 Working Role and Rolling UI Roadmap
+
+The agent leads first-pass whole-job design review and implementation from the JTBD map, catches basic defects before asking the owner to inspect, groups fixes at shared owners, and shares matched before/after screenshots with route/scenario/viewport/theme/zoom/source identity. The owner steers priorities and taste; the owner is not the primary defect detector. Each milestone boundary begins by showing a concrete next proposal and updating the roadmap. Full principles, source evidence, stop criteria, phase sequence, and next candidates live in [the kickoff note](notes/2026-11-21-admin-ui-quality-continuation.md); [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md) triggers it at the next milestone.
+
 ## Requirements
 
-### Active
+### Active v1.70 — Admin UI Quality Continuation
 
-No active milestone requirements are approved. The next milestone has not been scoped.
+- **UIQ-01..UIQ-03** — complete questioned-payment investigation and eligible refund job, with source-backed facts/uncertainty, production-owned composition, and mounted action/authority evidence (Phase 259).
+- **UIQ-04** — repair only confirmed repeated Admin findings at shared owners and recheck all affected consumers (Phase 260).
+- **UIQ-05..UIQ-06** — make a cost/impact-based diminishing-returns decision and preserve the next prioritized roadmap and kickoff lessons (Phase 261).
+
+Full atomic criteria and traceability: [v1.70 requirements](REQUIREMENTS.md). Active phases: [v1.70 roadmap](ROADMAP.md). Carry-forward roadmap: [kickoff note](notes/2026-11-21-admin-ui-quality-continuation.md) and [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md).
 
 Canonical completed requirements: [v1.69 requirements archive](milestones/v1.69-REQUIREMENTS.md). Previous completed requirements: [v1.68 archive](milestones/v1.68-REQUIREMENTS.md); Phases 252–254 are complete.
 
@@ -1188,4 +1215,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-20 after v1.69 milestone audit and local archival.*
+*Last updated: 2026-11-21 after approving and opening v1.70 Admin UI Quality Continuation.*

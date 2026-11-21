@@ -28,6 +28,13 @@
 
 - For the approved Admin design-review program, apply the [realistic-scenario and automated-acceptance decision](.planning/notes/2026-11-10-automated-review-realistic-scenarios.md). The owner explicitly replaced Phase 257's manual comprehension gate with useful automated checks and independent expert sanity review and authorized continuing. Keep real operator/adopter comprehension unmeasured; do not request the waived manual pass again or block the program on it. Escalate only a specific consequential decision or genuinely unavailable capability.
 
+## Milestone kickoff and ongoing UI focus
+
+- At each new-milestone kickoff, show the owner the proposed goal and a prioritized phase roadmap before changing milestone planning state. Include a concise current-state review when the proposed scope touches the Admin UI, then incorporate owner feedback before committing the roadmap.
+- Size the proposed work before choosing the GSD workflow: a single, bounded correctness fix with clear acceptance criteria should use `$gsd-quick` instead of being expanded into a milestone.
+- Do not treat completion of an Admin UI milestone or an accepted evidence limit as proof that the interface is finished. Keep prioritizing supported, meaningful UI improvements until the remaining work reaches diminishing returns; explain the remaining findings and their task impact before proposing a stop.
+- For UI-quality milestones, keep the owner-approved rolling priorities, role, stop criteria, and evidence limits in a linked planning note and a future-trigger seed so the next milestone kickoff can surface them without rebuilding the roadmap from scratch.
+
 ## Admin UI inventory before iteration
 
 - Before expanding an Admin visual matrix, classify the story and prove that a saved sample shows the actual intended composition and meaningful state content. A registry/contract card is documentation evidence. Missing specimens must retain exact case IDs, sources and explicit unassessed-state dispositions; do not generate a broad placeholder-image matrix or call this visual equivalence. Expand only when additional captures provide useful feedback. Apply this in planning as well as execution, so a capture-count contract cannot force low-value work.

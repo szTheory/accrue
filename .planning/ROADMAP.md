@@ -25,6 +25,7 @@
 - ✅ **v1.67 Integration & CI Green** — Phases 249–251 (shipped 2026-10-26, released 1.7.0) — [archive](milestones/v1.67-ROADMAP.md)
 - ✅ **v1.68 UI Storybook Stress Testing** — Phases 252–254 (completed 2026-11-04) — [archive](milestones/v1.68-ROADMAP.md)
 - ✅ **v1.69 Audience & Brand-Aligned Admin Experience** — Phases 255–258 (completed 2026-11-20; 18 phases, 101 plans) — [archive](milestones/v1.69-ROADMAP.md)
+- 🟡 **v1.70 Admin UI Quality Continuation** — Phases 259–261 (active; owner-approved 2026-11-21)
 
 ## Phases
 
@@ -58,6 +59,25 @@
 
 </details>
 
+<details open>
+<summary>🟡 v1.70 Admin UI Quality Continuation — ACTIVE</summary>
+
+**Goal:** Improve existing Admin jobs until no high-impact, source-backed improvement remains worth its cost. Do not treat milestone completion as a claim that the Admin UI is done.
+
+**Approved scope:** The full [kickoff, current-state review, working role, evidence limits, and rolling roadmap](notes/2026-11-21-admin-ui-quality-continuation.md) is durable and should be read before planning the next UI-quality milestone. Existing v1.68 research and the v1.69 JTBD/feedback artifacts are sufficient; broad discovery is not repeated.
+
+| Phase | Focus | Exit outcome |
+|---|---|---|
+| 259 — Payment/refund whole-flow pilot | Explain a questioned charge through the supported entry, sourced facts and uncertainty, and the existing guarded refund path where eligible. Agent-led whole-job review, source fixes, matched before/after evidence. | Production-owned story composition covers the complete job; mounted checks establish only actual authority, action, result and return effects; confirmed pilot defects are resolved or explicitly dispositioned. |
+| 260 — Confirmed cross-flow fixes | Recheck current source against the 2026-11-11 owner feedback and Phase 257.2 dispositions; choose confirmed repeated issues and fix at the shared owner across affected catalog consumers. | Every selected consumer is remeasured and reviewed; other observations are retained, resolved, or deferred with reason and owner consequence. |
+| 261 — Diminishing-returns checkpoint | Rank remaining issues and evidence gaps using task impact, recurrence, source confidence and cost. | High-impact findings are closed or explicitly dispositioned; the next Admin job or change of focus is recommended. No automatic 136-case capture quota and no blanket “UI complete” claim. |
+
+**Requirements:** [v1.70 requirement set](REQUIREMENTS.md) (`UIQ-01`–`UIQ-06`; all mapped).
+
+**Separate correctness candidate:** `accrue_events.inserted_at` session-timezone dependence is a bounded GSD quick task, not this UI milestone. Keep it visible in the [rolling roadmap](notes/2026-11-21-admin-ui-quality-continuation.md#prioritized-rolling-roadmap).
+
+</details>
+
 ## Planning Doctrine
 
 Accrue remains in **stable-core / demand-driven expansion** posture. New feature milestones require a concrete adopter failure mode, correctness/security/data-loss risk, repeated support issue, operational failure, or explicit strategy change recorded in `PROJECT.md` or `STRATEGY.md`.
@@ -66,10 +86,21 @@ Historical friction-backlog anchors remain canonical in the [v1.17 inventory](re
 
 Deferred StoreKit, Crosswake physical-device, and Admin UI ratchet work must be explicitly re-scoped by a future milestone before execution. Google Play remains backlogged in SEED-007 until Android is scheduled or a second adopter requires it.
 
-## Remaining Correctness Candidate
+## Separate Maintenance Candidate — GSD Quick
 
-**HIGH:** `accrue_events.inserted_at` still depends on the Postgres session timezone. A migration or application-side timestamp correction remains separate; fixed Storybook clocks do not resolve it. The remaining v1.67 future items stay recorded in [its requirements archive](milestones/v1.67-REQUIREMENTS.md#future-requirements).
+**HIGH:** `accrue_events.inserted_at` still depends on the Postgres session timezone. This is a separate, bounded correctness change for `$gsd-quick`; fixed Storybook clocks do not resolve it. Do not expand it into v1.70 or let UI work make it disappear from the roadmap. The remaining v1.67 future items stay recorded in [its requirements archive](milestones/v1.67-REQUIREMENTS.md#future-requirements).
+
+## Rolling UI Roadmap Beyond v1.70
+
+These are directional priorities, not approved future milestones. Refresh them at each milestone kickoff using current source, JTBD evidence, owner feedback, cost, and unresolved findings.
+
+| Priority | Candidate horizon | Entry trigger |
+|---|---|---|
+| 1 | Continue the highest-impact Admin job from the JTBD catalog; inspect recovery decisions and webhook delivery/replay first if current evidence confirms a gap. | Phase 261 finds a concrete unresolved task blocker or repeated shared-source defect. Re-rank by consequences and proof, not old finding counts. |
+| 2 | Complete additional existing Admin jobs across invoice/payment handoffs, activity context, Connect, and coupons; fix responsive, theme, copy, or hierarchy issues at their shared source. | Catalog and current owner feedback establish actionable gaps. Use only useful state/viewport evidence. |
+| 3 | Reassess remaining visual evidence limits and curated stories after selected jobs improve. | New evidence can change a design decision or verify a selected fix; no screenshot-count target. |
+| 4 | Consider host-brand-aware Portal customer journeys. | Admin work has diminishing returns and a concrete adopter or host need authorizes a separate scope. |
 
 ## Next
 
-No milestone is active. Start new scope with `$gsd-new-milestone` after reviewing the accepted v1.69 evidence limits and the independent `accrue_events.inserted_at` correctness candidate.
+v1.70 is active. Start with `$gsd-plan-phase 259` after this milestone-start commit. At the next milestone boundary, surface the proposal and current UI state, then carry forward [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md) and its linked roadmap.
