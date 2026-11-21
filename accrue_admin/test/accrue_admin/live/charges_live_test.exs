@@ -105,12 +105,23 @@ defmodule AccrueAdmin.ChargesLiveTest do
              "Customer details for Charge Customer"
            ]
 
-    assert Floki.attribute(customer_link, "href") == ["/billing/customers/#{charge.customer_id}"]
+    [customer_href] = Floki.attribute(customer_link, "href")
+    assert URI.parse(customer_href).path == "/billing/customers/#{charge.customer_id}"
+    assert {:ok, customer, _html} = live(conn, customer_href)
+
+    assert has_element?(
+             customer,
+             ".ax-detail-back-link a[href='/billing/payments?view=all']",
+             "Back to payments"
+           )
 
     card =
       Floki.find(document, ".ax-data-table-card") |> Enum.find(&(Floki.text(&1) =~ "ch_open"))
 
     assert card
+
+    assert Floki.attribute(Floki.find(card, "a.ax-link"), "href") == [payment_href]
+    assert Floki.attribute(Floki.find(card, "a.ax-muted"), "href") == [customer_href]
 
     assert length(
              Floki.find(
@@ -189,9 +200,8 @@ defmodule AccrueAdmin.ChargesLiveTest do
              "Customer details for Charge Customer"
            ]
 
-    assert Floki.attribute(customer_link, "href") == [
-             "/billing/customers/#{duplicate_customer.id}"
-           ]
+    [customer_href] = Floki.attribute(customer_link, "href")
+    assert URI.parse(customer_href).path == "/billing/customers/#{duplicate_customer.id}"
   end
 
   test "payment search guidance and secondary exact customer criteria match query semantics", %{

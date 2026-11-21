@@ -14,7 +14,7 @@
 
 ### Confirmed cross-flow corrections
 
-- [ ] **UIQ-04**: Confirmed repeated Admin UI defects selected from the JTBD catalog, current source, prior owner-feedback map, or Phase 259 are fixed at their lowest shared owner; every affected catalog consumer is rechecked, and unrelated or resolved historical findings retain explicit dispositions instead of being reopened by count.
+- [x] **UIQ-04**: Confirmed repeated Admin UI defects selected from the JTBD catalog, current source, prior owner-feedback map, or Phase 259 are fixed at their lowest shared owner; every affected catalog consumer is rechecked, and unrelated or resolved historical findings retain explicit dispositions instead of being reopened by count.
 
 ### Continue-or-stop decision
 
@@ -39,7 +39,7 @@
 | UIQ-01 | Phase 259 | Complete |
 | UIQ-02 | Phase 259 | Complete |
 | UIQ-03 | Phase 259 | Complete |
-| UIQ-04 | Phase 260 | Pending |
+| UIQ-04 | Phase 260 | Complete |
 | UIQ-05 | Phase 261 | Pending |
 | UIQ-06 | Phase 261 | Pending |
 

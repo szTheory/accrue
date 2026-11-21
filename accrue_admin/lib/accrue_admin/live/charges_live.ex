@@ -95,23 +95,19 @@ defmodule AccrueAdmin.Live.ChargesLive do
 
   @impl true
   def render(assigns) do
-    return_params = filter_params(assigns.params)
-
-    return_params =
-      if assigns.params["view"] == "all",
-        do: Map.put(return_params, "view", "all"),
-        else: return_params
+    filters = filter_params(assigns.params)
 
     assigns =
-      assign(
-        assigns,
-        :payment_return_path,
-        ScopedPath.build(
-          assigns.admin_mount_path,
-          "/payments",
-          assigns.current_owner_scope,
-          return_params
-        )
+      assign(assigns,
+        filters: filters,
+        collection_return:
+          ScopedPath.collection_return_params(
+            assigns.admin_mount_path,
+            "/payments",
+            assigns.current_owner_scope,
+            filters,
+            assigns.params["view"]
+          )
       )
 
     ~H"""
@@ -152,7 +148,7 @@ defmodule AccrueAdmin.Live.ChargesLive do
             <DataTable.filter_toolbar
               id="payments"
               filter_fields={payment_filter_fields()}
-              filter_params={filter_params(@params)}
+              filter_params={@filters}
               path={@table_path}
               preserve_params={Map.take(@params, ["view"])}
               clear_href={@table_path}
@@ -179,13 +175,13 @@ defmodule AccrueAdmin.Live.ChargesLive do
           render_filter_toolbar={false}
           clear_href={@table_path}
           columns={[
-            %{width: 32, label: "Payment", render: &payment_identity_cell(&1, @admin_mount_path, @current_owner_scope, @payment_return_path, :table)},
+            %{width: 32, label: "Payment", render: &payment_identity_cell(&1, @admin_mount_path, @current_owner_scope, @collection_return, :table)},
             %{width: 12, label: "Status", render: &status_summary/1},
             %{width: 12, label: "Amount", render: &amount_summary/1},
             %{width: 24, label: "Stripe fee", render: &fee_summary/1},
             %{width: 20, label: "Account type", render: &billing_signals_cell/1}
           ]}
-          card_title={&payment_identity_cell(&1, @admin_mount_path, @current_owner_scope, @payment_return_path, :card)}
+          card_title={&payment_identity_cell(&1, @admin_mount_path, @current_owner_scope, @collection_return, :card)}
           card_fields={[
             %{label: "Status", render: &status_summary/1},
             %{label: "Amount", render: &amount_summary/1},
@@ -295,13 +291,18 @@ defmodule AccrueAdmin.Live.ChargesLive do
     """
   end
 
-  defp payment_identity_cell(row, mount_path, owner_scope, return_path, presentation) do
+  defp payment_identity_cell(row, mount_path, owner_scope, collection_return, presentation) do
     payment_href =
-      ScopedPath.build(mount_path, "/payments/#{row.id}", owner_scope, %{
-        "return_to" => return_path
-      })
+      ScopedPath.build(mount_path, "/payments/#{row.id}", owner_scope, collection_return)
 
-    customer_href = scoped_path(mount_path, "/customers/#{row.customer_id}", owner_scope)
+    customer_href =
+      ScopedPath.build(
+        mount_path,
+        "/customers/#{row.customer_id}",
+        owner_scope,
+        collection_return
+      )
+
     customer_label = customer_label(row)
 
     {payment_id, payment_id_label, payment_id_copy_label} =

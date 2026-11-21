@@ -68,6 +68,17 @@ defmodule AccrueAdmin.ScopedPath do
   def build(mount_path, suffix, _owner_scope, _params), do: mount_path <> suffix
 
   @doc """
+  Builds return query parameters for links from a billing collection.
+
+  The collection supplies its encoded filters and selected view. The receiving detail page
+  validates the resulting origin against its mounted scope before rendering a back link.
+  """
+  def collection_return_params(mount_path, suffix, owner_scope, filters, view) do
+    params = if view == "all", do: Map.put(filters, "view", "all"), else: filters
+    %{"return_to" => build(mount_path, suffix, owner_scope, params)}
+  end
+
+  @doc """
   Validates a local list return URL and rebuilds it inside the current mount and owner scope.
 
   Only known list routes and their small query allowlists survive. The URL can preserve

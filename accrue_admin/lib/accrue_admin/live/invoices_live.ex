@@ -23,6 +23,7 @@ defmodule AccrueAdmin.Live.InvoicesLive do
 
   alias AccrueAdmin.Copy
   alias AccrueAdmin.Queries.Invoices
+  alias AccrueAdmin.ScopedPath
 
   @default_queue_status "open,uncollectible"
 
@@ -98,6 +99,21 @@ defmodule AccrueAdmin.Live.InvoicesLive do
 
   @impl true
   def render(assigns) do
+    filters = filter_params(assigns.params)
+
+    assigns =
+      assign(assigns,
+        filters: filters,
+        collection_return:
+          ScopedPath.collection_return_params(
+            assigns.admin_mount_path,
+            "/invoices",
+            assigns.current_owner_scope,
+            filters,
+            assigns.params["view"]
+          )
+      )
+
     ~H"""
     <AppShell.app_shell
       brand={@brand}
@@ -153,7 +169,7 @@ defmodule AccrueAdmin.Live.InvoicesLive do
           show_empty_clear={false}
           clear_href={@table_path}
           columns={[
-            %{width: 27, label: Copy.invoices_column_invoice(), render: &invoice_identity_cell(&1, @admin_mount_path, @current_owner_scope, :table)},
+            %{width: 27, label: Copy.invoices_column_invoice(), render: &invoice_identity_cell(&1, @admin_mount_path, @current_owner_scope, @collection_return, :table)},
             %{width: 14, label: Copy.invoices_column_status(), render: &status_summary/1},
             %{width: 18, label: Copy.invoices_column_balance(), render: &balance_summary/1},
             %{width: 14, label: Copy.invoices_column_due_date(), render: &due_date_summary(&1, :table)},
@@ -164,7 +180,7 @@ defmodule AccrueAdmin.Live.InvoicesLive do
             },
             %{width: 14, label: Copy.invoices_column_billing_signals(), render: &billing_signals_cell/1}
           ]}
-          card_title={&invoice_identity_cell(&1, @admin_mount_path, @current_owner_scope, :card)}
+          card_title={&invoice_identity_cell(&1, @admin_mount_path, @current_owner_scope, @collection_return, :card)}
           card_fields={[
             %{label: Copy.invoices_column_status(), render: &status_summary/1},
             %{label: Copy.invoices_column_balance(), render: &balance_summary/1},
@@ -178,7 +194,7 @@ defmodule AccrueAdmin.Live.InvoicesLive do
             %{
               id: :action,
               label: Copy.invoices_card_action(),
-              render: &invoice_action_cell(&1, @admin_mount_path, @current_owner_scope)
+              render: &invoice_action_cell(&1, @admin_mount_path, @current_owner_scope, @collection_return)
             }
           ]}
           filter_fields={invoice_filter_fields()}
@@ -203,7 +219,7 @@ defmodule AccrueAdmin.Live.InvoicesLive do
               <DataTable.filter_toolbar
                 id="invoices"
                 filter_fields={invoice_filter_fields()}
-                filter_params={filter_params(@params)}
+                filter_params={@filters}
                 path={@table_path}
                 preserve_params={preserved_params(@params)}
                 clear_href={@table_path}
@@ -272,9 +288,18 @@ defmodule AccrueAdmin.Live.InvoicesLive do
     """
   end
 
-  defp invoice_identity_cell(row, mount_path, owner_scope, surface) do
-    invoice_href = scoped_path(mount_path, "/invoices/#{row.id}", owner_scope)
-    customer_href = scoped_path(mount_path, "/customers/#{row.customer_id}", owner_scope)
+  defp invoice_identity_cell(row, mount_path, owner_scope, collection_return, surface) do
+    invoice_href =
+      ScopedPath.build(mount_path, "/invoices/#{row.id}", owner_scope, collection_return)
+
+    customer_href =
+      ScopedPath.build(
+        mount_path,
+        "/customers/#{row.customer_id}",
+        owner_scope,
+        collection_return
+      )
+
     invoice_label = row.number || row.processor_id || row.id
     processor_id = row.processor_id || to_string(row.id)
 
@@ -331,8 +356,8 @@ defmodule AccrueAdmin.Live.InvoicesLive do
 
   defp due_date_summary(_row, _presentation), do: Copy.invoices_due_date_unavailable()
 
-  defp invoice_action_cell(row, mount_path, owner_scope) do
-    href = scoped_path(mount_path, "/invoices/#{row.id}", owner_scope)
+  defp invoice_action_cell(row, mount_path, owner_scope, collection_return) do
+    href = ScopedPath.build(mount_path, "/invoices/#{row.id}", owner_scope, collection_return)
     label = Copy.invoices_card_action_label()
     accessible_label = "#{label} #{card_title(row)}"
 

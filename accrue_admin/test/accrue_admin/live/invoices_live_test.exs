@@ -72,6 +72,32 @@ defmodule AccrueAdmin.InvoicesLiveTest do
     assert html =~ "$75.00"
     assert html =~ "Automatic tax off"
     refute html =~ "ax-text-12"
+
+    document = Floki.parse_document!(html)
+    row = Floki.find(document, "tr[data-row-id='#{invoice.id}']")
+
+    links = Floki.find(row, ".ax-data-table-identity-primary a, a.ax-record-label")
+    assert length(links) == 2
+
+    [invoice_href, customer_href] = Floki.attribute(links, "href")
+
+    card_hrefs =
+      document
+      |> Floki.find(".ax-data-table-card[data-row-id='#{invoice.id}'] a")
+      |> Floki.attribute("href")
+
+    assert Enum.frequencies(card_hrefs) == %{invoice_href => 2, customer_href => 1}
+
+    for link <- links do
+      [destination] = Floki.attribute(link, "href")
+      assert {:ok, detail, _html} = live(conn, destination)
+
+      assert has_element?(
+               detail,
+               ".ax-detail-back-link a[href='/billing/invoices?status=open']",
+               "Back to invoices"
+             )
+    end
   end
 
   test "keeps invoice number, customer, and exact copyable processor ID on separate lines", %{
@@ -816,7 +842,10 @@ defmodule AccrueAdmin.InvoicesLiveTest do
     assert loading_html =~ ~s(aria-busy="true")
     assert loading_html =~ contract.states.loading
     loading_document = Floki.parse_document!(loading_html)
-    assert Floki.find(loading_document, "[data-role='loading-skeleton'] [data-skeleton-row]") != []
+
+    assert Floki.find(loading_document, "[data-role='loading-skeleton'] [data-skeleton-row]") !=
+             []
+
     assert Floki.find(loading_document, "[data-ax-result-count]") == []
   end
 

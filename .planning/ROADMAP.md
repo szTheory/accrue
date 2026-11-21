@@ -66,7 +66,7 @@
 **Approved scope:** The full [kickoff, current-state review, working role, evidence limits, and rolling roadmap](notes/2026-11-21-admin-ui-quality-continuation.md) is durable and should be read before planning the next UI-quality milestone. Existing v1.68 research and the v1.69 JTBD/feedback artifacts are sufficient; broad discovery is not repeated.
 
 - [x] **Phase 259: Payment/refund whole-flow pilot** — Improve the questioned-payment investigation and existing guarded refund job. (completed 2026-11-21)
-- [ ] **Phase 260: Confirmed cross-flow fixes** — Fix confirmed repeated problems at their shared source.
+- [x] **Phase 260: Confirmed cross-flow fixes** — Fix confirmed repeated problems at their shared source. (completed 2026-11-21)
 - [ ] **Phase 261: Diminishing-returns checkpoint** — Rank remaining findings and recommend the next focus.
 
 **Requirements:** [v1.70 requirement set](REQUIREMENTS.md) (`UIQ-01`–`UIQ-06`; all mapped).
@@ -132,4 +132,4 @@ These are directional priorities, not approved future milestones. Refresh them a
 
 ## Next
 
-v1.70 is active. Phase 259 is verified and Phase 260 is next. At the next milestone boundary, surface the proposal and current UI state, then carry forward [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md) and its linked roadmap.
+v1.70 is active. Phases 259 and 260 are verified and Phase 261 is next. At the next milestone boundary, surface the proposal and current UI state, then carry forward [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md) and its linked roadmap.
