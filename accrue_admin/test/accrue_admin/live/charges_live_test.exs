@@ -93,7 +93,10 @@ defmodule AccrueAdmin.ChargesLiveTest do
              "Payment details for Charge Customer, payment ch_open"
            ]
 
-    assert Floki.attribute(payment_link, "href") == ["/billing/payments/#{charge.id}"]
+    [payment_href] = Floki.attribute(payment_link, "href")
+    payment_uri = URI.parse(payment_href)
+    assert payment_uri.path == "/billing/payments/#{charge.id}"
+    assert URI.decode_query(payment_uri.query) == %{"return_to" => "/billing/payments?view=all"}
 
     customer_link = Floki.find(row, "a.ax-muted") |> List.first()
     assert String.trim(Floki.text(customer_link)) == "Customer details"
@@ -177,7 +180,8 @@ defmodule AccrueAdmin.ChargesLiveTest do
              "Payment details for Charge Customer, payment #{local_id}"
            ]
 
-    assert Floki.attribute(payment_link, "href") == ["/billing/payments/#{local_id}"]
+    [payment_href] = Floki.attribute(payment_link, "href")
+    assert URI.parse(payment_href).path == "/billing/payments/#{local_id}"
 
     customer_link = Floki.find(local_row, "a.ax-muted") |> List.first()
 
@@ -270,6 +274,28 @@ defmodule AccrueAdmin.ChargesLiveTest do
     initial_document = Floki.parse_document!(html)
     [clear_link] = Floki.find(initial_document, "a[data-ax-clear-all]")
     assert Floki.attribute(clear_link, "href") == ["/billing/payments?org=payment-owner"]
+
+    [payment_path] =
+      initial_document
+      |> Floki.find("tr a[aria-label$='payment ch_payment_scope_owner']")
+      |> Floki.attribute("href")
+
+    assert {:ok, _detail, detail_html} = live(conn, payment_path)
+
+    [return_path] =
+      detail_html
+      |> Floki.parse_document!()
+      |> Floki.find(".ax-detail-back-link a")
+      |> Floki.attribute("href")
+
+    assert URI.parse(return_path).path == "/billing/payments"
+
+    assert URI.decode_query(URI.parse(return_path).query) == %{
+             "org" => "payment-owner",
+             "view" => "all",
+             "status" => "succeeded",
+             "fees_settled" => "true"
+           }
 
     payment_form = element(view, "[data-role='filter-form']")
 
@@ -534,7 +560,10 @@ defmodule AccrueAdmin.ChargesLiveTest do
     assert loading_html =~ ~s(aria-busy="true")
     assert loading_html =~ contract.states.loading
     loading_document = Floki.parse_document!(loading_html)
-    assert Floki.find(loading_document, "[data-role='loading-skeleton'] [data-skeleton-row]") != []
+
+    assert Floki.find(loading_document, "[data-role='loading-skeleton'] [data-skeleton-row]") !=
+             []
+
     assert Floki.find(loading_document, "[data-ax-result-count]") == []
   end
 

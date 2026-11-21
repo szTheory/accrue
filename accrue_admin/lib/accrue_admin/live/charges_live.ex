@@ -22,6 +22,7 @@ defmodule AccrueAdmin.Live.ChargesLive do
 
   alias AccrueAdmin.Copy
   alias AccrueAdmin.Queries.Charges
+  alias AccrueAdmin.ScopedPath
 
   @default_queue_status "failed"
 
@@ -94,6 +95,25 @@ defmodule AccrueAdmin.Live.ChargesLive do
 
   @impl true
   def render(assigns) do
+    return_params = filter_params(assigns.params)
+
+    return_params =
+      if assigns.params["view"] == "all",
+        do: Map.put(return_params, "view", "all"),
+        else: return_params
+
+    assigns =
+      assign(
+        assigns,
+        :payment_return_path,
+        ScopedPath.build(
+          assigns.admin_mount_path,
+          "/payments",
+          assigns.current_owner_scope,
+          return_params
+        )
+      )
+
     ~H"""
     <AppShell.app_shell
       brand={@brand}
@@ -159,13 +179,13 @@ defmodule AccrueAdmin.Live.ChargesLive do
           render_filter_toolbar={false}
           clear_href={@table_path}
           columns={[
-            %{width: 32, label: "Payment", render: &payment_identity_cell(&1, @admin_mount_path, @current_owner_scope, :table)},
+            %{width: 32, label: "Payment", render: &payment_identity_cell(&1, @admin_mount_path, @current_owner_scope, @payment_return_path, :table)},
             %{width: 12, label: "Status", render: &status_summary/1},
             %{width: 12, label: "Amount", render: &amount_summary/1},
             %{width: 24, label: "Stripe fee", render: &fee_summary/1},
             %{width: 20, label: "Account type", render: &billing_signals_cell/1}
           ]}
-          card_title={&payment_identity_cell(&1, @admin_mount_path, @current_owner_scope, :card)}
+          card_title={&payment_identity_cell(&1, @admin_mount_path, @current_owner_scope, @payment_return_path, :card)}
           card_fields={[
             %{label: "Status", render: &status_summary/1},
             %{label: "Amount", render: &amount_summary/1},
@@ -275,8 +295,12 @@ defmodule AccrueAdmin.Live.ChargesLive do
     """
   end
 
-  defp payment_identity_cell(row, mount_path, owner_scope, presentation) do
-    payment_href = scoped_path(mount_path, "/payments/#{row.id}", owner_scope)
+  defp payment_identity_cell(row, mount_path, owner_scope, return_path, presentation) do
+    payment_href =
+      ScopedPath.build(mount_path, "/payments/#{row.id}", owner_scope, %{
+        "return_to" => return_path
+      })
+
     customer_href = scoped_path(mount_path, "/customers/#{row.customer_id}", owner_scope)
     customer_label = customer_label(row)
 

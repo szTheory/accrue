@@ -8,9 +8,9 @@
 
 ### Whole payment investigation and refund job
 
-- [ ] **UIQ-01**: An Admin operator can investigate a questioned payment from its supported entry point, identify the billed customer and owner, understand the local/provider status and available evidence, and know what is confirmed, pending, missing, or unknown without invented certainty.
-- [ ] **UIQ-02**: Where the existing charge is eligible and the current actor is authorized, an Admin operator can review and submit a refund for the exact payment and amount/currency, receive a truthful confirmed/pending/failed/unknown outcome, and return to the prior task context; dismissal or an unsupported state does not imply a refund occurred.
-- [ ] **UIQ-03**: The complete payment investigation/refund job is reviewed as a coherent production-owned composition, with static story evidence separated from mounted authority/action proof; applicable success, uncertainty, ineligible, narrow-layout, and theme states are represented with source-bound evidence and explicit limits.
+- [x] **UIQ-01**: An Admin operator can investigate a questioned payment from its supported entry point, identify the billed customer and owner, understand the local/provider status and available evidence, and know what is confirmed, pending, missing, or unknown without invented certainty.
+- [x] **UIQ-02**: Where the existing charge is eligible and the current actor is authorized, an Admin operator can review and submit a refund for the exact payment and amount/currency, receive a truthful confirmed/pending/failed/unknown outcome, and return to the prior task context; dismissal or an unsupported state does not imply a refund occurred.
+- [x] **UIQ-03**: The complete payment investigation/refund job is reviewed as a coherent production-owned composition, with static story evidence separated from mounted authority/action proof; applicable success, uncertainty, ineligible, narrow-layout, and theme states are represented with source-bound evidence and explicit limits.
 
 ### Confirmed cross-flow corrections
 
@@ -36,9 +36,9 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| UIQ-01 | Phase 259 | Pending |
-| UIQ-02 | Phase 259 | Pending |
-| UIQ-03 | Phase 259 | Pending |
+| UIQ-01 | Phase 259 | Complete |
+| UIQ-02 | Phase 259 | Complete |
+| UIQ-03 | Phase 259 | Complete |
 | UIQ-04 | Phase 260 | Pending |
 | UIQ-05 | Phase 261 | Pending |
 | UIQ-06 | Phase 261 | Pending |

@@ -1683,6 +1683,8 @@ defmodule AccrueAdmin.ChargeLiveTest do
 
   defp assert_payment_result_order(html) do
     markers = [
+      ~s(data-component-group="detail-header-metadata-actions"),
+      ~s(data-role="refund-outcome"),
       "data-ax-summary-list",
       ~s(data-ax-drill-section="fee-breakdown"),
       ~s(data-ax-drill-section="refunds"),
@@ -1690,8 +1692,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
       ~s(data-ax-drill-section="related-references"),
       ~s(data-ax-drill-section="stored-provider-evidence"),
       "data-ax-lazy-activity",
-      "data-ax-lazy-json",
-      ~s(data-role="refund-outcome")
+      "data-ax-lazy-json"
     ]
 
     positions =

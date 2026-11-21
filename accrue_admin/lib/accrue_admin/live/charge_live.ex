@@ -378,14 +378,67 @@ defmodule AccrueAdmin.Live.ChargeLive do
         <Detail.summary_card eyebrow="Payment detail" title={@charge.processor_id || @charge.id}>
           <:status><StatusBadge.status_badge status={status_badge(@charge.status)} label={humanize(@charge.status)} /></:status>
           <:facts>
-            <span><strong>Charge amount</strong> <%= money_text(@charge.amount_cents, @charge.currency) %></span>
+            <span><strong>Charge amount</strong> <%= qualified_money_text(@charge.amount_cents, @charge.currency) %></span>
             <span><strong>Billed customer</strong> <%= customer_label(@customer) %></span>
+            <span><strong>Billed owner</strong> <%= charge_owner_summary(@customer, @current_owner_scope) %></span>
           </:facts>
         </Detail.summary_card>
 
-        <Detail.summary_list rows={summary_rows(@charge, @customer, @breakdown, @current_owner_scope)} />
-
         <FlashGroup.flash_group :if={is_nil(@refund_outcome)} flashes={@flashes} />
+
+        <section
+          :if={@refund_outcome}
+          class="ax-card ax-refund-outcome"
+          data-role="refund-outcome"
+          data-status={@refund_outcome.status}
+          data-kind={@refund_outcome.kind}
+        >
+          <h2 class="ax-heading"><%= refund_outcome_heading(@refund_outcome.kind) %></h2>
+          <FlashGroup.flash_group flashes={@flashes} />
+          <Detail.summary_list
+            rows={refund_outcome_rows(@refund_outcome, @customer, @current_owner_scope)}
+          />
+          <p :if={not @storybook_static_preview?} class="ax-body">
+            <a class="ax-link" href="#charge-activity" phx-click="load_activity">View payment activity</a>
+          </p>
+          <p :if={@storybook_static_preview?} class="ax-body">
+            This static sample does not load provider events.
+            <a class="ax-link" href="#charge-activity">View payment activity</a>
+            to review the available evidence.
+          </p>
+        </section>
+
+        <section :if={refund_action_available?(@charge, @refunds, @refund_outcome)} class="ax-card" data-ax-action-band>
+          <header class="ax-page-header ax-detail-action-band">
+            <div>
+              <h2 class="ax-detail-section-title">Refund payment</h2>
+              <p class="ax-body ax-measure">
+                Review the refundable amount before submitting a refund.
+              </p>
+            </div>
+            <div class="ax-page-actions">
+              <button
+                :if={refund_action_available?(@charge, @refunds, @refund_outcome) and not @storybook_static_preview?}
+                type="button"
+                class="ax-button ax-button-primary"
+                phx-click="open_refund_drawer"
+                data-ax-primary-action
+                aria-label={Copy.action_hidden_context("Refund", resource: "charge", object: @charge.processor_id || @charge.id)}
+              >
+                Refund charge
+              </button>
+              <p
+                :if={@storybook_static_preview? and is_integer(refundable_minor(@charge, @refunds)) and refundable_minor(@charge, @refunds) > 0}
+                class="ax-body"
+                data-role="storybook-static-refund-action"
+              >
+                This static sample shows refund eligibility; it does not submit a refund.
+              </p>
+            </div>
+          </header>
+        </section>
+
+        <Detail.summary_list rows={summary_rows(@charge, @customer, @current_owner_scope)} />
 
         <section class="ax-stack-xl" aria-label="Charge details">
           <details class="ax-detail-section" data-ax-drill-section="fee-breakdown" open>
@@ -551,58 +604,6 @@ defmodule AccrueAdmin.Live.ChargeLive do
             <p :if={@raw_json_error?} class="ax-body" role="alert">Charge payload could not be loaded. Open the section to try again.</p>
           <% end %>
         </details>
-
-        <section
-          :if={@refund_outcome}
-          class="ax-card ax-refund-outcome"
-          data-role="refund-outcome"
-          data-status={@refund_outcome.status}
-          data-kind={@refund_outcome.kind}
-        >
-          <h2 class="ax-heading"><%= refund_outcome_heading(@refund_outcome.kind) %></h2>
-          <FlashGroup.flash_group flashes={@flashes} />
-          <Detail.summary_list
-            rows={refund_outcome_rows(@refund_outcome, @customer, @current_owner_scope)}
-          />
-          <p :if={not @storybook_static_preview?} class="ax-body">
-            <a class="ax-link" href="#charge-activity" phx-click="load_activity">View payment activity</a>
-          </p>
-          <p :if={@storybook_static_preview?} class="ax-body">
-            This static sample does not load provider events.
-            <a class="ax-link" href="#charge-activity">View payment activity</a>
-            to review the available evidence.
-          </p>
-        </section>
-
-        <section :if={refund_action_available?(@charge, @refunds, @refund_outcome)} class="ax-card ax-detail-action-band" data-ax-action-band>
-          <header class="ax-page-header">
-            <div>
-              <h2 class="ax-heading">Refund payment</h2>
-              <p class="ax-body ax-measure">
-                Review the refundable amount before submitting a refund.
-              </p>
-            </div>
-            <div class="ax-page-actions">
-              <button
-                :if={refund_action_available?(@charge, @refunds, @refund_outcome) and not @storybook_static_preview?}
-                type="button"
-                class="ax-button ax-button-primary"
-                phx-click="open_refund_drawer"
-                data-ax-primary-action
-                aria-label={Copy.action_hidden_context("Refund", resource: "charge", object: @charge.processor_id || @charge.id)}
-              >
-                Refund charge
-              </button>
-              <p
-                :if={@storybook_static_preview? and is_integer(refundable_minor(@charge, @refunds)) and refundable_minor(@charge, @refunds) > 0}
-                class="ax-body"
-                data-role="storybook-static-refund-action"
-              >
-                This static sample shows refund eligibility; it does not submit a refund.
-              </p>
-            </div>
-          </header>
-        </section>
 
         <div
           :if={
@@ -795,20 +796,20 @@ defmodule AccrueAdmin.Live.ChargeLive do
       <section
         class="ax-refund-confirm-panel__group"
         role="group"
-        aria-label="Payment target"
-        data-role="refund-target"
-      >
-        <h4 class="ax-refund-confirm-panel__group-title">Payment target</h4>
-        <Detail.detail_field_list fields={@review_fields.target} />
-      </section>
-      <section
-        class="ax-refund-confirm-panel__group"
-        role="group"
         aria-label="Refund amount"
         data-role="refund-amount"
       >
         <h4 class="ax-refund-confirm-panel__group-title">Refund amount</h4>
         <Detail.detail_field_list fields={@review_fields.amount} />
+      </section>
+      <section
+        class="ax-refund-confirm-panel__group"
+        role="group"
+        aria-label="Payment target"
+        data-role="refund-target"
+      >
+        <h4 class="ax-refund-confirm-panel__group-title">Payment target</h4>
+        <Detail.detail_field_list fields={@review_fields.target} />
       </section>
       <p class="ax-body ax-measure ax-refund-confirm-panel__caveat" data-role="refund-settlement-caveat">
         This creates a refund request in Accrue. Provider acceptance or a new refund record does not confirm settlement; check charge activity for the observed result.
@@ -1200,11 +1201,9 @@ defmodule AccrueAdmin.Live.ChargeLive do
     end
   end
 
-  defp summary_rows(charge, customer, _breakdown, scope) do
+  defp summary_rows(charge, customer, scope) do
     [
       %{label: Copy.charge_scope_label(), value: charge_scope_summary(scope)},
-      %{label: "Billed customer", value: customer_label(customer)},
-      %{label: "Billed owner", value: charge_owner_summary(customer, scope)},
       %{
         label: "Billed owner record ID",
         value:
@@ -1237,10 +1236,6 @@ defmodule AccrueAdmin.Live.ChargeLive do
       },
       %{label: "Provider", value: charge.processor || unknown_evidence()},
       %{label: "Provider status", value: stored_charge_status(charge.status)},
-      %{
-        label: "Charge amount",
-        value: qualified_money_text(charge.amount_cents, charge.currency)
-      },
       %{
         label: "Refund rows total",
         value: refund_rows_total(charge.refunds || [], charge.currency)

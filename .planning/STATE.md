@@ -2,15 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v1.70
 milestone_name: Admin UI Quality Continuation
+current_phase: 260
+current_phase_name: Confirmed cross-flow fixes
 status: planning
-last_updated: "2026-11-21T11:51:13.370Z"
+stopped_at: Phase 259 complete, ready to plan Phase 260
+last_updated: "2026-11-21T14:14:38.090Z"
 last_activity: 2026-11-21
+last_activity_desc: Phase 259 complete, transitioned to Phase 260
+state_head: ae6fdf52151d9d0d42fe10c5dec90a3bdaae7806
 progress:
-  total_phases: 0
-  completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
-  percent: 0
+  total_phases: 3
+  completed_phases: 1
+  total_plans: 1
+  completed_plans: 1
+  percent: 33
 ---
 
 # Project State
@@ -23,10 +28,10 @@ See: .planning/PROJECT.md (updated 2026-11-21)
 **Cross-project knowledge:** [Scrypath handoff verification](notes/2026-11-18-scrypath-handoff-verification.md) records the locally verified UI, Storybook, and dependency lessons; its confirmed token-parity and dependency findings are tracked in the pending todos below.
 
 **Previous milestone:** v1.69 Audience & Brand-Aligned Admin Experience is archived locally with a `tech_debt` override closeout. The audit records 16/16 requirements, 17/18 phase verifications, 5/5 integration seams, and 5/5 end-to-end flows. See [the v1.69 milestone audit](milestones/v1.69-MILESTONE-AUDIT.md).
-**Current milestone:** v1.70 Admin UI Quality Continuation is active in planning. Its six requirements map to Phases 259–261; no phase implementation has started.
+**Current milestone:** v1.70 Admin UI Quality Continuation is active. Phase 259 verified the payment investigation and refund pilot. Phase 260 owns the confirmed collection-return fixes.
 **Accepted evidence limit:** Phase 257.13 remains `gaps_found`: six of 142 assigned visual cases have exact current visual-region matches and 136 remain unassessed. The owner accepted this limit on 2026-11-20. Operator comprehension remains unmeasured and nonblocking under the approved automated-check and independent-review contract.
 **Delivery boundary:** This milestone start records local planning only. No remote CI run, push, deployment, or publication is claimed. The CI guide now places dependency-free source and route checks before Node/BEAM setup; time savings were not measured.
-**Next action:** Plan Phase 259 from the [approved v1.70 requirements](REQUIREMENTS.md) and [roadmap](ROADMAP.md). The [kickoff note](notes/2026-11-21-admin-ui-quality-continuation.md) preserves the UI review role, visual evidence limits, and rolling priorities for the next milestone.
+**Next action:** Carry the confirmed adjacent Invoice and customer return findings into Phase 260. See the [Phase 259 verification](phases/259-payment-refund-whole-flow-pilot/259-VERIFICATION.md), [requirements](REQUIREMENTS.md), and [kickoff note](notes/2026-11-21-admin-ui-quality-continuation.md).
 
 ## Milestone-start archive note
 
@@ -42,17 +47,17 @@ The owner accepted the specific visual-evidence deferral on 2026-11-20 to unbloc
 
 ## Current Position
 
-Phase: Not started (requirements and roadmap defined)
-Plan: —
-Status: Planning complete; ready to plan Phase 259
-Last activity: 2026-11-21 — v1.70 requirements and roadmap defined
+Phase: 260 — Confirmed cross-flow fixes
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-11-21 — Phase 259 complete, transitioned to Phase 260
 
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 352
+- Total plans completed: 353
 - Average duration: —
 - Total execution time: —
 
@@ -103,6 +108,7 @@ Last activity: 2026-11-21 — v1.70 requirements and roadmap defined
 | 257.11 | 3 | - | - |
 | 257.12 | 4 | - | - |
 | 258 | 1 | - | - |
+| 259 | 1 | - | - |
 **Per-Plan Metrics:**
 
 | Plan | Duration | Tasks | Files |
@@ -1037,7 +1043,7 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 ## Session Continuity
 
 Last session: 2026-11-19T20:03:26.183Z
-Stopped at: Phase 256 complete, ready to verify Phase 257.13
+Stopped at: Phase 259 complete, ready to plan Phase 260
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):

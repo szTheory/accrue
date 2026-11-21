@@ -7,6 +7,23 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
   alias AccrueAdmin.Storybook.AdminCatalogStory
   alias PhoenixStorybook.Stories.Variation
 
+  @payment_step_labels %{
+    "payment-entry" => "Find the payment",
+    "payment-review" => "Review payment facts",
+    "refund-review" => "Review the refund",
+    "dispatch-boundary" => "Before submission",
+    "uncertain-result" => "Check an uncertain result",
+    "payment-return" => "Return to payments"
+  }
+  @payment_alternates [
+    {"result_confirmed", "Refund confirmed"},
+    {"result_pending", "Refund pending"},
+    {"result_failed", "Refund declined"},
+    {"result_unconfirmed", "Outcome not confirmed"},
+    {"missing_evidence", "Missing payment evidence"},
+    {"zero_refundable", "No refundable balance"}
+  ]
+
   def doc,
     do:
       "Invoice and payment review flows with production compositions and explicit evidence limits."
@@ -39,6 +56,9 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
     assigns =
       Phoenix.Component.assign(assigns,
         flow_id: flow_id,
+        payment?: payment?,
+        payment_step_labels: @payment_step_labels,
+        payment_alternates: @payment_alternates,
         title:
           if(payment?, do: "Payment and refund investigation", else: "Invoice investigation"),
         intro:
@@ -71,6 +91,17 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
         <h1 class="ax-heading-xl">{@title}</h1>
         <p class="ax-body">{@intro}</p>
       </header>
+      <nav :if={@payment?} aria-label="Payment investigation steps" class="ax-detail-actions-row">
+        <a :for={step <- @steps} class="ax-chip ax-link" href={"##{step.id}"}>{Map.get(@payment_step_labels, step.id, step.decision)}</a>
+      </nav>
+      <details :if={@payment?}>
+        <summary class="ax-link">Other payment and refund states</summary>
+        <ul class="ax-stack-sm">
+          <li :for={{state, label} <- @payment_alternates}>
+            <a class="ax-link" href={payment_story_href(state)}>{label}</a>
+          </li>
+        </ul>
+      </details>
       <ol class="ax-stack-lg ax-flow-steps">
         <li :for={step <- @steps} id={step.id} class="ax-stack-sm ax-flow-step" data-flow-step={step.id} data-catalog-child={step.entry_id}>
           <h2 class="ax-heading-md">{step.decision}</h2>
@@ -92,6 +123,12 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
   defp resolve_flow(%{tab: :payment_journey}), do: "flow.payment-investigation"
   defp resolve_flow(%{tab: "payment_journey"}), do: "flow.payment-investigation"
   defp resolve_flow(_assigns), do: "flow.invoice-investigation"
+
+  defp payment_story_href(state) do
+    AdminCatalogStory.catalog_story_href(%{story_refs: ["storybook/pages/payment.story.exs"]}, %{
+      "tab" => state
+    })
+  end
 
   defp render_step(%{id: step_id, entry_id: entry_id, state: state}, flow_id) do
     Phoenix.LiveViewTest.__render_component__(

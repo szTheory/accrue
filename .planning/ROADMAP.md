@@ -59,24 +59,53 @@
 
 </details>
 
-<details open>
-<summary>🟡 v1.70 Admin UI Quality Continuation — ACTIVE</summary>
+## v1.70 Admin UI Quality Continuation
 
 **Goal:** Improve existing Admin jobs until no high-impact, source-backed improvement remains worth its cost. Do not treat milestone completion as a claim that the Admin UI is done.
 
 **Approved scope:** The full [kickoff, current-state review, working role, evidence limits, and rolling roadmap](notes/2026-11-21-admin-ui-quality-continuation.md) is durable and should be read before planning the next UI-quality milestone. Existing v1.68 research and the v1.69 JTBD/feedback artifacts are sufficient; broad discovery is not repeated.
 
-| Phase | Focus | Exit outcome |
-|---|---|---|
-| 259 — Payment/refund whole-flow pilot | Explain a questioned charge through the supported entry, sourced facts and uncertainty, and the existing guarded refund path where eligible. Agent-led whole-job review, source fixes, matched before/after evidence. | Production-owned story composition covers the complete job; mounted checks establish only actual authority, action, result and return effects; confirmed pilot defects are resolved or explicitly dispositioned. |
-| 260 — Confirmed cross-flow fixes | Recheck current source against the 2026-11-11 owner feedback and Phase 257.2 dispositions; choose confirmed repeated issues and fix at the shared owner across affected catalog consumers. | Every selected consumer is remeasured and reviewed; other observations are retained, resolved, or deferred with reason and owner consequence. |
-| 261 — Diminishing-returns checkpoint | Rank remaining issues and evidence gaps using task impact, recurrence, source confidence and cost. | High-impact findings are closed or explicitly dispositioned; the next Admin job or change of focus is recommended. No automatic 136-case capture quota and no blanket “UI complete” claim. |
+- [x] **Phase 259: Payment/refund whole-flow pilot** — Improve the questioned-payment investigation and existing guarded refund job. (completed 2026-11-21)
+- [ ] **Phase 260: Confirmed cross-flow fixes** — Fix confirmed repeated problems at their shared source.
+- [ ] **Phase 261: Diminishing-returns checkpoint** — Rank remaining findings and recommend the next focus.
 
 **Requirements:** [v1.70 requirement set](REQUIREMENTS.md) (`UIQ-01`–`UIQ-06`; all mapped).
 
 **Separate correctness candidate:** `accrue_events.inserted_at` session-timezone dependence is a bounded GSD quick task, not this UI milestone. Keep it visible in the [rolling roadmap](notes/2026-11-21-admin-ui-quality-continuation.md#prioritized-rolling-roadmap).
 
-</details>
+## Phase Details
+
+### Phase 259: Payment/refund whole-flow pilot
+
+**Goal**: Explain a questioned charge through the supported entry, sourced facts and uncertainty, and the existing guarded refund path where eligible. Review the whole job, fix confirmed defects and capture matched before/after evidence.
+**Depends on**: Nothing (first phase of v1.70)
+**Requirements**: UIQ-01, UIQ-02, UIQ-03
+**UI hint**: yes
+**Success Criteria** (what must be true):
+1. The production-owned Storybook composition covers the complete operator job and its applicable states.
+2. Mounted checks establish actual authority, action, result and return effects in the test environment.
+3. The job-level review includes matched before/after evidence and resolves or explicitly dispositions confirmed pilot defects.
+
+### Phase 260: Confirmed cross-flow fixes
+
+**Goal**: Recheck current source against the 2026-11-11 owner feedback and Phase 257.2 dispositions, then fix confirmed repeated issues at their shared source across affected catalog consumers.
+**Depends on**: Phase 259
+**Requirements**: UIQ-04
+**UI hint**: yes
+**Success Criteria** (what must be true):
+1. Every selected affected consumer is remeasured and reviewed.
+2. Other observations are retained, resolved or deferred with reasons and the operator consequences.
+
+### Phase 261: Diminishing-returns checkpoint
+
+**Goal**: Rank remaining issues and evidence gaps by task impact, recurrence, source confidence and cost.
+**Depends on**: Phase 260
+**Requirements**: UIQ-05, UIQ-06
+**UI hint**: no
+**Success Criteria** (what must be true):
+1. High-impact findings are closed or explicitly dispositioned while accepted evidence limits remain visible.
+2. The recommendation identifies the next Admin job or change of focus and links the updated rolling roadmap and kickoff seed.
+3. The review selects evidence by decision value and preserves the 136-case limit and separate timezone quick task.
 
 ## Planning Doctrine
 
@@ -103,4 +132,4 @@ These are directional priorities, not approved future milestones. Refresh them a
 
 ## Next
 
-v1.70 is active. Start with `$gsd-plan-phase 259` after this milestone-start commit. At the next milestone boundary, surface the proposal and current UI state, then carry forward [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md) and its linked roadmap.
+v1.70 is active. Phase 259 is verified and Phase 260 is next. At the next milestone boundary, surface the proposal and current UI state, then carry forward [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md) and its linked roadmap.

@@ -40,6 +40,17 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
 
     flow_html = flow_view |> render() |> Floki.parse_document!()
     assert length(Floki.find(flow_html, flow_selector)) == 1
+    stage_links = Floki.find(flow_html, "nav[aria-label='Payment investigation steps'] a")
+
+    assert Floki.attribute(stage_links, "href") ==
+             ~w(#payment-entry #payment-review #refund-review #dispatch-boundary #uncertain-result #payment-return)
+
+    assert has_element?(
+             flow_view,
+             "a[href='../pages/payment?tab=result_pending']",
+             "Refund pending"
+           )
+
     refute has_element?(flow_view, ".phx-server-error")
   end
 
