@@ -2,56 +2,57 @@
 gsd_state_version: "1.0"
 milestone: v1.69
 milestone_name: Audience & Brand-Aligned Admin Experience
-current_phase: "257.13"
-current_phase_name: Residual billing detail evidence and legibility
-current_plan: 4
-status: executing
-stopped_at: Completed 257.13-03-PLAN.md
-last_updated: "2026-11-19T20:03:29.076Z"
-last_activity: 2026-11-19
-last_activity_desc: Completed Phase 257.13 Plan 01; Plan 02 is next
-state_head: fc7fa349516916f5b4730a4145566e82c5911b9a
+status: Awaiting next milestone
+stopped_at: v1.69 milestone archived locally after owner-accepted Phase 257.13 evidence limit
+last_updated: "2026-11-21T04:46:26.456Z"
+last_activity: 2026-11-20
+last_activity_desc: Milestone v1.69 completed and archived
+state_head: 3b5a0db1eeef30a29064f1cc0317cf066cefa3e7
 progress:
   total_phases: 18
-  completed_phases: 16
-  total_plans: 96
-  completed_plans: 95
-  percent: 89
+  completed_phases: 17
+  total_plans: 101
+  completed_plans: 101
+  percent: 94
+current_phase: null
+current_phase_name: null
+current_plan: null
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-17)
+See: .planning/PROJECT.md (updated 2026-11-20)
 
 **Core value:** A Phoenix developer can install Accrue and its companion admin UI and launch a real SaaS with subscription billing on day one, without avoidable integration or release risk.
 **Cross-project knowledge:** [Scrypath handoff verification](notes/2026-11-18-scrypath-handoff-verification.md) records the locally verified UI, Storybook, and dependency lessons; its confirmed token-parity and dependency findings are tracked in the pending todos below.
 
-**Current focus:** Phase 257.13 Plan 01 is complete; continue with Plan 02. Stop at the Phase 258 milestone boundary unless required remediation is complete or a specific deferral consequence is accepted.
-**Owner direction and next boundary:** Phase 257.11 is verified complete. Review the eight existing Storybook Admin preview expectation failures in Phase 257.12. Proceed through Phase 257.12 and 257.13; stop at the Phase 258 milestone boundary unless required residual remediation is complete or the owner accepts a specific deferral consequence. Operator comprehension remains unmeasured and nonblocking.
-**Review setup correction:** The owner found the initial mounted review used the legacy branding fallback. The server on port 42179 was launched with `ACCRUE_ADMIN_E2E_BRAND_PROFILE=accrue`, matching Phoenix Storybook. Its current Storybook JavaScript asset is now older than the checked-in bundle, so restart it before presenting a later review. Focused headless checks verified the profile, fonts/marks, light/dark palettes, narrow reflow and scoped customer/subscription return. Use the corrected startup in `257-UAT-RUNBOOK.md`; operator comprehension remains unmeasured/non-blocking under the owner-revised acceptance.
-**Component-theme correction:** Subsequent owner screenshots found a saved-dark AppShell overriding the root profile with legacy tokens. The shared CSS now inherits mounted theme state correctly and applies the missing brandbook Admin type/shape/title-line roles. The saved-preference regression passes on desktop/mobile; detailed current checks are in `.planning/notes/2026-11-10-admin-brand-theme-correction.md`. This supersedes the earlier canvas-only evidence; the reported gap is now closed by independent automated/expert verification; the owner waived manual observation.
-**Progress:** [█████████░] 89%
-**Completed work:** Phase 257.2 completed all six plans. The selected 160-case payment/invoice/subscription batch has focused, full, mounted, matched-rendered, expert, and security evidence with stated limits. The 267-row source ledger accounts for 16 repaired, 9 source-backed equivalents, and 242 owner-approved assignments across Phases 257.3–257.13; new Phoenix Storybook feedback and screenshot hashes are source-mapped. No manual comprehension PASS or live-provider result is claimed.
-**Phase 257.3:** All six plans are complete and the goal verifier passed 22/22 truths. Nine collection jobs preserve filter history and primary-action access, with visible focus and responsive toolbar behavior. The current-source Admin suite passed 925 tests, mounted filter checks passed 11/11, and prior-phase Node regression checks passed 32/32 in a fixture bound to the historical source CSS. The independent expert, security, UI and code reviews are recorded; Webhooks and Connect follow-ups remain assigned to Phases 257.8 and 257.9. Operator comprehension and provider outcomes remain unmeasured.
-**Phase 257.6:** All five plans are complete and the independent goal verifier passed 15/15 must-haves. Full Admin/Core suites passed 964/2,101 tests; the final recursive baseline and all 25 real-consumer corruption controls passed. The 45/518/350 assignment remains intact, with all 350 expanded variants explicitly visually unassessed; operator comprehension, adopter fit, provider outcomes, and unreconstructable historical amounts remain unmeasured.
-**Phase 257.7:** All four plans are complete and the independent goal verifier passed 12/12 truths. The final Admin suite passed 980 tests, mounted activity checks passed 2/2, and all 20 evidence corruption controls passed. Known billing-event actors use shared labels, future actors remain Unknown actor, and the scoped return behavior is preserved. Only two canonical visual cases are accepted; unpictured states and operator/provider outcomes remain unassessed.
+**Milestone status:** v1.69 Audience & Brand-Aligned Admin Experience is archived locally with a `tech_debt` override closeout. The audit records 16/16 requirements, 17/18 phase verifications, 5/5 integration seams, and 5/5 end-to-end flows. The result is documented in [the v1.69 milestone audit](milestones/v1.69-MILESTONE-AUDIT.md).
+**Accepted evidence limit:** Phase 257.13 remains `gaps_found`: six of 142 assigned visual cases have exact current visual-region matches and 136 remain unassessed. The owner accepted this limit on 2026-11-20. Operator comprehension remains unmeasured and nonblocking under the approved automated-check and independent-review contract.
+**Delivery boundary:** Local archive and tag only. No remote CI run, push, deployment, or publication is claimed. The CI guide now places dependency-free source and route checks before Node/BEAM setup; time savings were not measured.
+**Next action:** No owner action is needed for this closeout. Begin new scope through `$gsd-next` or `$gsd-new-milestone`.
+
+## Deferred Verification
+
+The owner accepted the specific visual-evidence deferral on 2026-11-20 to unblock Phase 258. Phase 257.13 remains `gaps_found`; 136 of 142 assigned visual cases are unassessed. Resume closure only if new evidence or a concrete defect warrants it.
+
+| Phase | State | Resume |
+|-------|-------|--------|
+| 257.13 | verification_deferred_gaps | $gsd-plan-phase 257.13 --gaps |
 
 ## Current Position
 
-Phase: 257.13 — Residual billing detail evidence and legibility
-Current Plan: 4
-Total Plans in Phase: 4
-Status: Ready to execute
-Last activity: 2026-11-19 — Completed Phase 257.13 Plan 01
-
+Phase: Milestone v1.69 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-11-20 — Milestone v1.69 completed and archived
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 250
+- Total plans completed: 352
 - Average duration: —
 - Total execution time: —
 
@@ -101,6 +102,7 @@ Last activity: 2026-11-19 — Completed Phase 257.13 Plan 01
 | 257.10 | 3 | - | - |
 | 257.11 | 3 | - | - |
 | 257.12 | 4 | - | - |
+| 258 | 1 | - | - |
 **Per-Plan Metrics:**
 
 | Plan | Duration | Tasks | Files |
@@ -976,6 +978,19 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 | Category | Item | Status | Deferred At | Milestone |
 |---|---|---|---|---|
+| todos | 2026-11-11-recompose-recent-activity-hierarchy.md | (presence-only) | 2026-11-20 | v1.69 |
+| todos | 2026-11-15-add-route-target-reconciliation-coverage.md | (presence-only) | 2026-11-20 | v1.69 |
+| todos | 2026-11-15-resume-whole-number-phase-numbering.md | (presence-only) | 2026-11-20 | v1.69 |
+| todos | 2026-11-18-add-admin-brand-v2-token-parity.md | (presence-only) | 2026-11-20 | v1.69 |
+| verification_gaps | 257.13/257.13-VERIFICATION.md | gaps_found; 136/142 visual cases unassessed | 2026-11-20 | v1.69 |
+| deferred_items | 256/deferred-items.md: package-doc verifier annotation issue | acknowledged; resolved record | 2026-11-20 | v1.69 |
+| deferred_items | 256/deferred-items.md: selected-profile accent opacity boundary | acknowledged; approved compatibility boundary | 2026-11-20 | v1.69 |
+| deferred_items | 257.1/deferred-items.md: existing unused `resource` compiler warning | acknowledged | 2026-11-20 | v1.69 |
+| deferred_items | 257.11/deferred-items.md: existing compiler, exchange-rate, and Playwright warnings | acknowledged | 2026-11-20 | v1.69 |
+| deferred_items | 257.4/deferred-items.md: existing Storybook asset-path and TestRepo build notices | acknowledged | 2026-11-20 | v1.69 |
+| deferred_items | 257.5/deferred-items.md: existing format and unused-variable warnings | acknowledged | 2026-11-20 | v1.69 |
+| deferred_items | 257.7/deferred-items.md: existing unused-variable warnings in source and test | acknowledged | 2026-11-20 | v1.69 |
+| deferred_items | 257.9/deferred-items.md: existing unused `resource` compiler warning | acknowledged | 2026-11-20 | v1.69 |
 | deferred_items | 252/deferred-items.md: Deferred Items  - The guarded host integration run still prints the existing ExMoney warning that automatic exchange-rate service startup is deprecated. It originates from the test runtime, is already tracked in `.planning/REQUIREMENTS.md` under preserved prior backlog, and is outside 252-04's source and acceptance scope. | acknowledged | 2026-11-04 | v1.68 |
 | requirement | `accrue_events.inserted_at` session-timezone dependence (`timestamp without time zone` DEFAULT now(); non-UTC adopter DB mislabels local time as UTC) — needs migration or app-side timestamps; found by Phase 250 research, deferred per D2 | deferred (HIGH, v1.68) | 2026-10-25 | v1.67 |
 | deferred_items | 240/deferred-items.md: Admin asset build reports unavailable development Storybook CSS/JS asset paths while completing the package build successfully | acknowledged | 2026-10-10 | v1.64 |
@@ -1022,7 +1037,7 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 ## Session Continuity
 
 Last session: 2026-11-19T20:03:26.183Z
-Stopped at: Completed 257.13-03-PLAN.md
+Stopped at: Phase 256 complete, ready to verify Phase 257.13
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
@@ -1152,5 +1167,5 @@ any published package. Closed -- no decision pending, no remediation warranted.
 
 ## Operator Next Steps
 
-- No user walkthrough or manual PASS is required. Phase 257.2 is complete, and Phase 257.3 is planned. The next agent action is executing Phase 257.3, using its six verified plans and existing owner-feedback assignments. Real adopter/operator comprehension remains unmeasured/nonblocking.
-- Preserve current checks and their source/claim limits; reopen only for a new concrete defect, regression or materially new consequential evidence need. Keep further remediation bounded by the catalog ledger before Phase258.
+
+- Start the next milestone with $gsd-new-milestone

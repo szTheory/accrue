@@ -1968,10 +1968,40 @@ No reliable model-cost or session totals were available. Bounded existing owners
 
 Source trail and the owner's direction are recorded in [the brand, language and UI direction note](notes/2026-11-04-brand-language-ui-direction.md).
 
+## Milestone: v1.69 — Audience & Brand-Aligned Admin Experience
+
+**Completed:** 2026-11-20 (local archive; `v1.69` tag stays local; no package release)
+**Audit:** `tech_debt` override closeout — 16/16 requirements, 17/18 phase verifications passed, 5/5 integration seams and 5/5 end-to-end flows wired. The owner accepted Phase 257.13's bounded visual-evidence gap; operator comprehension remains unmeasured.
+
+### What Shipped
+- JTBD-led Admin inventory, Accrue-branded navigation and shared patterns, and production-backed Phoenix Storybook scenarios for customer billing, recovery, activity, webhooks, Connect, coupons, and promotions.
+- An audience-led Cadence demo and First Hour path with dependency-free route and documentation checks moved ahead of Node and BEAM setup in CI.
+- Phoenix LiveView dependency locks updated to the approved fixed version for the reported security advisory, with authorization-hook regression coverage.
+
+### What Worked
+- The owner-approved automated review criteria kept visual assertions separate from real operator-comprehension evidence.
+- A fresh source-bound capture receipt reused six prior visual judgments and disclosed the remaining 136 of 142 unassessed cases instead of implying full visual coverage.
+- A cheap source/scope preflight, recursive evidence verifier, and corruption controls caught consistency errors before any broader run.
+- Cross-phase route, authorization, data, and display tracing found all five expected flows connected without another test suite.
+
+### What Was Inefficient
+- Updating a validation record after linked reports had been fingerprinted made four otherwise-passing reports stale; finish evidence edits first, then refresh dependent fingerprints once.
+- The broad integration audit took longer than needed before narrowing to the five user-facing seams. Start from the acceptance flows and expand only on an uncovered dependency.
+- A legacy table-shaped deferred record could not be acknowledged by the GSD writer; converting it to the supported bullet record preserved its meaning and let the audit close cleanly.
+- No remote CI run was needed for this closeout, so the fail-fast CI ordering has no measured before/after time claim. Revisit timings when a normal CI run can measure it.
+
+### Key Lessons
+1. Run the cheapest meaningful syntax, scope, and evidence-manifest checks before long browser or suite work.
+2. Measure repeated CI critical-path work before adding caches, parallelism, or dependencies; keep the gate coverage unchanged.
+3. Finalize evidence and source records before refreshing reports whose fingerprints bind those files.
+4. Preserve exact limits for visual evidence, provider effects, and human comprehension even when automated behavior checks pass.
+5. Keep deferred records in the writer-supported bullet format so closeout acknowledgements remain machine-verifiable.
+
 ### Process Evolution
 
 | Milestone | Sessions | Phases | Key Change |
 |-----------|----------|--------|------------|
+| v1.69 | not measured | 18 | **AUDIENCE/JTBD/BRAND/ADMIN/DEMO** — completed all 16 requirements, 17/18 phase verifications, and 5/5 integration seams/flows. Added source-mapped Admin inventory, branded shared patterns, production-backed billing Storybook, and a Cadence first-hour path. `tech_debt` override records the owner-accepted 136/142 unassessed Phase 257.13 visual cases and mixed Nyquist metadata. No operator-comprehension, live-provider, or remote-CI timing claim. |
 | v1.68 | not measured | 3 | **STORYBOOK/JTBD/BRAND** — production-backed subscription stories and a guarded mounted job; 151 source-bound browser cells with recurring accessibility/cost checks. Closeout carries 12 earlier acknowledgements; next planning direction starts from jobs/flows and the new brand book, while redesign-bound polish is deferred. |
 | v1.65 | not measured | 1 | Existing Admin language and evidence; audit passed 4/4 requirements, 4/4 seams, 4/4 flows; no new acknowledgements, six carried forward. |
 | v1.64 | multi (2026-10-09→10-10) | 4 | **ADMIN/BILLING/INVESTIGATION/EVIDENCE** — completed scoped operator journeys and current served proof across the 21-route inventory; passed current-source Ubuntu comparison and isolated Fake preview acceptance. Audit `tech_debt`: 18/18 requirements, 4/4 phases, 10/10 integration seams, 6/6 flows, 0 blockers. Override closeout: 2 newly acknowledged and 4 carried forward. |
@@ -2019,6 +2049,7 @@ Source trail and the owner's direction are recorded in [the brand, language and 
 
 | Milestone | Tests | Coverage | Zero-Dep Additions |
 |-----------|-------|----------|-------------------|
+| v1.69 | Focused current-source Playwright receipt: 21 captures; evidence verifier: 142 assigned cases, six exact-region matches, 136 unassessed; recursive corruption controls rejected modified source/receipt/image/region inputs. | 16/16 requirements; 17/18 phase verifications; 5/5 integration seams and 5/5 flows; Phase 257.13 remains owner-accepted `gaps_found`. | No CI cache, concurrency, or runtime dependency added. CI now runs the dependency-free Cadence contract before Node/BEAM setup; timing impact not measured. |
 | v1.68 | Phase UAT 124/124, 24/24, 70/70; Phase 253 aggregate 12 commands and 151 browser cells. | 22/22 requirements; 3/3 phase verifications passed. No milestone audit; 12 prior acknowledgements carried forward. | No adopter runtime dependency added; Storybook and review tooling remain outside production packages. |
 | v1.65 | Admin 693/693; browser 6/6 at its recorded revision; 13 automated UAT items. | 4/4 requirements; 9/9 phase truths; 4/4 seams and flows. Two unavailable-read states remain unobserved in browser. | No dependency, new feature, or CI-lane addition. |
 | v1.63 | Core 2,078 tests + 70 property checks; Admin 614; Portal 111; host 223; configured Braintree host 8; docs verifier 46. | 34/34 requirements; 7/7 phase verifications; 5/5 integration seams; 4/4 E2E flows; zero audit blockers; four acknowledged closeout items. | No new runtime dependencies or billing capabilities; existing packages and host were refined. |
@@ -2057,6 +2088,8 @@ Source trail and the owner's direction are recorded in [the brand, language and 
 2. Planning state needs to be updated at release boundaries, not just phase boundaries.
 3. User-facing host-app proof catches integration gaps that package-local tests miss.
 4. Docs and security contracts are worth writing for release-process wording, not only runtime code.
+5. Put cheap source and evidence consistency checks before expensive suites, and measure CI savings without weakening coverage.
+6. Keep deferred records in the writer-supported bullet format so closeout acknowledgements remain machine-verifiable.
 
 ---
 

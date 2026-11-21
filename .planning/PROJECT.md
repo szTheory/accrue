@@ -22,6 +22,7 @@ Default future milestone posture:
 - Treat polish as backlog unless it removes a real onboarding, operational, verifier, or support-contract failure mode.
 - Keep Stripe / Braintree / Fake support **capability-explicit**. Any processor-surface change must update behavior, support matrix, docs, examples/verifiers, and release notes together.
 - Preserve the architectural boundary: `accrue` owns billing domain and public facades; `accrue_admin` owns operator UI; `accrue_portal` owns customer self-serve UI; host apps own Repo, migrations, Oban supervision, auth, session, runtime secrets, and app-domain membership policy.
+- For Docker-backed phase and milestone work, plan and verify task-scoped cleanup using the [Docker resource lifecycle note](notes/2026-11-19-docker-resource-cleanup.md); keep shared services and persistent or unattributed data intact.
 
 ### Post-v1.48 pause rule
 
@@ -33,14 +34,9 @@ v1.49 **Realistic Demo App & Adoption Evidence** shipped on **2026-06-02**. The 
 
 ## Current State
 
-**Latest completed milestone: v1.68 — UI Storybook Stress Testing, completed 2026-11-04.** All 22 requirements are complete across Phases 252–254 (34 plans). The approved milestone **v1.69 — Audience & Brand-Aligned Admin Experience** is in progress with 16 requirements and 18 phases. Phases 255, 256, 256.1, 257, 257.1, 257.2 and 257.3 are complete; Phases 257.4–257.7 have also completed, leaving Phases 257.8–257.13 and 258. Phase 257 closes the reported hierarchy, theme, navigation and scenario-data defects under the owner-revised automated/expert contract; real operator comprehension remains unmeasured and nonblocking. On 2026-11-10 the owner approved systematic Admin scenario review and remediation within v1.69. Phase 257.1 completed its source-bound whole-Admin design audit on 2026-11-12; Phase 257.2 repaired the selected shared patterns and assigned remaining work to bounded follow-up phases. Phase 257.3 verified filter history, focus, responsive ordering and primary-action access across nine collection jobs using current source-bound checks and independent review. Phase 257.7 preserves distinct Recent activity and Audit Events jobs and labels known actors consistently while retaining explicit unknown-actor and scoped-return behavior. The Webhooks wording and Connect Status-column findings remain assigned to Phases 257.8 and 257.9. These reviews do not establish operator comprehension or live-provider outcomes. v1.68 established production-backed subscription stories and scenarios, a real collection-to-detail operator journey, and recurring source-bound browser, accessibility, visual, cost and curation checks. What it delivered:
-- Phase 252 added production-backed component/area stories, realistic shared scenario facts, an isolated review lab, production package boundaries and required CI coverage.
-- Phase 253 shared production collection and detail rendering with Storybook and proved the authorized subscription journey, including exact target, fresh authority, inert dismissal and truthful results.
-- Phase 254 added conservative recurring selection, 151 source-bound browser cells, accessibility and deep probes, reviewed corrections, cost budgets and next-job curation.
-- Fresh closeout verification passed for all three phases; executable UAT passed 124/124 for Phase 252, 24/24 for Phase 253, and 70/70 for Phase 254. Phase 252's UI review scored 19/24 with four presentation-only follow-ups accepted for the planned redesign; Phase 254's three accepted polish follow-ups are also deferred.
-- No v1.68 milestone audit was produced. The final artifact scan had no new open items, with 12 acknowledgements from earlier closes still suppressed; the closeout records these as carried-forward overrides. The phase verifications and 22/22 requirement trace establish implementation coverage, not a separate milestone audit or a claim of aesthetic excellence.
+**Latest completed milestone: v1.69 — Audience & Brand-Aligned Admin Experience, completed and archived locally 2026-11-20.** It delivered 16 verified requirements across 18 phases, 101 plans, and 101 summaries. Seventeen phase reports passed; Phase 257.13 retains an owner-accepted bounded visual-evidence gap: six of 142 assigned cases have exact current visual-region matches and 136 remain unassessed. Operator comprehension, live-provider outcomes, remote CI, deployment, and publication are not claimed. The source-bound integration audit found all five intended flows wired with no cross-phase blocker. See the [v1.69 archive](milestones/v1.69-ROADMAP.md), [audit](milestones/v1.69-MILESTONE-AUDIT.md), [requirements](milestones/v1.69-REQUIREMENTS.md), and [phase records](milestones/v1.69-phases/).
 
-See [v1.68 archive](milestones/v1.68-ROADMAP.md), [requirements](milestones/v1.68-REQUIREMENTS.md), and [phase evidence](milestones/v1.68-phases/).
+**Previous milestone: v1.68 — UI Storybook Stress Testing, completed 2026-11-04.** All 22 requirements remain complete across Phases 252–254 (34 plans). See the [v1.68 archive](milestones/v1.68-ROADMAP.md), [requirements](milestones/v1.68-REQUIREMENTS.md), and [phase evidence](milestones/v1.68-phases/).
 
 **Previous milestone: v1.67 — Integration & CI Green, shipped 2026-10-26, released as 1.7.0.** All 12 requirements are Complete across Phases 249–251 (32 plans). What it delivered:
 - The never-CI'd v1.63–v1.66 line (993 commits) landed on `main` through PR #49, a merge commit, green on its exact head. Every red was fixed at its source.
@@ -52,25 +48,22 @@ See [v1.68 archive](milestones/v1.68-ROADMAP.md), [requirements](milestones/v1.6
 
 **Evidence limits:** Two live-Stripe jobs are skipped by the provider-proof path classifier on doc-only pushes. They are recorded, not claimed. No milestone audit was run for v1.67; requirement evidence comes from the per-phase VERIFICATION files, all `passed`. Milestone tags stay local. See [roadmap archive](milestones/v1.67-ROADMAP.md), [requirements](milestones/v1.67-REQUIREMENTS.md) and [phase records](milestones/v1.67-phases/).
 
-## Current Milestone: v1.69 Audience & Brand-Aligned Admin Experience
+## Completed Milestone: v1.69 Audience & Brand-Aligned Admin Experience
 
-**Goal:** Define evidence-backed audience jobs and build a comprehensive JTBD-led Phoenix Storybook map of every Admin surface and flow before further UI refinement around `brandbook-v2`.
+**Goal:** Define evidence-backed audience jobs and deliver a source-linked, job-based Admin experience and Phoenix Storybook map before broader UI refinement around `brandbook-v2`.
 
-**Target features:**
-- Map developer/evaluator, Admin-user, and Portal-customer jobs and journeys; label persona claims without adopter evidence as hypotheses.
-- Inventory and audit every Admin area, section/subsection/group, reusable pattern, screen, meaningful state, and end-to-end flow in Phoenix Storybook; map each to JTBD, user-facing domain language, ownership/authorization and `brandbook-v2`.
-- Define the Admin information hierarchy and priority workflows. Map Portal needs while preserving host-owned branding; Portal screen redesign is outside this milestone.
-- Resolve the Admin branding compatibility contract before migration, then apply the new brand's tokens, typography, assets, and voice without assuming an Accrue package major-version change.
-- Close the Phase 257 customer/subscription pilot, then systematically review the full Admin catalog across whole jobs and applicable happy/error/boundary states. Repair repeated shared-pattern issues and remaining flows in bounded batches before the demo/developer phase; enumeration and technical checks alone do not establish design quality.
-- Keep Phoenix Storybook and existing behavior, accessibility, authorization, and data-correctness evidence. Revisit presentation checks where the redesign changes the UI.
+**Delivered:**
+- A source-linked audience/journey map and complete Admin JTBD/Storybook inventory, with Portal identity, authorization, and branding boundaries kept host-owned.
+- An opt-in Accrue Admin brand profile that preserves legacy Admin configuration and Portal host branding.
+- A customer/subscription investigation experience and bounded follow-up remediation across shared filters, record identity, empty/loading/error summaries, recovery, activity, webhooks, Connect, coupons, and billing detail.
+- Production-backed Phoenix Storybook compositions with realistic scenarios and explicit source, static-render, mounted-behavior, provider, and operator-evidence limits.
+- A Cadence project/demo identity, audience-specific first-hour path, and source/docs route contract. A dependency-free README/identity check now runs before Node and BEAM setup in CI.
 
-**Authority:** The owner approved the original direction on 2026-11-04. On 2026-11-10 the owner explicitly selected “Extend v1.69 before Phase 258 (recommended)” for the [systematic Admin design-review program](notes/2026-11-10-admin-design-review-program-proposal.md). This expands review and remediation across existing Admin jobs; it introduces no new billing capability or Portal redesign.
+**Evidence and limits:** Sixteen of sixteen mapped requirements are verified, and the static integration audit traced five of five expected flows with no blocker. Phase 257.13 remains `gaps_found`: six of 142 assigned visual cases have exact current visual-region matches and 136 remain unassessed, including dark theme, narrow outer viewports, and several long-content states. The owner accepted this limit on 2026-11-20 to proceed to Phase 258. Real operator comprehension remains unmeasured under the owner-approved automated-check and independent-expert-review contract. No live-provider outcome, remote CI run, deployment, or publication is claimed.
 
-**Boundaries:** Admin-first; Portal is mapped but stays host-branded and is not visually redesigned in this milestone. No new billing rooms or core billing capabilities. `brandbook-v2` is a design source, not a package SemVer commitment. Preserve current Admin branding behavior unless a later explicit compatibility decision changes it. Keep the prior workspace edits and untracked files intact.
+**Authority and boundaries:** The owner approved the original direction on 2026-11-04, expanded the Admin review program on 2026-11-10, accepted Phase 257.13's bounded visual-evidence limit on 2026-11-20, and authorized local milestone closeout. The milestone adds no billing capability or Portal redesign. `brandbook-v2` is a design source, not a package SemVer commitment. Phoenix Storybook remains the workbench; no Fablebook migration was made. The project core value and stable-core posture remain unchanged.
 
-**Selected seed context:** SEED-004 contributes its bounded Admin information-architecture direction; SEED-009 contributes only still-relevant realistic Storybook and composition guardrails already built on in v1.68. SEED-003 remains a separate repository-hygiene checklist. Seed files remain unchanged.
-
-**Sequence:** Phases **255**, **256**, **256.1**, **257**, and **257.1 through 257.7** are complete. Phases **257.8–257.13** continue the owner-approved bounded remediation before **258**. Phase 257's original implementation predates the insertion; its inventory-led gap closure now includes realistic shared business facts, matching-scope organization names, same-view tabs and a primary/secondary information hierarchy. Phase 255's design-input artifact preserves the evidence and ownership boundaries for the redesign.
+**Local closeout:** Planning artifacts are archived under v1.69; the tag remains local. No merge, push, deployment, or release publication is implied.
 
 ## Planning Context for v1.69
 
@@ -843,14 +836,30 @@ The v1.50→v1.54 arc (Admin UI Foundation → Depth Pass → Brand System → D
 
 ### Active
 
-v1.69 comprises 16 approved requirements across audience evidence, journeys, information architecture, brand compatibility, Admin UX, Storybook, language, and demo naming. See [requirements](REQUIREMENTS.md) and the updated phase traceability in [the roadmap](ROADMAP.md).
+No active milestone requirements are approved. The next milestone has not been scoped.
 
-Canonical atomic requirements and traceability: [v1.68 requirements archive](milestones/v1.68-REQUIREMENTS.md). Phases 252–254 are complete.
+Canonical completed requirements: [v1.69 requirements archive](milestones/v1.69-REQUIREMENTS.md). Previous completed requirements: [v1.68 archive](milestones/v1.68-REQUIREMENTS.md); Phases 252–254 are complete.
 
-### Validated v1.69 (through Phase 257.3)
+### Validated v1.69 (18 phases; completed 2026-11-20)
 
-- ✓ **DES-01** — The source-bound Admin job and state catalog/review is complete — Phase 257.1.
-- ✓ **DES-02** — Selected shared-pattern repairs and assigned follow-up ownership are complete — Phases 257.2–257.3. Automated evidence and independent expert review pass; operator comprehension remains unmeasured and nonblocking.
+- ✓ **AUD-01** — Source-linked audience/job map with evidence, confidence, explicit unknowns, and hypotheses labeled — Phase 255.
+- ✓ **JRN-01** — Developer/evaluator first-hour path from install to supported billing/webhook proof and host responsibility boundary — Phase 258.
+- ✓ **JRN-02** — Scoped Admin customer/subscription investigation through supported action/result and return — Phase 257.
+- ✓ **JRN-03** — Personal and organization Portal journeys preserve host-owned policy/branding and actor/billable distinctions — Phase 255.
+- ✓ **IA-01** — Job-based Admin navigation preserves existing routes and scopes — Phase 256.
+- ✓ **BRD-01** — Opt-in brandbook-v2 Admin profile preserves font notices and packaged assets — Phase 256.
+- ✓ **BRD-02** — Legacy Admin branding and host overrides remain compatible; Portal remains host-branded — Phase 256.
+- ✓ **UI-01** — Priority Admin investigation preserves actions, authorization, data meaning, and return behavior — Phase 257.
+- ✓ **UI-02** — Priority screens support responsive layouts, themes, and keyboard access — Phase 257.
+- ✓ **SBK-01** — Production-shared Phoenix Storybook flows cover realistic states and distinguish static from mounted effects — Phase 257.
+- ✓ **SBK-02** — Comprehensive JTBD-led Storybook catalog covers Admin areas, states, flows, and audits — Phase 256.1.
+- ✓ **DES-01** — Source-bound whole-Admin scenario review includes evidence, six-dimension judgments, exclusions, and prioritized findings — Phase 257.1.
+- ✓ **DES-02** — Bounded cross-consumer remediation and explicit remaining dispositions/follow-ups — Phase 257.2.
+- ✓ **COPY-01** — Admin labels, statuses, actions, and outcomes preserve brand voice and evidence truth — Phase 257.
+- ✓ **COPY-02** — Accurate audience-specific developer/evaluator value and first steps — Phase 258.
+- ✓ **DEMO-01** — Cadence demo identity is consistent in the UI and documentation — Phase 258.
+
+Phase 257.13's 136 unassessed visual cases remain an accepted phase-level evidence gap; they do not change the owner-mapped requirement status and are not represented as visually passed.
 
 ### Validated v1.68 (Phases 252–254 complete 2026-11-04)
 
@@ -1102,6 +1111,10 @@ Admin global search — 4/4 satisfied.
 
 ## Key Decisions
 
+v1.69 decisions and outcomes: retain host-owned Portal authorization and branding while applying the opt-in Accrue profile only to Admin; keep Phoenix Storybook as the production-sharing workbench; keep inventory evidence, rendered behavior, provider results, and operator comprehension as separate claims; replace the former manual comprehension gate with useful automated checks and independent expert review; accept only the specific 136/142 Phase 257.13 visual-evidence limit to proceed to Phase 258; use Cadence consistently for the project/task demo; and move the dependency-free Cadence/VERIFY-01 contract before Node and BEAM setup without changing coverage. The owner-approved visual limit remains visible as `gaps_found`; no aesthetic or operator-understanding pass is implied.
+
+The 2026-11-20 full-source status review confirmed the existing Core Value and stable-core posture remain correct. The Elixir/Phoenix/Ecto product boundaries did not change, and no new product dependency was introduced for v1.69. The existing out-of-scope decisions remain valid: no Portal redesign, no new billing capability, no package SemVer change from brandbook-v2, and no Fablebook migration.
+
 Phase 252 decisions: share story and routed rendering through production-owned components, keep the independent component kitchen, and separate DB-free story facts from guarded persisted and mounted proof. Phase 253 decisions: share production collection/page rendering while retaining routed authority and DataTable lifecycle; bind each browser cell to its exact compiled case and executed test; generate review guidance at its existing owner so CI regeneration preserves it. Numeric amount absence remains explicit rather than inferred from a price ID.
 
 Phase 254 decisions: reuse the identity-bound third-party build cache in Browser UAT and prune first-party outputs before compilation; keep browser concurrency at one worker because the observed timing improvement is a single comparison; retain the three owner-accepted UI polish items as follow-ups for a later scoped pass.
@@ -1175,4 +1188,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-17 after Phase 257.7 verification and completion.*
+*Last updated: 2026-11-20 after v1.69 milestone audit and local archival.*
