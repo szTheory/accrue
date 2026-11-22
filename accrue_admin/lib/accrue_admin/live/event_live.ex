@@ -48,7 +48,12 @@ defmodule AccrueAdmin.Live.EventLive do
          |> assign(:event, event)
          |> assign(
            :related_items,
-           related_items(event, mount_path, owner_scope)
+           related_items(
+             event,
+             mount_path,
+             owner_scope,
+             scoped_events_path(mount_path, owner_scope)
+           )
          )
          |> assign(:read_unavailable?, false)}
     end
@@ -66,7 +71,8 @@ defmodule AccrueAdmin.Live.EventLive do
            related_items(
              event,
              socket.assigns.admin_mount_path,
-             socket.assigns.current_owner_scope
+             socket.assigns.current_owner_scope,
+             socket.assigns.return_destination.path
            )
          )
          |> assign(:read_unavailable?, false)}
@@ -99,7 +105,24 @@ defmodule AccrueAdmin.Live.EventLive do
         "/events"
       )
 
-    {:noreply, assign(socket, :return_destination, destination)}
+    related_items =
+      case socket.assigns[:event] do
+        nil ->
+          []
+
+        event ->
+          related_items(
+            event,
+            socket.assigns.admin_mount_path,
+            socket.assigns.current_owner_scope,
+            destination.path
+          )
+      end
+
+    {:noreply,
+     socket
+     |> assign(:return_destination, destination)
+     |> assign(:related_items, related_items)}
   end
 
   @impl true
@@ -243,20 +266,24 @@ defmodule AccrueAdmin.Live.EventLive do
     )
   end
 
-  defp related_items(event, mount_path, scope) do
-    webhook_items =
+  defp related_items(event, mount_path, scope, return_path) do
+    source_webhook_href =
       if authorized_detail?(Webhooks, event.caused_by_webhook_event_id, scope) do
+        ScopedPath.build(
+          mount_path,
+          "/webhooks/#{event.caused_by_webhook_event_id}",
+          scope
+        )
+      end
+
+    webhook_items =
+      if source_webhook_href do
         [
           %{
             icon: :webhooks,
             label: "Source webhook",
             value: event.caused_by_webhook_event_id,
-            href:
-              ScopedPath.build(
-                mount_path,
-                "/webhooks/#{event.caused_by_webhook_event_id}",
-                scope
-              )
+            href: source_webhook_href
           }
         ]
       else
@@ -264,7 +291,7 @@ defmodule AccrueAdmin.Live.EventLive do
       end
 
     entity_items =
-      case subject_href(event, mount_path, scope) do
+      case subject_href(event, mount_path, scope, return_path) do
         nil ->
           []
 
@@ -274,7 +301,9 @@ defmodule AccrueAdmin.Live.EventLive do
               icon: subject_icon(event.subject_type),
               label: event.subject_type,
               value: event.subject_id,
-              href: href
+              href: href,
+              action_label: subject_action_label(event.subject_type),
+              emphasis: if(billing_subject?(event.subject_type), do: :primary)
             }
           ]
       end
@@ -285,17 +314,28 @@ defmodule AccrueAdmin.Live.EventLive do
           []
 
         href ->
-          [
-            %{
-              icon: actor_icon(event.actor_type),
-              label: "Actor",
-              value: event.actor_id,
-              href: href
-            }
-          ]
+          if href == source_webhook_href do
+            []
+          else
+            [
+              %{
+                icon: actor_icon(event.actor_type),
+                label: "Actor",
+                value: event.actor_id,
+                href: href
+              }
+            ]
+          end
       end
 
-    Enum.take(webhook_items ++ actor_items ++ entity_items, 3)
+    items =
+      if billing_subject?(event.subject_type) do
+        entity_items ++ webhook_items ++ actor_items
+      else
+        webhook_items ++ actor_items ++ entity_items
+      end
+
+    Enum.take(items, 3)
   end
 
   defp actor_href(%{actor_type: "webhook", caused_by_webhook_event_id: id}, mount_path, scope)
@@ -306,26 +346,61 @@ defmodule AccrueAdmin.Live.EventLive do
 
   defp actor_href(_event, _mount_path, _scope), do: nil
 
-  defp subject_href(%{subject_type: "Customer", subject_id: id}, mount_path, scope),
+  defp subject_href(%{subject_type: "Customer", subject_id: id}, mount_path, scope, _return_path),
     do: authorized_href(Customers, id, mount_path, "/customers/#{id}", scope)
 
-  defp subject_href(%{subject_type: "Subscription", subject_id: id}, mount_path, scope),
-    do: authorized_href(Subscriptions, id, mount_path, "/subscriptions/#{id}", scope)
+  defp subject_href(
+         %{subject_type: "Subscription", subject_id: id},
+         mount_path,
+         scope,
+         _return_path
+       ),
+       do: authorized_href(Subscriptions, id, mount_path, "/subscriptions/#{id}", scope)
 
-  defp subject_href(%{subject_type: "Invoice", subject_id: id}, mount_path, scope),
-    do: authorized_href(Invoices, id, mount_path, "/invoices/#{id}", scope)
+  defp subject_href(%{subject_type: "Invoice", subject_id: id}, mount_path, scope, return_path),
+    do:
+      authorized_href(
+        Invoices,
+        id,
+        mount_path,
+        "/invoices/#{id}",
+        scope,
+        %{"return_to" => return_path}
+      )
 
-  defp subject_href(%{subject_type: "Charge", subject_id: id}, mount_path, scope),
-    do: authorized_href(Charges, id, mount_path, "/payments/#{id}", scope)
+  defp subject_href(%{subject_type: "Charge", subject_id: id}, mount_path, scope, return_path),
+    do:
+      authorized_href(
+        Charges,
+        id,
+        mount_path,
+        "/payments/#{id}",
+        scope,
+        %{"return_to" => return_path}
+      )
 
-  defp subject_href(%{subject_type: "WebhookEvent", subject_id: id}, mount_path, scope),
-    do: authorized_href(Webhooks, id, mount_path, "/webhooks/#{id}", scope)
+  defp subject_href(
+         %{subject_type: "WebhookEvent", subject_id: id},
+         mount_path,
+         scope,
+         _return_path
+       ),
+       do: authorized_href(Webhooks, id, mount_path, "/webhooks/#{id}", scope)
 
-  defp subject_href(_event, _mount_path, _scope), do: nil
+  defp subject_href(_event, _mount_path, _scope, _return_path), do: nil
 
-  defp authorized_href(module, id, mount_path, suffix, scope) do
-    if authorized_detail?(module, id, scope), do: ScopedPath.build(mount_path, suffix, scope)
+  defp authorized_href(module, id, mount_path, suffix, scope, params \\ %{}) do
+    if authorized_detail?(module, id, scope),
+      do: ScopedPath.build(mount_path, suffix, scope, params)
   end
+
+  defp billing_subject?("Invoice"), do: true
+  defp billing_subject?("Charge"), do: true
+  defp billing_subject?(_subject_type), do: false
+
+  defp subject_action_label("Invoice"), do: "View invoice"
+  defp subject_action_label("Charge"), do: "View payment"
+  defp subject_action_label(_subject_type), do: nil
 
   defp authorized_detail?(module, id, scope) when is_binary(id) do
     case apply(module, :detail, [id, scope]) do

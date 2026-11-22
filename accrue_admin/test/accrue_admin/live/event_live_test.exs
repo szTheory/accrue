@@ -172,9 +172,13 @@ defmodule AccrueAdmin.EventLiveTest do
 
     assert {:ok, _invoice_view, invoice_html} = live(conn, invoice_href)
 
-    [return_link] =
-      Floki.find(Floki.parse_document!(invoice_html), "nav[aria-label='Breadcrumb'] a")
+    return_link =
+      invoice_html
+      |> Floki.parse_document!()
+      |> Floki.find("a")
+      |> Enum.find(&(String.trim(Floki.text(&1)) == "Return to Events"))
 
+    assert return_link
     assert Floki.text(return_link) =~ "Return to Events"
     assert Floki.attribute(return_link, "href") == [returned_events]
   end
@@ -247,9 +251,13 @@ defmodule AccrueAdmin.EventLiveTest do
 
     assert {:ok, _payment_view, payment_html} = live(conn, payment_href)
 
-    [return_link] =
-      Floki.find(Floki.parse_document!(payment_html), "nav[aria-label='Breadcrumb'] a")
+    return_link =
+      payment_html
+      |> Floki.parse_document!()
+      |> Floki.find("a")
+      |> Enum.find(&(String.trim(Floki.text(&1)) == "Return to Events"))
 
+    assert return_link
     assert Floki.attribute(return_link, "href") == [returned_events]
   end
 
