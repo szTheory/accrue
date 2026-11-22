@@ -199,6 +199,42 @@ defmodule AccrueAdmin.EventsLiveTest do
     refute html =~ ">By actor<"
   end
 
+  test "missing invoice subjects keep their identity without a billing destination", %{
+    conn: conn
+  } do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+
+    for {subject_type, event_type, identity_label, route} <- [
+          {"Invoice", "invoice.paid.missing_invoice", "Invoice", "invoices"},
+          {"Charge", "charge.succeeded.missing_charge", "Payment", "payments"}
+        ] do
+      missing_subject_id = Ecto.UUID.generate()
+
+      {:ok, event} =
+        Events.record(%{
+          type: event_type,
+          subject_type: subject_type,
+          subject_id: missing_subject_id,
+          actor_type: "system"
+        })
+
+      assert {:ok, _view, html} =
+               live(conn, "/billing/events?type=#{URI.encode_www_form(event.type)}")
+
+      document = Floki.parse_document!(html)
+
+      [row] =
+        document
+        |> Floki.find("tr[data-row-id]")
+        |> Enum.filter(&(Floki.text(&1) =~ event.type))
+
+      assert Floki.text(row) =~ identity_label
+      refute Floki.text(row) =~ "View #{String.downcase(identity_label)}"
+      assert html =~ missing_subject_id
+      assert Floki.find(row, "a[href^='/billing/#{route}/#{missing_subject_id}']") == []
+    end
+  end
+
   test "event general search stays distinct from exact source ID and accepts custom keys", %{
     conn: conn,
     webhook_id: webhook_id
@@ -600,6 +636,12 @@ defmodule AccrueAdmin.EventsLiveTest do
     assert html =~ in_scope_invoice.id
     refute html =~ "invoice.payment_failed.out_of_scope"
     refute html =~ out_scope_invoice.id
+
+    assert Floki.find(
+             Floki.parse_document!(html),
+             "a[href^='/billing/invoices/#{out_scope_invoice.id}']"
+           ) == []
+
     assert html =~ webhook_id
   end
 

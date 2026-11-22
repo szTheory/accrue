@@ -456,20 +456,22 @@ defmodule AccrueAdmin.Live.EventsLive do
         other -> other || "Record"
       end
 
-    label =
+    action_label =
       case row.subject_type do
         "Invoice" -> "View invoice"
         "Charge" -> "View payment"
         _ -> record_label
       end
 
+    href = subject_href(row, mount_path, owner_scope, params)
+
     copy_label = String.downcase(record_label)
 
     assigns = %{
-      label: label,
+      label: if(href, do: action_label, else: record_label),
       value: row.subject_id,
       copy_label: copy_label,
-      href: subject_href(row, mount_path, owner_scope, params),
+      href: href,
       id: "event-record-#{surface}-#{row.id}"
     }
 
@@ -529,14 +531,30 @@ defmodule AccrueAdmin.Live.EventsLive do
   defp subject_href(%{subject_type: "Subscription", subject_id: id}, mount_path, scope, _params),
     do: ScopedPath.build(mount_path, "/subscriptions/#{id}", scope)
 
-  defp subject_href(%{subject_type: "Invoice", subject_id: id}, mount_path, scope, params) do
-    return_to = scoped_events_return(mount_path, scope, params)
-    ScopedPath.build(mount_path, "/invoices/#{id}", scope, %{"return_to" => return_to})
+  defp subject_href(
+         %{subject_type: "Invoice", subject_id: id} = row,
+         mount_path,
+         scope,
+         params
+       )
+       when is_binary(id) do
+    if Map.get(row, :billing_subject_available?) do
+      return_to = scoped_events_return(mount_path, scope, params)
+      ScopedPath.build(mount_path, "/invoices/#{id}", scope, %{"return_to" => return_to})
+    end
   end
 
-  defp subject_href(%{subject_type: "Charge", subject_id: id}, mount_path, scope, params) do
-    return_to = scoped_events_return(mount_path, scope, params)
-    ScopedPath.build(mount_path, "/payments/#{id}", scope, %{"return_to" => return_to})
+  defp subject_href(
+         %{subject_type: "Charge", subject_id: id} = row,
+         mount_path,
+         scope,
+         params
+       )
+       when is_binary(id) do
+    if Map.get(row, :billing_subject_available?) do
+      return_to = scoped_events_return(mount_path, scope, params)
+      ScopedPath.build(mount_path, "/payments/#{id}", scope, %{"return_to" => return_to})
+    end
   end
 
   defp subject_href(%{subject_type: "WebhookEvent", subject_id: id}, mount_path, scope, _params),

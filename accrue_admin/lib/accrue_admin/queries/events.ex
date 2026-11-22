@@ -7,6 +7,7 @@ defmodule AccrueAdmin.Queries.Events do
 
   import Ecto.Query
 
+  alias Accrue.Billing.{Charge, Invoice}
   alias Accrue.Events.Event
   alias Accrue.Repo
   alias AccrueAdmin.OwnerScope
@@ -75,6 +76,7 @@ defmodule AccrueAdmin.Queries.Events do
         query
         |> organization_page(scope, limit)
         |> Behaviour.paginate(limit, @time_field)
+        |> annotate_billing_subject_availability(scope)
 
       _global_or_unscoped ->
         query
@@ -84,6 +86,7 @@ defmodule AccrueAdmin.Queries.Events do
         |> Repo.all()
         |> Enum.map(&Map.delete(&1, :data))
         |> Behaviour.paginate(limit, @time_field)
+        |> annotate_billing_subject_availability(owner_scope)
     end
   end
 
@@ -225,6 +228,66 @@ defmodule AccrueAdmin.Queries.Events do
     |> Enum.sort(&newer_event?/2)
     |> Enum.take(Enum.max([limit + 1, 2]))
     |> Enum.map(&Map.delete(&1, :data))
+  end
+
+  defp annotate_billing_subject_availability({rows, next_cursor}, %OwnerScope{
+         mode: :organization
+       }) do
+    rows =
+      Enum.map(rows, fn
+        %{subject_type: "Invoice"} = row -> Map.put(row, :billing_subject_available?, true)
+        %{subject_type: "Charge"} = row -> Map.put(row, :billing_subject_available?, true)
+        row -> row
+      end)
+
+    {rows, next_cursor}
+  end
+
+  defp annotate_billing_subject_availability({rows, next_cursor}, _global_scope) do
+    invoice_ids = subject_ids(rows, "Invoice")
+    charge_ids = subject_ids(rows, "Charge")
+    available_invoice_ids = existing_record_ids(Invoice, invoice_ids)
+    available_charge_ids = existing_record_ids(Charge, charge_ids)
+
+    rows =
+      Enum.map(rows, fn
+        %{subject_type: "Invoice", subject_id: id} = row ->
+          Map.put(
+            row,
+            :billing_subject_available?,
+            MapSet.member?(available_invoice_ids, id)
+          )
+
+        %{subject_type: "Charge", subject_id: id} = row ->
+          Map.put(
+            row,
+            :billing_subject_available?,
+            MapSet.member?(available_charge_ids, id)
+          )
+
+        row ->
+          row
+      end)
+
+    {rows, next_cursor}
+  end
+
+  defp subject_ids(rows, subject_type) do
+    rows
+    |> Enum.filter(&(&1.subject_type == subject_type))
+    |> Enum.map(& &1.subject_id)
+    |> Enum.filter(&is_binary/1)
+    |> Enum.uniq()
+  end
+
+  defp existing_record_ids(_queryable, []), do: MapSet.new()
+
+  defp existing_record_ids(queryable, ids) do
+    queryable
+    |> where([record], record.id in ^ids)
+    |> select([record], record.id)
+    |> Repo.all()
+    |> MapSet.new()
   end
 
   defp select_event_rows(query) do
