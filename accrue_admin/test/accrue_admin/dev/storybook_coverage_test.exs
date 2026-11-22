@@ -5881,9 +5881,32 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     detail_html = render_catalog(event_detail.id, "default")
     flow_html = render_catalog(flow.id, "journey")
 
-    assert collection_html =~ "admin.audit.delivery_observed"
-    assert detail_html =~ "admin.audit.delivery_observed"
+    assert collection_html =~ "View invoice",
+           "the event collection must show its actual invoice action"
+
+    assert detail_html =~ "View invoice",
+           "the event detail must show its actual invoice action"
+
+    assert collection_html =~ "invoice.paid"
+    assert detail_html =~ "invoice.paid"
+    assert flow_html =~ "INV-2026-1048"
+    assert flow_html =~ "Riverside Dental"
+    assert flow_html =~ "$126.40"
+    assert flow_html =~ "Return to Events"
+    assert flow_html =~ "type=invoice.paid"
+    assert flow_html =~ "subject_type=Invoice"
     assert flow_html =~ ~s(data-catalog-return="screen.event.collection")
+
+    assert Enum.map(flow.flow_contract.steps, & &1.id) == [
+             "event-entry",
+             "event-review",
+             "event-billing-subject",
+             "event-return"
+           ]
+
+    flow_document = Floki.parse_document!(flow_html)
+    [invoice_step] = Floki.find(flow_document, ~s([data-flow-step="event-billing-subject"]))
+    assert Floki.find(invoice_step, "button[phx-click], form[phx-submit]") == []
   end
 
   test "webhook recovery flow renders inspection before confirmation and local recovery before return" do
