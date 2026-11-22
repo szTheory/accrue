@@ -68,7 +68,7 @@ if Mix.env() != :prod do
     @registry_path "accrue_admin/lib/accrue_admin/dev/component_registry.ex"
     @component_story "storybook/components/component_registry.story.exs"
     @group_story "storybook/groups/component_groups.story.exs"
-    @audit_path ".planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook/256.1-UI-REVIEW.md"
+    @audit_path ".planning/milestones/v1.69-phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook/256.1-UI-REVIEW.md"
     @standalone_story_links %{
       "storybook/components/action_menu.story.exs" =>
         "pattern.group.detail-header-metadata-actions",
@@ -925,7 +925,7 @@ if Mix.env() != :prod do
     @doc "One source-linked subscription investigation area fragment for the catalog."
     def catalog_entries do
       audit =
-        ".planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook/256.1-UI-REVIEW.md"
+        ".planning/milestones/v1.69-phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook/256.1-UI-REVIEW.md"
 
       story = "storybook/areas/investigation.story.exs"
       source = "accrue_admin/lib/accrue_admin/nav.ex"

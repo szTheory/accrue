@@ -2,7 +2,7 @@ if Mix.env() != :prod do
   defmodule AccrueAdmin.Dev.AdminCatalog.ActivityDevelopment do
     @moduledoc false
 
-    @audit_path ".planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook/256.1-COVERAGE-AUDIT.md"
+    @audit_path ".planning/milestones/v1.69-phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook/256.1-COVERAGE-AUDIT.md"
     @phase_255 ".planning/phases/255-audience-jobs-journey-priorities/255-AUDIENCE-JOBS-JOURNEYS.md"
     @router "accrue_admin/lib/accrue_admin/router.ex"
     @nav "accrue_admin/lib/accrue_admin/nav.ex"

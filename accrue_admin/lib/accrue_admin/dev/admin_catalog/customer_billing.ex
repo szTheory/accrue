@@ -2,7 +2,7 @@ if Mix.env() != :prod do
   defmodule AccrueAdmin.Dev.AdminCatalog.CustomerBilling do
     @moduledoc false
 
-    @audit ".planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook/256.1-UI-REVIEW.md"
+    @audit ".planning/milestones/v1.69-phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook/256.1-UI-REVIEW.md"
     @page_story "storybook/pages/customer_billing.story.exs"
     @customer_detail_story "storybook/pages/customer.story.exs"
     @area_story "storybook/areas/customer_billing.story.exs"
