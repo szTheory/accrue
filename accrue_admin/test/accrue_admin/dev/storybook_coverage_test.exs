@@ -6012,6 +6012,16 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
              "event-return"
            ]
 
+    [event_review_step] = Floki.find(flow_document, "[data-flow-step='event-review']")
+    [event_detail_return] = Floki.find(event_review_step, "a[data-static-action='event-return']")
+
+    assert Floki.text(event_detail_return) |> String.trim() == "Return to Events"
+    assert Floki.attribute(event_detail_return, "href") == ["#event-return"]
+
+    assert Floki.attribute(event_detail_return, "data-source-href") == [
+             "/billing/events?subject_type=Invoice&type=invoice.paid"
+           ]
+
     [invoice_step] = Floki.find(flow_document, "[data-flow-step='event-billing-subject']")
 
     [flow_invoice_events_action] =

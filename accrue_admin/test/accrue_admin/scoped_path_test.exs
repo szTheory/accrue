@@ -204,7 +204,7 @@ defmodule AccrueAdmin.ScopedPathTest do
 
     cases = [
       {"/events",
-       "q=invoice&type=paid&actor_type=admin&subject_type=Invoice&source_webhook_event_id=evt_1&subject_id=ignored",
+       "q=invoice&type=paid&actor_type=admin&subject_type=Invoice&subject_id=invoice_1&source_webhook_event_id=evt_1",
        "Return to Events"},
       {"/webhooks", "type=invoice.payment_failed&status=failed,dead&livemode=false&query=ignored",
        "Back to webhooks"},
@@ -257,6 +257,7 @@ defmodule AccrueAdmin.ScopedPathTest do
              "org" => "acme",
              "q" => "invoice payment",
              "source_webhook_event_id" => "evt_1",
+             "subject_id" => "invoice_1",
              "subject_type" => "Invoice",
              "type" => "invoice.payment_failed"
            }

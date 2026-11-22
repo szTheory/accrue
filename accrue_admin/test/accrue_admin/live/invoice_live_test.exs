@@ -197,7 +197,8 @@ defmodule AccrueAdmin.InvoiceLiveTest do
         type: "invoice.paid.other_invoice",
         subject_type: "Invoice",
         subject_id: Ecto.UUID.generate(),
-        actor_type: "system"
+        actor_type: "system",
+        actor_id: invoice.id
       })
 
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
@@ -213,13 +214,33 @@ defmodule AccrueAdmin.InvoiceLiveTest do
     [href] = Floki.attribute(invoice_events_link, "href")
 
     assert URI.decode_query(URI.parse(href).query) == %{
-             "q" => invoice.id,
+             "subject_id" => invoice.id,
              "subject_type" => "Invoice"
            }
 
     assert {:ok, _events_view, events_html} = live(conn, href)
     assert events_html =~ source_event.subject_id
-    refute events_html =~ other_event.subject_id
+
+    events_document = Floki.parse_document!(events_html)
+    assert Floki.find(events_document, "#events-row-#{source_event.id}") != []
+    assert Floki.find(events_document, "#events-row-#{other_event.id}") == []
+
+    [source_row] = Floki.find(events_document, "#events-row-#{source_event.id}")
+    [event_detail_href] = Floki.attribute(source_row, "a.ax-event-link", "href")
+
+    assert {:ok, _event_view, event_html} = live(conn, event_detail_href)
+
+    [return_link] =
+      event_html
+      |> Floki.parse_document!()
+      |> Floki.find("nav[aria-label='Breadcrumb'] a")
+
+    return_href = Floki.attribute(return_link, "href") |> List.first()
+
+    assert URI.decode_query(URI.parse(return_href).query) == %{
+             "subject_id" => invoice.id,
+             "subject_type" => "Invoice"
+           }
   end
 
   test "missing invoice and customer references use neutral headings with a labelled local ID", %{

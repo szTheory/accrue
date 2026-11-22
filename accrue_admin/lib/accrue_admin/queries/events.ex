@@ -158,6 +158,8 @@ defmodule AccrueAdmin.Queries.Events do
         Behaviour.normalize_string(
           Map.get(params, "subject_type") || Map.get(params, :subject_type)
         ),
+      subject_id:
+        Behaviour.normalize_string(Map.get(params, "subject_id") || Map.get(params, :subject_id)),
       source_webhook_event_id:
         Behaviour.normalize_string(
           Map.get(params, "source_webhook_event_id") ||
@@ -195,6 +197,9 @@ defmodule AccrueAdmin.Queries.Events do
 
       {:subject_type, subject_type}, query ->
         where(query, [event], event.subject_type == ^subject_type)
+
+      {:subject_id, subject_id}, query ->
+        where(query, [event], event.subject_id == ^subject_id)
 
       {:source_webhook_event_id, webhook_event_id}, query ->
         where(
@@ -255,14 +260,14 @@ defmodule AccrueAdmin.Queries.Events do
           Map.put(
             row,
             :billing_subject_available?,
-            MapSet.member?(available_invoice_ids, id)
+            subject_record_available?(available_invoice_ids, id)
           )
 
         %{subject_type: "Charge", subject_id: id} = row ->
           Map.put(
             row,
             :billing_subject_available?,
-            MapSet.member?(available_charge_ids, id)
+            subject_record_available?(available_charge_ids, id)
           )
 
         row ->
@@ -276,8 +281,24 @@ defmodule AccrueAdmin.Queries.Events do
     rows
     |> Enum.filter(&(&1.subject_type == subject_type))
     |> Enum.map(& &1.subject_id)
-    |> Enum.filter(&is_binary/1)
+    |> Enum.flat_map(fn
+      id when is_binary(id) ->
+        case Ecto.UUID.cast(id) do
+          {:ok, uuid} -> [uuid]
+          :error -> []
+        end
+
+      _id ->
+        []
+    end)
     |> Enum.uniq()
+  end
+
+  defp subject_record_available?(available_ids, id) do
+    case Ecto.UUID.cast(id) do
+      {:ok, uuid} -> MapSet.member?(available_ids, uuid)
+      :error -> false
+    end
   end
 
   defp existing_record_ids(_queryable, []), do: MapSet.new()

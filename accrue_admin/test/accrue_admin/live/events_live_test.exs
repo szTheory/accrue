@@ -233,6 +233,31 @@ defmodule AccrueAdmin.EventsLiveTest do
       assert html =~ missing_subject_id
       assert Floki.find(row, "a[href^='/billing/#{route}/#{missing_subject_id}']") == []
     end
+
+    malformed_subject_id = "legacy_invoice_reference"
+
+    {:ok, malformed_event} =
+      Events.record(%{
+        type: "invoice.paid.malformed_subject_id",
+        subject_type: "Invoice",
+        subject_id: malformed_subject_id,
+        actor_type: "system"
+      })
+
+    assert {:ok, _view, malformed_html} =
+             live(
+               conn,
+               "/billing/events?type=#{URI.encode_www_form(malformed_event.type)}"
+             )
+
+    [malformed_row] =
+      malformed_html
+      |> Floki.parse_document!()
+      |> Floki.find("#events-row-#{malformed_event.id}")
+
+    assert Floki.text(malformed_row) =~ "Invoice"
+    assert malformed_html =~ malformed_subject_id
+    assert Floki.find(malformed_row, "a[href^='/billing/invoices/#{malformed_subject_id}']") == []
   end
 
   test "event general search stays distinct from exact source ID and accepts custom keys", %{
