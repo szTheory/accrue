@@ -79,3 +79,21 @@ Additional composed jobs: `flow.activity-development-review`, `flow.recovery-cam
 - [Standardize collection summaries and empty states](../todos/pending/2026-11-11-standardize-collection-summaries-and-empty-states.md) — F09, F11, F14, F15.
 - [Recompose Recent activity hierarchy](../todos/pending/2026-11-11-recompose-recent-activity-hierarchy.md) — F12.
 - [Recompose recovery controls funnel and empty states](../todos/pending/2026-11-11-recompose-recovery-controls-funnel-and-empty-states.md) — F13, F09.
+
+## Owner direction and refund Storybook blind spot (21 November 2026)
+
+During the next-milestone kickoff, the owner asked that future UI work treat the existing interface as material to critique and reshape, not as a set of requirements to preserve. Continue a systematic, Storybook-led quality program across bounded job-based slices: challenge the job and user flow, domain language, hierarchy/layout, task-relevant information, action placement, interaction, meaningful states, and consistency with shared primitives and patterns. Look for missing controls and unrepresented states as deliberately as for visual defects. Actions may be removed, consolidated, or redesigned where the job supports it. Keep the owner in a short feedback loop with rendered examples and matched before/after evidence when available.
+
+### Confirmed gap: refund entry action absent from the static Payment story
+
+The owner reported that Storybook did not show the actual control used to start a refund. Source review confirms the gap:
+
+- `screen.payment.detail` and `flow.payment-investigation` in the [canonical Admin catalog](../milestones/v1.69-phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook/256.1-CATALOG.json) list refund states and actions, and link to the Payment story.
+- The production renderer in [`ChargeLive.payment_page/1`](../../accrue_admin/lib/accrue_admin/live/charge_live.ex) renders **Refund charge** only when `storybook_static_preview?` is false and the payment remains eligible.
+- [`Pages.Payment.render/1`](../../storybook/pages/payment.story.exs) always sets `storybook_static_preview?` to true. Therefore the actual production entry button is omitted from that static page story. A catalog action mapping or a story for a later refund-review state does not prove that an operator can see the entry action in Storybook.
+
+This is a source-confirmed Storybook coverage gap; no owner screenshot, viewport, theme, or zoom was supplied for this observation. The static preview must remain non-dispatching. Reopen the Payment/refund job on this evidence in the proposed next milestone: represent the real entry action safely and visibly in the appropriate eligible scenario, show why it is unavailable in applicable ineligible scenarios, and verify actual mounted interaction separately. Trace the full action path and its ordinary, failure, pending/unknown, authorization/eligibility, and amount-boundary outcomes. Check adjacent consumers of shared action and detail patterns. **Status: open; proposed for Phase 263 pending milestone approval.**
+
+### Durable review rule
+
+For each selected flow, compare a source-derived action inventory against the controls actually visible and reachable in its Storybook scenarios. Test task entry, every consequential action, state transition, outcomes, and return path. Treat missing, disabled, or conditionally hidden controls as explicit cases with a reason. Challenge whether each action should exist, and consider removal, consolidation, or redesign. Use mounted evidence for interaction or authorization that a static render cannot establish; never let Storybook dispatch a live provider action. Keep the broader Admin program rolling and source-linked rather than turning it into a blanket screenshot quota.

@@ -1,20 +1,19 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.70
-milestone_name: Admin UI Quality Continuation
-status: Awaiting next milestone
-stopped_at: Phase 261 complete — all phases complete
-last_updated: "2026-11-21T14:28:12.094Z"
+milestone: v1.71
+milestone_name: Systematic Admin UI Quality
+status: planning
+last_updated: "2026-11-22T03:00:49Z"
 last_activity: 2026-11-21
-last_activity_desc: Milestone v1.70 completed and archived
-state_head: 21c627eabe75467543611b97cee8b729f8256e97
+last_activity_desc: Milestone v1.71 roadmap initialized; Phase 262 ready for planning
 progress:
-  total_phases: 3
-  completed_phases: 3
-  total_plans: 3
-  completed_plans: 3
-  percent: 100
-current_phase: 261
+  total_phases: 4
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
+current_phase: 262
+current_phase_name: Audit Events record handoff and filtered return
 ---
 
 # Project State
@@ -27,17 +26,20 @@ See: .planning/PROJECT.md (updated 2026-11-21)
 **Cross-project knowledge:** [Scrypath handoff verification](notes/2026-11-18-scrypath-handoff-verification.md) records the locally verified UI, Storybook, and dependency lessons; its confirmed token-parity and dependency findings are tracked in the pending todos below.
 
 **Previous milestone:** v1.69 Audience & Brand-Aligned Admin Experience is archived locally with a `tech_debt` override closeout. The audit records 16/16 requirements, 17/18 phase verifications, 5/5 integration seams, and 5/5 end-to-end flows. See [the v1.69 milestone audit](milestones/v1.69-MILESTONE-AUDIT.md).
-**Latest milestone:** v1.70 Admin UI Quality Continuation is completed and archived locally. All six requirements and three phase verifications passed. [Milestone audit](milestones/v1.70-MILESTONE-AUDIT.md)
-**Payments follow-up:** Owner review and the focused local checks are closed. Reopen on a reproduced job blocker, shared regression, or new operator evidence. [Decisions and evidence](notes/2026-11-21-admin-storybook-realistic-billing-scenarios.md#closeout-of-the-payments-follow-up)
+**Latest completed milestone:** v1.70 Admin UI Quality Continuation is archived locally. All six requirements and three phase verifications passed. [Milestone audit](milestones/v1.70-MILESTONE-AUDIT.md)
+**Current milestone:** v1.71 Systematic Admin UI Quality is approved, with four phases (262–265) and seven requirements. The source-backed slices cover Audit Events return, refund-entry Storybook visibility, invoice/activity, and shared quality plus owner feedback. [Roadmap](ROADMAP.md) · [Requirements](REQUIREMENTS.md)
+**Payments follow-up:** The earlier polish review remains closed. New source review confirms the actual **Refund charge** entry is hidden in static Payment stories; Phase 263 reopens this bounded action-coverage gap. [Owner evidence](notes/2026-11-11-admin-ui-owner-feedback.md#owner-direction-and-refund-storybook-blind-spot-21-november-2026)
 **Accepted evidence limit:** Phase 257.13 remains `gaps_found`: six of 142 assigned visual cases have exact current visual-region matches and 136 remain unassessed. The owner accepted this limit on 2026-11-20. Operator comprehension remains unmeasured and nonblocking under the approved automated-check and independent-review contract.
 **Delivery boundary:** Local implementation, verification and milestone archive. The mounted browser and refund checks used isolated test data and the Fake processor.
-**Next action:** At the next kickoff, consider the [Audit Events subject-link return job](milestones/v1.70-phases/261-diminishing-returns-checkpoint/261-NEXT-JOB.md). The [working role and priorities](notes/2026-11-21-admin-ui-quality-continuation.md) and [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md) carry forward the scope, evidence and separate timestamp task.
+**Next action:** Begin Phase 262 through GSD discussion/planning, or the approved `$gsd-autonomous --to 265` run. The [working role, canonical vocabulary, priorities, and feedback procedure](notes/2026-11-21-admin-ui-quality-continuation.md) and [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md) carry forward; no downstream phase artifacts have been created at kickoff.
 
 [Pre-kickoff worktree checkpoint and wider verification findings](notes/2026-11-21-pre-milestone-worktree-checkpoint.md)
 
 ## Historical archive directories
 
 Four historical working directories remain under `.planning/phases` (200, 233, 240, and 246), each with an existing archive under its original milestone. The v1.70 cleanup matched and archived only Phases 259–261.
+
+v1.71 continues at Phase 262 from the authoritative v1.70 archive. The installed GSD init query's v1.67 completion/archive pointer is stale. The kickoff used GSD's scoped milestone state writer and skipped the stock unscoped `phases.clear` to preserve those four folders; no global GSD installation change is required for planning. [Integrity note](notes/2026-11-21-admin-ui-quality-continuation.md#gsd-kickoff-integrity-note-21-november-2026)
 
 ## Deferred Verification
 
@@ -49,10 +51,11 @@ The owner accepted the specific visual-evidence deferral on 2026-11-20 to unbloc
 
 ## Current Position
 
-Phase: Milestone v1.70 complete
+Phase: 262 of 265 — Audit Events record handoff and filtered return
 Plan: —
-Status: Awaiting next milestone
-Last activity: 2026-11-21 — Milestone v1.70 completed and archived
+Status: Ready for planning
+Last activity: 2026-11-21 — v1.71 roadmap initialized with seven requirements mapped
+
 
 ## Performance Metrics
 
@@ -356,6 +359,9 @@ Last activity: 2026-11-21 — Milestone v1.70 completed and archived
 ## Accumulated Context
 
 ### Decisions
+
+- [v1.71 kickoff]: Apply the approved Primitive → Pattern → Area → Screen → Flow vocabulary and adversarial source-to-visible-action review; improve complete jobs and fix repeated findings at shared owners. Existing UI may be removed, consolidated, or reshaped when supported by the job.
+- [v1.71 closeout]: Run GSD Autonomous through Phase 265 with `--to 265` to keep final audit/archive separate. Phase 265 owns the stable Storybook walkthrough and source-linked feedback iteration; leave that requirement open until satisfied, then run lifecycle without `--to`. Owner feedback does not establish operator comprehension.
 
 - [Phase 254]: Reuse the identity-bound third-party build cache in Browser UAT and prune first-party outputs before compilation; keep concurrency at one worker pending repeated timing evidence. The observed compile and browser-test improvements come from one comparison. The owner accepted three UI polish findings as follow-ups for a later scoped pass.
 
@@ -1045,8 +1051,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-19T20:03:26.183Z
-Stopped at: Phase 261 complete — all phases complete
+Last session: 2026-11-22T03:00:49Z
+Stopped at: v1.71 roadmap ready — Phase 262 not started
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):

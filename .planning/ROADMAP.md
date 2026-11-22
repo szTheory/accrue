@@ -26,8 +26,22 @@
 - ✅ **v1.68 UI Storybook Stress Testing** — Phases 252–254 (completed 2026-11-04) — [archive](milestones/v1.68-ROADMAP.md)
 - ✅ **v1.69 Audience & Brand-Aligned Admin Experience** — Phases 255–258 (completed 2026-11-20; 18 phases, 101 plans) — [archive](milestones/v1.69-ROADMAP.md)
 - ✅ **v1.70 Admin UI Quality Continuation** — Phases 259–261 (completed locally 2026-11-21) — [archive](milestones/v1.70-ROADMAP.md)
+- 🚧 **v1.71 Systematic Admin UI Quality** — Phases 262–265 (approved 2026-11-21)
+
+## v1.71 — Systematic Admin UI Quality
+
+**Status:** Approved; ready for Phase 262 planning. Numbering continues from the authoritative v1.70 Phase 261 archive.
 
 ## Phases
+
+- [ ] **Phase 262: Audit Events record handoff and filtered return** — Inspect a billing record and resume the same authorized, filtered Audit Events list.
+- [ ] **Phase 263: Payment/refund action visibility and flow parity** — Make the actual refund entry, review, and truthful outcomes reviewable through a safe Storybook path.
+- [ ] **Phase 264: Invoice and Recent activity handoffs** — Complete one realistic investigation handoff with clear identity, language, recovery, and return context.
+- [ ] **Phase 265: Shared UI quality and owner feedback checkpoint** — Resolve confirmed shared findings, review the finished stories with the owner, and rank the next job before archive.
+
+**Milestone goal:** Improve selected existing Admin operator jobs through adversarial Phoenix Storybook slices, then carry the proven method and remaining priorities into future milestones. The existing catalog is the map; story counts and passing render checks do not establish job quality or visible action coverage.
+
+**Requirements:** [v1.71 requirement set](REQUIREMENTS.md) (`UIQ-07`–`UIQ-13`; each mapped once). [Approved scope and upstream research synthesis](notes/2026-11-21-admin-ui-quality-continuation.md) · [Canonical catalog vocabulary](notes/2026-11-21-admin-ui-quality-continuation.md#canonical-admin-ui-catalog-vocabulary).
 
 <details>
 <summary>✅ v1.69 Audience & Brand-Aligned Admin Experience — COMPLETED 2026-11-20</summary>
@@ -68,6 +82,78 @@ All six requirements and three phase verifications passed. The payment and refun
 
 </details>
 
+## Phase Details
+
+### Phase 262: Audit Events record handoff and filtered return
+
+**Goal**: An Admin operator can inspect a supported billing subject from Audit Events and resume the same filtered investigation without changing the authorized owner scope.
+**Depends on**: Nothing (first phase of v1.71)
+**Requirements**: UIQ-07, UIQ-08
+**Success Criteria** (what must be TRUE):
+1. An operator can follow each retained collection Subject or Event-detail billing path to its supported record and return to the same event criteria; the selected paths have clear, task-serving labels.
+2. Invalid, foreign, unavailable, or unauthorized destinations do not replace the current authorized owner scope or imply access to a record the operator cannot inspect.
+3. A realistic billing-related event makes the actual retained entry action, billing record, and return context visible in the composed Storybook job; competing or duplicate destinations are consolidated or have a clear reason to remain.
+4. Mounted navigation/authorization evidence is distinct from the static Storybook review, so a successful render is not presented as proof of the server interaction.
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 263: Payment/refund action visibility and flow parity
+
+**Goal**: A reviewer can start at the real refund affordance and inspect the existing guarded refund job and truthful outcomes in Storybook without dispatching a provider action.
+**Depends on**: Phase 262
+**Requirements**: UIQ-09, UIQ-10
+**Success Criteria** (what must be TRUE):
+1. An eligible Payment Storybook scenario visibly exposes the actual **Refund charge** entry affordance and leads coherently to the review example; applicable ineligible scenarios make absence or disabled state understandable.
+2. The selected job exposes consequential review and outcome branches, including confirmed, pending/unknown, or failure states where applicable, with consistent payment identity, amount/currency, and next step.
+3. Storybook action affordances remain inert with respect to billing dispatch; mounted evidence establishes the actual interaction, authorization, and fresh-target validation at their existing owners.
+4. The whole-job review reconciles source actions against visible and reachable controls and outcomes, so a catalog row or direct-link state cannot hide a missing entry step.
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 264: Invoice and Recent activity handoffs
+
+**Goal**: An Admin operator can complete realistic invoice and Recent activity investigation handoffs and recover or return with the task context intact.
+**Depends on**: Phase 263
+**Requirements**: UIQ-11
+**Success Criteria** (what must be TRUE):
+1. One realistic ordinary invoice job and one Recent activity job lead through their supported handoffs to the relevant record and back to task context, with recognizable identity and visible actions at every retained step.
+2. Plain domain language, decisive facts, reading order, and related links serve each operator question in the complete composition; affected patterns remain usable at selected meaningful narrow/theme states.
+3. Each selected job has a useful failure or missing-evidence branch that explains what is known and offers a supported next step without inventing certainty or an outcome.
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 265: Shared UI quality and owner feedback checkpoint
+
+**Goal**: The selected Admin jobs present a coherent shared interface, and the owner can review and refine the finished Storybook work before final milestone audit/archive.
+**Depends on**: Phase 264
+**Requirements**: UIQ-12, UIQ-13
+**Success Criteria** (what must be TRUE):
+1. Confirmed repeated defects in the selected slices are corrected at their lowest useful shared owner, and adjacent consumers remain consistent after the change.
+2. Every other source-backed finding has a clear remove, consolidate, reshape, retain-with-reason, or named-deferral disposition with its operator consequence and reopening evidence.
+3. After the agent's first-pass review and checks, the owner receives the refreshed stable Storybook, direct links, and a short walkthrough of the ordinary job, meaningful failure, and dedicated stress cases; walkthrough controls remain visually distinct from the embedded Admin product, and feedback is linked to the catalog job/state/source.
+4. In-scope owner corrections are fixed and rechecked before archive; scope-changing feedback receives an owner decision, and the remaining findings rank the next job without treating v1.71 completion as proof the whole Admin UI is finished.
+**Plans**: TBD
+**UI hint**: yes
+
+## Progress
+
+| Phase | Plans Complete | Status | Completed |
+|---|---|---|---|
+| 262. Audit Events record handoff and filtered return | 0/TBD | Not started | — |
+| 263. Payment/refund action visibility and flow parity | 0/TBD | Not started | — |
+| 264. Invoice and Recent activity handoffs | 0/TBD | Not started | — |
+| 265. Shared UI quality and owner feedback checkpoint | 0/TBD | Not started | — |
+
+## Milestone Review Contract
+
+Use the [comprehensive JTBD-led Admin catalog](milestones/v1.69-phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook/256.1-CATALOG.json) and [owner-feedback intake](notes/2026-11-11-admin-ui-owner-feedback.md). For each selected flow, derive real production actions, conditions, transitions, outcomes, and return paths; then verify the actual controls and decision-relevant content are visible and reachable in the right Storybook scenarios. Challenge task purpose, domain language, hierarchy/layout, cognitive burden, interaction, and shared reuse. Judge whether a control should be removed, consolidated, or reshaped instead of preserving existing UI by default.
+
+Keep ordinary business data separate from named stress cases. Use source-applicable success, failure, pending/unknown, missing-evidence, eligibility/authorization, and boundary states. Check the whole job before its patterns and primitives. Reuse valid mounted evidence and run cheap syntax, fixture, and scoped consistency checks before long processes; remeasure changed consumers and use matched before/after images when a render can answer a design question. Any Docker-backed execution includes task-scoped cleanup and post-run inventory under the [Docker lifecycle note](notes/2026-11-19-docker-resource-cleanup.md).
+
+**Owner checkpoint:** Use `$gsd-autonomous --to 265` to keep the final audit/archive outside the phase run. Phase 265 owns the promised Storybook walkthrough and in-scope feedback iteration, so leave its feedback requirement open until that checkpoint is satisfied. Then rerun `$gsd-autonomous` without `--to` for lifecycle. Follow the [recorded review procedure](notes/2026-11-21-admin-ui-quality-continuation.md#owner-storybook-feedback-checkpoint); owner preference feedback does not establish operator comprehension.
+
+**Boundaries:** Existing Admin jobs only. No new billing capability, Admin room/queue, Portal redesign, rebrand, Storybook migration, critique framework, or new UI/test dependency. Do not automatically replay the 136 accepted unassessed historical cases. Keep static story, mounted behavior, live-provider, and operator evidence claims distinct. Preserve the four retained historical working folders (200, 233, 240, 246); skip the unsafe unscoped kickoff `phases.clear` described in the [integrity note](notes/2026-11-21-admin-ui-quality-continuation.md#gsd-kickoff-integrity-note--21-november-2026).
+
 ## Planning Doctrine
 
 Accrue remains in **stable-core / demand-driven expansion** posture. New feature milestones require a concrete adopter failure mode, correctness/security/data-loss risk, repeated support issue, operational failure, or explicit strategy change recorded in `PROJECT.md` or `STRATEGY.md`.
@@ -78,7 +164,7 @@ Deferred StoreKit, Crosswake physical-device, and Admin UI ratchet work must be 
 
 ## Separate Maintenance Candidate — GSD Quick
 
-**HIGH:** `accrue_events.inserted_at` still depends on the Postgres session timezone. This is a separate, bounded correctness change for `$gsd-quick`; fixed Storybook clocks do not resolve it. Do not expand it into v1.70 or let UI work make it disappear from the roadmap. The remaining v1.67 future items stay recorded in [its requirements archive](milestones/v1.67-REQUIREMENTS.md#future-requirements).
+**HIGH:** `accrue_events.inserted_at` still depends on the Postgres session timezone. This is a separate, bounded correctness change for `$gsd-quick`; fixed Storybook clocks do not resolve it. Do not expand it into v1.71 or let UI work make it disappear from the roadmap. The remaining v1.67 future items stay recorded in [its requirements archive](milestones/v1.67-REQUIREMENTS.md#future-requirements).
 
 ## Rolling UI Roadmap
 
@@ -86,8 +172,8 @@ These are directional priorities, not approved future milestones. Refresh them a
 
 | Priority | Candidate horizon | Entry trigger |
 |---|---|---|
-| 1 | Verify and preserve filtered return from Audit Events through related billing records. | Confirm the mounted subject-link route and affected destinations at the next approved scope. Recovery and Webhooks rise in priority on a specific reproduced task blocker. |
-| 2 | Extend the task-first review to the invoice and Recent activity handoff. Sequence Recovery, Webhooks, Connect, and coupons by reproduced operator impact. | Start from the [Payment and refund owner feedback](notes/2026-11-21-admin-storybook-realistic-billing-scenarios.md) and apply the [adversarial review rubric](notes/2026-11-21-admin-storybook-adversarial-review.md) to the composed job and its Storybook patterns. Use the [Payment grid](notes/2026-11-21-admin-storybook-realistic-billing-scenarios.md#follow-up-on-page-alignment-and-proximity) as a reference for alignment and label–value spacing. |
+| 1 | Deliver the approved Audit Events, refund-entry, invoice/activity, and shared-quality slices in v1.71. | Phases 262–265 select current source-backed task gaps and use adversarial action/state review rather than catalogue counts. |
+| 2 | Continue through remaining Admin jobs; sequence Recovery, Webhooks, Connect, and coupons by reproduced operator impact. | Phase 265 ranks remaining findings. A specific blocked decision, clipped control, shared regression, or new owner/adopter observation can reopen the owning job. Start from the [Payment and refund feedback](notes/2026-11-21-admin-storybook-realistic-billing-scenarios.md) and [adversarial rubric](notes/2026-11-21-admin-storybook-adversarial-review.md). |
 | 3 | Reassess remaining visual evidence limits and curated stories after selected jobs improve. | New evidence can change a design decision or verify a selected fix; no screenshot-count target. |
 | 4 | Consider host-brand-aware Portal customer journeys. | Admin work has diminishing returns and a concrete adopter or host need authorizes a separate scope. |
 
@@ -95,4 +181,4 @@ Consider the [Needs attention queue seed](seeds/SEED-261121-td4-billing-operator
 
 ## Next
 
-v1.70 is archived locally. The proposed v1.71 scope is [Audit Events and billing-record handoffs](notes/2026-11-21-admin-ui-quality-continuation.md#proposed-v171-audit-events-and-billing-record-handoffs). The kickoff follows the [Phase 261 recommendation](milestones/v1.70-phases/261-diminishing-returns-checkpoint/261-NEXT-JOB.md) and [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md).
+v1.71 is approved and ready for Phase 262 discussion/planning. Use `$gsd-autonomous --to 265` for the approved phase run and final owner Storybook checkpoint; use `$gsd-autonomous` without `--to` only after the feedback requirement is satisfied for audit/archive. The kickoff follows the [Phase 261 recommendation](milestones/v1.70-phases/261-diminishing-returns-checkpoint/261-NEXT-JOB.md), [source-backed synthesis](notes/2026-11-21-admin-ui-quality-continuation.md), and [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md).

@@ -20,6 +20,7 @@ Default future milestone posture:
 - Prefer **release-readiness, maintenance, documentation truth, verifier hardening, and adopter-proof closure** over new product surface.
 - Do **not** start broad feature milestones because a deferred idea exists. Require a concrete adopter failure mode, correctness/security risk, repeated support issue, or explicit strategy change.
 - Treat polish as backlog unless it removes a real onboarding, operational, verifier, or support-contract failure mode.
+- For small, stable behavior, prefer a concise local implementation over another dependency when it is easy to own. Add a dependency when its concrete correctness or maintenance benefit justifies its transitive security and upkeep cost.
 - Keep Stripe / Braintree / Fake support **capability-explicit**. Any processor-surface change must update behavior, support matrix, docs, examples/verifiers, and release notes together.
 - Preserve the architectural boundary: `accrue` owns billing domain and public facades; `accrue_admin` owns operator UI; `accrue_portal` owns customer self-serve UI; host apps own Repo, migrations, Oban supervision, auth, session, runtime secrets, and app-domain membership policy.
 - For Docker-backed phase and milestone work, plan and verify task-scoped cleanup using the [Docker resource lifecycle note](notes/2026-11-19-docker-resource-cleanup.md); keep shared services and persistent or unattributed data intact.
@@ -36,7 +37,7 @@ v1.49 **Realistic Demo App & Adoption Evidence** shipped on **2026-06-02**. The 
 
 **Previous milestone: v1.69 — Audience & Brand-Aligned Admin Experience, completed and archived locally 2026-11-20.** It delivered 16 verified requirements across 18 phases, 101 plans, and 101 summaries. Seventeen phase reports passed; Phase 257.13 retains an owner-accepted bounded visual-evidence gap: six of 142 assigned cases have exact current visual-region matches and 136 remain unassessed. Operator comprehension, live-provider outcomes, remote CI, deployment, and publication are not claimed. The source-bound integration audit found all five intended flows wired with no cross-phase blocker. See the [v1.69 archive](milestones/v1.69-ROADMAP.md), [audit](milestones/v1.69-MILESTONE-AUDIT.md), [requirements](milestones/v1.69-REQUIREMENTS.md), and [phase records](milestones/v1.69-phases/).
 
-**Latest completed milestone:** v1.70 Admin UI Quality Continuation was verified and archived locally on 2026-11-21. It delivered the payment/refund pilot and filtered collection return fixes. The next proposed Admin job is [Audit Events subject-link return](milestones/v1.70-phases/261-diminishing-returns-checkpoint/261-NEXT-JOB.md). [Audit](milestones/v1.70-MILESTONE-AUDIT.md) · [Rolling roadmap](notes/2026-11-21-admin-ui-quality-continuation.md)
+**Latest completed milestone:** v1.70 Admin UI Quality Continuation was verified and archived locally on 2026-11-21. It delivered the payment/refund pilot and filtered collection return fixes. The approved v1.71 scope starts with [Audit Events subject-link return](milestones/v1.70-phases/261-diminishing-returns-checkpoint/261-NEXT-JOB.md), then repairs the newly confirmed refund Storybook entry gap. [Audit](milestones/v1.70-MILESTONE-AUDIT.md) · [v1.71 scope and rolling roadmap](notes/2026-11-21-admin-ui-quality-continuation.md)
 
 **Previous milestone: v1.68 — UI Storybook Stress Testing, completed 2026-11-04.** All 22 requirements remain complete across Phases 252–254 (34 plans). See the [v1.68 archive](milestones/v1.68-ROADMAP.md), [requirements](milestones/v1.68-REQUIREMENTS.md), and [phase evidence](milestones/v1.68-phases/).
 
@@ -49,6 +50,25 @@ v1.49 **Realistic Demo App & Adoption Evidence** shipped on **2026-06-02**. The 
 **Release policy (maintainer, 2026-10-26):** "release early and often at any natural stopping point that is release worthy". Publishing is gated by an aligned, exact-head-green release PR and a fail-closed pre-merge gate.
 
 **Evidence limits:** Two live-Stripe jobs are skipped by the provider-proof path classifier on doc-only pushes. They are recorded, not claimed. No milestone audit was run for v1.67; requirement evidence comes from the per-phase VERIFICATION files, all `passed`. Milestone tags stay local. See [roadmap archive](milestones/v1.67-ROADMAP.md), [requirements](milestones/v1.67-REQUIREMENTS.md) and [phase records](milestones/v1.67-phases/).
+
+## Current Milestone: v1.71 Systematic Admin UI Quality
+
+**Goal:** Improve selected Admin operator jobs through adversarial Phoenix Storybook slices: make real actions and decision-relevant states visible, correct job misunderstandings and domain language, improve hierarchy/layout, and make shared UI patterns more coherent. Continue the quality program across milestones until supported work reaches diminishing returns.
+
+**Authority:** On 2026-11-21, the owner approved the v1.71 direction and ordered roadmap after reviewing the next job, then asked for source-backed adversarial coverage and a final Storybook feedback/iteration checkpoint. Treat existing UI as material to critique and reshape; controls may be removed, consolidated, or redesigned when the job supports it.
+
+**Target features:**
+- Open a billing record from filtered Audit Events and return to the same filtered results within the current authorized owner scope; review and disposition the collection and Event-detail paths.
+- Reopen the Payment/refund Storybook slice on the source-confirmed omission of the actual **Refund charge** entry action; preserve non-dispatching static stories and use mounted evidence for behavior.
+- Review an ordinary invoice and Recent activity handoff as a complete job, including one useful failure or missing-evidence branch.
+- Fix high-impact repeated issues at their shared primitive, pattern, copy owner, or composition, check adjacent consumers, and disposition remaining findings.
+- Pause GSD Autonomous before final audit/archive, show the stable seeded Storybook to the owner with direct links and a guided review, iterate on in-scope feedback, then complete audit/archive.
+
+**Boundaries:** Existing Admin behavior and presentation only. No new billing capability, new Admin room, Portal redesign, brand or Storybook migration, broad dependency, paid critique framework, or blanket replay of the accepted 136 unassessed historical visual cases. Static stories never trigger provider actions. Operator comprehension and live-provider outcomes remain unclaimed. `accrue_events.inserted_at` remains a separate GSD quick correctness task.
+
+**Seed disposition:** Use SEED-010 as the continuing UI-quality context. Carry only SEED-004's delivered hierarchy/clarity principles; its diagnosis and new-room proposals remain out of scope. Apply the narrow GSD safety check from SEED-003 without turning general repo hygiene into milestone product work. Keep the billing work-queue seed dormant until recurring actionable work is evidenced.
+
+**Source and process record:** [Approved scope, kickoff synthesis, canonical vocabulary, and owner-review procedure](notes/2026-11-21-admin-ui-quality-continuation.md) · [Owner feedback and refund blind spot](notes/2026-11-11-admin-ui-owner-feedback.md#owner-direction-and-refund-storybook-blind-spot-21-november-2026) · [Requirements](REQUIREMENTS.md) · [Roadmap](ROADMAP.md)
 
 ## Completed Milestone: v1.69 Audience & Brand-Aligned Admin Experience
 
@@ -851,11 +871,20 @@ The v1.50→v1.54 arc (Admin UI Foundation → Depth Pass → Brand System → D
 
 **Separate maintenance candidate:** The `accrue_events.inserted_at` session-timezone bug remains a bounded GSD quick task, separate from this milestone.
 
-## v1.70 Working Role and Rolling UI Roadmap
+## Admin UI Quality Working Role and Rolling Roadmap
 
-The agent leads first-pass whole-job design review and implementation from the JTBD map, catches basic defects before asking the owner to inspect, groups fixes at shared owners, and shares matched before/after screenshots with route/scenario/viewport/theme/zoom/source identity. The owner steers priorities and taste; the owner is not the primary defect detector. Each milestone boundary begins by showing a concrete next proposal and updating the roadmap. Full principles, source evidence, stop criteria, phase sequence, and next candidates live in [the kickoff note](notes/2026-11-21-admin-ui-quality-continuation.md); [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md) triggers it at the next milestone.
+The agent leads first-pass whole-job design review and implementation from the canonical JTBD map, checks source-derived actions against the controls actually visible and reachable in Storybook, catches basic defects before asking the owner to inspect, groups fixes at shared owners, and shares matched before/after screenshots with route/scenario/viewport/theme/zoom/source identity. The owner steers priorities and taste; the owner is not the primary defect detector. At each milestone boundary, show the concrete next proposal and update the rolling roadmap. For an owner-approved final Storybook review, pause Autonomous before lifecycle, collect feedback, iterate within scope, then run audit/archive. The canonical hierarchy and definitions live in [the kickoff note](notes/2026-11-21-admin-ui-quality-continuation.md#canonical-admin-ui-catalog-vocabulary); the [full review procedure and evidence limits](notes/2026-11-21-admin-ui-quality-continuation.md) and [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md) carry forward.
 
 ## Requirements
+
+### Active v1.71 — Systematic Admin UI Quality
+
+- **UIQ-07..UIQ-08** — make the Audit Events → billing record → same filtered list job coherent, scope-safe, and visibly reviewable through its retained Storybook path(s) (Phase 262).
+- **UIQ-09..UIQ-10** — expose the actual Payment refund entry action and review/outcome branches in safe Storybook scenarios, with mounted action and authority evidence (Phase 263).
+- **UIQ-11** — improve an invoice and a Recent activity handoff as realistic whole jobs, with clear language and useful error or missing-evidence branches (Phase 264).
+- **UIQ-12..UIQ-13** — fix high-impact shared-source issues, verify adjacent consumers, disposition other findings, and complete the owner Storybook feedback iteration before final archive (Phase 265).
+
+Full atomic criteria: [v1.71 requirements](REQUIREMENTS.md). Milestone sequence and success criteria: [current roadmap](ROADMAP.md). Ongoing review contract and evidence limits: [kickoff note](notes/2026-11-21-admin-ui-quality-continuation.md).
 
 ### Validated v1.70 — Admin UI Quality Continuation
 
@@ -1215,4 +1244,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-21 after completing and archiving v1.70 Admin UI Quality Continuation locally.*
+*Last updated: 2026-11-21 after opening v1.71 Systematic Admin UI Quality locally.*
