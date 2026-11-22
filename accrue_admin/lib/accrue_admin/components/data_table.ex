@@ -907,6 +907,19 @@ defmodule AccrueAdmin.Components.DataTable do
     """
   end
 
+  defp filter_input(%{field: %{type: :date}} = assigns) do
+    ~H"""
+    <input
+      id={@id}
+      type="date"
+      name={field_param(@field)}
+      value={@value}
+      class="ax-input"
+      data-phase191-focus={"filter-#{@focus_key}"}
+    />
+    """
+  end
+
   defp filter_input(assigns) do
     assigns =
       assign(

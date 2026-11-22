@@ -9,7 +9,7 @@ defmodule AccrueAdmin.ScopedPath do
     "/subscriptions" => ~w(view status q customer_id),
     "/customers" => ~w(q owner_type has_default_payment_method),
     "/invoices" => ~w(view q status customer_id collection_method),
-    "/payments" => ~w(view q status customer_id fees_settled),
+    "/payments" => ~w(view q status customer_id fees_settled recorded_from recorded_through),
     "/analytics/recovery" => ~w(window),
     "/events" => ~w(q type actor_type subject_type source_webhook_event_id),
     "/webhooks" => ~w(type status livemode),
@@ -24,6 +24,8 @@ defmodule AccrueAdmin.ScopedPath do
     "q" => 200,
     "collection_method" => 64,
     "fees_settled" => 8,
+    "recorded_from" => 10,
+    "recorded_through" => 10,
     "customer_id" => 128,
     "tab" => 32,
     "owner_type" => 64,
@@ -293,6 +295,7 @@ defmodule AccrueAdmin.ScopedPath do
       (key != "view" or value == "all") and
       (key != "window" or value in ["7d", "30d", "90d"]) and
       (key != "tab" or value in ~w(subscriptions invoices payments)) and
-      (key != "fees_settled" or value in ["true", "false"])
+      (key != "fees_settled" or value in ["true", "false"]) and
+      (key not in ~w(recorded_from recorded_through) or match?({:ok, _}, Date.from_iso8601(value)))
   end
 end

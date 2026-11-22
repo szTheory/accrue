@@ -147,10 +147,10 @@ defmodule AccrueAdmin.SubscriptionAreaTest do
     renewal_row = summary_row(production_document, "Renews / ends")
 
     assert Floki.attribute(Floki.find(plan_row, "button.ax-summary-list-action"), "aria-label") ==
-             ["Change plan for subscription sub_cadence_active"]
+             ["Change plan for subscription sub_1R6xK9pQ3vM2aT7cW8hN"]
 
     assert Floki.attribute(Floki.find(renewal_row, "button.ax-summary-list-action"), "aria-label") ==
-             ["Change renewal for subscription sub_cadence_active"]
+             ["Change renewal for subscription sub_1R6xK9pQ3vM2aT7cW8hN"]
   end
 
   test "a generic summary action without context keeps its visible accessible name" do
@@ -182,7 +182,7 @@ defmodule AccrueAdmin.SubscriptionAreaTest do
     document = Floki.parse_document!(html)
 
     assert length(Floki.find(document, "h1")) == 1
-    assert Floki.text(Floki.find(document, "h1")) == "Acme Research"
+    assert Floki.text(Floki.find(document, "h1")) == "Alder Basin Research"
     assert Floki.text(Floki.find(document, "h2")) == "Subscription actions"
     assert Floki.find(document, "dl dt") != []
     assert Floki.find(document, "dl dd") != []
@@ -196,7 +196,7 @@ defmodule AccrueAdmin.SubscriptionAreaTest do
              Floki.find(document, "#subscription-summary-id"),
              "data-clipboard-text"
            ) ==
-             ["sub_cadence_active"]
+             ["sub_1R6xK9pQ3vM2aT7cW8hN"]
 
     assert length(Floki.find(document, "[data-ax-action-band]")) == 1
   end
@@ -225,10 +225,10 @@ defmodule AccrueAdmin.SubscriptionAreaTest do
     assert Floki.attribute(details, "open") == []
 
     assert summary_value(document, "Active authorization scope") == "organization cadence-demo"
-    assert summary_value(document, "Billed customer") == "Acme Research"
+    assert summary_value(document, "Billed customer") == "Alder Basin Research"
 
     assert summary_value(document, "Billed owner") ==
-             "Acme Research · Organization"
+             "Alder Basin Research · Organization"
 
     assert summary_value(document, "Subscription record ID") ==
              "ea26f232-b276-42bb-b862-d5c1b7d9d457"
@@ -242,7 +242,8 @@ defmodule AccrueAdmin.SubscriptionAreaTest do
     assert summary_value(document, "Billing evidence") ==
              SubscriptionCopy.subscription_evidence_unknown()
 
-    assert Floki.text(Floki.find(document, "#subscription-summary-id")) == "sub_cadence_active"
+    assert Floki.text(Floki.find(document, "#subscription-summary-id")) ==
+             "sub_1R6xK9pQ3vM2aT7cW8hN"
 
     assert Floki.text(document) =~ "Provider subscription ID"
 
@@ -298,7 +299,7 @@ defmodule AccrueAdmin.SubscriptionAreaTest do
     assert Floki.text(renewal) =~ "Ends"
 
     assert Floki.attribute(Floki.find(renewal, "button.ax-summary-list-action"), "aria-label") ==
-             ["Change renewal for subscription sub_cadence_active"]
+             ["Change renewal for subscription sub_1R6xK9pQ3vM2aT7cW8hN"]
 
     assert Floki.attribute(
              Floki.find(renewal, "button.ax-summary-list-action"),
@@ -340,7 +341,7 @@ defmodule AccrueAdmin.SubscriptionAreaTest do
     document =
       render_component(&SubscriptionLive.subscription_area/1, assigns) |> Floki.parse_document!()
 
-    assert Floki.text(Floki.find(document, "h1")) == "Acme Research"
+    assert Floki.text(Floki.find(document, "h1")) == "Alder Basin Research"
     assert summary_value(document, "Lifecycle state") == "Active"
 
     assert summary_value(document, "Billing evidence") ==
@@ -391,7 +392,7 @@ defmodule AccrueAdmin.SubscriptionAreaTest do
           %{
             item
             | id: "4e0deebc-9567-44ac-b779-7ce6bfb7aa08",
-              processor_id: "si_cadence_active_2",
+              processor_id: "si_1R6xM2pL8kV4rT7nQ9cD_2",
               quantity: 3
           }
         ]

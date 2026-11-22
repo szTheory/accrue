@@ -140,11 +140,10 @@ defmodule AccrueAdmin.Storybook.Components.Overlay do
       >
         <section class="ax-stack-md">
           <p class="ax-body">
-            Synthetic subscription data keeps this story safe while proving the Phase 195 overlay
-            shell, panel, backdrop, focus, and presentation attributes.
+            Review Riverside Dental’s subscription before continuing.
           </p>
           <label class="ax-label" for={"#{@overlay_id}-field"}>Reference</label>
-          <input id={"#{@overlay_id}-field"} class="ax-input" value="sub_storybook_phase195" />
+          <input id={"#{@overlay_id}-field"} class="ax-input" value="sub_P4mV8kL2qR6nT9" />
         </section>
 
         <:footer>

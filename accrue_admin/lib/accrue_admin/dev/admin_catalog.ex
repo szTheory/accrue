@@ -73,10 +73,29 @@ if Mix.env() != :prod do
       "storybook/components/action_menu.story.exs" =>
         "pattern.group.detail-header-metadata-actions",
       "storybook/components/button.story.exs" => "primitive.button",
+      "storybook/components/breadcrumbs.story.exs" => "primitive.breadcrumbs",
+      "storybook/components/disclosure.story.exs" => "primitive.disclosure",
+      "storybook/components/id_badge.story.exs" => "primitive.id-badge",
       "storybook/components/detail.story.exs" => "pattern.group.detail-header-metadata-actions",
       "storybook/components/overlay.story.exs" => "pattern.group.modal-confirm",
       "storybook/components/page_header.story.exs" =>
         "pattern.group.page-header-actions-breadcrumbs",
+      "storybook/groups/active_organization.story.exs" =>
+        "pattern.group.page-header-actions-breadcrumbs",
+      "storybook/groups/sidebar.story.exs" => "pattern.group.page-header-actions-breadcrumbs",
+      "storybook/groups/payments/payment_overview.story.exs" =>
+        "pattern.group.detail-header-metadata-actions",
+      "storybook/groups/payments/fee_breakdown.story.exs" => "screen.payment.detail",
+      "storybook/groups/payments/payment_diagnostics.story.exs" => "screen.payment.detail",
+      "storybook/groups/payments/payment_activity.story.exs" => "screen.payment.detail",
+      "storybook/groups/payments/payment_data.story.exs" => "screen.payment.detail",
+      "storybook/groups/payments/refunds.story.exs" => "screen.payment.detail",
+      "storybook/groups/payments/refund_review.story.exs" => "screen.payment.detail",
+      "storybook/groups/payments/refund_outcome.story.exs" => "screen.payment.detail",
+      "storybook/groups/payments/payment_views.story.exs" =>
+        "pattern.group.table-empty-loading-error-pagination",
+      "storybook/groups/payments/active_filters.story.exs" =>
+        "pattern.group.table-empty-loading-error-pagination",
       "storybook/components/subscription_detail.story.exs" =>
         "pattern.group.detail-header-metadata-actions",
       "storybook/groups/subscriptions_collection.story.exs" =>

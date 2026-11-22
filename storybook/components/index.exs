@@ -7,5 +7,8 @@ defmodule AccrueAdmin.Storybook.Components.Index do
   def folder_open?, do: true
 
   def entry("component_registry"), do: [name: "Component registry", index: 1]
+  def entry("breadcrumbs"), do: [name: "Breadcrumbs"]
+  def entry("disclosure"), do: [name: "Disclosure"]
+  def entry("id_badge"), do: [name: "Copyable ID"]
   def entry(_), do: []
 end

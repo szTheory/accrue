@@ -15,7 +15,11 @@ defmodule CadenceSubscriptionFacts do
     slug: "cadence-launch",
     owner_name: "Northstar Research",
     actor_id: "admin_cadence_launch",
-    processor_suffix: "launch",
+    processor_ids: %{
+      customer: "cus_1R7hB6qM2xK9pL4vT8nG",
+      subscription: "sub_1R7tL8qK4mN2pV6xC9hD",
+      item: "si_1R7bD4qL9mK2xT6nV8pC"
+    },
     billing_email: "billing@northstar-research.example"
   }
   @team_ids %{
@@ -26,7 +30,11 @@ defmodule CadenceSubscriptionFacts do
     slug: "cadence-team",
     owner_name: "Juniper Labs",
     actor_id: "admin_cadence_growing_team",
-    processor_suffix: "growing_team",
+    processor_ids: %{
+      customer: "cus_1R8nT6mK4qV9pL2xC7hB",
+      subscription: "sub_1R8wP4qN7xL2mT6vK9hB",
+      item: "si_1R8jC7mT2qL9xP4vN6kB"
+    },
     billing_email: "accounts@juniper-labs.example"
   }
 
@@ -38,7 +46,11 @@ defmodule CadenceSubscriptionFacts do
     slug: "cadence-heldout-long-text",
     owner_name: "Northstar Research Held-out Case",
     actor_id: "admin_cadence_heldout_long_text",
-    processor_suffix: "heldout_long_text",
+    processor_ids: %{
+      customer: "cus_cadence_heldout_long_text",
+      subscription: "sub_cadence_heldout_long_text",
+      item: "si_cadence_heldout_long_text"
+    },
     billing_email: "billing@northstar-research.example"
   }
 
@@ -57,10 +69,18 @@ defmodule CadenceSubscriptionFacts do
 
   @doc "Returns deterministic, database-free facts for one retained subscription situation."
   def fetch!(:active),
-    do: base_facts(:active, "stripe", :active, default_ids(), "Acme Research", 12)
+    do: base_facts(:active, "stripe", :active, default_ids(), "Alder Basin Research", 12)
 
   def fetch!(:braintree_pruned),
-    do: base_facts(:braintree_pruned, "braintree", :active, default_ids(), "Acme Research", 12)
+    do:
+      base_facts(
+        :braintree_pruned,
+        "braintree",
+        :active,
+        default_ids(),
+        "Alder Basin Research",
+        12
+      )
 
   def fetch!(:launch),
     do: base_facts(:launch, "stripe", :active, @launch_ids, "Northstar Research", 1)
@@ -70,13 +90,13 @@ defmodule CadenceSubscriptionFacts do
 
   def fetch!(:scheduled_cancellation) do
     :scheduled_cancellation
-    |> base_facts("stripe", :active, default_ids(), "Acme Research", 12)
+    |> base_facts("stripe", :active, default_ids(), "Alder Basin Research", 12)
     |> put_in([:subscription, :cancel_at_period_end], true)
   end
 
   def fetch!(:incomplete_evidence) do
     :incomplete_evidence
-    |> base_facts("stripe", :active, default_ids(), "Acme Research", 12)
+    |> base_facts("stripe", :active, default_ids(), "Alder Basin Research", 12)
     |> put_in([:subscription, :current_period_start], nil)
     |> put_in([:subscription, :current_period_end], nil)
     |> put_in([:subscription, :items, Access.at(0), :price_id], nil)
@@ -84,7 +104,7 @@ defmodule CadenceSubscriptionFacts do
 
   def fetch!(:dunning_active) do
     :dunning_active
-    |> base_facts("stripe", :past_due, default_ids(), "Acme Research", 12)
+    |> base_facts("stripe", :past_due, default_ids(), "Alder Basin Research", 12)
     |> put_in(
       [:subscription, :dunning_campaign_started_at],
       DateTime.add(@now, -86_400, :second)
@@ -115,7 +135,11 @@ defmodule CadenceSubscriptionFacts do
     customer_id = ids.customer
     subscription_id = ids.subscription
     item_id = ids.item
-    processor_suffix = ids.processor_suffix
+
+    processor_ids =
+      if provider == "braintree",
+        do: %{customer: "f4q7yk", subscription: "hn6k2b", item: "cadence-team"},
+        else: ids.processor_ids
 
     %{
       scenario: scenario,
@@ -130,13 +154,13 @@ defmodule CadenceSubscriptionFacts do
       provider: provider,
       capability: :swap_plan,
       now: @now,
-      billing: %{amount_minor: 12_500, currency: :usd},
+      billing: %{amount_minor: quantity * 3_160, currency: :usd},
       customer: %{
         id: customer_id,
         owner_type: "Organization",
         owner_id: owner_id,
         processor: provider,
-        processor_id: "cus_cadence_#{processor_suffix}",
+        processor_id: processor_ids.customer,
         name: customer_name,
         email: ids.billing_email
       },
@@ -144,7 +168,7 @@ defmodule CadenceSubscriptionFacts do
         id: subscription_id,
         customer_id: customer_id,
         processor: provider,
-        processor_id: "sub_cadence_#{processor_suffix}",
+        processor_id: processor_ids.subscription,
         status: status,
         cancel_at_period_end: false,
         current_period_start: period_start,
@@ -155,8 +179,12 @@ defmodule CadenceSubscriptionFacts do
             id: item_id,
             subscription_id: subscription_id,
             processor: provider,
-            processor_id: "si_cadence_#{processor_suffix}",
-            price_id: if(provider == "braintree", do: "bt_team_annual", else: "pro_monthly_2026"),
+            processor_id: processor_ids.item,
+            price_id:
+              if(provider == "braintree",
+                do: "cadence-team-monthly",
+                else: "price_1R5vK8mT6nP2xQ4cL9hB"
+              ),
             quantity: quantity
           }
         ]
@@ -171,10 +199,14 @@ defmodule CadenceSubscriptionFacts do
       subscription: @subscription_id,
       item: @item_id,
       slug: "cadence-demo",
-      owner_name: "Acme Research",
+      owner_name: "Alder Basin Research",
       actor_id: "admin_cadence_story",
-      processor_suffix: "active",
-      billing_email: "accounts@acme-research.example"
+      processor_ids: %{
+        customer: "cus_1R6dK3pL8mT2qV9nC7xA",
+        subscription: "sub_1R6xK9pQ3vM2aT7cW8hN",
+        item: "si_1R6xM2pL8kV4rT7nQ9cD"
+      },
+      billing_email: "billing@alder-basin.example"
     }
   end
 end

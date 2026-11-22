@@ -4,18 +4,19 @@ defmodule AccrueAdmin.Live.ChargeLive do
   use Phoenix.LiveView
 
   alias Accrue.{Actor, Auth, Billing, Events, Money}
-  alias Accrue.Billing.Refund
+  alias Accrue.Billing.{Invoice, Refund}
+  alias Accrue.Repo
 
   alias AccrueAdmin.Components.{
     AppShell,
     Breadcrumbs,
     Detail,
     DetailDrawer,
+    Disclosure,
     FlashGroup,
     IdBadge,
     JsonViewer,
     MoneyFormatter,
-    RelatedResources,
     StatusBadge,
     StepUpAuthModal,
     Timeline,
@@ -51,6 +52,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
          socket
          |> assign_shell(admin)
          |> assign_charge(charge)
+         |> load_payment_activity()
          |> assign(
            :return_path,
            ScopedPath.build(
@@ -148,42 +150,11 @@ defmodule AccrueAdmin.Live.ChargeLive do
      |> assign(:refund_drawer_open?, false)}
   end
 
-  def handle_event("load_activity", _params, socket) do
-    if socket.assigns.timeline_events_loaded? or socket.assigns.timeline_events_loading? do
-      {:noreply, socket}
-    else
-      charge_id = socket.assigns.charge.id
-      request_ref = make_ref()
+  def handle_event("load_activity", _params, socket),
+    do: {:noreply, load_payment_activity(socket)}
 
-      {:noreply,
-       socket
-       |> assign(:timeline_events_loading?, true)
-       |> assign(:timeline_events_error?, false)
-       |> assign(:timeline_events_loading_id, {charge_id, request_ref})
-       |> start_async(:load_activity, fn ->
-         {charge_id, request_ref, timeline_events(charge_id)}
-       end)}
-    end
-  end
-
-  def handle_event("load_raw_json", _params, socket) do
-    if socket.assigns.raw_json_loaded? or socket.assigns.raw_json_loading? do
-      {:noreply, socket}
-    else
-      charge = socket.assigns.charge
-      refunds = socket.assigns.refunds
-      request_ref = make_ref()
-
-      {:noreply,
-       socket
-       |> assign(:raw_json_loading?, true)
-       |> assign(:raw_json_error?, false)
-       |> assign(:raw_json_loading_id, {charge.id, request_ref})
-       |> start_async(:load_raw_json, fn ->
-         {charge.id, request_ref, raw_payload(charge, refunds)}
-       end)}
-    end
-  end
+  def handle_event("load_raw_json", _params, socket),
+    do: {:noreply, load_payment_data(socket)}
 
   def handle_event("confirm_refund", _params, socket) do
     action = socket.assigns.pending_refund
@@ -208,7 +179,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
                Map.put(
                  challenge,
                  :message,
-                 Copy.charge_refund_step_up_message(action.charge_identity)
+                 Copy.charge_refund_verification_message(challenge)
                )
              )}
 
@@ -309,7 +280,6 @@ defmodule AccrueAdmin.Live.ChargeLive do
   attr(:theme, :string, default: "system")
   attr(:active_organization_name, :string, default: nil)
   attr(:current_owner_scope, :any, default: nil)
-  attr(:current_admin, :any, default: nil)
   attr(:charge, :any, required: true)
   attr(:customer, :any, required: true)
   attr(:return_path, :string, required: true)
@@ -333,8 +303,15 @@ defmodule AccrueAdmin.Live.ChargeLive do
   attr(:step_up_challenge, :map, default: nil)
   attr(:step_up_error, :any, default: nil)
   attr(:storybook_static_preview?, :boolean, default: false)
+  attr(:storybook_refund_confirmation_href, :string, default: nil)
+  attr(:payment_dom_suffix, :string, default: "")
 
   def payment_page(assigns) do
+    payments_path =
+      ScopedPath.build(assigns.admin_mount_path, "/payments", assigns[:current_owner_scope])
+
+    from_payments? = URI.parse(assigns.return_path).path == URI.parse(payments_path).path
+
     assigns =
       assigns
       |> assign_new(:storybook_static_preview?, fn -> false end)
@@ -343,7 +320,12 @@ defmodule AccrueAdmin.Live.ChargeLive do
       |> assign_new(:step_up_error, fn -> nil end)
       |> assign_new(:refund_outcome, fn -> nil end)
       |> assign_new(:refund_dispatching?, fn -> false end)
-      |> assign(:breakdown, fee_breakdown(assigns.charge))
+      |> assign(:show_contextual_return?, not from_payments?)
+      |> assign(
+        :payments_breadcrumb_href,
+        if(from_payments?, do: assigns.return_path, else: payments_path)
+      )
+      |> assign(:events_link, Enum.find(assigns.related_items, &(&1.label == "Charge events")))
 
     ~H"""
     <AppShell.app_shell
@@ -357,7 +339,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
       active_organization_name={@active_organization_name}
     >
       <section
-        class="ax-page"
+        class="ax-page ax-payment-page"
         phx-window-keydown={if @storybook_static_preview?, do: nil, else: "step_up_escape"}
         phx-key={if @storybook_static_preview?, do: nil, else: "escape"}
       >
@@ -366,284 +348,103 @@ defmodule AccrueAdmin.Live.ChargeLive do
           items={[
             %{
               label: "Payments",
-              href: ScopedPath.build(@admin_mount_path, "/payments", @current_owner_scope)
+              href: @payments_breadcrumb_href
             },
-            %{label: @charge.processor_id || @charge.id}
+            %{label: "Payment"}
           ]}
         />
-        <p class="ax-detail-back-link">
+        <p :if={@show_contextual_return?} class="ax-detail-back-link">
           <a class="ax-link" href={@return_path}><%= @return_label %></a>
         </p>
 
-        <Detail.summary_card eyebrow="Payment detail" title={@charge.processor_id || @charge.id}>
-          <:status><StatusBadge.status_badge status={status_badge(@charge.status)} label={humanize(@charge.status)} /></:status>
-          <:facts>
-            <span><strong>Charge amount</strong> <%= qualified_money_text(@charge.amount_cents, @charge.currency) %></span>
-            <span><strong>Billed customer</strong> <%= customer_label(@customer) %></span>
-            <span><strong>Billed owner</strong> <%= charge_owner_summary(@customer, @current_owner_scope) %></span>
-          </:facts>
-        </Detail.summary_card>
-
-        <FlashGroup.flash_group :if={is_nil(@refund_outcome)} flashes={@flashes} />
-
-        <section
-          :if={@refund_outcome}
-          class="ax-card ax-refund-outcome"
-          data-role="refund-outcome"
-          data-status={@refund_outcome.status}
-          data-kind={@refund_outcome.kind}
-        >
-          <h2 class="ax-heading"><%= refund_outcome_heading(@refund_outcome.kind) %></h2>
-          <FlashGroup.flash_group flashes={@flashes} />
-          <Detail.summary_list
-            rows={refund_outcome_rows(@refund_outcome, @customer, @current_owner_scope)}
-          />
-          <p :if={not @storybook_static_preview?} class="ax-body">
-            <a class="ax-link" href="#charge-activity" phx-click="load_activity">View payment activity</a>
-          </p>
-          <p :if={@storybook_static_preview?} class="ax-body">
-            This static sample does not load provider events.
-            <a class="ax-link" href="#charge-activity">View payment activity</a>
-            to review the available evidence.
-          </p>
-        </section>
-
-        <section :if={refund_action_available?(@charge, @refunds, @refund_outcome)} class="ax-card" data-ax-action-band>
-          <header class="ax-page-header ax-detail-action-band">
-            <div>
-              <h2 class="ax-detail-section-title">Refund payment</h2>
-              <p class="ax-body ax-measure">
-                Review the refundable amount before submitting a refund.
-              </p>
-            </div>
-            <div class="ax-page-actions">
-              <button
-                :if={refund_action_available?(@charge, @refunds, @refund_outcome) and not @storybook_static_preview?}
-                type="button"
-                class="ax-button ax-button-primary"
-                phx-click="open_refund_drawer"
-                data-ax-primary-action
-                aria-label={Copy.action_hidden_context("Refund", resource: "charge", object: @charge.processor_id || @charge.id)}
-              >
-                Refund charge
-              </button>
-              <p
-                :if={@storybook_static_preview? and is_integer(refundable_minor(@charge, @refunds)) and refundable_minor(@charge, @refunds) > 0}
-                class="ax-body"
-                data-role="storybook-static-refund-action"
-              >
-                This static sample shows refund eligibility; it does not submit a refund.
-              </p>
-            </div>
-          </header>
-        </section>
-
-        <Detail.summary_list rows={summary_rows(@charge, @customer, @current_owner_scope)} />
-
-        <section class="ax-stack-xl" aria-label="Charge details">
-          <details class="ax-detail-section" data-ax-drill-section="fee-breakdown" open>
-            <summary class="ax-detail-section-head">
-              <span class="ax-detail-section-title">Fee breakdown</span>
-            </summary>
-            <Detail.detail_field_list fields={fee_breakdown_fields(@charge, @customer, @breakdown)} />
-          </details>
-
-          <details class="ax-detail-section" data-ax-drill-section="refunds" open>
-            <summary class="ax-detail-section-head">
-              <span class="ax-detail-section-title">Refunds</span>
-            </summary>
-
-            <div class="ax-stack-md">
-              <p
-                :if={is_integer(refundable_minor(@charge, @refunds)) and refundable_minor(@charge, @refunds) == 0}
-                class="ax-body ax-measure"
-                data-role="refund-unavailable"
-              >
-                No refundable balance is available for this payment.
-              </p>
-              <p
-                :if={
-                  refund_eligible?(@charge, @refunds) and
-                    (not @storybook_static_preview? or
-                       (is_integer(refundable_minor(@charge, @refunds)) and
-                          refundable_minor(@charge, @refunds) > 0))
-                }
-                class="ax-body ax-measure"
-              >
-                Leave the amount blank to refund the remaining refundable balance.
-              </p>
-              <div :if={@charge.processor == "braintree"} class="ax-stack-sm">
-                <p class="ax-body ax-measure"><%= Copy.charge_refund_braintree_eligibility_info() %></p>
-                <p class="ax-body ax-measure"><%= Copy.charge_refund_not_final_truth_warning() %></p>
-              </div>
-
-              <div :for={refund <- @refunds} class="ax-list-row">
-                <div>
-                  <p class="ax-label"><%= refund.processor_id || refund.stripe_id || refund.id %></p>
-                  <p class="ax-body">
-                    <%= humanize(refund.status) %>
-                    <span :if={refund.reason}> · <%= refund.reason %></span>
-                  </p>
-                </div>
-                <div class="ax-stack-sm">
-                  <MoneyFormatter.money_formatter amount_minor={refund.amount_minor} currency={refund.currency} customer={@customer} />
-                  <p class="ax-body">
-                    fee refunded
-                    <%= money_text(refund.stripe_fee_refunded_amount_minor, refund.currency) %>
-                    · merchant loss
-                    <%= money_text(refund.merchant_loss_amount_minor, refund.currency) %>
-                  </p>
-                </div>
-              </div>
-
-              <p :if={@refunds == []} class="ax-body"><%= charge_refunds_empty_copy() %></p>
-            </div>
-          </details>
-        </section>
-
-        <div data-ax-related-resources>
-          <RelatedResources.related_resources items={@related_items} />
-        </div>
-
-        <details class="ax-detail-section" data-ax-drill-section="related-references">
-          <summary class="ax-detail-section-head">
-            <span class="ax-detail-section-title">Related billing references</span>
-          </summary>
-          <Detail.detail_field_list fields={related_reference_fields(@charge)} />
-        </details>
-
-        <details
-          :if={@charge.processor != "braintree"}
-          class="ax-detail-section"
-          data-ax-drill-section="stored-provider-evidence"
-        >
-          <summary class="ax-detail-section-head">
-            <span class="ax-detail-section-title">Stored provider evidence</span>
-          </summary>
-          <Detail.detail_field_list fields={provider_evidence_fields(@charge)} />
-        </details>
-
-        <details
-          class="ax-detail-section"
-          id="charge-activity"
-          data-ax-lazy-activity
-          aria-busy={if(@timeline_events_loading?, do: "true", else: "false")}
-          phx-click={if @storybook_static_preview?, do: nil, else: "load_activity"}
-          open={
-            @timeline_events_loaded? || @timeline_events_loading? || @timeline_events_error? ||
-              (@storybook_static_preview? and not is_nil(@refund_outcome))
-          }
-        >
-          <summary class="ax-detail-section-head">
-            <span class="ax-detail-section-title">Activity</span>
-          </summary>
-          <%= if @timeline_events_loaded? do %>
-            <Timeline.timeline
-              label="Charge events"
-              empty_label="No charge-scoped events yet"
-              items={timeline_items(@timeline_events)}
-            />
-          <% else %>
-            <p :if={@timeline_events_loading?} class="ax-body" role="status" aria-live="polite">Loading charge activity…</p>
-            <p
-              :if={
-                @storybook_static_preview? and @charge.processor != "braintree" and
-                  @charge.last_stripe_event_id == nil
-              }
-              class="ax-body"
+        <.payment_overview charge={@charge} customer={@customer} related_items={@related_items} id_suffix={@payment_dom_suffix}>
+          <:action :if={!@storybook_static_preview? && refund_action_available?(@charge, @refunds, @refund_outcome)}>
+            <button
+              type="button"
+              class="ax-button ax-button-primary"
+              phx-click="open_refund_drawer"
+              data-ax-primary-action
+              aria-label={Copy.action_hidden_context("Refund", resource: "charge", object: @charge.processor_id || @charge.id)}
             >
-              No provider event was stored for this payment in this static sample.
-            </p>
-            <p
-              :if={@storybook_static_preview? and @charge.processor == "braintree"}
-              class="ax-body"
-            >
-              Braintree activity is not loaded in this static sample.
-            </p>
-            <p
-              :if={
-                @storybook_static_preview? and @charge.processor != "braintree" and
-                  @charge.last_stripe_event_id != nil
-              }
-              class="ax-body"
-            >
-              Charge activity is not loaded in this static sample.
-            </p>
-            <p :if={!@storybook_static_preview? && !@timeline_events_loading? && !@timeline_events_error?} class="ax-body">Open this section to load charge activity.</p>
-            <p :if={@timeline_events_error?} class="ax-body" role="alert">Charge activity could not be loaded. Open the section to try again.</p>
-          <% end %>
-        </details>
+              Refund charge
+            </button>
+          </:action>
+        </.payment_overview>
 
-        <details
-          class="ax-detail-section"
-          data-ax-lazy-json
-          aria-busy={if(@raw_json_loading?, do: "true", else: "false")}
-          phx-click={if @storybook_static_preview?, do: nil, else: "load_raw_json"}
-          open={@raw_json_loaded? || @raw_json_loading? || @raw_json_error?}
-        >
-          <summary class="ax-detail-section-head">
-            <span class="ax-detail-section-title">Raw JSON</span>
-          </summary>
-          <%= if @raw_json_loaded? do %>
-            <JsonViewer.json_viewer id="charge-data" label="Charge payload" payload={@raw_json_payload} />
-          <% else %>
-            <p :if={@raw_json_loading?} class="ax-body" role="status" aria-live="polite">Loading charge payload…</p>
-            <p
-              :if={@storybook_static_preview? and @charge.data == %{}}
-              class="ax-body"
-            >
-              No provider payload was stored for this payment in this static sample.
-            </p>
-            <p
-              :if={@storybook_static_preview? and @charge.data != %{}}
-              class="ax-body"
-            >
-              Stored provider payload is not loaded in this static sample.
-            </p>
-            <p :if={!@storybook_static_preview? && !@raw_json_loading? && !@raw_json_error?} class="ax-body">Open this section to load the escaped charge payload.</p>
-            <p :if={@raw_json_error?} class="ax-body" role="alert">Charge payload could not be loaded. Open the section to try again.</p>
-          <% end %>
-        </details>
+        <FlashGroup.flash_group flashes={@flashes} />
 
-        <div
-          :if={
-            @storybook_static_preview? and not is_nil(@pending_refund) and
-              refund_eligible?(@charge, @refunds)
-          }
-          class="ax-refund-confirm-review"
-          data-role="storybook-static-refund-review"
-        >
-          <p class="ax-label">Static sample · refund review</p>
-          <.refund_confirm_panel
-            pending_refund={@pending_refund}
-            charge={@charge}
+        <section class="ax-stack-xl ax-payment-details" aria-label="Payment details">
+          <.payment_fees charge={@charge} />
+          <.payment_refund_outcome
+            :if={@refund_outcome}
+            refund_outcome={@refund_outcome}
             customer={@customer}
-            current_admin={@current_admin}
-            current_owner_scope={@current_owner_scope}
-            dispatching?={@refund_dispatching?}
+            id_prefix={"refund-result#{@payment_dom_suffix}"}
+            show_original_payment?={false}
+            activity_href={if @storybook_static_preview?, do: "#charge-activity-content#{@payment_dom_suffix}", else: "#charge-activity"}
           />
-        </div>
-
-        <section
-          :if={@storybook_static_preview? and @step_up_pending}
-          class="ax-card"
-          data-role="storybook-static-step-up"
-        >
-          <h2 class="ax-heading"><%= Copy.step_up_title() %></h2>
-          <p class="ax-body ax-measure">
-            <%= get_in(@step_up_challenge || %{}, [:message]) || Copy.step_up_default_challenge_message() %>
-          </p>
-          <p class="ax-body ax-measure">
-            This static sample shows the verification boundary; verification is only available on a mounted payment.
-          </p>
+          <div
+            :if={@storybook_static_preview? and not is_nil(@pending_refund) and refund_eligible?(@charge, @refunds)}
+            id={"refund-review#{@payment_dom_suffix}"}
+            class="ax-refund-confirm-review"
+            data-role="storybook-static-refund-review"
+          >
+            <.refund_confirm_panel
+              pending_refund={@pending_refund}
+              charge={@charge}
+              customer={@customer}
+              current_owner_scope={@current_owner_scope}
+              id_prefix={"refund-review#{@payment_dom_suffix}"}
+              activity_href={"#charge-activity-content#{@payment_dom_suffix}"}
+              dispatching?={@refund_dispatching?}
+              show_original_payment?={false}
+              verification_message={if @step_up_pending, do: Copy.charge_refund_verification_message(@step_up_challenge)}
+            />
+            <footer :if={@storybook_refund_confirmation_href} class="ax-detail-drawer-footer ax-refund-review-preview-footer">
+              <.refund_review_action
+                preview_href={@storybook_refund_confirmation_href}
+                dispatching?={@refund_dispatching?}
+                disabled?={@step_up_pending}
+              />
+            </footer>
+          </div>
+          <.payment_refunds charge={@charge} customer={@customer} refunds={@refunds} id_suffix={@payment_dom_suffix} />
         </section>
+
+        <.payment_activity
+          id_suffix={@payment_dom_suffix}
+          events={@timeline_events}
+          events_link={@events_link}
+          loaded?={@timeline_events_loaded?}
+          loading?={@timeline_events_loading?}
+          error?={@timeline_events_error?}
+          preview?={@storybook_static_preview?}
+        />
+
+        <.payment_diagnostics
+          charge={@charge}
+          customer={@customer}
+          current_owner_scope={@current_owner_scope}
+          id_suffix={@payment_dom_suffix}
+          load_data?={!@storybook_static_preview?}
+        >
+          <.payment_data
+            charge={@charge}
+            refunds={@refunds}
+            id_suffix={@payment_dom_suffix}
+            loaded?={@raw_json_loaded?}
+            loading?={@raw_json_loading?}
+            error?={@raw_json_error?}
+            payload={@raw_json_payload}
+            preview?={@storybook_static_preview?}
+          />
+        </.payment_diagnostics>
 
         <DetailDrawer.detail_drawer
           :if={not @storybook_static_preview?}
           id="charge-refund-drawer"
           open={refund_drawer_open?(@refund_drawer_open?, @pending_refund)}
-          title={refund_drawer_title(@pending_refund)}
-          subtitle="Review the refund request before confirming it."
+          title={if @pending_refund, do: "Refund request", else: "Confirm refund"}
           close_event="cancel_pending_refund"
         >
           <%= if @pending_refund do %>
@@ -651,9 +452,9 @@ defmodule AccrueAdmin.Live.ChargeLive do
               pending_refund={@pending_refund}
               charge={@charge}
               customer={@customer}
-              current_admin={@current_admin}
               current_owner_scope={@current_owner_scope}
               dispatching?={@refund_dispatching?}
+              show_title?={false}
             />
           <% else %>
             <.refund_form
@@ -663,20 +464,11 @@ defmodule AccrueAdmin.Live.ChargeLive do
             />
           <% end %>
 
-          <:footer>
-            <button
-              :if={@pending_refund}
-              id="charge-refund-confirm"
-              phx-click="confirm_refund"
-              class="ax-button ax-button-primary"
-              data-role="confirm-refund"
-              data-ax-action-drawer-confirm
-              disabled={@step_up_pending or @refund_dispatching?}
-              phx-disable-with="Submitting refund..."
-            >
-              <%= if @refund_dispatching?, do: "Submitting refund…", else: "Confirm refund" %>
-            </button>
-            <button phx-click="cancel_pending_refund" class="ax-button ax-button-ghost">Back to payment</button>
+          <:footer :if={@pending_refund}>
+            <.refund_review_action
+              dispatching?={@refund_dispatching?}
+              disabled?={@step_up_pending}
+            />
           </:footer>
         </DetailDrawer.detail_drawer>
 
@@ -692,9 +484,10 @@ defmodule AccrueAdmin.Live.ChargeLive do
                 pending_refund={@pending_refund}
                 charge={@charge}
                 customer={@customer}
-                current_admin={@current_admin}
                 current_owner_scope={@current_owner_scope}
+                id_prefix="refund-review-mirror"
                 dispatching?={@refund_dispatching?}
+                show_title?={false}
               />
               <button
                 phx-click="confirm_refund"
@@ -722,10 +515,20 @@ defmodule AccrueAdmin.Live.ChargeLive do
           challenge={@step_up_challenge}
           error={@step_up_error}
           return_focus="#charge-refund-confirm"
-        />
+          title={Copy.charge_refund_verification_title()}
+        >
+          <:context :if={@pending_refund}>
+            <% label = if @pending_refund.reviewed_processor_id, do: "Payment ID", else: "Payment record ID" %>
+            <% reference = refund_id_field(label, @pending_refund.charge_identity, "refund-verification", "payment") %>
+            <p class="ax-payment-overview-id">
+              <span><%= reference.label %></span>
+              <%= reference.value %>
+            </p>
+          </:context>
+        </StepUpAuthModal.step_up_auth_modal>
 
         <div :if={not @storybook_static_preview? and @step_up_pending} hidden aria-hidden="true" data-role="step-up-test-mirror">
-          <p><%= Copy.step_up_title() %></p>
+          <p><%= Copy.charge_refund_verification_title() %></p>
           <form phx-submit="step_up_submit">
             <input type="text" name="code" value="" />
             <button type="submit" data-role="step-up-submit"><%= Copy.step_up_submit_label() %></button>
@@ -733,6 +536,39 @@ defmodule AccrueAdmin.Live.ChargeLive do
         </div>
       </section>
     </AppShell.app_shell>
+    """
+  end
+
+  attr(:dispatching?, :boolean, default: false)
+  attr(:disabled?, :boolean, default: false)
+  attr(:preview_href, :string, default: nil)
+
+  def refund_review_action(assigns) do
+    assigns =
+      assign(assigns,
+        confirm_label: if(assigns.dispatching?, do: "Submitting refund…", else: "Confirm refund"),
+        blocked?: assigns.disabled? or assigns.dispatching?
+      )
+
+    ~H"""
+    <%= if @preview_href && !@blocked? do %>
+      <a href={@preview_href} class="ax-button ax-button-primary" data-role="storybook-confirm-refund">
+        <%= @confirm_label %>
+      </a>
+    <% else %>
+      <button
+        type="button"
+        id={unless @preview_href, do: "charge-refund-confirm"}
+        phx-click={unless @preview_href, do: "confirm_refund"}
+        class="ax-button ax-button-primary"
+        data-role={if @preview_href, do: "storybook-confirm-refund", else: "confirm-refund"}
+        data-ax-action-drawer-confirm={unless @preview_href, do: true}
+        disabled={@blocked?}
+        phx-disable-with={unless @preview_href, do: "Submitting refund..."}
+      >
+        <%= @confirm_label %>
+      </button>
+    <% end %>
     """
   end
 
@@ -759,14 +595,76 @@ defmodule AccrueAdmin.Live.ChargeLive do
     """
   end
 
+  attr(:refund_outcome, :map, required: true)
+  attr(:customer, :map, required: true)
+  attr(:activity_href, :string, required: true)
+  attr(:id_prefix, :string, default: "refund-result")
+  attr(:show_original_payment?, :boolean, default: true)
+
+  def payment_refund_outcome(assigns) do
+    {tone, label} = refund_outcome_status(assigns.refund_outcome.kind)
+
+    assigns = assign(assigns, tone: tone, status_label: label)
+
+    ~H"""
+    <section
+      class="ax-refund-confirm-panel"
+      data-role="refund-outcome"
+      data-status={@refund_outcome.status}
+      data-kind={@refund_outcome.kind}
+    >
+      <header class="ax-refund-confirm-panel__header" role="status">
+        <div class="ax-refund-confirm-panel__heading">
+          <h2 class="ax-detail-section-title">Refund result</h2>
+          <StatusBadge.status_badge status={@refund_outcome.status} tone={@tone} label={@status_label} />
+        </div>
+        <p class="ax-body ax-measure" data-role="refund-outcome-message"><%= refund_outcome_message(@refund_outcome.kind) %></p>
+      </header>
+      <div class="ax-refund-confirm-panel__amount" data-role="refund-outcome-amount">
+        <Detail.detail_field_list fields={refund_outcome_amounts(@refund_outcome)} />
+      </div>
+      <div :if={@show_original_payment?} class="ax-refund-confirm-panel__group">
+        <p class="ax-refund-confirm-panel__group-title">Original payment</p>
+        <Detail.detail_field_list
+          fields={[
+            %{label: "Customer", value: customer_label(@customer)},
+            refund_id_field(
+              if(@refund_outcome.payment_identity == @refund_outcome.payment_record_id, do: "Payment record ID", else: "Payment ID"),
+              @refund_outcome.payment_identity,
+              @id_prefix,
+              "payment"
+            )
+          ]}
+        />
+      </div>
+      <p class="ax-body">
+        <a class="ax-link" href={@activity_href}>View payment activity</a>
+      </p>
+      <details class="ax-detail-section">
+        <Disclosure.summary label="More details" />
+        <Detail.detail_field_list
+          fields={[
+            refund_id_field("Payment record ID", @refund_outcome.payment_record_id, @id_prefix, "payment-record")
+            | if(@customer.owner_id, do: [refund_id_field("Billing account ID", @customer.owner_id, @id_prefix, "owner")], else: [])
+          ]}
+        />
+      </details>
+    </section>
+    """
+  end
+
   attr(:pending_refund, :map, required: true)
   attr(:charge, :map, required: true)
   attr(:customer, :map, required: true)
-  attr(:current_admin, :any, default: nil)
   attr(:current_owner_scope, :any, default: nil)
   attr(:dispatching?, :boolean, default: false)
+  attr(:id_prefix, :string, default: "refund-review")
+  attr(:activity_href, :string, default: nil)
+  attr(:show_title?, :boolean, default: true)
+  attr(:show_original_payment?, :boolean, default: true)
+  attr(:verification_message, :string, default: nil)
 
-  defp refund_confirm_panel(assigns) do
+  def refund_confirm_panel(assigns) do
     assigns =
       assign(
         assigns,
@@ -775,45 +673,58 @@ defmodule AccrueAdmin.Live.ChargeLive do
           assigns.pending_refund,
           assigns.charge,
           assigns.customer,
-          assigns.current_admin,
-          assigns.current_owner_scope
+          assigns.current_owner_scope,
+          assigns.id_prefix,
+          assigns.dispatching?
         )
       )
 
     ~H"""
     <section class="ax-refund-confirm-panel" data-role="confirm-panel">
-      <h3 class="ax-refund-confirm-panel__title">Review refund</h3>
-      <p class="ax-body ax-measure ax-refund-confirm-panel__summary"><%= refund_copy(@pending_refund, @charge) %></p>
-      <p
-        :if={@dispatching?}
-        class="ax-body"
-        role="status"
-        aria-live="polite"
-        data-role="refund-dispatch-status"
-      >
-        <%= Copy.charge_refund_dispatching_info(@pending_refund.charge_identity) %>
-      </p>
-      <section
-        class="ax-refund-confirm-panel__group"
-        role="group"
-        aria-label="Refund amount"
-        data-role="refund-amount"
-      >
-        <h4 class="ax-refund-confirm-panel__group-title">Refund amount</h4>
+      <header class="ax-refund-confirm-panel__header" data-role={if @verification_message, do: "storybook-static-step-up"}>
+        <div class="ax-refund-confirm-panel__heading">
+          <h2 :if={@show_title?} class="ax-detail-section-title">Refund request</h2>
+          <span role="status" data-role="refund-request-status">
+            <StatusBadge.status_badge
+              status={if @dispatching?, do: :processing, else: :requires_action}
+              label={
+                cond do
+                  @dispatching? -> "Submitting"
+                  @verification_message -> Copy.charge_refund_verification_title()
+                  true -> "Awaiting confirmation"
+                end
+              }
+            />
+          </span>
+        </div>
+        <p :if={@dispatching?} class="ax-body ax-measure" data-role="refund-dispatch-status">
+          <%= Copy.charge_refund_dispatching_info() %>
+        </p>
+        <p :if={@verification_message} class="ax-body ax-measure"><%= @verification_message %></p>
+        <p :if={!@dispatching? and !@verification_message} class="ax-body ax-measure" data-role="refund-settlement-caveat">
+          After confirmation, Accrue sends the request to the payment processor.<span :if={@activity_href}>
+            Track the result in <a class="ax-link" href={@activity_href}>Payment activity</a>.
+          </span>
+        </p>
+      </header>
+      <div class="ax-refund-confirm-panel__amount" role="group" aria-label="Refund amount" data-role="refund-amount">
         <Detail.detail_field_list fields={@review_fields.amount} />
-      </section>
-      <section
-        class="ax-refund-confirm-panel__group"
-        role="group"
-        aria-label="Payment target"
-        data-role="refund-target"
-      >
-        <h4 class="ax-refund-confirm-panel__group-title">Payment target</h4>
+      </div>
+      <div :if={@show_original_payment?} class="ax-refund-confirm-panel__group" role="group" aria-label="Original payment" data-role="refund-target">
+        <p class="ax-refund-confirm-panel__group-title">Original payment</p>
         <Detail.detail_field_list fields={@review_fields.target} />
-      </section>
-      <p class="ax-body ax-measure ax-refund-confirm-panel__caveat" data-role="refund-settlement-caveat">
-        This creates a refund request in Accrue. Provider acceptance or a new refund record does not confirm settlement; check charge activity for the observed result.
-      </p>
+      </div>
+      <details class="ax-detail-section" data-role="refund-technical-references">
+        <Disclosure.summary label="More details" />
+        <div class="ax-refund-confirm-panel__reference-groups">
+          <section aria-label="Related records">
+            <Detail.detail_field_list fields={@review_fields.record_ids} />
+          </section>
+          <section :if={@review_fields.billing_account != []} aria-label="Billing account">
+            <Detail.detail_field_list fields={@review_fields.billing_account} />
+          </section>
+        </div>
+      </details>
     </section>
     """
   end
@@ -921,6 +832,42 @@ defmodule AccrueAdmin.Live.ChargeLive do
         )
       )
     )
+  end
+
+  defp load_payment_activity(socket) do
+    if connected?(socket) and not socket.assigns.timeline_events_loaded? and
+         not socket.assigns.timeline_events_loading? do
+      charge_id = socket.assigns.charge.id
+      request_ref = make_ref()
+
+      socket
+      |> assign(:timeline_events_loading?, true)
+      |> assign(:timeline_events_error?, false)
+      |> assign(:timeline_events_loading_id, {charge_id, request_ref})
+      |> start_async(:load_activity, fn ->
+        {charge_id, request_ref, timeline_events(charge_id)}
+      end)
+    else
+      socket
+    end
+  end
+
+  defp load_payment_data(socket) do
+    if socket.assigns.raw_json_loaded? or socket.assigns.raw_json_loading? do
+      socket
+    else
+      charge = socket.assigns.charge
+      refunds = socket.assigns.refunds
+      request_ref = make_ref()
+
+      socket
+      |> assign(:raw_json_loading?, true)
+      |> assign(:raw_json_error?, false)
+      |> assign(:raw_json_loading_id, {charge.id, request_ref})
+      |> start_async(:load_raw_json, fn ->
+        {charge.id, request_ref, raw_payload(charge, refunds)}
+      end)
+    end
   end
 
   defp timeline_events(charge_id), do: Events.timeline_for("Charge", charge_id, limit: 25)
@@ -1037,20 +984,14 @@ defmodule AccrueAdmin.Live.ChargeLive do
             |> record_admin_audit(action, refund.id)
             |> refresh_charge(charge.id)
             |> assign(:refund_outcome, refund_outcome(refund, action, result_kind))
-            |> push_flash(
-              refund_outcome_flash_kind(result_kind),
-              refund_outcome_message(result_kind)
-            )
 
           {:error, %Accrue.CardError{}} ->
             socket
             |> assign(:refund_outcome, refund_outcome(nil, action, :declined))
-            |> push_flash(:error, refund_outcome_message(:declined))
 
           {:error, _reason} ->
             socket
             |> assign(:refund_outcome, refund_outcome(nil, action, :unconfirmed))
-            |> push_flash(:warning, refund_outcome_message(:unconfirmed))
         end
 
       {:changed, charge} ->
@@ -1185,7 +1126,9 @@ defmodule AccrueAdmin.Live.ChargeLive do
   defp refresh_charge(socket, charge_id) do
     case Charges.detail(charge_id, socket.assigns.current_owner_scope) do
       {:ok, charge} ->
-        assign_charge(socket, charge)
+        reload_data? = socket.assigns.raw_json_loaded? or socket.assigns.raw_json_loading?
+        socket = socket |> assign_charge(charge) |> load_payment_activity()
+        if reload_data?, do: load_payment_data(socket), else: socket
 
       :not_found ->
         socket
@@ -1201,37 +1144,303 @@ defmodule AccrueAdmin.Live.ChargeLive do
     end
   end
 
-  defp summary_rows(charge, customer, scope) do
+  attr(:charge, :map, required: true)
+  attr(:customer, :map, required: true)
+  attr(:related_items, :list, default: [])
+  attr(:id_suffix, :string, default: "")
+  slot(:action)
+
+  def payment_overview(assigns) do
+    assigns =
+      assigns
+      |> assign(:invoice, Enum.find(assigns.related_items, &(&1.label == "Invoice")))
+      |> assign(:customer_link, Enum.find(assigns.related_items, &(&1.label == "Customer")))
+
+    ~H"""
+    <header class="ax-payment-overview" data-role="payment-overview" data-component-group="detail-header-metadata-actions">
+      <div class="ax-payment-overview-heading">
+        <div class="ax-payment-overview-identity">
+          <div class="ax-payment-overview-title">
+            <h1 class="ax-payment-heading">Payment</h1>
+            <StatusBadge.status_badge status={status_badge(@charge.status)} label={humanize(@charge.status)} />
+          </div>
+          <p class="ax-payment-overview-id">
+            <span><%= if @charge.processor_id not in [nil, ""], do: "ID", else: "Processor ID" %></span>
+            <%= if @charge.processor_id not in [nil, ""] do %>
+              <%= id_badge_value(@charge.processor_id, "charge-provider-id#{@id_suffix}", "Copy payment ID", "payment ID") %>
+            <% else %>
+              <span class="ax-payment-overview-id-missing">Not recorded</span>
+            <% end %>
+          </p>
+        </div>
+        <div :if={@action != []} data-ax-action-band>
+          <%= render_slot(@action) %>
+        </div>
+      </div>
+      <div class="ax-payment-overview-facts">
+        <dl>
+          <dt>Amount</dt>
+          <dd class="ax-payment-overview-amount">
+            <%= money_text(@charge.amount_cents, @charge.currency) %><span :if={@charge.currency} class="ax-payment-overview-currency"> (<%= String.upcase(@charge.currency) %>)</span>
+          </dd>
+        </dl>
+        <div class="ax-payment-overview-context">
+          <dl class="ax-payment-overview-customer-facts">
+            <div>
+              <dt>Customer</dt>
+              <dd>
+                <.link :if={@customer_link} class="ax-link" href={@customer_link.href}><%= customer_label(@customer) %></.link>
+                <span :if={!@customer_link}><%= customer_label(@customer) %></span>
+              </dd>
+            </div>
+            <div :if={@charge.inserted_at}>
+              <dt>Recorded (UTC)</dt>
+              <dd><time datetime={DateTime.to_iso8601(@charge.inserted_at)}><%= Calendar.strftime(@charge.inserted_at, "%b %d, %Y") %></time></dd>
+            </div>
+          </dl>
+          <dl :if={@invoice || invoice_reference(@charge)}>
+            <dt>Invoice</dt>
+            <dd>
+              <.link :if={@invoice} class="ax-link" href={@invoice.href}><%= @invoice.value %></.link>
+              <span :if={!@invoice}><%= invoice_reference(@charge) %></span>
+            </dd>
+          </dl>
+        </div>
+      </div>
+    </header>
+    """
+  end
+
+  attr(:charge, :map, required: true)
+  attr(:customer, :map, required: true)
+  attr(:refunds, :list, required: true)
+  attr(:id_suffix, :string, default: "")
+
+  def payment_refunds(assigns) do
+    assigns = assign(assigns, :refundable, refundable_minor(assigns.charge, assigns.refunds))
+
+    ~H"""
+    <section class="ax-payment-refunds ax-stack-sm" data-ax-drill-section="refunds" aria-label="Refunds">
+      <h2 class="ax-detail-section-title">Refunds</h2>
+      <div class="ax-stack-sm">
+        <p :if={@refundable == 0} class="ax-body ax-measure" data-role="refund-unavailable">
+          <%= exhausted_refund_balance_copy(@charge, @refunds) %>
+        </p>
+        <div :if={@charge.processor == "braintree"} class="ax-stack-sm">
+          <p class="ax-body ax-measure"><%= Copy.charge_refund_braintree_eligibility_info() %></p>
+          <p class="ax-body ax-measure"><%= Copy.charge_refund_not_final_truth_warning() %></p>
+        </div>
+        <ul :if={@refunds != []} class="ax-payment-refund-list" role="list">
+          <li :for={refund <- @refunds} class="ax-payment-refund">
+            <% fees = refund_history_fees(refund) %>
+            <% reference = refund_history_reference(refund, @id_suffix) %>
+            <div class="ax-payment-refund-amount">
+              <MoneyFormatter.money_formatter amount_minor={refund.amount_minor} currency={refund.currency} customer={@customer} />
+              <StatusBadge.status_badge status={status_badge(to_string(refund.status))} label={humanize(refund.status)} />
+            </div>
+            <p class="ax-payment-refund-id">
+              <span><%= reference.label %></span>
+              <%= reference.value %>
+            </p>
+            <p :if={refund.reason} class="ax-body"><%= refund.reason |> to_string() |> String.replace("_", " ") |> String.capitalize() %></p>
+            <Detail.detail_field_list :if={fees != []} class="ax-payment-refund-fees" fields={fees} />
+          </li>
+        </ul>
+        <p :if={@refunds == [] and @refundable != 0} class="ax-body">No refunds recorded for this payment.</p>
+      </div>
+    </section>
+    """
+  end
+
+  defp exhausted_refund_balance_copy(%{amount_cents: 0}, _refunds),
+    do: "No refundable balance because the recorded payment amount is zero."
+
+  defp exhausted_refund_balance_copy(charge, refunds) do
+    succeeded = Enum.filter(refunds, &(&1.status in [:succeeded, "succeeded"]))
+
+    with amount when is_integer(amount) and amount > 0 <- charge.amount_cents,
+         {:ok, total} when total >= amount <-
+           refunded_amount(succeeded, supported_currency_code(charge.currency)) do
+      "This payment has been fully refunded."
+    else
+      _ -> "No refundable balance is available for this payment."
+    end
+  end
+
+  defp refund_history_reference(refund, id_suffix) do
+    provider_id = refund.processor_id || refund.stripe_id
+
+    {label, compact_label} =
+      if provider_id, do: {"Refund ID", "ID"}, else: {"Refund record ID", "Record ID"}
+
+    field =
+      refund_id_field(label, provider_id || refund.id, "refund-history#{id_suffix}", refund.id)
+
+    %{field | label: compact_label}
+  end
+
+  defp refund_history_fees(refund) do
     [
-      %{label: Copy.charge_scope_label(), value: charge_scope_summary(scope)},
+      if(is_integer(refund.stripe_fee_refunded_amount_minor),
+        do: %{
+          label: "Stripe fee refunded",
+          value: money_text(refund.stripe_fee_refunded_amount_minor, refund.currency)
+        }
+      ),
+      if(is_integer(refund.merchant_loss_amount_minor),
+        do: %{
+          label: "Merchant loss",
+          value: money_text(refund.merchant_loss_amount_minor, refund.currency)
+        }
+      )
+    ]
+    |> Enum.reject(&is_nil/1)
+  end
+
+  attr(:id_suffix, :string, default: "")
+  attr(:events, :list, default: [])
+  attr(:events_link, :map, default: nil)
+  attr(:loaded?, :boolean, default: false)
+  attr(:loading?, :boolean, default: false)
+  attr(:error?, :boolean, default: false)
+  attr(:preview?, :boolean, default: false)
+
+  def payment_activity(assigns) do
+    ~H"""
+    <section
+      id={"charge-activity#{@id_suffix}"}
+      class="ax-payment-activity ax-stack-sm"
+      data-role="payment-activity"
+      data-ax-lazy-activity
+      aria-label="Payment activity"
+      aria-busy={to_string(@loading?)}
+    >
+      <h2 class="ax-detail-section-title">Payment activity</h2>
+      <div id={"charge-activity-content#{@id_suffix}"} class="ax-stack-sm ax-payment-activity-content">
+        <%= cond do %>
+          <% @error? -> %>
+            <p class="ax-body" role="alert">Payment activity couldn’t load.</p>
+            <button :if={!@preview?} class="ax-button ax-button-secondary" type="button" phx-click="load_activity">Retry</button>
+          <% @loaded? || (@preview? && !@loading?) -> %>
+            <Timeline.timeline
+              class="ax-payment-timeline"
+              label="Payment activity"
+              empty_label="No activity has been recorded for this payment."
+              items={timeline_items(@events)}
+            />
+          <% true -> %>
+            <p class="ax-body" role="status" aria-live="polite">Loading payment activity…</p>
+        <% end %>
+        <p :if={@events_link} class="ax-body ax-payment-audit-link">
+          <.link href={@events_link.href} class="ax-link">View payment events in Audit Events</.link>
+        </p>
+      </div>
+    </section>
+    """
+  end
+
+  attr(:charge, :map, required: true)
+  attr(:customer, :map, required: true)
+  attr(:current_owner_scope, :any, default: nil)
+  attr(:id_suffix, :string, default: "")
+  attr(:load_data?, :boolean, default: false)
+  slot(:inner_block)
+
+  def payment_diagnostics(assigns) do
+    ~H"""
+    <details
+      id={"payment-diagnostics#{@id_suffix}"}
+      class="ax-detail-section ax-payment-diagnostics"
+      data-role="payment-diagnostics"
+      phx-hook={if @load_data?, do: "PreserveDisclosure"}
+    >
+      <Disclosure.summary label="Payment diagnostics" phx-click={if @load_data?, do: "load_raw_json"} />
+      <div class="ax-stack-md ax-payment-diagnostics-content">
+        <Detail.detail_field_list fields={diagnostic_fields(@charge, @customer, @current_owner_scope, @id_suffix)} />
+        <div :if={@charge.subscription_id || invoice_reference(@charge)} data-ax-drill-section="related-references">
+          <Detail.detail_field_list fields={related_reference_fields(@charge, @id_suffix)} />
+        </div>
+        <div :if={@charge.last_stripe_event_id || @charge.last_stripe_event_ts} data-ax-drill-section="stored-provider-evidence">
+          <Detail.detail_field_list fields={provider_evidence_fields(@charge, @id_suffix)} />
+        </div>
+        <%= render_slot(@inner_block) %>
+      </div>
+    </details>
+    """
+  end
+
+  attr(:charge, :map, required: true)
+  attr(:refunds, :list, default: [])
+  attr(:id_suffix, :string, default: "")
+  attr(:loaded?, :boolean, default: false)
+  attr(:loading?, :boolean, default: false)
+  attr(:error?, :boolean, default: false)
+  attr(:payload, :map, default: nil)
+  attr(:preview?, :boolean, default: false)
+
+  def payment_data(assigns) do
+    assigns =
+      assign(
+        assigns,
+        :provider_data?,
+        is_map(assigns.charge.data) and map_size(assigns.charge.data) > 0
+      )
+
+    ~H"""
+    <section
+      class="ax-payment-data ax-stack-sm"
+      data-role="payment-data"
+      data-ax-lazy-json
+      aria-label="Payment data (JSON)"
+      aria-busy={to_string(@loading?)}
+    >
+      <h3 class="ax-detail-section-title">Payment data (JSON)</h3>
+      <%= cond do %>
+        <% @error? -> %>
+          <p class="ax-body" role="alert">Payment data couldn’t load.</p>
+          <button :if={!@preview?} class="ax-button ax-button-secondary" type="button" phx-click="load_raw_json">Retry</button>
+        <% @loading? -> %>
+          <p class="ax-body" role="status" aria-live="polite">Loading payment data…</p>
+        <% @preview? && !@provider_data? -> %>
+          <p class="ax-body">No provider payload is on file for this payment.</p>
+        <% @preview? || @loaded? -> %>
+          <JsonViewer.json_viewer
+            id={"charge-data#{@id_suffix}"}
+            label="Payment data"
+            show_heading={false}
+            show_root={false}
+            copy_button_label="Copy JSON"
+            payload={@payload || charge_payload(@charge, @refunds)}
+          />
+        <% true -> %>
+          <p class="ax-body" role="status" aria-live="polite">Loading payment data…</p>
+      <% end %>
+    </section>
+    """
+  end
+
+  defp diagnostic_fields(charge, customer, scope, id_suffix) do
+    [
+      %{label: "Access scope", value: charge_scope_summary(scope)},
+      %{label: "Account type", value: charge_owner_summary(customer)},
       %{
-        label: "Billed owner record ID",
+        label: "Billed account record ID",
         value:
           id_badge_value(
             customer.owner_id,
-            "charge-owner-id",
-            "Copy billed owner record ID",
-            "billed owner record ID"
+            "charge-owner-id#{id_suffix}",
+            "Copy billed account record ID",
+            "billed account record ID"
           )
       },
       %{
-        label: "Charge record ID",
+        label: "Payment record ID",
         value:
           id_badge_value(
             charge.id,
-            "charge-record-id",
-            "Copy charge record ID",
-            "charge record ID"
-          )
-      },
-      %{
-        label: Copy.charge_provider_id_label(),
-        value:
-          id_badge_value(
-            charge.processor_id,
-            "charge-provider-id",
-            "Copy provider charge ID",
-            "provider charge ID"
+            "charge-record-id#{id_suffix}",
+            "Copy payment record ID",
+            "payment record ID"
           )
       },
       %{label: "Provider", value: charge.processor || unknown_evidence()},
@@ -1253,64 +1462,80 @@ defmodule AccrueAdmin.Live.ChargeLive do
     ]
   end
 
-  defp related_reference_fields(charge) do
+  defp related_reference_fields(charge, id_suffix) do
     [
       %{
-        label: "Subscription context",
+        label: "Subscription record ID",
         value:
           id_badge_value(
             charge.subscription_id,
-            "charge-subscription-id",
+            "charge-subscription-id#{id_suffix}",
             "Copy subscription record ID",
             "subscription record ID"
           )
       },
-      %{label: "Invoice context", value: invoice_context(charge)}
+      %{label: "Provider invoice ID", value: invoice_context(charge, id_suffix)}
     ]
   end
 
-  defp provider_evidence_fields(charge) do
+  defp provider_evidence_fields(charge, id_suffix) do
     [
       %{
-        label: "Stored provider event ID",
+        label: "Provider event ID",
         value:
           id_badge_value(
             charge.last_stripe_event_id,
-            "charge-provider-event-id",
+            "charge-provider-event-id#{id_suffix}",
             "Copy stored provider event ID",
             "stored provider event ID"
           )
       },
       %{
-        label: "Stored provider event time",
+        label: "Provider event time",
         value: stored_provider_event_time(charge.last_stripe_event_ts)
       }
     ]
   end
 
-  defp fee_breakdown_fields(charge, customer, breakdown) do
-    charge_amount = %{
-      label: "Charge amount",
-      value: money_text(charge.amount_cents, charge.currency)
-    }
+  attr(:charge, :map, required: true)
 
-    account_type = %{label: "Account type", value: charge_owner_summary(customer)}
+  def payment_fees(assigns) do
+    assigns = assign(assigns, :fields, fee_breakdown_fields(assigns.charge))
 
-    if charge.processor == "braintree" do
-      [charge_amount, account_type]
-    else
-      [
-        charge_amount,
-        %{label: "Stripe fee", value: money_text(breakdown.stripe_fee_minor, charge.currency)},
-        %{
-          label: "Platform fee",
-          value: platform_fee_summary(breakdown.platform_fee_minor, charge.currency)
-        },
-        %{label: "Net", value: money_text(breakdown.net_amount_minor, charge.currency)},
-        account_type
-      ]
-    end
+    ~H"""
+    <section :if={@fields != []} class="ax-payment-fees" data-ax-drill-section="fee-breakdown">
+      <h2 class="ax-detail-section-title">Fee breakdown</h2>
+      <Detail.detail_field_list fields={@fields} />
+    </section>
+    """
   end
+
+  defp fee_breakdown_fields(%{processor: "braintree"}), do: []
+
+  defp fee_breakdown_fields(charge) do
+    data = charge.data || %{}
+    stripe_fee = charge.stripe_fee_amount_minor
+    stripe_currency = charge.stripe_fee_currency || charge.currency
+    platform_fee = data["application_fee_amount"]
+
+    [
+      %{label: "Stripe fee", value: fee_text(stripe_fee, stripe_currency)},
+      if(is_integer(platform_fee) || data["application"] || data["transfer_data"],
+        do: %{label: "Platform fee", value: fee_text(platform_fee, charge.currency)}
+      ),
+      recorded_net(data)
+    ]
+    |> Enum.reject(&is_nil/1)
+  end
+
+  defp recorded_net(%{"balance_transaction" => %{"net" => net, "currency" => currency}})
+       when is_integer(net) and is_binary(currency) and byte_size(currency) == 3,
+       do: %{label: "Net reported by Stripe", value: money_text(net, currency)}
+
+  defp recorded_net(_data), do: nil
+
+  defp fee_text(amount, currency) when is_integer(amount), do: money_text(amount, currency)
+  defp fee_text(_amount, _currency), do: "Not recorded"
 
   defp processor_created(%DateTime{} = value),
     do: timestamp_field(value, "payment-processor-created-at")
@@ -1336,18 +1561,22 @@ defmodule AccrueAdmin.Live.ChargeLive do
 
   defp stored_provider_event_time(_value), do: unknown_evidence()
 
-  defp invoice_context(%{data: data}) when is_map(data) do
-    invoice_id =
-      case Map.get(data, "invoice") do
-        value when is_binary(value) and value != "" -> value
-        %{"id" => value} when is_binary(value) and value != "" -> value
-        _ -> nil
-      end
+  defp invoice_context(charge, id_suffix),
+    do:
+      id_badge_value(
+        invoice_reference(charge),
+        "charge-invoice-id#{id_suffix}",
+        "Copy invoice ID",
+        "invoice ID"
+      )
 
-    id_badge_value(invoice_id, "charge-invoice-id", "Copy invoice ID", "invoice ID")
-  end
+  defp invoice_reference(%{data: %{"invoice" => %{"id" => value}}})
+       when is_binary(value) and value != "", do: value
 
-  defp invoice_context(_charge), do: unknown_evidence()
+  defp invoice_reference(%{data: %{"invoice" => value}}) when is_binary(value) and value != "",
+    do: value
+
+  defp invoice_reference(_charge), do: nil
 
   defp id_badge_value(value, id, label, copy_label) when is_binary(value) and value != "" do
     assigns = %{id: id, value: value, label: label, copy_label: copy_label}
@@ -1404,9 +1633,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
     """
   end
 
-  defp charge_owner_summary(customer), do: charge_owner_summary(customer, nil)
-
-  defp charge_owner_summary(
+  defp billing_account_name(
          %{owner_type: "Organization", owner_id: owner_id},
          %{
            mode: :organization,
@@ -1417,22 +1644,23 @@ defmodule AccrueAdmin.Live.ChargeLive do
        when is_binary(owner_id) and owner_id != "" and owner_id == organization_id and
               is_binary(display_name) do
     case String.trim(display_name) do
-      "" -> "Organization"
+      "" -> nil
       name -> name
     end
   end
 
-  defp charge_owner_summary(%{owner_type: owner_type}, _owner_scope)
+  defp billing_account_name(_customer, _owner_scope), do: nil
+
+  defp charge_owner_summary(customer), do: charge_owner_summary(customer, nil)
+
+  defp charge_owner_summary(%{owner_type: owner_type} = customer, owner_scope)
        when is_binary(owner_type) and owner_type != "" do
-    owner_type
+    billing_account_name(customer, owner_scope) || owner_type
   end
 
   defp charge_owner_summary(_customer, _owner_scope), do: "Owner"
 
   defp refund_drawer_open?(open?, pending_refund), do: open? || not is_nil(pending_refund)
-
-  defp refund_drawer_title(nil), do: "Confirm refund"
-  defp refund_drawer_title(_pending_refund), do: "Confirm refund"
 
   defp refund_outcome(%Refund{} = refund, action, kind) do
     %{
@@ -1460,87 +1688,58 @@ defmodule AccrueAdmin.Live.ChargeLive do
     }
   end
 
-  defp refund_outcome_rows(outcome, customer, owner_scope) do
-    [
-      %{label: "Payment", value: outcome.payment_identity},
-      %{label: "Payment record ID", value: outcome.payment_record_id},
-      %{label: "Refund status", value: humanize(outcome.status)},
-      %{
-        label: "Requested amount",
-        value: qualified_money_text(outcome.requested_amount_minor, outcome.requested_currency)
-      },
-      %{
-        label: "Recorded refund amount",
-        value: qualified_money_text(outcome.recorded_amount_minor, outcome.recorded_currency)
-      },
-      %{label: "Billed customer", value: customer_label(customer)},
-      %{label: "Billed owner", value: charge_owner_summary(customer, owner_scope)},
-      %{label: "Billed owner record ID", value: customer.owner_id || unknown_evidence()},
-      %{label: Copy.charge_scope_label(), value: charge_scope_summary(owner_scope)}
-    ]
+  defp refund_outcome_amounts(outcome) do
+    requested = %{
+      label: "Requested refund",
+      value: refund_review_amount(outcome.requested_amount_minor, outcome.requested_currency)
+    }
+
+    recorded = %{
+      label: "Refund amount",
+      value: refund_review_amount(outcome.recorded_amount_minor, outcome.recorded_currency)
+    }
+
+    cond do
+      not is_integer(outcome.recorded_amount_minor) ->
+        [requested]
+
+      {outcome.recorded_amount_minor, outcome.recorded_currency} ==
+          {outcome.requested_amount_minor, outcome.requested_currency} ->
+        [recorded]
+
+      true ->
+        [%{recorded | label: "Recorded refund"}, requested]
+    end
   end
 
   defp refund_outcome_kind(:succeeded), do: :created
   defp refund_outcome_kind(:pending), do: :pending
   defp refund_outcome_kind(_status), do: :unconfirmed
 
-  defp refund_outcome_heading(:created), do: Copy.charge_refund_created_heading()
-  defp refund_outcome_heading(:pending), do: Copy.charge_refund_pending_heading()
-  defp refund_outcome_heading(:declined), do: Copy.charge_refund_declined_heading()
-  defp refund_outcome_heading(:unconfirmed), do: Copy.charge_refund_unconfirmed_heading()
+  defp refund_outcome_status(:created), do: {"moss", "Succeeded"}
+  defp refund_outcome_status(:pending), do: {"cobalt", "Pending"}
+  defp refund_outcome_status(:declined), do: {"danger", "Declined"}
+  defp refund_outcome_status(:unconfirmed), do: {"amber", "Not confirmed"}
 
   defp refund_outcome_message(:created), do: Copy.charge_refund_created_info()
   defp refund_outcome_message(:pending), do: Copy.charge_refund_pending_info()
   defp refund_outcome_message(:declined), do: Copy.charge_refund_declined_info()
   defp refund_outcome_message(:unconfirmed), do: Copy.charge_refund_unconfirmed_info()
 
-  defp refund_outcome_flash_kind(kind) when kind in [:pending, :unconfirmed], do: :warning
-  defp refund_outcome_flash_kind(:created), do: :success
-  defp refund_outcome_flash_kind(_kind), do: :info
-
-  defp fee_breakdown(charge) do
-    stripe_fee = charge.stripe_fee_amount_minor
-    platform_fee = get_platform_fee_minor(charge)
-
-    net =
-      if is_integer(charge.amount_cents) and is_integer(stripe_fee) and is_integer(platform_fee) do
-        max(charge.amount_cents - stripe_fee - platform_fee, 0)
-      end
-
-    %{
-      stripe_fee_minor: stripe_fee,
-      platform_fee_minor: platform_fee,
-      net_amount_minor: net
-    }
-  end
-
-  defp get_platform_fee_minor(charge) do
-    data = charge.data || %{}
-    data["application_fee_amount"] || get_in(data, ["transfer_data", "amount"])
-  end
-
   defp timeline_items(events) do
     Enum.map(events, fn event ->
+      presentation = AccrueAdmin.EventPresentation.for(event.type)
+
       %{
-        title: event.type,
+        title: presentation.label,
         at: format_datetime(event.inserted_at),
-        body: event.subject_type <> " " <> event.subject_id,
-        status: event.actor_type,
-        tone: tone(event),
-        meta: "event ##{event.id}"
+        datetime: event.inserted_at && DateTime.to_iso8601(event.inserted_at),
+        tone: presentation.tone,
+        details: if(presentation.family == :other, do: event.type),
+        details_label: "Event type"
       }
     end)
   end
-
-  defp tone(%{actor_type: "admin"}), do: :cobalt
-
-  defp tone(%{type: type})
-       when type in ["charge.refunded", "refund.created", "refund.fees_settled"] do
-    :amber
-  end
-
-  defp tone(%{status: "succeeded"}), do: :moss
-  defp tone(_event), do: :slate
 
   defp raw_payload(charge, refunds), do: charge_payload(charge, refunds)
 
@@ -1574,11 +1773,6 @@ defmodule AccrueAdmin.Live.ChargeLive do
   defp status_badge("processing"), do: :processing
   defp status_badge(_), do: :info
 
-  defp platform_fee_summary(nil, _currency), do: "Platform fee unavailable"
-
-  defp platform_fee_summary(amount_minor, currency),
-    do: money_text(amount_minor, currency) <> " platform fee"
-
   defp related_items(charge, customer, mount_path, scope, return_path) do
     customer_items =
       if customer do
@@ -1591,15 +1785,6 @@ defmodule AccrueAdmin.Live.ChargeLive do
               ScopedPath.build(mount_path, "/customers/#{customer.id}", scope, %{
                 "return_to" => return_path
               })
-          },
-          %{
-            icon: :payments,
-            label: "Other payments for this customer",
-            href:
-              ScopedPath.build(mount_path, "/payments", scope, %{
-                "customer_id" => customer.id,
-                "return_to" => return_path
-              })
           }
         ]
       else
@@ -1607,6 +1792,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
       end
 
     customer_items ++
+      invoice_items(charge, mount_path, scope) ++
       [
         %{
           icon: :events,
@@ -1620,6 +1806,26 @@ defmodule AccrueAdmin.Live.ChargeLive do
       ]
   end
 
+  defp invoice_items(charge, mount_path, scope) do
+    with reference when is_binary(reference) <- invoice_reference(charge),
+         %Invoice{} = invoice <-
+           Repo.get_by(Invoice,
+             customer_id: charge.customer_id,
+             processor: charge.processor,
+             processor_id: reference
+           ) do
+      [
+        %{
+          label: "Invoice",
+          value: invoice.number || reference,
+          href: ScopedPath.build(mount_path, "/invoices/#{invoice.id}", scope)
+        }
+      ]
+    else
+      _ -> []
+    end
+  end
+
   defp customer_label(customer),
     do: customer.name || customer.email || customer.processor_id || customer.id
 
@@ -1629,55 +1835,86 @@ defmodule AccrueAdmin.Live.ChargeLive do
 
   defp money_text(_amount_minor, _currency), do: "Unavailable"
 
-  defp refund_copy(action, charge) do
-    amount = money_text(action.amount_minor, charge.currency)
+  defp refund_review_fields(action, charge, customer, owner_scope, prefix, dispatching?) do
+    customer_name = customer_label(customer)
+    account_name = billing_account_name(customer, owner_scope)
 
-    Copy.charge_refund_confirm_message(
-      charge_id: action.charge_identity,
-      amount: amount,
-      audit_subject: "a refund ledger row",
-      source_event_id: action.source_event_id
-    )
-  end
+    available_amount =
+      unless dispatching? do
+        %{
+          label: "Available to refund",
+          value: qualified_money_text(action.reviewed_refundable_minor, action.currency)
+        }
+      end
 
-  defp refund_review_fields(action, charge, customer, current_admin, owner_scope) do
+    target = [
+      %{label: "Customer", value: customer_name},
+      refund_id_field("Payment ID", charge.processor_id || charge.id, prefix, "payment"),
+      if(charge.status == "settling", do: %{label: "Payment status", value: "Settling"})
+    ]
+
     %{
-      target: [
-        %{label: "Payment", value: charge.processor_id || charge.id},
-        %{label: "Payment record ID", value: charge.id},
-        %{label: Copy.charge_scope_label(), value: charge_scope_summary(owner_scope)},
-        %{label: "Billed customer", value: customer_label(customer)},
-        %{label: "Customer ID", value: customer.id},
-        %{label: "Billed owner", value: charge_owner_summary(customer, owner_scope)},
-        %{
-          label: "Billed owner record ID",
-          value: customer.owner_id || "Unavailable"
-        },
-        %{label: "Acting Admin", value: current_admin_summary(current_admin)},
-        %{label: "Current payment state", value: humanize(charge.status)}
-      ],
-      amount: [
-        %{label: "Refund amount", value: money_text(action.amount_minor, action.currency)},
-        %{
-          label: "Remaining refundable before this request",
-          value: money_text(action.reviewed_refundable_minor, action.currency)
-        },
-        %{
-          label: "Requested amount in minor units",
-          value: Integer.to_string(action.amount_minor)
-        },
-        %{label: "Currency", value: String.upcase(action.currency)}
-      ]
+      target: Enum.reject(target, &is_nil/1),
+      amount:
+        Enum.reject(
+          [
+            %{
+              label: "Requested refund",
+              value: refund_review_amount(action.amount_minor, action.currency)
+            },
+            available_amount
+          ],
+          &is_nil/1
+        ),
+      record_ids:
+        Enum.reject(
+          [
+            refund_id_field("Payment record ID", charge.id, prefix, "payment-record"),
+            refund_id_field("Customer ID", customer.id, prefix, "customer"),
+            if(action.source_event_id,
+              do:
+                refund_id_field(
+                  "Related audit event ID",
+                  to_string(action.source_event_id),
+                  prefix,
+                  "source-event"
+                )
+            )
+          ],
+          &is_nil/1
+        ),
+      billing_account:
+        Enum.reject(
+          [
+            if(account_name && account_name != customer_name,
+              do: %{label: "Billing account", value: account_name}
+            ),
+            if(customer.owner_id,
+              do: refund_id_field("Billing account ID", customer.owner_id, prefix, "owner")
+            )
+          ],
+          &is_nil/1
+        )
     }
   end
 
-  defp current_admin_summary(nil), do: "Signed-in Admin"
+  defp refund_review_amount(amount, currency) when is_integer(amount) and is_binary(currency) do
+    assigns = %{amount: money_text(amount, currency), currency: String.upcase(currency)}
 
-  defp current_admin_summary(admin) do
-    case Auth.actor_id(admin) do
-      id when is_binary(id) and id != "" -> "Admin user #{id}"
-      _ -> "Signed-in Admin"
-    end
+    ~H"""
+    <%= @amount %><span class="ax-payment-overview-currency"> (<%= @currency %>)</span>
+    """
+  end
+
+  defp refund_review_amount(_amount, _currency), do: unknown_evidence()
+
+  defp refund_id_field(label, value, prefix, key) do
+    copy_label = String.replace_suffix(String.downcase(label), " id", " ID")
+
+    %{
+      label: label,
+      value: id_badge_value(value, "#{prefix}-#{key}", "Copy #{copy_label}", copy_label)
+    }
   end
 
   defp charge_refund_error_copy(socket) do
@@ -1686,14 +1923,6 @@ defmodule AccrueAdmin.Live.ChargeLive do
         owner_scope: owner_scope_copy(socket.assigns.current_owner_scope)
       ).body,
       "Retry from the charge refund panel."
-    ]
-    |> Enum.join(" ")
-  end
-
-  defp charge_refunds_empty_copy do
-    [
-      Copy.resource_state_copy(:payments, :queue_empty).body,
-      "No refunds have been issued for this charge yet."
     ]
     |> Enum.join(" ")
   end

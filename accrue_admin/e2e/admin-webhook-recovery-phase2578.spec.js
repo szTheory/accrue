@@ -441,7 +441,7 @@ test.describe("Phase 257.8 webhook recovery identity and replay review", () => {
     );
     await expect(confirmation.locator("#accrue-admin-shell")).toHaveCount(0);
     const eventId = "evt_1Qv8Mn2Kp6Lr4Tx9";
-    const deliveryId = "00000000-0000-0000-0000-000000002601";
+    const deliveryId = "9dfd4730-3b71-4c8f-8454-3a2214c1e2e4";
     const visibleEntryIds = await entry.locator("[data-row-id]:visible")
       .evaluateAll((elements) => [...new Set(elements.map((element) => element.dataset.rowId))].sort());
     expect(visibleEntryIds).toEqual([deliveryId]);
@@ -564,8 +564,8 @@ test.describe("Phase 257.8 webhook recovery identity and replay review", () => {
     const startedAt = new Date().toISOString();
     const captures = [];
     const brandChecks = [];
-    const defaultDeliveryId = "00000000-0000-0000-0000-000000002601";
-    const longDeliveryId = "00000000-0000-0000-0000-000000002603";
+    const defaultDeliveryId = "9dfd4730-3b71-4c8f-8454-3a2214c1e2e4";
+    const longDeliveryId = "a82e1c73-6330-41a9-b274-cd3a93f4541c";
     const longProcessorId = `evt_<script>顧客🧾${"contract-契約🧾-".repeat(12)}</script>`;
     const ordinaryProcessorId = "evt_1Qv8Mn2Kp6Lr4Tx9";
     const queueRoute = "/billing/dev/storybook/pages/audit_delivery?tab=webhook_collection_default";
@@ -1143,7 +1143,7 @@ test.describe("Phase 257.8 webhook recovery identity and replay review", () => {
       await expect(page.locator('[data-role="webhook-page-header"] h1')).toHaveText("Webhook");
       await expect(page.locator('[data-role="webhook-processor-event-id"]')).toHaveAttribute("data-clipboard-text", longProcessorId);
       await expect(page.locator('[data-role="webhook-processor-event-id"]')).toContainText(longProcessorId);
-      await expect(page.locator('[data-role="webhook-local-delivery-id"]')).toHaveText("00000000-0000-0000-0000-000000002603");
+      await expect(page.locator('[data-role="webhook-local-delivery-id"]')).toHaveText("a82e1c73-6330-41a9-b274-cd3a93f4541c");
     }
     await expect(page.locator('[data-role="webhook-observed-status"]')).toBeVisible();
     await expect(page.locator('[data-ax-primary-action]')).toBeVisible();
@@ -1178,7 +1178,7 @@ test.describe("Phase 257.8 webhook recovery identity and replay review", () => {
       captureStage === "after"
         ? ["320px identity region showing the exact long processor event ID copy control and separately labeled local delivery ID; the descriptive Webhook heading is above this scrolled viewport and is asserted by the mounted test and shown in the matched desktop detail capture"]
         : ["320px top viewport showing the leading visible portion of the pre-change raw processor ID heading; the full value continues below and no separately labeled processor identity is present"],
-      "00000000-0000-0000-0000-000000002603",
+      "a82e1c73-6330-41a9-b274-cd3a93f4541c",
       false
     );
     captures[captures.length - 1].scroll_target = identityScroll;
@@ -1193,7 +1193,7 @@ test.describe("Phase 257.8 webhook recovery identity and replay review", () => {
       "long-recovery-320",
       longScenario,
       ["320px viewport anchored at the current delivery status; replay content below is claimed only if visible in the saved pixels; this static Storybook state does not execute replay"],
-      "00000000-0000-0000-0000-000000002603",
+      "a82e1c73-6330-41a9-b274-cd3a93f4541c",
       false
     );
     captures[captures.length - 1].scroll_target = recoveryScroll;

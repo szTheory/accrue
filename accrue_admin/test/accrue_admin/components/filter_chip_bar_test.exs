@@ -47,7 +47,7 @@ defmodule AccrueAdmin.Components.FilterChipBarTest do
       )
 
     assert html =~ ~s(href="/invoices")
-    assert html =~ "×"
+    assert html =~ ~s(<path d="M6 18 18 6M6 6l12 12")
     assert html =~ ~s(aria-label="Remove Status filter")
   end
 
@@ -68,7 +68,7 @@ defmodule AccrueAdmin.Components.FilterChipBarTest do
 
     assert html =~ ~s(aria-label="Remove Status Open filter")
     assert html =~ ~s(class="ax-filter-chip-action")
-    assert html =~ "×"
+    assert html =~ ~s(<path d="M6 18 18 6M6 6l12 12")
     refute html =~ ">Clear</a>"
     assert html =~ "Caf%C3%A9"
   end
@@ -245,7 +245,7 @@ defmodule AccrueAdmin.Components.FilterChipBarTest do
       )
 
     # remove_href renders as the removal action.
-    assert html =~ "×"
+    assert html =~ ~s(<path d="M6 18 18 6M6 6l12 12")
     assert html =~ ~s(href="/billing/events")
     # The activation href should NOT be rendered separately (the removal link navigates).
     refute html =~ ~s(href="/billing/events?actor_type=admin")

@@ -1,7 +1,7 @@
 defmodule AccrueAdmin.ChargeLiveTest do
   use AccrueAdmin.LiveCase, async: false
 
-  alias Accrue.Billing.{Charge, Customer, Refund, Subscription}
+  alias Accrue.Billing.{Charge, Customer, Invoice, Refund, Subscription}
   alias Accrue.Events
   alias Accrue.Events.Event
   alias AccrueAdmin.Copy
@@ -122,10 +122,13 @@ defmodule AccrueAdmin.ChargeLiveTest do
     assert {:ok, view, html} = live(conn, "/billing/payments/#{charge.id}")
 
     assert heading_count(html, "h1") == 1
-    assert data_attr_count(html, "data-ax-summary-list") == 1
+    assert data_attr_count(html, ~s(data-role="payment-overview")) == 1
     assert data_attr_count(html, "data-ax-action-band") == 1
     assert data_attr_count(html, "data-ax-primary-action") == 1
-    assert data_attr_count(html, "data-ax-related-resources") == 1
+    assert has_element?(view, ".ax-payment-overview a[href^='/billing/customers/']")
+    refute has_element?(view, ".ax-detail-back-link")
+    assert has_element?(view, "section[data-ax-drill-section='refunds'] > h2", "Refunds")
+    assert has_element?(view, "section[data-role='payment-activity'] > h2", "Payment activity")
     assert data_attr_count(html, "data-ax-lazy-activity") == 1
     assert data_attr_count(html, "data-ax-lazy-json") == 1
 
@@ -134,30 +137,37 @@ defmodule AccrueAdmin.ChargeLiveTest do
     assert has_element?(
              view,
              "[data-component-group='detail-header-metadata-actions']",
-             "Charge amount"
+             "Amount"
            )
 
     assert has_element?(
              view,
              "[data-component-group='detail-header-metadata-actions']",
-             "Billed customer"
+             "Customer"
            )
 
     assert html =~ "Recorded"
     assert html =~ "Fee breakdown"
-    assert html =~ "Active authorization scope"
-    assert html =~ "Billed owner"
-    assert html =~ "Charge record ID"
-    assert html =~ "Provider charge ID"
+    assert has_element?(view, "details[data-role='payment-diagnostics']:not([open])")
+    assert html =~ "Access scope"
+    assert html =~ "Billed account record ID"
+    assert html =~ "Payment record ID"
+    assert has_element?(view, ".ax-payment-overview-id #charge-provider-id")
+
+    assert html
+           |> Floki.parse_document!()
+           |> Floki.find(~s(nav[aria-label="Breadcrumb"] [aria-current="page"]))
+           |> Floki.text()
+           |> String.trim() == "Payment"
+
     assert html =~ "Provider status"
-    assert html =~ "Charge amount"
     assert html =~ "Refund rows total"
     assert html =~ "Refundable balance"
-    assert html =~ "Invoice context"
+    assert html =~ "Subscription record ID"
     assert html =~ "Provider-created time"
     assert html =~ "Unavailable in stored charge evidence"
     assert html =~ ~s(data-ax-drill-section="related-references")
-    assert html =~ ~s(data-ax-drill-section="stored-provider-evidence")
+    refute html =~ ~s(data-ax-drill-section="stored-provider-evidence")
     assert html =~ "Global owner scope"
     assert html =~ "succeeded"
     assert html =~ "USD"
@@ -170,6 +180,44 @@ defmodule AccrueAdmin.ChargeLiveTest do
     refute html =~ ~s(class="ax-kpi-grid")
   end
 
+  test "payment overview only links invoices belonging to the same customer", %{
+    conn: conn,
+    charge: charge,
+    customer: customer
+  } do
+    invoice =
+      %Invoice{}
+      |> Invoice.force_status_changeset(%{
+        customer_id: customer.id,
+        processor: charge.processor,
+        processor_id: "in_october",
+        status: :paid,
+        currency: "usd",
+        number: "INV-2026-1048"
+      })
+      |> TestRepo.insert!()
+
+    charge
+    |> Charge.changeset(%{data: %{"invoice" => invoice.processor_id}})
+    |> TestRepo.update!()
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    assert {:ok, view, _html} = live(conn, "/billing/payments/#{charge.id}")
+
+    overview = "[data-role='payment-overview']"
+    invoice_link = "a[href='/billing/invoices/#{invoice.id}']"
+    assert has_element?(view, "#{overview} #{invoice_link}", "INV-2026-1048")
+
+    other_customer = insert_customer(%{name: "Harbor Market"})
+
+    invoice
+    |> Invoice.changeset(%{customer_id: other_customer.id})
+    |> TestRepo.update!()
+
+    assert {:ok, view, _html} = live(conn, "/billing/payments/#{charge.id}")
+    refute has_element?(view, "#{overview} #{invoice_link}")
+  end
+
   test "charge investigation copy names scope, provider identity, and unknown evidence explicitly" do
     assert Copy.charge_scope_label() == "Active authorization scope"
     assert Copy.charge_provider_id_label() == "Provider charge ID"
@@ -177,22 +225,17 @@ defmodule AccrueAdmin.ChargeLiveTest do
   end
 
   @tag :phase25713_payment_evidence
-  test "charge activity shows accessible progress while events load", %{
+  test "charge activity loads automatically on the payment page", %{
     conn: conn,
     charge: charge
   } do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
     assert {:ok, view, _html} = live(conn, "/billing/payments/#{charge.id}")
 
-    loading_html = render_click(view, "load_activity", %{})
-    loading_doc = Floki.parse_document!(loading_html)
-    assert Floki.find(loading_doc, ~s([data-ax-lazy-activity][aria-busy="true"])) != []
-    assert loading_html =~ "Loading charge activity"
-
     loaded_html = render_async(view)
     loaded_doc = Floki.parse_document!(loaded_html)
     assert Floki.find(loaded_doc, ~s([data-ax-lazy-activity][aria-busy="false"])) != []
-    assert loaded_html =~ "charge.succeeded"
+    assert loaded_html =~ "Payment succeeded"
   end
 
   @tag :phase25713_payment_evidence
@@ -206,7 +249,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
     loading_html = render_click(view, "load_raw_json", %{})
     loading_doc = Floki.parse_document!(loading_html)
     assert Floki.find(loading_doc, ~s([data-ax-lazy-json][aria-busy="true"])) != []
-    assert loading_html =~ "Loading charge payload"
+    assert loading_html =~ "Loading payment data"
 
     loaded_html = render_async(view)
     assert loaded_html =~ ~s(id="charge-data")
@@ -234,7 +277,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
   end
 
   @tag :phase25713_payment_evidence
-  test "charge lazy-load failures leave disclosures open with an announced error" do
+  test "payment activity and data announce load failures and offer retry" do
     charge_id = Ecto.UUID.generate()
     request_ref = make_ref()
 
@@ -266,18 +309,8 @@ defmodule AccrueAdmin.ChargeLiveTest do
 
     source = File.read!("lib/accrue_admin/live/charge_live.ex")
 
-    assert Regex.match?(
-             ~r/open=\{@raw_json_loaded\?\s*\|\|\s*@raw_json_loading\?\s*\|\|\s*@raw_json_error\?\}/,
-             source
-           )
-
-    assert Regex.match?(
-             ~r/open=\{\s*@timeline_events_loaded\?\s*\|\|\s*@timeline_events_loading\?\s*\|\|\s*@timeline_events_error\?[\s\S]*?\}/,
-             source
-           )
-
-    assert source =~ "role=\"alert\">Charge payload could not be loaded"
-    assert source =~ "role=\"alert\">Charge activity could not be loaded"
+    assert source =~ "role=\"alert\">Payment data couldn’t load"
+    assert source =~ "role=\"alert\">Payment activity couldn’t load"
   end
 
   test "provider-created time is shown only for supported stored timestamps", %{
@@ -357,11 +390,11 @@ defmodule AccrueAdmin.ChargeLiveTest do
     assert {:ok, view, html} =
              live(conn, "/billing/payments/#{charge.id}?org=riverside-dental")
 
-    assert html =~ "Billed customer"
+    assert html =~ "Customer"
     assert html =~ "Riverside Dental Billing"
-    assert html =~ "Billed owner"
+    assert html =~ "Access scope"
     assert html =~ "Riverside Dental Group"
-    assert html =~ "Billed owner record ID"
+    assert html =~ "Billed account record ID"
     assert html =~ organization_id
     assert html =~ charge.id
     assert html =~ "ch_detail"
@@ -418,7 +451,10 @@ defmodule AccrueAdmin.ChargeLiveTest do
       status: :succeeded
     })
 
-    for target <- [zero_charge, full_charge] do
+    for {target, explanation} <- [
+          {zero_charge, "No refundable balance because the recorded payment amount is zero."},
+          {full_charge, "This payment has been fully refunded."}
+        ] do
       assert {:ok, view, _html} = live(conn, "/billing/payments/#{target.id}")
 
       render_click(view, "open_refund_drawer", %{})
@@ -429,7 +465,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
       })
 
       html = render(view)
-      assert html =~ "No refundable balance is available for this payment."
+      assert html =~ explanation
       refute has_element?(view, "[data-ax-action-band]")
       refute has_element?(view, "[data-role='refund-form']")
       refute has_element?(view, "[data-role='confirm-refund']")
@@ -460,7 +496,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
 
     for {origin_id, expected_path, expected_label} <- [
           {customer.id, "/billing/customers/#{customer.id}", "Back to customer payments"},
-          {other_customer_id, "/billing/payments", "Back to payments"}
+          {other_customer_id, "/billing/payments", "Payments"}
         ] do
       origin = "/billing/customers/#{origin_id}?tab=payments&org=foreign-org"
 
@@ -474,12 +510,20 @@ defmodule AccrueAdmin.ChargeLiveTest do
 
       back_href =
         view
-        |> element("a", expected_label)
+        |> element(
+          if(origin_id == customer.id,
+            do: ".ax-detail-back-link a",
+            else: "nav[aria-label='Breadcrumb'] a"
+          ),
+          expected_label
+        )
         |> render()
         |> Floki.parse_document!()
         |> Floki.find("a")
         |> Floki.attribute("href")
         |> hd()
+
+      if origin_id != customer.id, do: refute(has_element?(view, ".ax-detail-back-link"))
 
       assert URI.parse(back_href).path == expected_path
       assert URI.decode_query(URI.parse(back_href).query)["org"] == "payment-return-org"
@@ -528,22 +572,32 @@ defmodule AccrueAdmin.ChargeLiveTest do
     assert html =~ "Confirm refund"
     assert has_element?(view, "[data-role='confirm-refund']")
 
+    assert has_element?(
+             view,
+             ~s(#refund-review-mirror-source-event[data-clipboard-text="#{source_event.id}"])
+           )
+
     html = render_click(element(view, "[data-ax-action-drawer-confirm]", "Confirm refund"))
-    assert html =~ Copy.step_up_title()
+    assert html =~ Copy.charge_refund_verification_title()
   end
 
   test "renders fee breakdown and existing refund fee fields", %{conn: conn, charge: charge} do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
 
-    assert {:ok, _view, html} = live(conn, "/billing/payments/#{charge.id}")
+    assert {:ok, view, html} = live(conn, "/billing/payments/#{charge.id}")
 
     # UX-02: single ax-page on charge detail
-    assert Regex.scan(~r/class="ax-page"/, html) |> length() == 1
+    assert Floki.find(Floki.parse_document!(html), ".ax-page") |> length() == 1
 
     assert html =~ "Account type"
     assert html =~ "Platform fee"
-    assert html =~ "merchant loss"
+    assert html =~ "Merchant loss"
     assert html =~ "fee refunded"
+
+    assert has_element?(
+             view,
+             ~s(.ax-payment-refund-id button[aria-label="Copy refund ID"][data-clipboard-text^="re_seeded_"])
+           )
   end
 
   test "missing fee evidence is unavailable rather than an inferred zero", %{
@@ -557,8 +611,10 @@ defmodule AccrueAdmin.ChargeLiveTest do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
     assert {:ok, _view, html} = live(conn, "/billing/payments/#{charge.id}")
 
-    assert html =~ "Platform fee unavailable"
-    refute html =~ "Platform fee $0.00"
+    assert html =~ "Stripe fee"
+    assert html =~ "Not recorded"
+    refute html =~ "Platform fee"
+    refute html =~ "Net reported by Stripe"
   end
 
   @tag :phase25713_payment_order
@@ -588,23 +644,31 @@ defmodule AccrueAdmin.ChargeLiveTest do
     assert html =~ "Confirm refund"
 
     html = render_click(element(view, "[data-ax-action-drawer-confirm]", "Confirm refund"))
-    assert html =~ "Step-up required"
-    assert html =~ "refund for payment"
-    assert html =~ charge.processor_id
+    assert html =~ Copy.charge_refund_verification_title()
+    assert html =~ "authenticator app"
+
+    assert html =~ ~s(id="refund-verification-payment")
 
     html = render_submit(view, "step_up_submit", %{"code" => "123456"})
 
     assert html =~ Copy.charge_refund_created_info()
-    assert html =~ "Refund created"
-    refute html =~ "Refund pending"
-    assert html =~ "Refund recorded from the provider response"
+    assert html =~ "Refund result"
+    refute html =~ Copy.charge_refund_pending_info()
+    assert html =~ "reported this refund as successful"
     assert html =~ "settlement updates"
     refute html =~ "fee-aware fields"
     refute html =~ "billing facade"
     assert has_element?(view, "[data-role='refund-outcome'][data-status='succeeded']")
     assert_payment_result_order(html)
     refute html =~ ~s(id="charge-data")
-    assert html =~ "Open this section to load the escaped charge payload."
+
+    assert has_element?(
+             view,
+             "details[data-role='payment-diagnostics']:not([open]) > summary[phx-click='load_raw_json']",
+             "Payment diagnostics"
+           )
+
+    assert has_element?(view, "section[data-role='payment-data'] > h3", "Payment data (JSON)")
 
     audit_event =
       TestRepo.one!(
@@ -665,10 +729,10 @@ defmodule AccrueAdmin.ChargeLiveTest do
     render_click(element(view, "[data-ax-action-drawer-confirm]", "Confirm refund"))
     html = render_submit(view, "step_up_submit", %{"code" => "123456"})
 
-    assert html =~ "Refund status not confirmed"
+    assert html =~ "Refund result"
 
     assert html =~ Copy.charge_refund_unconfirmed_info()
-    assert html =~ "may have reached the provider"
+    assert html =~ "may have reached the payment processor"
 
     refute html =~ "Refund created with fee-aware fields from the billing facade."
     refute html =~ "The provider declined the refund. No refund was accepted."
@@ -702,12 +766,12 @@ defmodule AccrueAdmin.ChargeLiveTest do
     html = render_submit(view, "step_up_submit", %{"code" => "123456"})
 
     assert has_element?(view, "[data-role='refund-outcome'][data-status='declined']")
-    assert html =~ "Refund declined"
+    assert html =~ "Declined"
     assert html =~ "No refund was accepted"
     assert html =~ charge.processor_id
     assert html =~ customer.name
     assert html =~ customer.owner_id
-    assert html =~ "Active authorization scope"
+    assert html =~ "Access scope"
 
     assert has_element?(
              view,
@@ -761,15 +825,15 @@ defmodule AccrueAdmin.ChargeLiveTest do
     html = render_submit(view, "step_up_submit", %{"code" => "123456"})
 
     assert has_element?(view, "[data-role='refund-outcome']")
-    assert html =~ "Refund pending"
+    assert html =~ Copy.charge_refund_pending_info()
     refute html =~ "Refund created with fee-aware fields from the billing facade."
 
     outcome_html = view |> element("[data-role='refund-outcome']") |> render()
-    assert outcome_html =~ charge.processor_id
-    assert outcome_html =~ "$40.00 (USD)"
-    assert outcome_html =~ customer.name
+    assert outcome_html =~ charge.id
+    assert outcome_html |> Floki.parse_fragment!() |> Floki.text() =~ "$40.00 (USD)"
     assert outcome_html =~ customer.owner_id
-    assert outcome_html =~ "Active authorization scope"
+    refute outcome_html =~ charge.processor_id
+    refute outcome_html =~ customer.name
 
     assert has_element?(
              view,
@@ -802,7 +866,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
         []
       )
 
-    assert html =~ "Refund pending"
+    assert html =~ Copy.charge_refund_pending_info()
     refute html =~ "Refund created with fee-aware fields from the billing facade."
   end
 
@@ -861,7 +925,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
       )
 
     _ = render_click(element(view, "[data-ax-action-drawer-confirm]", "Confirm refund"))
-    assert render(view) =~ "Step-up required"
+    assert render(view) =~ Copy.charge_refund_verification_title()
 
     html = view |> element("section.ax-page") |> render_keydown(%{"key" => "Escape"})
     refute html =~ ~s(id="accrue-admin-step-up-dialog")
@@ -1014,7 +1078,10 @@ defmodule AccrueAdmin.ChargeLiveTest do
 
     # Confirm panel must show and its prose must have ax-measure
     assert html =~ "Confirm refund"
-    assert html =~ ~s(class="ax-body ax-measure")
+
+    assert html
+           |> Floki.parse_document!()
+           |> Floki.find("[data-role='refund-settlement-caveat'].ax-measure") != []
   end
 
   @tag :phase25713_payment_guard
@@ -1033,7 +1100,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
         %{"amount_minor" => "3000", "reason" => "requested_by_customer"}
       )
 
-    assert html =~ "Refund charge ch_detail"
+    assert has_element?(view, "[data-role='refund-target']", "ch_detail")
     assert html =~ "$30.00"
 
     open_refund_drawer(view)
@@ -1070,19 +1137,29 @@ defmodule AccrueAdmin.ChargeLiveTest do
     assert html =~ charge.processor_id
     assert html =~ customer.id
     assert html =~ customer.name
-    assert html =~ "Billed owner"
-    assert html =~ "Acting Admin"
-    assert html =~ "Admin user admin_1"
+    assert html =~ "Billing account"
+    refute has_element?(view, "#refund-review-mirror-admin")
+
+    assert has_element?(
+             view,
+             ~s(#refund-review-mirror-owner[data-clipboard-text="#{customer.owner_id}"])
+           )
+
+    assert has_element?(
+             view,
+             ~s(#refund-review-mirror-payment[data-clipboard-text="#{charge.processor_id}"])
+           )
+
     assert html =~ customer.owner_id
-    assert html =~ "Global owner scope"
     assert html =~ "succeeded"
     assert html =~ "Refund amount"
     assert html =~ "43.21"
-    assert html =~ "Remaining refundable before this request"
+    assert html =~ "Available to refund"
     assert html =~ "75.00"
     assert html =~ "USD"
-    assert html =~ "does not confirm settlement"
-    assert html =~ "Back to payment"
+    assert html =~ "After confirmation, Accrue sends the request"
+    assert html =~ "cancel_pending_refund"
+    refute html =~ "Back to payment"
   end
 
   @tag :phase25713_payment_guard
@@ -1136,9 +1213,10 @@ defmodule AccrueAdmin.ChargeLiveTest do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
     assert {:ok, _view, html} = live(conn, "/billing/payments/#{charge.id}")
 
-    assert html =~ "Billed customer"
+    assert html =~ "Customer"
     assert html =~ customer.id
-    assert html =~ Copy.charge_provider_id_label()
+    assert html =~ "Payment record ID"
+    refute html =~ ~s(id="charge-provider-id")
     assert html =~ Copy.charge_evidence_unknown()
     refute html =~ ~s(data-clipboard-text="ch_detail")
   end
@@ -1177,7 +1255,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
   end
 
   @tag :phase25713_payment_evidence
-  test "Back to payment dismisses a staged refund and its step-up continuation", %{
+  test "closing the drawer dismisses a staged refund and its step-up continuation", %{
     conn: conn,
     charge: charge
   } do
@@ -1191,7 +1269,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
     )
 
     render_click(element(view, "[data-ax-action-drawer-confirm]"))
-    assert render(view) =~ "Step-up required"
+    assert render(view) =~ Copy.charge_refund_verification_title()
 
     html = render_click(view, "cancel_pending_refund")
     refute html =~ ~s(id="accrue-admin-step-up-dialog")
@@ -1429,10 +1507,10 @@ defmodule AccrueAdmin.ChargeLiveTest do
     render_submit(view, "step_up_submit", %{"code" => "123456"})
 
     html = render(view)
-    assert html =~ "Outcome not confirmed"
+    assert html =~ "Not confirmed"
     assert has_element?(view, "[data-role='refund-outcome'][data-status='unconfirmed']")
     assert html =~ charge.processor_id
-    assert html =~ "Active authorization scope"
+    assert html =~ "Access scope"
     assert has_element?(view, "[data-role='refund-outcome'] a[href='#charge-activity']")
     refute has_element?(view, "[data-role='confirm-refund']")
     refute has_element?(view, "[data-ax-action-band]")
@@ -1440,7 +1518,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
     assert Accrue.Processor.Fake.call_count(:create_refund) == 1
 
     html = render_click(view, "open_refund_drawer", %{})
-    assert html =~ "Outcome not confirmed"
+    assert html =~ "Not confirmed"
     assert html =~ "Review scoped payment activity"
     refute has_element?(view, "[data-role='refund-form']")
 
@@ -1450,7 +1528,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
         "reason" => "requested_by_customer"
       })
 
-    assert html =~ "Outcome not confirmed"
+    assert html =~ "Not confirmed"
     refute has_element?(view, "[data-role='refund-form']")
 
     render_click(view, "confirm_refund", %{})
@@ -1684,14 +1762,12 @@ defmodule AccrueAdmin.ChargeLiveTest do
   defp assert_payment_result_order(html) do
     markers = [
       ~s(data-component-group="detail-header-metadata-actions"),
-      ~s(data-role="refund-outcome"),
-      "data-ax-summary-list",
       ~s(data-ax-drill-section="fee-breakdown"),
+      ~s(data-role="refund-outcome"),
+      ~s(data-role="refund-outcome-amount"),
       ~s(data-ax-drill-section="refunds"),
-      "data-ax-related-resources",
-      ~s(data-ax-drill-section="related-references"),
-      ~s(data-ax-drill-section="stored-provider-evidence"),
       "data-ax-lazy-activity",
+      ~s(data-ax-drill-section="related-references"),
       "data-ax-lazy-json"
     ]
 

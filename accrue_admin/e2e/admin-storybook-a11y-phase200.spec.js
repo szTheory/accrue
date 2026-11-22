@@ -1446,7 +1446,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
                   : isBillingRecordsMode && pair.entry_id === "screen.payment.detail" && pair.state === "questioned_payment"
                     ? 'details[data-ax-drill-section="stored-provider-evidence"]'
                     : isBillingRecordsMode && pair.entry_id === "screen.payment.detail"
-                      ? 'details[data-ax-drill-section="refunds"]'
+                      ? '[data-ax-drill-section="refunds"]'
                       : "";
           const activityDevelopmentSelectors = {
             "activity-development-primary-content": {
@@ -3665,11 +3665,11 @@ async function seedAdminCatalogStorybook(page) {
     ok: true,
     counts: {
       accounts: 9,
-      charges: 3,
+      charges: 4,
       coupons: 6,
       customers: 3,
-      events: 4,
-      invoices: 3,
+      events: 6,
+      invoices: 4,
       promotion_codes: 7,
       subscriptions: 3,
       webhooks: 5,

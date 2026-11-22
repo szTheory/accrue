@@ -585,7 +585,7 @@ if Mix.env() != :prod do
               order: 1,
               entry_id: @dashboard_id,
               state: "success",
-              decision: "Confirm the Recent activity screen and current owner scope.",
+              decision: "Find the invoice payment in Recent activity",
               action: "Review the local event list and its recorded times.",
               outcome: "Recent local records are available, or the empty state is explicit.",
               recovery:
@@ -597,7 +597,7 @@ if Mix.env() != :prod do
               order: 2,
               entry_id: "screen.event.detail",
               state: "default",
-              decision: "Inspect one event only when its source facts are relevant.",
+              decision: "Check which invoice was paid",
               action: "Follow the event link and distinguish event actor from the current Admin.",
               outcome: "The existing event renderer displays source-linked local evidence.",
               recovery:
@@ -610,7 +610,7 @@ if Mix.env() != :prod do
               order: 3,
               entry_id: @dashboard_id,
               state: "success",
-              decision: "Return to the activity list in its originating scope.",
+              decision: "Back to Recent activity",
               action: "Follow the source-backed Recent activity destination.",
               outcome: "The flow identifies the intended return route.",
               recovery:
@@ -1166,6 +1166,14 @@ if Mix.env() != :prod do
           "PhoenixStorybook.Router",
           "Development discovery infrastructure mounted conditionally; its controls and chrome are not an Admin product screen and do not replace the actual Admin routes.",
           "wrap_with_storybook_dev_routes/3; live_storybook(\"/dev/storybook\", ...)"
+        ),
+        source_disposition(
+          "storybook-payment-pattern-redirect",
+          "Legacy payment pattern Storybook links",
+          "/dev/storybook/components/payment_overview",
+          "AccrueAdmin.RedirectController",
+          "Redirects earlier review links to the corresponding standalone payment pattern, preserving the selected specimen.",
+          "wrap_with_storybook_dev_routes/3; RedirectController.legacy_payment_patterns/2"
         ),
         source_disposition(
           "static-assets",

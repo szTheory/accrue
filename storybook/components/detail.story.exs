@@ -4,12 +4,18 @@ defmodule AccrueAdmin.Storybook.Components.Detail do
   """
 
   use PhoenixStorybook.Story, :component
+
+  alias AccrueAdmin.Storybook.PreviewSurface
   use Phoenix.Component
 
   alias AccrueAdmin.Components.Detail
+  alias AccrueAdmin.ScopedPath
+  alias AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios
   alias PhoenixStorybook.Stories.Variation
 
   def function, do: &__MODULE__.summary_list_story/1
+
+  def template, do: PreviewSurface.variation_template()
 
   def variations do
     if Code.ensure_loaded?(AccrueAdmin.Components.Detail) do
@@ -61,11 +67,11 @@ defmodule AccrueAdmin.Storybook.Components.Detail do
   defp rows(:change_actions) do
     [
       %{label: "Status", value: "Active - renewing"},
-      action_row("Plan / price", "pro_monthly_2026", "Change", "plan", "swap_plan"),
-      action_row("Seats / quantity", "12", "Change", "quantity", "update_quantity"),
+      action_row("Plan / price", "Cadence Team · $31.60 per seat", "Change", "plan", "swap_plan"),
+      action_row("Seats / quantity", "4", "Change", "quantity", "update_quantity"),
       action_row(
         "Renews / ends",
-        "Renews Jul 26, 2026",
+        "Renews Nov 28, 2026",
         "Change",
         "renewal",
         "cancel_at_period_end"
@@ -74,22 +80,25 @@ defmodule AccrueAdmin.Storybook.Components.Detail do
   end
 
   defp rows(:view_actions) do
+    %{customer: customer} = AdminCatalogCustomerBillingScenarios.ordinary_investigation_fixture()
+    scope = AdminCatalogCustomerBillingScenarios.owner_scope()
+
     [
-      %{label: "Customer", value: "Acme Research"},
+      %{label: "Customer", value: customer.name},
       %{
-        label: "Dunning",
+        label: "Payment recovery",
         value: "In recovery",
         action_label: "View",
-        action_context: "recovery for subscription sub_storybook_phase195",
+        action_context: "recovery for subscription sub_P4mV8kL2qR6nT9",
         action_event: "load_activity",
         action_value: "dunning"
       },
       %{
         label: "Customer account",
-        value: "billing@acme.example",
+        value: customer.email,
         action_label: "View",
-        action_context: "customer for subscription sub_storybook_phase195",
-        action_href: "/billing/customers/cus_storybook_phase195"
+        action_context: "customer for subscription sub_P4mV8kL2qR6nT9",
+        action_href: ScopedPath.build("/billing", "/customers/#{customer.id}", scope)
       }
     ]
   end
@@ -98,11 +107,11 @@ defmodule AccrueAdmin.Storybook.Components.Detail do
     [
       %{
         label: "Customer",
-        value: "Northeast Regional Platform Operations And Compliance Working Group"
+        value: "Sainte-Claire Regional Dental and Maxillofacial Surgery Associates"
       },
       %{
         label: "Plan / price",
-        value: "enterprise_usage_and_seat_blended_price_with_a_very_long_identifier_2026"
+        value: "Cadence Multi-site · Annual plan with appointment usage"
       },
       action_row(
         "Renews / ends",
@@ -117,9 +126,9 @@ defmodule AccrueAdmin.Storybook.Components.Detail do
   defp rows(_state) do
     [
       %{label: "Lifecycle state", value: "Active - renewing"},
-      %{label: "Customer", value: "Acme Research"},
-      %{label: "Current period", value: "Jun 26, 2026 - Jul 26, 2026"},
-      %{label: "Amount (MRR)", value: "$420.00"}
+      %{label: "Customer", value: "Riverside Dental"},
+      %{label: "Current period", value: "Oct 28 – Nov 28, 2026"},
+      %{label: "Amount (MRR)", value: "$126.40"}
     ]
   end
 
@@ -128,7 +137,7 @@ defmodule AccrueAdmin.Storybook.Components.Detail do
       label: label,
       value: value,
       action_label: action_label,
-      action_context: "#{context} for subscription sub_storybook_phase195",
+      action_context: "#{context} for subscription sub_P4mV8kL2qR6nT9",
       action_event: "open_action_drawer",
       action_value: action_value
     }

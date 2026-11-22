@@ -31,5 +31,5 @@ test("owned review server identity and production-backed subscription story are 
   await assertStorybookAssetsLoaded(page, subscriptionStory);
   const storySandbox = page.locator(".psb-sandbox").first();
   await expect(storySandbox).toBeVisible();
-  await expect(storySandbox).toContainText("Acme Research");
+  await expect(storySandbox).toContainText("Alder Basin Research");
 });

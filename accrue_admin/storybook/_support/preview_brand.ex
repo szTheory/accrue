@@ -13,7 +13,10 @@ if Mix.env() != :prod do
         profile_mark_light_path:
           AccrueAdmin.Assets.hashed_path(:profile_symbol_32_light, "/billing"),
         profile_mark_dark_path:
-          AccrueAdmin.Assets.hashed_path(:profile_symbol_32_dark, "/billing")
+          AccrueAdmin.Assets.hashed_path(:profile_symbol_32_dark, "/billing"),
+        profile_lockup_light_path:
+          AccrueAdmin.Assets.hashed_path(:profile_lockup_light, "/billing"),
+        profile_lockup_dark_path: AccrueAdmin.Assets.hashed_path(:profile_lockup_dark, "/billing")
       }
     end
   end

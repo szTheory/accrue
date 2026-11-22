@@ -117,7 +117,8 @@ test.describe("Phase 7 browser UAT", () => {
     const data = await seed(request, "operator-flows");
 
     await login(page, `/billing/payments/${data.charge_id}`);
-    await expect(page.getByRole("heading", { name: "ch_e2e_refund" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Payment", exact: true })).toBeVisible();
+    await expect(page.locator("#charge-provider-id")).toHaveText("ch_e2e_refund");
 
     await page.getByRole("button", { name: /refund charge/i }).click();
     const refundDrawer = page.getByRole("dialog", { name: "Confirm refund" });
@@ -131,16 +132,20 @@ test.describe("Phase 7 browser UAT", () => {
     );
     await refundDrawer.locator("[data-role='refund-form']").evaluate((form) => form.requestSubmit());
 
-    await expect(refundDrawer.locator("[data-role='confirm-panel']")).toContainText("Confirm refund");
+    await expect(refundDrawer.locator("[data-role='confirm-panel']")).toContainText("Requested refund");
     await refundDrawer.locator("[data-role='confirm-refund']").click();
     const stepUp = page.locator("#accrue-admin-step-up-dialog");
     await expect(stepUp).toBeVisible();
-    await expect(stepUp).toContainText("Step-up required");
+    await expect(stepUp.getByRole("heading", { name: "Verify your identity" })).toBeVisible();
+    await expect(stepUp).toContainText("authenticator app");
 
     await stepUp.locator("input[name='code']").fill("123456");
     await stepUp.locator("form[phx-submit='step_up_submit']").evaluate((form) => form.requestSubmit());
 
-    await expect(page.getByText("Refund created with fee-aware fields")).toBeVisible();
+    const outcome = page.locator("[data-role='refund-outcome']");
+    await expect(outcome.getByRole("heading", { name: "Refund result" })).toBeVisible();
+    await expect(outcome.locator(".ax-status-badge")).toHaveText("Succeeded");
+    await expect(outcome).toContainText("reported this refund as successful");
 
     const countsResponse = await request.get("/__e2e__/counts");
     const counts = await countsResponse.json();

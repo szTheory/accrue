@@ -89,6 +89,10 @@ defmodule AccrueAdmin.Queries.Charges do
         Behaviour.normalize_string(
           Map.get(params, "customer_id") || Map.get(params, :customer_id)
         ),
+      recorded_from:
+        date_filter(Map.get(params, "recorded_from") || Map.get(params, :recorded_from)),
+      recorded_through:
+        date_filter(Map.get(params, "recorded_through") || Map.get(params, :recorded_through)),
       fees_settled:
         Behaviour.parse_boolean(Map.get(params, "fees_settled") || Map.get(params, :fees_settled))
     }
@@ -97,6 +101,15 @@ defmodule AccrueAdmin.Queries.Charges do
 
   @impl true
   def encode_filter(filter) when is_map(filter), do: Behaviour.compact_filter(filter)
+
+  defp date_filter(value) when is_binary(value) do
+    case Date.from_iso8601(value) do
+      {:ok, _date} -> value
+      {:error, _reason} -> nil
+    end
+  end
+
+  defp date_filter(_value), do: nil
 
   defp filter_query(query, filter) do
     Enum.reduce(filter, query, fn
@@ -130,6 +143,14 @@ defmodule AccrueAdmin.Queries.Charges do
 
       {:customer_id, customer_id}, query ->
         where(query, [charge, _customer], charge.customer_id == ^customer_id)
+
+      {:recorded_from, value}, query ->
+        start = DateTime.new!(Date.from_iso8601!(value), ~T[00:00:00.000000])
+        where(query, [charge, _customer], charge.inserted_at >= ^start)
+
+      {:recorded_through, value}, query ->
+        finish = DateTime.new!(Date.from_iso8601!(value), ~T[23:59:59.999999])
+        where(query, [charge, _customer], charge.inserted_at <= ^finish)
 
       {:fees_settled, true}, query ->
         where(query, [charge, _customer], not is_nil(charge.fees_settled_at))

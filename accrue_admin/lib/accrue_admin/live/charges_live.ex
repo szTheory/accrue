@@ -7,7 +7,6 @@ defmodule AccrueAdmin.Live.ChargesLive do
 
   alias Accrue.Billing.{Charge, Customer, Refund}
   alias Accrue.Repo
-  alias AccrueAdmin.Components.BillingContext
 
   alias AccrueAdmin.Components.{
     AppShell,
@@ -153,6 +152,7 @@ defmodule AccrueAdmin.Live.ChargesLive do
               preserve_params={Map.take(@params, ["view"])}
               clear_href={@table_path}
               clear_visible={reset_visible?(@params, @summary)}
+              secondary_label="More filters"
             />
           </:filter_toolbar>
         </PageHeader.page_header>
@@ -163,7 +163,7 @@ defmodule AccrueAdmin.Live.ChargesLive do
           module={DataTable}
           row_label={Copy.payments_list_result_label_pair()}
           id="payments"
-          query_module={Charges}
+          query_module={assigns[:storybook_query_module] || Charges}
           current_owner_scope={@current_owner_scope}
           path={@table_path}
           params={@params}
@@ -175,18 +175,20 @@ defmodule AccrueAdmin.Live.ChargesLive do
           render_filter_toolbar={false}
           clear_href={@table_path}
           columns={[
-            %{width: 32, label: "Payment", render: &payment_identity_cell(&1, @admin_mount_path, @current_owner_scope, @collection_return, :table)},
+            %{width: 13, label: "Recorded (UTC)", render: &recorded_date_cell/1},
+            %{width: 24, label: "Customer", render: &payment_customer_cell(&1, @admin_mount_path, @current_owner_scope, @collection_return)},
+            %{width: 27, label: "Payment ID", render: &payment_identity_cell(&1, @admin_mount_path, @current_owner_scope, @collection_return, :table)},
             %{width: 12, label: "Status", render: &status_summary/1},
             %{width: 12, label: "Amount", render: &amount_summary/1},
-            %{width: 24, label: "Stripe fee", render: &fee_summary/1},
-            %{width: 20, label: "Account type", render: &billing_signals_cell/1}
+            %{width: 12, label: "Stripe fee", render: &fee_summary/1}
           ]}
-          card_title={&payment_identity_cell(&1, @admin_mount_path, @current_owner_scope, @collection_return, :card)}
+          card_title={&payment_customer_cell(&1, @admin_mount_path, @current_owner_scope, @collection_return)}
           card_fields={[
-            %{label: "Status", render: &status_summary/1},
+            %{label: "Recorded (UTC)", render: &recorded_date_cell/1},
             %{label: "Amount", render: &amount_summary/1},
+            %{label: "Status", render: &status_summary/1},
             %{label: "Stripe fee", render: &fee_summary/1},
-            %{label: "Account type", render: &billing_signals_cell/1}
+            %{label: "Payment ID", render: &payment_identity_cell(&1, @admin_mount_path, @current_owner_scope, @collection_return, :card)}
           ]}
           filter_fields={payment_filter_fields()}
           empty_action_href={if empty_reason(@params, @summary) == "queue", do: clear_all_href(@params, @table_path), else: @table_path}
@@ -197,10 +199,7 @@ defmodule AccrueAdmin.Live.ChargesLive do
           filtered_empty_copy={empty_copy(@params, @summary)}
         >
           <:list_status :let={status}>
-            <DataTable.view_nav label="Payment view" items={[
-              %{label: "Failed payments", current: @params["status"] == "failed", href: payment_view_href(@params, @table_path, "failed")},
-              %{label: "All payments", current: is_nil(@params["status"]), href: payment_view_href(@params, @table_path, nil)}
-            ]} />
+            <.payment_views params={@params} table_path={@table_path} />
             <FilterChipBar.filter_chip_bar
               compact={true}
               items={work_queue_chips(@params, @table_path)}
@@ -283,72 +282,83 @@ defmodule AccrueAdmin.Live.ChargesLive do
 
   defp scope_refunds(query, _owner_scope), do: query
 
-  defp billing_signals_cell(row) do
-    assigns = %{row: row}
-
-    ~H"""
-    <BillingContext.billing_context row={@row} />
-    """
-  end
-
   defp payment_identity_cell(row, mount_path, owner_scope, collection_return, presentation) do
     payment_href =
       ScopedPath.build(mount_path, "/payments/#{row.id}", owner_scope, collection_return)
 
-    customer_href =
-      ScopedPath.build(
-        mount_path,
-        "/customers/#{row.customer_id}",
-        owner_scope,
-        collection_return
-      )
+    processor_id =
+      if is_binary(row.processor_id) and String.trim(row.processor_id) != "",
+        do: row.processor_id
 
-    customer_label = customer_label(row)
+    payment_id = processor_id || to_string(row.id)
+    payment_id_label = if processor_id, do: "Processor payment ID", else: "Payment record ID"
 
-    {payment_id, payment_id_label, payment_id_copy_label} =
-      if is_binary(row.processor_id) and String.trim(row.processor_id) != "" do
-        {row.processor_id, "Processor payment ID", "Copy processor payment ID"}
-      else
-        {to_string(row.id), "Payment record ID", "Copy payment record ID"}
-      end
+    payment_id_copy_label =
+      if processor_id, do: "Copy processor payment ID", else: "Copy payment record ID"
 
     assigns = %{
       payment_href: payment_href,
-      customer_href: customer_href,
-      customer_label: customer_label,
-      payment_details_label: "Payment details for #{customer_label}, payment #{payment_id}",
-      customer_details_label: "Customer details for #{customer_label}",
+      payment_details_label: "Payment details for #{customer_label(row)}, payment #{payment_id}",
       payment_id_label: payment_id_label,
       payment_id_copy_label: payment_id_copy_label,
+      local_id?: is_nil(processor_id),
       badge_id: "ax-id-badge-payment-#{row.id}#{if presentation == :card, do: "-card", else: ""}",
       payment_id: payment_id
     }
 
     ~H"""
-    <DataTable.identity_cell label={@customer_label}>
-      <:primary>
-        <.link href={@payment_href} class="ax-link" aria-label={@payment_details_label}>
-          <%= @customer_label %>
+    <span class="ax-payment-reference">
+      <span class="ax-payment-reference-value">
+        <span :if={@local_id?} class="ax-data-table-value-detail">Payment record ID</span>
+        <.link href={@payment_href} class="ax-link ax-type-code-xs" data-role="payment-detail-link" aria-label={@payment_details_label} title={@payment_id}>
+          <%= @payment_id %>
         </.link>
-      </:primary>
-      <:secondary>
-        <span class="ax-data-table-identity-kind"><%= @payment_id_label %></span>
-        <IdBadge.id_badge
-          id={@badge_id}
-          id_value={@payment_id}
-          label={@payment_id_copy_label}
-          copy_label={@payment_id_label}
-          variant="plain"
-        />
-        <.link
-          href={@customer_href}
-          class="ax-label ax-muted"
-          aria-label={@customer_details_label}
-        >
-          Customer details
-        </.link>
-      </:secondary>
-    </DataTable.identity_cell>
+      </span>
+      <IdBadge.id_badge
+        id={@badge_id}
+        id_value={@payment_id}
+        label={@payment_id_copy_label}
+        copy_label={@payment_id_label}
+        variant="icon"
+      />
+    </span>
+    """
+  end
+
+  defp payment_customer_cell(row, mount_path, owner_scope, collection_return) do
+    label = customer_label(row)
+
+    assigns = %{
+      label: label,
+      email: if(row.customer_email != label, do: row.customer_email),
+      owner_type: row.owner_type,
+      href:
+        ScopedPath.build(
+          mount_path,
+          "/customers/#{row.customer_id}",
+          owner_scope,
+          collection_return
+        )
+    }
+
+    ~H"""
+    <span class="ax-payment-customer">
+      <.link href={@href} class="ax-link" data-role="payment-customer-link" aria-label={"Customer details for #{@label}"}>
+        <%= @label %>
+      </.link>
+      <span :if={@email} class="ax-data-table-value-detail"><%= @email %></span>
+      <span :if={@owner_type} class="ax-data-table-value-detail"><%= @owner_type %></span>
+    </span>
+    """
+  end
+
+  defp recorded_date_cell(row) do
+    assigns = %{recorded_at: row.inserted_at}
+
+    ~H"""
+    <time :if={@recorded_at} class="ax-payment-recorded" datetime={DateTime.to_iso8601(@recorded_at)}>
+      <%= Calendar.strftime(@recorded_at, "%b %d, %Y") %>
+    </time>
     """
   end
 
@@ -425,6 +435,8 @@ defmodule AccrueAdmin.Live.ChargesLive do
         label: "Search payments",
         placeholder: "Customer name, email, or payment ID"
       },
+      %{id: :recorded_from, type: :date, label: "Recorded from (UTC)", secondary: true},
+      %{id: :recorded_through, type: :date, label: "Recorded through (UTC)", secondary: true},
       {
         :status,
         [
@@ -483,6 +495,18 @@ defmodule AccrueAdmin.Live.ChargesLive do
     end)
   end
 
+  attr(:params, :map, required: true)
+  attr(:table_path, :string, required: true)
+
+  def payment_views(assigns) do
+    ~H"""
+    <DataTable.view_nav label="Payment view" items={[
+      %{label: "All payments", current: is_nil(@params["status"]), href: payment_view_href(@params, @table_path, nil)},
+      %{label: "Failed payments", current: @params["status"] == "failed", href: payment_view_href(@params, @table_path, "failed")}
+    ]} />
+    """
+  end
+
   defp payment_view_href(params, path, status) do
     params =
       params
@@ -495,7 +519,9 @@ defmodule AccrueAdmin.Live.ChargesLive do
 
   defp filter_chip_label("q"), do: "Search"
   defp filter_chip_label("status"), do: "Status"
-  defp filter_chip_label("customer_id"), do: "Customer id"
+  defp filter_chip_label("customer_id"), do: "Customer ID"
+  defp filter_chip_label("recorded_from"), do: "Recorded from (UTC)"
+  defp filter_chip_label("recorded_through"), do: "Recorded through (UTC)"
   defp filter_chip_label("fees_settled"), do: "Fees settled"
   defp filter_chip_label(key), do: humanize(key)
 
@@ -510,6 +536,8 @@ defmodule AccrueAdmin.Live.ChargesLive do
       "q" => nil,
       "status" => nil,
       "customer_id" => nil,
+      "recorded_from" => nil,
+      "recorded_through" => nil,
       "fees_settled" => nil,
       "cursor" => nil,
       "phase197_state" => nil

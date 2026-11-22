@@ -32,18 +32,15 @@ defmodule AccrueAdmin.Components.Sidebar do
           <%= if @brand[:profile] == :accrue and
                 is_binary(@brand[:profile_mark_light_path]) and
                 is_binary(@brand[:profile_mark_dark_path]) do %>
-            <img
-              src={@brand.profile_mark_light_path}
-              alt={@brand.app_name}
-              class="ax-sidebar-logo ax-sidebar-logo-profile ax-sidebar-logo-profile-light"
-              data-admin-profile-mark="light"
-            />
-            <img
-              src={@brand.profile_mark_dark_path}
-              alt={@brand.app_name}
-              class="ax-sidebar-logo ax-sidebar-logo-profile ax-sidebar-logo-profile-dark"
-              data-admin-profile-mark="dark"
-            />
+            <picture :for={tone <- [:light, :dark]}>
+              <source :if={profile_lockup(@brand, tone)} media="(min-width: 1024px)" srcset={profile_lockup(@brand, tone)} />
+              <img
+                src={profile_mark(@brand, tone)}
+                alt={@brand.app_name}
+                class={["ax-sidebar-logo ax-sidebar-logo-profile", "ax-sidebar-logo-profile-#{tone}"]}
+                data-admin-profile-mark={tone}
+              />
+            </picture>
           <% else %>
             <svg class="ax-sidebar-logo-mark" viewBox="0 0 3974.5 994" role="img" aria-label={@brand.app_name} focusable="false">
               <title><%= @brand.app_name %></title>
@@ -96,6 +93,11 @@ defmodule AccrueAdmin.Components.Sidebar do
     </aside>
     """
   end
+
+  defp profile_mark(brand, :light), do: brand.profile_mark_light_path
+  defp profile_mark(brand, :dark), do: brand.profile_mark_dark_path
+  defp profile_lockup(brand, :light), do: brand[:profile_lockup_light_path]
+  defp profile_lockup(brand, :dark), do: brand[:profile_lockup_dark_path]
 
   # Returns {group, items, group_meta} 3-tuples. group_meta uses the first positive
   # badge in a group so a specific link can lift attention to the static group label.

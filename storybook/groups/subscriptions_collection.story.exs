@@ -8,10 +8,14 @@ defmodule AccrueAdmin.Storybook.Groups.SubscriptionsCollection do
 
   use PhoenixStorybook.Story, :live_component
 
+  alias AccrueAdmin.Storybook.PreviewSurface
+
   alias AccrueAdmin.Storybook.SubscriptionCollection
   alias PhoenixStorybook.Stories.{Attr, Variation}
 
   def component, do: SubscriptionCollection
+
+  def template, do: PreviewSurface.variation_template()
 
   def attributes do
     [

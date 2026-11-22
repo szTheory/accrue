@@ -1183,7 +1183,7 @@ if Code.ensure_loaded?(AccrueAdmin.Storybook.SubscriptionManifest) do
       end
     end
 
-    test "populated is retired and provider_pruned merged with survivors, evidence and unchanged registry and kitchen counts" do
+    test "populated is retired and provider_pruned merged with survivors, evidence and retained registry coverage and unchanged kitchen tests" do
       ledger = SubscriptionManifest.curation_ledger()
       records = Map.new(ledger.records, &{&1.id, &1})
 
@@ -1243,8 +1243,11 @@ if Code.ensure_loaded?(AccrueAdmin.Storybook.SubscriptionManifest) do
       refute action_menu =~ "provider_pruned"
       assert action_menu =~ "id: :danger"
 
-      # D-06: registry counts and kitchen test digests equal the frozen baseline.
-      assert ledger.current.registry == ledger.frozen_baseline.registry
+      # Additive primitives may grow the registry beyond the frozen baseline.
+      for {field, baseline_count} <- ledger.frozen_baseline.registry do
+        assert Map.fetch!(ledger.current.registry, field) >= baseline_count
+      end
+
       assert ledger.current.kitchen_test_digests == ledger.frozen_baseline.kitchen_test_digests
 
       # The retired and merged subjects are still checkable against the frozen subjects.

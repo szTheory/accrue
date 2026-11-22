@@ -22,7 +22,7 @@ defmodule AccrueAdmin.Components.IdBadge do
   attr(:id_value, :string, required: true)
   attr(:label, :string, default: nil)
   attr(:copy_label, :string, default: "ID")
-  attr(:variant, :string, values: ["default", "plain"], default: "default")
+  attr(:variant, :string, values: ["default", "plain", "icon"], default: "default")
   attr(:class, :any, default: nil)
   attr(:rest, :global)
 
@@ -40,11 +40,11 @@ defmodule AccrueAdmin.Components.IdBadge do
       phx-hook="Clipboard"
       data-clipboard-text={@id_value}
       data-clipboard-label={@copy_label}
-      title={@id_value}
+      title={if @variant == "icon", do: @aria_label, else: @id_value}
       aria-label={@aria_label}
       {@rest}
     >
-      <span class="ax-id-badge-text"><%= @id_value %></span>
+      <span :if={@variant != "icon"} class="ax-id-badge-text"><%= @id_value %></span>
       <Icon.icon :if={@variant != "plain"} name={:copy} size="sm" />
     </button>
     """

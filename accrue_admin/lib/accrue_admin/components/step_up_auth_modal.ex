@@ -14,6 +14,8 @@ defmodule AccrueAdmin.Components.StepUpAuthModal do
   attr(:challenge, :map, default: nil)
   attr(:error, :string, default: nil)
   attr(:return_focus, :string, default: nil)
+  attr(:title, :string, default: nil)
+  slot(:context)
 
   def step_up_auth_modal(assigns) do
     assigns =
@@ -28,7 +30,7 @@ defmodule AccrueAdmin.Components.StepUpAuthModal do
       id="accrue-admin-step-up-dialog"
       open={@pending}
       presentation={:modal}
-      title={Copy.step_up_title()}
+      title={@title || Copy.step_up_title()}
       title_id="step-up-title"
       subtitle={@challenge_message}
       description_id="step-up-description"
@@ -38,6 +40,7 @@ defmodule AccrueAdmin.Components.StepUpAuthModal do
       focus_return_to={@return_focus}
       component_group="modal-confirm"
     >
+      <%= render_slot(@context) %>
       <p :if={@error} id="step-up-error" class="ax-body" data-role="step-up-error"><%= @error %></p>
 
       <form phx-submit="step_up_submit" class="ax-step-up-modal-form">

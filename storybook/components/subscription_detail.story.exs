@@ -8,11 +8,15 @@ defmodule AccrueAdmin.Storybook.Components.SubscriptionDetail do
 
   use PhoenixStorybook.Story, :component
 
+  alias AccrueAdmin.Storybook.PreviewSurface
+
   alias AccrueAdmin.Live.SubscriptionLive
   alias AccrueAdmin.Storybook.SubscriptionScenarios
   alias PhoenixStorybook.Stories.Variation
 
   def function, do: &__MODULE__.subscription_detail_story/1
+
+  def template, do: PreviewSurface.variation_template()
 
   # This subscription preview needs the full Storybook content width for the
   # production three-column facts layout; keep source code below the preview.
@@ -40,7 +44,8 @@ defmodule AccrueAdmin.Storybook.Components.SubscriptionDetail do
     assigns
     |> Map.drop([:__changed__, :id])
     |> SubscriptionScenarios.assigns!()
-    |> then(&SubscriptionLive.subscription_area/1)
+    |> Map.put(:__changed__, nil)
+    |> SubscriptionLive.subscription_area()
   end
 
   defp variation(id, scenario, description) do

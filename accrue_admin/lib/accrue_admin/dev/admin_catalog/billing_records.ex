@@ -383,7 +383,7 @@ if Mix.env() != :prod do
           )
         ],
         adversarial_fixtures: %{
-          owner_identity: "unknown beyond customer.owner_id=storybook-customer-billing-org",
+          owner_identity: "unknown beyond customer.owner_id=2f552ed5-7e29-4052-9900-7031f3d4ea1d",
           text: "<script>phase257-customer 顧客🧾</script> and two matching customer labels"
         },
         responsive_boundaries: %{
@@ -981,14 +981,16 @@ if Mix.env() != :prod do
         job: "find a stored payment record that can explain a billing question",
         workflow: [
           "Open the payments list",
-          "Filter by stored payment or customer facts",
+          "Find the customer by name or email and scan the recorded dates",
+          "Set a UTC recorded date range in More filters when the list is long",
           "Open the matching payment detail while preserving owner scope"
         ],
         domain_language: [
           "payment",
           "charge status",
           "amount",
-          "provider ID",
+          "payment ID",
+          "recorded date (UTC)",
           "fee settlement",
           "billed customer"
         ],
@@ -1096,13 +1098,19 @@ if Mix.env() != :prod do
             "payment_detail_link",
             "Open a payment by local charge ID",
             "accrue_admin/lib/accrue_admin/live/charges_live.ex",
-            "payment_identity_cell/4"
+            "payment_identity_cell/5"
           ),
           control(
             "copy_payment_id",
-            "Copy the exact provider payment ID",
+            "Copy the exact payment ID",
             "accrue_admin/lib/accrue_admin/live/charges_live.ex",
-            "payment_identity_cell/4"
+            "payment_identity_cell/5"
+          ),
+          control(
+            "payment_customer_link",
+            "Open the billed customer's record",
+            "accrue_admin/lib/accrue_admin/live/charges_live.ex",
+            "payment_customer_cell/4"
           )
         ],
         excluded_controls: [
@@ -1465,45 +1473,35 @@ if Mix.env() != :prod do
               order: 1,
               entry_id: @payment_collection_id,
               state: "default",
-              decision: "Open the scoped payments list or follow a legacy charges redirect"
+              decision: "Find the payment"
             },
             %{
               id: "payment-review",
               order: 2,
               entry_id: @payment_detail_id,
               state: "questioned_payment",
-              decision: "Confirm local charge identity, provider ID, amount and owner scope"
+              decision: "Check the amount and invoice"
             },
             %{
               id: "refund-review",
               order: 3,
               entry_id: @payment_detail_id,
               state: "review_refund",
-              decision:
-                "Review the refund target, processor capability and exact minor-unit amount"
+              decision: "Review the refund"
             },
             %{
-              id: "dispatch-boundary",
+              id: "refund-result",
               order: 4,
               entry_id: @payment_detail_id,
-              state: "dispatching",
-              decision:
-                "Revalidate the fresh target and one-minor-unit amount before mounted dispatch"
-            },
-            %{
-              id: "uncertain-result",
-              order: 5,
-              entry_id: @payment_detail_id,
-              state: "result_unconfirmed",
-              decision:
-                "Treat the outcome as uncertain and inspect scoped activity before another action"
+              state: "result_confirmed",
+              decision: "Check the refund status"
             },
             %{
               id: "payment-return",
-              order: 6,
+              order: 5,
               entry_id: @payment_collection_id,
               state: "default",
-              decision: "Return to payments with owner scope intact"
+              decision: "Return to the customer’s payments"
             }
           ],
           actor_roles: %{
@@ -1600,7 +1598,7 @@ if Mix.env() != :prod do
       do: "Uncertain outcome directs scoped activity review and prohibits automatic retry."
 
     defp payment_state_reason("long_content"),
-      do: "Long Unicode names, provider IDs, refund rows and payload render as escaped text."
+      do: "A long practice name wraps while the payment ID and invoice remain easy to find."
 
     defp ownership(
            customer,

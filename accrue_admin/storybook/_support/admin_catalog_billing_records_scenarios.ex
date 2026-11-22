@@ -14,7 +14,7 @@ if Mix.env() != :prod do
     alias AccrueAdmin.Storybook.PaymentPageScenarios
     alias AccrueAdmin.TestRepo
 
-    @invoice_id "00000000-0000-0000-0000-000000002567"
+    @invoice_id "1974e493-7d34-4c90-b8f7-96bb4eeac1fe"
     @invoice_collection "screen.invoice.collection"
     @invoice_detail "screen.invoice.detail"
     @invoice_flow "flow.invoice-investigation"
@@ -169,6 +169,7 @@ if Mix.env() != :prod do
 
         {@payment_collection, state} when state in @payment_collection_states ->
           path = ScopedPath.build(mount_path, "/payments", scope)
+          total_count = if state == "default", do: 2, else: 4
 
           %{
             brand: default_brand(),
@@ -176,15 +177,16 @@ if Mix.env() != :prod do
             admin_mount_path: mount_path,
             page_title: "Payments",
             theme: "system",
+            storybook_query_module: if(state == "default", do: __MODULE__.OrdinaryPayments),
             active_organization_name: scope.organization_display_name,
             current_owner_scope: scope,
             params: collection_params(state, "payments"),
             table_path: path,
             summary: %{
-              succeeded_count: 3,
-              fees_settled_count: 1,
+              succeeded_count: total_count,
+              fees_settled_count: 2,
               refunded_count: 0,
-              total_count: 3
+              total_count: total_count
             },
             flash: %{}
           }
@@ -206,13 +208,46 @@ if Mix.env() != :prod do
     defp collection_params("loading", resource),
       do: %{"view" => "all", "phase197_state" => "loading-skeleton", "resource" => resource}
 
+    defp collection_params("long_content", "payments"),
+      do: %{"view" => "all", "q" => "ch_phase257-payment_"}
+
     defp collection_params("long_content", _resource), do: %{"view" => "all"}
 
     defp collection_params("duplicate_labels", _resource),
       do: %{"view" => "all", "q" => "Riverside Dental"}
 
     defp collection_params("default", "invoices"), do: %{"q" => "INV-2026-0042"}
-    defp collection_params("default", _resource), do: %{"view" => "all"}
+
+    defp collection_params("default", "payments") do
+      name = AdminCatalogCustomerBillingScenarios.ordinary_investigation_fixture().customer.name
+      %{"view" => "all", "q" => name}
+    end
+
+    defmodule OrdinaryPayments do
+      @moduledoc false
+      @behaviour AccrueAdmin.Queries.Behaviour
+
+      alias AccrueAdmin.Queries.Charges
+      alias AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios
+
+      defdelegate decode_filter(params), to: Charges
+      defdelegate encode_filter(filter), to: Charges
+
+      def list(opts), do: opts |> for_sample_customer() |> Charges.list()
+      def count_newer_than(opts), do: opts |> for_sample_customer() |> Charges.count_newer_than()
+
+      defp for_sample_customer(opts) do
+        customer_id =
+          AdminCatalogCustomerBillingScenarios.ordinary_investigation_fixture().customer.id
+
+        Keyword.update(
+          opts,
+          :filter,
+          %{customer_id: customer_id},
+          &Map.put(&1, :customer_id, customer_id)
+        )
+      end
+    end
 
     defp detail_invoice(invoice, "tax_failure") do
       Map.merge(invoice, %{

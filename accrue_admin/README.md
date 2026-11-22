@@ -94,6 +94,21 @@ mix accrue_admin.assets.build
 
 No host Tailwind config or JavaScript bootstrap changes are required.
 
+## Local Storybook review
+
+From the repository root, with local test PostgreSQL running, start the seeded
+review server:
+
+```bash
+node scripts/dev/phase252_lab.mjs storybook
+```
+
+Use [Phoenix Storybook](http://127.0.0.1:59584/billing/dev/storybook) after the
+launcher prints `Storybook review ready`. To pick up source changes, stop that
+launcher with Ctrl+C and run the same command, then reload the existing tab.
+The launcher loads the sample data on each start and keeps story links on port
+59584. Run Playwright separately using its own endpoint.
+
 ## Browser UAT
 
 The example-host browser proof in [`examples/accrue_host/README.md`](https://github.com/szTheory/accrue/blob/main/examples/accrue_host/README.md) is the full mounted-admin proof path. The commands below are fast package smoke against the admin fixture endpoint only.

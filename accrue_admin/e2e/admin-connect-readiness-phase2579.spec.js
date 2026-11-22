@@ -14,7 +14,7 @@ const phaseEvidenceDir = path.resolve(
 );
 const captureStage = process.env.ACCRUE_PHASE2579_CAPTURE_STAGE;
 const reviewEnabled = process.env.ACCRUE_PHASE2579_REVIEW === "1";
-const connectedAccountId = "00000000-0000-0000-0000-000000002586";
+const connectedAccountId = "54c6ba10-1a7a-47fd-8f4f-c1ae9ce1b1c4";
 const stripeAccountId = "acct_1Qr7Lm4Nv8Kp2Tx6";
 const accountEmail = "payouts@harbor-market.example";
 const filteredRoute = `/billing/connect?q=${encodeURIComponent(stripeAccountId)}&view=all`;
@@ -564,7 +564,7 @@ test.describe("Phase 257.9 connected account mounted pilot", () => {
     const identity = page.locator('[data-role="connect-account-identity"]');
     await expect(identity).toBeVisible();
     await expect(identity).toContainText(stripeAccountId);
-    await expect(page.locator(".ax-summary-card")).toContainText("Organization storybook-connected-accounts");
+    await expect(page.locator(".ax-summary-card")).toContainText("Organization 5e07b9e7-541b-42fd-8e8d-048c08922916");
     await expect(page).not.toHaveURL(/(?:^|[?&])org=/);
 
     if (captureStage === "after") {

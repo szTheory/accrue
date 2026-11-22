@@ -47,7 +47,7 @@ defmodule AccrueAdmin.Storybook.Pages.BillingRecords do
     {:payment_detail_braintree_capability, "Payment · Braintree capability",
      "screen.payment.detail", "braintree_capability"},
     {:payment_detail_review_refund, "Refund review", "screen.payment.detail", "review_refund"},
-    {:payment_detail_awaiting_step_up, "Refund · awaiting step-up", "screen.payment.detail",
+    {:payment_detail_awaiting_step_up, "Refund · verify identity", "screen.payment.detail",
      "awaiting_step_up"},
     {:payment_detail_dispatching, "Refund · dispatch boundary", "screen.payment.detail",
      "dispatching"},

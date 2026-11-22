@@ -1,8 +1,18 @@
 defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
   @moduledoc false
 
-  alias Accrue.Billing.{Charge, Coupon, Customer, Invoice, PromotionCode, Subscription}
+  alias Accrue.Billing.{
+    Charge,
+    Coupon,
+    Customer,
+    Invoice,
+    InvoiceItem,
+    PromotionCode,
+    Subscription
+  }
+
   alias Accrue.Connect.Account
+  alias AccrueAdmin.Storybook.PaymentPageScenarios
   alias AccrueAdmin.TestRepo
 
   @doc false
@@ -53,8 +63,8 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
         )
       )
 
-    duplicate_customer_id = "00000000-0000-0000-0000-000000002563"
-    hostile_customer_id = "00000000-0000-0000-0000-000000002564"
+    duplicate_customer_id = "088a50d4-030e-43d1-96b7-f1f55edf396d"
+    hostile_customer_id = "0e75830b-f41d-4985-8e62-c090317eaaaf"
 
     {:ok, _duplicate_customer} =
       TestRepo.insert(
@@ -81,9 +91,9 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
       )
 
     for {id, customer_id, processor, processor_id, status} <- [
-          {"00000000-0000-0000-0000-000000002565", duplicate_customer_id, "braintree",
+          {"11309264-22dd-42bf-8140-01383f5f1940", duplicate_customer_id, "braintree",
            "sub_M2pR7nL4kV8qT6", :active},
-          {"00000000-0000-0000-0000-000000002566", hostile_customer_id, "fixture",
+          {"14fb1c2a-d03a-4603-bf67-d5dda0047326", hostile_customer_id, "fixture",
            "sub_phase257-subscription_" <> String.duplicate("long-id-", 12), :active}
         ] do
       {:ok, _subscription} =
@@ -98,10 +108,10 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
     end
 
     for {id, invoice_customer_id, invoice_subscription_id, number, processor_id} <- [
-          {"00000000-0000-0000-0000-000000002568", duplicate_customer_id,
-           "00000000-0000-0000-0000-000000002565", "INV-2561-DUPLICATE", "in_duplicate_2561"},
-          {"00000000-0000-0000-0000-000000002569", hostile_customer_id,
-           "00000000-0000-0000-0000-000000002566", "INV-2561-LONG", "in_phase257-customer"}
+          {"19da1856-0446-48a1-a860-e5cc1845056b", duplicate_customer_id,
+           "11309264-22dd-42bf-8140-01383f5f1940", "INV-2561-DUPLICATE", "in_duplicate_2561"},
+          {"1bee1fe9-f687-40f5-a50e-9bc655b832b1", hostile_customer_id,
+           "14fb1c2a-d03a-4603-bf67-d5dda0047326", "INV-2561-LONG", "in_phase257-customer"}
         ] do
       {:ok, _invoice} =
         TestRepo.insert(
@@ -125,14 +135,14 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
         )
     end
 
+    insert_payment_journey_fixtures(customer_id, subscription_id)
+
     for {id, charge_customer_id, charge_subscription_id, processor_id, amount, processor} <- [
-          {"00000000-0000-0000-0000-000000002570", customer_id, subscription_id,
-           "ch_T5nR8kM2pV6qL9", 12_500, "stripe"},
-          {"00000000-0000-0000-0000-000000002571", duplicate_customer_id,
-           "00000000-0000-0000-0000-000000002565", "ch_duplicate_customer_label", 5_000,
+          {"1d9392b9-fae0-4ed6-9464-3e87f8957348", duplicate_customer_id,
+           "11309264-22dd-42bf-8140-01383f5f1940", "ch_duplicate_customer_label", 5_000,
            "stripe"},
-          {"00000000-0000-0000-0000-000000002572", hostile_customer_id,
-           "00000000-0000-0000-0000-000000002566",
+          {"272c215c-a5a2-4d76-892d-8a03ea1eb81b", hostile_customer_id,
+           "14fb1c2a-d03a-4603-bf67-d5dda0047326",
            "ch_phase257-payment_" <> String.duplicate("顧客🧾-", 12), 3_000, "fixture"}
         ] do
       {:ok, _charge} =
@@ -145,13 +155,8 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
             amount_cents: amount,
             currency: "usd",
             status: "succeeded",
-            stripe_fee_amount_minor: 375,
-            stripe_fee_currency: "usd",
-            fees_settled_at: ~U[2025-03-08 12:00:00Z],
-            last_stripe_event_ts: ~U[2025-03-08 12:00:00Z],
-            last_stripe_event_id: "evt_K3qM7nR2pV8lT6",
             metadata: %{},
-            data: %{"created" => 1_741_440_000},
+            data: %{},
             lock_version: 1
           })
         )
@@ -163,15 +168,110 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
 
     %{
       accounts: 9,
-      charges: 3,
+      charges: 4,
       coupons: 6,
       customers: 3,
-      events: 4,
-      invoices: 3,
+      events: 6,
+      invoices: 4,
       promotion_codes: 7,
       subscriptions: 3,
       webhooks: 5
     }
+  end
+
+  defp insert_payment_journey_fixtures(customer_id, subscription_id) do
+    payment = PaymentPageScenarios.payment_fixture()
+    invoice_id = PaymentPageScenarios.invoice_id()
+    recorded_at = payment.inserted_at
+    processor_invoice_id = get_in(payment.data, ["invoice", "id"])
+
+    TestRepo.insert!(
+      Invoice.force_status_changeset(%Invoice{id: invoice_id}, %{
+        customer_id: customer_id,
+        subscription_id: subscription_id,
+        processor: payment.processor,
+        processor_id: processor_invoice_id,
+        number: PaymentPageScenarios.invoice_number(),
+        status: :paid,
+        currency: payment.currency,
+        collection_method: "charge_automatically",
+        amount_due_minor: payment.amount_cents,
+        amount_paid_minor: payment.amount_cents,
+        amount_remaining_minor: 0,
+        total_minor: payment.amount_cents,
+        paid_at: recorded_at,
+        lock_version: 1
+      })
+    )
+
+    TestRepo.insert!(
+      InvoiceItem.changeset(%InvoiceItem{}, %{
+        invoice_id: invoice_id,
+        description: "Team seats · October 2026",
+        quantity: 4,
+        amount_minor: payment.amount_cents,
+        currency: payment.currency,
+        period_start: ~U[2026-10-28 00:00:00.000000Z],
+        period_end: ~U[2026-11-28 00:00:00.000000Z],
+        price_ref: "price_1R7pK4nL9qT2vM6cD8hN"
+      })
+    )
+
+    previous_at = ~U[2026-09-28 14:12:13.000000Z]
+
+    previous_payment = %{
+      payment
+      | id: "fa55dba3-c727-478a-90b2-c90115745206",
+        processor_id: "ch_3Q7cH6pL2mV9rK8sT4nD",
+        amount_cents: 9_480,
+        data: %{"created" => DateTime.to_unix(previous_at)},
+        inserted_at: previous_at,
+        stripe_fee_amount_minor: 305,
+        fees_settled_at: ~U[2026-09-29 12:00:00Z],
+        last_stripe_event_ts: previous_at,
+        last_stripe_event_id: "evt_1R8mK4pQ7vL2nT6hC9dN"
+    }
+
+    for facts <- [payment, previous_payment] do
+      %Charge{id: facts.id}
+      |> Charge.changeset(
+        Map.merge(facts, %{customer_id: customer_id, subscription_id: subscription_id})
+      )
+      |> Ecto.Changeset.put_change(:inserted_at, facts.inserted_at)
+      |> TestRepo.insert!()
+    end
+
+    %{
+      type: "invoice.paid",
+      actor_type: "webhook",
+      actor_id: "evt_1R9mK4pQ7vL2nT6hC8dN",
+      subject_type: "Invoice",
+      subject_id: invoice_id,
+      data: %{
+        "invoice_number" => PaymentPageScenarios.invoice_number(),
+        "processor_invoice_id" => processor_invoice_id,
+        "amount_paid_minor" => payment.amount_cents,
+        "currency" => payment.currency
+      }
+    }
+    |> Accrue.Events.Event.changeset()
+    |> Ecto.Changeset.put_change(:inserted_at, recorded_at)
+    |> TestRepo.insert!()
+
+    %{
+      type: "invoice.finalized",
+      actor_type: "system",
+      subject_type: "Invoice",
+      subject_id: invoice_id,
+      data: %{
+        "invoice_number" => PaymentPageScenarios.invoice_number(),
+        "amount_due_minor" => payment.amount_cents,
+        "currency" => payment.currency
+      }
+    }
+    |> Accrue.Events.Event.changeset()
+    |> Ecto.Changeset.put_change(:inserted_at, ~U[2026-10-28 13:58:22.000000Z])
+    |> TestRepo.insert!()
   end
 
   defp insert_audit_delivery_fixtures do
@@ -266,7 +366,7 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
        "coupon_" <> String.duplicate("long-顧客🧾-", 14), 1_500},
       {commercial.duplicate_coupon_id(), "Duplicate display label",
        "coupon_storybook_duplicate_a", nil},
-      {"00000000-0000-0000-0000-000000002578", "Duplicate display label",
+      {"36fee754-9067-4fa4-94bd-83f489639c32", "Duplicate display label",
        "coupon_storybook_duplicate_b", nil}
     ]
 
@@ -293,7 +393,7 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
 
     {:ok, _promotion_code} =
       TestRepo.insert(
-        PromotionCode.changeset(%PromotionCode{id: "00000000-0000-0000-0000-000000002579"}, %{
+        PromotionCode.changeset(%PromotionCode{id: "3bbc0c5a-3acb-4c54-be1d-0a420e71b5e3"}, %{
           processor: "stripe",
           processor_id: "promo_1Rq9T2Km4Nv7Lp8X",
           code: "ANNUAL15",
@@ -309,17 +409,17 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
       )
 
     extra_codes = [
-      {"00000000-0000-0000-0000-000000002580", "INACTIVE20", "promo_storybook_inactive",
+      {"3cb9d588-e6fc-4a5f-8da0-2f1d570ca844", "INACTIVE20", "promo_storybook_inactive",
        commercial.boundary_coupon_id(), false, 10, 2, ~U[2027-12-31 00:00:00Z]},
-      {"00000000-0000-0000-0000-000000002581", "UNLINKED15", "promo_storybook_unlinked", nil,
+      {"3cbac876-bb07-4897-88e7-4583018f2b7d", "UNLINKED15", "promo_storybook_unlinked", nil,
        true, nil, 0, nil},
-      {"00000000-0000-0000-0000-000000002582", "CAP-REACHED", "promo_storybook_cap_reached",
+      {"40e4166a-308b-4399-a388-3f1410612a25", "CAP-REACHED", "promo_storybook_cap_reached",
        commercial.boundary_coupon_id(), true, 1, 1, ~U[2025-01-01 00:00:00Z]},
-      {"00000000-0000-0000-0000-000000002583",
+      {"494f7b97-13ba-4f71-852d-369d01398643",
        "<script>phase256-commercial-code 顧客🧾" <> String.duplicate("特典🧾", 12) <> "</script>",
        "promo_" <> String.duplicate("long-顧客🧾-", 12), commercial.annual_coupon_id(), true, nil, 0,
        nil},
-      {"00000000-0000-0000-0000-000000002584", "CAFÉ", "promo_duplicate_a",
+      {"4d4248aa-5021-4f5a-ad2a-16ed5f505dac", "CAFÉ", "promo_duplicate_a",
        commercial.annual_coupon_id(), true, nil, 0, nil}
     ]
 
@@ -345,7 +445,7 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
 
     {:ok, _partial_code} =
       TestRepo.insert(
-        PromotionCode.changeset(%PromotionCode{id: "00000000-0000-0000-0000-000000002585"}, %{
+        PromotionCode.changeset(%PromotionCode{id: "519491d4-c2a6-4339-b600-7e2b3dd58ac9"}, %{
           processor: "stripe",
           processor_id: "promo_duplicate_b",
           code: "CAFE\u0301",

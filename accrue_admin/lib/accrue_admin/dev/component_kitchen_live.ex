@@ -11,6 +11,7 @@ if Mix.env() != :prod do
       Checkbox,
       Detail,
       DetailDrawer,
+      Disclosure,
       DropdownMenu,
       EmptyState,
       FilterChipBar,
@@ -1746,6 +1747,28 @@ if Mix.env() != :prod do
 
       ~H"""
       <IdBadge.id_badge id="lab-id-badge-default" id_value="cus_phase191_host_1" />
+      """
+    end
+
+    defp do_render_specimen("breadcrumbs", _state, %{props: props}, _theme) do
+      assigns = %{current: props.current, __changed__: %{}}
+
+      ~H"""
+      <Breadcrumbs.breadcrumbs group="Billing" items={[
+        %{label: "Customers", href: "/billing/customers"},
+        %{label: @current}
+      ]} />
+      """
+    end
+
+    defp do_render_specimen("disclosure", _state, %{props: props}, _theme) do
+      assigns = %{label: props.label, opened?: Map.get(props, :open, false), __changed__: %{}}
+
+      ~H"""
+      <details class="ax-detail-section" open={@opened?}>
+        <Disclosure.summary label={@label} />
+        <p class="ax-body">Riverside Dental requested a $31.60 adjustment to invoice INV-2026-1048.</p>
+      </details>
       """
     end
 

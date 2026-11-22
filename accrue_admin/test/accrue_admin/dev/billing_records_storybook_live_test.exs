@@ -43,7 +43,23 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
     stage_links = Floki.find(flow_html, "nav[aria-label='Payment investigation steps'] a")
 
     assert Floki.attribute(stage_links, "href") ==
-             ~w(#payment-entry #payment-review #refund-review #dispatch-boundary #uncertain-result #payment-return)
+             ~w(#payment-entry #payment-review #refund-review #refund-result #payment-return)
+
+    for step <- ["payment-entry", "payment-return"] do
+      entry = Floki.find(flow_html, "##{step}") |> Floki.text(sep: " ")
+      assert entry =~ "$126.40"
+      assert entry =~ "$94.80"
+      refute entry =~ "ch_duplicate_customer_label"
+      refute entry =~ "phase257-payment"
+    end
+
+    assert has_element?(flow_view, "#refund-result [data-role='refund-outcome']", "$31.60")
+
+    assert has_element?(
+             flow_view,
+             "a[href='../pages/payment?tab=dispatching']",
+             "One-cent refund"
+           )
 
     assert has_element?(
              flow_view,

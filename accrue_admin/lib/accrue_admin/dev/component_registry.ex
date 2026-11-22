@@ -1948,7 +1948,50 @@ if Mix.env() != :prod do
             }
           ],
           specimens: [
-            %{label: "Default ID chip", props: %{id_value: "cus_phase191_host_1"}, content: nil}
+            %{label: "Default ID chip", props: %{id_value: "cus_R7qM4nL8xK2pV6"}, content: nil}
+          ]
+        },
+        %{
+          family: "breadcrumbs",
+          variant: "trail",
+          ax_class: "ax-breadcrumbs",
+          tokens: ["--ax-muted", "--ax-primary", "--ax-space-sm"],
+          applicable_states: ["default", "focus", "overflow"],
+          na_states: [],
+          specimens: [
+            %{label: "Payment details", props: %{current: "Payment details"}, content: nil},
+            %{
+              label: "Long customer name",
+              props: %{current: "Northbank Community Dental and Orthodontics"},
+              content: nil
+            }
+          ]
+        },
+        %{
+          family: "disclosure",
+          variant: "inline",
+          ax_class: "ax-detail-section-head ax-disclosure-summary",
+          tokens: ["--ax-muted", "--ax-accent-readable", "--ax-focus-ring", "--ax-space-xs"],
+          applicable_states: ["default", "expanded", "focus", "overflow"],
+          na_states: [],
+          specimens: [
+            %{
+              label: "Default billing references",
+              props: %{label: "Billing references"},
+              content: nil
+            },
+            %{
+              label: "Expanded billing references",
+              props: %{label: "Billing references", open: true},
+              content: nil
+            },
+            %{
+              label: "Overflow",
+              props: %{
+                label: "Billing references for Riverside Dental’s October invoice adjustment"
+              },
+              content: nil
+            }
           ]
         },
 

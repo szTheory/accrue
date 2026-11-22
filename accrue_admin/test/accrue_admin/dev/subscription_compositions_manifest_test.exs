@@ -123,10 +123,10 @@ if Code.ensure_loaded?(AccrueAdmin.Storybook.SubscriptionCompositionsManifest) d
       assert entry.fact_source == "CadenceSubscriptionFacts.fetch!(:launch)"
       assert entry.proof_lane == "presentation-only"
       assert entry.expected.subscription_id == "c134aee0-b71a-44f5-a030-f6146577dba5"
-      assert entry.expected.processor_id == "sub_cadence_launch"
+      assert entry.expected.processor_id == "sub_1R7tL8qK4mN2pV6xC9hD"
       assert entry.expected.customer_name == "Northstar Research"
       assert entry.expected.status == "active"
-      assert entry.expected.plan_price_id == "pro_monthly_2026"
+      assert entry.expected.plan_price_id == "price_1R5vK8mT6nP2xQ4cL9hB"
       assert entry.expected.amount_state == "unavailable"
       assert Manifest.route_matches?(entry, entry.url)
 

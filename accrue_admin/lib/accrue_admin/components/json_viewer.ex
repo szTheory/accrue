@@ -10,6 +10,8 @@ defmodule AccrueAdmin.Components.JsonViewer do
   attr(:active_tab, :string, default: "tree")
   attr(:label, :string, default: "Payload")
   attr(:show_heading, :boolean, default: true)
+  attr(:show_root, :boolean, default: true)
+  attr(:copy_button_label, :string, default: "Copy payload")
   attr(:max_depth, :integer, default: 8)
 
   def json_viewer(assigns) do
@@ -59,7 +61,7 @@ defmodule AccrueAdmin.Components.JsonViewer do
           data-clipboard-label={String.downcase(@label)}
           aria-label={"Copy " <> String.downcase(@label)}
         >
-          Copy payload
+          <%= @copy_button_label %>
         </button>
       </header>
 
@@ -73,7 +75,17 @@ defmodule AccrueAdmin.Components.JsonViewer do
         data-json-panel="tree"
       >
         <ul class="ax-json-tree-root">
-          <.tree_node value={@normalized_payload} depth={0} max_depth={@max_depth} />
+          <%= if @show_root || !expandable?(@normalized_payload, 0, @max_depth) do %>
+            <.tree_node value={@normalized_payload} depth={0} max_depth={@max_depth} />
+          <% else %>
+            <.tree_node
+              :for={child <- child_entries(@normalized_payload)}
+              name={child.name}
+              value={child.value}
+              depth={1}
+              max_depth={@max_depth}
+            />
+          <% end %>
         </ul>
       </div>
 
@@ -156,6 +168,7 @@ defmodule AccrueAdmin.Components.JsonViewer do
   defp child_entries(_value), do: []
 
   defp node_summary(value) when is_map(value), do: "Object (#{map_size(value)} keys)"
+  defp node_summary([_value]), do: "List (1 item)"
   defp node_summary(value) when is_list(value), do: "List (#{length(value)} items)"
   defp node_summary(value), do: scalar_preview(value)
 

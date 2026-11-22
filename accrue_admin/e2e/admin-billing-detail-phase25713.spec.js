@@ -566,13 +566,14 @@ test("@phase25713-fresh rechecks current payment and invoice Storybook claims", 
   });
   await expect(page.locator('[data-role="refund-outcome"]')).toBeVisible();
   await expect(page.locator('[data-role="refund-outcome"]')).toHaveAttribute("data-status", "succeeded");
-  await expect(page.locator('[data-role="refund-outcome"]')).toContainText("Refund created");
+  await expect(page.locator('[data-role="refund-outcome"]').getByRole("heading")).toHaveText("Refund result");
   await expect(page.locator(".ax-page")).toContainText("re_3Q5vN2pK8xM4rL7aY9tB6cD");
   await captureRegion("payment-result-confirmed", '[data-role="refund-outcome"]', firstPaymentRoute);
-  await captureRegion("payment-result-confirmed-lower", '[data-role="refund-outcome"]', firstPaymentRoute, { offset: 440 });
-  await page.locator('[data-role="refund-outcome"] a[href="#charge-activity"]').click();
+  await page.locator('[data-role="refund-outcome"] summary').click();
+  await captureRegion("payment-result-confirmed-details", '[data-role="refund-outcome"] details', firstPaymentRoute);
+  await page.locator('[data-role="refund-outcome"] a[href="#charge-activity-content"]').click();
   const activityAnchor = await page.evaluate(() => {
-    const target = document.querySelector("#charge-activity").getBoundingClientRect();
+    const target = document.querySelector("#charge-activity-content").getBoundingClientRect();
     const sticky = document.querySelector("#psb-story-live .ax-topbar")?.getBoundingClientRect();
     return {
       target_top: Math.round(target.top * 100) / 100,
@@ -601,17 +602,14 @@ test("@phase25713-fresh rechecks current payment and invoice Storybook claims", 
   await visitStory(missingRoute);
   const activity = page.locator("#charge-activity");
   const rawJson = page.locator("[data-ax-lazy-json]");
-  await expect(activity.locator("summary")).toBeVisible();
-  await expect(rawJson.locator("summary")).toBeVisible();
+  await expect(activity.getByRole("heading", { name: "Payment activity" })).toBeVisible();
+  await page.locator('[data-role="payment-diagnostics"] > summary').click();
+  await expect(rawJson.getByRole("heading", { name: "Payment data (JSON)" })).toBeVisible();
   expect(await activity.getAttribute("phx-click")).toBeNull();
   expect(await rawJson.getAttribute("phx-click")).toBeNull();
-  await activity.locator("summary").click();
-  await expect(activity).toHaveAttribute("open", "");
-  await expect(activity).toContainText("No provider event was stored for this payment in this static sample.");
+  await expect(activity).toContainText("No activity has been recorded for this payment.");
   await captureRegion("payment-missing-evidence-activity", "#charge-activity", missingRoute);
-  await rawJson.locator("summary").click();
-  await expect(rawJson).toHaveAttribute("open", "");
-  await expect(rawJson).toContainText("No provider payload was stored for this payment in this static sample.");
+  await expect(rawJson).toContainText("No provider payload is on file for this payment.");
   await captureRegion("payment-missing-evidence-raw-json", "[data-ax-lazy-json]", missingRoute);
 
   const zeroRoute = paymentRoute("zero_refundable");
@@ -634,8 +632,7 @@ test("@phase25713-fresh rechecks current payment and invoice Storybook claims", 
 
   const stepUpRoute = paymentRoute("awaiting_step_up");
   await visitStory(stepUpRoute);
-  await expect(page.locator("[data-role='storybook-static-step-up']")).toContainText("Step-up required");
-  await expect(page.locator("[data-role='storybook-static-step-up']")).toContainText("verification is only available on a mounted payment");
+  await expect(page.locator("[data-role='storybook-static-step-up']")).toContainText("Verify your identity");
   await expect(page.locator("[data-role='confirm-refund']")).toHaveCount(0);
   await captureRegion("payment-awaiting-step-up", "[data-role='storybook-static-step-up']", stepUpRoute);
 
@@ -651,13 +648,13 @@ test("@phase25713-fresh rechecks current payment and invoice Storybook claims", 
 
   const longPaymentRoute = paymentRoute("long_content");
   await visitStory(longPaymentRoute, { embeddedWidth: 321 });
-  await expect(page.locator(".ax-page")).toContainText("顧客🧾");
-  await expect(page.locator("#charge-activity")).toContainText("charge.refund");
+  await expect(page.locator(".ax-page")).toContainText("Sainte-Claire Regional Dental and Maxillofacial Surgery Associates");
+  await expect(page.locator("#charge-provider-id")).toHaveText("ch_T5nR8kM2pV6qL9");
 
   const flowRoute = `${STORY_ROOT}/flows/billing_records?tab=payment_journey`;
   await visitStory(flowRoute, { embeddedWidth: null });
   await expect(page.locator('[data-flow-entry="flow.payment-investigation"]')).toBeVisible();
-  await expect(page.locator('[data-flow-entry="flow.payment-investigation"]')).toContainText("Return to payments in the same owner scope");
+  await expect(page.locator('[data-flow-entry="flow.payment-investigation"]')).toContainText("Back to Riverside Dental’s payments");
   const returnLink = page.locator('[data-flow-entry="flow.payment-investigation"] [data-catalog-return="screen.payment.collection"]');
   const paymentReturn = await returnLink.getAttribute("href");
   const paymentReturnUrl = new URL(paymentReturn, page.url());
@@ -893,7 +890,7 @@ test("@phase25713-step-up-current refreshes the changed static invoice challenge
   await expect(marker).toBeVisible();
   const staticStepUp = page.locator("#psb-story-live .psb-sandbox.accrue-admin .ax-page [data-role='storybook-static-step-up']").first();
   await expect(staticStepUp).toBeVisible();
-  await expect(staticStepUp.locator("[data-role='step-up-challenge-message']")).toHaveText("Verify void invoice 00000000-0000-0000-0000-000000002567");
+  await expect(staticStepUp.locator("[data-role='step-up-challenge-message']")).toHaveText("Verify void invoice 1974e493-7d34-4c90-b8f7-96bb4eeac1fe");
   await expect(staticStepUp).toContainText("only available on a mounted invoice");
   await expect(staticStepUp.locator("button, form, [phx-click], [phx-submit], [phx-change]")).toHaveCount(0);
 

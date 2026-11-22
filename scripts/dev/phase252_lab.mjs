@@ -9,6 +9,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const SCRIPT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const ADMIN_ROOT = path.join(SCRIPT_ROOT, "accrue_admin");
 const LEGACY_ADMIN_PORT = 4017;
+const STORYBOOK_REVIEW_PORT = 59584;
 const HELDOUT_HOST_PORT = 4102;
 const LANES = new Set(["admin-test", "admin-review", "host-heldout"]);
 
@@ -886,6 +887,7 @@ async function runOwned(options, command, args, cwd, waitForHealth = false) {
   };
   const handle = await openOwnedSession({
     ...config,
+    nonce: options.nonce,
     command,
     args,
     cwd,
@@ -904,12 +906,44 @@ async function runOwned(options, command, args, cwd, waitForHealth = false) {
   };
   process.once("SIGINT", onSignal);
   process.once("SIGTERM", onSignal);
-  const exit = await handle.wait();
-  process.removeListener("SIGINT", onSignal);
-  process.removeListener("SIGTERM", onSignal);
-  await handle.stop();
-  if (interrupted || exit.signal) process.exitCode = 1;
-  else process.exitCode = exit.code ?? 1;
+  try {
+    await options.onReady?.(handle);
+    const exit = await handle.wait();
+    if (interrupted || exit.signal) process.exitCode = 1;
+    else process.exitCode = exit.code ?? 1;
+  } finally {
+    await handle.stop();
+    process.removeListener("SIGINT", onSignal);
+    process.removeListener("SIGTERM", onSignal);
+  }
+}
+
+async function serveStorybookReview() {
+  process.env.ACCRUE_ADMIN_E2E_BRAND_PROFILE = "accrue";
+
+  return runOwned(
+    {
+      lane: "admin-test",
+      port: STORYBOOK_REVIEW_PORT,
+      partition: freshPartition(),
+      nonce: nonce(),
+      async onReady({ config }) {
+        const base = `http://127.0.0.1:${config.port}`;
+        const response = await fetch(`${base}/__e2e__/seed/admin-catalog-storybook`, {
+          method: "POST",
+          signal: AbortSignal.timeout(20_000),
+        });
+        if (!response.ok || (await response.json()).ok !== true) {
+          fail(`could not load Storybook review fixtures (HTTP ${response.status})`);
+        }
+        process.stdout.write(`Storybook review ready at ${base}/billing/dev/storybook\n`);
+      },
+    },
+    "mix",
+    ["accrue_admin.e2e.server"],
+    ADMIN_ROOT,
+    true,
+  );
 }
 
 async function browser(options, args) {
@@ -992,12 +1026,17 @@ async function main(argv) {
     process.stdout.write(
       "Usage: phase252_lab.mjs exec --lane admin-test|admin-review|host-heldout [--partition N] [--port N] -- command [args...]\n" +
       "       phase252_lab.mjs serve --lane admin-review [--partition N] [--port N]\n" +
+      `       phase252_lab.mjs storybook (seeded review on port ${STORYBOOK_REVIEW_PORT})\n` +
       "       phase252_lab.mjs browser [--partition N] [--port N] [playwright args...]\n" +
       "       phase252_lab.mjs isolation\n",
     );
     return;
   }
   const { options, command } = parseOptions(rest);
+  if (verb === "storybook") {
+    if (rest.length) fail("storybook takes no arguments and keeps the stable review URL");
+    return serveStorybookReview();
+  }
   if (verb === "exec") {
     if (!command.length) fail("exec requires a command after --");
     return runOwned(options, command[0], command.slice(1), SCRIPT_ROOT, false);

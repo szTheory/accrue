@@ -16,9 +16,9 @@ const AREA_ROUTE = `${STORY_ROOT}/areas/commercial`;
 const PAGE_ROUTE = `${STORY_ROOT}/pages/commercial`;
 const FLOW_ROUTE = `${STORY_ROOT}/flows/commercial`;
 const COLLECTION_TAB = "coupon_collection_default";
-const COUPON_ID = "00000000-0000-0000-0000-000000002573";
-const CODE_ID = "00000000-0000-0000-0000-000000002579";
-const CONNECT_ACCOUNT_ID = "00000000-0000-0000-0000-000000002586";
+const COUPON_ID = "273cb01c-4f41-4286-8039-96dcad937b29";
+const CODE_ID = "3bbc0c5a-3acb-4c54-be1d-0a420e71b5e3";
+const CONNECT_ACCOUNT_ID = "54c6ba10-1a7a-47fd-8f4f-c1ae9ce1b1c4";
 const CONNECT_COLLECTION_ROUTE = `${STORY_ROOT}/pages/connected_accounts?tab=collection_default`;
 const CONNECT_MOUNTED_ROUTE = "/billing/connect?q=acct_1Qr7Lm4Nv8Kp2Tx6&view=all";
 const SOURCE_PATHS = [
@@ -800,12 +800,12 @@ test("257.12 payment Storybook previews keep native navigation and static eviden
       profile: document.querySelector("#accrue-admin-shell")?.getAttribute("data-admin-profile") ?? null,
       previewTheme: document.querySelector("#accrue-admin-shell")?.getAttribute("data-theme") ?? null,
       activityDispatch: document.querySelector("#charge-activity")?.getAttribute("phx-click") ?? null,
-      rawJsonDispatch: document.querySelector("[data-ax-lazy-json]")?.getAttribute("phx-click") ?? null,
+      rawJsonDispatch: document.querySelector('[data-role="payment-diagnostics"] > summary')?.getAttribute("phx-click") ?? null,
       visibleDialogs: [...document.querySelectorAll('[role="dialog"]')]
         .filter((element) => element.getAttribute("aria-hidden") !== "true")
         .map((element) => element.id),
       scriptUrls: [...document.querySelectorAll("script[src]")].map((element) => element.src),
-      returnHref: document.querySelector(".ax-detail-back-link a")?.getAttribute("href") ?? null,
+      returnHref: document.querySelector(".ax-breadcrumbs a")?.getAttribute("href") ?? null,
       visibleText: document.body.innerText.slice(0, 5000),
     }));
 
@@ -849,18 +849,16 @@ test("257.12 payment Storybook previews keep native navigation and static eviden
   const missingEvidence = await capturePaymentScenario("missing_evidence");
   const activity = page.locator("#charge-activity");
   const rawJson = page.locator("[data-ax-lazy-json]");
-  await expect(activity.locator("summary")).toBeVisible();
-  await expect(rawJson.locator("summary")).toBeVisible();
-  expect(await activity.getAttribute("phx-click")).toBeNull();
-  expect(await rawJson.getAttribute("phx-click")).toBeNull();
+  const diagnostics = page.locator('[data-role="payment-diagnostics"] > summary');
+  await expect(activity.getByRole("heading", { name: "Payment activity" })).toBeVisible();
+  await expect(activity).toContainText("No activity has been recorded for this payment.");
+  await expect(rawJson).toBeHidden();
+  expect(await diagnostics.getAttribute("phx-click")).toBeNull();
   expect(await page.locator(".ax-page").getAttribute("phx-window-keydown")).toBeNull();
 
-  await activity.locator("summary").click();
-  await expect(activity).toHaveAttribute("open", "");
-  await expect(activity).toContainText("No provider event was stored for this payment in this static sample.");
-  await rawJson.locator("summary").click();
-  await expect(rawJson).toHaveAttribute("open", "");
-  await expect(rawJson).toContainText("No provider payload was stored for this payment in this static sample.");
+  await diagnostics.click();
+  await expect(rawJson).toBeVisible();
+  await expect(rawJson).toContainText("No provider payload is on file for this payment.");
 
   const zeroRefundable = await capturePaymentScenario("zero_refundable");
   await expect(page.locator(".psb-story-tabs")).toBeVisible();
@@ -869,16 +867,16 @@ test("257.12 payment Storybook previews keep native navigation and static eviden
   await expect(page.locator("#charge-refund-drawer")).toHaveCount(0);
   await expect(page.locator("[data-role='charge-refund-drawer-test-mirror']")).toHaveCount(0);
   await expect(page.locator("#accrue-admin-step-up-dialog")).toHaveCount(0);
-  const zeroReturnHref = await page.locator(".ax-detail-back-link a").getAttribute("href");
+  const zeroReturnHref = await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Payments" }).getAttribute("href");
   expect(zeroReturnHref).toBe("/billing/payments?org=storybook-customer-billing");
 
   const awaitingStepUp = await capturePaymentScenario("awaiting_step_up");
   const refundReview = page.locator("[data-role='storybook-static-refund-review']");
   const stepUpReview = page.locator("[data-role='storybook-static-step-up']");
   await expect(refundReview).toBeVisible();
-  await expect(stepUpReview).toContainText("Step-up required");
-  await expect(stepUpReview).toContainText("verification is only available on a mounted payment");
-  await expect(stepUpReview).toContainText("ch_T5nR8kM2pV6qL9");
+  await expect(stepUpReview).toContainText("Verify your identity");
+  await expect(stepUpReview).toContainText("authenticator app");
+  await expect(page.locator("#charge-provider-id")).toHaveText("ch_T5nR8kM2pV6qL9");
   await expect(page.locator("#accrue-admin-step-up-dialog")).toHaveCount(0);
   await expect(page.locator("[data-role='confirm-refund']")).toHaveCount(0);
   await expect(page.locator(".psb-story-tabs")).toBeVisible();
@@ -1111,7 +1109,7 @@ test("257.12 Connect Storybook account link stays visible across layouts and pre
   const mountedLink = mountedRow.locator("a.ax-connect-account-link");
   await expect(mountedRow).toBeVisible();
   await expect(mountedRow).toContainText("acct_1Qr7Lm4Nv8Kp2Tx6");
-  await expect(mountedRow).toContainText("Organization storybook-connected-accounts");
+  await expect(mountedRow).toContainText("Organization 5e07b9e7-541b-42fd-8e8d-048c08922916");
   await expect(page).not.toHaveURL(/(?:^|[?&])org=/);
   await expect(mountedLink).toBeVisible();
 
@@ -1267,7 +1265,7 @@ test("257.12 Connect Storybook account link stays visible across layouts and pre
       local_record_id: CONNECT_ACCOUNT_ID,
       stripe_account_id: "acct_1Qr7Lm4Nv8Kp2Tx6",
       storybook_owner_label: "Harbor Market",
-      mounted_global_owner_reference: "Organization storybook-connected-accounts",
+      mounted_global_owner_reference: "Organization 5e07b9e7-541b-42fd-8e8d-048c08922916",
     },
     mounted_nonce_style: {
       id: "ax-connect-account-link-styles",

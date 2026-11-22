@@ -4,6 +4,8 @@ defmodule AccrueAdmin.Storybook.Components.ActionMenu do
   """
 
   use PhoenixStorybook.Story, :component
+
+  alias AccrueAdmin.Storybook.PreviewSurface
   use Phoenix.Component
 
   alias AccrueAdmin.Components.DropdownMenu
@@ -11,6 +13,8 @@ defmodule AccrueAdmin.Storybook.Components.ActionMenu do
   alias PhoenixStorybook.Stories.Variation
 
   def function, do: &__MODULE__.action_menu_story/1
+
+  def template, do: PreviewSurface.variation_template()
 
   def variations do
     if Code.ensure_loaded?(AccrueAdmin.Components.DropdownMenu) do
@@ -126,7 +130,7 @@ defmodule AccrueAdmin.Storybook.Components.ActionMenu do
       event: "open_action_drawer",
       value: value,
       description: description,
-      hidden_context: "for subscription sub_storybook_phase195",
+      hidden_context: "for subscription sub_P4mV8kL2qR6nT9",
       danger?: Keyword.get(opts, :danger?, false)
     }
   end

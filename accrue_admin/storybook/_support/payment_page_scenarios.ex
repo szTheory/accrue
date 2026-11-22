@@ -7,9 +7,15 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
 
   @canonical :questioned_payment
   @provider_scenarios [:braintree_capability]
-  @charge_record_id "00000000-0000-0000-0000-000000002570"
-  @refund_record_id "25700000-0000-4000-8000-000000000004"
-  @instant ~U[2025-03-08 12:00:00Z]
+  @charge_record_id "1ccf269a-1c2c-4824-819c-ca3b29e693f5"
+  @refund_record_id "babd676a-16e5-4592-b770-ebb0f3b1b23e"
+  @instant ~U[2026-10-28 14:12:09.000000Z]
+  @prior_refund_time ~U[2026-10-28 19:37:11.000000Z]
+  @refund_time ~U[2026-10-29 15:24:12.000000Z]
+  @seat_amount 3_160
+  @payment_amount 4 * @seat_amount
+  @invoice_id "45dee226-7bd3-4d84-8c5c-7883eb488a9f"
+  @invoice_number "INV-2026-1048"
   @scenarios [
     @canonical,
     :missing_evidence,
@@ -22,7 +28,9 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
     :result_pending,
     :result_failed,
     :result_unconfirmed,
-    :long_content
+    :long_content,
+    :localized_content,
+    :escaped_text
   ]
   @attribution %{
     actor: "vendor billing support operator",
@@ -35,6 +43,31 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
 
   @doc "Lists the stable payment detail situations supported by this story."
   def list, do: @scenarios
+
+  def invoice_id, do: @invoice_id
+  def invoice_number, do: @invoice_number
+
+  def payment_fixture do
+    %{
+      id: @charge_record_id,
+      processor: "stripe",
+      processor_id: "ch_T5nR8kM2pV6qL9",
+      amount_cents: @payment_amount,
+      currency: "usd",
+      status: "succeeded",
+      stripe_fee_amount_minor: 397,
+      stripe_fee_currency: "usd",
+      fees_settled_at: ~U[2026-10-29 12:00:00Z],
+      last_stripe_event_ts: @instant,
+      last_stripe_event_id: "evt_K3qM7nR2pV8lT6",
+      inserted_at: @instant,
+      data: %{
+        "created" => DateTime.to_unix(~U[2026-10-28 14:12:02Z]),
+        "invoice" => %{"id" => "in_1R7pK4nL9qT2vM6cD8hN"},
+        "balance_transaction" => %{"net" => @payment_amount - 397, "currency" => "usd"}
+      }
+    }
+  end
 
   @doc "Returns the static-review attribution for a supported payment story."
   def attributes(scenario) when scenario in @scenarios,
@@ -77,18 +110,22 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
       related_items: related_items(charge, customer, mount_path, scope, destination.path),
       refunds: refunds,
       refund_outcome: refund_outcome(scenario, charge, customer, refunds),
-      flashes: flashes(scenario),
-      timeline_events: timeline_events(scenario, charge),
-      timeline_events_loaded?: scenario == :long_content,
+      flashes: [],
+      timeline_events: timeline_events(scenario, charge, refunds),
+      timeline_events_loaded?: false,
       raw_json_loaded?: false,
       pending_refund: pending_refund,
+      storybook_refund_confirmation_href: refund_confirmation_href(),
       refund_drawer_open?: refund_drawer_open?(scenario),
       refund_dispatching?: scenario == :dispatching,
       step_up_pending: scenario == :awaiting_step_up,
-      step_up_challenge: step_up_challenge(scenario, charge),
+      step_up_challenge: step_up_challenge(scenario),
       step_up_error: nil
     }
   end
+
+  def refund_confirmation_href(story_root \\ ".."),
+    do: story_root <> "/pages/payment?tab=awaiting_step_up#refund-review"
 
   defp scenario!(@canonical), do: @canonical
   defp scenario!(scenario) when scenario in @scenarios, do: scenario
@@ -128,12 +165,14 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
         "whole payment page input must be a supported scenario or attribution map: #{inspect(input)}"
       )
 
-  defp customer_for(:long_content, customer) do
-    Map.merge(customer, %{
-      name: "<phase257-payment> " <> String.duplicate("顧客🧾", 36),
-      processor_id: "cus_" <> String.duplicate("顧客-🧾", 14)
-    })
-  end
+  defp customer_for(:long_content, customer),
+    do: %{customer | name: "Sainte-Claire Regional Dental and Maxillofacial Surgery Associates"}
+
+  defp customer_for(:localized_content, customer),
+    do: %{customer | name: "林雅婷"}
+
+  defp customer_for(:escaped_text, customer),
+    do: %{customer | name: "Riverside Dental <script>"}
 
   defp customer_for(_scenario, customer), do: customer
 
@@ -147,31 +186,14 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
   defp provider_customer_for(_scenario, customer), do: customer
 
   defp charge(customer, subscription_id) do
-    %Charge{}
-    |> Charge.changeset(%{
-      customer_id: customer.id,
-      subscription_id: subscription_id,
-      processor: "stripe",
-      processor_id: "ch_T5nR8kM2pV6qL9",
-      amount_cents: 12_500,
-      currency: "usd",
-      status: "succeeded",
-      stripe_fee_amount_minor: 375,
-      stripe_fee_currency: "usd",
-      fees_settled_at: @instant,
-      last_stripe_event_ts: @instant,
-      last_stripe_event_id: "evt_K3qM7nR2pV8lT6",
-      data: %{
-        "created" => 1_741_440_000,
-        "invoice" => %{"id" => "in_Q8mL3pV7kR2nT6"},
-        "application_fee_amount" => 375,
-        "balance_transaction" => %{"net" => 11_750}
-      }
-    })
-    |> Ecto.Changeset.apply_changes()
-    |> Map.put(:id, @charge_record_id)
-    |> Map.put(:customer, customer)
-    |> Map.put(:inserted_at, @instant)
+    struct!(
+      Charge,
+      Map.merge(payment_fixture(), %{
+        customer_id: customer.id,
+        subscription_id: subscription_id,
+        customer: customer
+      })
+    )
   end
 
   defp charge_for(:missing_evidence, charge) do
@@ -186,7 +208,10 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
     })
   end
 
-  defp charge_for(:zero_refundable, charge), do: Map.put(charge, :amount_cents, 0)
+  defp charge_for(:zero_refundable, charge) do
+    charge_for(:missing_evidence, charge)
+    |> Map.merge(%{amount_cents: 0, status: "unknown"})
+  end
 
   defp charge_for(:braintree_capability, charge) do
     Map.merge(charge, %{
@@ -202,41 +227,29 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
     })
   end
 
-  defp charge_for(:long_content, charge) do
-    processor_id = "ch_" <> String.duplicate("顧客-🧾", 14)
-
-    Map.merge(charge, %{
-      processor_id: processor_id,
-      last_stripe_event_id: "evt_" <> String.duplicate("顧客-🧾", 12),
-      data: %{
-        "created" => 1_741_440_000,
-        "invoice" => %{"id" => "in_257_payment_context"},
-        "application_fee_amount" => 375,
-        "description" => "<phase257-payment-payload> " <> String.duplicate("顧客🧾", 40),
-        "balance_transaction" => %{"net" => 11_750}
-      }
-    })
-  end
-
   defp charge_for(_scenario, charge), do: charge
 
-  defp refunds_for(@canonical, charge) do
-    [
-      refund(charge, @refund_record_id, %{
-        processor_id: "re_3Q9pM4vK7xR2nL6aY8tB5cD",
-        amount_minor: 2_500,
-        status: :succeeded
-      })
-    ]
-  end
+  defp refunds_for(scenario, charge)
+       when scenario in [
+              @canonical,
+              :review_refund,
+              :awaiting_step_up,
+              :dispatching,
+              :result_failed,
+              :result_unconfirmed,
+              :long_content,
+              :localized_content,
+              :escaped_text
+            ],
+       do: [prior_refund(charge)]
 
   defp refunds_for(:braintree_capability, _charge), do: []
 
   defp refunds_for(:fully_refunded, charge) do
     [
-      refund(charge, "25700000-0000-4000-8000-000000000021", %{
+      refund(charge, "d54652dc-9164-48ad-bb3f-916b8874a9d0", %{
         processor_id: "re_3Q2mV8nP4xK6rL9aY5tB7cD",
-        amount_minor: 12_500,
+        amount_minor: @payment_amount,
         status: :succeeded
       })
     ]
@@ -244,42 +257,41 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
 
   defp refunds_for(:result_confirmed, charge) do
     [
-      refund(charge, "25700000-0000-4000-8000-000000000031", %{
+      refund(charge, "e32712ba-63a4-4dfc-8d79-f930dd9cdca2", %{
         processor_id: "re_3Q5vN2pK8xM4rL7aY9tB6cD",
-        amount_minor: 4_000,
+        amount_minor: @seat_amount,
         status: :succeeded
-      })
+      }),
+      prior_refund(charge)
     ]
   end
 
   defp refunds_for(:result_pending, charge) do
     [
-      refund(charge, "25700000-0000-4000-8000-000000000032", %{
+      refund(charge, "e7b5aba0-c305-4122-876e-cc399eedb31b", %{
         processor_id: "re_3Q7nP4vK2xM6rL9aY8tB5cD",
-        amount_minor: 4_000,
-        status: :pending
-      })
-    ]
-  end
-
-  defp refunds_for(:long_content, charge) do
-    [
-      refund(charge, "25700000-0000-4000-8000-000000000041", %{
-        processor_id: "re_257_payment_long_1",
-        amount_minor: 2_500,
-        status: :succeeded
+        amount_minor: @seat_amount,
+        status: :pending,
+        stripe_fee_refunded_amount_minor: nil,
+        merchant_loss_amount_minor: nil
       }),
-      refund(charge, "25700000-0000-4000-8000-000000000042", %{
-        processor_id: "re_257_payment_long_2",
-        amount_minor: 1_000,
-        status: :pending
-      })
+      prior_refund(charge)
     ]
   end
 
   defp refunds_for(_scenario, _charge), do: []
 
-  defp refund_outcome(scenario, charge, _customer, [refund])
+  defp prior_refund(charge) do
+    charge
+    |> refund(@refund_record_id, %{
+      processor_id: "re_3Q9pM4vK7xR2nL6aY8tB5cD",
+      amount_minor: 2_500,
+      status: :succeeded
+    })
+    |> Map.put(:inserted_at, @prior_refund_time)
+  end
+
+  defp refund_outcome(scenario, charge, _customer, [refund | _prior_refunds])
        when scenario in [:result_confirmed, :result_pending] do
     kind = if refund.status == :succeeded, do: :created, else: :pending
 
@@ -295,9 +307,9 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
     }
   end
 
-  defp refund_outcome(scenario, charge, customer, [])
+  defp refund_outcome(scenario, charge, customer, _prior_refunds)
        when scenario in [:result_failed, :result_unconfirmed] do
-    action = refund_action(charge, customer, 4_000)
+    action = refund_action(charge, customer, @seat_amount)
     kind = if scenario == :result_failed, do: :declined, else: :unconfirmed
 
     %{
@@ -330,12 +342,12 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
     )
     |> Ecto.Changeset.apply_changes()
     |> Map.put(:id, id)
-    |> Map.put(:inserted_at, @instant)
+    |> Map.put(:inserted_at, @refund_time)
   end
 
   defp pending_refund(scenario, charge, customer)
        when scenario in [:review_refund, :awaiting_step_up],
-       do: refund_action(charge, customer, 4_000)
+       do: refund_action(charge, customer, @seat_amount)
 
   defp pending_refund(:dispatching, charge, customer),
     do: refund_action(charge, customer, 1)
@@ -368,51 +380,27 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
     }
   end
 
-  defp flashes(:result_confirmed),
-    do: [
-      %{
-        kind: :success,
-        title: "Refund status",
-        message: AccrueAdmin.Copy.charge_refund_created_info()
-      }
-    ]
+  defp timeline_events(_scenario, %{last_stripe_event_id: nil}, _refunds), do: []
 
-  defp flashes(:result_pending),
-    do: [
-      %{
-        kind: :warning,
-        title: "Refund status",
-        message: AccrueAdmin.Copy.charge_refund_pending_info()
-      }
-    ]
+  defp timeline_events(_scenario, charge, refunds) do
+    payment = %{
+      id: charge.last_stripe_event_id,
+      type: "charge.succeeded",
+      inserted_at: @instant,
+      subject_type: "Charge",
+      subject_id: charge.id,
+      actor_type: "system"
+    }
 
-  defp flashes(:result_failed),
-    do: [%{kind: :error, message: AccrueAdmin.Copy.charge_refund_declined_info()}]
+    refund_events =
+      refunds
+      |> Enum.sort_by(& &1.inserted_at, DateTime)
+      |> Enum.map(fn refund ->
+        %{payment | id: refund.id, type: "refund.created", inserted_at: refund.inserted_at}
+      end)
 
-  defp flashes(:result_unconfirmed),
-    do: [
-      %{
-        kind: :warning,
-        message: AccrueAdmin.Copy.charge_refund_unconfirmed_info()
-      }
-    ]
-
-  defp flashes(_scenario), do: []
-
-  defp timeline_events(:long_content, charge) do
-    [
-      %{
-        id: 257_000_002,
-        type: "<phase257-event> " <> String.duplicate("charge.refund.顧客", 18),
-        inserted_at: @instant,
-        subject_type: "Charge",
-        subject_id: charge.processor_id,
-        actor_type: "system"
-      }
-    ]
+    [payment | refund_events]
   end
-
-  defp timeline_events(_scenario, _charge), do: []
 
   defp refund_drawer_open?(scenario),
     do:
@@ -422,19 +410,25 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
         :dispatching
       ]
 
-  defp step_up_challenge(:awaiting_step_up, charge),
-    do: %{
-      kind: :totp,
-      message: AccrueAdmin.Copy.charge_refund_step_up_message(charge.processor_id || charge.id)
-    }
+  defp step_up_challenge(:awaiting_step_up), do: %{kind: :totp}
 
-  defp step_up_challenge(_scenario, _charge), do: nil
+  defp step_up_challenge(_scenario), do: nil
 
   defp default_brand do
     AccrueAdmin.Storybook.PreviewBrand.brand()
   end
 
   defp related_items(charge, customer, mount_path, scope, return_path) do
+    invoice =
+      if charge.processor_id == payment_fixture().processor_id do
+        %{
+          icon: :invoices,
+          label: "Invoice",
+          value: @invoice_number,
+          href: ScopedPath.build(mount_path, "/invoices/#{@invoice_id}", scope)
+        }
+      end
+
     [
       %{
         icon: :users,
@@ -445,15 +439,7 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
             "return_to" => return_path
           })
       },
-      %{
-        icon: :payments,
-        label: "Other payments for this customer",
-        href:
-          ScopedPath.build(mount_path, "/payments", scope, %{
-            "customer_id" => customer.id,
-            "return_to" => return_path
-          })
-      },
+      invoice,
       %{
         icon: :events,
         label: "Charge events",
@@ -464,5 +450,6 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
           })
       }
     ]
+    |> Enum.reject(&is_nil/1)
   end
 end

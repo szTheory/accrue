@@ -67,7 +67,9 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
     assert length(Floki.find(document, "#accrue-admin-shell")) == 1
     assert length(Floki.find(document, ".ax-subscription-detail-page")) == 1
     assert length(Floki.find(document, ".ax-subscription-detail-page h1")) == 1
-    assert Floki.text(Floki.find(document, ".ax-subscription-detail-page h1")) =~ "Acme Research"
+
+    assert Floki.text(Floki.find(document, ".ax-subscription-detail-page h1")) =~
+             "Alder Basin Research"
 
     assert Floki.find(document, "[data-ax-summary-list] dt")
            |> Enum.map(&Floki.text/1)
@@ -194,7 +196,7 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
     {_id, incomplete_html, incomplete} =
       Enum.find(rendered, &(elem(&1, 0) == :incomplete_evidence))
 
-    assert active.processor_id == "sub_cadence_active"
+    assert active.processor_id == "sub_1R6xK9pQ3vM2aT7cW8hN"
     assert scheduled.cancel_at_period_end
     assert scheduled_html =~ "Scheduled for"
     assert incomplete.current_period_start == nil
@@ -449,7 +451,7 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
     second_item =
       item
       |> Map.put(:id, "a3d78ad0-0315-4b28-90db-3b68519f00aa")
-      |> Map.put(:processor_id, "si_cadence_active_secondary")
+      |> Map.put(:processor_id, "si_1R6xM2pL8kV4rT7nQ9cD_secondary")
       |> Map.put(:quantity, 2)
 
     item_cases = [

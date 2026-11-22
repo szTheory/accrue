@@ -13,9 +13,9 @@ if Mix.env() != :prod do
     alias AccrueAdmin.Storybook.CustomerPageScenarios
     alias AccrueAdmin.Storybook.SubscriptionPageScenarios
 
-    @org_id "storybook-customer-billing-org"
+    @org_id "2f552ed5-7e29-4052-9900-7031f3d4ea1d"
     @ordinary_customer %{
-      id: "00000000-0000-0000-0000-000000002561",
+      id: "00660654-9a85-43ce-967f-a9fb0510b410",
       owner_type: "Organization",
       owner_id: @org_id,
       processor: "stripe",
@@ -24,8 +24,8 @@ if Mix.env() != :prod do
       email: "billing@riverside-dental.example"
     }
     @ordinary_subscription %{
-      id: "00000000-0000-0000-0000-000000002562",
-      customer_id: "00000000-0000-0000-0000-000000002561",
+      id: "00eec6be-de64-472f-bdd0-0bb637cf08ac",
+      customer_id: "00660654-9a85-43ce-967f-a9fb0510b410",
       processor: "stripe",
       processor_id: "sub_P4mV8kL2qR6nT9",
       status: :past_due,
@@ -190,7 +190,7 @@ if Mix.env() != :prod do
     def owner_scope do
       %OwnerScope{
         mode: :organization,
-        current_admin: %{id: "storybook-support-actor", role: :admin},
+        current_admin: %{id: "0968dc8e-ae9c-4295-860a-fd96113018fd", role: :admin},
         organization_id: @org_id,
         organization_slug: "storybook-customer-billing",
         organization_display_name: "Riverside Dental",

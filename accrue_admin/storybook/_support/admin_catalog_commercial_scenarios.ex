@@ -16,7 +16,7 @@ if Mix.env() != :prod do
     alias AccrueAdmin.ScopedPath
     alias AccrueAdmin.TestRepo
 
-    @org_id "storybook-commercial-org"
+    @org_id "dd447398-f742-47a8-9e5f-a3ac434e72d9"
     @coupon_collection "screen.coupon.collection"
     @coupon_detail "screen.coupon.detail"
     @coupon_flow "flow.coupon-review"
@@ -130,26 +130,26 @@ if Mix.env() != :prod do
     end
 
     @doc "Fixture coupon IDs used by the coverage owner's rollback-scoped TestRepo rows."
-    def annual_coupon_id, do: "00000000-0000-0000-0000-000000002573"
-    def empty_codes_coupon_id, do: "00000000-0000-0000-0000-000000002574"
-    def boundary_coupon_id, do: "00000000-0000-0000-0000-000000002575"
-    def long_coupon_id, do: "00000000-0000-0000-0000-000000002576"
-    def duplicate_coupon_id, do: "00000000-0000-0000-0000-000000002577"
+    def annual_coupon_id, do: "273cb01c-4f41-4286-8039-96dcad937b29"
+    def empty_codes_coupon_id, do: "29052d9c-9ba0-4f68-82a8-cf6181f60d0f"
+    def boundary_coupon_id, do: "29ba97d5-6b4a-4c5b-8706-9b61c4987597"
+    def long_coupon_id, do: "2da93e75-c57a-484f-a1da-07a1967865fb"
+    def duplicate_coupon_id, do: "2f821a96-3253-44ce-a077-fcf6634c9943"
 
     @doc "Fixture promotion-code IDs used by the coverage owner's TestRepo rows."
-    def annual_promotion_code_id, do: "00000000-0000-0000-0000-000000002579"
-    def inactive_promotion_code_id, do: "00000000-0000-0000-0000-000000002580"
-    def unlinked_promotion_code_id, do: "00000000-0000-0000-0000-000000002581"
-    def boundary_promotion_code_id, do: "00000000-0000-0000-0000-000000002582"
-    def long_promotion_code_id, do: "00000000-0000-0000-0000-000000002583"
-    def duplicate_promotion_code_id, do: "00000000-0000-0000-0000-000000002584"
-    def duplicate_promotion_code_peer_id, do: "00000000-0000-0000-0000-000000002585"
+    def annual_promotion_code_id, do: "3bbc0c5a-3acb-4c54-be1d-0a420e71b5e3"
+    def inactive_promotion_code_id, do: "3cb9d588-e6fc-4a5f-8da0-2f1d570ca844"
+    def unlinked_promotion_code_id, do: "3cbac876-bb07-4897-88e7-4583018f2b7d"
+    def boundary_promotion_code_id, do: "40e4166a-308b-4399-a388-3f1410612a25"
+    def long_promotion_code_id, do: "494f7b97-13ba-4f71-852d-369d01398643"
+    def duplicate_promotion_code_id, do: "4d4248aa-5021-4f5a-ad2a-16ed5f505dac"
+    def duplicate_promotion_code_peer_id, do: "519491d4-c2a6-4339-b600-7e2b3dd58ac9"
 
     @doc "Returns the synthetic organization context used only for navigation in this story."
     def owner_scope do
       %OwnerScope{
         mode: :organization,
-        current_admin: %{id: "storybook-commercial-actor", role: :admin},
+        current_admin: %{id: "da8dd07f-b927-472b-8188-478d122a954c", role: :admin},
         organization_id: @org_id,
         organization_slug: "storybook-commercial",
         organization_display_name: "Cedar Practice Software",

@@ -54,6 +54,7 @@ defmodule AccrueAdmin.Components.Detail do
   @doc """
   A label → value field list (two columns). `fields` is a list of
   `%{label: ..., value: ...}` maps; values may be strings or rendered content.
+  Set `:label_icon` to add a decorative icon beside a field label.
   Monetary/numeric values inherit tabular figures from the admin root.
   """
   attr(:fields, :list, required: true)
@@ -63,7 +64,7 @@ defmodule AccrueAdmin.Components.Detail do
     ~H"""
     <dl class={["ax-field-list", @class]}>
       <div :for={field <- @fields} class="ax-field">
-        <dt class="ax-field-label"><%= field.label %></dt>
+        <dt class={["ax-field-label", field[:label_icon] && "ax-field-label-with-icon"]}><Icon.icon :if={field[:label_icon]} name={field.label_icon} size="sm" /><%= field.label %></dt>
         <dd class="ax-field-value"><%= field.value %></dd>
       </div>
     </dl>

@@ -199,6 +199,12 @@ defmodule AccrueAdmin.Router do
             pipe_through(:accrue_admin_browser)
             import PhoenixStorybook.Router
 
+            get(
+              unquote(storybook_route_path <> "/components/payment_overview"),
+              AccrueAdmin.RedirectController,
+              :legacy_payment_patterns
+            )
+
             live_storybook(unquote(storybook_route_path),
               backend_module: AccrueAdmin.Dev.Storybook,
               csp_nonce_assign_key: :accrue_admin_csp_nonce
@@ -265,7 +271,10 @@ defmodule AccrueAdmin.Router do
     Map.merge(brand, %{
       profile_mark_light_path:
         AccrueAdmin.Assets.hashed_path(:profile_symbol_32_light, mount_path),
-      profile_mark_dark_path: AccrueAdmin.Assets.hashed_path(:profile_symbol_32_dark, mount_path)
+      profile_mark_dark_path: AccrueAdmin.Assets.hashed_path(:profile_symbol_32_dark, mount_path),
+      profile_lockup_light_path:
+        AccrueAdmin.Assets.hashed_path(:profile_lockup_light, mount_path),
+      profile_lockup_dark_path: AccrueAdmin.Assets.hashed_path(:profile_lockup_dark, mount_path)
     })
   end
 

@@ -64,10 +64,7 @@ defmodule AccrueAdmin.Components.AppShell do
         <Sidebar.sidebar brand={@brand} current_path={@current_path} items={@nav_items} />
 
         <div class="ax-shell-main">
-          <div :if={@active_organization_name} class="ax-active-org-banner" role="status">
-            <span class="ax-label">Active organization</span>
-            <span class="ax-active-org-name"><%= @active_organization_name %></span>
-          </div>
+          <.active_organization name={@active_organization_name} />
 
           <div
             id="accrue-admin-connection-status"
@@ -112,6 +109,17 @@ defmodule AccrueAdmin.Components.AppShell do
 
         <.dev_toolbar current_path={@current_path} mount_path={@mount_path} />
       </div>
+    </div>
+    """
+  end
+
+  attr(:name, :any, required: true)
+
+  def active_organization(assigns) do
+    ~H"""
+    <div :if={@name} class="ax-active-org-banner" role="status">
+      <span class="ax-active-org-label">Active organization</span>
+      <span class="ax-active-org-name"><%= @name %></span>
     </div>
     """
   end

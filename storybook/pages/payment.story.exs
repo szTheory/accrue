@@ -15,26 +15,29 @@ defmodule AccrueAdmin.Storybook.Pages.Payment do
   @labels %{
     questioned_payment: "Payment investigation",
     missing_evidence: "Missing evidence",
-    zero_refundable: "Zero refundable",
+    zero_refundable: "Zero-amount record",
     fully_refunded: "Fully refunded",
     review_refund: "Refund review",
-    awaiting_step_up: "Awaiting step-up",
+    awaiting_step_up: "Verify identity",
     dispatching: "Dispatch boundary",
     result_confirmed: "Refund result sample",
     result_pending: "Pending refund",
     result_failed: "Failed refund",
     result_unconfirmed: "Outcome not confirmed",
-    long_content: "Long payment content"
+    long_content: "Long customer name",
+    localized_content: "Chinese customer name",
+    escaped_text: "Text with markup"
   }
 
   @descriptions %{
     questioned_payment: "Stored payment evidence with a related partial refund",
     missing_evidence:
-      "Stored payment status remains visible while provider source and event time are unavailable",
-    zero_refundable: "Zero charge amount keeps its currency and disables refund amount entry",
+      "Accrue has a local payment record with a stored status. The processor ID, fees, and event details are missing.",
+    zero_refundable: "A zero-amount record has no refundable balance.",
     fully_refunded: "A stored full refund leaves no refundable amount",
     review_refund: "Exact charge, customer, owner, actor and amount remain in the staged review",
-    awaiting_step_up: "The staged refund waits for the existing step-up challenge",
+    awaiting_step_up:
+      "A billing operator has confirmed Riverside Dental’s refund and must enter an authenticator code before it can be sent.",
     dispatching:
       "One-minor-unit refund review at the dispatch boundary before mounted dispatch; static and does not send a provider request",
     result_confirmed: "A stored succeeded refund remains distinct from the charge state",
@@ -42,13 +45,10 @@ defmodule AccrueAdmin.Storybook.Pages.Payment do
     result_failed: "The existing provider-decline copy says no refund was accepted",
     result_unconfirmed:
       "Outcome may have reached the provider; check scoped activity before deciding; no automatic retry",
-    long_content:
-      "Long Unicode names, provider IDs, refund rows, activity and payload remain inspectable"
+    long_content: "A long practice name wraps alongside a standard payment ID and invoice.",
+    localized_content: "A Chinese customer name appears alongside the usual payment details.",
+    escaped_text: "Markup entered in a customer name appears as text."
   }
-
-  def doc do
-    "Complete payment detail page rendered through its production LiveView owner."
-  end
 
   def navigation do
     Enum.map(PaymentPageScenarios.list(), &{&1, Map.fetch!(@labels, &1), nil})

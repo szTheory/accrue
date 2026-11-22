@@ -677,26 +677,23 @@ async function assertAfterState(row, text, region) {
         expect(await region.locator('button[data-role="confirm-refund"]').isDisabled()).toBe(true);
         break;
       case "result_confirmed":
-        expect(regionText).toContain("Refund created");
-        expect(regionText).toContain("ch_257_questioned_payment");
+        await expect(region.getByRole("heading", { name: "Refund result" })).toBeVisible();
+        await expect(region.locator(".ax-status-badge")).toHaveText("Succeeded");
         expect(regionText).toContain("$40.00 (USD)");
         break;
       case "result_pending":
-        expect(regionText).toContain("Refund pending");
-        expect(regionText).not.toContain("Refund created");
+        await expect(region.locator(".ax-status-badge")).toHaveText("Pending");
         expect(regionText).toMatch(/will not retry automatically/i);
-        expect(regionText).toContain("ch_257_questioned_payment");
         expect(regionText).toContain("$40.00 (USD)");
         break;
       case "result_failed":
-        expect(regionText).toContain("The provider declined this refund. No refund was accepted.");
-        expect(regionText).toContain("ch_257_questioned_payment");
+        await expect(region.locator(".ax-status-badge")).toHaveText("Declined");
+        expect(regionText).toContain("No refund was accepted.");
         break;
       case "result_unconfirmed":
-        expect(regionText).toMatch(/Outcome not confirmed/);
-        expect(regionText).toMatch(/may have reached the provider/i);
+        await expect(region.locator(".ax-status-badge")).toHaveText("Not confirmed");
+        expect(regionText).toMatch(/may have reached the payment processor/i);
         expect(regionText).toMatch(/will not retry automatically/i);
-        expect(regionText).toContain("ch_257_questioned_payment");
         break;
     }
   }
@@ -1187,7 +1184,7 @@ test.describe("Phase 257.2 source-bound money-action captures", () => {
     await expect(paymentChallenge).toBeHidden();
     await expect(paymentDrawer).toBeVisible();
     await expect(paymentConfirm).toBeFocused();
-    await paymentDrawer.getByRole("button", { name: "Back to payment" }).click();
+    await paymentDrawer.getByRole("button", { name: "Close", exact: true }).click();
     await expect(paymentDrawer).toBeHidden();
     await page.reload();
     await expect(page.locator('[data-ax-drill-section="refunds"]')).toContainText("re_e2e_phase199_seeded");

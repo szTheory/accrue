@@ -4,6 +4,8 @@ defmodule AccrueAdmin.Storybook.Components.PageHeader do
   """
 
   use PhoenixStorybook.Story, :component
+
+  alias AccrueAdmin.Storybook.PreviewSurface
   use Phoenix.Component
 
   alias AccrueAdmin.Components.DataTable
@@ -12,6 +14,8 @@ defmodule AccrueAdmin.Storybook.Components.PageHeader do
   alias PhoenixStorybook.Stories.Variation
 
   def function, do: &__MODULE__.page_header_story/1
+
+  def template, do: PreviewSurface.variation_template()
 
   def variations do
     if Code.ensure_loaded?(AccrueAdmin.Components.PageHeader) do

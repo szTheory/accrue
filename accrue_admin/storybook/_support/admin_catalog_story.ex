@@ -67,7 +67,7 @@ if Mix.env() != :prod do
             step_id =
               if flow_step, do: flow_step.id, else: "#{Map.get(input, :entry_id)}-#{state}"
 
-            %{global_search_id: "storybook-flow-#{step_id}-search"}
+            %{global_search_id: "storybook-flow-#{step_id}-search", step_id: step_id}
 
           true ->
             Map.get(input, :static_flow_context)
@@ -95,12 +95,20 @@ if Mix.env() != :prod do
     end
 
     @doc "Wraps a native page story body in the same source-linked catalog markers."
-    def render_page(entry_id, state, body) when is_binary(entry_id) and is_binary(body) do
+    def render_page(entry_id, state, body, opts \\ [])
+        when is_binary(entry_id) and is_binary(body) do
       entry = AdminCatalog.entry!(entry_id)
       state = to_string(state)
       state_row = state_row!(entry, state)
 
-      render_entry(entry, state, state_row, Phoenix.HTML.raw(body), false, false)
+      render_entry(
+        entry,
+        state,
+        state_row,
+        Phoenix.HTML.raw(body),
+        Keyword.get(opts, :compact?, false),
+        false
+      )
       |> Phoenix.HTML.Safe.to_iodata()
       |> IO.iodata_to_binary()
       |> Phoenix.HTML.raw()
@@ -132,9 +140,9 @@ if Mix.env() != :prod do
           </p>
         </header>
 
-        <p :if={@compact?} class="ax-storybook-preview-caption">
+        <p :if={@compact?} class="psb psb:px-4 psb:py-2 psb:text-sm psb:bg-slate-50 psb:dark:bg-slate-800 psb:text-slate-700 psb:dark:text-slate-300">
           <strong>Admin preview</strong>
-          <span>Sample data · controls are not connected</span>
+          <span class="psb psb:pl-2">Sample data · controls are not connected</span>
         </p>
 
         <section aria-label="Production screen preview" data-catalog-production-renderer={@entry.production_renderer}>
@@ -330,6 +338,11 @@ if Mix.env() != :prod do
         AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios.assigns!(entry.id, state)
         |> Map.put(:storybook_global_search_id, Map.fetch!(context, :global_search_id))
 
+      assigns =
+        if context.step_id == "payment-return",
+          do: put_in(assigns.summary.refunded_count, 1),
+          else: assigns
+
       Phoenix.LiveViewTest.__render_component__(
         AccrueAdmin.Endpoint,
         &AccrueAdmin.Live.ChargesLive.render/1,
@@ -347,6 +360,7 @@ if Mix.env() != :prod do
       assigns =
         AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios.assigns!(entry.id, state)
         |> Map.put(:storybook_global_search_id, Map.fetch!(context, :global_search_id))
+        |> Map.put(:payment_dom_suffix, "-#{context.step_id}")
 
       Phoenix.LiveViewTest.__render_component__(
         AccrueAdmin.Endpoint,

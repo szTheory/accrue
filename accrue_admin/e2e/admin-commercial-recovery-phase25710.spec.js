@@ -14,12 +14,12 @@ const captureStage = process.env.ACCRUE_PHASE25710_CAPTURE_STAGE;
 const expectCorrection = process.env.ACCRUE_PHASE25710_TDD_RED === "1";
 const expectMissingCorrection = process.env.ACCRUE_PHASE25710_TDD_MISSING_RED === "1";
 const laneNonce = process.env.PHASE252_E2E_NONCE;
-const COUPON_ID = "00000000-0000-0000-0000-000000002573";
-const ANNUAL_CODE_ID = "00000000-0000-0000-0000-000000002579";
-const UNLINKED_CODE_ID = "00000000-0000-0000-0000-000000002581";
-const BOUNDARY_CODE_ID = "00000000-0000-0000-0000-000000002582";
-const DUPLICATE_CODE_ID = "00000000-0000-0000-0000-000000002584";
-const DUPLICATE_CODE_PEER_ID = "00000000-0000-0000-0000-000000002585";
+const COUPON_ID = "273cb01c-4f41-4286-8039-96dcad937b29";
+const ANNUAL_CODE_ID = "3bbc0c5a-3acb-4c54-be1d-0a420e71b5e3";
+const UNLINKED_CODE_ID = "3cbac876-bb07-4897-88e7-4583018f2b7d";
+const BOUNDARY_CODE_ID = "40e4166a-308b-4399-a388-3f1410612a25";
+const DUPLICATE_CODE_ID = "4d4248aa-5021-4f5a-ad2a-16ed5f505dac";
+const DUPLICATE_CODE_PEER_ID = "519491d4-c2a6-4339-b600-7e2b3dd58ac9";
 const LONG_CODE_FRAGMENT = "phase256-commercial-code";
 const STORY_ROUTE = "/billing/dev/storybook/pages/commercial";
 const STORY_ROOT = "/billing/dev/storybook";
@@ -783,7 +783,7 @@ async function captureStoryState({
     const shell = element.querySelector("#accrue-admin-shell");
     const pageRegion = element.querySelector(".ax-page");
     const heading = element.querySelector(".ax-page h1");
-    const couponRow = element.querySelector(`tr[data-row-id="${"00000000-0000-0000-0000-000000002573"}"]`);
+    const couponRow = element.querySelector(`tr[data-row-id="${"273cb01c-4f41-4286-8039-96dcad937b29"}"]`);
     const summary = element.querySelector("[data-ax-summary-list]");
     const summaryCard = element.querySelector(".ax-summary-card");
     const summaryTerms = Object.fromEntries(

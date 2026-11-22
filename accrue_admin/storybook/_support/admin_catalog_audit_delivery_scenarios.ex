@@ -11,18 +11,18 @@ if Mix.env() != :prod do
     @event_detail_id "screen.event.detail"
     @event_flow_id "flow.event-investigation"
     @event_type "admin.audit.delivery_observed"
-    @webhook_id "00000000-0000-0000-0000-000000002601"
-    @webhook_succeeded_id "00000000-0000-0000-0000-000000002602"
-    @webhook_long_id "00000000-0000-0000-0000-000000002603"
-    @webhook_duplicate_a_id "00000000-0000-0000-0000-000000002604"
-    @webhook_duplicate_b_id "00000000-0000-0000-0000-000000002605"
+    @webhook_id "9dfd4730-3b71-4c8f-8454-3a2214c1e2e4"
+    @webhook_succeeded_id "a4f66a77-68ec-4348-910e-a6949254f032"
+    @webhook_long_id "a82e1c73-6330-41a9-b274-cd3a93f4541c"
+    @webhook_duplicate_a_id "ab2e0dec-6b89-49eb-a4d4-45ac2bea290c"
+    @webhook_duplicate_b_id "b6e71778-c6a0-40f9-b7e3-673d33daf0ae"
     @webhook_long_type "invoice.finalization_failed"
     @webhook_duplicate_type "invoice.payment_action_required"
     @webhook_collection_id "screen.webhook.collection"
     @webhook_detail_id "screen.webhook.detail"
     @webhook_flow_id "flow.webhook-recovery"
     @event_long_type "admin.audit.delivery_observed.顧客🧾" <> String.duplicate("契約🧾", 8)
-    @owner_id "storybook-audit-delivery-owner"
+    @owner_id "4472027c-6022-476b-b41d-3d79a994578f"
 
     @doc "Validates one catalog entry and state without granting authority or triggering effects."
     def attributes(entry_id, state) when is_binary(entry_id) do
@@ -173,7 +173,7 @@ if Mix.env() != :prod do
     def owner_scope do
       %OwnerScope{
         mode: :global,
-        current_admin: %{id: "storybook-audit-delivery-current-admin", role: :admin},
+        current_admin: %{id: "36f3d8b6-ebf2-4202-b0f9-9286585da26d", role: :admin},
         organization_id: nil,
         organization_slug: nil,
         organization_display_name: nil,

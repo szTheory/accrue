@@ -20,21 +20,25 @@ const PAYMENT_CASE_ID =
   "billing-records::screen.payment.collection::duplicate_labels::light::viewport-1280";
 const PAYMENT_DUPLICATE_ROWS = [
   {
-    id: "00000000-0000-0000-0000-000000002570",
+    id: "1ccf269a-1c2c-4824-819c-ca3b29e693f5",
     processor_id: "ch_T5nR8kM2pV6qL9",
-    amount: "$125.00",
+    amount: "$126.40",
+    fee: "$3.97",
+    email: "billing@riverside-dental.example",
   },
   {
-    id: "00000000-0000-0000-0000-000000002571",
+    id: "1d9392b9-fae0-4ed6-9464-3e87f8957348",
     processor_id: "ch_duplicate_customer_label",
     amount: "$50.00",
+    fee: "Not recorded",
+    email: "accounts@riverside-labs.example",
   },
 ];
 const CONNECT_ENTRY = "screen.connected-account.detail";
 const CONNECT_STORY_ROUTE = "/billing/dev/storybook/pages/connected_accounts";
 const CONNECT_CASE_ID =
   "connected-accounts::screen.connected-account.detail::long_content::light::viewport-1280";
-const CONNECT_LOCAL_ACCOUNT_ID = "00000000-0000-0000-0000-000000002590";
+const CONNECT_LOCAL_ACCOUNT_ID = "6f0aa424-1b70-4af8-ba7c-ff432b14de6d";
 const CONNECT_LONG_ACCOUNT_ID =
   "acct_<script>phase256-connected-account" + "顧客🧾-".repeat(8) + "</script>";
 
@@ -463,7 +467,8 @@ test.describe("Phase 257.4 record identity", () => {
       await expect(row).toContainText(expected.processor_id);
       await expect(row).toContainText("Succeeded");
       await expect(row).toContainText(expected.amount);
-      await expect(row).toContainText("$3.75");
+      await expect(row).toContainText(expected.fee);
+      await expect(row).toContainText(expected.email);
     }
 
     const tableRegion = sandbox.locator(".ax-data-table-shell").first();
@@ -489,11 +494,12 @@ test.describe("Phase 257.4 record identity", () => {
       );
       await expect(facts[index]).toHaveAttribute("data-clipboard-text", expected.processor_id);
       await expect(facts[index]).toHaveAttribute("aria-label", "Copy processor payment ID");
-      await expect(rows[index].locator(".ax-data-table-identity-secondary")).toContainText(
+      await expect(rows[index]).not.toContainText(
         "Processor payment ID"
       );
 
-      const paymentLink = rows[index].locator("a.ax-link").first();
+      const paymentLink = rows[index].locator('[data-role="payment-detail-link"]');
+      await expect(paymentLink).toHaveText(expected.processor_id);
       await expect(paymentLink).toHaveAttribute(
         "aria-label",
         `Payment details for Riverside Dental, payment ${expected.processor_id}`
@@ -501,12 +507,12 @@ test.describe("Phase 257.4 record identity", () => {
       const paymentUrl = new URL(await paymentLink.getAttribute("href"), page.url());
       expect(paymentUrl.pathname).toBe(`/billing/payments/${expected.id}`);
 
-      const customerLink = rows[index].locator("a.ax-muted").first();
-      await expect(customerLink).toHaveText("Customer details");
+      const customerLink = rows[index].locator('[data-role="payment-customer-link"]');
+      await expect(customerLink).toHaveText("Riverside Dental");
       await expect(customerLink).toHaveAttribute("aria-label", "Customer details for Riverside Dental");
       const customerUrl = new URL(await customerLink.getAttribute("href"), page.url());
       expect(customerUrl.pathname).toBe(
-        `/billing/customers/${index === 0 ? "00000000-0000-0000-0000-000000002561" : "00000000-0000-0000-0000-000000002563"}`
+        `/billing/customers/${index === 0 ? "00660654-9a85-43ce-967f-a9fb0510b410" : "088a50d4-030e-43d1-96b7-f1f55edf396d"}`
       );
     }
 
@@ -560,7 +566,7 @@ test.describe("Phase 257.4 record identity", () => {
     });
 
     await expect(summaryCard.locator("h1.ax-summary-title")).toHaveText("Connected account");
-    await expect(summaryCard).toContainText("Organization storybook-connected-accounts");
+    await expect(summaryCard).toContainText("Organization 5e07b9e7-541b-42fd-8e8d-048c08922916");
     await expect(summaryCard).toContainText("Express");
 
     const idLabel = summaryCard.locator('[data-role="connect-account-identity"]');

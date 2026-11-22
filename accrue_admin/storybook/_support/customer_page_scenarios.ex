@@ -269,11 +269,11 @@ defmodule AccrueAdmin.Storybook.CustomerPageScenarios do
 
     [
       Map.merge(subscription, %{
-        id: "25700000-0000-4000-8000-000000000011",
+        id: "c11a011f-4b86-4982-91b6-25923bd6f261",
         processor_id: display_id
       }),
       Map.merge(subscription, %{
-        id: "25700000-0000-4000-8000-000000000012",
+        id: "c5bce953-44e8-405a-930b-8ba812099e02",
         processor_id: display_id
       })
     ]

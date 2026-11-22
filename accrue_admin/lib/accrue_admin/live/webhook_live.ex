@@ -15,6 +15,7 @@ defmodule AccrueAdmin.Live.WebhookLive do
     AppShell,
     Detail,
     DetailDrawer,
+    Disclosure,
     FlashGroup,
     IdBadge,
     JsonViewer,
@@ -308,9 +309,7 @@ defmodule AccrueAdmin.Live.WebhookLive do
         </div>
 
         <details :if={@webhook} id={"webhook-activity-#{@webhook.id}"} class="ax-detail-section" data-ax-lazy-activity phx-hook="PreserveDisclosure" phx-click="load_activity">
-          <summary class="ax-detail-section-head ax-disclosure-summary" aria-controls="webhook-activity-content">
-            <span class="ax-detail-section-title">Activity</span>
-          </summary>
+          <Disclosure.summary label="Activity" aria-controls="webhook-activity-content" />
 
           <section id="webhook-activity-content">
             <p
@@ -345,9 +344,7 @@ defmodule AccrueAdmin.Live.WebhookLive do
         </details>
 
         <details :if={@webhook} id="webhook-raw-payload" class="ax-detail-section" data-ax-lazy-json phx-hook="PreserveDisclosure" phx-click="load_raw_json">
-          <summary class="ax-detail-section-head ax-disclosure-summary" aria-controls="webhook-payload-content">
-            <span class="ax-detail-section-title">Raw payload</span>
-          </summary>
+          <Disclosure.summary label="Raw payload" aria-controls="webhook-payload-content" />
 
           <section id="webhook-payload-content">
             <JsonViewer.json_viewer

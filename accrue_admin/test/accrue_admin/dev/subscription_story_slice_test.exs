@@ -119,7 +119,7 @@ defmodule AccrueAdmin.SubscriptionStorySliceTest do
     document = Floki.parse_document!(story_html)
     text = Floki.text(document)
 
-    assert Floki.text(Floki.find(document, "h1")) =~ "Acme"
+    assert Floki.text(Floki.find(document, "h1")) =~ "Alder Basin Research"
     assert text =~ "Active"
     assert text =~ "Lifecycle state"
     assert text =~ "Billed customer"
@@ -133,26 +133,27 @@ defmodule AccrueAdmin.SubscriptionStorySliceTest do
              Floki.find(document, "#subscription-summary-id"),
              "data-clipboard-text"
            ) ==
-             ["sub_cadence_active"]
+             ["sub_1R6xK9pQ3vM2aT7cW8hN"]
 
     assert Floki.find(document, "[data-ax-summary-list] dt")
            |> Enum.map(&Floki.text/1) == [
              "Active authorization scope",
              "Billed customer",
              "Billed owner",
+             "Current period",
+             "Renews / ends",
              "Subscription record ID",
+             "Lifecycle state",
              "Provider status",
+             "Subscription recurring amount (MRR)",
+             "Billing evidence",
+             "Plan / price",
+             "Cancellation",
+             "Seats / quantity",
              "Provider",
              "Provider-created time",
              "Recorded in Accrue",
-             "Subscription recurring amount (MRR)",
-             "Lifecycle state",
-             "Billing evidence",
-             "Plan / price",
-             "Current period",
-             "Cancellation",
-             "Renews / ends",
-             "Seats / quantity"
+             "Billed owner record"
            ]
 
     assert Floki.attribute(Floki.find(document, "dl a"), "href") == [

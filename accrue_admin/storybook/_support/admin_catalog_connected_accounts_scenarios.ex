@@ -10,18 +10,18 @@ if Mix.env() != :prod do
     @collection_id "screen.connected-account.collection"
     @detail_id "screen.connected-account.detail"
     @flow_id "flow.connected-account-investigation"
-    @organization_id "storybook-connected-accounts"
-    @stress_organization_id "storybook-connected-accounts-harbor-market-stress"
-    @account_id "00000000-0000-0000-0000-000000002586"
-    @unknown_account_id "00000000-0000-0000-0000-000000002587"
-    @boundary_account_id "00000000-0000-0000-0000-000000002588"
-    @ownerless_account_id "00000000-0000-0000-0000-000000002589"
-    @long_account_id "00000000-0000-0000-0000-000000002590"
-    @duplicate_account_id_a "00000000-0000-0000-0000-000000002591"
-    @duplicate_account_id_b "00000000-0000-0000-0000-000000002592"
-    @detail_boundary_account_id "00000000-0000-0000-0000-000000002594"
-    @ready_organization_id "storybook-connected-accounts-ready"
-    @empty_organization_id "storybook-connected-accounts-empty"
+    @organization_id "5e07b9e7-541b-42fd-8e8d-048c08922916"
+    @stress_organization_id "584bea71-96b0-4939-b135-61467c4c54b5"
+    @account_id "54c6ba10-1a7a-47fd-8f4f-c1ae9ce1b1c4"
+    @unknown_account_id "5f935f46-5c2c-4b95-8807-d1cb1bf3088e"
+    @boundary_account_id "6578a27b-f9f5-4782-a4be-8c622b7442dd"
+    @ownerless_account_id "6c7c1cf4-5d5a-4e2b-ad02-ffb7458a2593"
+    @long_account_id "6f0aa424-1b70-4af8-ba7c-ff432b14de6d"
+    @duplicate_account_id_a "7b88cc1c-0dfa-4db3-abd3-d8d86715eb11"
+    @duplicate_account_id_b "7cb651b6-8fa1-45d2-8bb5-8f872a754fbb"
+    @detail_boundary_account_id "96c9fa53-2c9e-4161-8d58-652e98591c76"
+    @ready_organization_id "59f1e2c9-9e63-4691-9779-c93cd3fd066f"
+    @empty_organization_id "99d7f084-f7de-44db-86a7-19cfaee7b29b"
     @collection_states ~w(default first_run_empty queue_empty filtered_empty loading stale_unknown boundary long_content duplicate_labels)
     @detail_states ~w(default review_override stale_unknown boundary owner_identity_unknown long_content)
 
@@ -87,7 +87,7 @@ if Mix.env() != :prod do
         duplicate_a: @duplicate_account_id_a,
         duplicate_b: @duplicate_account_id_b,
         detail_boundary: @detail_boundary_account_id,
-        ready: "00000000-0000-0000-0000-000000002593"
+        ready: "8e311de5-9d3d-4c11-b3fa-1b653d9207fb"
       }
     end
 
@@ -98,9 +98,9 @@ if Mix.env() != :prod do
     def owner_scope(organization_id \\ @organization_id) when is_binary(organization_id) do
       %OwnerScope{
         mode: :organization,
-        current_admin: %{id: "storybook-connected-account-actor", role: :admin},
+        current_admin: %{id: "90565877-75c3-4ed7-8c7e-2bbfef20dc2c", role: :admin},
         organization_id: organization_id,
-        organization_slug: organization_id,
+        organization_slug: organization_slug(organization_id),
         organization_display_name:
           case organization_id do
             @ready_organization_id -> "Willow Home Services"
@@ -111,14 +111,23 @@ if Mix.env() != :prod do
         platform_admin?: false,
         admin_org_ids: [organization_id],
         active_organization_id: organization_id,
-        active_organization_slug: organization_id
+        active_organization_slug: organization_slug(organization_id)
       }
     end
+
+    defp organization_slug(@organization_id), do: "storybook-connected-accounts"
+
+    defp organization_slug(@stress_organization_id),
+      do: "storybook-connected-accounts-harbor-market-stress"
+
+    defp organization_slug(@ready_organization_id), do: "storybook-connected-accounts-ready"
+    defp organization_slug(@empty_organization_id), do: "storybook-connected-accounts-empty"
+    defp organization_slug(id), do: id
 
     defp global_owner_scope do
       %OwnerScope{
         mode: :global,
-        current_admin: %{id: "storybook-connected-account-global-actor", role: :admin},
+        current_admin: %{id: "05788c74-5ea8-45c1-99ac-89a26299dd54", role: :admin},
         organization_id: nil,
         organization_slug: nil,
         organization_display_name: nil,

@@ -278,9 +278,9 @@ defmodule AccrueAdmin.OverlayComponentsTest do
           """
         end)
 
-      assert html =~ "ax-field-list"
-      assert html =~ ~s(class="ax-field-label")
-      assert html =~ ~s(class="ax-field-value")
+      fields = Floki.parse_fragment!(html)
+      assert Floki.text(Floki.find(fields, "dl.ax-field-list dt.ax-field-label")) == "Processor"
+      assert Floki.text(Floki.find(fields, "dl.ax-field-list dd.ax-field-value")) == "stripe"
     end
   end
 

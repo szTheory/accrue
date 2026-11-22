@@ -1054,34 +1054,37 @@ defmodule AccrueAdmin.Copy do
 
   def charge_refund_created_info,
     do:
-      "Refund recorded from the provider response. Check payment activity for settlement updates."
+      "The payment processor reported this refund as successful. Check payment activity for settlement updates."
 
   def charge_refund_pending_info,
-    do: "Refund pending. Check payment activity for updates; Accrue will not retry automatically."
+    do:
+      "The payment processor is still processing this refund. Accrue will not retry automatically."
 
   def charge_refund_declined_info,
-    do:
-      "The provider declined this refund. No refund was accepted. Check payment activity for the source-confirmed result."
+    do: "The payment processor declined this refund. No refund was accepted."
 
   def charge_refund_unconfirmed_info,
     do:
-      "Outcome not confirmed. The request may have reached the provider. Check scoped payment activity before deciding whether another action is needed. After reviewing it, reload payment details before preparing another refund. Accrue will not retry automatically."
+      "The request may have reached the payment processor. Check payment activity, then reload payment details before preparing another refund. Accrue will not retry automatically."
 
   def charge_refund_reconciliation_required_info,
     do:
       "Review scoped payment activity before preparing another refund. Reload payment details after that review to see the current refund records."
 
-  def charge_refund_step_up_message(payment_identity),
-    do: "Verify your identity to issue a refund for payment #{payment_identity}."
+  def charge_refund_verification_title, do: "Verify your identity"
 
-  def charge_refund_dispatching_info(payment_identity),
+  def charge_refund_verification_message(%{kind: :totp}),
     do:
-      "Refund request for payment #{payment_identity} is processing. Wait for the status here; duplicate confirmation is blocked."
+      "Enter the code from your authenticator app to verify your admin account and send this refund."
 
-  def charge_refund_created_heading, do: "Refund created"
-  def charge_refund_pending_heading, do: "Refund pending"
-  def charge_refund_declined_heading, do: "Refund declined"
-  def charge_refund_unconfirmed_heading, do: "Refund status not confirmed"
+  def charge_refund_verification_message(%{kind: :password}),
+    do: "Enter your admin account password to send this refund."
+
+  def charge_refund_verification_message(_challenge),
+    do: "Verify your admin account to send this refund."
+
+  def charge_refund_dispatching_info,
+    do: "Wait here for the outcome of this request."
 
   def charge_refund_braintree_eligibility_info,
     do: "Refunds apply to settled or settling transactions. Pre-settlement voids are separate."

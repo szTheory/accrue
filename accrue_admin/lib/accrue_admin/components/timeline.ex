@@ -46,6 +46,7 @@ defmodule AccrueAdmin.Components.Timeline do
                 <time
                   :if={Map.get(item, :at) && not match?(%DateTime{}, Map.get(item, :at)) && !dashboard_activity?(@class)}
                   class="ax-timeline-time"
+                  datetime={Map.get(item, :datetime)}
                 ><%= Map.get(item, :at) %></time>
               </div>
               <StatusBadge.status_badge :if={Map.get(item, :status)} status={Map.get(item, :status)} tone={tone(item)} />
