@@ -5918,12 +5918,17 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
            ]
 
     [invoice_events_source_href] = Floki.attribute(invoice_events_action, "data-source-href")
-    invoice_events_filter = URI.decode_query(URI.parse(invoice_events_source_href).query)
+    invoice_events_source = URI.parse(invoice_events_source_href)
+    assert invoice_events_source.path == "/billing/events"
+    invoice_events_filter = URI.decode_query(invoice_events_source.query)
     invoice_id = AccrueAdmin.Storybook.PaymentPageScenarios.invoice_id()
 
-    assert invoice_events_filter["q"] == invoice_id
-    assert invoice_events_filter["subject_type"] == "Invoice"
-    refute Map.has_key?(invoice_events_filter, "subject_id")
+    assert invoice_events_filter == %{
+             "subject_id" => invoice_id,
+             "subject_type" => "Invoice"
+           }
+
+    refute Map.has_key?(invoice_events_filter, "q")
 
     {filtered_invoice_events, _next_cursor} =
       AccrueAdmin.Queries.Events.list(
@@ -6036,12 +6041,16 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     [flow_invoice_events_source] =
       Floki.attribute(flow_invoice_events_action, "data-source-href")
 
-    flow_invoice_events_filter =
-      URI.decode_query(URI.parse(flow_invoice_events_source).query)
+    flow_invoice_events_uri = URI.parse(flow_invoice_events_source)
+    assert flow_invoice_events_uri.path == "/billing/events"
+    flow_invoice_events_filter = URI.decode_query(flow_invoice_events_uri.query)
 
-    assert flow_invoice_events_filter["q"] == invoice_id
-    assert flow_invoice_events_filter["subject_type"] == "Invoice"
-    refute Map.has_key?(flow_invoice_events_filter, "subject_id")
+    assert flow_invoice_events_filter == %{
+             "subject_id" => invoice_id,
+             "subject_type" => "Invoice"
+           }
+
+    refute Map.has_key?(flow_invoice_events_filter, "q")
 
     [return_action] = Floki.find(invoice_step, "a[data-static-action='event-return']")
     assert Floki.text(return_action) == "Return to Events"
