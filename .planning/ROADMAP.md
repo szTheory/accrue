@@ -98,7 +98,10 @@ All six requirements and three phase verifications passed. The payment and refun
 **UI hint**: yes
 
 Plans:
+**Wave 1**
 - [ ] 262-01-PLAN.md — Preserve filtered return through both authorized billing Subject paths.
+
+**Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 262-02-PLAN.md — Show the coherent invoice event job, safe alternatives, and source-linked review evidence.
 
 ### Phase 263: Payment/refund action visibility and flow parity
