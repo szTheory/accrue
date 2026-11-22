@@ -122,7 +122,7 @@ defmodule AccrueAdmin.EventLiveTest do
       |> Floki.attribute("href")
       |> List.first()
 
-    assert html =~ "Back to Audit Events"
+    assert html =~ "Return to Events"
     assert URI.parse(return_href).path == "/billing/events"
 
     assert URI.parse(return_href).query
@@ -131,6 +131,126 @@ defmodule AccrueAdmin.EventLiveTest do
              "q" => "payment",
              "type" => "invoice.payment_failed"
            }
+  end
+
+  test "event invoice Subject is primary, removes duplicate webhook evidence, and preserves filtered return",
+       %{conn: conn, event: event, invoice: invoice, webhook: webhook} do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+
+    filtered_events =
+      "/billing/events?" <>
+        URI.encode_query(%{"q" => webhook.processor_event_id, "type" => event.type})
+
+    return = URI.encode_query(%{"return" => filtered_events})
+
+    assert {:ok, _event_view, event_html} =
+             live(conn, "/billing/events/#{event.id}?#{return}")
+
+    related_links =
+      event_html
+      |> Floki.parse_document!()
+      |> Floki.find("section.ax-related-resources a.ax-related-item")
+
+    assert length(related_links) == 2
+    [invoice_link, source_link] = related_links
+    assert Floki.text(invoice_link) =~ "View invoice"
+    assert Floki.text(source_link) =~ "Source webhook"
+    assert Floki.attribute(source_link, "href") == ["/billing/webhooks/#{webhook.id}"]
+    assert event_html =~ webhook.processor_event_id
+
+    invoice_href = invoice_link |> Floki.attribute("href") |> List.first()
+    assert URI.parse(invoice_href).path == "/billing/invoices/#{invoice.id}"
+    invoice_query = invoice_href |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+    returned_events = Map.fetch!(invoice_query, "return_to")
+
+    assert URI.parse(returned_events).path == "/billing/events"
+
+    assert URI.parse(returned_events).query |> URI.decode_query() == %{
+             "q" => webhook.processor_event_id,
+             "type" => event.type
+           }
+
+    assert {:ok, _invoice_view, invoice_html} = live(conn, invoice_href)
+
+    [return_link] =
+      Floki.find(Floki.parse_document!(invoice_html), "nav[aria-label='Breadcrumb'] a")
+
+    assert Floki.text(return_link) =~ "Return to Events"
+    assert Floki.attribute(return_link, "href") == [returned_events]
+  end
+
+  test "event payment Subject preserves filtered return and replaces a forged owner with current scope",
+       %{conn: conn} do
+    organization_id = "org_event_payment_return"
+    organization_slug = "event-payment-return"
+    customer = insert_customer(%{owner_type: "Organization", owner_id: organization_id})
+    charge = insert_charge(customer, %{processor_id: "ch_event_payment_return"})
+
+    {:ok, event} =
+      Events.record(%{
+        type: "charge.succeeded.event_payment_return",
+        subject_type: "Charge",
+        subject_id: charge.id,
+        actor_type: "system",
+        actor_id: "system"
+      })
+
+    conn =
+      Phoenix.ConnTest.init_test_session(conn,
+        admin_token: "admin",
+        active_organization_id: organization_id,
+        active_organization_slug: organization_slug,
+        admin_organization_ids: [organization_id]
+      )
+
+    forged_return =
+      "/billing/events?" <>
+        URI.encode_query(%{
+          "org" => "forged-organization",
+          "q" => event.type,
+          "subject_type" => "Charge",
+          "type" => event.type,
+          "unsupported" => "discarded"
+        })
+
+    return = URI.encode_query(%{"return" => forged_return})
+
+    assert {:ok, _event_view, event_html} =
+             live(
+               conn,
+               "/billing/events/#{event.id}?org=#{organization_slug}&#{return}"
+             )
+
+    [payment_link] =
+      Floki.find(
+        Floki.parse_document!(event_html),
+        "section.ax-related-resources a.ax-related-item"
+      )
+
+    assert Floki.text(payment_link) =~ "View payment"
+    payment_href = payment_link |> Floki.attribute("href") |> List.first()
+    payment_uri = URI.parse(payment_href)
+    assert payment_uri.path == "/billing/payments/#{charge.id}"
+    payment_query = payment_uri.query |> URI.decode_query()
+    assert payment_query["org"] == organization_slug
+
+    returned_events = Map.fetch!(payment_query, "return_to")
+    returned_uri = URI.parse(returned_events)
+    assert returned_uri.path == "/billing/events"
+
+    assert URI.decode_query(returned_uri.query) == %{
+             "org" => organization_slug,
+             "q" => event.type,
+             "subject_type" => "Charge",
+             "type" => event.type
+           }
+
+    assert {:ok, _payment_view, payment_html} = live(conn, payment_href)
+
+    [return_link] =
+      Floki.find(Floki.parse_document!(payment_html), "nav[aria-label='Breadcrumb'] a")
+
+    assert Floki.attribute(return_link, "href") == [returned_events]
   end
 
   test "event detail from Recent activity returns to the current authorized organization", %{
@@ -274,6 +394,29 @@ defmodule AccrueAdmin.EventLiveTest do
     assert html =~ "No linked billing records are available."
   end
 
+  test "omits a billing Subject link when its referenced invoice is missing", %{conn: conn} do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+
+    {:ok, event} =
+      Events.record(%{
+        type: "invoice.payment_failed.missing_subject",
+        subject_type: "Invoice",
+        subject_id: "missing_invoice_event_subject",
+        actor_type: "system"
+      })
+
+    assert {:ok, _view, html} = live(conn, "/billing/events/#{event.id}")
+
+    related_links =
+      html
+      |> Floki.parse_document!()
+      |> Floki.find("section.ax-related-resources a.ax-related-item")
+
+    assert related_links == []
+    assert html =~ "No linked billing records are available."
+    refute html =~ "/billing/invoices/missing_invoice_event_subject"
+  end
+
   test "EventLive Related card links to source webhook when caused_by_webhook_event_id present",
        %{
          conn: conn,
@@ -334,7 +477,10 @@ defmodule AccrueAdmin.EventLiveTest do
          event: event
        } do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
-    assert {:ok, view, _html} = live(conn, "/billing/events/#{event.id}")
+    filtered_events = "/billing/events?" <> URI.encode_query(%{"type" => event.type})
+    return = URI.encode_query(%{"return" => filtered_events})
+
+    assert {:ok, view, _html} = live(conn, "/billing/events/#{event.id}?#{return}")
 
     on_exit(fn -> Application.delete_env(:accrue_admin, :phase238_read_failure_fixture) end)
     Application.put_env(:accrue_admin, :phase238_read_failure_fixture, :event_detail)
@@ -345,6 +491,7 @@ defmodule AccrueAdmin.EventLiveTest do
     assert html =~ "Event record unavailable"
     assert html =~ "Retry read"
     refute html =~ event.type
+    refute html =~ "/billing/invoices/#{event.subject_id}"
     refute html =~ "fixture database unavailable"
 
     Application.delete_env(:accrue_admin, :phase238_read_failure_fixture)
@@ -352,6 +499,8 @@ defmodule AccrueAdmin.EventLiveTest do
 
     assert html =~ event.type
     refute html =~ ~s(data-role="event-unavailable")
+    assert html =~ "return_to="
+    assert html =~ URI.encode_www_form(filtered_events)
   end
 
   test "renders one factual summary with copyable exact identities", %{conn: conn, event: event} do
@@ -392,7 +541,7 @@ defmodule AccrueAdmin.EventLiveTest do
       read_unavailable?: false,
       event: event,
       related_items: [],
-      return_destination: %{path: "/billing/events", label: "Back to Audit Events"}
+      return_destination: %{path: "/billing/events", label: "Return to Events"}
     }
 
     html = Phoenix.LiveViewTest.render_component(&AccrueAdmin.Live.EventLive.render/1, assigns)
