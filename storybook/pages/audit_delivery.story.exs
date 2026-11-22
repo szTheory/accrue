@@ -148,6 +148,24 @@ defmodule AccrueAdmin.Storybook.Pages.AuditDelivery do
         label = node |> Floki.text() |> String.trim()
 
         cond do
+          label == "Invoice events" and is_binary(href) and
+              String.starts_with?(href, "/billing/events") ->
+            attrs =
+              attrs
+              |> List.keystore("data-source-href", 0, {"data-source-href", href})
+              |> List.keystore(
+                "data-static-action",
+                0,
+                {"data-static-action", "invoice-events-handoff"}
+              )
+              |> List.keystore(
+                "href",
+                0,
+                {"href", "../pages/audit_delivery?tab=event_collection_default"}
+              )
+
+            {"a", attrs, children}
+
           String.ends_with?(label, "View invoice") and is_binary(href) and
               String.starts_with?(href, "/billing/invoices/") ->
             attrs =

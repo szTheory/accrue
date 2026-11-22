@@ -5906,6 +5906,37 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     invoice_html =
       render_story(AccrueAdmin.Storybook.Pages.AuditDelivery, %{tab: :event_invoice_subject})
 
+    invoice_document = Floki.parse_document!(invoice_html)
+
+    [invoice_events_action] =
+      Floki.find(invoice_document, "a[data-static-action='invoice-events-handoff']")
+
+    assert Floki.text(invoice_events_action) =~ "Invoice events"
+
+    assert Floki.attribute(invoice_events_action, "href") == [
+             "../pages/audit_delivery?tab=event_collection_default"
+           ]
+
+    [invoice_events_source_href] = Floki.attribute(invoice_events_action, "data-source-href")
+    invoice_events_filter = URI.decode_query(URI.parse(invoice_events_source_href).query)
+    invoice_id = AccrueAdmin.Storybook.PaymentPageScenarios.invoice_id()
+
+    assert invoice_events_filter["q"] == invoice_id
+    assert invoice_events_filter["subject_type"] == "Invoice"
+    refute Map.has_key?(invoice_events_filter, "subject_id")
+
+    {filtered_invoice_events, _next_cursor} =
+      AccrueAdmin.Queries.Events.list(
+        filter: AccrueAdmin.Queries.Events.decode_filter(invoice_events_filter),
+        owner_scope: AccrueAdmin.Storybook.AdminCatalogAuditDeliveryScenarios.owner_scope(),
+        limit: 100
+      )
+
+    assert Enum.any?(filtered_invoice_events, fn event ->
+             event.type == "invoice.paid" and event.subject_type == "Invoice" and
+               event.subject_id == invoice_id
+           end)
+
     flow_html =
       render_story(AccrueAdmin.Storybook.Flows.AuditDelivery, %{tab: :event_investigation})
 
