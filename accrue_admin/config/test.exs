@@ -47,7 +47,7 @@ config :accrue_admin, :env, :test
 config :accrue_admin, AccrueAdmin.TestRepo,
   database: "accrue_admin_test#{System.get_env("MIX_TEST_PARTITION")}",
   pool: Ecto.Adapters.SQL.Sandbox,
-  pool_size: 10,
+  pool_size: String.to_integer(System.get_env("ACCRUE_ADMIN_TEST_POOL_SIZE", "10")),
   username: System.get_env("PGUSER", "postgres"),
   password: System.get_env("PGPASSWORD", "postgres"),
   hostname: System.get_env("PGHOST", "localhost"),

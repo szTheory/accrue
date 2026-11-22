@@ -171,7 +171,9 @@ defmodule AccrueAdmin.Live.EventsLive do
             },
             %{
               label: Copy.billing_events_table_column_subject(),
-              render: fn row -> subject_cell(row, @admin_mount_path, @current_owner_scope, :table) end
+              render: fn row ->
+                subject_cell(row, @admin_mount_path, @current_owner_scope, @params, :table)
+              end
             },
             %{label: Copy.billing_events_table_column_when(), render: &when_summary(&1, :table)},
             %{label: Copy.billing_events_table_column_actor(), render: &actor_summary/1},
@@ -181,7 +183,9 @@ defmodule AccrueAdmin.Live.EventsLive do
           card_fields={[
             %{
               label: Copy.billing_events_table_column_subject(),
-              render: fn row -> subject_cell(row, @admin_mount_path, @current_owner_scope, :card) end
+              render: fn row ->
+                subject_cell(row, @admin_mount_path, @current_owner_scope, @params, :card)
+              end
             },
             %{label: Copy.billing_events_table_column_when(), render: &when_summary(&1, :card)},
             %{label: Copy.billing_events_table_column_actor(), render: &actor_summary/1},
@@ -444,18 +448,28 @@ defmodule AccrueAdmin.Live.EventsLive do
       Map.get(params, "phase197_state") == "loading-skeleton"
   end
 
-  defp subject_cell(row, mount_path, owner_scope, surface) do
-    label =
+  defp subject_cell(row, mount_path, owner_scope, params, surface) do
+    record_label =
       case row.subject_type do
         "Charge" -> "Payment"
         "WebhookEvent" -> "Webhook"
         other -> other || "Record"
       end
 
+    label =
+      case row.subject_type do
+        "Invoice" -> "View invoice"
+        "Charge" -> "View payment"
+        _ -> record_label
+      end
+
+    copy_label = String.downcase(record_label)
+
     assigns = %{
       label: label,
       value: row.subject_id,
-      href: subject_href(row, mount_path, owner_scope),
+      copy_label: copy_label,
+      href: subject_href(row, mount_path, owner_scope, params),
       id: "event-record-#{surface}-#{row.id}"
     }
 
@@ -466,7 +480,7 @@ defmodule AccrueAdmin.Live.EventsLive do
         <span :if={!@href}><%= @label %></span>
       </:primary>
       <:secondary :if={@value}>
-        <IdBadge.id_badge id={@id} id_value={@value} label={"Copy #{String.downcase(@label)} ID"} copy_label={String.downcase(@label) <> " ID"} variant="plain" />
+        <IdBadge.id_badge id={@id} id_value={@value} label={"Copy #{@copy_label} ID"} copy_label={@copy_label <> " ID"} variant="plain" />
       </:secondary>
     </DataTable.identity_cell>
     """
@@ -509,22 +523,26 @@ defmodule AccrueAdmin.Live.EventsLive do
     ScopedPath.return_destination(mount_path, raw, owner_scope, nil, "/events").path
   end
 
-  defp subject_href(%{subject_type: "Customer", subject_id: id}, mount_path, scope),
+  defp subject_href(%{subject_type: "Customer", subject_id: id}, mount_path, scope, _params),
     do: ScopedPath.build(mount_path, "/customers/#{id}", scope)
 
-  defp subject_href(%{subject_type: "Subscription", subject_id: id}, mount_path, scope),
+  defp subject_href(%{subject_type: "Subscription", subject_id: id}, mount_path, scope, _params),
     do: ScopedPath.build(mount_path, "/subscriptions/#{id}", scope)
 
-  defp subject_href(%{subject_type: "Invoice", subject_id: id}, mount_path, scope),
-    do: ScopedPath.build(mount_path, "/invoices/#{id}", scope)
+  defp subject_href(%{subject_type: "Invoice", subject_id: id}, mount_path, scope, params) do
+    return_to = scoped_events_return(mount_path, scope, params)
+    ScopedPath.build(mount_path, "/invoices/#{id}", scope, %{"return_to" => return_to})
+  end
 
-  defp subject_href(%{subject_type: "Charge", subject_id: id}, mount_path, scope),
-    do: ScopedPath.build(mount_path, "/payments/#{id}", scope)
+  defp subject_href(%{subject_type: "Charge", subject_id: id}, mount_path, scope, params) do
+    return_to = scoped_events_return(mount_path, scope, params)
+    ScopedPath.build(mount_path, "/payments/#{id}", scope, %{"return_to" => return_to})
+  end
 
-  defp subject_href(%{subject_type: "WebhookEvent", subject_id: id}, mount_path, scope),
+  defp subject_href(%{subject_type: "WebhookEvent", subject_id: id}, mount_path, scope, _params),
     do: ScopedPath.build(mount_path, "/webhooks/#{id}", scope)
 
-  defp subject_href(_row, _mount_path, _scope), do: nil
+  defp subject_href(_row, _mount_path, _scope, _params), do: nil
 
   defp actor_summary(row) do
     assigns = %{

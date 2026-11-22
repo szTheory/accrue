@@ -150,7 +150,7 @@ defmodule AccrueAdmin.ScopedPath do
 
   defp return_label("/customers/" <> _id, _params), do: "Back to customers"
   defp return_label("", _params), do: "Back to Recent activity"
-  defp return_label("/events", _params), do: "Back to Audit Events"
+  defp return_label("/events", _params), do: "Return to Events"
   defp return_label("/webhooks", _params), do: "Back to webhooks"
   defp return_label("/coupons", _params), do: "Back to coupons"
   defp return_label("/promotion-codes", _params), do: "Back to promotion codes"

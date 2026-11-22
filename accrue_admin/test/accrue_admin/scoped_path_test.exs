@@ -170,7 +170,7 @@ defmodule AccrueAdmin.ScopedPathTest do
     for raw <- rejected do
       assert ScopedPath.return_destination("/billing", raw, scope, nil, "/events") == %{
                path: "/billing/events?org=acme",
-               label: "Back to Audit Events"
+               label: "Return to Events"
              }
     end
   end
@@ -205,7 +205,7 @@ defmodule AccrueAdmin.ScopedPathTest do
     cases = [
       {"/events",
        "q=invoice&type=paid&actor_type=admin&subject_type=Invoice&source_webhook_event_id=evt_1&subject_id=ignored",
-       "Back to Audit Events"},
+       "Return to Events"},
       {"/webhooks", "type=invoice.payment_failed&status=failed,dead&livemode=false&query=ignored",
        "Back to webhooks"},
       {"/coupons", "view=all&q=summer&valid=true&status=ignored", "Back to coupons"},
@@ -247,7 +247,7 @@ defmodule AccrueAdmin.ScopedPathTest do
         "/events"
       )
 
-    assert destination.label == "Back to Audit Events"
+    assert destination.label == "Return to Events"
     assert URI.parse(destination.path).path == "/admin/events"
 
     assert URI.parse(destination.path).query
@@ -303,7 +303,7 @@ defmodule AccrueAdmin.ScopedPathTest do
         ] do
       assert ScopedPath.return_destination("/admin", origin, scope, nil, "/events") == %{
                path: "/admin/events?org=acme",
-               label: "Back to Audit Events"
+               label: "Return to Events"
              }
     end
   end
