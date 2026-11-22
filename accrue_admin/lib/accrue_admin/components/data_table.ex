@@ -92,6 +92,7 @@ defmodule AccrueAdmin.Components.DataTable do
       |> assign_new(:failed_cursor, fn -> nil end)
       |> assign_new(:unavailable_title, fn -> "History unavailable" end)
       |> assign_new(:unavailable_copy, fn -> "This history could not be loaded. Try again." end)
+      |> assign_new(:unavailable_action_label, fn -> "Retry" end)
       |> assign_new(
         :partial_load_copy,
         fn -> "Some results could not be loaded. The rows shown may be incomplete. Try again." end
@@ -418,7 +419,7 @@ defmodule AccrueAdmin.Components.DataTable do
         <p class="ax-empty-title"><%= @unavailable_title %></p>
         <p class="ax-body"><%= @unavailable_copy %></p>
         <button type="button" phx-click="retry-read" phx-target={@myself} class="ax-button ax-button-secondary" data-role="retry-read">
-          Retry
+          <%= @unavailable_action_label %>
         </button>
       </div>
 

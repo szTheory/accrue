@@ -483,6 +483,11 @@ defmodule AccrueAdmin.EventsLiveTest do
 
     assert_list_state(filtered_html, contract, "filtered-empty")
     assert filtered_html =~ contract.states.filtered_empty
+    assert filtered_html =~ "No billing events found for these filters."
+
+    assert filtered_html =~
+             "Change the actor or source filters, or reset filters to widen the list."
+
     assert filtered_html =~ ~s(data-role="clear-filters")
     refute filtered_html =~ "Event summary unavailable"
     refute filtered_html =~ "History unavailable"
@@ -724,7 +729,7 @@ defmodule AccrueAdmin.EventsLiveTest do
 
     {:ok, invoice_event} =
       Events.record(%{
-        type: "invoice.paid.#{query}",
+        type: "invoice.paid",
         subject_type: "Invoice",
         subject_id: invoice.id,
         actor_type: "webhook",
@@ -734,7 +739,7 @@ defmodule AccrueAdmin.EventsLiveTest do
 
     {:ok, charge_event} =
       Events.record(%{
-        type: "charge.succeeded.#{query}",
+        type: "charge.succeeded",
         subject_type: "Charge",
         subject_id: charge.id,
         actor_type: "webhook",
@@ -775,13 +780,13 @@ defmodule AccrueAdmin.EventsLiveTest do
 
       table_row =
         document
-        |> Floki.find("tr[data-row-id]")
-        |> Enum.find(&(Floki.text(&1) =~ event.type))
+        |> Floki.find("tr[data-row-id='#{event.id}']")
+        |> List.first()
 
       card =
         document
-        |> Floki.find(".ax-data-table-card")
-        |> Enum.find(&(Floki.text(&1) =~ event.type))
+        |> Floki.find(".ax-data-table-card[data-row-id='#{event.id}']")
+        |> List.first()
 
       assert table_row
       assert card
@@ -811,6 +816,19 @@ defmodule AccrueAdmin.EventsLiveTest do
 
       assert String.trim(Floki.text(table_link)) == action_label
       assert String.trim(Floki.text(card_link)) == action_label
+
+      assert "ax-billing-subject-action" in (Floki.attribute(table_link, "class")
+                                             |> List.first()
+                                             |> String.split())
+
+      assert "ax-billing-subject-action" in (Floki.attribute(card_link, "class")
+                                             |> List.first()
+                                             |> String.split())
+
+      [event_action] = Floki.find(table_row, "a.ax-event-link")
+
+      assert String.trim(Floki.text(event_action)) ==
+               AccrueAdmin.Copy.billing_event_label(event.type)
 
       copy_selector =
         "[data-clipboard-text='#{record.id}'][aria-label='Copy #{record_kind} ID']"

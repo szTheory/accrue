@@ -159,9 +159,10 @@ defmodule AccrueAdmin.Live.EventsLive do
           render_filter_toolbar={false}
           empty_action_label="Reset filters"
           clear_href={clear_all_href(@params, @table_path)}
+          unavailable_action_label="Retry read"
           row_label={Copy.events_list_result_label_pair()}
           filter_submit_label={Copy.billing_events_apply_filters()}
-          unavailable_copy="Event history could not be loaded. Current results are not a complete history. Retry the read."
+          unavailable_copy="Event history is unavailable, so these results are incomplete. Retry the read to refresh them."
           partial_load_copy="More event history could not be loaded. The rows shown are incomplete. Retry to continue."
           columns={[
             %{
@@ -464,6 +465,7 @@ defmodule AccrueAdmin.Live.EventsLive do
       end
 
     href = subject_href(row, mount_path, owner_scope, params)
+    primary_action? = href && row.subject_type in ["Invoice", "Charge"]
 
     copy_label = String.downcase(record_label)
 
@@ -472,13 +474,14 @@ defmodule AccrueAdmin.Live.EventsLive do
       value: row.subject_id,
       copy_label: copy_label,
       href: href,
+      primary_action?: primary_action?,
       id: "event-record-#{surface}-#{row.id}"
     }
 
     ~H"""
     <DataTable.identity_cell layout="inline">
       <:primary>
-        <a :if={@href} href={@href} class="ax-link"><%= @label %></a>
+        <a :if={@href} href={@href} class={if(@primary_action?, do: "ax-link ax-billing-subject-action", else: "ax-link")}><%= @label %></a>
         <span :if={!@href}><%= @label %></span>
       </:primary>
       <:secondary :if={@value}>

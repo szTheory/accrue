@@ -4258,10 +4258,20 @@ html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] .ax-button-pri
   display: flex;
 }
 
+.ax-data-table-identity-primary > .ax-event-link {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ax-space-xs);
+  max-inline-size: 100%;
+  width: auto;
+}
+
 .ax-data-table-identity-primary > .ax-event-link > span {
   min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
   min-width: 0;
 }
 
@@ -5211,6 +5221,15 @@ details[open].ax-dropdown .ax-dropdown-panel {
   /* ax-type-exception: component-local typography is documented until this selector is migrated to a composed role utility in markup. */
   font-weight: 500;
   text-decoration: none;
+}
+
+.ax-data-table-grid .ax-link.ax-billing-subject-action,
+.ax-data-table-card .ax-link.ax-billing-subject-action {
+  color: var(--ax-accent-readable);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--ax-accent);
+  text-underline-offset: 0.15em;
 }
 
 .ax-data-table-identity-secondary a:not(.ax-button) {

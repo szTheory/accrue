@@ -64,7 +64,7 @@ defmodule AccrueAdmin.Storybook.Flows.AuditDelivery do
         <h2 class="ax-heading-md">Outcome, recovery, and return</h2>
         <p>{@contract.outcomes}</p>
         <p>{@contract.recovery}</p>
-        <a href={AdminCatalogStory.return_story_href(@contract.return_context)} data-catalog-return={@contract.return_context.entry_id}>{@contract.return_context.label}</a>
+        <a class="ax-button ax-button-secondary" href={AdminCatalogStory.return_story_href(@contract.return_context)} data-catalog-return={@contract.return_context.entry_id}>{@contract.return_context.label}</a>
       </section>
     </section>
     """

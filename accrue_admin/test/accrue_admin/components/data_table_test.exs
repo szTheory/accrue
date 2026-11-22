@@ -170,6 +170,10 @@ defmodule AccrueAdmin.DataTableTest do
        )
        |> Phoenix.Component.assign(:poll_interval_ms, Map.get(session, "poll_interval_ms", 5_000))
        |> Phoenix.Component.assign(:table_caption, Map.get(session, "table_caption"))
+       |> Phoenix.Component.assign(
+         :unavailable_action_label,
+         Map.get(session, "unavailable_action_label", "Retry")
+       )
        |> Phoenix.Component.assign(:limit, Map.get(session, "limit", 2))
        |> Phoenix.Component.assign(:total_count, Map.get(session, "total_count"))
        |> Phoenix.Component.assign(
@@ -202,6 +206,7 @@ defmodule AccrueAdmin.DataTableTest do
         bulk_action_label="Retry selected"
         bulk_action_event="retry_selected"
         row_label={{"result", "results"}}
+        unavailable_action_label={@unavailable_action_label}
         columns={[
           %{id: :label, label: "Label"},
           %{id: :status, label: "Status"},
@@ -249,6 +254,26 @@ defmodule AccrueAdmin.DataTableTest do
       end
 
       {:noreply, socket}
+    end
+  end
+
+  defmodule DefaultRetryTableLive do
+    use Phoenix.LiveView
+
+    alias AccrueAdmin.Components.DataTable
+
+    @impl true
+    def render(assigns) do
+      ~H"""
+      <.live_component
+        module={DataTable}
+        id="fixtures-default-retry"
+        query_module={AccrueAdmin.DataTableTest.FixtureQuery}
+        path="/admin/fixtures"
+        params={%{}}
+        columns={[%{id: :label, label: "Label"}]}
+      />
+      """
     end
   end
 
@@ -475,6 +500,8 @@ defmodule AccrueAdmin.DataTableTest do
     assert html =~ ~s(data-role="unavailable-state")
     assert html =~ ~s(role="alert")
     assert html =~ "History unavailable"
+    [retry_action] = Floki.find(Floki.parse_document!(html), "[data-role='retry-read']")
+    assert Floki.text(retry_action) |> String.trim() == "Retry"
     refute html =~ ~s(data-role="empty-state")
     refute html =~ "fixture database unavailable"
 
@@ -484,6 +511,29 @@ defmodule AccrueAdmin.DataTableTest do
     assert html =~ ~s(data-ax-state="populated")
     assert html =~ "Newest open"
     refute html =~ ~s(data-role="unavailable-state")
+  end
+
+  test "initial list failure can use a resource-specific retry label", %{conn: conn} do
+    FixtureStore.fail_lists()
+
+    {:ok, _view, html} =
+      live_isolated(conn, TableLive,
+        session: %{"params" => %{}, "unavailable_action_label" => "Retry read"}
+      )
+
+    [retry_action] = Floki.find(Floki.parse_document!(html), "[data-role='retry-read']")
+    assert Floki.text(retry_action) |> String.trim() == "Retry read"
+  end
+
+  test "initial list failure defaults to Retry when no resource-specific label is provided", %{
+    conn: conn
+  } do
+    FixtureStore.fail_lists()
+
+    {:ok, _view, html} = live_isolated(conn, DefaultRetryTableLive, session: %{})
+
+    [retry_action] = Floki.find(Floki.parse_document!(html), "[data-role='retry-read']")
+    assert Floki.text(retry_action) |> String.trim() == "Retry"
   end
 
   test "poll count failure keeps rows visible and an explicit retry recovers", %{conn: conn} do
@@ -539,6 +589,7 @@ defmodule AccrueAdmin.DataTableTest do
 
     assert html =~
              "Some results could not be loaded. The rows shown may be incomplete. Try again."
+
     assert html =~ ~s(role="alert")
 
     [retry] = Floki.find(Floki.parse_document!(html), "[data-role='retry-read']")

@@ -27,10 +27,10 @@ defmodule AccrueAdmin.Copy.BillingEvent do
   def events_list_first_run_empty_body,
     do: "Events appear when billing state changes are recorded."
 
-  def events_list_filtered_empty_title, do: "No billing events match these filters."
+  def events_list_filtered_empty_title, do: "No billing events found for these filters."
 
   def events_list_filtered_empty_body,
-    do: "Change the actor or source filters, or reset the filters."
+    do: "Change the actor or source filters, or reset filters to widen the list."
 
   def events_list_loading_label, do: "Loading billing events."
 

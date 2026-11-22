@@ -5903,6 +5903,9 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
         tab: :event_detail_subject_unavailable
       })
 
+    read_unavailable_html =
+      render_story(AccrueAdmin.Storybook.Pages.AuditDelivery, %{tab: :event_detail_unavailable})
+
     invoice_html =
       render_story(AccrueAdmin.Storybook.Pages.AuditDelivery, %{tab: :event_invoice_subject})
 
@@ -5947,6 +5950,23 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     refute unavailable_subject_html =~ "View invoice"
     assert unavailable_subject_html =~ "Related"
     assert unavailable_subject_html =~ "subject_unavailable"
+
+    read_unavailable_document = Floki.parse_document!(read_unavailable_html)
+
+    [unavailable_read] =
+      Floki.find(read_unavailable_document, "[data-role='event-unavailable']")
+
+    assert Floki.text(unavailable_read) =~ "Event record unavailable"
+
+    assert Floki.text(unavailable_read) =~
+             "Its identity and related evidence are unknown until the read succeeds."
+
+    [retry_read] = Floki.find(read_unavailable_document, "[data-role='retry-event-read']")
+    assert Floki.text(retry_read) == "Retry read"
+    refute read_unavailable_html =~ "invoice.paid"
+    refute read_unavailable_html =~ "INV-2026-1048"
+    assert Floki.find(read_unavailable_document, "section.ax-related-resources a") == []
+
     assert invoice_html =~ "Paid"
     assert invoice_html =~ "INV-2026-1048"
     assert invoice_html =~ "Riverside Dental"
@@ -5960,6 +5980,17 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     collection_document = Floki.parse_document!(collection_html)
     detail_document = Floki.parse_document!(detail_html)
     flow_document = Floki.parse_document!(flow_html)
+
+    [flow_return_link] =
+      Floki.find(flow_document, "a[data-catalog-return='screen.event.collection']")
+
+    assert "ax-button" in (Floki.attribute(flow_return_link, "class")
+                           |> List.first()
+                           |> String.split())
+
+    assert "ax-button-secondary" in (Floki.attribute(flow_return_link, "class")
+                                     |> List.first()
+                                     |> String.split())
 
     for document <- [collection_document, detail_document] do
       subject_actions = Floki.find(document, "a[data-static-action='subject-handoff']")
