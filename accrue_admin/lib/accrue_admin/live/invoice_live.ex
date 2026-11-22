@@ -1599,7 +1599,7 @@ defmodule AccrueAdmin.Live.InvoiceLive do
           href:
             ScopedPath.build(mount_path, "/events", scope, %{
               "subject_type" => "Invoice",
-              "subject_id" => invoice.id
+              "q" => invoice.id
             })
         }
       ]

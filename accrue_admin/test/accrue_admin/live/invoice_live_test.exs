@@ -187,6 +187,41 @@ defmodule AccrueAdmin.InvoiceLiveTest do
            )
   end
 
+  test "Invoice events handoff filters to the mounted invoice", %{
+    conn: conn,
+    invoice: invoice,
+    source_event: source_event
+  } do
+    {:ok, other_event} =
+      Events.record(%{
+        type: "invoice.paid.other_invoice",
+        subject_type: "Invoice",
+        subject_id: Ecto.UUID.generate(),
+        actor_type: "system"
+      })
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+
+    assert {:ok, _view, invoice_html} = live(conn, "/billing/invoices/#{invoice.id}")
+
+    [invoice_events_link] =
+      invoice_html
+      |> Floki.parse_document!()
+      |> Floki.find("a")
+      |> Enum.filter(&(String.trim(Floki.text(&1)) == "Invoice events"))
+
+    [href] = Floki.attribute(invoice_events_link, "href")
+
+    assert URI.decode_query(URI.parse(href).query) == %{
+             "q" => invoice.id,
+             "subject_type" => "Invoice"
+           }
+
+    assert {:ok, _events_view, events_html} = live(conn, href)
+    assert events_html =~ source_event.subject_id
+    refute events_html =~ other_event.subject_id
+  end
+
   test "missing invoice and customer references use neutral headings with a labelled local ID", %{
     conn: conn,
     invoice: invoice
