@@ -5,16 +5,16 @@ milestone_name: Systematic Admin UI Quality
 current_phase: 262
 current_phase_name: Audit Events record handoff and filtered return
 status: verifying
-stopped_at: Completed 262-02-PLAN.md
-last_updated: "2026-11-22T17:27:53.903Z"
+stopped_at: Completed 262-03-PLAN.md; gap re-verification pending
+last_updated: "2026-11-22T20:00:56.050Z"
 last_activity: 2026-11-22
-last_activity_desc: Phase 262 Plan 02 completed; ready for verification
-state_head: f710ec7fdb572bd7a05adadfa690ef00affceab1
+last_activity_desc: Phase 262 Plan 03 executed; gap re-verification pending
+state_head: 16c0a31cc7ef01c92c66c9aa22fd578a29914a32
 progress:
   total_phases: 4
   completed_phases: 0
-  total_plans: 2
-  completed_plans: 2
+  total_plans: 3
+  completed_plans: 3
   percent: 0
 ---
 
@@ -53,10 +53,10 @@ The owner accepted the specific visual-evidence deferral on 2026-11-20 to unbloc
 
 ## Current Position
 
-Phase: 262 (Audit Events record handoff and filtered return) — EXECUTING
-Plan: 2 of 2
-Status: Phase complete — ready for verification
-Last activity: 2026-11-22 — Phase 262 Plan 02 completed; ready for verification
+Phase: 262 (Audit Events record handoff and filtered return) — VERIFYING
+Plan: 3 of 3
+Status: verifying
+Last activity: 2026-11-22 — Phase 262 Plan 03 executed; gap re-verification pending
 
 
 ## Performance Metrics
@@ -359,6 +359,7 @@ Last activity: 2026-11-22 — Phase 262 Plan 02 completed; ready for verificatio
 | Phase 257.13 P03 | 62min | 3 tasks | 17 files |
 | Phase 262 P01 | 59min | 2 tasks | 9 files |
 | Phase 262 P02 | 73min | 2 tasks | 34 files |
+| Phase 262 P03 | 30min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -904,6 +905,9 @@ Last activity: 2026-11-22 — Phase 262 Plan 02 completed; ready for verificatio
 - [Phase 262]: Use local Storybook targets while preserving production href metadata.
 - [Phase 262]: Treat historical generic screenshots as unmatched context for the canonical invoice.paid scenario.
 - [Phase 262]: Keep mounted authorization, static composition, and visual geometry as separate evidence claims.
+- [Phase 262]: Static Invoice events links use exact subject_type and subject_id criteria matching production.
+- [Phase 262]: The actor-ID decoy is isolated with transaction rollback because the event ledger rejects deletes.
+- [Phase 262]: Phase 262 remains in verification pending independent gap re-verification.
 
 ### Pending Todos
 
@@ -1062,8 +1066,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-22T17:27:53.874Z
-Stopped at: Completed 262-02-PLAN.md
+Last session: 2026-11-22T19:59:05.455Z
+Stopped at: Completed 262-03-PLAN.md; gap re-verification pending
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):

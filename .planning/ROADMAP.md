@@ -94,10 +94,12 @@ All six requirements and three phase verifications passed. The payment and refun
 2. Invalid, foreign, unavailable, or unauthorized destinations do not replace the current authorized owner scope or imply access to a record the operator cannot inspect.
 3. A realistic billing-related event makes the actual retained entry action, billing record, and return context visible in the composed Storybook job; competing or duplicate destinations are consolidated or have a clear reason to remain.
 4. Mounted navigation/authorization evidence is distinct from the static Storybook review, so a successful render is not presented as proof of the server interaction.
-**Plans**: 2/2 plans executed
+**Plans**: 3/3 plans executed
 **UI hint**: yes
 
 Plans:
+- [x] 262-03-PLAN.md
+
 **Wave 1**
 - [x] 262-01-PLAN.md — Preserve filtered return through both authorized billing Subject paths.
 
@@ -146,7 +148,7 @@ Plans:
 
 | Phase | Plans Complete | Status | Completed |
 |---|---|---|---|
-| 262. Audit Events record handoff and filtered return | 2/2 | In Progress | — |
+| 262. Audit Events record handoff and filtered return | 3/3 | In Progress | — |
 | 263. Payment/refund action visibility and flow parity | 0/TBD | Not started | — |
 | 264. Invoice and Recent activity handoffs | 0/TBD | Not started | — |
 | 265. Shared UI quality and owner feedback checkpoint | 0/TBD | Not started | — |
