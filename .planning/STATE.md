@@ -28,9 +28,12 @@ See: .planning/PROJECT.md (updated 2026-11-21)
 
 **Previous milestone:** v1.69 Audience & Brand-Aligned Admin Experience is archived locally with a `tech_debt` override closeout. The audit records 16/16 requirements, 17/18 phase verifications, 5/5 integration seams, and 5/5 end-to-end flows. See [the v1.69 milestone audit](milestones/v1.69-MILESTONE-AUDIT.md).
 **Latest milestone:** v1.70 Admin UI Quality Continuation is completed and archived locally. All six requirements and three phase verifications passed. [Milestone audit](milestones/v1.70-MILESTONE-AUDIT.md)
+**Payments follow-up:** Owner review and the focused local checks are closed. Reopen on a reproduced job blocker, shared regression, or new operator evidence. [Decisions and evidence](notes/2026-11-21-admin-storybook-realistic-billing-scenarios.md#closeout-of-the-payments-follow-up)
 **Accepted evidence limit:** Phase 257.13 remains `gaps_found`: six of 142 assigned visual cases have exact current visual-region matches and 136 remain unassessed. The owner accepted this limit on 2026-11-20. Operator comprehension remains unmeasured and nonblocking under the approved automated-check and independent-review contract.
 **Delivery boundary:** Local implementation, verification and milestone archive. The mounted browser and refund checks used isolated test data and the Fake processor.
 **Next action:** At the next kickoff, consider the [Audit Events subject-link return job](milestones/v1.70-phases/261-diminishing-returns-checkpoint/261-NEXT-JOB.md). The [working role and priorities](notes/2026-11-21-admin-ui-quality-continuation.md) and [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md) carry forward the scope, evidence and separate timestamp task.
+
+[Pre-kickoff worktree checkpoint and wider verification findings](notes/2026-11-21-pre-milestone-worktree-checkpoint.md)
 
 ## Historical archive directories
 

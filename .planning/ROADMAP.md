@@ -87,10 +87,12 @@ These are directional priorities, not approved future milestones. Refresh them a
 | Priority | Candidate horizon | Entry trigger |
 |---|---|---|
 | 1 | Verify and preserve filtered return from Audit Events through related billing records. | Confirm the mounted subject-link route and affected destinations at the next approved scope. Recovery and Webhooks rise in priority on a specific reproduced task blocker. |
-| 2 | Complete additional existing Admin jobs across invoice/payment handoffs, activity context, Connect, and coupons; fix responsive, theme, copy, or hierarchy issues at their shared source. | Catalog and current owner feedback establish actionable gaps. Use only useful state/viewport evidence. |
+| 2 | Extend the task-first review to the invoice and Recent activity handoff. Sequence Recovery, Webhooks, Connect, and coupons by reproduced operator impact. | Start from the [Payment and refund owner feedback](notes/2026-11-21-admin-storybook-realistic-billing-scenarios.md) and apply the [adversarial review rubric](notes/2026-11-21-admin-storybook-adversarial-review.md) to the composed job and its Storybook patterns. Use the [Payment grid](notes/2026-11-21-admin-storybook-realistic-billing-scenarios.md#follow-up-on-page-alignment-and-proximity) as a reference for alignment and label–value spacing. |
 | 3 | Reassess remaining visual evidence limits and curated stories after selected jobs improve. | New evidence can change a design decision or verify a selected fix; no screenshot-count target. |
 | 4 | Consider host-brand-aware Portal customer journeys. | Admin work has diminishing returns and a concrete adopter or host need authorizes a separate scope. |
 
+Consider the [Needs attention queue seed](seeds/SEED-261121-td4-billing-operator-work-queue.md) when reviewing Admin priorities. Re-rank it if operators repeatedly miss actionable work across existing destinations.
+
 ## Next
 
-v1.70 is archived locally. The next milestone kickoff can use the [Phase 261 recommendation](milestones/v1.70-phases/261-diminishing-returns-checkpoint/261-NEXT-JOB.md) and [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md).
+v1.70 is archived locally. The proposed v1.71 scope is [Audit Events and billing-record handoffs](notes/2026-11-21-admin-ui-quality-continuation.md#proposed-v171-audit-events-and-billing-record-handoffs). The kickoff follows the [Phase 261 recommendation](milestones/v1.70-phases/261-diminishing-returns-checkpoint/261-NEXT-JOB.md) and [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md).

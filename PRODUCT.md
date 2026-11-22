@@ -67,6 +67,7 @@ The established voice is measured, exact, native, and durable. Use direct, calm 
 3. **Serve routine work and deeper investigation together.** Keep common tasks discoverable and preserve precise diagnostic information for operators who need it.
 4. **Reduce surprise and inconsistency.** Use familiar interaction conventions and coherent domain language; each refinement should strengthen the shared system.
 5. **Reduce operator effort without hiding consequences.** Automate supported work where useful, retain necessary human decisions, and make action outcomes truthful and inspectable.
+6. **Group related information with spacing first.** Use proximity, alignment, and typography to establish hierarchy across Admin and customer-facing UI. Use cards and separator lines sparingly where they make a meaningful boundary clearer.
 
 ## Accessibility & Inclusion
 

@@ -13,6 +13,8 @@ The brandbook describes the voice as “A careful bookkeeper explaining what hap
 
 Normal sample stories should read like billing for a dental practice, a SaaS team, or a marketplace business—not a description of the test harness. Keep private UUIDs and fixture routing keys stable where they bind evidence; human-facing names, contacts, invoice references, and processor references should represent the scenario's business. All examples remain invented and local; plausible values are not live-provider evidence or adopter validation.
 
+The [v1.70 closeout feedback](2026-11-21-admin-storybook-realistic-billing-scenarios.md) traces how stress records still reached the default Payments journey and records the follow-up check for the full rendered task.
+
 ## Delivered changes
 
 - The customer list omits Owner type when the current scope offers no meaningful choice. Mixed types remain filterable, and active URL predicates remain visible and removable, including a type absent from current records.

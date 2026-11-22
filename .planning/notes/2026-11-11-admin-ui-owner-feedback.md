@@ -72,6 +72,7 @@ Additional composed jobs: `flow.activity-development-review`, `flow.recovery-cam
 
 ## Pending work index
 
+- [Keep Phoenix Storybook review controls visually distinct from Admin](../todos/pending/2026-11-21-keep-storybook-workbench-styling-native.md) — v1.70 closeout feedback, with Billing Records as the first correction.
 - [Clarify Admin navigation counts and invoice naming](../todos/pending/2026-11-11-clarify-admin-navigation-counts-and-invoice-naming.md) — F01, F04.
 - [Unify record identity hierarchy and copy feedback](../todos/pending/2026-11-11-unify-record-identity-hierarchy-and-copy-feedback.md) — F02, F10, F14.
 - [Unify Admin filters and stabilize layout](../todos/pending/2026-11-11-unify-admin-filters-and-stabilize-layout.md) — F03, F05, F06, F07, F08, F16.
