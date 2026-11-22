@@ -4029,6 +4029,21 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     render_catalog(AccrueAdmin.Dev.AdminCatalog.entry!(entry_id), state)
   end
 
+  defp render_story(AccrueAdmin.Storybook.Pages.AuditDelivery, assigns) do
+    AccrueAdmin.Storybook.Pages.AuditDelivery.render(assigns)
+    |> Phoenix.HTML.Safe.to_iodata()
+    |> IO.iodata_to_binary()
+  end
+
+  defp render_story(story, assigns) do
+    Phoenix.LiveViewTest.__render_component__(
+      AccrueAdmin.Endpoint,
+      fn story_assigns -> apply(story, :render, [story_assigns]) end,
+      assigns,
+      []
+    )
+  end
+
   defp rendered_catalog_inventory(entries) do
     root = Path.expand("../../../../", __DIR__)
     static_actions = static_action_sources(root)
@@ -5868,7 +5883,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert event_detail.production_renderer == "AccrueAdmin.Live.EventLive.render/1"
 
     required_dimensions =
-      ~w[loading empty permission_disabled failure success unknown_stale_evidence boundary long_content duplicate_display_labels responsive]
+      ~w[loading empty permission_disabled failure missing_evidence success unknown_stale_evidence boundary long_content duplicate_display_labels responsive]
 
     for entry <- [event_collection, event_detail] do
       assert Map.keys(entry.state_dimensions) |> Enum.sort() == Enum.sort(required_dimensions)
@@ -5877,9 +5892,22 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert Enum.all?(event_collection.ownership, fn {_role, value} -> is_binary(value) end)
     assert Enum.all?(event_detail.ownership, fn {_role, value} -> is_binary(value) end)
 
-    collection_html = render_catalog(event_collection.id, "default")
-    detail_html = render_catalog(event_detail.id, "default")
-    flow_html = render_catalog(flow.id, "journey")
+    collection_html =
+      render_story(AccrueAdmin.Storybook.Pages.AuditDelivery, %{tab: :event_collection_default})
+
+    detail_html =
+      render_story(AccrueAdmin.Storybook.Pages.AuditDelivery, %{tab: :event_detail_default})
+
+    unavailable_subject_html =
+      render_story(AccrueAdmin.Storybook.Pages.AuditDelivery, %{
+        tab: :event_detail_subject_unavailable
+      })
+
+    invoice_html =
+      render_story(AccrueAdmin.Storybook.Pages.AuditDelivery, %{tab: :event_invoice_subject})
+
+    flow_html =
+      render_story(AccrueAdmin.Storybook.Flows.AuditDelivery, %{tab: :event_investigation})
 
     assert collection_html =~ "View invoice",
            "the event collection must show its actual invoice action"
@@ -5889,13 +5917,61 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     assert collection_html =~ "invoice.paid"
     assert detail_html =~ "invoice.paid"
+    assert collection_html =~ "subject_type=Invoice"
+    assert detail_html =~ "subject_type=Invoice"
+    assert unavailable_subject_html =~ "invoice.paid"
+    refute unavailable_subject_html =~ "View invoice"
+    assert unavailable_subject_html =~ "Related"
+    assert unavailable_subject_html =~ "subject_unavailable"
+    assert invoice_html =~ "Paid"
+    assert invoice_html =~ "INV-2026-1048"
+    assert invoice_html =~ "Riverside Dental"
+    assert invoice_html =~ "$126.40"
     assert flow_html =~ "INV-2026-1048"
     assert flow_html =~ "Riverside Dental"
     assert flow_html =~ "$126.40"
     assert flow_html =~ "Return to Events"
-    assert flow_html =~ "type=invoice.paid"
-    assert flow_html =~ "subject_type=Invoice"
     assert flow_html =~ ~s(data-catalog-return="screen.event.collection")
+
+    collection_document = Floki.parse_document!(collection_html)
+    detail_document = Floki.parse_document!(detail_html)
+    flow_document = Floki.parse_document!(flow_html)
+
+    for document <- [collection_document, detail_document] do
+      [subject_action] = Floki.find(document, "a[data-static-action='subject-handoff']")
+
+      assert Floki.attribute(subject_action, "href") == [
+               "../pages/audit_delivery?tab=event_invoice_subject"
+             ]
+
+      [source_href] = Floki.attribute(subject_action, "data-source-href")
+
+      assert source_href =~
+               "/billing/invoices/#{AccrueAdmin.Storybook.PaymentPageScenarios.invoice_id()}?return_to="
+
+      assert source_href =~ "invoice.paid"
+      assert source_href =~ "subject_type"
+    end
+
+    assert Enum.map(
+             Floki.find(flow_document, "[data-flow-step]"),
+             &(Floki.attribute(&1, "id") |> List.first())
+           ) == [
+             "event-entry",
+             "event-review",
+             "event-billing-subject",
+             "event-return"
+           ]
+
+    [invoice_step] = Floki.find(flow_document, "[data-flow-step='event-billing-subject']")
+
+    [return_action] = Floki.find(invoice_step, "a[data-static-action='event-return']")
+    assert Floki.text(return_action) == "Return to Events"
+    assert Floki.attribute(return_action, "href") == ["#event-return"]
+
+    assert Floki.attribute(return_action, "data-source-href") == [
+             "/billing/events?view=all&type=invoice.paid&subject_type=Invoice"
+           ]
 
     assert Enum.map(flow.flow_contract.steps, & &1.id) == [
              "event-entry",
@@ -5904,9 +5980,8 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
              "event-return"
            ]
 
-    flow_document = Floki.parse_document!(flow_html)
-    [invoice_step] = Floki.find(flow_document, ~s([data-flow-step="event-billing-subject"]))
     assert Floki.find(invoice_step, "button[phx-click], form[phx-submit]") == []
+    assert Floki.find(invoice_step, "button[data-static-action='confirm-invoice']") == []
   end
 
   test "webhook recovery flow renders inspection before confirmation and local recovery before return" do

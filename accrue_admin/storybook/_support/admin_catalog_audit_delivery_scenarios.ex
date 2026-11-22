@@ -4,13 +4,19 @@ if Mix.env() != :prod do
 
     import Ecto.Query
 
+    alias Accrue.Billing.Invoice
     alias Accrue.Events.Event
     alias AccrueAdmin.{OwnerScope, ScopedPath, TestRepo}
+    alias AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios
+    alias AccrueAdmin.Storybook.PaymentPageScenarios
 
     @event_collection_id "screen.event.collection"
     @event_detail_id "screen.event.detail"
     @event_flow_id "flow.event-investigation"
     @event_type "admin.audit.delivery_observed"
+    @paid_invoice_event_type "invoice.paid"
+    @paid_invoice_id PaymentPageScenarios.invoice_id()
+    @paid_invoice_story_href "../pages/audit_delivery?tab=event_invoice_subject"
     @webhook_id "9dfd4730-3b71-4c8f-8454-3a2214c1e2e4"
     @webhook_succeeded_id "a4f66a77-68ec-4348-910e-a6949254f032"
     @webhook_long_id "a82e1c73-6330-41a9-b274-cd3a93f4541c"
@@ -57,7 +63,8 @@ if Mix.env() != :prod do
             "EventLive.render/1 backed by a deterministic local event record"
           )
 
-        {@event_detail_id, state} when state in ["unavailable", "long_content"] ->
+        {@event_detail_id, state}
+        when state in ["unavailable", "long_content", "subject_unavailable"] ->
           scenario(
             entry_id,
             state,
@@ -137,6 +144,70 @@ if Mix.env() != :prod do
     @doc "Returns the exact webhook identifier paired with the event fixture."
     def webhook_id, do: @webhook_id
 
+    @doc "Builds the canonical paid invoice using the existing static InvoiceLive assigns shape."
+    def paid_invoice_assigns!(
+          return_path \\ "../flows/audit_delivery?tab=event_investigation#event-return"
+        ) do
+      scope = owner_scope()
+      mount_path = "/billing"
+
+      invoice =
+        TestRepo.get!(Invoice, @paid_invoice_id)
+        |> TestRepo.preload([:customer, :items])
+
+      origin = event_return_path(mount_path, scope)
+
+      assigns =
+        AdminCatalogBillingRecordsScenarios.assigns!("screen.invoice.detail", "success")
+
+      Map.merge(assigns, %{
+        brand: default_brand(),
+        current_path: ScopedPath.build(mount_path, "/invoices/#{invoice.id}", scope),
+        active_organization_name: nil,
+        current_owner_scope: scope,
+        current_admin: scope.current_admin,
+        invoice: invoice,
+        customer: invoice.customer,
+        line_items: invoice.items,
+        new_item_form:
+          Phoenix.Component.to_form(%{
+            "description" => "",
+            "amount_minor" => "",
+            "currency" => invoice.currency
+          }),
+        events: [],
+        generated_pdf_filename: nil,
+        generated_pdf_href: nil,
+        drawer_action_type: nil,
+        pending_action: nil,
+        pending_remove_item: nil,
+        raw_json_loaded?: false,
+        related_items: paid_invoice_related_items(invoice, mount_path, scope, origin),
+        return_label: "Return to Events",
+        return_path: return_path,
+        source_return_path: origin,
+        step_up_challenge: nil,
+        step_up_error: nil,
+        step_up_pending: false,
+        flashes: [],
+        timeline_events: [],
+        timeline_events_loaded?: false,
+        storybook_static_preview?: true
+      })
+    end
+
+    @doc "The canonical filtered event return path for the paid invoice scenario."
+    def event_return_path(mount_path \\ "/billing", scope \\ owner_scope()) do
+      ScopedPath.build(mount_path, "/events", scope, %{
+        "view" => "all",
+        "type" => @paid_invoice_event_type,
+        "subject_type" => "Invoice"
+      })
+    end
+
+    @doc "Safe local story destination for the canonical paid invoice handoff."
+    def paid_invoice_story_href, do: @paid_invoice_story_href
+
     @doc "Returns deterministic webhook fixture identifiers used only by Storybook tests."
     def webhook_fixture_ids do
       %{
@@ -196,8 +267,15 @@ if Mix.env() != :prod do
           "long_content" ->
             %{"view" => "all", "type" => @event_long_type}
 
-          _ ->
+          "duplicate_labels" ->
             %{"view" => "all", "type" => @event_type}
+
+          _ ->
+            %{
+              "view" => "all",
+              "type" => @paid_invoice_event_type,
+              "subject_type" => "Invoice"
+            }
         end
 
       path = ScopedPath.build(mount_path, "/events", scope, params)
@@ -220,8 +298,7 @@ if Mix.env() != :prod do
       event = if state == "unavailable", do: nil, else: event_record!(state)
       requested_id = if event, do: to_string(event.id), else: "unavailable-storybook-event"
 
-      return_path =
-        ScopedPath.build(mount_path, "/events", scope, %{"view" => "all", "type" => @event_type})
+      return_path = event_return_path(mount_path, scope)
 
       return_destination =
         ScopedPath.return_destination(mount_path, return_path, scope, nil, "/events")
@@ -236,21 +313,62 @@ if Mix.env() != :prod do
         current_owner_scope: scope,
         event_id: requested_id,
         event: event,
-        related_items:
-          if(event,
-            do: [
-              %{
-                icon: :webhooks,
-                label: "Source webhook",
-                value: @webhook_id,
-                href: ScopedPath.build(mount_path, "/webhooks/#{@webhook_id}", scope)
-              }
-            ],
-            else: []
-          ),
+        related_items: event_detail_related_items(state, event, mount_path, scope, return_path),
         read_unavailable?: state == "unavailable",
         return_destination: return_destination
       }
+    end
+
+    defp event_detail_related_items(
+           "subject_unavailable",
+           _event,
+           _mount_path,
+           _scope,
+           _return_path
+         ),
+         do: []
+
+    defp event_detail_related_items(_state, nil, _mount_path, _scope, _return_path), do: []
+
+    defp event_detail_related_items(_state, event, mount_path, scope, return_path) do
+      subject_item =
+        if event.subject_type == "Invoice" and event.subject_id == @paid_invoice_id do
+          [
+            %{
+              icon: :invoices,
+              label: "Invoice",
+              value: event.subject_id,
+              href:
+                ScopedPath.build(mount_path, "/invoices/#{event.subject_id}", scope, %{
+                  "return_to" => return_path
+                }),
+              source_href:
+                ScopedPath.build(mount_path, "/invoices/#{event.subject_id}", scope, %{
+                  "return_to" => return_path
+                }),
+              action_label: "View invoice",
+              emphasis: :primary
+            }
+          ]
+        else
+          []
+        end
+
+      webhook_item =
+        if event.caused_by_webhook_event_id == @webhook_id do
+          [
+            %{
+              icon: :webhooks,
+              label: "Source webhook",
+              value: @webhook_id,
+              href: ScopedPath.build(mount_path, "/webhooks/#{@webhook_id}", scope)
+            }
+          ]
+        else
+          []
+        end
+
+      subject_item ++ webhook_item
     end
 
     defp webhook_collection_assigns(state, mount_path, scope) do
@@ -435,6 +553,10 @@ if Mix.env() != :prod do
       )
     end
 
+    defp event_record!("subject_unavailable"), do: paid_invoice_event!()
+
+    defp event_record!("default"), do: paid_invoice_event!()
+
     defp event_record!("unavailable"), do: nil
 
     defp event_record!(_state) do
@@ -447,6 +569,50 @@ if Mix.env() != :prod do
           limit: 1
         )
       )
+    end
+
+    defp paid_invoice_event! do
+      TestRepo.one!(
+        from(event in Event,
+          where:
+            event.type == ^@paid_invoice_event_type and
+              event.subject_type == "Invoice" and event.subject_id == ^@paid_invoice_id,
+          order_by: [asc: event.id],
+          limit: 1
+        )
+      )
+    end
+
+    defp paid_invoice_related_items(invoice, mount_path, scope, return_path) do
+      [
+        %{
+          icon: :users,
+          label: "Customer",
+          value: invoice.customer.name,
+          href:
+            ScopedPath.build(mount_path, "/customers/#{invoice.customer_id}", scope, %{
+              "return_to" => return_path
+            })
+        },
+        %{
+          icon: :payments,
+          label: "Payments for this customer",
+          href:
+            ScopedPath.build(mount_path, "/payments", scope, %{
+              "customer_id" => invoice.customer_id,
+              "return_to" => return_path
+            })
+        },
+        %{
+          icon: :events,
+          label: "Invoice events",
+          href:
+            ScopedPath.build(mount_path, "/events", scope, %{
+              "subject_type" => "Invoice",
+              "subject_id" => invoice.id
+            })
+        }
+      ]
     end
 
     defp event_summary(scope) do

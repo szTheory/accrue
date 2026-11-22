@@ -4,6 +4,7 @@ defmodule AccrueAdmin.Storybook.Pages.AuditDelivery do
   use PhoenixStorybook.Story, :page
 
   alias AccrueAdmin.Storybook.AdminCatalogStory
+  alias AccrueAdmin.Storybook.AdminCatalogAuditDeliveryScenarios
   alias PhoenixStorybook.Stories.Variation
 
   @tabs [
@@ -18,7 +19,10 @@ defmodule AccrueAdmin.Storybook.Pages.AuditDelivery do
      "duplicate_labels"},
     {:event_detail_default, "Event record", "screen.event.detail", "default"},
     {:event_detail_unavailable, "Event unavailable", "screen.event.detail", "unavailable"},
+    {:event_detail_subject_unavailable, "Event · invoice destination unavailable",
+     "screen.event.detail", "subject_unavailable"},
     {:event_detail_long_content, "Long event payload", "screen.event.detail", "long_content"},
+    {:event_invoice_subject, "Paid invoice linked to event", "screen.invoice.detail", "success"},
     {:webhook_collection_default, "Needs replay queue", "screen.webhook.collection", "default"},
     {:webhook_collection_loading, "Delivery loading", "screen.webhook.collection", "loading"},
     {:webhook_collection_empty, "Delivery filtered empty", "screen.webhook.collection", "empty"},
@@ -82,11 +86,94 @@ defmodule AccrueAdmin.Storybook.Pages.AuditDelivery do
     tab = Map.get(assigns, :tab, :event_collection_default)
 
     case Enum.find(@tabs, &(elem(&1, 0) == tab or to_string(elem(&1, 0)) == to_string(tab))) do
-      {_id, _label, entry_id, state} ->
-        AdminCatalogStory.render(%{entry_id: entry_id, state: state})
+      {tab_id, _label, entry_id, state} ->
+        if entry_id in ["screen.event.collection", "screen.event.detail"] do
+          render_static_event_screen(entry_id, state)
+        else
+          if tab_id == :event_invoice_subject do
+            render_paid_invoice_subject()
+          else
+            AdminCatalogStory.render(%{entry_id: entry_id, state: state})
+          end
+        end
 
       nil ->
         raise ArgumentError, "unsupported audit-delivery screen tab: #{inspect(tab)}"
     end
+  end
+
+  defp render_static_event_screen(entry_id, state) do
+    html =
+      AdminCatalogStory.render(%{entry_id: entry_id, state: state})
+      |> Phoenix.HTML.Safe.to_iodata()
+      |> IO.iodata_to_binary()
+
+    html
+    |> safe_story_links(AdminCatalogAuditDeliveryScenarios.paid_invoice_story_href())
+    |> Phoenix.HTML.raw()
+  end
+
+  defp render_paid_invoice_subject do
+    assigns =
+      AdminCatalogAuditDeliveryScenarios.paid_invoice_assigns!(
+        "../flows/audit_delivery?tab=event_investigation#event-return"
+      )
+
+    html =
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AccrueAdmin.Live.InvoiceLive.render/1,
+        assigns,
+        []
+      )
+      |> safe_story_links("../flows/audit_delivery?tab=event_investigation#event-return")
+
+    AdminCatalogStory.render_page("screen.invoice.detail", "success", html)
+  end
+
+  defp safe_story_links(html, invoice_story_href) do
+    html
+    |> Floki.parse_document!()
+    |> Floki.traverse_and_update(fn
+      {"a", attrs, children} = node ->
+        href =
+          case List.keyfind(attrs, "href", 0) do
+            {"href", value} -> value
+            _ -> nil
+          end
+
+        label = node |> Floki.text() |> String.trim()
+
+        cond do
+          String.ends_with?(label, "View invoice") and is_binary(href) and
+              String.starts_with?(href, "/billing/invoices/") ->
+            attrs =
+              attrs
+              |> List.keystore("data-source-href", 0, {"data-source-href", href})
+              |> List.keystore("data-static-action", 0, {"data-static-action", "subject-handoff"})
+              |> List.keystore("href", 0, {"href", invoice_story_href})
+
+            {"a", attrs, children}
+
+          label == "Return to Events" and is_binary(href) ->
+            attrs =
+              attrs
+              |> List.keystore(
+                "data-source-href",
+                0,
+                {"data-source-href", AdminCatalogAuditDeliveryScenarios.event_return_path()}
+              )
+              |> List.keystore("data-static-action", 0, {"data-static-action", "event-return"})
+
+            {"a", attrs, children}
+
+          true ->
+            node
+        end
+
+      node ->
+        node
+    end)
+    |> Floki.raw_html()
   end
 end

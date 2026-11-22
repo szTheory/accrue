@@ -234,7 +234,7 @@ if Mix.env() != :prod do
           state(
             "default",
             true,
-            "A deterministic event row is rendered through EventsLive.render/1.",
+            "The canonical invoice.paid row is rendered with Invoice and subject-type filters through EventsLive.render/1.",
             @events_live,
             @page_story
           ),
@@ -288,6 +288,13 @@ if Mix.env() != :prod do
             "distinct event IDs sharing a display label are added with state coverage"
         },
         supported_actions: [
+          %{
+            id: "view_invoice",
+            control: "View invoice",
+            source: @events_live,
+            source_anchor: "subject_cell/5",
+            job_step: "inspect the matched billing subject"
+          },
           %{
             id: "data_table_filter",
             control: "Events filter toolbar",
@@ -405,7 +412,14 @@ if Mix.env() != :prod do
           state(
             "default",
             true,
-            "A deterministic event with a source webhook link is rendered through EventLive.render/1.",
+            "The canonical invoice.paid record renders its stored facts and matching billing subject; no source webhook is invented.",
+            @event_live,
+            @page_story
+          ),
+          state(
+            "subject_unavailable",
+            true,
+            "Known event facts remain visible while no authorized billing destination is offered.",
             @event_live,
             @page_story
           ),
@@ -437,6 +451,13 @@ if Mix.env() != :prod do
           duplicate_labels: "not applicable to one event detail"
         },
         supported_actions: [
+          %{
+            id: "view_invoice",
+            control: "View invoice",
+            source: @event_live,
+            source_anchor: "related_items/4 and subject_action_label/1",
+            job_step: "inspect the matching billing subject"
+          },
           %{
             id: "retry_read",
             control: "Retry read",
@@ -509,7 +530,7 @@ if Mix.env() != :prod do
         evidence: [
           evidence(
             "Current repository behavior",
-            "The flow composes the production event collection and detail renderers in a static ordered story.",
+            "The Flow story composes the canonical filtered invoice.paid event, Event detail, matching paid invoice, and filtered return without submitting actions.",
             "high for static output",
             [story],
             "A static flow does not submit events, establish host authorization, or verify external provider delivery."
@@ -569,8 +590,16 @@ if Mix.env() != :prod do
                 "Compare stored actor, billing subject, source webhook, recorded time, and payload."
             },
             %{
-              id: "event-return",
+              id: "event-billing-subject",
               order: 3,
+              entry_id: "screen.invoice.detail",
+              state: "success",
+              decision:
+                "Confirm the paid invoice and amount from the same stored billing subject."
+            },
+            %{
+              id: "event-return",
+              order: 4,
               entry_id: @event_collection_id,
               state: "default",
               decision: "Return to the event results in the same source scope."
@@ -581,8 +610,8 @@ if Mix.env() != :prod do
           return_context: %{
             entry_id: @event_collection_id,
             href: "/pages/audit_delivery?tab=event_collection_default",
-            source_href: "/billing/events?view=all&type=admin.audit.delivery_observed",
-            label: "Return to event results in the same scope"
+            source_href: "/billing/events?view=all&type=invoice.paid&subject_type=Invoice",
+            label: "Return to Events"
           }
         },
         story_refs: [@flow_story],
@@ -1532,6 +1561,8 @@ if Mix.env() != :prod do
         "permission_disabled" =>
           "Not applicable: authentication and owner-scope authorization are enforced by the mounted host route, not EventsLive.render/1.",
         "failure" => "summary_unavailable",
+        "missing_evidence" =>
+          "Not applicable: billing-subject evidence is resolved on Event detail, not the collection summary.",
         "success" => "default",
         "unknown_stale_evidence" =>
           "default: event inserted_at is the local record time, not a provider freshness signal.",
@@ -1553,6 +1584,7 @@ if Mix.env() != :prod do
         "permission_disabled" =>
           "Not applicable: mounted host authentication and owner-scope authorization decide access before render/1.",
         "failure" => "unavailable",
+        "missing_evidence" => "subject_unavailable",
         "success" => "default",
         "unknown_stale_evidence" =>
           "unavailable: the renderer explicitly leaves current event evidence unknown when a read fails; event timestamps do not prove freshness.",

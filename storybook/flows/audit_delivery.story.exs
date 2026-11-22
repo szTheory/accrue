@@ -104,13 +104,87 @@ defmodule AccrueAdmin.Storybook.Flows.AuditDelivery do
     )
   end
 
+  defp render_step(%{id: "event-billing-subject", entry_id: entry_id, state: state}) do
+    assigns = AdminCatalogAuditDeliveryScenarios.paid_invoice_assigns!("#event-return")
+
+    invoice_html =
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AccrueAdmin.Live.InvoiceLive.render/1,
+        assigns,
+        []
+      )
+      |> safe_story_links("../pages/audit_delivery?tab=event_invoice_subject")
+
+    body =
+      ~s(<p class="ax-body-sm" data-storybook-static-sample>Static sample · invoice controls do not dispatch billing or provider actions.</p>) <>
+        invoice_html
+
+    AdminCatalogStory.render_page(entry_id, state, body, compact?: true)
+    |> Phoenix.HTML.Safe.to_iodata()
+    |> IO.iodata_to_binary()
+  end
+
   defp render_step(%{entry_id: entry_id, state: state}) do
-    Phoenix.LiveViewTest.__render_component__(
-      AccrueAdmin.Endpoint,
-      &AdminCatalogStory.render/1,
-      %{entry_id: entry_id, state: state, static_flow_step: true},
-      []
-    )
+    html =
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AdminCatalogStory.render/1,
+        %{entry_id: entry_id, state: state, static_flow_step: true},
+        []
+      )
+
+    if entry_id in ["screen.event.collection", "screen.event.detail"] do
+      safe_story_links(html, "../pages/audit_delivery?tab=event_invoice_subject")
+    else
+      html
+    end
+  end
+
+  defp safe_story_links(html, invoice_story_href) do
+    html
+    |> Floki.parse_document!()
+    |> Floki.traverse_and_update(fn
+      {"a", attrs, children} = node ->
+        href =
+          case List.keyfind(attrs, "href", 0) do
+            {"href", value} -> value
+            _ -> nil
+          end
+
+        label = node |> Floki.text() |> String.trim()
+
+        cond do
+          String.ends_with?(label, "View invoice") and is_binary(href) and
+              String.starts_with?(href, "/billing/invoices/") ->
+            attrs =
+              attrs
+              |> List.keystore("data-source-href", 0, {"data-source-href", href})
+              |> List.keystore("data-static-action", 0, {"data-static-action", "subject-handoff"})
+              |> List.keystore("href", 0, {"href", invoice_story_href})
+
+            {"a", attrs, children}
+
+          label == "Return to Events" and is_binary(href) ->
+            attrs =
+              attrs
+              |> List.keystore(
+                "data-source-href",
+                0,
+                {"data-source-href", AdminCatalogAuditDeliveryScenarios.event_return_path()}
+              )
+              |> List.keystore("data-static-action", 0, {"data-static-action", "event-return"})
+
+            {"a", attrs, children}
+
+          true ->
+            node
+        end
+
+      node ->
+        node
+    end)
+    |> Floki.raw_html()
   end
 
   defp render_confirmation_step(assigns) do
