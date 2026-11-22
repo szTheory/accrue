@@ -644,6 +644,131 @@ defmodule AccrueAdmin.EventsLiveTest do
     assert html =~ "invoice.payment_failed.exact_link"
   end
 
+  test "invoice and payment Subject links round-trip through filtered Audit Events", %{
+    conn: conn,
+    webhook_id: webhook_id
+  } do
+    organization_id = "event-subject-return-org"
+    organization_slug = "event-subject-return-#{System.unique_integer([:positive])}"
+    query = "roundtrip_#{System.unique_integer([:positive])}"
+    customer = insert_customer(%{owner_type: "Organization", owner_id: organization_id})
+    invoice = insert_invoice(customer, %{processor_id: "in_#{query}"})
+    charge = insert_charge(customer, %{processor_id: "ch_#{query}"})
+
+    {:ok, invoice_event} =
+      Events.record(%{
+        type: "invoice.paid.#{query}",
+        subject_type: "Invoice",
+        subject_id: invoice.id,
+        actor_type: "webhook",
+        actor_id: "evt_#{query}",
+        caused_by_webhook_event_id: webhook_id
+      })
+
+    {:ok, charge_event} =
+      Events.record(%{
+        type: "charge.succeeded.#{query}",
+        subject_type: "Charge",
+        subject_id: charge.id,
+        actor_type: "webhook",
+        actor_id: "evt_#{query}",
+        caused_by_webhook_event_id: webhook_id
+      })
+
+    cases = [
+      {invoice_event, invoice, "Invoice", "invoices", "View invoice", "invoice"},
+      {charge_event, charge, "Charge", "payments", "View payment", "payment"}
+    ]
+
+    for {event, record, subject_type, route, action_label, record_kind} <- cases do
+      conn =
+        Phoenix.ConnTest.init_test_session(conn,
+          admin_token: "admin",
+          active_organization_id: organization_id,
+          active_organization_slug: organization_slug,
+          admin_organization_ids: [organization_id]
+        )
+
+      params = %{
+        "org" => organization_slug,
+        "q" => query,
+        "type" => event.type,
+        "actor_type" => "webhook",
+        "subject_type" => subject_type,
+        "source_webhook_event_id" => webhook_id,
+        "view" => "all",
+        "cursor" => "next-page",
+        "owner_id" => "caller-selected-owner"
+      }
+
+      assert {:ok, _events_view, events_html} =
+               live(conn, "/billing/events?#{URI.encode_query(params)}")
+
+      document = Floki.parse_document!(events_html)
+
+      table_row =
+        document
+        |> Floki.find("tr[data-row-id]")
+        |> Enum.find(&(Floki.text(&1) =~ event.type))
+
+      card =
+        document
+        |> Floki.find(".ax-data-table-card")
+        |> Enum.find(&(Floki.text(&1) =~ event.type))
+
+      assert table_row
+      assert card
+
+      table_link = Floki.find(table_row, "a[href^='/billing/#{route}/#{record.id}?']")
+      card_link = Floki.find(card, "a[href^='/billing/#{route}/#{record.id}?']")
+      assert length(table_link) == 1
+      assert length(card_link) == 1
+
+      billing_href = Floki.attribute(table_link, "href") |> List.first()
+      billing_params = URI.parse(billing_href).query |> URI.decode_query()
+      assert %{"return_to" => return_to} = billing_params
+
+      expected_return_params = %{
+        "org" => organization_slug,
+        "q" => query,
+        "type" => event.type,
+        "actor_type" => "webhook",
+        "subject_type" => subject_type,
+        "source_webhook_event_id" => webhook_id
+      }
+
+      assert %{"org" => ^organization_slug} = URI.parse(billing_href).query |> URI.decode_query()
+      return_destination = URI.parse(return_to)
+      assert return_destination.path == "/billing/events"
+      assert URI.decode_query(return_destination.query) == expected_return_params
+
+      assert String.trim(Floki.text(table_link)) == action_label
+      assert String.trim(Floki.text(card_link)) == action_label
+
+      copy_selector =
+        "[data-clipboard-text='#{record.id}'][aria-label='Copy #{record_kind} ID']"
+
+      assert length(Floki.find(table_row, copy_selector)) == 1
+      assert length(Floki.find(card, copy_selector)) == 1
+
+      assert {:ok, _billing_view, billing_html} = live(conn, billing_href)
+
+      return_link =
+        billing_html
+        |> Floki.parse_document!()
+        |> Floki.find("a")
+        |> Enum.find(&(String.trim(Floki.text(&1)) == "Return to Events"))
+
+      assert return_link
+      return_href = Floki.attribute(return_link, "href") |> List.first()
+      assert URI.decode_query(URI.parse(return_href).query) == expected_return_params
+
+      assert {:ok, _returned_view, returned_html} = live(conn, return_href)
+      assert returned_html =~ event.type
+      assert returned_html =~ record.id
+    end
+  end
+
   test "known event rows show one label and keep the exact key on event details", %{conn: conn} do
     organization_id = Ecto.UUID.generate()
     organization_slug = "event-label-#{System.unique_integer([:positive])}"
