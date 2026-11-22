@@ -241,7 +241,7 @@ defmodule AccrueAdmin.ScopedPathTest do
     destination =
       ScopedPath.return_destination(
         "/admin",
-        "/admin/events?q=invoice+payment&type=invoice.payment_failed&actor_type=webhook&subject_type=Invoice&source_webhook_event_id=evt_1&org=foreign&owner_id=caller",
+        "/admin/events?q=invoice+payment&type=invoice.payment_failed&actor_type=webhook&subject_type=Invoice&subject_id=invoice_1&source_webhook_event_id=evt_1&org=foreign&owner_id=caller",
         scope,
         nil,
         "/events"
