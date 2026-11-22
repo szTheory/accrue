@@ -5930,18 +5930,6 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     refute Map.has_key?(invoice_events_filter, "q")
 
-    {filtered_invoice_events, _next_cursor} =
-      AccrueAdmin.Queries.Events.list(
-        filter: AccrueAdmin.Queries.Events.decode_filter(invoice_events_filter),
-        owner_scope: AccrueAdmin.Storybook.AdminCatalogAuditDeliveryScenarios.owner_scope(),
-        limit: 100
-      )
-
-    assert Enum.any?(filtered_invoice_events, fn event ->
-             event.type == "invoice.paid" and event.subject_type == "Invoice" and
-               event.subject_id == invoice_id
-           end)
-
     flow_html =
       render_story(AccrueAdmin.Storybook.Flows.AuditDelivery, %{tab: :event_investigation})
 
@@ -6051,6 +6039,66 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
            }
 
     refute Map.has_key?(flow_invoice_events_filter, "q")
+
+    assert {:error, :rollback_decoy} =
+             TestRepo.transaction(fn ->
+               {:ok, decoy_event} =
+                 Accrue.Events.record(%{
+                   type: "invoice.test.actor_id_decoy",
+                   subject_type: "Invoice",
+                   subject_id: Ecto.UUID.generate(),
+                   actor_type: "system",
+                   actor_id: "operator-#{invoice_id}-activity"
+                 })
+
+               assert decoy_event.subject_id != invoice_id
+               assert decoy_event.actor_id =~ invoice_id
+               refute decoy_event.type =~ invoice_id
+
+               {substring_matches, _next_cursor} =
+                 AccrueAdmin.Queries.Events.list(
+                   filter:
+                     AccrueAdmin.Queries.Events.decode_filter(%{
+                       "q" => invoice_id,
+                       "subject_type" => "Invoice"
+                     }),
+                   owner_scope:
+                     AccrueAdmin.Storybook.AdminCatalogAuditDeliveryScenarios.owner_scope(),
+                   limit: 100
+                 )
+
+               assert Enum.any?(substring_matches, &(&1.id == decoy_event.id)),
+                      "the old actor-ID substring filter must match this same-scope Invoice decoy"
+
+               for {label, rendered_filter} <- [
+                     {"standalone invoice", invoice_events_filter},
+                     {"composed flow", flow_invoice_events_filter}
+                   ] do
+                 {represented_events, _next_cursor} =
+                   AccrueAdmin.Queries.Events.list(
+                     filter: AccrueAdmin.Queries.Events.decode_filter(rendered_filter),
+                     owner_scope:
+                       AccrueAdmin.Storybook.AdminCatalogAuditDeliveryScenarios.owner_scope(),
+                     limit: 100
+                   )
+
+                 assert Enum.any?(represented_events, fn event ->
+                          event.type == "invoice.paid" and event.subject_type == "Invoice" and
+                            event.subject_id == invoice_id
+                        end),
+                        "#{label} query must retain the canonical invoice.paid event"
+
+                 refute Enum.any?(represented_events, &(&1.id == decoy_event.id)),
+                        "#{label} exact subject query must exclude the actor-ID-only decoy"
+
+                 assert Enum.all?(represented_events, fn event ->
+                          event.subject_type == "Invoice" and event.subject_id == invoice_id
+                        end),
+                        "#{label} query results must all have the exact Invoice subject"
+               end
+
+               TestRepo.rollback(:rollback_decoy)
+             end)
 
     [return_action] = Floki.find(invoice_step, "a[data-static-action='event-return']")
     assert Floki.text(return_action) == "Return to Events"
