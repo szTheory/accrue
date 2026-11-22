@@ -5938,19 +5938,37 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     flow_document = Floki.parse_document!(flow_html)
 
     for document <- [collection_document, detail_document] do
-      [subject_action] = Floki.find(document, "a[data-static-action='subject-handoff']")
+      subject_actions = Floki.find(document, "a[data-static-action='subject-handoff']")
+      assert subject_actions != []
 
-      assert Floki.attribute(subject_action, "href") == [
-               "../pages/audit_delivery?tab=event_invoice_subject"
+      for subject_action <- subject_actions do
+        assert Floki.attribute(subject_action, "href") == [
+                 "../pages/audit_delivery?tab=event_invoice_subject"
+               ]
+
+        [source_href] = Floki.attribute(subject_action, "data-source-href")
+
+        assert source_href =~
+                 "/billing/invoices/#{AccrueAdmin.Storybook.PaymentPageScenarios.invoice_id()}?return_to="
+
+        assert source_href =~ "invoice.paid"
+        assert source_href =~ "subject_type"
+      end
+    end
+
+    detail_return_actions = Floki.find(detail_document, "a[data-static-action='event-return']")
+    assert detail_return_actions != []
+
+    for return_action <- detail_return_actions do
+      assert return_action |> Floki.text() |> String.trim() == "Return to Events"
+
+      assert Floki.attribute(return_action, "href") == [
+               "../pages/audit_delivery?tab=event_collection_default"
              ]
 
-      [source_href] = Floki.attribute(subject_action, "data-source-href")
-
-      assert source_href =~
-               "/billing/invoices/#{AccrueAdmin.Storybook.PaymentPageScenarios.invoice_id()}?return_to="
-
-      assert source_href =~ "invoice.paid"
-      assert source_href =~ "subject_type"
+      assert Floki.attribute(return_action, "data-source-href") == [
+               "/billing/events?subject_type=Invoice&type=invoice.paid"
+             ]
     end
 
     assert Enum.map(
@@ -5970,7 +5988,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert Floki.attribute(return_action, "href") == ["#event-return"]
 
     assert Floki.attribute(return_action, "data-source-href") == [
-             "/billing/events?view=all&type=invoice.paid&subject_type=Invoice"
+             "/billing/events?subject_type=Invoice&type=invoice.paid&view=all"
            ]
 
     assert Enum.map(flow.flow_contract.steps, & &1.id) == [

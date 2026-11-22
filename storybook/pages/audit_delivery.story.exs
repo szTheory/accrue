@@ -109,7 +109,10 @@ defmodule AccrueAdmin.Storybook.Pages.AuditDelivery do
       |> IO.iodata_to_binary()
 
     html
-    |> safe_story_links(AdminCatalogAuditDeliveryScenarios.paid_invoice_story_href())
+    |> safe_story_links(
+      AdminCatalogAuditDeliveryScenarios.paid_invoice_story_href(),
+      "../pages/audit_delivery?tab=event_collection_default"
+    )
     |> Phoenix.HTML.raw()
   end
 
@@ -131,7 +134,7 @@ defmodule AccrueAdmin.Storybook.Pages.AuditDelivery do
     AdminCatalogStory.render_page("screen.invoice.detail", "success", html)
   end
 
-  defp safe_story_links(html, invoice_story_href) do
+  defp safe_story_links(html, invoice_story_href, return_story_href \\ nil) do
     html
     |> Floki.parse_document!()
     |> Floki.traverse_and_update(fn
@@ -156,14 +159,22 @@ defmodule AccrueAdmin.Storybook.Pages.AuditDelivery do
             {"a", attrs, children}
 
           label == "Return to Events" and is_binary(href) ->
+            source_href =
+              if is_binary(return_story_href) do
+                href
+              else
+                AdminCatalogAuditDeliveryScenarios.event_return_path()
+              end
+
             attrs =
               attrs
               |> List.keystore(
                 "data-source-href",
                 0,
-                {"data-source-href", AdminCatalogAuditDeliveryScenarios.event_return_path()}
+                {"data-source-href", source_href}
               )
               |> List.keystore("data-static-action", 0, {"data-static-action", "event-return"})
+              |> maybe_rewrite_return_href(return_story_href)
 
             {"a", attrs, children}
 
@@ -176,4 +187,9 @@ defmodule AccrueAdmin.Storybook.Pages.AuditDelivery do
     end)
     |> Floki.raw_html()
   end
+
+  defp maybe_rewrite_return_href(attrs, return_story_href) when is_binary(return_story_href),
+    do: List.keystore(attrs, "href", 0, {"href", return_story_href})
+
+  defp maybe_rewrite_return_href(attrs, _return_story_href), do: attrs
 end
