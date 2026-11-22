@@ -11,7 +11,7 @@
 ### Audit Events to billing record
 
 - [x] **UIQ-07**: An Admin operator can follow a supported Audit Events subject link to its billing record and return to the same filtered event list within the current authorized owner scope.
-- [ ] **UIQ-08**: The selected Audit Events Storybook job shows a realistic billing-related event, its actual retained billing-record path, and the return context. Competing or duplicate destinations are removed/consolidated or given a source-backed reason to remain; static stories are not treated as mounted authorization proof.
+- [x] **UIQ-08**: The selected Audit Events Storybook job shows a realistic billing-related event, its actual retained billing-record path, and the return context. Competing or duplicate destinations are removed/consolidated or given a source-backed reason to remain; static stories are not treated as mounted authorization proof.
 
 ### Payment/refund action and outcomes
 
@@ -50,7 +50,7 @@
 | Requirement | Phase | Status |
 |---|---:|---|
 | UIQ-07 | Phase 262 | Complete |
-| UIQ-08 | Phase 262 | Pending |
+| UIQ-08 | Phase 262 | Complete |
 | UIQ-09 | Phase 263 | Pending |
 | UIQ-10 | Phase 263 | Pending |
 | UIQ-11 | Phase 264 | Pending |
