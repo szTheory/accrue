@@ -153,7 +153,7 @@ Plans:
 4. In-scope owner corrections are fixed and rechecked before archive; scope-changing feedback receives an owner decision, and the remaining findings rank the next job without treating v1.71 completion as proof the whole Admin UI is finished.
 **Plans**:
 **Wave 1**
-- [ ] 265-01-PLAN.md — Invoice action and truthful balance question
+- [x] 265-01-PLAN.md — Invoice action and truthful balance question
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 265-02-PLAN.md — Payment shell ID namespace and composed actions
@@ -177,7 +177,7 @@ Plans:
 | 262. Audit Events record handoff and filtered return | 3/3 | Complete    | 2026-11-22 |
 | 263. Payment/refund action visibility and flow parity | 3/3 | Complete    | 2026-11-22 |
 | 264. Invoice and Recent activity handoffs | 2/2 | Complete    | 2026-11-23 |
-| 265. Shared UI quality and owner feedback checkpoint | 0/4 | Planned | — |
+| 265. Shared UI quality and owner feedback checkpoint | 1/4 | In Progress | — |
 
 ## Milestone Review Contract
 

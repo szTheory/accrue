@@ -21,7 +21,7 @@
 ### Invoice/activity and shared quality
 
 - [x] **UIQ-11**: An Admin operator can complete realistic invoice and Recent activity handoffs with clear record identity, plain domain language, useful failure or missing-evidence branches, and return to the relevant task context.
-- [ ] **UIQ-12**: Confirmed findings in the selected slices are fixed at their lowest useful shared source; adjacent consumers are rechecked. Other source-backed findings receive an explicit remove, consolidate, reshape, retain-with-reason, or named-deferral disposition.
+- [x] **UIQ-12**: Confirmed findings in the selected slices are fixed at their lowest useful shared source; adjacent consumers are rechecked. Other source-backed findings receive an explicit remove, consolidate, reshape, retain-with-reason, or named-deferral disposition.
 
 ### Owner feedback and closeout
 
@@ -54,7 +54,7 @@
 | UIQ-09 | Phase 263 | Complete; seven plan flags carried forward unresolved by owner validation |
 | UIQ-10 | Phase 263 | Complete; seven plan flags carried forward unresolved by owner validation |
 | UIQ-11 | Phase 264 | Complete |
-| UIQ-12 | Phase 265 | Pending |
+| UIQ-12 | Phase 265 | Complete |
 | UIQ-13 | Phase 265 | Pending |
 
 **Coverage:** 7 requirements; each is assigned to exactly one approved v1.71 phase. Phases and observable success criteria are recorded in [the roadmap](ROADMAP.md).
