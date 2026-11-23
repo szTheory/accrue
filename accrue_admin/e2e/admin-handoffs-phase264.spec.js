@@ -13,6 +13,9 @@ const EVIDENCE_ROOT = path.join(REPO_ROOT, PHASE_DIR, "evidence");
 const STORY_ROOT = "/billing/dev/storybook";
 const ACTIVITY_ROUTE = `${STORY_ROOT}/flows/activity_development?tab=activity_development_review`;
 const INVOICE_ROUTE = `${STORY_ROOT}/flows/billing_records?tab=invoice_journey`;
+const ACCRUE_SHELL_SELECTOR = '#psb-story-live .ax-shell[data-admin-profile="accrue"]';
+const INVOICE_ENTRY_SHELL_SELECTOR =
+  '#psb-story-live [data-flow-entry="flow.invoice-investigation"] #invoice-entry .ax-shell[data-admin-profile="accrue"]';
 const EXPECTED_ACTIVITY_INVOICE_ID = "45dee226-7bd3-4d84-8c5c-7883eb488a9f";
 const EXPECTED_ORDINARY_INVOICE_ID = "1974e493-7d34-4c90-b8f7-96bb4eeac1fe";
 const NONCE = process.env.PHASE252_E2E_NONCE;
@@ -80,7 +83,14 @@ async function assertNoHorizontalOverflow(page, label) {
   ).toEqual([]);
 }
 
-async function settleViewportTheme(page, width, height, theme, label) {
+async function settleViewportTheme(
+  page,
+  width,
+  height,
+  theme,
+  label,
+  shellSelector = ACCRUE_SHELL_SELECTOR,
+) {
   await page.setViewportSize({ width, height });
   await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
   await setSettledThemeForScan(page, theme);
@@ -95,7 +105,7 @@ async function settleViewportTheme(page, width, height, theme, label) {
       displayFont: heading ? getComputedStyle(heading).fontFamily : "",
     };
   });
-  const profiles = await page.locator("#accrue-admin-shell").evaluateAll((elements) =>
+  const profiles = await page.locator(shellSelector).evaluateAll((elements) =>
     elements.map((element) => element.getAttribute("data-admin-profile")),
   );
   expect(profiles.length, `${label} has a rendered Admin shell`).toBeGreaterThan(0);
@@ -111,10 +121,10 @@ async function settleViewportTheme(page, width, height, theme, label) {
   await assertNoHorizontalOverflow(page, label);
 }
 
-async function openStory(page, route) {
+async function openStory(page, route, shellSelector = ACCRUE_SHELL_SELECTOR) {
   await page.goto(route);
   await waitForStorybook(page);
-  const shells = await page.locator("#accrue-admin-shell").evaluateAll((elements) =>
+  const shells = await page.locator(shellSelector).evaluateAll((elements) =>
     elements.map((element) => element.getAttribute("data-admin-profile")),
   );
   expect(shells.length).toBeGreaterThan(0);
@@ -215,7 +225,13 @@ test("@phase264-handoff records Activity handoff evidence", async ({ page, reque
 
     for (const viewport of VISUAL_MATRIX) {
       const visualLabel = `Activity ${viewport.width}x${viewport.height} ${viewport.theme}`;
-      await settleViewportTheme(page, viewport.width, viewport.height, viewport.theme, visualLabel);
+      await settleViewportTheme(
+        page,
+        viewport.width,
+        viewport.height,
+        viewport.theme,
+        visualLabel,
+      );
 
       const eventEntry = activityFlow.locator(
         "#activity-overview a[data-static-action='activity-event-handoff']",
@@ -392,7 +408,7 @@ test("@phase264-handoff records Activity handoff evidence", async ({ page, reque
         .click();
     }
 
-    await openStory(page, INVOICE_ROUTE);
+    await openStory(page, INVOICE_ROUTE, INVOICE_ENTRY_SHELL_SELECTOR);
     const invoiceFlow = page.locator('#psb-story-live [data-flow-entry="flow.invoice-investigation"]');
     await expect(invoiceFlow).toBeVisible();
     const invoiceSteps = await invoiceFlow.locator("li[data-flow-step]").evaluateAll((elements) =>
@@ -404,7 +420,14 @@ test("@phase264-handoff records Activity handoff evidence", async ({ page, reque
 
     for (const viewport of VISUAL_MATRIX) {
       const visualLabel = `Invoice ${viewport.width}x${viewport.height} ${viewport.theme}`;
-      await settleViewportTheme(page, viewport.width, viewport.height, viewport.theme, visualLabel);
+      await settleViewportTheme(
+        page,
+        viewport.width,
+        viewport.height,
+        viewport.theme,
+        visualLabel,
+        INVOICE_ENTRY_SHELL_SELECTOR,
+      );
 
       const entryStep = invoiceFlow.locator("#invoice-entry");
       const rowLinks = entryStep.locator("a[data-static-action='invoice-entry']");
@@ -714,8 +737,15 @@ test("@phase264-handoff records Activity handoff evidence", async ({ page, reque
     "activity_development_review",
   );
 
-  await openStory(page, INVOICE_ROUTE);
-  await settleViewportTheme(page, 1280, 900, "light", "Invoice before baseline");
+  await openStory(page, INVOICE_ROUTE, INVOICE_ENTRY_SHELL_SELECTOR);
+  await settleViewportTheme(
+    page,
+    1280,
+    900,
+    "light",
+    "Invoice before baseline",
+    INVOICE_ENTRY_SHELL_SELECTOR,
+  );
   const invoiceFlow = page.locator('#psb-story-live [data-flow-entry="flow.invoice-investigation"]');
   await expect(invoiceFlow).toBeVisible();
   await expect(invoiceFlow.locator("#invoice-review")).toContainText("INV-2026-0042");
