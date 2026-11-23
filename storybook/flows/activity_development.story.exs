@@ -8,6 +8,7 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
   alias AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios
   alias AccrueAdmin.Queries.Events
   alias AccrueAdmin.ScopedPath
+  alias AccrueAdmin.Live.EventLive
   alias AccrueAdmin.Storybook.AdminCatalogStory
   alias AccrueAdmin.Storybook.PaymentPageScenarios
   alias AccrueAdmin.Live.InvoiceLive
@@ -83,6 +84,7 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
       <nav :if={@flow_id == @activity_flow_id} class="psb psb:flex psb:flex-wrap psb:gap-x-4 psb:gap-y-2 psb:text-sm" aria-label="Activity investigation steps">
         <a class="psb psb:font-medium psb:text-indigo-600 psb:dark:text-sky-400" href="#activity-overview">Recent activity</a>
         <a class="psb psb:font-medium psb:text-indigo-600 psb:dark:text-sky-400" href="#event-detail">Payment event</a>
+        <a class="psb psb:font-medium psb:text-indigo-600 psb:dark:text-sky-400" href="#activity-event-unavailable">Event unavailable</a>
         <a class="psb psb:font-medium psb:text-indigo-600 psb:dark:text-sky-400" href="#activity-invoice">Invoice</a>
         <a class="psb psb:font-medium psb:text-indigo-600 psb:dark:text-sky-400" href="#activity-return">Return to Recent activity</a>
       </nav>
@@ -91,8 +93,8 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
         <li :for={step <- @steps} id={step.id} class="psb psb:space-y-2 psb:min-w-0" data-flow-step={step.id} data-flow-order={step.order} data-catalog-child={step.entry_id}>
           <h2 class="psb psb:text-base psb:font-semibold">{step.decision}</h2>
           {Phoenix.HTML.raw(step.html)}
-          <section :if={step.alternatives != []} class="psb psb:space-y-4" aria-label="Alternative development routes">
-            <article :for={alternative <- step.alternatives} class="psb psb:space-y-2" data-flow-alternative={alternative.entry_id}>
+          <section :if={step.alternatives != []} class="psb psb:space-y-4" aria-label="Event read failure alternative">
+            <article :for={alternative <- step.alternatives} id={Map.get(alternative, :id)} class="psb psb:space-y-2" data-flow-alternative={alternative.entry_id} data-flow-state={alternative.state}>
               <h3 class="psb psb:text-base psb:font-semibold">{alternative.label}</h3>
               {Phoenix.HTML.raw(alternative.html)}
             </article>
@@ -110,7 +112,9 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
   end
 
   defp prepare_step(step, flow_id, activity_context) do
-    alternatives = Map.get(step, :alternatives, []) |> Enum.map(&prepare_target/1)
+    alternatives =
+      Map.get(step, :alternatives, [])
+      |> Enum.map(&prepare_target(&1, flow_id, activity_context))
 
     html =
       case {flow_id, step.id} do
@@ -124,7 +128,16 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
     Map.merge(step, %{html: html, alternatives: alternatives})
   end
 
-  defp prepare_target(target), do: Map.put(target, :html, render_target(target))
+  defp prepare_target(
+         %{entry_id: @event_detail_id, state: "unavailable"} = target,
+         @activity_flow_id,
+         activity_context
+       ) do
+    Map.put(target, :html, render_activity_unavailable(activity_context))
+  end
+
+  defp prepare_target(target, _flow_id, _activity_context),
+    do: Map.put(target, :html, render_target(target))
 
   defp render_target(%{entry_id: entry_id, state: state}) do
     Phoenix.LiveViewTest.__render_component__(
@@ -227,6 +240,21 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
         "return_to" => dashboard_origin
       })
 
+    unavailable_assigns =
+      AdminCatalogAuditDeliveryScenarios.assigns!(@event_detail_id, "unavailable")
+      |> Map.merge(%{
+        current_path: ScopedPath.build(mount_path, "/events", scope),
+        active_organization_name: scope.organization_display_name,
+        current_owner_scope: scope,
+        current_admin: scope.current_admin,
+        event_id: nil,
+        event: nil,
+        related_items: [],
+        read_unavailable?: true,
+        return_destination:
+          ScopedPath.return_destination(mount_path, dashboard_origin, scope, nil, "")
+      })
+
     detail_assigns = %{
       brand: dashboard_assigns.brand,
       current_path: event_path,
@@ -255,7 +283,9 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
     %{
       dashboard_assigns: dashboard_assigns,
       detail_assigns: detail_assigns,
-      invoice_assigns: invoice_assigns
+      invoice_assigns: invoice_assigns,
+      unavailable_assigns: unavailable_assigns,
+      dashboard_origin: dashboard_origin
     }
   end
 
@@ -287,6 +317,71 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
       assigns
     )
     |> safe_activity_links()
+  end
+
+  defp render_activity_unavailable(%{
+         unavailable_assigns: assigns,
+         dashboard_origin: dashboard_origin
+       }) do
+    render_custom_target(
+      @event_detail_id,
+      "unavailable",
+      &EventLive.render/1,
+      assigns
+    )
+    |> safe_activity_unavailable(dashboard_origin)
+  end
+
+  defp safe_activity_unavailable(html, dashboard_origin) do
+    back_link =
+      {"p", [{"class", "ax-detail-back-link"}],
+       [
+         {"a",
+          [
+            {"href", "#activity-return"},
+            {"data-source-href", dashboard_origin},
+            {"data-static-action", "activity-return"}
+          ], ["Back to Recent activity"]}
+       ]}
+
+    html
+    |> Floki.parse_document!()
+    |> Floki.traverse_and_update(fn
+      {"button", attrs, children} = node ->
+        if List.keyfind(attrs, "data-role", 0) == {"data-role", "retry-event-read"} do
+          attrs =
+            attrs
+            |> Enum.reject(fn {key, _value} -> key == "phx-click" end)
+            |> List.keystore("disabled", 0, {"disabled", "disabled"})
+            |> List.keystore(
+              "data-static-action",
+              0,
+              {"data-static-action", "activity-retry-read"}
+            )
+
+          {"button", attrs,
+           children ++
+             [{"span", [{"class", "ax-sr-only"}], [" Static example; no request is sent."]}]}
+        else
+          node
+        end
+
+      {"div", attrs, children} = node ->
+        if List.keyfind(attrs, "data-role", 0) == {"data-role", "event-unavailable"} do
+          {"div", attrs,
+           children ++
+             [
+               {"p", [{"class", "ax-caption"}], ["Static example; retry is not connected."]},
+               back_link
+             ]}
+        else
+          node
+        end
+
+      node ->
+        node
+    end)
+    |> Floki.raw_html()
   end
 
   defp activity_invoice_related_items(invoice, scope, mount_path, dashboard_origin) do

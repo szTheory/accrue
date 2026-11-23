@@ -75,7 +75,12 @@ async function openStory(page, route) {
 async function captureViewportRegion(page, directory, filename, selector, route, scenario, scrollTarget = selector) {
   const target = page.locator(scrollTarget).first();
   await expect(target).toBeVisible();
-  await target.scrollIntoViewIfNeeded();
+  await target.evaluate((element) => {
+    const previousScrollMarginTop = element.style.scrollMarginTop;
+    element.style.scrollMarginTop = "80px";
+    element.scrollIntoView({ block: "start", inline: "nearest", behavior: "instant" });
+    element.style.scrollMarginTop = previousScrollMarginTop;
+  });
   const file = path.join(directory, filename);
   if (fs.existsSync(file)) throw new Error(`Refusing to replace immutable evidence image: ${file}`);
   const bytes = await page.screenshot({ path: file, animations: "disabled" });
@@ -129,7 +134,9 @@ test("@phase264-handoff records Activity handoff evidence", async ({ page, reque
   const activityFlow = page.locator('#psb-story-live [data-flow-entry="flow.activity-development-review"]');
   await expect(activityFlow).toBeVisible();
   await expect(activityFlow.locator("#activity-overview")).toContainText("Recent activity");
-  await expect(activityFlow.locator("#event-detail .ax-event-page")).toBeVisible();
+  await expect(
+    activityFlow.locator("#event-detail article[data-catalog-state='default'] .ax-event-page"),
+  ).toBeVisible();
   await expect(activityFlow.locator("#event-detail")).toContainText("INV-2026-1048");
   await expect(activityFlow.locator("#activity-return")).toContainText("Recent activity");
 
@@ -161,7 +168,9 @@ test("@phase264-handoff records Activity handoff evidence", async ({ page, reque
     expect(invoiceSource.searchParams.get("org")).toBe("storybook-customer-billing");
     expect(invoiceSource.searchParams.get("return_to")).toBe(dashboardOrigin);
 
-    const returns = activityFlow.locator("a[data-static-action='activity-return']");
+    const returns = activityFlow.locator(
+      "#event-detail article[data-catalog-state='default'] a[data-static-action='activity-return'], #activity-invoice a[data-static-action='activity-return']",
+    );
     await expect(returns).toHaveCount(2);
     const returnHrefs = await returns.evaluateAll((elements) =>
       elements.map((element) => ({ href: element.getAttribute("href"), sourceHref: element.getAttribute("data-source-href") })),
@@ -186,6 +195,7 @@ test("@phase264-handoff records Activity handoff evidence", async ({ page, reque
       "#psb-story-live [data-flow-entry='flow.activity-development-review'] #event-detail",
       ACTIVITY_ROUTE,
       "activity_development_review",
+      "#psb-story-live [data-flow-entry='flow.activity-development-review'] #event-detail .ax-event-page",
     );
     const invoiceCapture = await captureViewportRegion(
       page,
@@ -194,8 +204,55 @@ test("@phase264-handoff records Activity handoff evidence", async ({ page, reque
       "#psb-story-live [data-flow-entry='flow.activity-development-review'] #activity-invoice",
       ACTIVITY_ROUTE,
       "activity_development_review_invoice_step",
-      "#psb-story-live [data-flow-entry='flow.activity-development-review'] #activity-invoice .ax-detail-back-link",
+      "#psb-story-live [data-flow-entry='flow.activity-development-review'] #activity-invoice .ax-invoice-detail-page",
     );
+
+    const unavailableNavigation = activityFlow.locator(
+      "nav[aria-label='Activity investigation steps'] a[href='#activity-event-unavailable']",
+    );
+    await expect(unavailableNavigation).toBeVisible();
+    await unavailableNavigation.click();
+
+    const unavailableBranch = activityFlow.locator("#activity-event-unavailable");
+    await expect(unavailableBranch).toBeVisible();
+    const unavailableMessage = unavailableBranch.locator("[data-role='event-unavailable']");
+    await expect(unavailableMessage).toContainText("Event record unavailable");
+    await expect(unavailableMessage).toContainText(
+      "Its identity and related evidence are unknown until the read succeeds.",
+    );
+    const unavailableMessageText = await unavailableMessage.innerText();
+    expect(unavailableMessageText).not.toContain(eventSource.pathname.split("/").at(-1));
+    expect(unavailableMessageText).not.toContain(EXPECTED_INVOICE_ID);
+    expect(unavailableMessageText).not.toContain("INV-2026-1048");
+    expect(unavailableMessageText).not.toContain("invoice.paid");
+    expect(unavailableMessageText).not.toContain("Paid");
+    expect(unavailableMessageText).not.toContain("unavailable-storybook-event");
+    await expect(
+      unavailableBranch.locator(".ax-event-header, .ax-event-facts, [data-ax-related-resources]"),
+    ).toHaveCount(0);
+
+    const retry = unavailableBranch.locator("button[data-role='retry-event-read']");
+    await expect(retry).toBeDisabled();
+    await expect(retry).toContainText("Retry read");
+    await expect(retry).toHaveAttribute("data-static-action", "activity-retry-read");
+    expect(await retry.getAttribute("phx-click")).toBeNull();
+    await expect(unavailableBranch).toContainText("Static example; retry is not connected.");
+
+    const unavailableReturn = unavailableBranch.locator("a[data-static-action='activity-return']");
+    await expect(unavailableReturn).toBeVisible();
+    await expect(unavailableReturn).toHaveAttribute("href", "#activity-return");
+    await expect(unavailableReturn).toHaveAttribute("data-source-href", dashboardOrigin);
+
+    const unavailableCapture = await captureViewportRegion(
+      page,
+      evidenceDirectory,
+      "activity-event-unavailable.png",
+      "#psb-story-live [data-flow-entry='flow.activity-development-review'] #activity-event-unavailable",
+      ACTIVITY_ROUTE,
+      "activity_development_review_event_unavailable",
+      "#psb-story-live [data-flow-entry='flow.activity-development-review'] #activity-event-unavailable [data-role='event-unavailable']",
+    );
+
     const manifest = {
       phase: "264",
       stage: "after",
@@ -206,7 +263,7 @@ test("@phase264-handoff records Activity handoff evidence", async ({ page, reque
       theme: "light",
       zoom,
       source_hashes: sourceManifest(),
-      regions: [activityCapture, invoiceCapture],
+      regions: [activityCapture, invoiceCapture, unavailableCapture],
       historical_absence: [
         {
           step_id: "activity-invoice",

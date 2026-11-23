@@ -193,8 +193,51 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
     assert has_element?(flow_view, "#activity-invoice .ax-invoice-detail-page", "$126.40")
     refute has_element?(flow_view, "#activity-invoice", "INV-2026-0042")
 
+    assert has_element?(
+             flow_view,
+             "nav[aria-label='Activity investigation steps'] a[href='#activity-event-unavailable']"
+           )
+
+    assert has_element?(
+             flow_view,
+             "#activity-event-unavailable [data-role='event-unavailable']",
+             "Event record unavailable"
+           )
+
+    assert has_element?(
+             flow_view,
+             "#activity-event-unavailable",
+             "Its identity and related evidence are unknown until the read succeeds."
+           )
+
+    assert has_element?(
+             flow_view,
+             "#activity-event-unavailable button[data-role='retry-event-read'][disabled]",
+             "Retry read"
+           )
+
+    assert has_element?(
+             flow_view,
+             "#activity-event-unavailable",
+             "Static example; retry is not connected."
+           )
+
+    [retry_read] =
+      Floki.find(flow, "#activity-event-unavailable button[data-role='retry-event-read']")
+
+    assert Floki.attribute(retry_read, "phx-click") == []
+    assert Floki.attribute(retry_read, "data-static-action") == ["activity-retry-read"]
+
+    [unavailable_return] =
+      Floki.find(flow, "#activity-event-unavailable a[data-static-action='activity-return']")
+
+    assert Floki.attribute(unavailable_return, "href") == ["#activity-return"]
+    assert Floki.attribute(unavailable_return, "data-source-href") == [dashboard_origin]
+    refute has_element?(flow_view, "#activity-event-unavailable", "INV-2026-1048")
+    refute has_element?(flow_view, "#activity-event-unavailable", "invoice.paid")
+
     for selector <- [
-          "#event-detail a[data-static-action='activity-return']",
+          "#event-detail article[data-catalog-state='default'] a[data-static-action='activity-return']",
           "#activity-invoice a[data-static-action='activity-return']"
         ] do
       [return_link] = Floki.find(flow, selector)

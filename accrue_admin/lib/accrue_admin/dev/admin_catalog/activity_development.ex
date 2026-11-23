@@ -17,6 +17,7 @@ if Mix.env() != :prod do
     @scenario "accrue_admin/storybook/_support/admin_catalog_activity_development_scenarios.ex"
     @area_id "area.activity-development"
     @dashboard_id "screen.activity-development.dashboard"
+    @event_detail_id "screen.event.detail"
     @clock_id "screen.development.clock"
     @flow_id "flow.activity-development-review"
     @email_id "screen.development.email-preview"
@@ -565,6 +566,13 @@ if Mix.env() != :prod do
             "The Flow story composes production Dashboard and event renderers with a source-linked return.",
             @dashboard_live,
             @flow_story
+          ),
+          state(
+            "event_unavailable",
+            true,
+            "An Event read failure keeps identity and related evidence unknown; the Storybook retry is inert and the owner-scoped Recent activity return remains visible.",
+            @event_live,
+            @flow_story
           )
         ],
         story_refs: [@flow_story],
@@ -615,7 +623,23 @@ if Mix.env() != :prod do
               recovery:
                 "Unknown actors or missing evidence remain unknown; use the host's current scope and support path.",
               evidence:
-                "EventsLive and EventLive production renderers; its invoice link retains the scoped Recent activity return in source metadata."
+                "EventsLive and EventLive production renderers; its invoice link retains the scoped Recent activity return in source metadata.",
+              alternatives: [
+                %{
+                  id: "activity-event-unavailable",
+                  entry_id: @event_detail_id,
+                  state: "unavailable",
+                  label: "If the event cannot be loaded",
+                  decision:
+                    "Keep event identity and related evidence unknown until the read succeeds.",
+                  action: "Review Event record unavailable and the inert Retry read specimen.",
+                  outcome: "No event identity, invoice evidence, or payment outcome is shown.",
+                  recovery:
+                    "Return to the same Recent activity owner scope; retry behavior remains in the mounted EventLive.",
+                  evidence:
+                    "EventLive.render/1 unavailable state from AdminCatalogAuditDeliveryScenarios; the Storybook wrapper disables retry dispatch and adds the scoped local return."
+                }
+              ]
             },
             %{
               id: "activity-invoice",

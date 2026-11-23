@@ -1556,6 +1556,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
   @tag :phase264_handoff
   test "activity flow follows the exact invoice with owner-scoped local handoffs" do
+    alias AccrueAdmin.Dev.AdminCatalog
     alias AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios
     alias AccrueAdmin.Storybook.AdminCatalogStory
     alias AccrueAdmin.Storybook.PaymentPageScenarios
@@ -1643,7 +1644,12 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert invoice_text =~ "$126.40"
     refute invoice_text =~ "INV-2026-0042"
 
-    [event_return] = Floki.find(detail_step, "a[data-static-action='activity-return']")
+    [event_return] =
+      Floki.find(
+        detail_step,
+        "article[data-catalog-state='default'] a[data-static-action='activity-return']"
+      )
+
     assert Floki.attribute(event_return, "href") == ["#activity-return"]
     assert Floki.attribute(event_return, "data-source-href") == [dashboard_origin]
 
@@ -1661,13 +1667,69 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
         "a[data-static-action='activity-event-handoff'], a[data-static-action='activity-invoice-handoff'], a[data-static-action='activity-return']"
       )
 
-    assert length(selected_actions) == 5
+    assert length(selected_actions) == 6
 
     for action <- selected_actions do
       assert Floki.attribute(action, "phx-click") == []
       assert Floki.attribute(action, "phx-submit") == []
       assert Floki.attribute(action, "phx-change") == []
     end
+
+    assert Floki.find(
+             flow,
+             "nav[aria-label='Activity investigation steps'] a[href='#activity-event-unavailable']"
+           ) != []
+
+    [unavailable_branch] = Floki.find(flow, "#activity-event-unavailable")
+    unavailable_html = Floki.raw_html(unavailable_branch)
+    unavailable_text = Floki.text(unavailable_branch)
+    assert unavailable_html =~ ~s(data-catalog-entry="screen.event.detail")
+    assert unavailable_html =~ ~s(data-catalog-state="unavailable")
+    [unavailable_message] = Floki.find(unavailable_branch, "[data-role='event-unavailable']")
+    unavailable_message_text = Floki.text(unavailable_message)
+    assert unavailable_message_text =~ "Event record unavailable"
+    assert unavailable_message_text =~ "This event could not be loaded."
+
+    assert unavailable_message_text =~
+             "Its identity and related evidence are unknown until the read succeeds."
+
+    assert unavailable_text =~ "Static example; retry is not connected."
+    refute unavailable_message_text =~ Integer.to_string(event.id)
+    refute unavailable_message_text =~ event.subject_id
+    refute unavailable_message_text =~ "unavailable-storybook-event"
+    refute unavailable_message_text =~ PaymentPageScenarios.invoice_number()
+    refute unavailable_message_text =~ "invoice.paid"
+    refute unavailable_message_text =~ "Paid"
+
+    assert Floki.find(
+             unavailable_branch,
+             ".ax-event-header, .ax-event-facts, [data-ax-related-resources]"
+           ) == []
+
+    [retry_read] = Floki.find(unavailable_branch, "button[data-role='retry-event-read']")
+    assert Floki.text(retry_read) =~ "Retry read"
+    assert Floki.attribute(retry_read, "disabled") == ["disabled"]
+    assert Floki.attribute(retry_read, "data-static-action") == ["activity-retry-read"]
+    assert Floki.attribute(retry_read, "phx-click") == []
+    assert Floki.find(unavailable_branch, "[phx-click], [phx-submit], [phx-change]") == []
+
+    [unavailable_return] =
+      Floki.find(unavailable_branch, "a[data-static-action='activity-return']")
+
+    assert Floki.text(unavailable_return) == "Back to Recent activity"
+    assert Floki.attribute(unavailable_return, "href") == ["#activity-return"]
+    assert Floki.attribute(unavailable_return, "data-source-href") == [dashboard_origin]
+
+    flow_entry = AdminCatalog.entry!("flow.activity-development-review")
+    assert Enum.any?(flow_entry.state_matrix, &(&1.name == "event_unavailable"))
+    [event_step] = Enum.filter(flow_entry.flow_contract.steps, &(&1.id == "event-detail"))
+    [unavailable_contract] = event_step.alternatives
+    assert unavailable_contract.entry_id == "screen.event.detail"
+    assert unavailable_contract.state == "unavailable"
+    assert unavailable_contract.decision =~ "identity and related evidence unknown"
+    assert unavailable_contract.outcome =~ "No event identity"
+    assert unavailable_contract.recovery =~ "Recent activity owner scope"
+    assert unavailable_contract.evidence =~ "EventLive.render/1 unavailable state"
 
     assert flow_html =~ "Sample data · controls are not connected"
 
