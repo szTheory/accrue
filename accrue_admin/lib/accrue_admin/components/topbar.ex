@@ -10,15 +10,20 @@ defmodule AccrueAdmin.Components.Topbar do
 
   attr(:theme, :string, default: "system")
   attr(:theme_forced, :boolean, default: false)
+  attr(:dom_id_suffix, :string, default: "")
 
   def topbar(assigns) do
     ~H"""
     <header class="ax-topbar">
       <div class="ax-topbar-actions">
         <div class="ax-time-preference">
-          <label for="admin-time-preference">Time display</label>
+          <label for={"admin-time-preference#{@dom_id_suffix}"}>Time display</label>
           <div class="ax-time-preference-control">
-            <select id="admin-time-preference" data-time-preference aria-label="Timestamp display timezone">
+            <select
+              id={"admin-time-preference#{@dom_id_suffix}"}
+              data-time-preference
+              aria-label="Timestamp display timezone"
+            >
               <option value="local">Local</option>
               <option value="utc">UTC</option>
             </select>
@@ -27,7 +32,7 @@ defmodule AccrueAdmin.Components.Topbar do
         </div>
 
         <button
-          id="search-trigger"
+          id={"search-trigger#{@dom_id_suffix}"}
           type="button"
           class="ax-search-trigger"
           aria-label="Search billing: customers, invoices, and subscriptions (Command or Control K)"
@@ -39,12 +44,12 @@ defmodule AccrueAdmin.Components.Topbar do
         </button>
 
         <button
-          id="admin-navigation-toggle"
+          id={"admin-navigation-toggle#{@dom_id_suffix}"}
           type="button"
           class="ax-icon-button"
           data-sidebar-toggle="true"
           aria-label="Open navigation menu"
-          aria-controls="admin-navigation"
+          aria-controls={"admin-navigation#{@dom_id_suffix}"}
           aria-expanded="false"
         >
           <Icon.icon name={:events} size="md" />

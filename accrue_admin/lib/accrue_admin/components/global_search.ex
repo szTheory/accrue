@@ -235,6 +235,7 @@ defmodule AccrueAdmin.Components.GlobalSearch do
       |> Phoenix.Component.assign_new(:failures, fn -> [] end)
       |> Phoenix.Component.assign_new(:loading, fn -> false end)
       |> Phoenix.Component.assign_new(:active_result_status, fn -> "" end)
+      |> Phoenix.Component.assign_new(:focus_fallback, fn -> "#search-trigger" end)
 
     ~H"""
     <div
@@ -250,7 +251,7 @@ defmodule AccrueAdmin.Components.GlobalSearch do
         data-target={@myself}
         data-focus-trap-close-event="close"
         data-focus-trap-close-target={@myself}
-        data-focus-trap-fallback="#search-trigger"
+        data-focus-trap-fallback={@focus_fallback}
       >
         <%= if @is_open do %>
           <div

@@ -140,6 +140,18 @@ defmodule AccrueAdmin.Components.AppShellTest do
         assert "#{base_id}-#{specimen}" in shell_ids
       end
 
+      for group <- ~w(audit catalog connect customer-billing developer recovery) do
+        assert "sidebar-group-section-#{group}-#{specimen}" in shell_ids
+        assert "sidebar-group-links-#{group}-#{specimen}" in shell_ids
+      end
+
+      assert "storybook-#{specimen}-search" in shell_ids
+
+      assert Floki.attribute(
+               Floki.find(shell, "[data-focus-trap-fallback]"),
+               "data-focus-trap-fallback"
+             ) == ["#search-trigger-#{specimen}"]
+
       for node <-
             Floki.find(
               shell,
@@ -175,11 +187,26 @@ defmodule AccrueAdmin.Components.AppShellTest do
     assert render_shared_shell("-first", "storybook-first-search") == first
 
     default_shell = render_shared_shell("", "global-search")
-    assert default_shell =~ ~s(id="accrue-admin-shell")
-    assert default_shell =~ ~s(id="main-content")
-    assert default_shell =~ ~s(id="search-trigger")
-    assert default_shell =~ ~s(id="admin-navigation")
-    assert default_shell =~ ~s(id="global-search")
+
+    for id <- [
+          "accrue-admin-shell",
+          "accrue-admin-connection-status",
+          "main-content",
+          "admin-time-preference",
+          "search-trigger",
+          "admin-navigation-toggle",
+          "admin-navigation",
+          "global-search"
+        ] do
+      assert default_shell =~ ~s(id="#{id}")
+    end
+
+    for group <- ~w(audit catalog connect customer-billing developer recovery) do
+      assert default_shell =~ ~s(id="sidebar-group-section-#{group}")
+      assert default_shell =~ ~s(id="sidebar-group-links-#{group}")
+    end
+
+    assert default_shell =~ ~s(data-focus-trap-fallback="#search-trigger")
   end
 
   test "sidebar renders journey group headings and promoted recovery link" do

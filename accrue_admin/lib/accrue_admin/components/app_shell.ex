@@ -10,6 +10,7 @@ defmodule AccrueAdmin.Components.AppShell do
 
   attr(:brand, :map, required: true)
   attr(:current_path, :string, required: true)
+  attr(:dom_id_suffix, :string, default: "")
   attr(:global_search_id, :string, default: "global-search")
   attr(:mount_path, :string, required: true)
   attr(:page_title, :string, required: true)
@@ -51,7 +52,7 @@ defmodule AccrueAdmin.Components.AppShell do
     ~H"""
     <div class="ax-shell-host">
       <div
-        id="accrue-admin-shell"
+        id={"accrue-admin-shell#{@dom_id_suffix}"}
         class="ax-shell"
         data-admin-profile={@brand[:profile]}
         data-theme={@theme}
@@ -60,14 +61,19 @@ defmodule AccrueAdmin.Components.AppShell do
         data-stale-disable-selector={@stale_disable_selector}
         phx-hook="ConnectionState"
       >
-        <a href="#main-content" class="ax-skip-link">Skip to content</a>
-        <Sidebar.sidebar brand={@brand} current_path={@current_path} items={@nav_items} />
+        <a href={"#main-content#{@dom_id_suffix}"} class="ax-skip-link">Skip to content</a>
+        <Sidebar.sidebar
+          brand={@brand}
+          current_path={@current_path}
+          items={@nav_items}
+          dom_id_suffix={@dom_id_suffix}
+        />
 
         <div class="ax-shell-main">
           <.active_organization name={@active_organization_name} />
 
           <div
-            id="accrue-admin-connection-status"
+            id={"accrue-admin-connection-status#{@dom_id_suffix}"}
             class="ax-connection-state"
             role="status"
             aria-live="polite"
@@ -88,11 +94,12 @@ defmodule AccrueAdmin.Components.AppShell do
           <Topbar.topbar
             theme={@theme}
             theme_forced={Map.get(@brand, :theme_forced?, false)}
+            dom_id_suffix={@dom_id_suffix}
           />
 
           <main
             class="ax-shell-content ax-content"
-            id="main-content"
+            id={"main-content#{@dom_id_suffix}"}
             tabindex="-1"
             data-phase191-focus="main-content"
           >
@@ -103,6 +110,7 @@ defmodule AccrueAdmin.Components.AppShell do
         <.live_component
           module={AccrueAdmin.Components.GlobalSearch}
           id={@global_search_id}
+          focus_fallback={"#search-trigger#{@dom_id_suffix}"}
           mount_path={@mount_path}
           current_owner_scope={@current_owner_scope}
         />

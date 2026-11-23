@@ -20,11 +20,12 @@ defmodule AccrueAdmin.Components.Sidebar do
 
   attr(:brand, :map, required: true)
   attr(:current_path, :string, required: true)
+  attr(:dom_id_suffix, :string, default: "")
   attr(:items, :list, required: true)
 
   def sidebar(assigns) do
     ~H"""
-    <aside id="admin-navigation" class="ax-sidebar" aria-label="Admin navigation">
+    <aside id={"admin-navigation#{@dom_id_suffix}"} class="ax-sidebar" aria-label="Admin navigation">
       <div class="ax-sidebar-brand">
         <%= if @brand.logo_url do %>
           <img src={@brand.logo_url} alt={@brand.app_name} class="ax-sidebar-logo" />
@@ -57,7 +58,7 @@ defmodule AccrueAdmin.Components.Sidebar do
           class="ax-sidebar-mobile-close"
           data-sidebar-toggle="true"
           aria-label="Close navigation menu"
-          aria-controls="admin-navigation"
+          aria-controls={"admin-navigation#{@dom_id_suffix}"}
           aria-expanded="false"
         >
           <span aria-hidden="true">×</span>
@@ -67,7 +68,7 @@ defmodule AccrueAdmin.Components.Sidebar do
       <nav class="ax-sidebar-nav ax-primary-nav">
         <%= for {group, items, group_meta} <- grouped_items(@items) do %>
           <section
-            id={"sidebar-group-section-#{slugify(group)}"}
+            id={"sidebar-group-section-#{slugify(group)}#{@dom_id_suffix}"}
             class="ax-sidebar-nav-group"
           >
             <p :if={group} class="ax-sidebar-group-label">
@@ -81,7 +82,10 @@ defmodule AccrueAdmin.Components.Sidebar do
               </span>
             </p>
 
-            <div id={"sidebar-group-links-#{slugify(group)}"} class="ax-sidebar-group-links">
+            <div
+              id={"sidebar-group-links-#{slugify(group)}#{@dom_id_suffix}"}
+              class="ax-sidebar-group-links"
+            >
               <.link :for={item <- items} navigate={item.href} class={nav_class(item, @current_path)}>
                 <Icon.icon name={item.icon} size="sm" class="ax-sidebar-link-icon" />
                 <span class="ax-sidebar-link-label"><%= item.label %></span>
