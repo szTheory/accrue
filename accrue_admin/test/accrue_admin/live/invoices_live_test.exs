@@ -86,7 +86,15 @@ defmodule AccrueAdmin.InvoicesLiveTest do
       |> Floki.find(".ax-data-table-card[data-row-id='#{invoice.id}'] a")
       |> Floki.attribute("href")
 
-    assert Enum.frequencies(card_hrefs) == %{invoice_href => 2, customer_href => 1}
+    assert Enum.frequencies(card_hrefs) == %{invoice_href => 1, customer_href => 1}
+
+    card = Floki.find(document, ".ax-data-table-card[data-row-id='#{invoice.id}']") |> hd()
+
+    [card_invoice_link] =
+      Floki.find(card, "a")
+      |> Enum.filter(&(Floki.attribute(&1, "href") == [invoice_href]))
+
+    assert Floki.attribute(card_invoice_link, "aria-label") == ["View invoice INV-0002"]
 
     for link <- links do
       [destination] = Floki.attribute(link, "href")
@@ -111,6 +119,7 @@ defmodule AccrueAdmin.InvoicesLiveTest do
 
     assert [primary] = Floki.find(row, ".ax-data-table-identity-primary a")
     assert Floki.text(primary) == "INV-0002"
+    assert Floki.attribute(primary, "aria-label") == ["View invoice INV-0002"]
     assert Floki.text(row) =~ "Invoice Customer"
 
     assert length(
@@ -206,6 +215,40 @@ defmodule AccrueAdmin.InvoicesLiveTest do
     assert html =~ "INV-SCOPED-OPEN-OWNER"
     assert html =~ "INV-SCOPED-PAID-OWNER"
     refute html =~ "INV-SCOPED-PAID-FOREIGN"
+
+    [scoped_invoice_link] =
+      html
+      |> Floki.parse_document!()
+      |> Floki.find("tr[data-row-id='#{owner_paid.id}'] .ax-data-table-identity-primary a")
+
+    [scoped_invoice_href] = Floki.attribute(scoped_invoice_link, "href")
+    scoped_invoice_uri = URI.parse(scoped_invoice_href)
+    scoped_invoice_query = URI.decode_query(scoped_invoice_uri.query)
+    assert scoped_invoice_uri.path == "/billing/invoices/#{owner_paid.id}"
+    assert scoped_invoice_query["org"] == "invoice-owner"
+
+    return_to = URI.parse(scoped_invoice_query["return_to"])
+    assert return_to.path == "/billing/invoices"
+
+    assert URI.decode_query(return_to.query) == %{
+             "org" => "invoice-owner",
+             "view" => "all",
+             "status" => "open,paid",
+             "q" => "INV-SCOPED",
+             "customer_id" => owner_customer.id,
+             "collection_method" => "charge_automatically"
+           }
+
+    assert {:ok, detail, _html} = live(conn, scoped_invoice_href)
+
+    [back_href] =
+      detail
+      |> render()
+      |> Floki.parse_document!()
+      |> Floki.find(".ax-detail-back-link a")
+      |> Floki.attribute("href")
+
+    assert back_href == scoped_invoice_query["return_to"]
 
     invoice_form = element(view, "[data-role='filter-form']")
 
