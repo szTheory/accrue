@@ -12,7 +12,8 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
   @payment_alternates [
     {"result_pending", "Refund pending"},
     {"result_failed", "Refund declined"},
-    {"result_unconfirmed", "Refund result unconfirmed"},
+    {"result_unconfirmed", "Not confirmed"},
+    {"unsupported_processor", "Unsupported processor"},
     {"missing_evidence", "Missing payment evidence"},
     {"zero_refundable", "No refundable balance"},
     {"dispatching", "One-cent refund"}
