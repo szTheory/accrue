@@ -42,9 +42,10 @@
 }
 
 html.accrue-admin[data-admin-profile="accrue"] {
-  --ax-font-sans: "Public Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ax-font-sans: "Public Sans", "Hiragino Kaku Gothic ProN", "Apple Color Emoji", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --ax-font-display: "Besley", Georgia, "Times New Roman", serif;
   --ax-font-mono: "IBM Plex Mono", "SFMono-Regular", "SF Mono", Consolas, "Liberation Mono", monospace;
+  --ax-type-label-font: 600 var(--ax-type-xs)/var(--ax-leading-normal) var(--ax-font-sans);
   --ax-type-title-font: 600 var(--ax-type-lg)/var(--ax-leading-tight) var(--ax-font-display);
   --ax-type-title-lg-font: 600 var(--ax-type-xl)/var(--ax-leading-tight) var(--ax-font-display);
   --ax-type-heading-font: 600 var(--ax-type-2xl)/var(--ax-leading-tight) var(--ax-font-display);
@@ -55,9 +56,10 @@ html.accrue-admin[data-admin-profile="accrue"] {
 /* Phoenix Storybook renders the production shell inside a sandbox instead of
    the package root layout. Apply the selected profile to that real shell too. */
 .psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"] {
-  --ax-font-sans: "Public Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ax-font-sans: "Public Sans", "Hiragino Kaku Gothic ProN", "Apple Color Emoji", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --ax-font-display: "Besley", Georgia, "Times New Roman", serif;
   --ax-font-mono: "IBM Plex Mono", "SFMono-Regular", "SF Mono", Consolas, "Liberation Mono", monospace;
+  --ax-type-label-font: 600 var(--ax-type-xs)/var(--ax-leading-normal) var(--ax-font-sans);
   --ax-type-title-font: 600 var(--ax-type-lg)/var(--ax-leading-tight) var(--ax-font-display);
   --ax-type-title-lg-font: 600 var(--ax-type-xl)/var(--ax-leading-tight) var(--ax-font-display);
   --ax-type-heading-font: 600 var(--ax-type-2xl)/var(--ax-leading-tight) var(--ax-font-display);
@@ -130,6 +132,11 @@ html.accrue-admin[data-admin-profile="accrue"] :is(.ax-summary-title, .ax-page-h
 html.accrue-admin[data-admin-profile="accrue"] .ax-detail-section-title,
 .psb-sandbox.accrue-admin .ax-detail-section-title {
   font: 600 var(--ax-type-lg)/1.25rem var(--ax-font-sans); /* ax-type-exception: brandbook's 15/20 section-title role. */
+}
+
+html.accrue-admin[data-admin-profile="accrue"] .ax-display,
+.psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"] .ax-display {
+  font-size: var(--ax-type-2xl); /* ax-type-exception: keep the selected Event page title at the approved 28px role on narrow screens. */
 }
 
 /* === AX BREAKPOINT REGISTRY ===
@@ -6128,7 +6135,7 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
    ========================================================================== */
 .ax-related {
   display: grid;
-  gap: var(--ax-space-2xs);
+  gap: var(--ax-space-xs);
   min-width: 0;
 }
 
@@ -8489,6 +8496,10 @@ html.accrue-admin::-webkit-scrollbar-thumb:hover,
   font: var(--ax-type-body-md-font);
   font-weight: 600;
 }
+html.accrue-admin[data-admin-profile="accrue"] .ax-dashboard-activity .ax-timeline-header .ax-label,
+.psb-sandbox.accrue-admin .ax-dashboard-activity .ax-timeline-header .ax-label {
+  font: 600 var(--ax-type-lg)/1.25rem var(--ax-font-sans);
+}
 .ax-dashboard-activity .ax-timeline-title-link {
   min-width: 0;
   white-space: normal;
@@ -9142,8 +9153,11 @@ html.accrue-admin::-webkit-scrollbar-thumb:hover,
   flex: 1 1 auto;
   min-width: 0;
   font: var(--ax-type-body-md-font);
-  /* ax-type-exception: semibold event headings retain the timeline body scale. */
   font-weight: 600;
+}
+html.accrue-admin[data-admin-profile="accrue"] .ax-timeline-record .ax-timeline-header .ax-label,
+.psb-sandbox.accrue-admin .ax-timeline-record .ax-timeline-header .ax-label {
+  font: 600 var(--ax-type-lg)/1.25rem var(--ax-font-sans);
 }
 
 .ax-timeline-facts {

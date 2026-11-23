@@ -11,6 +11,9 @@ const PHASE_DIR = ".planning/phases/265-shared-ui-quality-and-owner-feedback-che
 const EVIDENCE_ROOT = path.join(REPO_ROOT, PHASE_DIR, "evidence");
 const STORY_ROUTE = "/billing/dev/storybook/flows/billing_records?tab=invoice_journey";
 const PAYMENT_STORY_ROUTE = "/billing/dev/storybook/flows/billing_records?tab=payment_journey";
+const EVENT_FLOW_ROUTE = "/billing/dev/storybook/flows/audit_delivery?tab=event_investigation";
+const ACTIVITY_FLOW_ROUTE = "/billing/dev/storybook/flows/activity_development?tab=activity_development_review";
+const EVENT_STRESS_ROUTE = "/billing/dev/storybook/pages/audit_delivery?tab=event_detail_long_content";
 const INVOICE_ID = "1974e493-7d34-4c90-b8f7-96bb4eeac1fe";
 const INVOICE_NUMBER = "INV-2026-0042";
 const NONCE = process.env.PHASE252_E2E_NONCE;
@@ -32,6 +35,10 @@ function sourceManifest() {
     "accrue_admin/lib/accrue_admin/scoped_path.ex",
     "accrue_admin/storybook/_support/admin_catalog_billing_records_scenarios.ex",
     "storybook/flows/billing_records.story.exs",
+    "storybook/flows/audit_delivery.story.exs",
+    "storybook/flows/activity_development.story.exs",
+    "accrue_admin/assets/css/app.css",
+    "accrue_admin/assets/css/theme.css",
     path.relative(REPO_ROOT, __filename),
   ];
 
@@ -125,6 +132,345 @@ async function visibleInvoiceDetailLinks(entry, invoiceId) {
       }));
   }, invoiceId);
 }
+
+async function captureSharedRegion(page, directory, { route, scenario, name, locator, viewport }) {
+  await locator.scrollIntoViewIfNeeded();
+  const file = path.join(directory, `${name}-${viewport.width}x${viewport.height}-light.png`);
+  if (fs.existsSync(file)) throw new Error(`Refusing to replace immutable Phase 265 capture: ${file}`);
+  const bytes = await page.screenshot({ path: file, animations: "disabled" });
+  const metadata = {
+    path: path.relative(REPO_ROOT, file),
+    sha256: sha256(bytes),
+    bytes: bytes.length,
+    route,
+    scenario,
+    region: await locator.evaluate((element) => {
+      const classes = [...element.classList].join(".");
+      return `${element.tagName.toLowerCase()}${classes ? `.${classes}` : ""}`;
+    }),
+    scroll_target: await locator.evaluate((element) => element.id || element.className),
+    viewport,
+    theme: "light",
+    zoom: await page.evaluate(() => Math.round(window.devicePixelRatio * 100)),
+    stage: STAGE,
+    sources: sourceManifest(),
+  };
+  console.log("Phase 265 immutable shared-role capture: " + JSON.stringify(metadata));
+  return metadata;
+}
+
+function cssRgbContrast({ foreground, background }) {
+  const parse = (value) => {
+    const srgb = value.match(/color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)/);
+    const channels = srgb
+      ? srgb.slice(1, 4).map((channel) => Number(channel) * 255)
+      : value.match(/[\d.]+/g)?.slice(0, 3).map(Number);
+    if (!channels || channels.length !== 3) return null;
+    const linear = channels.map((channel) => {
+      const normalized = channel / 255;
+      return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+  };
+  const foregroundLuminance = parse(foreground);
+  const backgroundLuminance = parse(background);
+  if (foregroundLuminance === null || backgroundLuminance === null) return null;
+  const lighter = Math.max(foregroundLuminance, backgroundLuminance);
+  const darker = Math.min(foregroundLuminance, backgroundLuminance);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+test("@phase265-visual verifies shared roles across selected billing jobs and preserves useful captures", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(120_000);
+  expect(NONCE, "the isolated admin-test lane supplies an evidence-safe nonce").toMatch(/^[a-zA-Z0-9_-]+$/);
+  expect(process.env.PHASE252_E2E_LANE).toBe("admin-test");
+  expect(process.env.ACCRUE_ADMIN_E2E_BRAND_PROFILE).toBe("accrue");
+  const port = Number(process.env.PHASE252_E2E_PORT);
+  expect(Number.isInteger(port) && port > 0).toBeTruthy();
+  expect(port, "refusing the owner's persistent Storybook port").not.toBe(59584);
+
+  const healthResponse = await request.get("/__e2e__/health");
+  expect(healthResponse.ok()).toBeTruthy();
+  expect((await healthResponse.json()).nonce).toBe(NONCE);
+  await reset(request);
+  await seed(request, "admin-catalog-storybook");
+
+  const evidenceDirectory = path.join(EVIDENCE_ROOT, `shared-roles-${STAGE}-${NONCE}`);
+  if (fs.existsSync(evidenceDirectory)) {
+    throw new Error(`Refusing to replace immutable Phase 265 evidence directory ${evidenceDirectory}`);
+  }
+  fs.mkdirSync(EVIDENCE_ROOT, { recursive: true });
+  fs.mkdirSync(evidenceDirectory, { recursive: false });
+
+  const selectedRoutes = [
+    { name: "events", href: EVENT_FLOW_ROUTE, scenario: "flow.event-investigation::journey" },
+    { name: "activity", href: ACTIVITY_FLOW_ROUTE, scenario: "flow.activity-development-review::journey" },
+    { name: "invoice", href: STORY_ROUTE, scenario: "flow.invoice-investigation::journey" },
+    { name: "payment", href: PAYMENT_STORY_ROUTE, scenario: "flow.payment-investigation::journey" },
+  ];
+  const observations = [];
+
+  for (const route of selectedRoutes) {
+    await page.goto(route.href);
+    await page.waitForFunction(() => document.querySelector(".phx-connected") !== null, undefined, {
+      timeout: 15_000,
+    });
+    await expect(page.locator("#psb-story-live")).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const profiles = await page.locator('[id^="accrue-admin-shell"]').evaluateAll((shells) =>
+      shells.map((shell) => shell.getAttribute("data-admin-profile")),
+    );
+    expect(profiles.length, `${route.name} renders the product shell`).toBeGreaterThan(0);
+    expect(profiles.every((profile) => profile === "accrue"), `${route.name} uses the Accrue profile`).toBe(true);
+
+    for (const viewport of VIEWPORTS) {
+      await page.setViewportSize(viewport);
+      for (const theme of ["light", "dark"]) {
+        await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+        await setSettledThemeForScan(page, theme);
+        await page.evaluate(() => document.fonts.ready);
+        const titleSelector = route.name === "events"
+          ? "[data-flow-step='event-review'] .ax-display"
+          : ".ax-display";
+        const roleSample = await page.locator("#psb-story-live").evaluate((root, selectedTitleSelector) => {
+          const styleOf = (selector) => {
+            const element = [...root.querySelectorAll(selector)].find((candidate) => {
+              const rect = candidate.getBoundingClientRect();
+              const style = getComputedStyle(candidate);
+              return rect.width > 0 && rect.height > 0 && style.display !== "none" && style.visibility !== "hidden";
+            });
+            if (!element) return null;
+            const style = getComputedStyle(element);
+            return {
+              size: style.fontSize,
+              weight: style.fontWeight,
+              family: style.fontFamily,
+              text: element.innerText.trim().slice(0, 140),
+            };
+          };
+          const related = root.querySelector(".ax-related");
+          const relatedStyle = related ? getComputedStyle(related) : null;
+          const active = root.querySelector(".ax-sidebar-link-active");
+          const activeStyle = active ? getComputedStyle(active) : null;
+          return {
+            title: styleOf(selectedTitleSelector),
+            label: styleOf(".ax-label:not(.ax-dashboard-activity .ax-timeline-header .ax-label):not(.ax-timeline-record .ax-timeline-header .ax-label)"),
+            eventTitle: styleOf(".ax-dashboard-activity .ax-timeline-header .ax-label, .ax-timeline-record .ax-timeline-header .ax-label"),
+            timelineMetadataLabel: styleOf(".ax-timeline-fact-label"),
+            body: styleOf(".ax-body"),
+            amount: styleOf(".ax-money"),
+            related: relatedStyle
+              ? {
+                  gap: relatedStyle.rowGap,
+                  title: styleOf(".ax-related-title"),
+                }
+              : null,
+            selectedNavigation: activeStyle
+              ? {
+                  foreground: activeStyle.color,
+                  background: activeStyle.backgroundColor,
+                }
+              : null,
+            pageWidth: document.documentElement.scrollWidth,
+            viewportWidth: window.innerWidth,
+          };
+        }, titleSelector);
+        observations.push({ route: route.name, viewport, theme, roleSample });
+
+        if (route.name === "events" && theme === "light") {
+          const title = page.locator("#psb-story-live [data-flow-step='event-review'] .ax-display:visible").first();
+          await expect(title, "Event detail includes its shared page-title role").toBeVisible();
+          await captureSharedRegion(page, evidenceDirectory, {
+            route: route.href,
+            scenario: "flow.event-investigation::journey / Event detail",
+            name: `event-title-${STAGE}`,
+            locator: title,
+            viewport,
+          });
+        }
+
+        if (route.name === "activity" && theme === "light") {
+          const timelineTitle = page.locator("#psb-story-live .ax-timeline-header .ax-label:visible").first();
+          await expect(timelineTitle, "Recent activity shows the invoice event title").toBeVisible();
+          await captureSharedRegion(page, evidenceDirectory, {
+            route: route.href,
+            scenario: "flow.activity-development-review::journey / Recent activity event title",
+            name: `activity-timeline-title-${STAGE}`,
+            locator: timelineTitle,
+            viewport,
+          });
+
+          const metadataLabel = page.locator("#psb-story-live .ax-timeline-fact-label:visible").first();
+          await expect(metadataLabel, "Recent activity shows its event metadata label").toBeVisible();
+          await captureSharedRegion(page, evidenceDirectory, {
+            route: route.href,
+            scenario: "flow.activity-development-review::journey / Recent activity event metadata",
+            name: `activity-metadata-label-${STAGE}`,
+            locator: metadataLabel,
+            viewport,
+          });
+
+          const related = page.locator("#psb-story-live .ax-related:visible").first();
+          await expect(related, "Recent activity's invoice handoff renders RelatedResources").toBeVisible();
+          await captureSharedRegion(page, evidenceDirectory, {
+            route: route.href,
+            scenario: "flow.activity-development-review::journey / invoice handoff",
+            name: `activity-related-${STAGE}`,
+            locator: related,
+            viewport,
+          });
+        }
+      }
+    }
+  }
+
+  await page.goto(EVENT_STRESS_ROUTE);
+  await page.waitForFunction(() => document.querySelector(".phx-connected") !== null, undefined, {
+    timeout: 15_000,
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await setSettledThemeForScan(page, "dark");
+  await page.evaluate(() => document.fonts.ready);
+  const stressText = await page.locator("#psb-story-live").innerText();
+  expect(stressText).toContain("顧客🧾");
+  expect(stressText).toContain("契約🧾");
+  const unicodeCodePoints = ["顧客🧾", "契約🧾"].map((text) => ({
+    text,
+    codepoints: [...text].map((character) => `U+${character.codePointAt(0).toString(16).toUpperCase()}`),
+  }));
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("DOM.enable");
+  await cdp.send("CSS.enable");
+  await cdp.send("DOM.getDocument", { depth: -1, pierce: true });
+  const stressNode = await cdp.send("Runtime.evaluate", {
+    expression: `([...document.querySelectorAll("#psb-story-live *")].find((element) => element.children.length === 0 && element.textContent.includes("顧客🧾")))`,
+  });
+  expect(stressNode.result.objectId, "the named Japanese and emoji text is a rendered node").toBeTruthy();
+  const { nodeId } = await cdp.send("DOM.requestNode", { objectId: stressNode.result.objectId });
+  const platformFontResult = await cdp.send("CSS.getPlatformFontsForNode", { nodeId });
+  const platformFonts = platformFontResult.fonts.map(({ familyName, postScriptName, glyphCount }) => ({
+    familyName,
+    postScriptName,
+    glyphCount,
+  }));
+  console.log("Phase 265 Unicode glyph/font evidence: " + JSON.stringify({ unicodeCodePoints, platformFonts }));
+  await cdp.detach();
+  const stressTarget = page.getByText(/顧客🧾/).first();
+  await expect(stressTarget, "the named Japanese/symbol fixture is visible in the stress specimen").toBeVisible();
+  await stressTarget.scrollIntoViewIfNeeded();
+  const stressCapture = path.join(evidenceDirectory, `event-unicode-${STAGE}-390x844-dark.png`);
+  if (fs.existsSync(stressCapture)) throw new Error(`Refusing to replace immutable Phase 265 capture: ${stressCapture}`);
+  const stressBytes = await page.screenshot({ path: stressCapture, animations: "disabled" });
+  console.log("Phase 265 Unicode stress capture: " + JSON.stringify({
+    path: path.relative(REPO_ROOT, stressCapture),
+    sha256: sha256(stressBytes),
+    route: EVENT_STRESS_ROUTE,
+    scenario: "screen.event.detail::long_content",
+    viewport: { width: 390, height: 844 },
+    theme: "dark",
+    zoom: await page.evaluate(() => Math.round(window.devicePixelRatio * 100)),
+    stage: STAGE,
+    sources: sourceManifest(),
+  }));
+
+  await page.goto(ACTIVITY_FLOW_ROUTE);
+  await page.waitForFunction(() => document.querySelector(".phx-connected") !== null, undefined, {
+    timeout: 15_000,
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await setSettledThemeForScan(page, "light");
+  await page.evaluate(() => document.fonts.ready);
+  const invoiceHandoff = page.locator(
+    '#psb-story-live a.ax-related-item[data-static-action="activity-invoice-handoff"]',
+  );
+  await expect(invoiceHandoff, "the Activity invoice handoff remains a reachable native link").toBeVisible();
+  await expect(invoiceHandoff).toHaveAttribute("href", "#activity-invoice");
+  await invoiceHandoff.scrollIntoViewIfNeeded();
+  await page.keyboard.press("Tab");
+  await invoiceHandoff.focus();
+  await expect(invoiceHandoff).toBeFocused();
+  const focusMetrics = await invoiceHandoff.evaluate((element) => {
+    const style = getComputedStyle(element);
+    const bounds = element.getBoundingClientRect();
+    return {
+      focusVisible: element.matches(":focus-visible"),
+      outlineWidth: style.outlineWidth,
+      outlineStyle: style.outlineStyle,
+      outlineColor: style.outlineColor,
+      boxShadow: style.boxShadow,
+      width: bounds.width,
+      height: bounds.height,
+    };
+  });
+  expect(focusMetrics.focusVisible, "keyboard focus uses the visible focus treatment").toBe(true);
+  expect(parseFloat(focusMetrics.outlineWidth)).toBeGreaterThan(0);
+  expect(focusMetrics.outlineStyle).toBe("solid");
+  expect(focusMetrics.width).toBeGreaterThanOrEqual(44);
+  expect(focusMetrics.height).toBeGreaterThanOrEqual(44);
+  console.log("Phase 265 keyboard focus evidence: " + JSON.stringify(focusMetrics));
+  console.log("Phase 265 selected shared-role observations: " + JSON.stringify(observations));
+
+  expect(observations, "each selected route has 390/844 and 1280/900 Light/Dark observations").toHaveLength(
+    selectedRoutes.length * VIEWPORTS.length * 2,
+  );
+  for (const observation of observations) {
+    const { route, viewport, theme, roleSample } = observation;
+    expect(roleSample.pageWidth, `${route} ${viewport.width}px ${theme}: no horizontal page overflow`).toBeLessThanOrEqual(
+      roleSample.viewportWidth,
+    );
+    if (roleSample.title) {
+      expect(roleSample.title.size, `${route} ${viewport.width}px ${theme}: 28px page title`).toBe("28px");
+      expect(roleSample.title.weight).toBe("600");
+      expect(roleSample.title.family).toContain("Besley");
+    }
+    if (roleSample.label) {
+      expect(roleSample.label.size, `${route} ${viewport.width}px ${theme}: 11px labels`).toBe("11px");
+      expect(roleSample.label.weight).toBe("600");
+      expect(roleSample.label.family).toContain("Public Sans");
+    }
+    if (roleSample.eventTitle) {
+      expect(roleSample.eventTitle.size, `${route} ${viewport.width}px ${theme}: 15px timeline event title`).toBe("15px");
+      expect(roleSample.eventTitle.weight).toBe("600");
+      expect(roleSample.eventTitle.family).toContain("Public Sans");
+    }
+    if (roleSample.timelineMetadataLabel) {
+      expect(roleSample.timelineMetadataLabel.size, `${route} ${viewport.width}px ${theme}: 11px timeline metadata label`).toBe("11px");
+      expect(roleSample.timelineMetadataLabel.weight).toBe("600");
+      expect(roleSample.timelineMetadataLabel.family).toContain("Public Sans");
+    }
+    if (route === "activity" && viewport.width === 1280 && theme === "light") {
+      expect(roleSample.timelineMetadataLabel, "Activity 1280px Light sample includes its real metadata label").not.toBeNull();
+      expect(roleSample.timelineMetadataLabel.size).toBe("11px");
+      expect(roleSample.timelineMetadataLabel.weight).toBe("600");
+    }
+    if (roleSample.body) {
+      expect(roleSample.body.size).toBe("14px");
+      expect(roleSample.body.weight).toBe("400");
+      expect(roleSample.body.family).toContain("Public Sans");
+    }
+    if (roleSample.amount) {
+      expect(roleSample.amount.size).toBe("14px");
+      expect(roleSample.amount.weight).toBe("400");
+      expect(roleSample.amount.family).toContain("IBM Plex Mono");
+    }
+    if (roleSample.related) {
+      expect(roleSample.related.gap, `${route} ${viewport.width}px ${theme}: RelatedResources uses 4px`).toBe("4px");
+      expect(roleSample.related.title.size).toBe("15px");
+      expect(roleSample.related.title.weight).toBe("600");
+    }
+    if (roleSample.selectedNavigation) {
+      const contrast = cssRgbContrast(roleSample.selectedNavigation);
+      if (contrast !== null) {
+        expect(contrast, `${route} ${theme}: selected navigation text stays readable`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  }
+});
 
 test("@phase265-invoice follows the single scoped invoice action through its filtered return", async ({
   page,

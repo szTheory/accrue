@@ -238,9 +238,10 @@ html.accrue-admin {
    isolated primitive) uses the same brand typography. Phoenix Storybook's own
    header, navigation, and canvas live outside this sandbox and remain native. */
 .psb-sandbox.accrue-admin {
-  --ax-font-sans: "Public Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ax-font-sans: "Public Sans", "Hiragino Kaku Gothic ProN", "Apple Color Emoji", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --ax-font-display: "Besley", Georgia, "Times New Roman", serif;
   --ax-font-mono: "IBM Plex Mono", "SFMono-Regular", "SF Mono", Consolas, "Liberation Mono", monospace;
+  --ax-type-label-font: 600 var(--ax-type-xs)/var(--ax-leading-normal) var(--ax-font-sans);
   --ax-type-title-font: 600 var(--ax-type-lg)/var(--ax-leading-tight) var(--ax-font-display);
   --ax-type-title-lg-font: 600 var(--ax-type-xl)/var(--ax-leading-tight) var(--ax-font-display);
   --ax-type-heading-font: 600 var(--ax-type-2xl)/var(--ax-leading-tight) var(--ax-font-display);
