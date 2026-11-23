@@ -35,6 +35,7 @@ defmodule AccrueAdmin.E2E.Plug do
               :address,
               :port,
               :partition,
+              :lane,
               :pid,
               :ready
             ])

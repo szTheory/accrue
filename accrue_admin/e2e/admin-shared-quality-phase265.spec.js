@@ -194,7 +194,9 @@ test("@phase265-visual verifies shared roles across selected billing jobs and pr
 
   const healthResponse = await request.get("/__e2e__/health");
   expect(healthResponse.ok()).toBeTruthy();
-  expect((await healthResponse.json()).nonce).toBe(NONCE);
+  const health = await healthResponse.json();
+  expect(health.nonce).toBe(NONCE);
+  expect(health.lane).toBe("admin-test");
   await reset(request);
   await seed(request, "admin-catalog-storybook");
 
@@ -1012,10 +1014,14 @@ test("@phase265-anchors reaches billing failure states and their distinct return
 });
 
 test("@phase265-composed-shell-ids namespaces invoice search and shell references by flow step", async ({ page, request }) => {
+  expect(NONCE, "the isolated admin-test lane supplies an evidence-safe nonce").toMatch(/^[a-zA-Z0-9_-]+$/);
   expect(process.env.PHASE252_E2E_LANE).toBe("admin-test");
-  expect(Number(process.env.PHASE252_E2E_PORT)).not.toBe(59584);
+  const port = Number(process.env.PHASE252_E2E_PORT);
+  expect(Number.isInteger(port) && port > 0).toBeTruthy();
+  expect(port, "refusing the owner's persistent Storybook port").not.toBe(59584);
   const healthResponse = await request.get("/__e2e__/health");
   expect(healthResponse.ok()).toBeTruthy();
+  expect((await healthResponse.json()).nonce).toBe(NONCE);
   await reset(request);
   await seed(request, "admin-catalog-storybook");
   await page.goto(STORY_ROUTE);
@@ -1064,4 +1070,23 @@ test("@phase265-composed-shell-ids namespaces invoice search and shell reference
     expect(shell.ariaControls.length).toBeGreaterThan(0);
     expect(shell.ariaControls.every(({ resolvesInsideShell }) => resolvesInsideShell)).toBe(true);
   }
+
+  const invoiceCollection = page.locator('[data-flow-step="invoice-entry"] .ax-page');
+  await expect(invoiceCollection.locator('[data-static-preview="invoice-collection"]')).toContainText(
+    "This static sample does not apply invoice filters or open mounted records.",
+  );
+  await expect(
+    invoiceCollection.locator("form, input, select, button, [phx-click], [phx-submit], [phx-change], [phx-hook]"),
+  ).toHaveCount(0);
+
+  const collectionLinks = invoiceCollection.locator("a");
+  await expect(collectionLinks).not.toHaveCount(0);
+  for (const link of await collectionLinks.all()) {
+    await expect(link).toHaveAttribute("data-static-action", "invoice-entry");
+    await expect(link).toHaveAttribute("href", "#invoice-review");
+  }
+
+  await collectionLinks.first().click();
+  await expect(page).toHaveURL(/#invoice-review$/);
+  await expect(page.locator('[data-flow-step="invoice-review"]')).toBeVisible();
 });

@@ -34,7 +34,7 @@ See: .planning/PROJECT.md (updated 2026-11-23)
 **Payments follow-up:** The earlier polish review remains closed. New source review confirms the actual **Refund charge** entry is hidden in static Payment stories; Phase 263 reopens this bounded action-coverage gap. [Owner evidence](notes/2026-11-11-admin-ui-owner-feedback.md#owner-direction-and-refund-storybook-blind-spot-21-november-2026)
 **Accepted evidence limit:** Phase 257.13 remains `gaps_found`: six of 142 assigned visual cases have exact current visual-region matches and 136 remain unassessed. The owner accepted this limit on 2026-11-20. Operator comprehension remains unmeasured and nonblocking under the approved automated-check and independent-review contract.
 **Delivery boundary:** Local implementation, verification and milestone archive. The mounted browser and refund checks used isolated test data and the Fake processor.
-**Next action:** Execute the four independently checked Phase 265 plans, then complete the stable Storybook owner feedback checkpoint. Phase 264 and UIQ-11 are verified complete. Carry forward its narrow failure-heading clipping, narrow Event-title size mismatch, duplicate mobile invoice links, and invoice-cause wording limit for Phase 265 disposition. The seven Phase 263 plan flags remain unresolved; this work did not resolve or re-test them. Keep them visible in [`263-VERIFICATION.md`](phases/263-payment-refund-action-visibility-and-flow-parity/263-VERIFICATION.md). After the Phase 265 feedback iteration, rerun autonomous mode without `--to` for final audit and archive. The [working role, canonical vocabulary, priorities, and feedback procedure](notes/2026-11-21-admin-ui-quality-continuation.md) and [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md) carry forward.
+**Next action:** The Phase 265 owner checkpoint is ready. Reload the stable seeded Storybook on port 59584 and review the direct links and short walkthrough in [`265-OWNER-REVIEW.md`](phases/265-shared-ui-quality-and-owner-feedback-checkpoint/265-OWNER-REVIEW.md). After the owner's response, apply and recheck one bounded in-scope feedback pass; keep any scope-changing request for owner decision. Do not audit or archive the milestone before that checkpoint and follow-up are complete. Phase 264 and UIQ-11 are verified complete. The seven Phase 263 plan flags remain unresolved; this work did not resolve or re-test them. Keep them visible in [`263-VERIFICATION.md`](phases/263-payment-refund-action-visibility-and-flow-parity/263-VERIFICATION.md). After the Phase 265 feedback iteration, rerun autonomous mode without `--to` for final audit and archive. The [working role, canonical vocabulary, priorities, and feedback procedure](notes/2026-11-21-admin-ui-quality-continuation.md) and [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md) carry forward.
 
 [Pre-kickoff worktree checkpoint and wider verification findings](notes/2026-11-21-pre-milestone-worktree-checkpoint.md)
 
@@ -55,10 +55,10 @@ The owner accepted the specific visual-evidence deferral on 2026-11-20 to unbloc
 ## Current Position
 
 Phase: 265 (Shared UI quality and owner feedback checkpoint) — EXECUTING
-Current Plan: 3
+Current Plan: 4
 Total Plans in Phase: 4
-Status: Ready to execute
-Last activity: 2026-11-23 — Phase 265 execution started
+Status: Waiting at the required owner preference checkpoint; safe preparation complete
+Last activity: 2026-11-23 — refreshed and verified the stable Storybook; owner review ready
 
 
 ## Performance Metrics

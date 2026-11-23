@@ -100,10 +100,12 @@ defmodule AccrueAdmin.Live.InvoicesLive do
   @impl true
   def render(assigns) do
     filters = filter_params(assigns.params)
+    storybook_static_preview? = Map.get(assigns, :storybook_static_preview?, false)
 
     assigns =
       assign(assigns,
         filters: filters,
+        storybook_static_preview?: storybook_static_preview?,
         collection_return:
           ScopedPath.collection_return_params(
             assigns.admin_mount_path,
@@ -127,6 +129,15 @@ defmodule AccrueAdmin.Live.InvoicesLive do
       active_organization_name={@active_organization_name}
     >
       <section class="ax-page">
+        <p
+          :if={@storybook_static_preview?}
+          class="ax-caption ax-mb-md"
+          data-static-preview="invoice-collection"
+          data-role="storybook-static-invoice-collection"
+        >
+          This static sample does not apply invoice filters or open mounted records.
+        </p>
+
         <PageHeader.page_header
           breadcrumb_group="Billing"
           breadcrumbs={[
@@ -160,6 +171,7 @@ defmodule AccrueAdmin.Live.InvoicesLive do
           id="invoices"
           query_module={Invoices}
           current_owner_scope={@current_owner_scope}
+          static_preview?={@storybook_static_preview?}
           path={@table_path}
           params={@params}
           list_id="invoices"
@@ -171,7 +183,7 @@ defmodule AccrueAdmin.Live.InvoicesLive do
           show_empty_clear={false}
           clear_href={@table_path}
           columns={[
-            %{width: 27, label: Copy.invoices_column_invoice(), render: &invoice_identity_cell(&1, @admin_mount_path, @current_owner_scope, @collection_return, :table)},
+            %{width: 27, label: Copy.invoices_column_invoice(), render: &invoice_identity_cell(&1, @admin_mount_path, @current_owner_scope, @collection_return, :table, @storybook_static_preview?)},
             %{width: 14, label: Copy.invoices_column_status(), render: &status_summary/1},
             %{width: 18, label: Copy.invoices_column_balance(), render: &balance_summary/1},
             %{width: 14, label: Copy.invoices_column_due_date(), render: &due_date_summary(&1, :table)},
@@ -182,7 +194,7 @@ defmodule AccrueAdmin.Live.InvoicesLive do
             },
             %{width: 14, label: Copy.invoices_column_billing_signals(), render: &billing_signals_cell/1}
           ]}
-          card_title={&invoice_identity_cell(&1, @admin_mount_path, @current_owner_scope, @collection_return, :card)}
+          card_title={&invoice_identity_cell(&1, @admin_mount_path, @current_owner_scope, @collection_return, :card, @storybook_static_preview?)}
           card_fields={[
             %{label: Copy.invoices_column_status(), render: &status_summary/1},
             %{label: Copy.invoices_column_balance(), render: &balance_summary/1},
@@ -203,7 +215,13 @@ defmodule AccrueAdmin.Live.InvoicesLive do
           filtered_empty_copy={empty_copy(@params, @summary)}
         >
           <:list_status :let={status}>
+            <div :if={@storybook_static_preview?} class="ax-stack-xs">
+              <p class="ax-label" role="status">
+                Filters and invoice-view changes are unavailable in this static sample.
+              </p>
+            </div>
             <div
+              :if={!@storybook_static_preview?}
               class="ax-stack-sm"
               role="group"
               aria-label="Invoice filters, view, and results"
@@ -285,7 +303,14 @@ defmodule AccrueAdmin.Live.InvoicesLive do
     """
   end
 
-  defp invoice_identity_cell(row, mount_path, owner_scope, collection_return, surface) do
+  defp invoice_identity_cell(
+         row,
+         mount_path,
+         owner_scope,
+         collection_return,
+         surface,
+         static_preview?
+       ) do
     invoice_href =
       ScopedPath.build(mount_path, "/invoices/#{row.id}", owner_scope, collection_return)
 
@@ -306,7 +331,8 @@ defmodule AccrueAdmin.Live.InvoicesLive do
       customer_href: customer_href,
       customer_label: customer_label(row),
       badge_id: "ax-id-badge-invoice-#{surface}-#{row.id}",
-      processor_id: processor_id
+      processor_id: processor_id,
+      static_preview?: static_preview?
     }
 
     ~H"""
@@ -317,8 +343,16 @@ defmodule AccrueAdmin.Live.InvoicesLive do
         </.link>
       </:primary>
       <:secondary>
-        <.link href={@customer_href} class="ax-record-label ax-muted" title={@customer_label}><%= @customer_label %></.link>
-        <IdBadge.id_badge id={@badge_id} id_value={@processor_id} label="Copy invoice ID" copy_label="invoice ID" variant="plain" />
+        <span :if={@static_preview?} class="ax-record-label ax-muted" title={@customer_label}><%= @customer_label %></span>
+        <.link :if={!@static_preview?} href={@customer_href} class="ax-record-label ax-muted" title={@customer_label}><%= @customer_label %></.link>
+        <span
+          :if={@static_preview?}
+          id={@badge_id}
+          class="ax-id-badge ax-id-badge-plain"
+          data-role="storybook-static-invoice-id"
+          title={@processor_id}
+        ><%= @processor_id %></span>
+        <IdBadge.id_badge :if={!@static_preview?} id={@badge_id} id_value={@processor_id} label="Copy invoice ID" copy_label="invoice ID" variant="plain" />
       </:secondary>
     </DataTable.identity_cell>
     """

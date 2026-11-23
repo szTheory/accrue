@@ -44,6 +44,7 @@ if Mix.env() != :prod do
         case flow_entry_id do
           @customer_subscription_flow_id -> @customer_subscription_flow_entries
           @payment_investigation_flow_id -> @payment_investigation_flow_entries
+          @invoice_investigation_flow_id -> @invoice_investigation_flow_entries
           _ -> []
         end
 
@@ -312,6 +313,46 @@ if Mix.env() != :prod do
       Phoenix.LiveViewTest.__render_component__(
         AccrueAdmin.Endpoint,
         &AccrueAdmin.Live.CustomerLive.customer_page/1,
+        assigns,
+        []
+      )
+    end
+
+    defp render_story(
+           %{tier: "Screen", id: "screen.invoice.collection"} = entry,
+           state,
+           true,
+           %{global_search_id: global_search_id, dom_id_suffix: dom_id_suffix}
+         ) do
+      assigns =
+        AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios.assigns!(entry.id, state)
+        |> Map.put(:storybook_static_preview?, true)
+        |> Map.put(:storybook_global_search_id, global_search_id)
+        |> Map.put(:storybook_dom_id_suffix, dom_id_suffix)
+
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AccrueAdmin.Live.InvoicesLive.render/1,
+        assigns,
+        []
+      )
+    end
+
+    defp render_story(
+           %{tier: "Screen", id: "screen.invoice.detail"} = entry,
+           state,
+           true,
+           %{global_search_id: global_search_id, dom_id_suffix: dom_id_suffix}
+         ) do
+      assigns =
+        AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios.assigns!(entry.id, state)
+        |> Map.put(:storybook_static_preview?, true)
+        |> Map.put(:storybook_global_search_id, global_search_id)
+        |> Map.put(:storybook_dom_id_suffix, dom_id_suffix)
+
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AccrueAdmin.Live.InvoiceLive.render/1,
         assigns,
         []
       )

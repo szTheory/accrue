@@ -85,6 +85,7 @@ defmodule AccrueAdmin.Components.DataTable do
       |> assign_new(:empty_action_href, fn -> nil end)
       |> assign_new(:empty_action_label, fn -> Copy.data_table_clear_filters_label() end)
       |> assign_new(:enable_polling, fn -> true end)
+      |> assign_new(:static_preview?, fn -> false end)
       |> assign_new(:poll_interval_ms, fn -> 5_000 end)
       |> assign_new(:newer_count, fn -> 0 end)
       |> assign_new(:poll_error?, fn -> false end)
@@ -599,10 +600,10 @@ defmodule AccrueAdmin.Components.DataTable do
         :if={@render_rows && (@render_pagination_summary || @next_cursor)}
         id={@id <> "-scroll-container"}
         class="ax-data-table-footer"
-        phx-hook="Pagination"
-        data-pagination-target={@myself}
-        data-pagination-cursor={@next_cursor}
-        data-pagination-error={if @read_error, do: "true", else: "false"}
+        phx-hook={if @static_preview?, do: nil, else: "Pagination"}
+        data-pagination-target={if @static_preview?, do: nil, else: @myself}
+        data-pagination-cursor={if @static_preview?, do: nil, else: @next_cursor}
+        data-pagination-error={if @static_preview?, do: nil, else: if(@read_error, do: "true", else: "false")}
       >
         <p class="ax-data-table-pagination-status" data-role="pagination-status" role="status" aria-live="polite" aria-atomic="true">
           <span :if={@render_pagination_summary} data-role="pagination-progress"><%= pagination_progress(length(@rows), @row_label, @total_count) %></span>
@@ -611,7 +612,7 @@ defmodule AccrueAdmin.Components.DataTable do
           <span class="ax-data-table-pagination-loading">Loading more <%= elem(@row_label, 1) %>…</span>
         </p>
         <button
-          :if={@next_cursor && !@read_error}
+          :if={@next_cursor && !@read_error && !@static_preview?}
           type="button"
           phx-click="load-more"
           phx-target={@myself}
@@ -623,7 +624,7 @@ defmodule AccrueAdmin.Components.DataTable do
           Load more
         </button>
         <div
-          :if={@next_cursor && !@read_error}
+          :if={@next_cursor && !@read_error && !@static_preview?}
           class="ax-data-table-scroll-boundary"
           data-role="viewport-sentinel"
           aria-hidden="true"

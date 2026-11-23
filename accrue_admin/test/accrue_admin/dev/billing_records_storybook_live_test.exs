@@ -299,6 +299,25 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
 
     entry_step = Floki.find(flow, "#invoice-entry") |> hd()
     invoice_step = Floki.find(flow, "#invoice-review") |> hd()
+
+    assert Floki.find(entry_step, "[data-static-preview='invoice-collection']") != []
+
+    assert Floki.text(entry_step) =~
+             "This static sample does not apply invoice filters or open mounted records."
+
+    assert Floki.find(
+             entry_step,
+             ".ax-page form, .ax-page input, .ax-page select, .ax-page button, .ax-page [phx-click], .ax-page [phx-submit], .ax-page [phx-change], .ax-page [phx-hook]"
+           ) == []
+
+    collection_links = Floki.find(entry_step, ".ax-page a")
+    assert collection_links != []
+
+    assert Enum.all?(collection_links, fn link ->
+             Floki.attribute(link, "data-static-action") == ["invoice-entry"] and
+               Floki.attribute(link, "href") == ["#invoice-review"]
+           end)
+
     entry_links = Floki.find(entry_step, "a[data-static-action='invoice-entry']")
     assert entry_links != []
 
