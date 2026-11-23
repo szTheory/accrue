@@ -71,6 +71,40 @@ async function captureEntry(page, directory, viewport) {
   return metadata;
 }
 
+async function captureInvoiceAction(page, directory, viewport, invoiceAction) {
+  await invoiceAction.evaluate((element) =>
+    element.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" }),
+  );
+  await expect(invoiceAction).toBeVisible();
+  const bounds = await invoiceAction.boundingBox();
+  expect(bounds).not.toBeNull();
+  expect(bounds.y).toBeGreaterThan(110);
+  expect(bounds.y + bounds.height).toBeLessThan(viewport.height);
+
+  const filename = `invoice-action-${viewport.width}x${viewport.height}.png`;
+  const file = path.join(directory, filename);
+  if (fs.existsSync(file)) throw new Error(`Refusing to replace immutable Phase 265 capture: ${file}`);
+  const bytes = await page.screenshot({ path: file, animations: "disabled" });
+  const metadata = {
+    path: path.relative(REPO_ROOT, file),
+    sha256: sha256(bytes),
+    bytes: bytes.length,
+    route: STORY_ROUTE,
+    scenario: "flow.invoice-investigation::journey / invoice-entry",
+    region: 'a[aria-label="View invoice INV-2026-0042"]',
+    scroll_target: 'a[aria-label="View invoice INV-2026-0042"]',
+    scroll_alignment: "center",
+    target_bounds: bounds,
+    viewport,
+    theme: "light",
+    zoom: await page.evaluate(() => Math.round(window.devicePixelRatio * 100)),
+    stage: STAGE,
+    sources: sourceManifest(),
+  };
+  console.log("Phase 265 retained invoice action capture: " + JSON.stringify(metadata));
+  return metadata;
+}
+
 async function visibleInvoiceDetailLinks(entry, invoiceId) {
   return entry.locator("a[data-source-href]").evaluateAll((links, id) => {
     const target = `/billing/invoices/${id}`;
@@ -141,7 +175,9 @@ test("@phase265-invoice follows the single scoped invoice action through its fil
     await page.evaluate(() => document.fonts.ready);
     await expect(entry).toContainText(INVOICE_NUMBER);
     await expect(page.locator(invoiceRowSelector(viewport.width))).toBeVisible();
-    await captureEntry(page, evidenceDirectory, viewport);
+    if (process.env.PHASE265_CAPTURE_ACTION_ONLY !== "1") {
+      await captureEntry(page, evidenceDirectory, viewport);
+    }
   }
 
   if (STAGE === "before") {
@@ -172,11 +208,14 @@ test("@phase265-invoice follows the single scoped invoice action through its fil
     expect(sourceReturn.searchParams.get("q")).toBe(INVOICE_NUMBER);
     await invoiceAction.focus();
     await expect(invoiceAction).toBeFocused();
+    if (viewport.width === 390) {
+      await captureInvoiceAction(page, evidenceDirectory, viewport, invoiceAction);
+    }
 
     const invoiceRow = entry.locator(invoiceRowSelector(viewport.width));
     await expect(invoiceRow.locator("[aria-label='Copy invoice ID']")).toBeVisible();
-    const customerLinks = await invoiceRow.locator("a[data-source-href]").evaluateAll((links) =>
-      links.filter((link) => new URL(link.getAttribute("data-source-href"), window.location.href).pathname.startsWith("/billing/customers/")),
+    const customerLinks = await invoiceRow.locator("a").evaluateAll((links) =>
+      links.filter((link) => new URL(link.getAttribute("href"), window.location.href).pathname.startsWith("/billing/customers/")),
     );
     expect(customerLinks, "customer navigation remains separate from invoice detail").toHaveLength(1);
 

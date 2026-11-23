@@ -118,7 +118,7 @@ defmodule AccrueAdmin.InvoicesLiveTest do
     row = Floki.find(document, ".ax-data-table-grid [data-row-id='#{invoice.id}']") |> hd()
 
     assert [primary] = Floki.find(row, ".ax-data-table-identity-primary a")
-    assert Floki.text(primary) == "INV-0002"
+    assert Floki.text(primary) |> String.trim() == "INV-0002"
     assert Floki.attribute(primary, "aria-label") == ["View invoice INV-0002"]
     assert Floki.text(row) =~ "Invoice Customer"
 

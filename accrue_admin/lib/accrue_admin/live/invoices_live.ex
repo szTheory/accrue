@@ -190,12 +190,7 @@ defmodule AccrueAdmin.Live.InvoicesLive do
               label: Copy.invoices_column_collection(),
               render: &collection_method_summary/1
             },
-            %{label: Copy.invoices_column_billing_signals(), render: &billing_signals_cell/1},
-            %{
-              id: :action,
-              label: Copy.invoices_card_action(),
-              render: &invoice_action_cell(&1, @admin_mount_path, @current_owner_scope, @collection_return)
-            }
+            %{label: Copy.invoices_column_billing_signals(), render: &billing_signals_cell/1}
           ]}
           filter_fields={invoice_filter_fields()}
           empty_action_href={if empty_reason(@params, @summary) == "queue", do: clear_all_href(@params, @table_path), else: @table_path}
@@ -314,7 +309,11 @@ defmodule AccrueAdmin.Live.InvoicesLive do
 
     ~H"""
     <DataTable.identity_cell label={@invoice_label}>
-      <:primary><.link href={@invoice_href} class="ax-link"><%= @invoice_label %></.link></:primary>
+      <:primary>
+        <.link href={@invoice_href} class="ax-link" aria-label={"View invoice #{@invoice_label}"}>
+          <%= @invoice_label %>
+        </.link>
+      </:primary>
       <:secondary>
         <.link href={@customer_href} class="ax-record-label ax-muted" title={@customer_label}><%= @customer_label %></.link>
         <IdBadge.id_badge id={@badge_id} id_value={@processor_id} label="Copy invoice ID" copy_label="invoice ID" variant="plain" />
@@ -324,8 +323,6 @@ defmodule AccrueAdmin.Live.InvoicesLive do
   end
 
   defp customer_label(row), do: row.customer_name || row.customer_email || row.customer_id
-
-  defp card_title(row), do: row.number || row.processor_id || row.id
 
   defp status_summary(row) do
     assigns = %{
@@ -355,16 +352,6 @@ defmodule AccrueAdmin.Live.InvoicesLive do
     do: Date.to_iso8601(due_date)
 
   defp due_date_summary(_row, _presentation), do: Copy.invoices_due_date_unavailable()
-
-  defp invoice_action_cell(row, mount_path, owner_scope, collection_return) do
-    href = ScopedPath.build(mount_path, "/invoices/#{row.id}", owner_scope, collection_return)
-    label = Copy.invoices_card_action_label()
-    accessible_label = "#{label} #{card_title(row)}"
-
-    Phoenix.HTML.raw(
-      ~s(<a href="#{escape(href)}" class="ax-link" aria-label="#{escape(accessible_label)}">#{escape(label)}</a>)
-    )
-  end
 
   defp overdue?(%{status: :open, due_date: %DateTime{} = due_date}) do
     DateTime.compare(due_date, Accrue.Clock.utc_now()) == :lt
@@ -653,8 +640,6 @@ defmodule AccrueAdmin.Live.InvoicesLive do
   defp map_only_scope?(params) do
     params != %{} and Map.keys(params) -- ["org"] == []
   end
-
-  defp escape(value), do: value |> Phoenix.HTML.html_escape() |> Phoenix.HTML.safe_to_string()
 
   defp default_brand do
     %{app_name: "Billing", logo_url: nil, accent_hex: "#5D79F6", accent_contrast_hex: "#FAFBFC"}
