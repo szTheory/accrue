@@ -334,6 +334,16 @@ button {
   font: var(--ax-type-code-font);
 }
 
+#psb-story-live #activity-event-unavailable.ax-storybook-flow-anchor {
+  scroll-margin-block-start: 5rem;
+}
+
+@media (max-width: 48rem) {
+  #psb-story-live #activity-event-unavailable.ax-storybook-flow-anchor {
+    scroll-margin-block-start: 8rem;
+  }
+}
+
 .psb-sandbox.accrue-admin .ax-storybook-preview-surface {
   min-inline-size: 0;
   padding: clamp(var(--ax-space-sm), 4vw, var(--ax-space-lg));

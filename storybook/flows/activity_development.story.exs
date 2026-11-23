@@ -94,7 +94,7 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
           <h2 class="psb psb:text-base psb:font-semibold">{step.decision}</h2>
           {Phoenix.HTML.raw(step.html)}
           <section :if={step.alternatives != []} class="psb psb:space-y-4" aria-label="Event read failure alternative">
-            <article :for={alternative <- step.alternatives} id={Map.get(alternative, :id)} class="psb psb:space-y-2" data-flow-alternative={alternative.entry_id} data-flow-state={alternative.state}>
+            <article :for={alternative <- step.alternatives} id={Map.get(alternative, :id)} class={["psb psb:space-y-2", if(Map.get(alternative, :id) == "activity-event-unavailable", do: "ax-storybook-flow-anchor")]} data-flow-alternative={alternative.entry_id} data-flow-state={alternative.state}>
               <h3 class="psb psb:text-base psb:font-semibold">{alternative.label}</h3>
               {Phoenix.HTML.raw(alternative.html)}
             </article>

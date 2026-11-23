@@ -138,6 +138,35 @@ defmodule AccrueAdmin.Storybook.Pages.AuditDelivery do
     html
     |> Floki.parse_document!()
     |> Floki.traverse_and_update(fn
+      {"button", attrs, children} = node ->
+        if List.keyfind(attrs, "data-role", 0) == {"data-role", "retry-event-read"} do
+          attrs =
+            attrs
+            |> Enum.reject(fn {key, _value} -> key == "phx-click" end)
+            |> List.keystore("disabled", 0, {"disabled", "disabled"})
+            |> List.keystore("data-static-action", 0, {"data-static-action", "event-retry-read"})
+
+          {"button", attrs,
+           children ++
+             [{"span", [{"class", "ax-sr-only"}], [" Static example; no request is sent."]}]}
+        else
+          node
+        end
+
+      {"div", attrs, children} = node ->
+        if List.keyfind(attrs, "data-role", 0) == {"data-role", "event-unavailable"} do
+          {"div", attrs,
+           children ++
+             [
+               {"p", [{"class", "ax-caption"}],
+                [
+                  "Static preview; no request is sent. Open the mounted Admin to retry this read; until it succeeds, the event and related evidence remain unknown."
+                ]}
+             ]}
+        else
+          node
+        end
+
       {"a", attrs, children} = node ->
         href =
           case List.keyfind(attrs, "href", 0) do

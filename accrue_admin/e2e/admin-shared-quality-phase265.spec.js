@@ -732,3 +732,281 @@ test("@phase265-payment follows the inert refund preview through its own specime
   await expect(flow.locator("#payment-return")).toContainText("Riverside Dental");
   await expect(flow.locator("#payment-return")).toContainText("$126.40");
 });
+
+test("@phase265-anchors reaches billing failure states and their distinct returns through Storybook navigation", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(120_000);
+  expect(NONCE, "the isolated admin-test lane supplies an evidence-safe nonce").toMatch(/^[a-zA-Z0-9_-]+$/);
+  expect(process.env.PHASE252_E2E_LANE).toBe("admin-test");
+  expect(process.env.ACCRUE_ADMIN_E2E_BRAND_PROFILE).toBe("accrue");
+  const port = Number(process.env.PHASE252_E2E_PORT);
+  expect(Number.isInteger(port) && port > 0).toBeTruthy();
+  expect(port, "refusing the owner's persistent Storybook port").not.toBe(59584);
+
+  const healthResponse = await request.get("/__e2e__/health");
+  expect(healthResponse.ok()).toBeTruthy();
+  expect((await healthResponse.json()).nonce).toBe(NONCE);
+  await reset(request);
+  await seed(request, "admin-catalog-storybook");
+
+  const assertHeadingBelowWorkbench = async (heading, label) => {
+    await heading.scrollIntoViewIfNeeded();
+    const geometry = await heading.evaluate((element) => {
+      const headingRect = element.getBoundingClientRect();
+      const bars = [...document.querySelectorAll("header")]
+        .map((bar) => {
+          const rect = bar.getBoundingClientRect();
+          const style = getComputedStyle(bar);
+          return {
+            text: bar.innerText.trim().replace(/\s+/g, " ").slice(0, 70),
+            position: style.position,
+            top: Math.round(rect.top),
+            bottom: Math.round(rect.bottom),
+          };
+        })
+        .filter((bar) => ["fixed", "sticky"].includes(bar.position) && bar.bottom > 0 && bar.top < innerHeight);
+      const workbench = bars.find((bar) => bar.position === "fixed" && bar.top <= 1);
+      return {
+        heading: {
+          text: element.innerText.trim(),
+          top: Math.round(headingRect.top),
+          bottom: Math.round(headingRect.bottom),
+        },
+        workbench,
+        obstructionBottom: workbench?.bottom ?? 0,
+        overlappingBars: bars.filter((bar) => headingRect.top < bar.bottom && headingRect.bottom > bar.top),
+        stickyBars: bars,
+      };
+    });
+    expect(geometry.workbench, `${label} has the fixed Phoenix Storybook header`).toBeTruthy();
+    expect(
+      geometry.heading.top,
+      `${label} clears the fixed Phoenix Storybook header: ${JSON.stringify(geometry)}`,
+    ).toBeGreaterThanOrEqual(geometry.obstructionBottom + 8);
+    expect(geometry.heading.bottom, `${label} stays within the visible viewport`).toBeLessThanOrEqual(
+      await page.evaluate(() => innerHeight),
+    );
+    expect(geometry.overlappingBars, `${label} does not intersect another fixed/sticky toolbar`).toEqual([]);
+    console.log(`Phase 265 anchor heading bounds (${label}): ${JSON.stringify(geometry)}`);
+    return geometry;
+  };
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(ACTIVITY_FLOW_ROUTE);
+  await page.waitForFunction(() => document.querySelector(".phx-connected") !== null, undefined, {
+    timeout: 15_000,
+  });
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await setSettledThemeForScan(page, "light");
+  const activityFlow = page.locator('#psb-story-live [data-flow-entry="flow.activity-development-review"]');
+  const unavailableStepLink = activityFlow.locator(
+    'nav[aria-label="Activity investigation steps"] a[href="#activity-event-unavailable"]',
+  );
+  const anchorTarget = page.locator("#psb-story-live #activity-event-unavailable.ax-storybook-flow-anchor");
+  await expect(anchorTarget, "only the approved unavailable-read alternative receives anchor spacing").toHaveCount(1);
+  await expect(unavailableStepLink, "the Activity flow exposes the unavailable-read branch").toBeVisible();
+  await unavailableStepLink.click();
+  await expect.poll(() => new URL(page.url()).hash).toBe("#activity-event-unavailable");
+  const activityUnavailable = activityFlow.locator("#activity-event-unavailable");
+  const activityUnavailableHeading = activityUnavailable.getByRole("heading", {
+    name: "If the event cannot be loaded",
+    exact: true,
+  });
+  await expect(activityUnavailableHeading).toBeVisible();
+  const mobileAnchorGeometry = await assertHeadingBelowWorkbench(activityUnavailableHeading, "Activity unavailable-read 390px");
+  expect(mobileAnchorGeometry.heading.top - mobileAnchorGeometry.obstructionBottom).toBeLessThanOrEqual(56);
+  const evidenceDirectory = path.join(EVIDENCE_ROOT, `anchor-sticky-bars-after-${NONCE}`);
+  if (fs.existsSync(evidenceDirectory)) {
+    throw new Error(`Refusing to replace immutable Phase 265 evidence directory ${evidenceDirectory}`);
+  }
+  fs.mkdirSync(evidenceDirectory, { recursive: false });
+  const mobileCapture = path.join(evidenceDirectory, "activity-unavailable-390x844-light.png");
+  const mobileCaptureBytes = await page.screenshot({ path: mobileCapture, animations: "disabled" });
+  console.log("Phase 265 anchor capture: " + JSON.stringify({
+    path: path.relative(REPO_ROOT, mobileCapture),
+    sha256: sha256(mobileCaptureBytes),
+    route: `${ACTIVITY_FLOW_ROUTE}#activity-event-unavailable`,
+    scenario: "flow.activity-development-review::unavailable-read",
+    region: "#activity-event-unavailable h3",
+    viewport: { width: 390, height: 844 },
+    theme: "light",
+    zoom: await page.evaluate(() => Math.round(window.devicePixelRatio * 100)),
+    stage: "after",
+    heading: mobileAnchorGeometry,
+  }));
+  const unavailableCopy = await activityUnavailable.innerText();
+  expect(unavailableCopy).toContain("unknown");
+  expect(unavailableCopy).toContain("Retry read");
+  const retryRead = activityUnavailable.locator('button[data-static-action="activity-retry-read"]');
+  await expect(retryRead).toBeVisible();
+  await expect(retryRead).toBeDisabled();
+  await expect(retryRead).not.toHaveAttribute("phx-click", /.+/);
+  const activityReturn = activityUnavailable.locator('a[data-static-action="activity-return"]');
+  await expect(activityReturn, "the unavailable card keeps its own Recent activity return").toBeVisible();
+  await expect(activityReturn).toHaveText("Back to Recent activity");
+  await expect(activityReturn).toHaveAttribute("href", "#activity-return");
+  const activityReturnSource = new URL(await activityReturn.getAttribute("data-source-href"), page.url());
+  expect(activityReturnSource.pathname).toBe("/billing");
+  expect(activityReturnSource.searchParams.get("org")).toBe("storybook-customer-billing");
+  const activityReturnEvidence = {
+    label: await activityReturn.innerText(),
+    href: await activityReturn.getAttribute("href"),
+    sourceHref: await activityReturn.getAttribute("data-source-href"),
+  };
+  await activityReturn.click();
+  await expect.poll(() => new URL(page.url()).hash).toBe("#activity-return");
+  const activityReturnStep = activityFlow.locator("#activity-return");
+  await expect(activityReturnStep).toBeVisible();
+  await expect(activityReturnStep).toContainText("Recent activity");
+  await expect(activityReturnStep).toContainText("Riverside Dental");
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await unavailableStepLink.click();
+  await expect.poll(() => new URL(page.url()).hash).toBe("#activity-event-unavailable");
+  const desktopAnchorGeometry = await assertHeadingBelowWorkbench(activityUnavailableHeading, "Activity unavailable-read 1280px");
+  expect(desktopAnchorGeometry.heading.top - desktopAnchorGeometry.obstructionBottom).toBeLessThanOrEqual(56);
+  const desktopCapture = path.join(evidenceDirectory, "activity-unavailable-1280x900-light.png");
+  const desktopCaptureBytes = await page.screenshot({ path: desktopCapture, animations: "disabled" });
+  console.log("Phase 265 anchor capture: " + JSON.stringify({
+    path: path.relative(REPO_ROOT, desktopCapture),
+    sha256: sha256(desktopCaptureBytes),
+    route: `${ACTIVITY_FLOW_ROUTE}#activity-event-unavailable`,
+    scenario: "flow.activity-development-review::unavailable-read",
+    region: "#activity-event-unavailable h3",
+    viewport: { width: 1280, height: 900 },
+    theme: "light",
+    zoom: await page.evaluate(() => Math.round(window.devicePixelRatio * 100)),
+    stage: "after",
+    heading: desktopAnchorGeometry,
+  }));
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/billing/dev/storybook/pages/audit_delivery?tab=event_collection_default");
+  await page.waitForFunction(() => document.querySelector(".phx-connected") !== null, undefined, {
+    timeout: 15_000,
+  });
+  const unavailableStoryLink = page.getByRole("link", { name: "Event unavailable", exact: true });
+  await expect(unavailableStoryLink, "the Phoenix Storybook screen list exposes Event unavailable").toBeVisible();
+  await unavailableStoryLink.click();
+  await expect.poll(() => new URL(page.url()).searchParams.get("tab")).toBe("event_detail_unavailable");
+  await page.setViewportSize({ width: 390, height: 844 });
+  const eventUnavailableHeading = page.locator(
+    '#psb-story-live [data-role="event-unavailable"] .ax-heading',
+  );
+  await expect(eventUnavailableHeading).toBeVisible();
+  await expect(eventUnavailableHeading).toHaveText("Event record unavailable");
+  await assertHeadingBelowWorkbench(eventUnavailableHeading, "Audit Events unavailable detail");
+  const eventUnavailableCopy = await page.locator("#psb-story-live").innerText();
+  expect(eventUnavailableCopy).toContain("could not be loaded");
+  expect(eventUnavailableCopy).toContain("unknown");
+  const eventRetryRead = page.locator("#psb-story-live button[data-role='retry-event-read']");
+  await expect(eventRetryRead).toBeVisible();
+  await expect(eventRetryRead).toBeDisabled();
+  await expect(eventRetryRead).toHaveAttribute("data-static-action", "event-retry-read");
+  await expect(eventRetryRead).not.toHaveAttribute("phx-click", /.+/);
+  await expect(page.locator('#psb-story-live [data-role="event-unavailable"]')).toContainText(
+    "Open the mounted Admin to retry this read",
+  );
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(EVENT_FLOW_ROUTE);
+  await page.waitForFunction(() => document.querySelector(".phx-connected") !== null, undefined, {
+    timeout: 15_000,
+  });
+  const eventFlow = page.locator('#psb-story-live [data-flow-entry="flow.event-investigation"]');
+  await expect(eventFlow).toBeVisible();
+  const eventEntry = eventFlow.locator('[data-flow-step="event-entry"]');
+  const eventReview = eventFlow.locator('[data-flow-step="event-review"]');
+  await expect(eventEntry).toContainText("Record type");
+  await expect(eventEntry).toContainText("Invoice");
+  await expect(eventEntry).toContainText("Event type");
+  await expect(eventEntry).toContainText("invoice.paid");
+  await expect(eventReview).toContainText("Event type");
+  await expect(eventReview).toContainText("invoice.paid");
+  await expect(eventReview).toContainText("Recorded by");
+  await expect(eventReview).toContainText("Webhook");
+  await expect(eventReview).toContainText("Invoice ID");
+  await expect(eventReview).toContainText("Source webhook");
+  await expect(eventReview).toContainText("No linked webhook");
+  await expect(eventReview).toContainText("Event actor");
+  await expect(eventReview).toContainText("distinct from the current Admin");
+  await expect(eventReview).toContainText("Billed owner");
+  await expect(eventReview).toContainText("unknown unless a supported billing subject is independently resolved");
+  const assertFilteredEventReturn = async (link) => {
+    const sourceReturn = new URL(await link.getAttribute("data-source-href"), page.url());
+    expect(sourceReturn.pathname).toBe("/billing/events");
+    expect({
+      view: sourceReturn.searchParams.get("view") ?? "all",
+      type: sourceReturn.searchParams.get("type"),
+      subject_type: sourceReturn.searchParams.get("subject_type"),
+    }).toEqual({ view: "all", type: "invoice.paid", subject_type: "Invoice" });
+  };
+  const eventBreadcrumbReturn = eventReview.getByRole("link", { name: "Return to Events", exact: true });
+  await expect(eventBreadcrumbReturn).toHaveCount(1);
+  await expect(eventBreadcrumbReturn).toBeVisible();
+  await expect(eventBreadcrumbReturn).toHaveAttribute("href", "#event-return");
+  await assertFilteredEventReturn(eventBreadcrumbReturn);
+  await eventBreadcrumbReturn.click();
+  await expect.poll(() => new URL(page.url()).hash).toBe("#event-return");
+
+  const invoiceSubjectStep = eventFlow.locator('[data-flow-step="event-billing-subject"]');
+  const invoiceSubjectReturn = invoiceSubjectStep.getByRole("link", {
+    name: "Return to Events",
+    exact: true,
+  });
+  await expect(invoiceSubjectReturn).toHaveCount(1);
+  await expect(invoiceSubjectReturn).toBeVisible();
+  await expect(invoiceSubjectReturn).toHaveAttribute("href", "#event-return");
+  await assertFilteredEventReturn(invoiceSubjectReturn);
+  await invoiceSubjectReturn.click();
+  await expect.poll(() => new URL(page.url()).hash).toBe("#event-return");
+
+  const flowReturnRegion = eventFlow.locator('section[aria-label="Recovery and return"]');
+  const returnToEvents = flowReturnRegion.getByRole("link", { name: "Return to Events", exact: true });
+  await expect(returnToEvents).toBeVisible();
+  const returnRoute = new URL(await returnToEvents.getAttribute("href"), page.url());
+  expect(returnRoute.pathname).toBe("/billing/dev/storybook/pages/audit_delivery");
+  expect(returnRoute.searchParams.get("tab")).toBe("event_collection_default");
+  await returnToEvents.click();
+  await expect.poll(() => new URL(page.url()).searchParams.get("tab")).toBe("event_collection_default");
+  const returnedEventCollection = page.locator("#psb-story-live");
+  await expect(returnedEventCollection).toContainText("Audit Events");
+  await expect(returnedEventCollection).toContainText("Record type");
+  await expect(returnedEventCollection).toContainText("Invoice");
+  await expect(returnedEventCollection).toContainText("Event type");
+  await expect(returnedEventCollection).toContainText("invoice.paid");
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/billing/dev/storybook/pages/billing_records?tab=invoice_detail_default");
+  await page.waitForFunction(() => document.querySelector(".phx-connected") !== null, undefined, {
+    timeout: 15_000,
+  });
+  const invoiceTaxStoryLink = page.getByRole("link", { name: "Invoice tax failure", exact: true });
+  await expect(invoiceTaxStoryLink, "the Phoenix Storybook screen list exposes Invoice tax failure").toBeVisible();
+  await invoiceTaxStoryLink.click();
+  await expect.poll(() => new URL(page.url()).searchParams.get("tab")).toBe("invoice_detail_tax_failure");
+  await page.setViewportSize({ width: 390, height: 844 });
+  const taxFailureHeading = page.getByRole("heading", {
+    name: "Invoice finalization needs tax-location recovery",
+    exact: true,
+  });
+  await expect(taxFailureHeading).toBeVisible();
+  await assertHeadingBelowWorkbench(taxFailureHeading, "Invoice tax-failure guidance");
+  const taxFailureCopy = await page.locator("#psb-story-live").innerText();
+  expect(taxFailureCopy).toContain("tax");
+  expect(taxFailureCopy).toContain("unknown");
+  const invoicesReturn = page.getByRole("link", { name: "Back to invoices", exact: true });
+  await invoicesReturn.scrollIntoViewIfNeeded();
+  await expect(invoicesReturn).toBeVisible();
+  const invoicesReturnUrl = new URL(await invoicesReturn.getAttribute("href"), page.url());
+  expect(invoicesReturnUrl.pathname).toBe("/billing/invoices");
+  expect(invoicesReturnUrl.searchParams.get("org")).toBe("storybook-customer-billing");
+  expect(invoicesReturnUrl.searchParams.get("q")).toBe("INV-2026-0042");
+  console.log("Phase 265 anchor returns: " + JSON.stringify({
+    activity: activityReturnEvidence,
+    event: { label: "Return to Events", href: "../pages/audit_delivery?tab=event_collection_default" },
+    invoice: { label: await invoicesReturn.innerText(), href: await invoicesReturn.getAttribute("href") },
+  }));
+});
