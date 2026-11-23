@@ -30,12 +30,12 @@
 
 ## v1.71 — Systematic Admin UI Quality
 
-**Status:** Approved; ready for Phase 262 planning. Numbering continues from the authoritative v1.70 Phase 261 archive.
+**Status:** Approved; Phases 262–263 complete; ready for Phase 264 discussion and planning. Numbering continues from the authoritative v1.70 Phase 261 archive.
 
 ## Phases
 
 - [x] **Phase 262: Audit Events record handoff and filtered return** — Inspect a billing record and resume the same authorized, filtered Audit Events list. (completed 2026-11-22)
-- [ ] **Phase 263: Payment/refund action visibility and flow parity** — Make the actual refund entry, review, and truthful outcomes reviewable through a safe Storybook path.
+- [x] **Phase 263: Payment/refund action visibility and flow parity** — Make the actual refund entry, review, and truthful outcomes reviewable through a safe Storybook path. (completed 2026-11-22)
 - [ ] **Phase 264: Invoice and Recent activity handoffs** — Complete one realistic investigation handoff with clear identity, language, recovery, and return context.
 - [ ] **Phase 265: Shared UI quality and owner feedback checkpoint** — Resolve confirmed shared findings, review the finished stories with the owner, and rank the next job before archive.
 
@@ -116,7 +116,7 @@ Plans:
 2. The selected job exposes consequential review and outcome branches, including confirmed, pending/unknown, or failure states where applicable, with consistent payment identity, amount/currency, and next step.
 3. Storybook action affordances remain inert with respect to billing dispatch; mounted evidence establishes the actual interaction, authorization, and fresh-target validation at their existing owners.
 4. The whole-job review reconciles source actions against visible and reachable controls and outcomes, so a catalog row or direct-link state cannot hide a missing entry step.
-**Plans**: 3/3 plans executed
+**Plans**: 3/3 plans complete
 - [x] 263-01-PLAN.md
 - [x] 263-02-PLAN.md
 - [x] 263-03-PLAN.md
@@ -152,7 +152,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |---|---|---|---|
 | 262. Audit Events record handoff and filtered return | 3/3 | Complete    | 2026-11-22 |
-| 263. Payment/refund action visibility and flow parity | 2/3 | In Progress | — |
+| 263. Payment/refund action visibility and flow parity | 3/3 | Complete    | 2026-11-22 |
 | 264. Invoice and Recent activity handoffs | 0/TBD | Not started | — |
 | 265. Shared UI quality and owner feedback checkpoint | 0/TBD | Not started | — |
 
@@ -193,4 +193,4 @@ Consider the [Needs attention queue seed](seeds/SEED-261121-td4-billing-operator
 
 ## Next
 
-v1.71 is approved and ready for Phase 262 discussion/planning. Use `$gsd-autonomous --to 265` for the approved phase run and final owner Storybook checkpoint; use `$gsd-autonomous` without `--to` only after the feedback requirement is satisfied for audit/archive. The kickoff follows the [Phase 261 recommendation](milestones/v1.70-phases/261-diminishing-returns-checkpoint/261-NEXT-JOB.md), [source-backed synthesis](notes/2026-11-21-admin-ui-quality-continuation.md), and [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md).
+v1.71 is approved; Phases 262–263 are complete and Phase 264 is next. Continue `$gsd-autonomous --to 265` through Phase 264 and the Phase 265 Storybook checkpoint; use `$gsd-autonomous` without `--to` only after owner feedback and any bounded fixes for final audit/archive. Phase 263's five plan prohibitions and two edge probes remain unresolved carry-forward flags per the owner's validation; do not treat that validation as resolving their underlying claims. The kickoff follows the [Phase 261 recommendation](milestones/v1.70-phases/261-diminishing-returns-checkpoint/261-NEXT-JOB.md), [source-backed synthesis](notes/2026-11-21-admin-ui-quality-continuation.md), and [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md).

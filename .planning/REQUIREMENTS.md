@@ -15,8 +15,8 @@
 
 ### Payment/refund action and outcomes
 
-- [ ] **UIQ-09**: In an eligible Payment Storybook scenario, the actual **Refund charge** entry affordance is visibly present and reachable; in applicable ineligible scenarios, its absence or disabled state has a clear reason. Static review remains inert and cannot dispatch a provider action.
-- [ ] **UIQ-10**: The selected Payment/refund Storybook job exposes the consequential review and outcome states through a coherent entry path, including pending/unknown or failure conditions where applicable. Mounted evidence continues to verify authorization, fresh target validation, and actual interaction.
+- [x] **UIQ-09**: In an eligible Payment Storybook scenario, the actual **Refund charge** entry affordance is visibly present and reachable; in applicable ineligible scenarios, its absence or disabled state has a clear reason. Static review remains inert and cannot dispatch a provider action.
+- [x] **UIQ-10**: The selected Payment/refund Storybook job exposes the consequential review and outcome states through a coherent entry path, including pending/unknown or failure conditions where applicable. Mounted evidence continues to verify authorization, fresh target validation, and actual interaction.
 
 ### Invoice/activity and shared quality
 
@@ -51,8 +51,8 @@
 |---|---:|---|
 | UIQ-07 | Phase 262 | Complete |
 | UIQ-08 | Phase 262 | Complete |
-| UIQ-09 | Phase 263 | Pending |
-| UIQ-10 | Phase 263 | Pending |
+| UIQ-09 | Phase 263 | Complete; seven plan flags carried forward unresolved by owner validation |
+| UIQ-10 | Phase 263 | Complete; seven plan flags carried forward unresolved by owner validation |
 | UIQ-11 | Phase 264 | Pending |
 | UIQ-12 | Phase 265 | Pending |
 | UIQ-13 | Phase 265 | Pending |

@@ -877,10 +877,13 @@ The agent leads first-pass whole-job design review and implementation from the c
 
 ## Requirements
 
+### Validated v1.71 — Systematic Admin UI Quality
+
+- **UIQ-07..UIQ-08** — make the Audit Events → billing record → same filtered list job coherent, scope-safe, and visibly reviewable through its retained Storybook path(s) (Phase 262; validated).
+- **UIQ-09..UIQ-10** — expose the actual Payment refund entry action and review/outcome branches in safe Storybook scenarios, with mounted action and authority evidence (Phase 263; passed after owner validated the seven retained plan flags as unresolved carry-forward).
+
 ### Active v1.71 — Systematic Admin UI Quality
 
-- **UIQ-07..UIQ-08** — make the Audit Events → billing record → same filtered list job coherent, scope-safe, and visibly reviewable through its retained Storybook path(s) (Phase 262).
-- **UIQ-09..UIQ-10** — expose the actual Payment refund entry action and review/outcome branches in safe Storybook scenarios, with mounted action and authority evidence (Phase 263).
 - **UIQ-11** — improve an invoice and a Recent activity handoff as realistic whole jobs, with clear language and useful error or missing-evidence branches (Phase 264).
 - **UIQ-12..UIQ-13** — fix high-impact shared-source issues, verify adjacent consumers, disposition other findings, and complete the owner Storybook feedback iteration before final archive (Phase 265).
 
@@ -1167,6 +1170,8 @@ Admin global search — 4/4 satisfied.
 
 ## Key Decisions
 
+Phase 263 decisions: keep static Storybook refund controls as navigation and mounted `ChargeLive` as the sole dispatch owner; share one processor-support predicate between entry visibility and its explanation; distinguish declined, pending, unconfirmed, and unavailable outcomes; use the approved payment typography roles. The owner validated carrying forward five plan prohibitions and two unclassified edge probes as unresolved. This satisfies the Phase 263 transition gate without resolving or re-testing those claims; retain their flags and evidence limits.
+
 v1.69 decisions and outcomes: retain host-owned Portal authorization and branding while applying the opt-in Accrue profile only to Admin; keep Phoenix Storybook as the production-sharing workbench; keep inventory evidence, rendered behavior, provider results, and operator comprehension as separate claims; replace the former manual comprehension gate with useful automated checks and independent expert review; accept only the specific 136/142 Phase 257.13 visual-evidence limit to proceed to Phase 258; use Cadence consistently for the project/task demo; and move the dependency-free Cadence/VERIFY-01 contract before Node and BEAM setup without changing coverage. The owner-approved visual limit remains visible as `gaps_found`; no aesthetic or operator-understanding pass is implied.
 
 The 2026-11-20 full-source status review confirmed the existing Core Value and stable-core posture remain correct. The Elixir/Phoenix/Ecto product boundaries did not change, and no new product dependency was introduced for v1.69. The existing out-of-scope decisions remain valid: no Portal redesign, no new billing capability, no package SemVer change from brandbook-v2, and no Fablebook migration.
@@ -1244,4 +1249,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-21 after opening v1.71 Systematic Admin UI Quality locally.*
+*Last updated: 2026-11-22 after Phase 263 verification and transition to Phase 264.*
