@@ -75,8 +75,7 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
           if(payment?,
             do:
               "Maya Patel, Riverside Dental’s billing admin, reports that a seat removed before renewal was still on the October invoice. Find the October payment, check the four seats billed at $31.60 each, and review the refund for the extra seat.",
-            else:
-              "Riverside Dental asks why invoice INV-2026-0042 still has a $125.00 balance. Match the invoice in the current owner scope, review its stored facts, then return to the same filtered invoice queue."
+            else: "Review the outstanding balance on INV-2026-0042."
           ),
         recovery:
           if(payment?,
