@@ -130,7 +130,7 @@ async function captureElement(locator, directory, filename) {
 test("@phase263-refund follows the static entry to its named review and result", async ({ page, request }) => {
   test.setTimeout(120_000);
   const captureStage = process.env.PHASE263_CAPTURE_STAGE || "after";
-  expect(["before", "verify", "after"]).toContain(captureStage);
+  expect(["before", "verify", "after", "regions"]).toContain(captureStage);
   expect(NONCE, "the isolated admin-test lane supplies an evidence-safe nonce").toMatch(/^[a-zA-Z0-9_-]+$/);
   expect(process.env.PHASE252_E2E_LANE).toBe("admin-test");
   expect(process.env.ACCRUE_ADMIN_E2E_BRAND_PROFILE).toBe("accrue");
@@ -512,6 +512,36 @@ test("@phase263-refund follows the static entry to its named review and result",
       zoom,
       region: "viewport positioned on the cause-specific unavailable refund reason with payment identity nearby",
     })}`);
+  }
+
+  if (captureStage === "regions") {
+    fs.mkdirSync(PHASE263_EVIDENCE_ROOT, { recursive: true });
+    const zoom = await page.evaluate(() => Math.round(window.devicePixelRatio * 100));
+    expect(zoom).toBe(100);
+    await page.goto(flowRoute);
+    await waitForStorybook(page);
+    await setSettledThemeForScan(page, "light");
+    const regionFlow = page.locator('#psb-story-live [data-flow-entry="flow.payment-investigation"]');
+    const regions = [
+      ["refund-review", "payment-journey-after-refund-review.png"],
+      ["refund-result", "payment-journey-after-refund-result.png"],
+      ["payment-return", "payment-journey-after-payment-return.png"],
+    ];
+    for (const [selector, filename] of regions) {
+      const section = regionFlow.locator(`#${selector}`);
+      await expect(section).toBeVisible();
+      await section.scrollIntoViewIfNeeded();
+      const screenshot = await capture(page, PHASE263_EVIDENCE_ROOT, filename);
+      console.log(`Phase 263 matched ${selector} viewport after image: ${JSON.stringify({
+        ...screenshot,
+        route: flowRoute,
+        scenario: "payment_journey",
+        viewport: page.viewportSize(),
+        theme: "light",
+        zoom,
+        region: `viewport positioned on #${selector} with surrounding Payment flow content`,
+      })}`);
+    }
   }
 });
 
