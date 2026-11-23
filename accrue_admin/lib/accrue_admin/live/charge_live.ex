@@ -332,6 +332,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
     <AppShell.app_shell
       brand={@brand}
       current_path={@current_path}
+      dom_id_suffix={@payment_dom_suffix}
       global_search_id={assigns[:storybook_global_search_id] || "global-search"}
       mount_path={@admin_mount_path}
       page_title={@page_title}
@@ -1501,9 +1502,9 @@ defmodule AccrueAdmin.Live.ChargeLive do
       },
       %{
         label: "Provider-created time",
-        value: processor_created(charge.data && charge.data["created"])
+        value: processor_created(charge.data && charge.data["created"], id_suffix)
       },
-      %{label: "Recorded in Accrue", value: recorded_timestamp(charge.inserted_at)}
+      %{label: "Recorded in Accrue", value: recorded_timestamp(charge.inserted_at, id_suffix)}
     ]
   end
 
@@ -1537,7 +1538,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
       },
       %{
         label: "Provider event time",
-        value: stored_provider_event_time(charge.last_stripe_event_ts)
+        value: stored_provider_event_time(charge.last_stripe_event_ts, id_suffix)
       }
     ]
   end
@@ -1582,29 +1583,29 @@ defmodule AccrueAdmin.Live.ChargeLive do
   defp fee_text(amount, currency) when is_integer(amount), do: money_text(amount, currency)
   defp fee_text(_amount, _currency), do: "Not recorded"
 
-  defp processor_created(%DateTime{} = value),
-    do: timestamp_field(value, "payment-processor-created-at")
+  defp processor_created(%DateTime{} = value, id_suffix),
+    do: timestamp_field(value, "payment-processor-created-at#{id_suffix}")
 
-  defp processor_created(value) when is_integer(value) do
+  defp processor_created(value, id_suffix) when is_integer(value) do
     case DateTime.from_unix(value) do
-      {:ok, instant} -> timestamp_field(instant, "payment-processor-created-at")
+      {:ok, instant} -> timestamp_field(instant, "payment-processor-created-at#{id_suffix}")
       _ -> unknown_evidence()
     end
   end
 
-  defp processor_created(value) when is_binary(value) do
+  defp processor_created(value, id_suffix) when is_binary(value) do
     case DateTime.from_iso8601(value) do
-      {:ok, instant, _} -> timestamp_field(instant, "payment-processor-created-at")
+      {:ok, instant, _} -> timestamp_field(instant, "payment-processor-created-at#{id_suffix}")
       _ -> unknown_evidence()
     end
   end
 
-  defp processor_created(_value), do: unknown_evidence()
+  defp processor_created(_value, _id_suffix), do: unknown_evidence()
 
-  defp stored_provider_event_time(%DateTime{} = value),
-    do: timestamp_field(value, "payment-provider-event-at")
+  defp stored_provider_event_time(%DateTime{} = value, id_suffix),
+    do: timestamp_field(value, "payment-provider-event-at#{id_suffix}")
 
-  defp stored_provider_event_time(_value), do: unknown_evidence()
+  defp stored_provider_event_time(_value, _id_suffix), do: unknown_evidence()
 
   defp invoice_context(charge, id_suffix),
     do:
@@ -1668,7 +1669,8 @@ defmodule AccrueAdmin.Live.ChargeLive do
 
   defp unknown_evidence, do: Copy.charge_evidence_unknown()
 
-  defp recorded_timestamp(value), do: timestamp_field(value, "payment-recorded-at")
+  defp recorded_timestamp(value, id_suffix),
+    do: timestamp_field(value, "payment-recorded-at#{id_suffix}")
 
   defp timestamp_field(value, id) do
     assigns = %{value: value, id: id}

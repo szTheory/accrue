@@ -95,9 +95,11 @@ defmodule AccrueAdmin.Live.ChargesLive do
   @impl true
   def render(assigns) do
     filters = filter_params(assigns.params)
+    payment_dom_suffix = assigns[:payment_dom_suffix] || ""
 
     assigns =
       assign(assigns,
+        payment_dom_suffix: payment_dom_suffix,
         filters: filters,
         collection_return:
           ScopedPath.collection_return_params(
@@ -113,6 +115,7 @@ defmodule AccrueAdmin.Live.ChargesLive do
     <AppShell.app_shell
       brand={@brand}
       current_path={@current_path}
+      dom_id_suffix={@payment_dom_suffix}
       global_search_id={assigns[:storybook_global_search_id] || "global-search"}
       mount_path={@admin_mount_path}
       page_title={@page_title}
@@ -145,7 +148,7 @@ defmodule AccrueAdmin.Live.ChargesLive do
 
           <:filter_toolbar>
             <DataTable.filter_toolbar
-              id="payments"
+              id={"payments#{@payment_dom_suffix}"}
               filter_fields={payment_filter_fields()}
               filter_params={@filters}
               path={@table_path}
@@ -162,7 +165,7 @@ defmodule AccrueAdmin.Live.ChargesLive do
         <.live_component
           module={DataTable}
           row_label={Copy.payments_list_result_label_pair()}
-          id="payments"
+          id={"payments#{@payment_dom_suffix}"}
           query_module={assigns[:storybook_query_module] || Charges}
           current_owner_scope={@current_owner_scope}
           path={@table_path}
@@ -177,7 +180,7 @@ defmodule AccrueAdmin.Live.ChargesLive do
           columns={[
             %{width: 13, label: "Recorded (UTC)", render: &recorded_date_cell/1},
             %{width: 24, label: "Customer", render: &payment_customer_cell(&1, @admin_mount_path, @current_owner_scope, @collection_return)},
-            %{width: 27, label: "Payment ID", render: &payment_identity_cell(&1, @admin_mount_path, @current_owner_scope, @collection_return, :table)},
+            %{width: 27, label: "Payment ID", render: &payment_identity_cell(&1, @admin_mount_path, @current_owner_scope, @collection_return, :table, @payment_dom_suffix)},
             %{width: 12, label: "Status", render: &status_summary/1},
             %{width: 12, label: "Amount", render: &amount_summary/1},
             %{width: 12, label: "Stripe fee", render: &fee_summary/1}
@@ -188,7 +191,7 @@ defmodule AccrueAdmin.Live.ChargesLive do
             %{label: "Amount", render: &amount_summary/1},
             %{label: "Status", render: &status_summary/1},
             %{label: "Stripe fee", render: &fee_summary/1},
-            %{label: "Payment ID", render: &payment_identity_cell(&1, @admin_mount_path, @current_owner_scope, @collection_return, :card)}
+            %{label: "Payment ID", render: &payment_identity_cell(&1, @admin_mount_path, @current_owner_scope, @collection_return, :card, @payment_dom_suffix)}
           ]}
           filter_fields={payment_filter_fields()}
           empty_action_href={if empty_reason(@params, @summary) == "queue", do: clear_all_href(@params, @table_path), else: @table_path}
@@ -282,7 +285,14 @@ defmodule AccrueAdmin.Live.ChargesLive do
 
   defp scope_refunds(query, _owner_scope), do: query
 
-  defp payment_identity_cell(row, mount_path, owner_scope, collection_return, presentation) do
+  defp payment_identity_cell(
+         row,
+         mount_path,
+         owner_scope,
+         collection_return,
+         presentation,
+         id_suffix
+       ) do
     payment_href =
       ScopedPath.build(mount_path, "/payments/#{row.id}", owner_scope, collection_return)
 
@@ -302,7 +312,8 @@ defmodule AccrueAdmin.Live.ChargesLive do
       payment_id_label: payment_id_label,
       payment_id_copy_label: payment_id_copy_label,
       local_id?: is_nil(processor_id),
-      badge_id: "ax-id-badge-payment-#{row.id}#{if presentation == :card, do: "-card", else: ""}",
+      badge_id:
+        "ax-id-badge-payment-#{row.id}#{id_suffix}#{if presentation == :card, do: "-card", else: ""}",
       payment_id: payment_id
     }
 

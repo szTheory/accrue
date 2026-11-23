@@ -10,6 +10,7 @@ const REPO_ROOT = path.resolve(__dirname, "../..");
 const PHASE_DIR = ".planning/phases/265-shared-ui-quality-and-owner-feedback-checkpoint";
 const EVIDENCE_ROOT = path.join(REPO_ROOT, PHASE_DIR, "evidence");
 const STORY_ROUTE = "/billing/dev/storybook/flows/billing_records?tab=invoice_journey";
+const PAYMENT_STORY_ROUTE = "/billing/dev/storybook/flows/billing_records?tab=payment_journey";
 const INVOICE_ID = "1974e493-7d34-4c90-b8f7-96bb4eeac1fe";
 const INVOICE_NUMBER = "INV-2026-0042";
 const NONCE = process.env.PHASE252_E2E_NONCE;
@@ -240,4 +241,148 @@ test("@phase265-invoice follows the single scoped invoice action through its fil
     await expect(entry).toContainText(INVOICE_NUMBER);
     expect(await visibleInvoiceDetailLinks(entry, INVOICE_ID)).toHaveLength(1);
   }
+});
+
+test("@phase265-payment follows the inert refund preview through its own specimens", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(120_000);
+  expect(NONCE, "the isolated admin-test lane supplies an evidence-safe nonce").toMatch(/^[a-zA-Z0-9_-]+$/);
+  expect(process.env.PHASE252_E2E_LANE).toBe("admin-test");
+  expect(process.env.ACCRUE_ADMIN_E2E_BRAND_PROFILE).toBe("accrue");
+  const port = Number(process.env.PHASE252_E2E_PORT);
+  expect(Number.isInteger(port) && port > 0).toBeTruthy();
+  expect(port, "refusing the owner's persistent Storybook port").not.toBe(59584);
+
+  const healthResponse = await request.get("/__e2e__/health");
+  expect(healthResponse.ok()).toBeTruthy();
+  expect((await healthResponse.json()).nonce).toBe(NONCE);
+  await reset(request);
+  await seed(request, "admin-catalog-storybook");
+
+  await page.goto(PAYMENT_STORY_ROUTE);
+  await page.waitForFunction(() => document.querySelector(".phx-connected") !== null, undefined, {
+    timeout: 15_000,
+  });
+  await expect(page.locator("#psb-story-live")).toBeVisible();
+
+  const flow = page.locator('#psb-story-live [data-flow-entry="flow.payment-investigation"]');
+  await expect(flow).toBeVisible();
+  const documentIds = await page.locator("[id]").evaluateAll((elements) => elements.map((element) => element.id));
+  expect(documentIds.every((id) => id.length > 0)).toBe(true);
+  expect(new Set(documentIds).size, "every ID across the composed Payment document is unique").toBe(documentIds.length);
+  const initialIds = await flow.locator("[id]").evaluateAll((elements) => elements.map((element) => element.id));
+  expect(initialIds.every((id) => id.length > 0)).toBe(true);
+  expect(new Set(initialIds).size, "every ID in the five-step Payment flow is unique").toBe(initialIds.length);
+  const previewActions = flow.locator(
+    "[data-role='storybook-static-refund-action'], [data-role='storybook-refund-result-example']",
+  );
+  const initialPreviewActions = await previewActions.evaluateAll((elements) =>
+    elements.map((element) => ({
+      role: element.getAttribute("data-role"),
+      step: element.closest("[data-flow-step]")?.id || null,
+      href: element.getAttribute("href"),
+      label: element.textContent.trim(),
+      dispatches: ["phx-click", "phx-submit", "phx-change"].some((attribute) => element.hasAttribute(attribute)),
+    })),
+  );
+  expect(initialPreviewActions, "the four existing Refund links remain inert and keep their source-step targets").toEqual([
+    {
+      role: "storybook-static-refund-action",
+      step: "payment-review",
+      href: "#refund-review",
+      label: "Refund charge",
+      dispatches: false,
+    },
+    {
+      role: "storybook-static-refund-action",
+      step: "refund-review",
+      href: "../pages/payment?tab=review_refund",
+      label: "Refund charge",
+      dispatches: false,
+    },
+    {
+      role: "storybook-refund-result-example",
+      step: "refund-review",
+      href: "#refund-result",
+      label: "View refund result example",
+      dispatches: false,
+    },
+    {
+      role: "storybook-static-refund-action",
+      step: "refund-result",
+      href: "../pages/payment?tab=review_refund",
+      label: "Refund charge",
+      dispatches: false,
+    },
+  ]);
+  const handoffCounts = [
+    await flow.locator("#payment-review [data-role='storybook-static-refund-action']").count(),
+    await flow.locator("#refund-review [data-role='storybook-refund-result-example']").count(),
+  ];
+  expect(handoffCounts).toEqual([1, 1]);
+
+  for (const stepId of ["payment-entry", "payment-review", "refund-review", "refund-result", "payment-return"]) {
+    await expect(flow.locator(`#accrue-admin-shell-${stepId}`)).toHaveAttribute("data-admin-profile", "accrue");
+  }
+
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector(".phx-connected") !== null, undefined, {
+    timeout: 15_000,
+  });
+  const reloadedIds = await page.locator("[id]").evaluateAll((elements) => elements.map((element) => element.id));
+  const reloadedFlowIds = await flow.locator("[id]").evaluateAll((elements) => elements.map((element) => element.id));
+  expect(reloadedFlowIds).toEqual(initialIds);
+  const reloadedPreviewActions = await previewActions.evaluateAll((elements) =>
+    elements.map((element) => ({
+      role: element.getAttribute("data-role"),
+      step: element.closest("[data-flow-step]")?.id || null,
+      href: element.getAttribute("href"),
+      label: element.textContent.trim(),
+      dispatches: ["phx-click", "phx-submit", "phx-change"].some((attribute) => element.hasAttribute(attribute)),
+    })),
+  );
+  expect(reloadedPreviewActions).toEqual(initialPreviewActions);
+  expect(new Set(reloadedIds).size, "whole page IDs remain unique after reload").toBe(reloadedIds.length);
+  expect([
+    await flow.locator("#payment-review [data-role='storybook-static-refund-action']").count(),
+    await flow.locator("#refund-review [data-role='storybook-refund-result-example']").count(),
+  ]).toEqual(handoffCounts);
+
+  const reviewShell = page.locator("#accrue-admin-shell-payment-review");
+  await expect(reviewShell.locator("label[for='admin-time-preference-payment-review']")).toBeVisible();
+  await expect(reviewShell.locator("#admin-time-preference-payment-review")).toBeVisible();
+  await expect(reviewShell.locator(".ax-skip-link[href='#main-content-payment-review']")).toHaveCount(1);
+  await expect(reviewShell.locator("#admin-navigation-toggle-payment-review")).toHaveAttribute(
+    "aria-controls",
+    "admin-navigation-payment-review",
+  );
+
+  const diagnostics = reviewShell.locator("#payment-diagnostics-payment-review");
+  await expect(diagnostics).toBeVisible();
+  await diagnostics.locator(":scope > summary.ax-disclosure-summary").click();
+  await expect(diagnostics).toHaveAttribute("open", "");
+
+  const refundAction = flow.locator("#payment-review [data-role='storybook-static-refund-action']");
+  await expect(refundAction).toBeVisible();
+  await expect(refundAction).toHaveAttribute("href", "#refund-review");
+  await expect(refundAction).not.toHaveAttribute("phx-click", /.+/);
+  await refundAction.click();
+  await expect.poll(() => new URL(page.url()).hash).toBe("#refund-review");
+  await expect(flow.locator("#refund-review [data-role='storybook-static-refund-review']")).toBeVisible();
+
+  const resultExample = flow.locator("#refund-review [data-role='storybook-refund-result-example']");
+  await expect(resultExample).toBeVisible();
+  await expect(resultExample).toHaveAttribute("href", "#refund-result");
+  await expect(resultExample).not.toHaveAttribute("phx-click", /.+/);
+  await resultExample.click();
+  await expect.poll(() => new URL(page.url()).hash).toBe("#refund-result");
+  await expect(flow.locator("#refund-result [data-role='refund-outcome']")).toContainText("$31.60");
+
+  const returnLink = flow.locator("nav[aria-label='Payment investigation steps'] a[href='#payment-return']");
+  await returnLink.click();
+  await expect.poll(() => new URL(page.url()).hash).toBe("#payment-return");
+  await expect(flow.locator("#payment-return")).toContainText("Riverside Dental");
+  await expect(flow.locator("#payment-return")).toContainText("$126.40");
 });

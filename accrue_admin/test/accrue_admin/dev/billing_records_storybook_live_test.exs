@@ -492,9 +492,14 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
         for value <- Floki.attribute(node, attribute) do
           targets =
             if attribute in ["href", "data-focus-trap-fallback", "data-focus-trap-return-to"] do
-              if String.starts_with?(value, "#"),
-                do: [String.trim_leading(value, "#")],
-                else: []
+              if String.starts_with?(value, "#") do
+                case String.trim_leading(value, "#") do
+                  "" -> []
+                  target -> [target]
+                end
+              else
+                []
+              end
             else
               String.split(value)
             end

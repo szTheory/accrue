@@ -337,6 +337,7 @@ if Mix.env() != :prod do
       assigns =
         AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios.assigns!(entry.id, state)
         |> Map.put(:storybook_global_search_id, Map.fetch!(context, :global_search_id))
+        |> Map.put(:payment_dom_suffix, "-#{context.step_id}")
 
       assigns =
         if context.step_id == "payment-return",
