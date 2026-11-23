@@ -4,18 +4,18 @@ milestone: v1.71
 milestone_name: Systematic Admin UI Quality
 current_phase: 264
 current_phase_name: Invoice and Recent activity handoffs
-current_plan: Not started
+current_plan: 2
 status: executing
-stopped_at: Phase 263 complete, ready to plan Phase 264
-last_updated: "2026-11-23T05:51:34.776Z"
+stopped_at: "Completed 264-01-PLAN.md; next 264-02-PLAN.md. Handoff audit: invoice detail return currently derives from nil; collection paths omit q; after-browser check returns before invoice assertions; preserve evidence framing limits."
+last_updated: "2026-11-23T06:54:55.352Z"
 last_activity: 2026-11-23
-last_activity_desc: Phase 263 complete, transitioned to Phase 264
-state_head: c4fcb067b3f4642fa84afbe426f3b9536572f047
+last_activity_desc: Phase 264 Plan 01 complete; Plan 02 ready; UIQ-11 remains pending
+state_head: 534c70fe24ec14c53be6dee290d86d1196b20681
 progress:
   total_phases: 4
   completed_phases: 2
   total_plans: 8
-  completed_plans: 6
+  completed_plans: 7
   percent: 50
 ---
 
@@ -55,7 +55,7 @@ The owner accepted the specific visual-evidence deferral on 2026-11-20 to unbloc
 ## Current Position
 
 Phase: 264 (Invoice and Recent activity handoffs) — READY TO EXECUTE
-Current Plan: Not started
+Current Plan: 2
 Total Plans in Phase: 2
 Status: Ready to execute
 Last activity: 2026-11-22 — Phase 263 complete, transitioned to Phase 264
@@ -366,6 +366,7 @@ Last activity: 2026-11-22 — Phase 263 complete, transitioned to Phase 264
 | Phase 262 P03 | 30min | 2 tasks | 6 files |
 | Phase 263 P01 | 20min | 2 tasks | 9 files |
 | Phase 263 P02 | 17min | 2 tasks | 9 files |
+| Phase 264 P01 | 48min | 2 tasks | 30 files |
 
 ## Accumulated Context
 
@@ -920,6 +921,9 @@ Last activity: 2026-11-22 — Phase 263 complete, transitioned to Phase 264
 - [Phase 263]: Keep stable result_failed key while labeling the visible state Refund declined; mounted failed remains Not confirmed. — The static provider-decline specimen and unexpected stored mounted failure have different meanings and next steps.
 - [Phase 263]: Catalog the static Refund charge anchor separately from mounted event controls. — The preview link is visible navigation and does not invoke refund handlers or provider dispatch.
 - [Phase 263]: Use one processor-support predicate for refund entry availability and its unsupported-processor explanation. — This keeps visible unavailability consistent with the source action gate while missing evidence remains eligible.
+- [Phase 264]: Activity links preserve the exact invoice, owner-scoped source context, and local static return.
+- [Phase 264]: The Event unavailable specimen uses production failure rendering with an inert retry and visible local return.
+- [Phase 264]: UIQ-11 remains pending until Plan 02 completes the invoice investigation half.
 
 ### Pending Todos
 
@@ -1080,8 +1084,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-23T04:49:53Z
-Stopped at: Phase 263 complete, ready to plan Phase 264
+Last session: 2026-11-23T06:54:55.030Z
+Stopped at: Completed 264-01-PLAN.md; next 264-02-PLAN.md. Handoff audit: invoice detail return currently derives from nil; collection paths omit q; after-browser check returns before invoice assertions; preserve evidence framing limits.
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
