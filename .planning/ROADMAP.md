@@ -30,13 +30,13 @@
 
 ## v1.71 — Systematic Admin UI Quality
 
-**Status:** Approved; Phases 262–263 complete; ready for Phase 264 discussion and planning. Numbering continues from the authoritative v1.70 Phase 261 archive.
+**Status:** Approved; Phases 262–264 complete; ready for Phase 265 discussion and planning. Numbering continues from the authoritative v1.70 Phase 261 archive.
 
 ## Phases
 
 - [x] **Phase 262: Audit Events record handoff and filtered return** — Inspect a billing record and resume the same authorized, filtered Audit Events list. (completed 2026-11-22)
 - [x] **Phase 263: Payment/refund action visibility and flow parity** — Make the actual refund entry, review, and truthful outcomes reviewable through a safe Storybook path. (completed 2026-11-22)
-- [ ] **Phase 264: Invoice and Recent activity handoffs** — Complete one realistic investigation handoff with clear identity, language, recovery, and return context.
+- [x] **Phase 264: Invoice and Recent activity handoffs** — Complete one realistic investigation handoff with clear identity, language, recovery, and return context. (completed 2026-11-23)
 - [ ] **Phase 265: Shared UI quality and owner feedback checkpoint** — Resolve confirmed shared findings, review the finished stories with the owner, and rank the next job before archive.
 
 **Milestone goal:** Improve selected existing Admin operator jobs through adversarial Phoenix Storybook slices, then carry the proven method and remaining priorities into future milestones. The existing catalog is the map; story counts and passing render checks do not establish job quality or visible action coverage.
@@ -131,7 +131,7 @@ Plans:
 1. One realistic ordinary invoice job and one Recent activity job lead through their supported handoffs to the relevant record and back to task context, with recognizable identity and visible actions at every retained step.
 2. Plain domain language, decisive facts, reading order, and related links serve each operator question in the complete composition; affected patterns remain usable at selected meaningful narrow/theme states.
 3. Each selected job has a useful failure or missing-evidence branch that explains what is known and offers a supported next step without inventing certainty or an outcome.
-**Plans**: 2/2 plans executed
+**Plans**: 2/2 plans complete
 **UI hint**: yes
 
 Plans:
@@ -160,7 +160,7 @@ Plans:
 |---|---|---|---|
 | 262. Audit Events record handoff and filtered return | 3/3 | Complete    | 2026-11-22 |
 | 263. Payment/refund action visibility and flow parity | 3/3 | Complete    | 2026-11-22 |
-| 264. Invoice and Recent activity handoffs | 2/2 | In Progress | — |
+| 264. Invoice and Recent activity handoffs | 2/2 | Complete    | 2026-11-23 |
 | 265. Shared UI quality and owner feedback checkpoint | 0/TBD | Not started | — |
 
 ## Milestone Review Contract
@@ -200,4 +200,4 @@ Consider the [Needs attention queue seed](seeds/SEED-261121-td4-billing-operator
 
 ## Next
 
-v1.71 is approved; Phases 262–263 are complete and Phase 264 is next. Continue `$gsd-autonomous --to 265` through Phase 264 and the Phase 265 Storybook checkpoint; use `$gsd-autonomous` without `--to` only after owner feedback and any bounded fixes for final audit/archive. Phase 263's five plan prohibitions and two edge probes remain unresolved carry-forward flags per the owner's validation; do not treat that validation as resolving their underlying claims. The kickoff follows the [Phase 261 recommendation](milestones/v1.70-phases/261-diminishing-returns-checkpoint/261-NEXT-JOB.md), [source-backed synthesis](notes/2026-11-21-admin-ui-quality-continuation.md), and [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md).
+v1.71 is approved; Phases 262–264 are complete and Phase 265 is next. Continue `$gsd-autonomous --to 265` through the Phase 265 Storybook checkpoint; use `$gsd-autonomous` without `--to` only after owner feedback and any bounded fixes for final audit/archive. Phase 263's five plan prohibitions and two edge probes remain unresolved carry-forward flags per the owner's validation; do not treat that validation as resolving their underlying claims. Phase 264's three UI review findings and invoice-cause wording limit are Phase 265 inputs. The kickoff follows the [Phase 261 recommendation](milestones/v1.70-phases/261-diminishing-returns-checkpoint/261-NEXT-JOB.md), [source-backed synthesis](notes/2026-11-21-admin-ui-quality-continuation.md), and [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md).

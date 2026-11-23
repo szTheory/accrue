@@ -881,10 +881,10 @@ The agent leads first-pass whole-job design review and implementation from the c
 
 - **UIQ-07..UIQ-08** — make the Audit Events → billing record → same filtered list job coherent, scope-safe, and visibly reviewable through its retained Storybook path(s) (Phase 262; validated).
 - **UIQ-09..UIQ-10** — expose the actual Payment refund entry action and review/outcome branches in safe Storybook scenarios, with mounted action and authority evidence (Phase 263; passed after owner validated the seven retained plan flags as unresolved carry-forward).
+- **UIQ-11** — complete realistic invoice and Recent activity handoffs with clear identity, plain language, useful failure or missing-evidence branches, and return context (Phase 264; verification passed).
 
 ### Active v1.71 — Systematic Admin UI Quality
 
-- **UIQ-11** — improve an invoice and a Recent activity handoff as realistic whole jobs, with clear language and useful error or missing-evidence branches (Phase 264).
 - **UIQ-12..UIQ-13** — fix high-impact shared-source issues, verify adjacent consumers, disposition other findings, and complete the owner Storybook feedback iteration before final archive (Phase 265).
 
 Full atomic criteria: [v1.71 requirements](REQUIREMENTS.md). Milestone sequence and success criteria: [current roadmap](ROADMAP.md). Ongoing review contract and evidence limits: [kickoff note](notes/2026-11-21-admin-ui-quality-continuation.md).
@@ -1172,6 +1172,8 @@ Admin global search — 4/4 satisfied.
 
 Phase 263 decisions: keep static Storybook refund controls as navigation and mounted `ChargeLive` as the sole dispatch owner; share one processor-support predicate between entry visibility and its explanation; distinguish declined, pending, unconfirmed, and unavailable outcomes; use the approved payment typography roles. The owner validated carrying forward five plan prohibitions and two unclassified edge probes as unresolved. This satisfies the Phase 263 transition gate without resolving or re-testing those claims; retain their flags and evidence limits.
 
+Phase 264 decisions: preserve exact invoice identity, owner-scoped source context and local Storybook returns; keep the Event retry specimen inert and show its recovery guidance in the viewport; verify the ordinary and failure jobs with focused mounted and browser checks. Carry the UI review's narrow failure-heading clipping, narrow Event-title size mismatch, and duplicate mobile invoice links into Phase 265 for shared-source disposition. The invoice introduction must remain clear that its fixture shows balance facts, not the cause of a charge. All seven Phase 263 flags remain unresolved and untouched.
+
 v1.69 decisions and outcomes: retain host-owned Portal authorization and branding while applying the opt-in Accrue profile only to Admin; keep Phoenix Storybook as the production-sharing workbench; keep inventory evidence, rendered behavior, provider results, and operator comprehension as separate claims; replace the former manual comprehension gate with useful automated checks and independent expert review; accept only the specific 136/142 Phase 257.13 visual-evidence limit to proceed to Phase 258; use Cadence consistently for the project/task demo; and move the dependency-free Cadence/VERIFY-01 contract before Node and BEAM setup without changing coverage. The owner-approved visual limit remains visible as `gaps_found`; no aesthetic or operator-understanding pass is implied.
 
 The 2026-11-20 full-source status review confirmed the existing Core Value and stable-core posture remain correct. The Elixir/Phoenix/Ecto product boundaries did not change, and no new product dependency was introduced for v1.69. The existing out-of-scope decisions remain valid: no Portal redesign, no new billing capability, no package SemVer change from brandbook-v2, and no Fablebook migration.
@@ -1249,4 +1251,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-22 after Phase 263 verification and transition to Phase 264.*
+*Last updated: 2026-11-23 after Phase 264 verification and transition to Phase 265.*
