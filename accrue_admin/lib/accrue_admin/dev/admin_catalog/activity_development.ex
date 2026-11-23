@@ -7,6 +7,8 @@ if Mix.env() != :prod do
     @router "accrue_admin/lib/accrue_admin/router.ex"
     @nav "accrue_admin/lib/accrue_admin/nav.ex"
     @dashboard_live "accrue_admin/lib/accrue_admin/live/dashboard_live.ex"
+    @event_live "accrue_admin/lib/accrue_admin/live/event_live.ex"
+    @invoice_live "accrue_admin/lib/accrue_admin/live/invoice_live.ex"
     @clock_live "accrue_admin/lib/accrue_admin/dev/clock_live.ex"
     @toolbar "accrue_admin/lib/accrue_admin/components/dev_toolbar.ex"
     @page_story "storybook/pages/activity_development.story.exs"
@@ -505,6 +507,16 @@ if Mix.env() != :prod do
           "EventsLive.render/1 and scoped event links"
         ),
         source_ref(
+          "Current repository behavior",
+          @event_live,
+          "EventLive.render/1 and related invoice subject link"
+        ),
+        source_ref(
+          "Current repository behavior",
+          @invoice_live,
+          "InvoiceLive.render/1 and scoped Recent activity return"
+        ),
+        source_ref(
           "Phase 255 journey evidence",
           @phase_255,
           "Admin support investigation step 3; event evidence is conditional"
@@ -523,10 +535,10 @@ if Mix.env() != :prod do
         audience:
           "Admin billing support operator; the job sequence is source-backed, not adopter-validated",
         job:
-          "Review recent activity, inspect an event only when it helps answer the billing question, and return to the same Admin scope.",
+          "Review a recorded payment event, check the invoice it names, and return to the same Recent activity scope.",
         workflow: [
           "Enter at Recent activity",
-          "Inspect available event evidence",
+          "Inspect the recorded payment event and its exact invoice",
           "Return to the scoped activity page"
         ],
         domain_language: ["Recent activity", "event evidence", "owner scope", "return"],
@@ -534,7 +546,7 @@ if Mix.env() != :prod do
         evidence: [
           evidence(
             "Current repository behavior",
-            "Dashboard and event pages render local records with scoped links.",
+            "Dashboard, event, and invoice pages render local records with a scoped Recent activity return.",
             "high for rendered source behavior",
             source_refs,
             "The flow does not claim a provider response, mounted authorization result, or operator comprehension."
@@ -576,7 +588,7 @@ if Mix.env() != :prod do
             "Dashboard event rows come from local event records. Event detail may add related local records, but neither page proves current processor status or freshness.",
           decisions: [
             "Review the latest event rows in the active owner scope.",
-            "Open an event only when its recorded details help resolve the question; keep an unknown actor or missing field unknown.",
+            "Open the selected event, then inspect the exact invoice its subject identifies; keep an unknown actor or missing field unknown.",
             "Return to Recent activity and the same source scope; do not infer that a static link preserves mounted host authorization."
           ],
           steps: [
@@ -603,16 +615,30 @@ if Mix.env() != :prod do
               recovery:
                 "Unknown actors or missing evidence remain unknown; use the host's current scope and support path.",
               evidence:
-                "EventsLive and EventLive production renderers; static evidence does not exercise mounted authorization."
+                "EventsLive and EventLive production renderers; its invoice link retains the scoped Recent activity return in source metadata."
+            },
+            %{
+              id: "activity-invoice",
+              order: 3,
+              entry_id: "screen.invoice.detail",
+              state: "success",
+              decision: "Check the invoice recorded on the event",
+              action:
+                "Follow the invoice subject link and confirm its number, customer, amount, and recorded status.",
+              outcome: "InvoiceLive shows the same invoice identified by the Event subject.",
+              recovery:
+                "If invoice evidence is unavailable, keep it unknown and return to Recent activity for the next supported source.",
+              evidence:
+                "InvoiceLive.render/1 receives the exact paid invoice fixture; static evidence does not exercise mounted authorization or provider freshness."
             },
             %{
               id: "activity-return",
-              order: 3,
+              order: 4,
               entry_id: @dashboard_id,
               state: "success",
               decision: "Back to Recent activity",
-              action: "Follow the source-backed Recent activity destination.",
-              outcome: "The flow identifies the intended return route.",
+              action: "Follow the invoice or event's scoped Recent activity return.",
+              outcome: "The flow identifies the original owner-scoped activity destination.",
               recovery:
                 "Event detail returns to this scoped Recent activity origin; this static composition does not execute navigation or prove mounted authorization.",
               evidence: "Nav.items/3 root destination and DashboardLive source route."

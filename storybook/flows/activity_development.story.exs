@@ -4,16 +4,20 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
   use PhoenixStorybook.Story, :page
 
   alias AccrueAdmin.Dev.AdminCatalog
+  alias AccrueAdmin.Storybook.AdminCatalogAuditDeliveryScenarios
+  alias AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios
   alias AccrueAdmin.Queries.Events
   alias AccrueAdmin.ScopedPath
   alias AccrueAdmin.Storybook.AdminCatalogStory
   alias AccrueAdmin.Storybook.PaymentPageScenarios
+  alias AccrueAdmin.Live.InvoiceLive
   alias AccrueAdmin.TestRepo
   alias PhoenixStorybook.Stories.Variation
 
   @activity_flow_id "flow.activity-development-review"
   @activity_dashboard_id "screen.activity-development.dashboard"
   @event_detail_id "screen.event.detail"
+  @invoice_detail_id "screen.invoice.detail"
   @flow_ids ["flow.activity-development-review", "flow.development-tool-inspection"]
 
   def doc,
@@ -53,6 +57,7 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
     assigns =
       Phoenix.Component.assign(assigns,
         flow_id: flow_id,
+        activity_flow_id: @activity_flow_id,
         flow_job:
           if(flow_id == @activity_flow_id,
             do: "Review recent billing activity",
@@ -75,6 +80,13 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
         <p class="psb psb:text-sm">{@intro}</p>
       </header>
 
+      <nav :if={@flow_id == @activity_flow_id} class="psb psb:flex psb:flex-wrap psb:gap-x-4 psb:gap-y-2 psb:text-sm" aria-label="Activity investigation steps">
+        <a class="psb psb:font-medium psb:text-indigo-600 psb:dark:text-sky-400" href="#activity-overview">Recent activity</a>
+        <a class="psb psb:font-medium psb:text-indigo-600 psb:dark:text-sky-400" href="#event-detail">Payment event</a>
+        <a class="psb psb:font-medium psb:text-indigo-600 psb:dark:text-sky-400" href="#activity-invoice">Invoice</a>
+        <a class="psb psb:font-medium psb:text-indigo-600 psb:dark:text-sky-400" href="#activity-return">Return to Recent activity</a>
+      </nav>
+
       <ol class="psb psb:space-y-6">
         <li :for={step <- @steps} id={step.id} class="psb psb:space-y-2 psb:min-w-0" data-flow-step={step.id} data-flow-order={step.order} data-catalog-child={step.entry_id}>
           <h2 class="psb psb:text-base psb:font-semibold">{step.decision}</h2>
@@ -90,7 +102,7 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
 
       <section class="psb psb:space-y-2 psb:text-sm" aria-label="Recovery and return">
         <h2 class="psb psb:text-base psb:font-semibold">Recovery and return</h2>
-        <p :if={@flow_id != "flow.activity-development-review"}>{@contract.steps |> List.last() |> Map.fetch!(:recovery)}</p>
+        <p :if={@flow_id != @activity_flow_id}>{@contract.steps |> List.last() |> Map.fetch!(:recovery)}</p>
         <a class="psb psb:font-medium psb:text-indigo-600 psb:dark:text-sky-400" href={AdminCatalogStory.return_story_href(@contract.return_context)} data-catalog-return={@contract.return_context.entry_id}>{@contract.return_context.label}</a>
       </section>
     </section>
@@ -104,6 +116,7 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
       case {flow_id, step.id} do
         {@activity_flow_id, "activity-overview"} -> render_activity_dashboard(activity_context)
         {@activity_flow_id, "event-detail"} -> render_activity_detail(activity_context)
+        {@activity_flow_id, "activity-invoice"} -> render_activity_invoice(activity_context)
         {@activity_flow_id, "activity-return"} -> render_activity_dashboard(activity_context)
         _ -> render_target(step)
       end
@@ -131,7 +144,7 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
       )
 
     mount_path = "/billing"
-    scope = AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios.owner_scope()
+    scope = AdminCatalogCustomerBillingScenarios.owner_scope()
     dashboard_origin = ScopedPath.build(mount_path, "", scope)
 
     return_destination =
@@ -147,7 +160,9 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
       )
 
     dashboard_events =
-      Enum.map(invoice_events, fn row ->
+      invoice_events
+      |> Enum.filter(&(&1.id == event.id))
+      |> Enum.map(fn row ->
         %{
           title: AccrueAdmin.Copy.billing_event_label(row.type),
           event_type: row.type,
@@ -175,8 +190,41 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
         current_path: dashboard_origin,
         admin_mount_path: mount_path,
         current_owner_scope: scope,
+        current_admin: scope.current_admin,
         active_organization_name: scope.organization_display_name,
         recent_events: dashboard_events
+      })
+
+    invoice_base =
+      AdminCatalogAuditDeliveryScenarios.paid_invoice_assigns!(dashboard_origin)
+
+    invoice_assigns =
+      invoice_base
+      |> Map.merge(%{
+        current_path:
+          ScopedPath.build(mount_path, "/invoices/#{event.subject_id}", scope, %{
+            "return_to" => dashboard_origin
+          }),
+        admin_mount_path: mount_path,
+        current_owner_scope: scope,
+        current_admin: scope.current_admin,
+        active_organization_name: scope.organization_display_name,
+        return_label: "Back to Recent activity",
+        return_path: dashboard_origin,
+        source_return_path: dashboard_origin,
+        related_items:
+          activity_invoice_related_items(
+            invoice_base.invoice,
+            scope,
+            mount_path,
+            dashboard_origin
+          ),
+        storybook_static_preview?: true
+      })
+
+    invoice_path =
+      ScopedPath.build(mount_path, "/invoices/#{event.subject_id}", scope, %{
+        "return_to" => dashboard_origin
       })
 
     detail_assigns = %{
@@ -185,6 +233,7 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
       admin_mount_path: mount_path,
       page_title: "Event",
       theme: dashboard_assigns.theme,
+      current_admin: scope.current_admin,
       active_organization_name: scope.organization_display_name,
       current_owner_scope: scope,
       event: event,
@@ -195,12 +244,19 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
           icon: :invoices,
           label: "Invoice",
           value: PaymentPageScenarios.invoice_number(),
-          href: ScopedPath.build(mount_path, "/invoices/#{event.subject_id}", scope)
+          href: invoice_path,
+          source_href: invoice_path,
+          action_label: "View invoice",
+          emphasis: :primary
         }
       ]
     }
 
-    %{dashboard_assigns: dashboard_assigns, detail_assigns: detail_assigns}
+    %{
+      dashboard_assigns: dashboard_assigns,
+      detail_assigns: detail_assigns,
+      invoice_assigns: invoice_assigns
+    }
   end
 
   defp render_activity_dashboard(%{dashboard_assigns: assigns}) do
@@ -210,6 +266,7 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
       &AccrueAdmin.Live.DashboardLive.render/1,
       assigns
     )
+    |> safe_activity_links()
   end
 
   defp render_activity_detail(%{detail_assigns: assigns}) do
@@ -219,6 +276,122 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
       &AccrueAdmin.Live.EventLive.render/1,
       assigns
     )
+    |> safe_activity_links()
+  end
+
+  defp render_activity_invoice(%{invoice_assigns: assigns}) do
+    render_custom_target(
+      @invoice_detail_id,
+      "success",
+      &InvoiceLive.render/1,
+      assigns
+    )
+    |> safe_activity_links()
+  end
+
+  defp activity_invoice_related_items(invoice, scope, mount_path, dashboard_origin) do
+    [
+      %{
+        icon: :users,
+        label: "Customer",
+        value: invoice.customer.name,
+        href:
+          ScopedPath.build(mount_path, "/customers/#{invoice.customer_id}", scope, %{
+            "return_to" => dashboard_origin
+          })
+      },
+      %{
+        icon: :payments,
+        label: "Payments for this customer",
+        href:
+          ScopedPath.build(mount_path, "/payments", scope, %{
+            "customer_id" => invoice.customer_id,
+            "return_to" => dashboard_origin
+          })
+      },
+      %{
+        icon: :events,
+        label: "Invoice events",
+        href:
+          ScopedPath.build(mount_path, "/events", scope, %{
+            "subject_type" => "Invoice",
+            "subject_id" => invoice.id,
+            "return_to" => dashboard_origin
+          })
+      }
+    ]
+  end
+
+  defp safe_activity_links(html) do
+    html
+    |> Floki.parse_document!()
+    |> Floki.traverse_and_update(fn
+      {"a", attrs, children} = node ->
+        href =
+          case List.keyfind(attrs, "href", 0) do
+            {"href", value} -> value
+            _ -> nil
+          end
+
+        label = node |> Floki.text() |> String.trim()
+
+        target =
+          cond do
+            is_binary(href) and String.starts_with?(href, "/billing/events/") ->
+              {"activity-event-handoff", "#event-detail"}
+
+            String.ends_with?(label, "View invoice") and is_binary(href) and
+                String.starts_with?(href, "/billing/invoices/") ->
+              {"activity-invoice-handoff", "#activity-invoice"}
+
+            label == "Back to Recent activity" and is_binary(href) ->
+              {"activity-return", "#activity-return"}
+
+            label == "Invoice events" and is_binary(href) and
+                String.starts_with?(href, "/billing/events") ->
+              {"activity-related-destination",
+               "../pages/audit_delivery?tab=event_collection_default"}
+
+            label in ["Invoices", "Back to invoices"] and is_binary(href) and
+                String.starts_with?(href, "/billing/invoices") ->
+              {"activity-related-destination",
+               "../pages/billing_records?tab=invoice_collection_default"}
+
+            (label == "Riverside Dental" or String.starts_with?(label, "Customer ")) and
+              is_binary(href) and String.starts_with?(href, "/billing/customers/") ->
+              {"activity-related-destination", "../pages/customer?tab=launch"}
+
+            label == "Payments for this customer" and is_binary(href) and
+                String.starts_with?(href, "/billing/payments") ->
+              {"activity-related-destination",
+               "../pages/billing_records?tab=payment_collection_default"}
+
+            is_binary(href) and String.starts_with?(href, "/billing/webhooks/") ->
+              {"activity-related-destination",
+               "../pages/audit_delivery?tab=webhook_detail_default"}
+
+            true ->
+              nil
+          end
+
+        case target do
+          {action, local_href} ->
+            attrs =
+              attrs
+              |> List.keystore("data-source-href", 0, {"data-source-href", href})
+              |> List.keystore("data-static-action", 0, {"data-static-action", action})
+              |> List.keystore("href", 0, {"href", local_href})
+
+            {"a", attrs, children}
+
+          nil ->
+            node
+        end
+
+      node ->
+        node
+    end)
+    |> Floki.raw_html()
   end
 
   defp render_custom_target(entry_id, state, renderer, assigns) do

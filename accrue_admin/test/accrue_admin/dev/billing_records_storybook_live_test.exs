@@ -2,6 +2,7 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
   use AccrueAdmin.LiveCase, async: false
 
   alias AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios
+  alias AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios
   alias AccrueAdmin.Storybook.AdminCatalogTestFixtures
   alias AccrueAdmin.Storybook.PaymentPageScenarios
 
@@ -118,6 +119,98 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
              "a[href='../pages/payment?tab=result_pending']",
              "Refund pending"
            )
+
+    refute has_element?(flow_view, ".phx-server-error")
+  end
+
+  @tag :phase264_handoff
+  test "native activity Storybook flow mounts the matching invoice and scoped local return", %{
+    conn: conn
+  } do
+    AdminCatalogTestFixtures.seed!()
+    conn = init_test_session(conn, %{admin_token: "admin"})
+
+    assert {:ok, flow_view, _html} =
+             live(
+               conn,
+               "/billing/dev/storybook/flows/activity_development?tab=activity_development_review",
+               on_error: :warn
+             )
+
+    flow_selector =
+      ~s([data-flow-entry="flow.activity-development-review"][data-flow-state="journey"])
+
+    assert has_element?(flow_view, flow_selector)
+    flow_html = flow_view |> render() |> Floki.parse_document!()
+    [flow] = Floki.find(flow_html, flow_selector)
+
+    assert Floki.find(flow, "li[data-flow-step]")
+           |> Enum.map(&Floki.attribute(&1, "id"))
+           |> List.flatten() ==
+             ~w(activity-overview event-detail activity-invoice activity-return)
+
+    scope = AdminCatalogCustomerBillingScenarios.owner_scope()
+    dashboard_origin = AccrueAdmin.ScopedPath.build("/billing", "", scope)
+
+    event =
+      AccrueAdmin.TestRepo.get_by!(Accrue.Events.Event,
+        type: "invoice.paid",
+        subject_id: PaymentPageScenarios.invoice_id()
+      )
+
+    [event_entry] =
+      Floki.find(flow, "#activity-overview a[data-static-action='activity-event-handoff']")
+
+    assert Floki.attribute(event_entry, "href") == ["#event-detail"]
+    [event_source_href] = Floki.attribute(event_entry, "data-source-href")
+    event_source = URI.parse(event_source_href)
+    event_source_query = URI.decode_query(event_source.query)
+    assert event_source.path == "/billing/events/#{event.id}"
+    assert event_source_query["org"] == scope.organization_slug
+    assert event_source_query["return"] == dashboard_origin
+
+    [invoice_link] =
+      Floki.find(flow, "#event-detail a[data-static-action='activity-invoice-handoff']")
+
+    assert Floki.attribute(invoice_link, "href") == ["#activity-invoice"]
+    [invoice_source_href] = Floki.attribute(invoice_link, "data-source-href")
+    invoice_source = URI.parse(invoice_source_href)
+    assert invoice_source.path == "/billing/invoices/#{event.subject_id}"
+
+    assert URI.decode_query(invoice_source.query) == %{
+             "org" => scope.organization_slug,
+             "return_to" => dashboard_origin
+           }
+
+    assert has_element?(flow_view, "#activity-invoice .ax-invoice-detail-page", "INV-2026-1048")
+
+    assert has_element?(
+             flow_view,
+             "#activity-invoice .ax-invoice-detail-page",
+             "Riverside Dental"
+           )
+
+    assert has_element?(flow_view, "#activity-invoice .ax-invoice-detail-page", "$126.40")
+    refute has_element?(flow_view, "#activity-invoice", "INV-2026-0042")
+
+    for selector <- [
+          "#event-detail a[data-static-action='activity-return']",
+          "#activity-invoice a[data-static-action='activity-return']"
+        ] do
+      [return_link] = Floki.find(flow, selector)
+      assert Floki.attribute(return_link, "href") == ["#activity-return"]
+      assert Floki.attribute(return_link, "data-source-href") == [dashboard_origin]
+    end
+
+    for target <- ~w(event-detail activity-invoice activity-return) do
+      assert Floki.find(flow, "##{target}") != []
+    end
+
+    for action <- Floki.find(flow, "a[data-static-action^='activity-']") do
+      assert Floki.attribute(action, "phx-click") == []
+      assert Floki.attribute(action, "phx-submit") == []
+      assert Floki.attribute(action, "phx-change") == []
+    end
 
     refute has_element?(flow_view, ".phx-server-error")
   end

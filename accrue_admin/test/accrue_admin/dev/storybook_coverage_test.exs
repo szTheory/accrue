@@ -1554,7 +1554,8 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert Enum.all?(boundary.recent_events, &is_nil(Map.get(&1, :body)))
   end
 
-  test "activity flow reuses one event's source facts and validated scoped return" do
+  @tag :phase264_handoff
+  test "activity flow follows the exact invoice with owner-scoped local handoffs" do
     alias AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios
     alias AccrueAdmin.Storybook.AdminCatalogStory
     alias AccrueAdmin.Storybook.PaymentPageScenarios
@@ -1571,7 +1572,14 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     flow_html = render_catalog("flow.activity-development-review", "journey")
     flow = Floki.parse_document!(flow_html)
 
-    assert Floki.text(Floki.find(flow, "#activity-overview")) =~ "Invoice finalized"
+    assert Floki.text(Floki.find(flow, "#activity-overview")) =~
+             AccrueAdmin.Copy.billing_event_label(event.type)
+
+    expected_steps = ["activity-overview", "event-detail", "activity-invoice", "activity-return"]
+
+    assert Floki.find(flow, "li[data-flow-step]")
+           |> Enum.map(&Floki.attribute(&1, "id"))
+           |> List.flatten() == expected_steps
 
     for step_id <- ["activity-overview", "event-detail", "activity-return"] do
       assert [step] = Floki.find(flow, "[data-flow-step='#{step_id}']")
@@ -1591,14 +1599,76 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     detail_html = Floki.raw_html(detail_step)
     assert detail_html =~ event.type
     assert detail_html =~ PaymentPageScenarios.invoice_number()
-    assert detail_html =~ "/billing/invoices/#{event.subject_id}"
+    assert detail_html =~ "data-static-action=\"activity-invoice-handoff\""
 
-    [return_link] =
-      detail_step
-      |> Floki.find("a")
-      |> Enum.filter(&(Floki.text(&1) |> String.trim() == "Back to Recent activity"))
+    [event_entry] =
+      Floki.find(flow, "#activity-overview a[data-static-action='activity-event-handoff']")
 
-    assert Floki.attribute(return_link, "href") == [dashboard_origin]
+    assert Floki.attribute(event_entry, "href") == ["#event-detail"]
+    event_label = AccrueAdmin.Copy.billing_event_label(event.type)
+    assert Floki.text(event_entry) == event_label
+
+    assert Floki.attribute(event_entry, "aria-label") == [
+             "Open #{event_label} event #{event.id}"
+           ]
+
+    [event_source_href] = Floki.attribute(event_entry, "data-source-href")
+    event_source = URI.parse(event_source_href)
+    event_source_query = URI.decode_query(event_source.query)
+    assert event_source.path == "/billing/events/#{event.id}"
+    assert event_source_query["org"] == scope.organization_slug
+    assert event_source_query["return"] == dashboard_origin
+
+    [invoice_link] =
+      Floki.find(flow, "#event-detail a[data-static-action='activity-invoice-handoff']")
+
+    assert Floki.attribute(invoice_link, "href") == ["#activity-invoice"]
+    [invoice_source_href] = Floki.attribute(invoice_link, "data-source-href")
+    invoice_source = URI.parse(invoice_source_href)
+    invoice_source_query = URI.decode_query(invoice_source.query)
+    assert invoice_source.path == "/billing/invoices/#{event.subject_id}"
+
+    assert invoice_source_query == %{
+             "org" => scope.organization_slug,
+             "return_to" => dashboard_origin
+           }
+
+    [invoice_step] = Floki.find(flow, "[data-flow-step='activity-invoice']")
+    invoice_html = Floki.raw_html(invoice_step)
+    invoice_text = Floki.text(invoice_step)
+    assert invoice_html =~ event.subject_id
+    assert invoice_text =~ PaymentPageScenarios.invoice_number()
+    assert invoice_text =~ "Riverside Dental"
+    assert invoice_text =~ "Paid"
+    assert invoice_text =~ "$126.40"
+    refute invoice_text =~ "INV-2026-0042"
+
+    [event_return] = Floki.find(detail_step, "a[data-static-action='activity-return']")
+    assert Floki.attribute(event_return, "href") == ["#activity-return"]
+    assert Floki.attribute(event_return, "data-source-href") == [dashboard_origin]
+
+    [invoice_return] = Floki.find(invoice_step, "a[data-static-action='activity-return']")
+    assert Floki.attribute(invoice_return, "href") == ["#activity-return"]
+    assert Floki.attribute(invoice_return, "data-source-href") == [dashboard_origin]
+
+    for target <- ["event-detail", "activity-invoice", "activity-return"] do
+      assert Floki.find(flow, "##{target}") != []
+    end
+
+    selected_actions =
+      Floki.find(
+        flow,
+        "a[data-static-action='activity-event-handoff'], a[data-static-action='activity-invoice-handoff'], a[data-static-action='activity-return']"
+      )
+
+    assert length(selected_actions) == 5
+
+    for action <- selected_actions do
+      assert Floki.attribute(action, "phx-click") == []
+      assert Floki.attribute(action, "phx-submit") == []
+      assert Floki.attribute(action, "phx-change") == []
+    end
+
     assert flow_html =~ "Sample data · controls are not connected"
 
     assert AdminCatalogStory.metadata("flow.activity-development-review").flow_contract.return_context.source_href ==
