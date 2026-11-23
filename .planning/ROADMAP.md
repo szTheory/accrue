@@ -131,7 +131,7 @@ Plans:
 1. One realistic ordinary invoice job and one Recent activity job lead through their supported handoffs to the relevant record and back to task context, with recognizable identity and visible actions at every retained step.
 2. Plain domain language, decisive facts, reading order, and related links serve each operator question in the complete composition; affected patterns remain usable at selected meaningful narrow/theme states.
 3. Each selected job has a useful failure or missing-evidence branch that explains what is known and offers a supported next step without inventing certainty or an outcome.
-**Plans**: 1/2 plans executed
+**Plans**: 2/2 plans executed
 **UI hint**: yes
 
 Plans:
@@ -139,7 +139,7 @@ Plans:
 - [x] 264-01-PLAN.md — Follow Recent activity through its exact Event and Invoice, with an inert unavailable-read alternative.
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 264-02-PLAN.md — Complete the invoice job and recovery states, then verify and disposition both composed jobs.
+- [x] 264-02-PLAN.md — Complete the invoice job and recovery states, then verify and disposition both composed jobs.
 
 ### Phase 265: Shared UI quality and owner feedback checkpoint
 
@@ -160,7 +160,7 @@ Plans:
 |---|---|---|---|
 | 262. Audit Events record handoff and filtered return | 3/3 | Complete    | 2026-11-22 |
 | 263. Payment/refund action visibility and flow parity | 3/3 | Complete    | 2026-11-22 |
-| 264. Invoice and Recent activity handoffs | 1/2 | In Progress | — |
+| 264. Invoice and Recent activity handoffs | 2/2 | In Progress | — |
 | 265. Shared UI quality and owner feedback checkpoint | 0/TBD | Not started | — |
 
 ## Milestone Review Contract
