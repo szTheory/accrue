@@ -135,7 +135,10 @@ Plans:
 **UI hint**: yes
 
 Plans:
+**Wave 1**
 - [ ] 264-01-PLAN.md — Follow Recent activity through its exact Event and Invoice, with an inert unavailable-read alternative.
+
+**Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 264-02-PLAN.md — Complete the invoice job and recovery states, then verify and disposition both composed jobs.
 
 ### Phase 265: Shared UI quality and owner feedback checkpoint
