@@ -5139,7 +5139,13 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
       assert Floki.find(html, "[data-role='refund-unavailable']") != []
       assert Floki.text(html) =~ explanation
-      refute Floki.text(html) =~ "No refunds recorded for this payment."
+
+      if scenario == :zero_refundable do
+        assert Floki.text(html) =~ "No refunds recorded for this payment."
+      else
+        refute Floki.text(html) =~ "No refunds recorded for this payment."
+      end
+
       assert Floki.find(html, "[data-role='storybook-static-refund-review']") == []
       assert Floki.find(html, "[data-role='refund-form']") == []
       assert Floki.find(html, "[data-role='confirm-refund']") == []
@@ -5690,7 +5696,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
        "The payment processor reported this refund as successful. Check payment activity for settlement updates.",
        :succeeded, "succeeded"},
       {:result_pending,
-       "The payment processor is still processing this refund. Accrue will not retry automatically.",
+       "The payment processor is still processing this refund. This refund is not settled yet. Accrue will not retry automatically.",
        :pending, "pending"},
       {:result_failed,
        "The payment processor declined this refund. No refund was accepted. Review the refund amount and reason. If the decline persists, contact the processor before trying again.",

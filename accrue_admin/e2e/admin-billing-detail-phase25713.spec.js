@@ -120,13 +120,6 @@ async function capture(page, directory, filename, options = {}) {
   return { path: path.relative(REPO_ROOT, file), sha256: sha256(bytes), bytes: bytes.length };
 }
 
-async function captureElement(locator, directory, filename) {
-  const file = path.join(directory, filename);
-  if (fs.existsSync(file)) throw new Error(`Refusing to replace immutable evidence image: ${file}`);
-  const bytes = await locator.screenshot({ path: file, animations: "disabled" });
-  return { path: path.relative(REPO_ROOT, file), sha256: sha256(bytes), bytes: bytes.length };
-}
-
 test("@phase263-refund follows the static entry to its named review and result", async ({ page, request }) => {
   test.setTimeout(120_000);
   const captureStage = process.env.PHASE263_CAPTURE_STAGE || "after";
@@ -205,6 +198,25 @@ test("@phase263-refund follows the static entry to its named review and result",
   await setSettledThemeForScan(page, "light");
 
   const ordinaryFlow = page.locator('#psb-story-live [data-flow-entry="flow.payment-investigation"]');
+  const ordinaryPayment = ordinaryFlow.locator("#payment-review .ax-payment-page").first();
+  const paymentTypography = await ordinaryPayment.evaluate((element) => {
+    const heading = getComputedStyle(element.querySelector(".ax-payment-heading"));
+    const section = getComputedStyle(element.querySelector(".ax-detail-section-title"));
+    const body = getComputedStyle(element.querySelector(".ax-payment-refunds p.ax-body"));
+    return {
+      headingSize: heading.fontSize,
+      headingWeight: heading.fontWeight,
+      headingFamily: heading.fontFamily,
+      sectionSize: section.fontSize,
+      bodySize: body.fontSize,
+    };
+  });
+  expect(paymentTypography.headingSize).toBe("28px");
+  expect(paymentTypography.headingWeight).toBe("600");
+  expect(paymentTypography.headingFamily).toContain("Besley");
+  expect(paymentTypography.sectionSize).toBe("15px");
+  expect(paymentTypography.bodySize).toBe("14px");
+
   const composedEntry = ordinaryFlow.locator('#payment-review a[data-role="storybook-static-refund-action"]');
   await expect(composedEntry).toHaveAttribute("href", "#refund-review");
   expect(await composedEntry.getAttribute("phx-click")).toBeNull();
@@ -214,6 +226,9 @@ test("@phase263-refund follows the static entry to its named review and result",
   await expect(composedReview).toBeVisible();
   await expect(composedReview).toContainText("$31.60");
   await expect(composedReview).toContainText("Payment record ID");
+  expect(await composedReview.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(
+    "rgb(251, 248, 240)"
+  );
   await expect(ordinaryFlow.locator("#payment-review .ax-payment-page")).toContainText("Riverside Dental");
   await expect(ordinaryFlow.locator("#payment-review .ax-payment-page")).toContainText("INV-2026-1048");
 
@@ -222,7 +237,16 @@ test("@phase263-refund follows the static entry to its named review and result",
   expect(await composedResultLink.getAttribute("phx-click")).toBeNull();
   await composedResultLink.click();
   await expect(page).toHaveURL(/#refund-result$/);
-  await expect(ordinaryFlow.locator("#refund-result [data-role='refund-outcome']")).toContainText("$31.60");
+  const composedOutcome = ordinaryFlow.locator("#refund-result [data-role='refund-outcome']");
+  await expect(composedOutcome).toContainText("$31.60");
+  expect(await composedOutcome.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(
+    "rgb(251, 248, 240)"
+  );
+  await setSettledThemeForScan(page, "dark");
+  expect(await composedOutcome.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(
+    "rgb(31, 69, 56)"
+  );
+  await setSettledThemeForScan(page, "light");
   await expect(ordinaryFlow.locator("#refund-return, #payment-return")).toHaveCount(1);
 
   const composedReturn = ordinaryFlow.locator('[aria-label="Recovery and return"] a[data-catalog-return]');
@@ -241,7 +265,7 @@ test("@phase263-refund follows the static entry to its named review and result",
     {
       state: "result_pending",
       label: "Refund pending",
-      message: "The payment processor is still processing this refund.",
+      message: "The payment processor is still processing this refund. This refund is not settled yet.",
     },
     {
       state: "result_failed",
@@ -311,6 +335,9 @@ test("@phase263-refund follows the static entry to its named review and result",
     } else if (alternative.state === "zero_refundable") {
       await expect(product.locator("[data-role='refund-unavailable']")).toContainText(
         "No refundable balance because the recorded payment amount is zero."
+      );
+      await expect(product.locator(".ax-payment-refunds")).toContainText(
+        "No refunds recorded for this payment."
       );
       await expect(product.locator("[data-role='storybook-static-refund-action']")).toHaveCount(0);
     } else if (alternative.state === "dispatching") {
@@ -389,7 +416,7 @@ test("@phase263-refund follows the static entry to its named review and result",
   expect(longLayout.palette).not.toBe("");
   expect(longLayout.brandMark).toBe(true);
   expect(longLayout.brandFontsLoaded).toBe(true);
-  expect(longLayout.headingFont).toMatch(/Public Sans/);
+  expect(longLayout.headingFont).toMatch(/Besley/);
   expect(longLayout.bodyFont).toMatch(/Public Sans/);
   await setSettledThemeForScan(page, "dark");
   await expect(page.locator("#psb-story-live .psb-sandbox.accrue-admin")).toHaveClass(/ax-theme-dark-shim/);
@@ -490,7 +517,8 @@ test("@phase263-refund follows the static entry to its named review and result",
   await expect(resultPayment).toContainText("ch_T5nR8kM2pV6qL9");
 
   if (captureStage === "after") {
-    fs.mkdirSync(PHASE263_EVIDENCE_ROOT, { recursive: true });
+    const evidenceDir = path.join(PHASE263_EVIDENCE_ROOT, `review-fixes-${NONCE}`);
+    fs.mkdirSync(evidenceDir, { recursive: false });
     const zoom = await page.evaluate(() => Math.round(window.devicePixelRatio * 100));
     expect(zoom).toBe(100);
 
@@ -500,19 +528,9 @@ test("@phase263-refund follows the static entry to its named review and result",
     const afterFlow = page.locator('#psb-story-live [data-flow-entry="flow.payment-investigation"]');
     await expect(afterFlow.locator("#refund-result")).toContainText("$31.60");
     await expect(afterFlow.locator("#payment-return")).toContainText("Riverside Dental");
-    const journeyImage = await captureElement(afterFlow, PHASE263_EVIDENCE_ROOT, "payment-journey-after.png");
-    console.log(`Phase 263 full-flow after image: ${JSON.stringify({
-      ...journeyImage,
-      route: flowRoute,
-      scenario: "payment_journey",
-      viewport: page.viewportSize(),
-      theme: "light",
-      zoom,
-      region: "entire composed Payment investigation flow, including review, result, return and state disclosure",
-    })}`);
 
     await afterFlow.locator("#payment-review").scrollIntoViewIfNeeded();
-    const reviewImage = await capture(page, PHASE263_EVIDENCE_ROOT, "payment-review-after.png");
+    const reviewImage = await capture(page, evidenceDir, "payment-review-after.png");
     console.log(`Phase 263 matched review viewport after image: ${JSON.stringify({
       ...reviewImage,
       route: flowRoute,
@@ -532,7 +550,7 @@ test("@phase263-refund follows the static entry to its named review and result",
     await expect(unavailableReason).toHaveText("Refunds are not available for this payment processor.");
     await expect(unsupportedPage.locator("[data-role='storybook-static-refund-action']")).toHaveCount(0);
     await unavailableReason.scrollIntoViewIfNeeded();
-    const unsupportedImage = await capture(page, PHASE263_EVIDENCE_ROOT, "unsupported-processor-after.png");
+    const unsupportedImage = await capture(page, evidenceDir, "unsupported-processor-after.png");
     console.log(`Phase 263 unsupported-processor after image: ${JSON.stringify({
       ...unsupportedImage,
       route: unsupportedRoute,
@@ -542,6 +560,95 @@ test("@phase263-refund follows the static entry to its named review and result",
       zoom,
       region: "viewport positioned on the cause-specific unavailable refund reason with payment identity nearby",
     })}`);
+
+    const pendingRoute = `${STORY_ROOT}/pages/payment?tab=result_pending`;
+    await page.goto(pendingRoute);
+    await waitForStorybook(page);
+    await setSettledThemeForScan(page, "light");
+    const pendingPage = page.locator("#psb-story-live .psb-sandbox.accrue-admin .ax-page").first();
+    await expect(pendingPage.locator("[data-role='refund-outcome-message']")).toContainText(
+      "This refund is not settled yet."
+    );
+    await pendingPage.locator("[data-role='refund-outcome']").scrollIntoViewIfNeeded();
+    const pendingImage = await capture(page, evidenceDir, "refund-pending-after.png");
+    console.log(`Phase 263 pending-outcome after image: ${JSON.stringify({
+      ...pendingImage,
+      route: pendingRoute,
+      scenario: "result_pending",
+      viewport: page.viewportSize(),
+      theme: "light",
+      zoom,
+      region: "viewport positioned on the pending outcome with its not-settled and no-retry guidance",
+    })}`);
+
+    await setSettledThemeForScan(page, "dark");
+    expect(
+      await pendingPage.locator("[data-role='refund-outcome']").evaluate((element) =>
+        getComputedStyle(element).backgroundColor
+      )
+    ).toBe("rgb(31, 69, 56)");
+    await pendingPage.locator("[data-role='refund-outcome']").scrollIntoViewIfNeeded();
+    const pendingDarkImage = await capture(page, evidenceDir, "refund-pending-dark-after.png");
+    console.log(`Phase 263 pending-outcome dark after image: ${JSON.stringify({
+      ...pendingDarkImage,
+      route: pendingRoute,
+      scenario: "result_pending",
+      viewport: page.viewportSize(),
+      theme: "dark",
+      zoom,
+      region: "viewport positioned on the raised pending outcome panel and settlement guidance",
+    })}`);
+
+    const zeroRoute = `${STORY_ROOT}/pages/payment?tab=zero_refundable`;
+    await page.goto(zeroRoute);
+    await waitForStorybook(page);
+    await setSettledThemeForScan(page, "light");
+    const zeroPage = page.locator("#psb-story-live .psb-sandbox.accrue-admin .ax-page").first();
+    await expect(zeroPage.locator("[data-role='refund-unavailable']")).toContainText(
+      "No refundable balance because the recorded payment amount is zero."
+    );
+    await expect(zeroPage.locator(".ax-payment-refunds")).toContainText(
+      "No refunds recorded for this payment."
+    );
+    await zeroPage.locator(".ax-payment-refunds").scrollIntoViewIfNeeded();
+    const zeroImage = await capture(page, evidenceDir, "zero-refund-history-after.png");
+    console.log(`Phase 263 zero-refund-history after image: ${JSON.stringify({
+      ...zeroImage,
+      route: zeroRoute,
+      scenario: "zero_refundable",
+      viewport: page.viewportSize(),
+      theme: "light",
+      zoom,
+      region: "viewport positioned on the zero-balance reason and independent empty refund history",
+    })}`);
+
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(paymentRoute);
+    await waitForStorybook(page);
+    await setSettledThemeForScan(page, "light");
+    const mobilePayment = page.locator("#psb-story-live .psb-sandbox.accrue-admin .ax-page").first();
+    const mobileEntry = mobilePayment.locator('[data-role="storybook-static-refund-action"]');
+    await expect(mobileEntry).toBeVisible();
+    await expect(mobilePayment.locator('[data-role="storybook-refund-preview-note"]')).toBeVisible();
+    await mobileEntry.scrollIntoViewIfNeeded();
+    const mobileMetrics = await page.evaluate(() => ({
+      viewport: { width: window.innerWidth, height: window.innerHeight },
+      documentWidth: document.documentElement.scrollWidth,
+      bodyWidth: document.body.scrollWidth,
+    }));
+    expect(mobileMetrics.documentWidth).toBeLessThanOrEqual(mobileMetrics.viewport.width);
+    expect(mobileMetrics.bodyWidth).toBeLessThanOrEqual(mobileMetrics.viewport.width);
+    const mobileImage = await capture(page, evidenceDir, "payment-mobile-after.png");
+    console.log(`Phase 263 mobile payment after image: ${JSON.stringify({
+      ...mobileImage,
+      route: paymentRoute,
+      scenario: "payment_detail_ordinary",
+      viewport: page.viewportSize(),
+      theme: "light",
+      zoom,
+      region: "ordinary Payment view at 375x812 with Refund charge and its preview explanation in view",
+    })}`);
+    await page.setViewportSize({ width: 1280, height: 900 });
 
   }
 

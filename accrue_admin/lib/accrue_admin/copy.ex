@@ -1063,7 +1063,7 @@ defmodule AccrueAdmin.Copy do
 
   def charge_refund_pending_info,
     do:
-      "The payment processor is still processing this refund. Accrue will not retry automatically."
+      "The payment processor is still processing this refund. This refund is not settled yet. Accrue will not retry automatically."
 
   def charge_refund_declined_info,
     do:

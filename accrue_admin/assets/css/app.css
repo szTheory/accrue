@@ -7197,10 +7197,16 @@ details[open] > .ax-record-disclosure-summary .ax-record-disclosure-chevron {
 
 /* Payment page composition */
 .ax-payment-page > :is(.ax-payment-activity, .ax-payment-diagnostics),
-.ax-payment-details > :is(.ax-refund-confirm-review, [data-role="refund-outcome"]),
 .ax-payment-details > .ax-payment-refunds {
   padding-block-start: var(--ax-space-lg);
   border-block-start: 1px solid var(--ax-border);
+}
+
+.ax-payment-details > :is(.ax-refund-confirm-review, [data-role="refund-outcome"]) {
+  padding: var(--ax-space-lg);
+  border: 1px solid var(--ax-border);
+  border-radius: var(--ax-radius-md);
+  background: var(--ax-elevated);
 }
 
 .ax-refund-confirm-review[id] {
@@ -7229,9 +7235,8 @@ details[open] > .ax-record-disclosure-summary .ax-record-disclosure-chevron {
 }
 
 .ax-payment-heading {
-  /* ax-type-exception: the payment title uses the same family as its section headings. */
   margin: 0;
-  font: 600 var(--ax-type-2xl)/var(--ax-leading-tight) var(--ax-font-sans);
+  font: var(--ax-type-heading-font);
 }
 
 .ax-payment-overview-heading,

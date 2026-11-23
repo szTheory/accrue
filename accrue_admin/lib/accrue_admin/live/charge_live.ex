@@ -1291,7 +1291,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
             <Detail.detail_field_list :if={fees != []} class="ax-payment-refund-fees" fields={fees} />
           </li>
         </ul>
-        <p :if={@refunds == [] and @refundable != 0} class="ax-body">No refunds recorded for this payment.</p>
+        <p :if={@refunds == []} class="ax-body">No refunds recorded for this payment.</p>
       </div>
     </section>
     """
