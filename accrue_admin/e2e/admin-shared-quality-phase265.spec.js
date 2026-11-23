@@ -165,6 +165,9 @@ test("@phase265-invoice follows the single scoped invoice action through its fil
 
   const flow = page.locator('#psb-story-live [data-flow-entry="flow.invoice-investigation"]');
   await expect(flow).toBeVisible();
+  await expect(flow.locator(":scope > header > p")).toHaveText(
+    "Review the outstanding balance on INV-2026-0042.",
+  );
   const entry = flow.locator("#invoice-entry");
   const detail = flow.locator("#invoice-review");
 

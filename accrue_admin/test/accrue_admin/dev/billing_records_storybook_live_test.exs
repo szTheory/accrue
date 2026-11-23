@@ -258,6 +258,7 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
     refute has_element?(flow_view, ".phx-server-error")
   end
 
+  @tag :phase265_shared
   @tag :phase264_handoff
   test "native invoice Storybook flow mounts the filtered exact invoice and local return", %{
     conn: conn
@@ -278,6 +279,10 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
     assert has_element?(flow_view, flow_selector)
     flow_html = flow_view |> render() |> Floki.parse_document!()
     [flow] = Floki.find(flow_html, flow_selector)
+
+    assert Enum.any?(Floki.find(flow, "header > p"), fn flow_intro ->
+             Floki.text(flow_intro) == "Review the outstanding balance on INV-2026-0042."
+           end)
 
     assert Floki.attribute(Floki.find(flow, "li[data-flow-step]"), "id") ==
              ~w(invoice-entry invoice-review)
