@@ -25,6 +25,7 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
 
   @tag :billing_storybook_live
   @tag :billing_storybook_flow
+  @tag :phase265_shared
   test "native payment storybook flow mounts with one connected catalog marker", %{conn: conn} do
     AdminCatalogTestFixtures.seed!()
     conn = init_test_session(conn, %{admin_token: "admin"})
@@ -42,6 +43,7 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
     assert has_element?(flow_view, flow_selector)
 
     flow_html = flow_view |> render() |> Floki.parse_document!()
+    assert_payment_document_references(flow_html)
     assert length(Floki.find(flow_html, flow_selector)) == 1
     stage_links = Floki.find(flow_html, "nav[aria-label='Payment investigation steps'] a")
 
@@ -455,6 +457,118 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
 
     assert_raise ArgumentError, ~r/unsupported billing catalog state/, fn ->
       AdminCatalogBillingRecordsScenarios.attributes("screen.payment.detail", "unlisted_state")
+    end
+  end
+
+  defp assert_payment_document_references(document) do
+    ids = document |> Floki.find("[id]") |> Floki.attribute("id")
+
+    duplicate_ids =
+      ids
+      |> Enum.frequencies()
+      |> Enum.filter(fn {_id, count} -> count > 1 end)
+      |> Enum.map(&elem(&1, 0))
+      |> Enum.sort()
+
+    assert Enum.all?(ids, &(&1 != ""))
+    assert duplicate_ids == [], "duplicate Payment document IDs: #{inspect(duplicate_ids)}"
+
+    id_counts = Enum.frequencies(ids)
+
+    for node <-
+          Floki.find(
+            document,
+            "[for], [aria-controls], [aria-labelledby], [aria-describedby], [href^='#'], [data-focus-trap-fallback], [data-focus-trap-return-to]"
+          ) do
+      for attribute <- [
+            "for",
+            "aria-controls",
+            "aria-labelledby",
+            "aria-describedby",
+            "href",
+            "data-focus-trap-fallback",
+            "data-focus-trap-return-to"
+          ] do
+        for value <- Floki.attribute(node, attribute) do
+          targets =
+            if attribute in ["href", "data-focus-trap-fallback", "data-focus-trap-return-to"] do
+              if String.starts_with?(value, "#"),
+                do: [String.trim_leading(value, "#")],
+                else: []
+            else
+              String.split(value)
+            end
+
+          for target <- targets do
+            assert Map.get(id_counts, target, 0) == 1,
+                   "#{attribute}=#{inspect(value)} must resolve to exactly one ID"
+          end
+        end
+      end
+    end
+
+    for step_id <- ~w(payment-entry payment-review refund-review refund-result payment-return) do
+      [step] = Floki.find(document, "li[data-flow-step='#{step_id}']")
+      step_ids = step |> Floki.find("[id]") |> Floki.attribute("id")
+      suffix = "-#{step_id}"
+
+      for id <- [
+            "accrue-admin-shell#{suffix}",
+            "accrue-admin-connection-status#{suffix}",
+            "main-content#{suffix}",
+            "admin-time-preference#{suffix}",
+            "search-trigger#{suffix}",
+            "admin-navigation-toggle#{suffix}",
+            "admin-navigation#{suffix}"
+          ] do
+        assert id in step_ids
+      end
+
+      for group <- ~w(audit catalog connect customer-billing developer recovery) do
+        assert "sidebar-group-section-#{group}#{suffix}" in step_ids
+        assert "sidebar-group-links-#{group}#{suffix}" in step_ids
+      end
+
+      assert "storybook-flow-#{step_id}-search" in step_ids
+
+      [skip_link] = Floki.find(step, ".ax-skip-link")
+      assert Floki.attribute(skip_link, "href") == ["#main-content#{suffix}"]
+
+      assert Floki.attribute(
+               Floki.find(step, "[data-focus-trap-fallback]"),
+               "data-focus-trap-fallback"
+             ) == ["#search-trigger#{suffix}"]
+
+      for node <-
+            Floki.find(
+              step,
+              "[for], [aria-controls], [aria-labelledby], [aria-describedby], [data-focus-trap-fallback], [data-focus-trap-return-to]"
+            ) do
+        for attribute <- [
+              "for",
+              "aria-controls",
+              "aria-labelledby",
+              "aria-describedby",
+              "data-focus-trap-fallback",
+              "data-focus-trap-return-to"
+            ] do
+          for value <- Floki.attribute(node, attribute) do
+            targets =
+              if attribute in ["data-focus-trap-fallback", "data-focus-trap-return-to"] do
+                if String.starts_with?(value, "#"),
+                  do: [String.trim_leading(value, "#")],
+                  else: []
+              else
+                String.split(value)
+              end
+
+            for target <- targets do
+              assert target in step_ids,
+                     "#{attribute}=#{inspect(value)} must stay inside #{step_id}"
+            end
+          end
+        end
+      end
     end
   end
 end
