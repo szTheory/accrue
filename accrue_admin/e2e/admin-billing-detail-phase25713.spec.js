@@ -203,12 +203,23 @@ test("@phase263-refund follows the static entry to its named review and result",
     const heading = getComputedStyle(element.querySelector(".ax-payment-heading"));
     const section = getComputedStyle(element.querySelector(".ax-detail-section-title"));
     const body = getComputedStyle(element.querySelector(".ax-payment-refunds p.ax-body"));
+    const label = getComputedStyle(element.querySelector(".ax-payment-overview dt"));
+    const paymentAmount = getComputedStyle(element.querySelector(".ax-payment-overview-amount"));
+    const refundAmount = getComputedStyle(element.querySelector(".ax-payment-refund-amount .ax-money"));
     return {
       headingSize: heading.fontSize,
       headingWeight: heading.fontWeight,
       headingFamily: heading.fontFamily,
       sectionSize: section.fontSize,
       bodySize: body.fontSize,
+      labelSize: label.fontSize,
+      labelWeight: label.fontWeight,
+      paymentAmountSize: paymentAmount.fontSize,
+      paymentAmountWeight: paymentAmount.fontWeight,
+      paymentAmountFamily: paymentAmount.fontFamily,
+      refundAmountSize: refundAmount.fontSize,
+      refundAmountWeight: refundAmount.fontWeight,
+      refundAmountFamily: refundAmount.fontFamily,
     };
   });
   expect(paymentTypography.headingSize).toBe("28px");
@@ -216,6 +227,14 @@ test("@phase263-refund follows the static entry to its named review and result",
   expect(paymentTypography.headingFamily).toContain("Besley");
   expect(paymentTypography.sectionSize).toBe("15px");
   expect(paymentTypography.bodySize).toBe("14px");
+  expect(paymentTypography.labelSize).toBe("11px");
+  expect(paymentTypography.labelWeight).toBe("600");
+  expect(paymentTypography.paymentAmountSize).toBe("14px");
+  expect(paymentTypography.paymentAmountWeight).toBe("400");
+  expect(paymentTypography.paymentAmountFamily).toContain("IBM Plex Mono");
+  expect(paymentTypography.refundAmountSize).toBe("14px");
+  expect(paymentTypography.refundAmountWeight).toBe("400");
+  expect(paymentTypography.refundAmountFamily).toContain("IBM Plex Mono");
 
   const composedEntry = ordinaryFlow.locator('#payment-review a[data-role="storybook-static-refund-action"]');
   await expect(composedEntry).toHaveAttribute("href", "#refund-review");
@@ -226,6 +245,10 @@ test("@phase263-refund follows the static entry to its named review and result",
   await expect(composedReview).toBeVisible();
   await expect(composedReview).toContainText("$31.60");
   await expect(composedReview).toContainText("Payment record ID");
+  const reviewAmount = composedReview.locator(".ax-refund-confirm-panel__amount .ax-field-value").first();
+  await expect(reviewAmount).toHaveCSS("font-size", "14px");
+  await expect(reviewAmount).toHaveCSS("font-weight", "400");
+  await expect(reviewAmount).toHaveCSS("font-family", /IBM Plex Mono/);
   expect(await composedReview.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(
     "rgb(251, 248, 240)"
   );
@@ -239,6 +262,10 @@ test("@phase263-refund follows the static entry to its named review and result",
   await expect(page).toHaveURL(/#refund-result$/);
   const composedOutcome = ordinaryFlow.locator("#refund-result [data-role='refund-outcome']");
   await expect(composedOutcome).toContainText("$31.60");
+  const outcomeAmount = composedOutcome.locator(".ax-refund-confirm-panel__amount .ax-field-value").first();
+  await expect(outcomeAmount).toHaveCSS("font-size", "14px");
+  await expect(outcomeAmount).toHaveCSS("font-weight", "400");
+  await expect(outcomeAmount).toHaveCSS("font-family", /IBM Plex Mono/);
   expect(await composedOutcome.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(
     "rgb(251, 248, 240)"
   );

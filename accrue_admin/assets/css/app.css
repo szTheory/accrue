@@ -7330,7 +7330,7 @@ details[open] > .ax-record-disclosure-summary .ax-record-disclosure-chevron {
 .ax-payment-overview dt,
 :is(.ax-payment-overview-id, .ax-payment-refund-id) > span:first-child,
 :is(.ax-payment-diagnostics, .ax-payment-fees, .ax-payment-refund, .ax-refund-confirm-panel) .ax-field-list .ax-field-label {
-  font: var(--ax-type-label-font);
+  font: var(--ax-type-label-sm-font);
   color: var(--ax-muted);
   text-transform: none;
   letter-spacing: normal;
@@ -7349,14 +7349,13 @@ details[open] > .ax-record-disclosure-summary .ax-record-disclosure-chevron {
 }
 
 .ax-payment-overview .ax-payment-overview-amount {
-  /* ax-type-exception: the primary monetary fact sits between the title and supporting facts. */
-  font-size: var(--ax-type-2xl);
-  font-weight: 600;
+  /* ax-type-exception: payment values use the four-size tabular mono role. */
+  font: 400 var(--ax-type-md)/var(--ax-leading-normal) var(--ax-font-mono);
   font-variant-numeric: tabular-nums;
 }
 
 .ax-payment-overview-currency {
-  font: var(--ax-type-label-font);
+  font: var(--ax-type-label-sm-font);
   color: var(--ax-muted);
   white-space: nowrap;
 }
@@ -7412,8 +7411,8 @@ details[open] > .ax-record-disclosure-summary .ax-record-disclosure-chevron {
 }
 
 .ax-payment-refund-amount .ax-money {
-  /* ax-type-exception: highlight the refund amount above the row's reconciliation details. */
-  font-size: var(--ax-type-xl);
+  /* ax-type-exception: refund values use the four-size tabular mono role. */
+  font: 400 var(--ax-type-md)/var(--ax-leading-normal) var(--ax-font-mono);
   font-variant-numeric: tabular-nums;
 }
 
@@ -7666,7 +7665,7 @@ details[open] > .ax-disclosure-summary > .ax-disclosure-icon {
 .ax-refund-confirm-panel__group-title {
   margin: 0;
   color: var(--ax-primary);
-  font: var(--ax-type-label-font);
+  font: var(--ax-type-label-sm-font);
 }
 
 .ax-refund-confirm-panel__amount .ax-field-list,
@@ -7689,10 +7688,8 @@ details[open] > .ax-disclosure-summary > .ax-disclosure-icon {
 }
 
 .ax-refund-confirm-panel__amount .ax-field:first-child .ax-field-value {
-  /* ax-type-exception: the amount being confirmed is the primary monetary fact. */
-  font-size: var(--ax-type-2xl);
-  line-height: var(--ax-leading-tight);
-  font-weight: 600;
+  /* ax-type-exception: the confirmed value keeps the tabular mono role. */
+  font: 400 var(--ax-type-md)/var(--ax-leading-normal) var(--ax-font-mono);
   font-variant-numeric: tabular-nums;
 }
 
