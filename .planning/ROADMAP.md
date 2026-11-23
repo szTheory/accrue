@@ -131,8 +131,12 @@ Plans:
 1. One realistic ordinary invoice job and one Recent activity job lead through their supported handoffs to the relevant record and back to task context, with recognizable identity and visible actions at every retained step.
 2. Plain domain language, decisive facts, reading order, and related links serve each operator question in the complete composition; affected patterns remain usable at selected meaningful narrow/theme states.
 3. Each selected job has a useful failure or missing-evidence branch that explains what is known and offers a supported next step without inventing certainty or an outcome.
-**Plans**: TBD
+**Plans**: 2 plans
 **UI hint**: yes
+
+Plans:
+- [ ] 264-01-PLAN.md — Follow Recent activity through its exact Event and Invoice, with an inert unavailable-read alternative.
+- [ ] 264-02-PLAN.md — Complete the invoice job and recovery states, then verify and disposition both composed jobs.
 
 ### Phase 265: Shared UI quality and owner feedback checkpoint
 
