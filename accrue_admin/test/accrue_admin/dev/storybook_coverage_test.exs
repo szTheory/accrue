@@ -6301,7 +6301,12 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
              "Its identity and related evidence are unknown until the read succeeds."
 
     [retry_read] = Floki.find(read_unavailable_document, "[data-role='retry-event-read']")
-    assert Floki.text(retry_read) == "Retry read"
+    [retry_read_sr_copy] = Floki.find(retry_read, ".ax-sr-only")
+
+    assert String.trim(String.replace(Floki.text(retry_read), Floki.text(retry_read_sr_copy), "")) ==
+             "Retry read"
+
+    assert Floki.text(retry_read_sr_copy) == " Static example; no request is sent."
     refute read_unavailable_html =~ "invoice.paid"
     refute read_unavailable_html =~ "INV-2026-1048"
     assert Floki.find(read_unavailable_document, "section.ax-related-resources a") == []
