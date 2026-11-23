@@ -258,6 +258,21 @@ test("@phase263-refund follows the static entry to its named review and result",
       label: "Unsupported processor",
       message: "Refunds are not available for this payment processor.",
     },
+    {
+      state: "missing_evidence",
+      label: "Missing payment evidence",
+      message: "Not recorded",
+    },
+    {
+      state: "zero_refundable",
+      label: "No refundable balance",
+      message: "No refundable balance because the recorded payment amount is zero.",
+    },
+    {
+      state: "dispatching",
+      label: "One-cent refund",
+      message: "Wait here for the outcome of this request.",
+    },
   ];
 
   for (let index = 0; index < alternativeStates.length; index += 1) {
@@ -290,6 +305,21 @@ test("@phase263-refund follows the static entry to its named review and result",
       await expect(product.locator("[data-role='refund-outcome-message']")).toContainText(
         "reload payment details before preparing another refund. Accrue will not retry automatically."
       );
+    } else if (alternative.state === "missing_evidence") {
+      await expect(product.locator(".ax-payment-overview-id-missing")).toHaveText("Not recorded");
+      await expect(product.locator("[data-role='storybook-static-refund-action']")).toBeVisible();
+    } else if (alternative.state === "zero_refundable") {
+      await expect(product.locator("[data-role='refund-unavailable']")).toContainText(
+        "No refundable balance because the recorded payment amount is zero."
+      );
+      await expect(product.locator("[data-role='storybook-static-refund-action']")).toHaveCount(0);
+    } else if (alternative.state === "dispatching") {
+      await expect(product.locator("[data-role='refund-request-status']")).toContainText("Submitting");
+      await expect(product.locator("[data-role='refund-dispatch-status']")).toContainText(
+        "Wait here for the outcome of this request."
+      );
+      await expect(product.locator("[data-role='confirm-refund']")).toHaveCount(0);
+      await expect(product.locator("[data-role='storybook-static-refund-action']")).toHaveCount(0);
     } else {
       await expect(product.locator("[data-role='refund-unavailable']")).toHaveText(
         "Refunds are not available for this payment processor."
