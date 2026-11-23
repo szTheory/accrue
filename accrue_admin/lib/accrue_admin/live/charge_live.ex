@@ -303,7 +303,8 @@ defmodule AccrueAdmin.Live.ChargeLive do
   attr(:step_up_challenge, :map, default: nil)
   attr(:step_up_error, :any, default: nil)
   attr(:storybook_static_preview?, :boolean, default: false)
-  attr(:storybook_refund_confirmation_href, :string, default: nil)
+  attr(:storybook_refund_action_href, :string, default: nil)
+  attr(:storybook_refund_result_example_href, :string, default: nil)
   attr(:payment_dom_suffix, :string, default: "")
 
   def payment_page(assigns) do
@@ -358,6 +359,28 @@ defmodule AccrueAdmin.Live.ChargeLive do
         </p>
 
         <.payment_overview charge={@charge} customer={@customer} related_items={@related_items} id_suffix={@payment_dom_suffix}>
+          <:action :if={
+            @storybook_static_preview? and is_binary(@storybook_refund_action_href) and
+              refund_action_available?(@charge, @refunds, @refund_outcome)
+          }>
+            <div class="ax-detail-actions-row">
+              <a
+                href={@storybook_refund_action_href}
+                class="ax-button ax-button-primary"
+                data-role="storybook-static-refund-action"
+                data-ax-primary-action
+                aria-describedby={"refund-preview-note#{@payment_dom_suffix}"}
+                aria-label={Copy.action_hidden_context("Refund", resource: "charge", object: @charge.processor_id || @charge.id)}
+              >
+                Refund charge
+              </a>
+              <span
+                id={"refund-preview-note#{@payment_dom_suffix}"}
+                class="ax-muted"
+                data-role="storybook-refund-preview-note"
+              ><%= Copy.charge_refund_preview_note() %></span>
+            </div>
+          </:action>
           <:action :if={!@storybook_static_preview? && refund_action_available?(@charge, @refunds, @refund_outcome)}>
             <button
               type="button"
@@ -400,9 +423,15 @@ defmodule AccrueAdmin.Live.ChargeLive do
               show_original_payment?={false}
               verification_message={if @step_up_pending, do: Copy.charge_refund_verification_message(@step_up_challenge)}
             />
-            <footer :if={@storybook_refund_confirmation_href} class="ax-detail-drawer-footer ax-refund-review-preview-footer">
+            <footer
+              :if={
+                is_binary(@storybook_refund_result_example_href) and not @step_up_pending and
+                  not @refund_dispatching?
+              }
+              class="ax-detail-drawer-footer ax-refund-review-preview-footer"
+            >
               <.refund_review_action
-                preview_href={@storybook_refund_confirmation_href}
+                preview_href={@storybook_refund_result_example_href}
                 dispatching?={@refund_dispatching?}
                 disabled?={@step_up_pending}
               />
@@ -551,20 +580,25 @@ defmodule AccrueAdmin.Live.ChargeLive do
       )
 
     ~H"""
-    <%= if @preview_href && !@blocked? do %>
-      <a href={@preview_href} class="ax-button ax-button-primary" data-role="storybook-confirm-refund">
-        <%= @confirm_label %>
+    <%= if @preview_href do %>
+      <a
+        :if={!@blocked?}
+        href={@preview_href}
+        class="ax-button ax-button-primary"
+        data-role="storybook-refund-result-example"
+      >
+        <%= Copy.charge_refund_result_example_label() %>
       </a>
     <% else %>
       <button
         type="button"
-        id={unless @preview_href, do: "charge-refund-confirm"}
-        phx-click={unless @preview_href, do: "confirm_refund"}
+        id="charge-refund-confirm"
+        phx-click="confirm_refund"
         class="ax-button ax-button-primary"
-        data-role={if @preview_href, do: "storybook-confirm-refund", else: "confirm-refund"}
-        data-ax-action-drawer-confirm={unless @preview_href, do: true}
+        data-role="confirm-refund"
+        data-ax-action-drawer-confirm={true}
         disabled={@blocked?}
-        phx-disable-with={unless @preview_href, do: "Submitting refund..."}
+        phx-disable-with="Submitting refund..."
       >
         <%= @confirm_label %>
       </button>
@@ -1173,7 +1207,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
             <% end %>
           </p>
         </div>
-        <div :if={@action != []} data-ax-action-band>
+        <div :if={@action != []} class="ax-detail-action-band" data-ax-action-band>
           <%= render_slot(@action) %>
         </div>
       </div>

@@ -9,6 +9,8 @@ const { discoverStorybookStoryUrls, setSettledThemeForScan } = require("./phase2
 const REPO_ROOT = path.resolve(__dirname, "../..");
 const PHASE_DIR = ".planning/phases/257.13-residual-billing-detail-evidence-and-legibility";
 const EVIDENCE_ROOT = path.join(REPO_ROOT, PHASE_DIR, "evidence");
+const PHASE263_DIR = ".planning/phases/263-payment-refund-action-visibility-and-flow-parity";
+const PHASE263_EVIDENCE_ROOT = path.join(REPO_ROOT, PHASE263_DIR, "evidence");
 const STORY_ROOT = "/billing/dev/storybook";
 const INVOICE_STORY_PATH = `${STORY_ROOT}/pages/billing_records`;
 const INVOICE_STORY_TAB = "invoice_detail_default";
@@ -111,12 +113,165 @@ async function measureShell(page, selector = ".ax-shell-host") {
   });
 }
 
-async function capture(page, directory, filename) {
+async function capture(page, directory, filename, options = {}) {
   const file = path.join(directory, filename);
   if (fs.existsSync(file)) throw new Error(`Refusing to replace immutable evidence image: ${file}`);
-  const bytes = await page.screenshot({ path: file, animations: "disabled" });
+  const bytes = await page.screenshot({ path: file, animations: "disabled", ...options });
   return { path: path.relative(REPO_ROOT, file), sha256: sha256(bytes), bytes: bytes.length };
 }
+
+test("@phase263-refund follows the static entry to its named review and result", async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const captureStage = process.env.PHASE263_CAPTURE_STAGE || "after";
+  expect(["before", "after"]).toContain(captureStage);
+  expect(NONCE, "the isolated admin-test lane supplies an evidence-safe nonce").toMatch(/^[a-zA-Z0-9_-]+$/);
+  expect(process.env.PHASE252_E2E_LANE).toBe("admin-test");
+  expect(process.env.ACCRUE_ADMIN_E2E_BRAND_PROFILE).toBe("accrue");
+  const port = Number(process.env.PHASE252_E2E_PORT);
+  expect(Number.isInteger(port) && port > 0).toBeTruthy();
+  expect(port, "refusing the owner's persistent Storybook port").not.toBe(59584);
+
+  const healthResponse = await request.get("/__e2e__/health");
+  expect(healthResponse.ok()).toBeTruthy();
+  const health = await healthResponse.json();
+  expect(health.nonce).toBe(NONCE);
+
+  await reset(request);
+  await seed(request, "admin-catalog-storybook");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+
+  const flowRoute = STORY_ROOT + "/flows/billing_records?tab=payment_journey";
+  const paymentRoute = STORY_ROOT + "/pages/payment?tab=questioned_payment";
+
+  if (captureStage === "before") {
+    const evidenceDir = path.join(PHASE263_EVIDENCE_ROOT, "payment-journey-before-" + NONCE);
+    if (fs.existsSync(evidenceDir)) throw new Error("Refusing to replace immutable Phase 263 baseline directory " + evidenceDir);
+    fs.mkdirSync(evidenceDir, { recursive: false });
+    await page.goto(flowRoute);
+    await waitForStorybook(page);
+    await setSettledThemeForScan(page, "light");
+
+    const flow = page.locator('#psb-story-live [data-flow-entry="flow.payment-investigation"]');
+    await expect(flow).toBeVisible();
+    await expect(flow.locator("#payment-review")).toContainText("Riverside Dental");
+    await expect(flow.locator("#payment-review")).toContainText("$126.40");
+    await expect(flow.locator("#refund-result")).toContainText("$31.60");
+    await expect(flow.locator("#payment-return")).toContainText("Return to the customer’s payments");
+    const brand = await page.locator("#accrue-admin-shell").evaluateAll((shells) =>
+      shells.map((shell) => ({
+        profile: shell.getAttribute("data-admin-profile"),
+        theme: shell.getAttribute("data-theme"),
+      }))
+    );
+    expect(brand.length).toBeGreaterThan(0);
+    expect(brand.every((item) => item.profile === "accrue")).toBe(true);
+    const zoom = await page.evaluate(() => Math.round(window.devicePixelRatio * 100));
+    expect(zoom).toBe(100);
+
+    const baselineRegions = [
+      { selector: "#payment-review", filename: "payment-journey-before-payment-review.png" },
+      { selector: "#refund-review", filename: "payment-journey-before-refund-review.png" },
+      { selector: "#refund-result", filename: "payment-journey-before-refund-result.png" },
+      { selector: "#payment-return", filename: "payment-journey-before-payment-return.png" },
+    ];
+    for (const region of baselineRegions) {
+      const section = flow.locator(region.selector);
+      await expect(section).toBeVisible();
+      await section.scrollIntoViewIfNeeded();
+      const screenshot = await capture(page, evidenceDir, region.filename);
+      console.log("Phase 263 immutable baseline: " + JSON.stringify({
+        ...screenshot,
+        route: flowRoute,
+        scenario: "payment_journey",
+        viewport: page.viewportSize(),
+        theme: "light",
+        zoom,
+        region: "viewport positioned on " + region.selector + " with surrounding flow content",
+      }));
+    }
+    return;
+  }
+
+  await page.goto(paymentRoute);
+  await waitForStorybook(page);
+  await setSettledThemeForScan(page, "light");
+  const host = page.locator("#psb-story-live .psb-sandbox.accrue-admin .ax-shell-host").first();
+  await expect(host).toBeVisible();
+  await host.evaluate((element) => {
+    element.style.width = "320px";
+    element.style.maxWidth = "320px";
+  });
+  await page.evaluate(() => document.fonts.ready);
+
+  const payment = page.locator("#psb-story-live .psb-sandbox.accrue-admin .ax-page").first();
+  const entry = payment.locator('a[data-role="storybook-static-refund-action"]');
+  await expect(entry).toBeVisible();
+  await expect(entry).toHaveText("Refund charge");
+  const href = await entry.getAttribute("href");
+  const reviewUrl = new URL(href, page.url());
+  expect(reviewUrl.pathname).toBe(STORY_ROOT + "/pages/payment");
+  expect(reviewUrl.searchParams.get("tab")).toBe("review_refund");
+  expect(href).not.toBe("#");
+  const describedBy = await entry.getAttribute("aria-describedby");
+  expect(describedBy).toBeTruthy();
+  const previewNote = payment.locator('[id="' + describedBy + '"]');
+  await expect(previewNote).toHaveText("Preview only — opens the static refund review. No refund will be submitted.");
+
+  const entryBox = await entry.boundingBox();
+  expect(entryBox).not.toBeNull();
+  expect(entryBox.width).toBeGreaterThanOrEqual(44);
+  expect(entryBox.height).toBeGreaterThanOrEqual(44);
+  await page.evaluate(() => {
+    if (document.activeElement && typeof document.activeElement.blur === "function") document.activeElement.blur();
+  });
+  let reachedByKeyboard = false;
+  for (let index = 0; index < 50; index += 1) {
+    await page.keyboard.press("Tab");
+    if (await entry.evaluate((element) => element === document.activeElement)) {
+      reachedByKeyboard = true;
+      break;
+    }
+  }
+  expect(reachedByKeyboard).toBe(true);
+  const focusStyle = await entry.evaluate((element) => {
+    const style = window.getComputedStyle(element);
+    return (style.outlineStyle !== "none" && style.outlineWidth !== "0px") || style.boxShadow !== "none";
+  });
+  expect(focusStyle).toBe(true);
+  expect(await entry.getAttribute("phx-click")).toBeNull();
+  expect(await payment.locator("[phx-click]").count()).toBe(0);
+  expect(await payment.locator("[phx-change], [phx-submit], [phx-window-keydown]").count()).toBe(0);
+  await expect(payment.locator("#charge-refund-drawer")).toHaveCount(0);
+  await expect(payment.locator("[data-role='confirm-refund']")).toHaveCount(0);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/pages\/payment\?tab=review_refund(?:#.*)?$/);
+  await waitForStorybook(page);
+
+  const review = page.locator('#psb-story-live .psb-sandbox.accrue-admin [data-role="storybook-static-refund-review"]');
+  await expect(review).toBeVisible();
+  await expect(review).toContainText("$31.60");
+  await expect(page.locator("#psb-story-live .psb-sandbox.accrue-admin .ax-page")).toContainText("Riverside Dental");
+  await expect(page.locator("#psb-story-live .psb-sandbox.accrue-admin #charge-refund-drawer")).toHaveCount(0);
+  await expect(page.locator("#psb-story-live .psb-sandbox.accrue-admin button[data-role='confirm-refund']")).toHaveCount(0);
+  const resultLink = page.locator("#psb-story-live .psb-sandbox.accrue-admin .ax-refund-review-preview-footer a");
+  await expect(resultLink).toHaveText("View refund result example");
+  expect(await resultLink.getAttribute("phx-click")).toBeNull();
+  const resultUrl = new URL(await resultLink.getAttribute("href"), page.url());
+  expect(resultUrl.pathname).toBe(STORY_ROOT + "/pages/payment");
+  expect(resultUrl.searchParams.get("tab")).toBe("result_confirmed");
+  await resultLink.click();
+  await expect(page).toHaveURL(/\/pages\/payment\?tab=result_confirmed(?:#.*)?$/);
+  await waitForStorybook(page);
+
+  const outcome = page.locator('#psb-story-live .psb-sandbox.accrue-admin [data-role="refund-outcome"]');
+  await expect(outcome).toBeVisible();
+  await expect(outcome).toHaveAttribute("data-status", "succeeded");
+  await expect(outcome).toContainText("$31.60");
+  const resultPayment = page.locator("#psb-story-live .psb-sandbox.accrue-admin .ax-page");
+  await expect(resultPayment).toContainText("Riverside Dental");
+  await expect(resultPayment).toContainText("ch_T5nR8kM2pV6qL9");
+});
 
 test("@phase25713-layout-mounted captures first-Tab focus at the mounted invoice viewport", async ({ page, request }, testInfo) => {
   test.setTimeout(60_000);

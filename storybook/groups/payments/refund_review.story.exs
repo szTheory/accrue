@@ -14,7 +14,7 @@ defmodule AccrueAdmin.Storybook.Groups.Payments.RefundReview do
   ]
 
   def doc,
-    do: "Check the amount and original payment. Confirm refund opens the verification example."
+    do: "Check the amount and original payment. View refund result example opens a static outcome."
 
   def function, do: &__MODULE__.render/1
   def navigation, do: Enum.map(@examples, fn {id, label} -> {id, label, nil} end)
@@ -41,9 +41,9 @@ defmodule AccrueAdmin.Storybook.Groups.Payments.RefundReview do
         current_owner_scope={@sample.current_owner_scope}
         dispatching?={@dispatching?}
       />
-      <footer class="ax-detail-drawer-footer ax-refund-review-preview-footer">
+      <footer :if={!@dispatching?} class="ax-detail-drawer-footer ax-refund-review-preview-footer">
         <ChargeLive.refund_review_action
-          preview_href={PaymentPageScenarios.refund_confirmation_href("../..")}
+          preview_href={PaymentPageScenarios.refund_result_example_href("../..")}
           dispatching?={@dispatching?}
         />
       </footer>

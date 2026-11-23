@@ -3,6 +3,7 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
 
   alias AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios
   alias AccrueAdmin.Storybook.AdminCatalogTestFixtures
+  alias AccrueAdmin.Storybook.PaymentPageScenarios
 
   @payment_detail_states ~w(
     questioned_payment
@@ -89,6 +90,28 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
 
     detail_html = detail_view |> render() |> Floki.parse_document!()
     assert length(Floki.find(detail_html, detail_selector)) == 1
+  end
+
+  @tag :billing_storybook_live
+  test "static payment refund entry links to the named review route", %{conn: conn} do
+    AdminCatalogTestFixtures.seed!()
+    conn = init_test_session(conn, %{admin_token: "admin"})
+
+    assert {:ok, view, _html} =
+             live(conn, "/billing/dev/storybook/pages/payment?tab=questioned_payment")
+
+    assert has_element?(view, "a[data-role='storybook-static-refund-action']", "Refund charge")
+
+    [entry] =
+      view
+      |> render()
+      |> Floki.parse_document!()
+      |> Floki.find("a[data-role='storybook-static-refund-action']")
+
+    assert Floki.attribute(entry, "href") == [PaymentPageScenarios.refund_action_href()]
+    assert Floki.attribute(entry, "phx-click") == []
+    refute has_element?(view, "#charge-refund-drawer")
+    refute has_element?(view, "button[data-role='confirm-refund']")
   end
 
   @tag :billing_storybook_states

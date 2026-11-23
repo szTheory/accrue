@@ -5323,6 +5323,20 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       |> Phoenix.HTML.safe_to_string()
       |> Floki.parse_document!()
 
+    [refund_entry] = Floki.find(canonical_html, "a[data-role='storybook-static-refund-action']")
+    assert String.trim(Floki.text(refund_entry)) == "Refund charge"
+    assert Floki.attribute(refund_entry, "href") == [PaymentPageScenarios.refund_action_href()]
+    [preview_note_id] = Floki.attribute(refund_entry, "aria-describedby")
+
+    assert Floki.text(Floki.find(canonical_html, "##{preview_note_id}")) ==
+             AccrueAdmin.Copy.charge_refund_preview_note()
+
+    assert Floki.text(Floki.find(canonical_html, "[data-role='storybook-refund-preview-note']")) ==
+             AccrueAdmin.Copy.charge_refund_preview_note()
+
+    assert Floki.attribute(refund_entry, "phx-click") == []
+
+    assert Floki.find(canonical_html, "button[data-role='storybook-static-refund-action']") == []
     assert Floki.text(canonical_html) =~ canonical.charge.processor_id
     assert Floki.text(canonical_html) =~ hd(canonical.refunds).processor_id
     assert Floki.text(Floki.find(canonical_html, ".ax-payment-refunds h2")) == "Refunds"
@@ -5488,11 +5502,21 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     assert Floki.attribute(
              review_html,
-             "a[data-role='storybook-confirm-refund'].ax-button-primary",
+             "a[data-role='storybook-refund-result-example'].ax-button-primary",
              "href"
-           ) == ["../pages/payment?tab=awaiting_step_up#refund-review"]
+           ) == [PaymentPageScenarios.refund_result_example_href()]
 
-    assert Floki.find(review_html, ".ax-refund-review-preview-footer [phx-click]") == []
+    assert String.trim(
+             Floki.text(Floki.find(review_html, "a[data-role='storybook-refund-result-example']"))
+           ) == AccrueAdmin.Copy.charge_refund_result_example_label()
+
+    [result_example_link] =
+      Floki.find(
+        review_html,
+        ".ax-refund-review-preview-footer a[data-role='storybook-refund-result-example']"
+      )
+
+    assert Floki.attribute(result_example_link, "phx-click") == []
 
     assert Floki.find(
              review_html,
@@ -5530,8 +5554,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     refute step_up_text =~ "static sample"
     assert Floki.find(awaiting_html, "[data-role='confirm-refund']") == []
 
-    assert Floki.find(awaiting_html, "button[data-role='storybook-confirm-refund'][disabled]") !=
-             []
+    assert Floki.find(awaiting_html, ".ax-refund-review-preview-footer [data-role]") == []
 
     dispatching = PaymentPageScenarios.assigns!(PaymentPageScenarios.attributes(:dispatching))
     assert dispatching.pending_refund.amount_minor == 1
@@ -5561,12 +5584,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert Floki.find(dispatching_html, "#charge-refund-drawer") == []
     assert Floki.find(dispatching_html, "button[data-role='confirm-refund']") == []
 
-    assert Floki.text(
-             Floki.find(
-               dispatching_html,
-               "button[data-role='storybook-confirm-refund'][disabled]"
-             )
-           ) =~ "Submitting refund"
+    assert Floki.find(dispatching_html, ".ax-refund-review-preview-footer [data-role]") == []
 
     assert Floki.text(Floki.find(dispatching_html, "[data-role='payment-overview']")) =~
              dispatching.charge.processor_id
@@ -5843,8 +5861,12 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert Floki.find(review, "#charge-refund-drawer") == []
     assert Floki.find(review, "[data-role='confirm-refund']") == []
 
-    assert Floki.attribute(review, "a[data-role='storybook-confirm-refund']", "href") ==
-             ["../../pages/payment?tab=awaiting_step_up#refund-review"]
+    assert Floki.attribute(review, "a[data-role='storybook-refund-result-example']", "href") ==
+             ["../../pages/payment?tab=result_confirmed"]
+
+    assert String.trim(
+             Floki.text(Floki.find(review, "a[data-role='storybook-refund-result-example']"))
+           ) == AccrueAdmin.Copy.charge_refund_result_example_label()
 
     css = File.read!(Path.expand("../../../assets/css/app.css", __DIR__))
 

@@ -3,6 +3,7 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
 
   alias Accrue.Billing.{Charge, Refund}
   alias AccrueAdmin.ScopedPath
+  alias AccrueAdmin.Storybook.AdminCatalogStory
   alias AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios
 
   @canonical :questioned_payment
@@ -115,7 +116,8 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
       timeline_events_loaded?: false,
       raw_json_loaded?: false,
       pending_refund: pending_refund,
-      storybook_refund_confirmation_href: refund_confirmation_href(),
+      storybook_refund_action_href: refund_action_href(),
+      storybook_refund_result_example_href: refund_result_example_href(),
       refund_drawer_open?: refund_drawer_open?(scenario),
       refund_dispatching?: scenario == :dispatching,
       step_up_pending: scenario == :awaiting_step_up,
@@ -124,8 +126,14 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
     }
   end
 
-  def refund_confirmation_href(story_root \\ ".."),
-    do: story_root <> "/pages/payment?tab=awaiting_step_up#refund-review"
+  def refund_action_href,
+    do: AdminCatalogStory.catalog_story_href("screen.payment.detail", %{"tab" => "review_refund"})
+
+  def refund_result_example_href(story_root \\ "..") do
+    "screen.payment.detail"
+    |> AdminCatalogStory.catalog_story_href(%{"tab" => "result_confirmed"})
+    |> String.replace_prefix("..", story_root)
+  end
 
   defp scenario!(@canonical), do: @canonical
   defp scenario!(scenario) when scenario in @scenarios, do: scenario
