@@ -116,9 +116,9 @@ Plans:
 2. The selected job exposes consequential review and outcome branches, including confirmed, pending/unknown, or failure states where applicable, with consistent payment identity, amount/currency, and next step.
 3. Storybook action affordances remain inert with respect to billing dispatch; mounted evidence establishes the actual interaction, authorization, and fresh-target validation at their existing owners.
 4. The whole-job review reconciles source actions against visible and reachable controls and outcomes, so a catalog row or direct-link state cannot hide a missing entry step.
-**Plans**: 1/3 plans executed
+**Plans**: 2/3 plans executed
 - [x] 263-01-PLAN.md
-- [ ] 263-02-PLAN.md
+- [x] 263-02-PLAN.md
 - [ ] 263-03-PLAN.md
 **UI hint**: yes
 
@@ -152,7 +152,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |---|---|---|---|
 | 262. Audit Events record handoff and filtered return | 3/3 | Complete    | 2026-11-22 |
-| 263. Payment/refund action visibility and flow parity | 1/3 | In Progress | — |
+| 263. Payment/refund action visibility and flow parity | 2/3 | In Progress | — |
 | 264. Invoice and Recent activity handoffs | 0/TBD | Not started | — |
 | 265. Shared UI quality and owner feedback checkpoint | 0/TBD | Not started | — |
 
