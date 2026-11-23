@@ -2262,6 +2262,23 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     flow = AdminCatalog.entry!("flow.payment-investigation")
     area = AdminCatalog.entry!("area.billing-records")
 
+    [refund_preview] = payment_detail.storybook_preview_controls
+    assert refund_preview.id == "refund_charge_review_preview"
+    assert refund_preview.label == "Refund charge"
+    assert refund_preview.kind == "static_navigation"
+    assert refund_preview.href == "../pages/payment?tab=review_refund"
+
+    assert Enum.any?(payment_detail.supported_controls, &(&1.event == "open_refund_drawer"))
+
+    refute Enum.any?(payment_detail.supported_controls, fn control ->
+             control.event == refund_preview.id
+           end)
+
+    assert Enum.any?(payment_detail.state_matrix, fn state ->
+             state.name == "unsupported_processor" and state.applicable and
+               String.contains?(state.reason, "source rejects this processor")
+           end)
+
     assert payment_collection.parent_id == area.id
     assert payment_collection.route_keys == ["/payments"]
     assert payment_detail.parent_id == area.id
@@ -5191,6 +5208,16 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
              _ -> false
            end)
 
+    assert Enum.any?(AccrueAdmin.Storybook.Pages.Payment.navigation(), fn
+             {:result_failed, "Refund declined", _icon} -> true
+             _ -> false
+           end)
+
+    assert Enum.any?(AccrueAdmin.Storybook.Pages.BillingRecords.navigation(), fn
+             {:payment_detail_result_failed, "Refund · declined", _icon} -> true
+             _ -> false
+           end)
+
     outcomes = [
       {:result_confirmed, "Succeeded", "moss"},
       {:result_pending, "Pending", "cobalt"},
@@ -5265,6 +5292,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       :missing_evidence,
       :zero_refundable,
       :fully_refunded,
+      :unsupported_processor,
       :review_refund,
       :awaiting_step_up,
       :dispatching,

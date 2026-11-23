@@ -7,7 +7,7 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
   alias AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios
 
   @canonical :questioned_payment
-  @provider_scenarios [:braintree_capability, :unsupported_processor]
+  @provider_scenarios [:braintree_capability]
   @charge_record_id "1ccf269a-1c2c-4824-819c-ca3b29e693f5"
   @refund_record_id "babd676a-16e5-4592-b770-ebb0f3b1b23e"
   @instant ~U[2026-10-28 14:12:09.000000Z]
@@ -22,6 +22,7 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
     :missing_evidence,
     :zero_refundable,
     :fully_refunded,
+    :unsupported_processor,
     :review_refund,
     :awaiting_step_up,
     :dispatching,

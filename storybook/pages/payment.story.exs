@@ -17,12 +17,13 @@ defmodule AccrueAdmin.Storybook.Pages.Payment do
     missing_evidence: "Missing evidence",
     zero_refundable: "Zero-amount record",
     fully_refunded: "Fully refunded",
+    unsupported_processor: "Unsupported processor",
     review_refund: "Refund review",
     awaiting_step_up: "Verify identity",
     dispatching: "Dispatch boundary",
     result_confirmed: "Refund result sample",
     result_pending: "Pending refund",
-    result_failed: "Failed refund",
+    result_failed: "Refund declined",
     result_unconfirmed: "Outcome not confirmed",
     long_content: "Long customer name",
     localized_content: "Chinese customer name",
@@ -35,6 +36,8 @@ defmodule AccrueAdmin.Storybook.Pages.Payment do
       "Accrue has a local payment record with a stored status. The processor ID, fees, and event details are missing.",
     zero_refundable: "A zero-amount record has no refundable balance.",
     fully_refunded: "A stored full refund leaves no refundable amount",
+    unsupported_processor:
+      "A succeeded payment from an unsupported processor shows why a refund cannot be started.",
     review_refund: "Exact charge, customer, owner, actor and amount remain in the staged review",
     awaiting_step_up:
       "A billing operator has confirmed Riverside Dental’s refund and must enter an authenticator code before it can be sent.",

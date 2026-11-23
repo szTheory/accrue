@@ -11,6 +11,7 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
     zero_refundable
     fully_refunded
     braintree_capability
+    unsupported_processor
     review_refund
     awaiting_step_up
     dispatching
@@ -162,6 +163,68 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
     assert Floki.attribute(entry, "phx-click") == []
     refute has_element?(view, "#charge-refund-drawer")
     refute has_element?(view, "button[data-role='confirm-refund']")
+  end
+
+  @tag :billing_storybook_states
+  test "payment refund selectors render unavailable and distinct outcome states", %{conn: conn} do
+    AdminCatalogTestFixtures.seed!()
+    conn = init_test_session(conn, %{admin_token: "admin"})
+
+    assert Enum.any?(AccrueAdmin.Storybook.Pages.Payment.navigation(), fn
+             {:unsupported_processor, "Unsupported processor", _icon} -> true
+             _ -> false
+           end)
+
+    assert Enum.any?(AccrueAdmin.Storybook.Pages.Payment.navigation(), fn
+             {:result_failed, "Refund declined", _icon} -> true
+             _ -> false
+           end)
+
+    assert Enum.any?(AccrueAdmin.Storybook.Pages.BillingRecords.navigation(), fn
+             {:payment_detail_unsupported_processor, "Payment · unsupported processor", _icon} ->
+               true
+
+             _ ->
+               false
+           end)
+
+    assert Enum.any?(AccrueAdmin.Storybook.Pages.BillingRecords.navigation(), fn
+             {:payment_detail_result_failed, "Refund · declined", _icon} -> true
+             _ -> false
+           end)
+
+    for {page, tab, selector, message} <- [
+          {"payment", "unsupported_processor", "[data-role='refund-unavailable']",
+           "Refunds are not available for this payment processor."},
+          {"payment", "result_pending", "[data-role='refund-outcome-message']",
+           "The payment processor is still processing this refund."},
+          {"payment", "result_failed", "[data-role='refund-outcome-message']",
+           "The payment processor declined this refund. No refund was accepted."},
+          {"payment", "result_unconfirmed", "[data-role='refund-outcome-message']",
+           "The request may have reached the payment processor."},
+          {"billing_records", "payment_detail_unsupported_processor",
+           "[data-role='refund-unavailable']",
+           "Refunds are not available for this payment processor."},
+          {"billing_records", "payment_detail_result_failed",
+           "[data-role='refund-outcome-message']",
+           "The payment processor declined this refund. No refund was accepted."}
+        ] do
+      assert {:ok, view, _html} =
+               live(conn, "/billing/dev/storybook/pages/#{page}?tab=#{tab}")
+
+      assert has_element?(view, selector, message)
+
+      document = view |> render() |> Floki.parse_document!()
+
+      assert Floki.find(
+               document,
+               ".ax-payment-page [phx-click], .ax-payment-page [phx-change], .ax-payment-page [phx-submit]"
+             ) == []
+
+      if tab == "unsupported_processor" or tab == "payment_detail_unsupported_processor" do
+        refute has_element?(view, "[data-role='storybook-static-refund-action']")
+      end
+    end
   end
 
   @tag :billing_storybook_states

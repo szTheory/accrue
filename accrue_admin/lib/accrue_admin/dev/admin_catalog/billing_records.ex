@@ -15,8 +15,8 @@ if Mix.env() != :prod do
     @flow_story "storybook/flows/billing_records.story.exs"
     @payment_scenario_states ~w(
       questioned_payment missing_evidence zero_refundable fully_refunded braintree_capability
-      review_refund awaiting_step_up dispatching result_confirmed result_pending result_failed
-      result_unconfirmed long_content
+      unsupported_processor review_refund awaiting_step_up dispatching result_confirmed
+      result_pending result_failed result_unconfirmed long_content
     )
 
     @area_sections [
@@ -1279,6 +1279,8 @@ if Mix.env() != :prod do
           "failure" => "result_failed",
           "success" => "result_confirmed",
           "unknown" => "missing_evidence",
+          "eligibility" =>
+            "unsupported_processor; missing_evidence and braintree_capability remain eligible",
           "boundary" => "dispatching: one minor unit",
           "long_content" => "long_content",
           "uncertain" => "result_unconfirmed"
@@ -1337,6 +1339,15 @@ if Mix.env() != :prod do
             "Load stored charge projection",
             "accrue_admin/lib/accrue_admin/live/charge_live.ex",
             "handle_event/3"
+          )
+        ],
+        storybook_preview_controls: [
+          preview_control(
+            "refund_charge_review_preview",
+            "Refund charge",
+            "../pages/payment?tab=review_refund",
+            "storybook/pages/payment.story.exs",
+            "static preview anchor; this route shows the review example without dispatching"
           )
         ],
         excluded_controls: [
@@ -1576,6 +1587,10 @@ if Mix.env() != :prod do
       do:
         "Braintree-specific eligibility copy remains visible and is not treated as final processor truth."
 
+    defp payment_state_reason("unsupported_processor"),
+      do:
+        "The source rejects this processor for refunds; the full payment shows the exact unavailability reason."
+
     defp payment_state_reason("review_refund"),
       do: "Staged refund review shows target, customer, owner, actor and exact integer amount."
 
@@ -1637,6 +1652,16 @@ if Mix.env() != :prod do
         event: event,
         label: label,
         source_refs: [source_ref("Current repository behavior", path, locator)]
+      }
+    end
+
+    defp preview_control(id, label, href, path, locator) do
+      %{
+        id: id,
+        label: label,
+        href: href,
+        kind: "static_navigation",
+        source_refs: [source_ref("Current Storybook behavior", path, locator)]
       }
     end
 
