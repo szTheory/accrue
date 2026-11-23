@@ -103,6 +103,85 @@ defmodule AccrueAdmin.Components.AppShellTest do
     assert html =~ "Connection restored. Review the current state before running an action."
   end
 
+  @tag :phase265_shared
+  test "two shared shells namespace IDs and keep references inside their own shell" do
+    first = render_shared_shell("-first", "storybook-first-search")
+    second = render_shared_shell("-second", "storybook-second-search")
+
+    document =
+      Floki.parse_document!(
+        "<section data-shell-specimen=first>#{first}</section><section data-shell-specimen=second>#{second}</section>"
+      )
+
+    ids = document |> Floki.find("[id]") |> Floki.attribute("id")
+
+    duplicate_ids =
+      ids
+      |> Enum.frequencies()
+      |> Enum.filter(fn {_id, count} -> count > 1 end)
+      |> Enum.map(&elem(&1, 0))
+
+    assert Enum.all?(ids, &(&1 != ""))
+    assert duplicate_ids == [], "duplicate IDs: #{inspect(duplicate_ids)}"
+
+    for specimen <- ["first", "second"] do
+      shell = Floki.find(document, "[data-shell-specimen=#{specimen}]") |> hd()
+      shell_ids = shell |> Floki.find("[id]") |> Floki.attribute("id")
+
+      for base_id <- [
+            "accrue-admin-shell",
+            "accrue-admin-connection-status",
+            "main-content",
+            "admin-time-preference",
+            "search-trigger",
+            "admin-navigation-toggle",
+            "admin-navigation"
+          ] do
+        assert "#{base_id}-#{specimen}" in shell_ids
+      end
+
+      for node <-
+            Floki.find(
+              shell,
+              "[for], [aria-controls], [aria-labelledby], [aria-describedby], [href^='#'], [data-focus-trap-fallback]"
+            ) do
+        for attribute <- [
+              "for",
+              "aria-controls",
+              "aria-labelledby",
+              "aria-describedby",
+              "href",
+              "data-focus-trap-fallback"
+            ] do
+          for value <- Floki.attribute(node, attribute) do
+            targets =
+              if attribute in ["href", "data-focus-trap-fallback"] do
+                if String.starts_with?(value, "#"),
+                  do: [String.trim_leading(value, "#")],
+                  else: []
+              else
+                String.split(value)
+              end
+
+            for target <- targets do
+              assert target in shell_ids
+              assert Enum.count(shell_ids, &(&1 == target)) == 1
+            end
+          end
+        end
+      end
+    end
+
+    assert render_shared_shell("-first", "storybook-first-search") == first
+
+    default_shell = render_shared_shell("", "global-search")
+    assert default_shell =~ ~s(id="accrue-admin-shell")
+    assert default_shell =~ ~s(id="main-content")
+    assert default_shell =~ ~s(id="search-trigger")
+    assert default_shell =~ ~s(id="admin-navigation")
+    assert default_shell =~ ~s(id="global-search")
+  end
+
   test "sidebar renders journey group headings and promoted recovery link" do
     html =
       render_component(
@@ -220,5 +299,19 @@ defmodule AccrueAdmin.Components.AppShellTest do
 
     assert html =~
              ~r/href="\/ops\/billing\?org=acme-corp"[^>]*class="ax-sidebar-link ax-sidebar-link-active"/
+  end
+
+  defp render_shared_shell(dom_id_suffix, global_search_id) do
+    render_component(&AppShell.app_shell/1, %{
+      brand: %{app_name: "Accrue", logo_url: nil},
+      current_path: "/billing/payments",
+      global_search_id: global_search_id,
+      mount_path: "/billing",
+      page_title: "Payments",
+      theme: "system",
+      active_organization_name: nil,
+      dom_id_suffix: dom_id_suffix,
+      inner_block: [%{inner_block: fn _slot, _argument -> "Payment specimen" end}]
+    })
   end
 end
