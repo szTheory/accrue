@@ -23,6 +23,11 @@ if Mix.env() != :prod do
       "screen.payment.collection",
       "screen.payment.detail"
     ]
+    @invoice_investigation_flow_id "flow.invoice-investigation"
+    @invoice_investigation_flow_entries [
+      "screen.invoice.collection",
+      "screen.invoice.detail"
+    ]
 
     @doc "Returns the catalog metadata for an ID or `{id, state}` map."
     def metadata(input), do: input |> resolve_entry() |> elem(0)
@@ -53,6 +58,9 @@ if Mix.env() != :prod do
 
       static_flow_context =
         cond do
+          is_map(input) and Map.get(input, :flow_entry_id) == @invoice_investigation_flow_id ->
+            invoice_flow_context(input, state)
+
           not static_flow_step? ->
             nil
 
@@ -383,6 +391,45 @@ if Mix.env() != :prod do
       )
     end
 
+    defp render_story(
+           %{tier: "Screen", id: "screen.invoice.collection"} = entry,
+           state,
+           false,
+           %{global_search_id: global_search_id, dom_id_suffix: dom_id_suffix}
+         ) do
+      assigns =
+        AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios.assigns!(entry.id, state)
+        |> Map.put(:storybook_global_search_id, global_search_id)
+        |> Map.put(:storybook_dom_id_suffix, dom_id_suffix)
+
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AccrueAdmin.Live.InvoicesLive.render/1,
+        assigns,
+        []
+      )
+    end
+
+    defp render_story(
+           %{tier: "Screen", id: "screen.invoice.detail"} = entry,
+           state,
+           false,
+           %{global_search_id: global_search_id, dom_id_suffix: dom_id_suffix}
+         ) do
+      assigns =
+        AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios.assigns!(entry.id, state)
+        |> Map.put(:storybook_static_preview?, true)
+        |> Map.put(:storybook_global_search_id, global_search_id)
+        |> Map.put(:storybook_dom_id_suffix, dom_id_suffix)
+
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AccrueAdmin.Live.InvoiceLive.render/1,
+        assigns,
+        []
+      )
+    end
+
     defp render_story(entry, state, static_flow_step?, _context)
          when is_boolean(static_flow_step?),
          do: render_story(entry, state)
@@ -696,6 +743,28 @@ if Mix.env() != :prod do
     defp render_story(entry, _state) do
       raise ArgumentError,
             "catalog entry #{inspect(entry.id)} has no safe production story dispatch for tier #{inspect(entry.tier)}"
+    end
+
+    defp invoice_flow_context(input, state) do
+      step =
+        AdminCatalog.entry!(@invoice_investigation_flow_id).flow_contract.steps
+        |> Enum.find(fn step ->
+          step.id == Map.get(input, :flow_step_id) and
+            step.entry_id == Map.get(input, :entry_id) and step.state == state and
+            step.entry_id in @invoice_investigation_flow_entries
+        end)
+
+      case step do
+        %{id: step_id} ->
+          %{
+            global_search_id: "storybook-flow-#{step_id}-search",
+            dom_id_suffix: "-#{step_id}",
+            step_id: step_id
+          }
+
+        nil ->
+          nil
+      end
     end
 
     defp render_screen(

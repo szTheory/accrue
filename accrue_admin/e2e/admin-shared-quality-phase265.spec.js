@@ -1010,3 +1010,58 @@ test("@phase265-anchors reaches billing failure states and their distinct return
     invoice: { label: await invoicesReturn.innerText(), href: await invoicesReturn.getAttribute("href") },
   }));
 });
+
+test("@phase265-composed-shell-ids namespaces invoice search and shell references by flow step", async ({ page, request }) => {
+  expect(process.env.PHASE252_E2E_LANE).toBe("admin-test");
+  expect(Number(process.env.PHASE252_E2E_PORT)).not.toBe(59584);
+  const healthResponse = await request.get("/__e2e__/health");
+  expect(healthResponse.ok()).toBeTruthy();
+  await reset(request);
+  await seed(request, "admin-catalog-storybook");
+  await page.goto(STORY_ROUTE);
+  await page.waitForFunction(() => document.querySelector(".phx-connected") !== null);
+  const integrity = await page.locator("#psb-story-live").evaluate((root) => {
+    const counts = new Map();
+    for (const element of root.querySelectorAll("[id]")) {
+      counts.set(element.id, (counts.get(element.id) || 0) + 1);
+    }
+    const shells = [...root.querySelectorAll(".ax-shell[data-admin-profile]")].map((shell) => {
+      const stepId = shell.closest("[data-flow-step]")?.getAttribute("data-flow-step");
+      const globalSearchId = `storybook-flow-${stepId}-search`;
+      const controller = shell.querySelector(`[id="${globalSearchId}-controller"]`);
+      const fallback = controller?.getAttribute("data-focus-trap-fallback") || "";
+      const fallbackTarget = fallback.startsWith("#")
+        ? document.querySelectorAll(fallback).length === 1 && shell.contains(document.querySelector(fallback))
+        : false;
+      const ariaControls = [...shell.querySelectorAll("[aria-controls]")].map((element) => {
+        const target = document.getElementById(element.getAttribute("aria-controls"));
+        return { targetId: element.getAttribute("aria-controls"), resolvesInsideShell: Boolean(target && shell.contains(target)) };
+      });
+      return {
+        stepId,
+        shellId: shell.id,
+        globalSearchId: shell.querySelector(`[id="${globalSearchId}"]`)?.id || null,
+        controllerId: controller?.id || null,
+        focusFallback: fallback,
+        focusFallbackResolvesOnceInsideShell: fallbackTarget,
+        ariaControls,
+      };
+    });
+    return {
+      duplicateIds: [...counts].filter(([, count]) => count > 1).map(([id, count]) => ({ id, count })),
+      shells,
+    };
+  });
+  console.log("Phase 265 composed invoice shell ID integrity: " + JSON.stringify(integrity));
+  expect(integrity.duplicateIds).toEqual([]);
+  expect(integrity.shells.map(({ stepId }) => stepId).sort()).toEqual(["invoice-entry", "invoice-review"]);
+  for (const shell of integrity.shells) {
+    expect(shell.shellId).toBe(`accrue-admin-shell-${shell.stepId}`);
+    expect(shell.globalSearchId).toBe(`storybook-flow-${shell.stepId}-search`);
+    expect(shell.controllerId).toBe(`storybook-flow-${shell.stepId}-search-controller`);
+    expect(shell.focusFallback).toBe(`#search-trigger-${shell.stepId}`);
+    expect(shell.focusFallbackResolvesOnceInsideShell).toBe(true);
+    expect(shell.ariaControls.length).toBeGreaterThan(0);
+    expect(shell.ariaControls.every(({ resolvesInsideShell }) => resolvesInsideShell)).toBe(true);
+  }
+});
