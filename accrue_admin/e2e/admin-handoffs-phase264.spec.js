@@ -543,6 +543,9 @@ test("@phase264-handoff records Activity handoff evidence", async ({ page, reque
       await openStory(page, taxFailureRoute);
       await settleViewportTheme(page, viewport.width, viewport.height, viewport.theme, visualLabel);
       const taxFailure = page.locator("#psb-story-live");
+      const taxRecoveryPanel = taxFailure.locator(
+        ".ax-invoice-detail-page [data-role='tax-risk-panel']",
+      );
       await expect(taxFailure).toContainText("Invoice finalization needs tax-location recovery");
       await expect(taxFailure).toContainText("customer_tax_location_invalid");
       await expect(taxFailure).toContainText(
@@ -553,8 +556,23 @@ test("@phase264-handoff records Activity handoff evidence", async ({ page, reque
         taxFailure.locator('[data-role="storybook-static-invoice-actions"]'),
       ).toContainText("This static sample does not perform invoice actions.");
       await expect(
-        taxFailure.locator('[phx-click*="finalize"], [phx-submit*="finalize"]'),
+        taxFailure.locator(
+          ".ax-invoice-detail-page [phx-click], " +
+            ".ax-invoice-detail-page [phx-submit], " +
+            ".ax-invoice-detail-page [phx-change], " +
+            ".ax-invoice-detail-page [phx-window-keydown]",
+        ),
       ).toHaveCount(0);
+      await taxRecoveryPanel.scrollIntoViewIfNeeded();
+      await expect(
+        taxRecoveryPanel.getByText("customer_tax_location_invalid", { exact: false }),
+      ).toBeInViewport();
+      await expect(
+        taxRecoveryPanel.getByText(
+          "This view reflects local invoice state only. Repair the customer tax location, then retry finalization from Accrue.",
+          { exact: true },
+        ),
+      ).toBeInViewport();
       await assertNoHorizontalOverflow(page, visualLabel);
       if (viewport.width === 1280 && viewport.theme === "light") {
         taxFailureCaptures.push(
@@ -562,10 +580,10 @@ test("@phase264-handoff records Activity handoff evidence", async ({ page, reque
             page,
             evidenceDirectory,
             "invoice-tax-failure.png",
-            "#psb-story-live .psb-sandbox.accrue-admin .ax-invoice-detail-page",
+            "#psb-story-live .psb-sandbox.accrue-admin .ax-invoice-detail-page [data-role='tax-risk-panel']",
             new URL(taxFailureRoute).pathname + new URL(taxFailureRoute).search,
             "invoice_detail_tax_failure",
-            "#psb-story-live .psb-sandbox.accrue-admin .ax-invoice-detail-page",
+            "#psb-story-live .psb-sandbox.accrue-admin .ax-invoice-detail-page [data-role='tax-risk-panel']",
             viewport.theme,
           ),
         );
@@ -576,10 +594,10 @@ test("@phase264-handoff records Activity handoff evidence", async ({ page, reque
             page,
             evidenceDirectory,
             "invoice-tax-failure-390-dark.png",
-            "#psb-story-live .psb-sandbox.accrue-admin .ax-invoice-detail-page",
+            "#psb-story-live .psb-sandbox.accrue-admin .ax-invoice-detail-page [data-role='tax-risk-panel']",
             new URL(taxFailureRoute).pathname + new URL(taxFailureRoute).search,
             "invoice_detail_tax_failure",
-            "#psb-story-live .psb-sandbox.accrue-admin .ax-invoice-detail-page",
+            "#psb-story-live .psb-sandbox.accrue-admin .ax-invoice-detail-page [data-role='tax-risk-panel']",
             viewport.theme,
           ),
         );
