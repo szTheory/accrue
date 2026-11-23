@@ -84,8 +84,8 @@ if Mix.env() != :prod do
 
       case {entry_id, to_string(state)} do
         {@invoice_collection, state} when state in @invoice_collection_states ->
-          path = ScopedPath.build(mount_path, "/invoices", scope)
           params = collection_params(state, "invoices")
+          path = ScopedPath.build(mount_path, "/invoices", scope, params)
 
           %{
             brand: default_brand(),
@@ -107,10 +107,13 @@ if Mix.env() != :prod do
             |> TestRepo.preload([:customer, :items])
             |> detail_invoice(state)
 
+          queue_origin =
+            ScopedPath.build(mount_path, "/invoices", scope, %{"q" => "INV-2026-0042"})
+
           return =
             ScopedPath.return_destination(
               mount_path,
-              nil,
+              queue_origin,
               scope,
               invoice.customer_id,
               "/invoices"

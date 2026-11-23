@@ -2104,8 +2104,12 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
                  end
   end
 
-  test "invoice investigation catalog links source routes to production page stories" do
+  @tag :phase264_handoff
+  test "invoice investigation links its exact row to detail and the filtered scoped return" do
     alias AccrueAdmin.Dev.AdminCatalog
+    alias AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios
+    alias AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios
+    alias AccrueAdmin.ScopedPath
 
     entries = AdminCatalog.entries()
     invoice_detail = Enum.find(entries, &(&1.id == "screen.invoice.detail"))
@@ -2130,6 +2134,9 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
            )
 
     assert flow.flow_contract.return_context.entry_id == invoice_collection.id
+    assert flow.flow_contract.return_context.href == "#invoice-entry"
+    assert flow.job =~ "INV-2026-0042"
+    assert Enum.map(flow.flow_contract.steps, & &1.id) == ["invoice-entry", "invoice-review"]
 
     collection_html = render_catalog(invoice_collection.id, "default")
     detail_html = render_catalog(invoice_detail.id, "default")
@@ -2138,7 +2145,78 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert collection_html =~ "INV-2026-0042"
     assert detail_html =~ "INV-2026-0042"
     assert flow_html =~ ~s(data-flow-step="invoice-entry")
+    assert flow_html =~ ~s(data-flow-step="invoice-review")
     assert flow_html =~ ~s(data-catalog-return="screen.invoice.collection")
+
+    scope = AdminCatalogCustomerBillingScenarios.owner_scope()
+    invoice_id = AdminCatalogBillingRecordsScenarios.invoice_id()
+
+    expected_origin =
+      ScopedPath.build("/billing", "/invoices", scope, %{"q" => "INV-2026-0042"})
+
+    flow_document = Floki.parse_document!(flow_html)
+    entry_step = Floki.find(flow_document, "#invoice-entry") |> hd()
+    detail_step = Floki.find(flow_document, "#invoice-review") |> hd()
+    entry_links = Floki.find(entry_step, "a[data-static-action='invoice-entry']")
+    assert entry_links != []
+
+    for entry_link <- entry_links do
+      assert Floki.attribute(entry_link, "href") == ["#invoice-review"]
+      [source_href] = Floki.attribute(entry_link, "data-source-href")
+      source = URI.parse(source_href)
+      source_query = URI.decode_query(source.query)
+      assert source.path == "/billing/invoices/#{invoice_id}"
+      assert source_query["org"] == scope.organization_slug
+
+      return_origin = URI.parse(source_query["return_to"])
+      assert return_origin.path == "/billing/invoices"
+
+      assert URI.decode_query(return_origin.query) == %{
+               "org" => scope.organization_slug,
+               "q" => "INV-2026-0042"
+             }
+    end
+
+    detail_text = Floki.text(detail_step)
+    assert detail_text =~ "INV-2026-0042"
+    assert detail_text =~ "Riverside Dental"
+    assert detail_text =~ "$125.00"
+    assert Floki.raw_html(detail_step) =~ invoice_id
+
+    [detail_return] =
+      Floki.find(detail_step, "a[data-static-action='invoice-return']")
+
+    assert Floki.attribute(detail_return, "href") == ["#invoice-entry"]
+    assert Floki.attribute(detail_return, "data-source-href") == [expected_origin]
+
+    other_states = Floki.find(flow_document, "details summary") |> Enum.map(&Floki.text/1)
+    assert Enum.any?(other_states, &(String.trim(&1) == "Other invoice states"))
+
+    for tab <-
+          ~w(invoice_detail_tax_failure invoice_detail_missing_evidence invoice_collection_filtered_empty invoice_collection_loading invoice_collection_long_content invoice_collection_duplicate_labels invoice_detail_long_content) do
+      assert Floki.find(
+               flow_document,
+               "a[href='../pages/billing_records?tab=#{tab}']"
+             ) != []
+    end
+
+    tax_failure = render_catalog(invoice_detail.id, "tax_failure")
+    missing_evidence = render_catalog(invoice_detail.id, "missing_evidence")
+    filtered_empty = render_catalog(invoice_collection.id, "filtered_empty")
+    loading = render_catalog(invoice_collection.id, "loading")
+    long_collection = render_catalog(invoice_collection.id, "long_content")
+    duplicate_collection = render_catalog(invoice_collection.id, "duplicate_labels")
+
+    assert tax_failure =~ "Invoice finalization needs tax-location recovery"
+    assert tax_failure =~ "customer_tax_location_invalid"
+    assert tax_failure =~ "Repair the customer tax location, then retry finalization from Accrue."
+    assert tax_failure =~ "data-role=\"storybook-static"
+    refute tax_failure =~ "phx-click=\"finalize"
+    assert missing_evidence =~ "No invoice-scoped activity is included in this static sample."
+    assert filtered_empty =~ ~s(data-catalog-state="filtered_empty")
+    assert loading =~ ~s(data-catalog-state="loading")
+    assert long_collection =~ ~s(data-catalog-state="long_content")
+    assert duplicate_collection =~ ~s(data-catalog-state="duplicate_labels")
   end
 
   @tag :phase25713_invoice_facts

@@ -740,13 +740,14 @@ if Mix.env() != :prod do
         ],
         registry_refs: [],
         audience: "Vendor billing support operator",
-        job: "answer an invoice question using source-linked facts and a truthful next step",
+        job:
+          "Explain why Riverside Dental's invoice INV-2026-0042 still has a $125.00 balance, using its stored facts and available evidence.",
         workflow: [
-          "Enter from the invoice queue",
-          "Confirm the target and active owner scope",
+          "Find INV-2026-0042 in the owner-scoped invoice queue",
+          "Confirm Riverside Dental and the $125.00 open balance",
           "Review invoice and related evidence",
-          "Consider only an available and authorized action",
-          "Report the observed result and return to the same scope"
+          "If tax finalization failed, repair the customer tax location before retrying",
+          "Return to the same filtered invoice queue"
         ],
         domain_language: [
           "invoice",
@@ -792,7 +793,7 @@ if Mix.env() != :prod do
           )
         ],
         confidence:
-          "high for source order and static renderer links; comprehension and adopter fit unmeasured",
+          "high for the seeded invoice facts, scoped source links and static renderer order; comprehension and adopter fit unmeasured",
         unknowns: [
           "The sequence is a source-backed design path, not an observed end-to-end operator workflow.",
           "Mounted authorization, processor completion, and return behavior under real operator use are unverified."
@@ -817,14 +818,14 @@ if Mix.env() != :prod do
               order: 1,
               entry_id: @invoice_collection_id,
               state: "default",
-              decision: "Open the scoped invoice work queue"
+              decision: "Find INV-2026-0042 in the filtered invoice queue"
             },
             %{
               id: "invoice-review",
               order: 2,
               entry_id: @invoice_detail_id,
               state: "default",
-              decision: "Review the selected invoice and its available evidence"
+              decision: "Explain Riverside Dental's $125.00 open balance"
             }
           ],
           actor_roles: %{
@@ -838,20 +839,22 @@ if Mix.env() != :prod do
           evidence:
             "Use invoice fields, source timestamps, related records, and events only when their source and limits are visible.",
           decisions: [
-            "Confirm the target and scope",
-            "Explain only facts supported by the invoice",
-            "Offer an action only when production UI makes it available"
+            "Match the invoice ID and Riverside Dental before interpreting the balance",
+            "Explain only stored facts supported by the invoice",
+            "Keep tax finalization failure distinct from missing processor evidence"
           ],
           outcomes: [
             "Invoice facts explained",
-            "Evidence remains incomplete",
-            "Action result awaits mounted/provider evidence"
+            "The open $125.00 balance remains visible",
+            "Tax recovery guidance is available when finalization needs location inputs",
+            "Missing evidence remains unknown"
           ],
           recovery:
-            "Keep missing or stale evidence unknown and use the responsible support or processor path; do not infer a payment result.",
+            "For customer_tax_location_invalid, repair the customer's tax location and then retry finalization from Accrue. Keep absent processor or event evidence unknown.",
           return_context: %{
             entry_id: @invoice_collection_id,
-            href: "/pages/billing-records?tab=invoice_collection_default"
+            href: "#invoice-entry",
+            source_href: "/billing/invoices?org=storybook-customer-billing&q=INV-2026-0042"
           },
           controls: [
             %{

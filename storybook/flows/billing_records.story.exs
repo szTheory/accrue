@@ -22,6 +22,15 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
     {"payment_collection_duplicate_labels", "Customers with the same name"},
     {"payment_collection_long_content", "Long payment and customer labels"}
   ]
+  @invoice_alternates [
+    {"invoice_detail_tax_failure", "Tax location needs attention"},
+    {"invoice_detail_missing_evidence", "Invoice evidence missing"},
+    {"invoice_collection_filtered_empty", "No matching invoices"},
+    {"invoice_collection_loading", "Invoice queue loading"},
+    {"invoice_collection_long_content", "Long invoice labels"},
+    {"invoice_collection_duplicate_labels", "Customers with the same name"},
+    {"invoice_detail_long_content", "Long invoice detail labels"}
+  ]
 
   def doc,
     do:
@@ -59,6 +68,7 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
         storybook_link_classes: @storybook_link_classes,
         payment_alternates: @payment_alternates,
         payment_collection_examples: @payment_collection_examples,
+        invoice_alternates: @invoice_alternates,
         title:
           if(payment?, do: "Payment and refund investigation", else: "Invoice investigation"),
         intro:
@@ -66,7 +76,7 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
             do:
               "Maya Patel, Riverside Dental’s billing admin, reports that a seat removed before renewal was still on the October invoice. Find the October payment, check the four seats billed at $31.60 each, and review the refund for the extra seat.",
             else:
-              "Review the target, owner scope, stored invoice facts and available evidence before describing a supported action or its result."
+              "Riverside Dental asks why invoice INV-2026-0042 still has a $125.00 balance. Match the invoice in the current owner scope, review its stored facts, then return to the same filtered invoice queue."
           ),
         recovery:
           if(payment?,
@@ -82,6 +92,7 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
           ),
         steps: steps,
         return_href: AdminCatalogStory.return_story_href(contract.return_context),
+        return_source_href: if(payment?, do: nil, else: invoice_collection_origin()),
         return_entry_id: contract.return_context.entry_id
       )
 
@@ -100,6 +111,19 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
           {step.decision}
         </a>
       </nav>
+      <nav :if={!@payment?} aria-label="Invoice investigation steps" class="psb psb:flex psb:flex-wrap psb:gap-x-4 psb:gap-y-2 psb:text-sm psb:leading-6">
+        <a :for={step <- @steps} class={@storybook_link_classes} href={"##{step.id}"}>{step.decision}</a>
+      </nav>
+      <details :if={!@payment?} aria-label="Other invoice states" class="psb psb:text-sm psb:leading-6">
+        <summary class="psb psb:cursor-pointer psb:font-semibold psb:text-slate-700 psb:dark:text-slate-300">
+          Other invoice states
+        </summary>
+        <ul class="psb psb:pl-4">
+          <li :for={{tab, label} <- @invoice_alternates}>
+            <a class={@storybook_link_classes} href={invoice_story_href(tab)}>{label}</a>
+          </li>
+        </ul>
+      </details>
       <details :if={@payment?} class="psb psb:text-sm psb:leading-6">
         <summary class="psb psb:cursor-pointer psb:font-semibold psb:text-slate-700 psb:dark:text-slate-300">
           Other payment and refund states
@@ -140,7 +164,7 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
       <section class="psb psb:space-y-2 psb:text-sm psb:text-slate-700 psb:dark:text-slate-300" aria-label="Recovery and return">
         <h2 class="psb psb:text-base psb:font-semibold">Recovery and return</h2>
         <p>{@recovery}</p>
-        <a class={@storybook_link_classes} href={@return_href} data-catalog-return={@return_entry_id}>{@return_label}</a>
+        <a class={@storybook_link_classes} href={if(@payment?, do: @return_href, else: "#invoice-entry")} data-catalog-return={@return_entry_id} data-source-href={@return_source_href}>{@return_label}</a>
       </section>
     </section>
     """
@@ -168,18 +192,119 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
     )
   end
 
-  defp render_step(%{id: step_id, entry_id: entry_id, state: state}, flow_id) do
-    Phoenix.LiveViewTest.__render_component__(
-      AccrueAdmin.Endpoint,
-      &AdminCatalogStory.render/1,
-      %{
-        entry_id: entry_id,
-        state: state,
-        static_flow_step: true,
-        flow_entry_id: flow_id,
-        flow_step_id: step_id
-      },
-      []
+  defp invoice_story_href(tab) do
+    AdminCatalogStory.catalog_story_href(
+      %{story_refs: ["storybook/pages/billing_records.story.exs"]},
+      %{"tab" => tab}
     )
+  end
+
+  defp invoice_collection_origin do
+    owner_scope =
+      AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios.owner_scope()
+
+    AccrueAdmin.ScopedPath.build(
+      "/billing",
+      "/invoices",
+      owner_scope,
+      %{"q" => "INV-2026-0042"}
+    )
+  end
+
+  defp render_step(%{id: step_id, entry_id: entry_id, state: state}, flow_id) do
+    html =
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AdminCatalogStory.render/1,
+        %{
+          entry_id: entry_id,
+          state: state,
+          static_flow_step: true,
+          flow_entry_id: flow_id,
+          flow_step_id: step_id
+        },
+        []
+      )
+
+    case {flow_id, step_id} do
+      {"flow.invoice-investigation", "invoice-entry"} -> static_invoice_entry_links(html)
+      {"flow.invoice-investigation", "invoice-review"} -> static_invoice_return_link(html)
+      _ -> html
+    end
+  end
+
+  defp static_invoice_entry_links(html) do
+    invoice_id =
+      AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios.invoice_id()
+
+    html
+    |> Floki.parse_document!()
+    |> Floki.traverse_and_update(fn
+      {"a", attrs, children} = node ->
+        case List.keyfind(attrs, "href", 0) do
+          {"href", source_href} ->
+            uri = URI.parse(source_href)
+            query = URI.decode_query(uri.query || "")
+
+            if uri.path == "/billing/invoices/#{invoice_id}" and
+                 query["org"] == "storybook-customer-billing" and
+                 query["return_to"] do
+              attrs =
+                attrs
+                |> List.keystore("href", 0, {"href", "#invoice-review"})
+                |> List.keystore("data-source-href", 0, {"data-source-href", source_href})
+                |> List.keystore("data-static-action", 0, {"data-static-action", "invoice-entry"})
+
+              {"a", attrs, children}
+            else
+              node
+            end
+
+          _ ->
+            node
+        end
+
+      node ->
+        node
+    end)
+    |> Floki.raw_html()
+  end
+
+  defp static_invoice_return_link(html) do
+    html
+    |> Floki.parse_document!()
+    |> Floki.traverse_and_update(fn
+      {"a", attrs, children} = node ->
+        case List.keyfind(attrs, "href", 0) do
+          {"href", source_href} ->
+            uri = URI.parse(source_href)
+            query = URI.decode_query(uri.query || "")
+
+            if uri.path == "/billing/invoices" and
+                 query["org"] == "storybook-customer-billing" and
+                 query["q"] == "INV-2026-0042" do
+              attrs =
+                attrs
+                |> List.keystore("href", 0, {"href", "#invoice-entry"})
+                |> List.keystore("data-source-href", 0, {"data-source-href", source_href})
+                |> List.keystore(
+                  "data-static-action",
+                  0,
+                  {"data-static-action", "invoice-return"}
+                )
+
+              {"a", attrs, children}
+            else
+              node
+            end
+
+          _ ->
+            node
+        end
+
+      node ->
+        node
+    end)
+    |> Floki.raw_html()
   end
 end

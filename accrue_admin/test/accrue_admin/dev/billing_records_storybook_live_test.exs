@@ -258,6 +258,84 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
     refute has_element?(flow_view, ".phx-server-error")
   end
 
+  @tag :phase264_handoff
+  test "native invoice Storybook flow mounts the filtered exact invoice and local return", %{
+    conn: conn
+  } do
+    AdminCatalogTestFixtures.seed!()
+    conn = init_test_session(conn, %{admin_token: "admin"})
+
+    assert {:ok, flow_view, _html} =
+             live(
+               conn,
+               "/billing/dev/storybook/flows/billing_records?tab=invoice_journey",
+               on_error: :warn
+             )
+
+    flow_selector =
+      ~s([data-flow-entry="flow.invoice-investigation"][data-flow-state="journey"])
+
+    assert has_element?(flow_view, flow_selector)
+    flow_html = flow_view |> render() |> Floki.parse_document!()
+    [flow] = Floki.find(flow_html, flow_selector)
+
+    assert Floki.attribute(Floki.find(flow, "li[data-flow-step]"), "id") ==
+             ~w(invoice-entry invoice-review)
+
+    scope = AdminCatalogCustomerBillingScenarios.owner_scope()
+    invoice_id = AdminCatalogBillingRecordsScenarios.invoice_id()
+
+    expected_origin =
+      AccrueAdmin.ScopedPath.build("/billing", "/invoices", scope, %{
+        "q" => "INV-2026-0042"
+      })
+
+    entry_step = Floki.find(flow, "#invoice-entry") |> hd()
+    invoice_step = Floki.find(flow, "#invoice-review") |> hd()
+    entry_links = Floki.find(entry_step, "a[data-static-action='invoice-entry']")
+    assert entry_links != []
+
+    for entry_link <- entry_links do
+      assert Floki.attribute(entry_link, "href") == ["#invoice-review"]
+      [source_href] = Floki.attribute(entry_link, "data-source-href")
+      source = URI.parse(source_href)
+      source_query = URI.decode_query(source.query)
+      assert source.path == "/billing/invoices/#{invoice_id}"
+      assert source_query["org"] == scope.organization_slug
+      return_origin = URI.parse(source_query["return_to"])
+      assert return_origin.path == "/billing/invoices"
+
+      assert URI.decode_query(return_origin.query) == %{
+               "org" => scope.organization_slug,
+               "q" => "INV-2026-0042"
+             }
+    end
+
+    invoice_text = Floki.text(invoice_step)
+    assert Floki.raw_html(invoice_step) =~ invoice_id
+    assert invoice_text =~ "INV-2026-0042"
+    assert invoice_text =~ "Riverside Dental"
+    assert invoice_text =~ "$125.00"
+
+    [invoice_return] = Floki.find(invoice_step, "a[data-static-action='invoice-return']")
+    assert Floki.attribute(invoice_return, "href") == ["#invoice-entry"]
+    assert Floki.attribute(invoice_return, "data-source-href") == [expected_origin]
+    assert has_element?(flow_view, "#invoice-entry", "INV-2026-0042")
+
+    alternate_tabs =
+      Floki.find(flow, "details[aria-label='Other invoice states'] a")
+      |> Enum.map(&(Floki.attribute(&1, "href") |> hd()))
+
+    assert length(alternate_tabs) == 7
+    assert Enum.all?(alternate_tabs, &String.starts_with?(&1, "../pages/billing_records?tab="))
+
+    detail_controls =
+      Floki.find(invoice_step, "[phx-click], [phx-submit], [phx-change], [phx-window-keydown]")
+
+    assert detail_controls == []
+    refute has_element?(flow_view, ".phx-server-error")
+  end
+
   @tag :billing_storybook_live
   @tag :billing_storybook_detail
   test "native questioned payment detail mounts with one connected catalog marker", %{conn: conn} do
