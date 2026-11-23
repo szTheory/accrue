@@ -56,6 +56,56 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
 
     assert has_element?(flow_view, "#refund-result [data-role='refund-outcome']", "$31.60")
 
+    flow_html = flow_view |> render() |> Floki.parse_document!()
+
+    [refund_entry] =
+      Floki.find(flow_html, "#payment-review a[data-role='storybook-static-refund-action']")
+
+    assert Floki.attribute(refund_entry, "href") == ["#refund-review"]
+    assert Floki.attribute(refund_entry, "phx-click") == []
+
+    [review_result_link] =
+      Floki.find(flow_html, "#refund-review a[data-role='storybook-refund-result-example']")
+
+    assert Floki.attribute(review_result_link, "href") == ["#refund-result"]
+    assert Floki.attribute(review_result_link, "phx-click") == []
+    assert Floki.text(Floki.find(flow_html, "#refund-review")) =~ "$31.60"
+    assert Floki.text(Floki.find(flow_html, "#refund-result")) =~ "$31.60"
+    assert Floki.text(Floki.find(flow_html, "#payment-return")) =~ "Riverside Dental"
+
+    payment_detail_events =
+      Floki.find(
+        flow_html,
+        ".ax-payment-page [phx-click], .ax-payment-page [phx-change], .ax-payment-page [phx-submit], .ax-payment-page [phx-window-keydown]"
+      )
+
+    assert payment_detail_events == []
+
+    flow_events =
+      flow_html
+      |> Floki.find(
+        "[data-catalog-production-renderer] [phx-click], [data-catalog-production-renderer] [phx-change], [data-catalog-production-renderer] [phx-submit], [data-catalog-production-renderer] [phx-window-keydown]"
+      )
+      |> Enum.flat_map(fn node ->
+        Enum.flat_map(
+          ["phx-click", "phx-change", "phx-submit", "phx-window-keydown"],
+          &Floki.attribute(node, &1)
+        )
+      end)
+      |> MapSet.new()
+
+    assert MapSet.subset?(flow_events, MapSet.new(["data_table_filter"]))
+
+    stage_ids =
+      flow_html
+      |> Floki.find("li[data-flow-step]")
+      |> Floki.attribute("id")
+
+    assert stage_ids ==
+             ~w(payment-entry payment-review refund-review refund-result payment-return)
+
+    assert length(stage_ids) == length(Enum.uniq(stage_ids))
+
     assert has_element?(
              flow_view,
              "a[href='../pages/payment?tab=dispatching']",

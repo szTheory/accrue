@@ -362,6 +362,18 @@ if Mix.env() != :prod do
         |> Map.put(:storybook_global_search_id, Map.fetch!(context, :global_search_id))
         |> Map.put(:payment_dom_suffix, "-#{context.step_id}")
 
+      assigns =
+        case context.step_id do
+          "payment-review" ->
+            Map.put(assigns, :storybook_refund_action_href, "#refund-review")
+
+          "refund-review" ->
+            Map.put(assigns, :storybook_refund_result_example_href, "#refund-result")
+
+          _ ->
+            assigns
+        end
+
       Phoenix.LiveViewTest.__render_component__(
         AccrueAdmin.Endpoint,
         &AccrueAdmin.Live.ChargeLive.payment_page/1,
