@@ -156,7 +156,7 @@ Plans:
 - [x] 265-01-PLAN.md — Invoice action and truthful balance question
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 265-02-PLAN.md — Payment shell ID namespace and composed actions
+- [x] 265-02-PLAN.md — Payment shell ID namespace and composed actions
 
 **Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 265-03-PLAN.md — Shared UI repairs, flow handoffs, and evidence dispositions
@@ -177,7 +177,7 @@ Plans:
 | 262. Audit Events record handoff and filtered return | 3/3 | Complete    | 2026-11-22 |
 | 263. Payment/refund action visibility and flow parity | 3/3 | Complete    | 2026-11-22 |
 | 264. Invoice and Recent activity handoffs | 2/2 | Complete    | 2026-11-23 |
-| 265. Shared UI quality and owner feedback checkpoint | 1/4 | In Progress | — |
+| 265. Shared UI quality and owner feedback checkpoint | 2/4 | In Progress | — |
 
 ## Milestone Review Contract
 

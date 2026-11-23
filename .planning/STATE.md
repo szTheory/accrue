@@ -4,18 +4,18 @@ milestone: v1.71
 milestone_name: Systematic Admin UI Quality
 current_phase: 265
 current_phase_name: Shared UI quality and owner feedback checkpoint
-current_plan: 2
+current_plan: 3
 status: executing
-stopped_at: Completed 265-01-PLAN.md
-last_updated: "2026-11-23T13:33:50.772Z"
+stopped_at: Completed 265-02-PLAN.md
+last_updated: "2026-11-23T14:27:42.261Z"
 last_activity: 2026-11-23
 last_activity_desc: Phase 265 execution started
-state_head: 950f0c83a2fd685a92de70521bb807db7533236f
+state_head: ac65a54c116ee76fb5ff60d4e7d276ae8ef998bf
 progress:
   total_phases: 4
   completed_phases: 3
   total_plans: 12
-  completed_plans: 9
+  completed_plans: 10
   percent: 75
 ---
 
@@ -55,7 +55,7 @@ The owner accepted the specific visual-evidence deferral on 2026-11-20 to unbloc
 ## Current Position
 
 Phase: 265 (Shared UI quality and owner feedback checkpoint) — EXECUTING
-Current Plan: 2
+Current Plan: 3
 Total Plans in Phase: 4
 Status: Ready to execute
 Last activity: 2026-11-23 — Phase 265 execution started
@@ -370,6 +370,7 @@ Last activity: 2026-11-23 — Phase 265 execution started
 | Phase 264 P01 | 48min | 2 tasks | 30 files |
 | Phase 264 P02 | 136min | 2 tasks | 115 files |
 | Phase 265 P01 | 29m 30s | 2 tasks | 14 files |
+| Phase 265 P02 | 27min | 2 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -932,6 +933,9 @@ Last activity: 2026-11-23 — Phase 265 execution started
 - [Phase 264 review]: Carry narrow failure-heading clipping, the narrow Event-title size mismatch, duplicate mobile invoice links, and the invoice-cause wording limit into Phase 265 for source-linked disposition.
 - [Phase 265]: Consolidate the duplicate invoice detail destination at the row/action owner and retain the invoice-number link with an explicit accessible name.
 - [Phase 265]: Keep the ordinary invoice story balance-only because the specimen stores no original charge cause.
+- [Phase 265]: Reuse the existing deterministic payment_dom_suffix for collection and detail specimens; preserve unsuffixed mounted IDs.
+- [Phase 265]: Apply the suffix to payment table/filter and row-copy IDs because the full-document RED test exposed those collisions.
+- [Phase 265]: Compare reload-stable IDs within the product flow; Phoenix Storybook wrapper IDs are runtime-generated.
 
 ### Pending Todos
 
@@ -1092,8 +1096,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-23T13:33:50.234Z
-Stopped at: Completed 265-01-PLAN.md
+Last session: 2026-11-23T14:27:41.754Z
+Stopped at: Completed 265-02-PLAN.md
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
