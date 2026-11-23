@@ -14,6 +14,8 @@
 - Record each closed claim's evidence, covered inputs, and concrete reopening trigger in the owning phase. A repeated boilerplate request reaffirms this default; it does not reset completed checks or authorize downstream phases through an unresolved acceptance stop.
 - Reconcile generated UAT with the approved phase contract and executable SUMMARY coverage. Proving that a catalog honestly labels comprehension as unmeasured is different from measuring comprehension. Keep the latter at the phase that actually promises it; preserve genuine gaps and owner feedback when correcting an added workflow prerequisite.
 - Before an expensive test suite, build, browser lane, or other long process, run the cheapest deterministic checks that can catch likely scope, fixture/input, syntax/format, target-discovery, or artifact mismatches. Reuse existing checks; add a targeted preflight when it has clear signal. If a long run fails or drags, inspect the measured critical path and root cause before retrying. Preserve coverage and gates, and do not add speculative caches, concurrency, or dependencies.
+- When dependencies are already installed, invoke the repository's locked local test CLI for `--list` and focused checks instead of resolving it through `npx`. Phase 263's `npx --list` preflight failed before test discovery because the shared npm cache was not writable; the local Playwright CLI listed the exact test without cache repair or a package fetch.
+- For Phoenix Storybook browser work after changing `accrue_admin.css`, run `node scripts/ci/recompose_storybook_css.mjs --check` first. The Storybook server serves `storybook.css`, which embeds the Admin bundle; on drift, use `--write` and recheck before browser verification. This catches a stale served specimen stylesheet in a very cheap preflight.
 
 ## CI and release/CD efficiency
 
@@ -24,6 +26,10 @@ Whenever a CI or release/CD run is active or complete, look for evidence-backed 
 Phase 255 produces a one-time Markdown design-input artifact. Its six pending UAT rows duplicated the already recorded source and semantic review, and the repository checks confirmed structure, audiences, and shared map columns. The rows were closed from that evidence and recorded in `255-UAT.md`; no recurring CI job was added because this phase has no repeated executable behavior to protect. Reopen these checks only if the artifact or cited evidence changes, or a concrete error is found.
 
 This preference is summarized in the root `AGENTS.md` and `.planning/STATE.md` so planning and execution workflows discover it by default.
+
+## 2026-11-23 Phoenix Storybook CSS preflight
+
+Phase 263's first browser diagnostics found the generated `accrue_admin.css` was current while the separately composed `storybook.css` still embedded the earlier bundle. The existing `node scripts/ci/recompose_storybook_css.mjs --check` immediately identified the byte mismatch; `--write` followed by `--check` restored parity before the focused browser run. Run this check before Phoenix Storybook browser verification whenever the Admin CSS bundle changes. This avoids spending even a focused browser lane on an outdated specimen stylesheet.
 
 ## 2026-11-10 explicit Admin acceptance revision
 
