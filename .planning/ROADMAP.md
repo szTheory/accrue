@@ -30,7 +30,7 @@
 
 ## v1.71 — Systematic Admin UI Quality
 
-**Status:** Approved; Phases 262–264 complete; ready for Phase 265 discussion and planning. Numbering continues from the authoritative v1.70 Phase 261 archive.
+**Status:** Approved; Phases 262–264 complete; Phase 265 is planned and independently checked, ready for execution. Numbering continues from the authoritative v1.70 Phase 261 archive.
 
 ## Phases
 
@@ -151,7 +151,23 @@ Plans:
 2. Every other source-backed finding has a clear remove, consolidate, reshape, retain-with-reason, or named-deferral disposition with its operator consequence and reopening evidence.
 3. After the agent's first-pass review and checks, the owner receives the refreshed stable Storybook, direct links, and a short walkthrough of the ordinary job, meaningful failure, and dedicated stress cases; walkthrough controls remain visually distinct from the embedded Admin product, and feedback is linked to the catalog job/state/source.
 4. In-scope owner corrections are fixed and rechecked before archive; scope-changing feedback receives an owner decision, and the remaining findings rank the next job without treating v1.71 completion as proof the whole Admin UI is finished.
-**Plans**: TBD
+**Plans**:
+**Wave 1**
+- [ ] 265-01-PLAN.md — Invoice action and truthful balance question
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 265-02-PLAN.md — Payment shell ID namespace and composed actions
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 265-03-PLAN.md — Shared UI repairs, flow handoffs, and evidence dispositions
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 265-04-PLAN.md — Stable Storybook owner checkpoint and bounded feedback
+
+**Cross-cutting constraints:** <!-- gsd:generated -->
+- Repeated source repair and recheck remains stable and does not duplicate actions or IDs.
+- Shared-file changes are dependency-ordered, do not race, and interruption leaves committed, tested tasks reviewable.
+
 **UI hint**: yes
 
 ## Progress
@@ -161,7 +177,7 @@ Plans:
 | 262. Audit Events record handoff and filtered return | 3/3 | Complete    | 2026-11-22 |
 | 263. Payment/refund action visibility and flow parity | 3/3 | Complete    | 2026-11-22 |
 | 264. Invoice and Recent activity handoffs | 2/2 | Complete    | 2026-11-23 |
-| 265. Shared UI quality and owner feedback checkpoint | 0/TBD | Not started | — |
+| 265. Shared UI quality and owner feedback checkpoint | 0/4 | Planned | — |
 
 ## Milestone Review Contract
 
