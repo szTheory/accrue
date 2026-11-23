@@ -1257,6 +1257,16 @@ defmodule AccrueAdmin.Live.ChargeLive do
     <section class="ax-payment-refunds ax-stack-sm" data-ax-drill-section="refunds" aria-label="Refunds">
       <h2 class="ax-detail-section-title">Refunds</h2>
       <div class="ax-stack-sm">
+        <p
+          :if={
+            is_integer(@refundable) and @refundable > 0 and
+              not refund_processor_supported?(@charge.processor)
+          }
+          class="ax-body ax-measure"
+          data-role="refund-unavailable"
+        >
+          <%= Copy.charge_refund_unsupported_processor_info() %>
+        </p>
         <p :if={@refundable == 0} class="ax-body ax-measure" data-role="refund-unavailable">
           <%= exhausted_refund_balance_copy(@charge, @refunds) %>
         </p>
@@ -1986,12 +1996,14 @@ defmodule AccrueAdmin.Live.ChargeLive do
   defp refund_eligible?(charge, refunds) do
     remaining_minor = refundable_minor(charge, refunds)
 
-    charge.processor in ["stripe", "braintree", "fake"] and
+    refund_processor_supported?(charge.processor) and
       charge.status in ["succeeded", "settling"] and
       is_integer(charge.amount_cents) and
       is_integer(remaining_minor) and remaining_minor > 0 and
       MoneyFormatter.format_money(charge.amount_cents, charge.currency) != "--"
   end
+
+  defp refund_processor_supported?(processor), do: processor in ["stripe", "braintree", "fake"]
 
   defp refund_action_available?(charge, refunds, outcome) do
     refund_eligible?(charge, refunds) and not match?(%{kind: :unconfirmed}, outcome)

@@ -5066,6 +5066,34 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
   end
 
   @tag :phase25713_payment_guard
+  test "unsupported processor payment specimen explains why refund is unavailable" do
+    alias AccrueAdmin.Live.ChargeLive
+    alias AccrueAdmin.Storybook.PaymentPageScenarios
+
+    assigns = PaymentPageScenarios.assigns!(:unsupported_processor)
+    assert assigns.charge.processor == "unsupported"
+    assert assigns.charge.status == "succeeded"
+    assert assigns.customer.name == "Riverside Dental"
+
+    static_assigns = Map.put(assigns, :storybook_static_preview?, true)
+
+    rendered_html =
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &ChargeLive.payment_page/1,
+        static_assigns,
+        []
+      )
+
+    html = Floki.parse_document!(rendered_html)
+
+    assert Floki.text(html) =~ "Refunds are not available for this payment processor."
+    assert Floki.find(html, "[data-role='refund-unavailable']") != []
+    assert Floki.find(html, "[data-role='storybook-static-refund-action']") == []
+    assert rendered_events(rendered_html) == MapSet.new()
+  end
+
+  @tag :phase25713_payment_guard
   test "nonrefundable and Braintree payment specimens show only compatible facts" do
     alias AccrueAdmin.Live.ChargeLive
     alias AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios
@@ -5131,6 +5159,14 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     braintree_html = braintree |> render_payment.()
     braintree_text = Floki.text(braintree_html)
+
+    assert [braintree_refund_entry] =
+             Floki.find(braintree_html, "[data-role='storybook-static-refund-action']")
+
+    assert Floki.attribute(braintree_refund_entry, "href") ==
+             [PaymentPageScenarios.refund_action_href()]
+
+    assert rendered_events(Floki.raw_html(braintree_html)) == MapSet.new()
 
     assert braintree_text =~ AccrueAdmin.Copy.charge_refund_braintree_eligibility_info()
     assert braintree_text =~ "Pre-settlement voids are separate."
@@ -5387,6 +5423,12 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     missing_document = Floki.parse_document!(missing_html)
     assert rendered_events(missing_html) == MapSet.new()
 
+    assert [missing_refund_entry] =
+             Floki.find(missing_document, "[data-role='storybook-static-refund-action']")
+
+    assert Floki.attribute(missing_refund_entry, "href") ==
+             [PaymentPageScenarios.refund_action_href()]
+
     assert Floki.text(Floki.find(missing_document, ".ax-payment-overview-id-missing")) ==
              "Not recorded"
 
@@ -5434,6 +5476,29 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     assert Enum.sum(Enum.map(fully_refunded.refunds, & &1.amount_minor)) ==
              fully_refunded.charge.amount_cents
+
+    pending_exhaustion_refund =
+      fully_refunded.refunds
+      |> hd()
+      |> Map.put(:status, :pending)
+
+    exhausted_with_pending = %{fully_refunded.charge | refunds: [pending_exhaustion_refund]}
+
+    exhausted_copy_html =
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AccrueAdmin.Live.ChargeLive.payment_refunds/1,
+        %{
+          charge: exhausted_with_pending,
+          customer: fully_refunded.customer,
+          refunds: [pending_exhaustion_refund]
+        },
+        []
+      )
+      |> Floki.parse_document!()
+
+    assert Floki.text(Floki.find(exhausted_copy_html, "[data-role='refund-unavailable']"))
+           |> String.trim() == "No refundable balance is available for this payment."
 
     full_html =
       Payment.render(%{tab: :fully_refunded})
@@ -5593,10 +5658,18 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert dispatching_variation.description =~ "before mounted dispatch"
 
     result_expectations = [
-      {:result_confirmed, AccrueAdmin.Copy.charge_refund_created_info(), :succeeded, "succeeded"},
-      {:result_pending, AccrueAdmin.Copy.charge_refund_pending_info(), :pending, "pending"},
-      {:result_failed, AccrueAdmin.Copy.charge_refund_declined_info(), nil, "declined"},
-      {:result_unconfirmed, AccrueAdmin.Copy.charge_refund_unconfirmed_info(), nil, "unconfirmed"}
+      {:result_confirmed,
+       "The payment processor reported this refund as successful. Check payment activity for settlement updates.",
+       :succeeded, "succeeded"},
+      {:result_pending,
+       "The payment processor is still processing this refund. Accrue will not retry automatically.",
+       :pending, "pending"},
+      {:result_failed,
+       "The payment processor declined this refund. No refund was accepted. Review the refund amount and reason. If the decline persists, contact the processor before trying again.",
+       nil, "declined"},
+      {:result_unconfirmed,
+       "The request may have reached the payment processor. Check payment activity, then reload payment details before preparing another refund. Accrue will not retry automatically.",
+       nil, "unconfirmed"}
     ]
 
     for {scenario, message, refund_status, outcome_status} <- result_expectations do

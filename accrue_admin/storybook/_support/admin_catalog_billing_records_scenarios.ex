@@ -31,6 +31,7 @@ if Mix.env() != :prod do
       "zero_refundable" => :zero_refundable,
       "fully_refunded" => :fully_refunded,
       "braintree_capability" => :braintree_capability,
+      "unsupported_processor" => :unsupported_processor,
       "review_refund" => :review_refund,
       "awaiting_step_up" => :awaiting_step_up,
       "dispatching" => :dispatching,

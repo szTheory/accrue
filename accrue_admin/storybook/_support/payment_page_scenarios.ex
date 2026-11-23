@@ -7,7 +7,7 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
   alias AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios
 
   @canonical :questioned_payment
-  @provider_scenarios [:braintree_capability]
+  @provider_scenarios [:braintree_capability, :unsupported_processor]
   @charge_record_id "1ccf269a-1c2c-4824-819c-ca3b29e693f5"
   @refund_record_id "babd676a-16e5-4592-b770-ebb0f3b1b23e"
   @instant ~U[2026-10-28 14:12:09.000000Z]
@@ -232,6 +232,14 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
       last_stripe_event_ts: nil,
       last_stripe_event_id: nil,
       data: %{}
+    })
+  end
+
+  defp charge_for(:unsupported_processor, charge) do
+    Map.merge(charge, %{
+      processor: "unsupported",
+      processor_id: "ch_unsupported_refund",
+      status: "succeeded"
     })
   end
 

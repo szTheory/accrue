@@ -1066,7 +1066,11 @@ defmodule AccrueAdmin.Copy do
       "The payment processor is still processing this refund. Accrue will not retry automatically."
 
   def charge_refund_declined_info,
-    do: "The payment processor declined this refund. No refund was accepted."
+    do:
+      "The payment processor declined this refund. No refund was accepted. Review the refund amount and reason. If the decline persists, contact the processor before trying again."
+
+  def charge_refund_unsupported_processor_info,
+    do: "Refunds are not available for this payment processor."
 
   def charge_refund_unconfirmed_info,
     do:
