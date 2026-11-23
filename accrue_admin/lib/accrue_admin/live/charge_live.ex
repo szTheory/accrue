@@ -361,6 +361,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
         <.payment_overview charge={@charge} customer={@customer} related_items={@related_items} id_suffix={@payment_dom_suffix}>
           <:action :if={
             @storybook_static_preview? and is_binary(@storybook_refund_action_href) and
+              not @refund_dispatching? and
               refund_action_available?(@charge, @refunds, @refund_outcome)
           }>
             <div class="ax-detail-actions-row">

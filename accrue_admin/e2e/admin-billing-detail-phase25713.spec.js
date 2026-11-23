@@ -130,7 +130,7 @@ async function captureElement(locator, directory, filename) {
 test("@phase263-refund follows the static entry to its named review and result", async ({ page, request }) => {
   test.setTimeout(120_000);
   const captureStage = process.env.PHASE263_CAPTURE_STAGE || "after";
-  expect(["before", "verify", "after", "regions"]).toContain(captureStage);
+  expect(["before", "verify", "after", "regions", "dispatching-after"]).toContain(captureStage);
   expect(NONCE, "the isolated admin-test lane supplies an evidence-safe nonce").toMatch(/^[a-zA-Z0-9_-]+$/);
   expect(process.env.PHASE252_E2E_LANE).toBe("admin-test");
   expect(process.env.ACCRUE_ADMIN_E2E_BRAND_PROFILE).toBe("accrue");
@@ -542,6 +542,7 @@ test("@phase263-refund follows the static entry to its named review and result",
       zoom,
       region: "viewport positioned on the cause-specific unavailable refund reason with payment identity nearby",
     })}`);
+
   }
 
   if (captureStage === "regions") {
@@ -573,6 +574,39 @@ test("@phase263-refund follows the static entry to its named review and result",
       })}`);
     }
   }
+
+  if (captureStage === "dispatching-after") {
+    const evidenceDir = path.join(PHASE263_EVIDENCE_ROOT, `dispatching-after-${NONCE}`);
+    fs.mkdirSync(evidenceDir, { recursive: false });
+    const dispatchingRoute = `${STORY_ROOT}/pages/payment?tab=dispatching`;
+    await page.goto(dispatchingRoute);
+    await waitForStorybook(page);
+    await setSettledThemeForScan(page, "light");
+    const dispatchingPage = page.locator("#psb-story-live .psb-sandbox.accrue-admin .ax-page").first();
+    await expect(dispatchingPage.locator("[data-role='payment-overview'] h1")).toHaveText("Payment");
+    await expect(dispatchingPage.locator("[data-role='refund-request-status']")).toContainText("Submitting");
+    await expect(dispatchingPage.locator("[data-role='storybook-static-refund-action']")).toHaveCount(0);
+    await page.evaluate(() => {
+      window.scrollTo(0, 0);
+      for (const element of document.querySelectorAll("#psb-story-live, #psb-story-live *")) {
+        if (element.scrollHeight > element.clientHeight) element.scrollTop = 0;
+      }
+    });
+    await page.evaluate(() => document.fonts.ready);
+    const zoom = await page.evaluate(() => Math.round(window.devicePixelRatio * 100));
+    expect(zoom).toBe(100);
+    const dispatchingImage = await capture(page, evidenceDir, "dispatching-viewport-after.png");
+    console.log(`Phase 263 dispatching after image: ${JSON.stringify({
+      ...dispatchingImage,
+      route: dispatchingRoute,
+      scenario: "dispatching",
+      viewport: page.viewportSize(),
+      theme: "light",
+      zoom,
+      region: "viewport reset to the story top: payment identity, action slot and in-flight one-cent request",
+    })}`);
+  }
+
 });
 
 test("@phase25713-layout-mounted captures first-Tab focus at the mounted invoice viewport", async ({ page, request }, testInfo) => {
