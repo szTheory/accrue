@@ -37,7 +37,7 @@
 - [x] **Phase 262: Audit Events record handoff and filtered return** — Inspect a billing record and resume the same authorized, filtered Audit Events list. (completed 2026-11-22)
 - [x] **Phase 263: Payment/refund action visibility and flow parity** — Make the actual refund entry, review, and truthful outcomes reviewable through a safe Storybook path. (completed 2026-11-22)
 - [x] **Phase 264: Invoice and Recent activity handoffs** — Complete one realistic investigation handoff with clear identity, language, recovery, and return context. (completed 2026-11-23)
-- [ ] **Phase 265: Shared UI quality and owner feedback checkpoint** — Planned work and invoice feedback iteration complete; final phase verification remains before milestone audit/archive.
+- [x] **Phase 265: Shared UI quality and owner feedback checkpoint** — Planned work and invoice feedback iteration complete; final phase verification remains before milestone audit/archive. (completed 2026-11-25)
 
 **Milestone goal:** Improve selected existing Admin operator jobs through adversarial Phoenix Storybook slices, then carry the proven method and remaining priorities into future milestones. The existing catalog is the map; story counts and passing render checks do not establish job quality or visible action coverage.
 
@@ -177,7 +177,7 @@ Plans:
 | 262. Audit Events record handoff and filtered return | 3/3 | Complete    | 2026-11-22 |
 | 263. Payment/refund action visibility and flow parity | 3/3 | Complete    | 2026-11-22 |
 | 264. Invoice and Recent activity handoffs | 2/2 | Complete    | 2026-11-23 |
-| 265. Shared UI quality and owner feedback checkpoint | 4/4 | In Progress | — |
+| 265. Shared UI quality and owner feedback checkpoint | 4/4 | Complete    | 2026-11-25 |
 
 ## Milestone Review Contract
 

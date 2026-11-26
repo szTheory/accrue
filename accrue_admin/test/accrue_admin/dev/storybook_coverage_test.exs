@@ -2147,7 +2147,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert collection_html =~ "INV-2026-0042"
     assert collection_html =~ "INV-2026-0043"
     assert collection_html =~ "INV-2026-0044"
-    assert collection_html =~ "Harbor Market"
+    assert collection_html =~ "Riverside Dental"
     assert collection_html =~ "Showing 3 matching invoices"
     assert invoice_search_html =~ "Showing 1 matching invoice"
     assert invoice_search_html =~ "INV-2026-0042"

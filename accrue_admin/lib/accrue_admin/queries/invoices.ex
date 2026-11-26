@@ -135,6 +135,7 @@ defmodule AccrueAdmin.Queries.Invoices do
             [invoice, customer],
             ilike(invoice.number, ^pattern) or
               ilike(invoice.processor_id, ^pattern) or
+              ilike(customer.processor_id, ^pattern) or
               ilike(customer.email, ^pattern) or
               ilike(customer.name, ^pattern)
           )
@@ -157,7 +158,13 @@ defmodule AccrueAdmin.Queries.Invoices do
         filter_status(query, status)
 
       {:customer_id, customer_id}, query ->
-        where(query, [invoice, _customer], invoice.customer_id == ^customer_id)
+        case Ecto.UUID.cast(customer_id) do
+          {:ok, uuid} ->
+            where(query, [invoice, _customer], invoice.customer_id == ^uuid)
+
+          :error ->
+            where(query, [invoice, _customer], false)
+        end
 
       {:collection_method, "charge_automatically"}, query ->
         where(

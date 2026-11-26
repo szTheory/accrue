@@ -76,6 +76,11 @@ defmodule AccrueAdmin.Live.InvoicesLive do
   end
 
   @impl true
+  def handle_info(:invoice_rows_reloaded, socket) do
+    {:noreply, assign(socket, :summary, invoice_summary(socket.assigns.current_owner_scope))}
+  end
+
+  @impl true
   def handle_params(%{"view" => "all"} = params, _uri, socket) do
     assign_canonical_params(socket, params)
   end
@@ -164,6 +169,7 @@ defmodule AccrueAdmin.Live.InvoicesLive do
           query_module={Invoices}
           current_owner_scope={@current_owner_scope}
           static_preview?={@storybook_static_preview?}
+          rows_reloaded_message={:invoice_rows_reloaded}
           path={@table_path}
           params={@params}
           list_id="invoices"

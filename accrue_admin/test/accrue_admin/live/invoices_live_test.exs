@@ -2,6 +2,7 @@ defmodule AccrueAdmin.InvoicesLiveTest do
   use AccrueAdmin.LiveCase, async: false
 
   alias Accrue.Billing.{Customer, Invoice, Subscription}
+  alias AccrueAdmin.Components.DataTable
   alias AccrueAdmin.Copy
   alias AccrueAdmin.ListContracts
   alias AccrueAdmin.OwnerScope
@@ -107,6 +108,73 @@ defmodule AccrueAdmin.InvoicesLiveTest do
                "Back to invoices"
              )
     end
+  end
+
+  test "malformed customer ID filters render an empty result instead of crashing", %{conn: conn} do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+
+    assert {:ok, _view, html} = live(conn, "/billing/invoices?view=all&customer_id=not-a-uuid")
+
+    assert html =~ "No invoices match"
+    refute html =~ "INV-0002"
+  end
+
+  test "invoice search matches a processor customer ID", %{conn: conn} do
+    customer =
+      insert_customer(%{
+        name: "Searchable Customer",
+        processor_id: "cus_invoice_search_target"
+      })
+
+    subscription = insert_subscription(customer)
+
+    insert_invoice(customer, subscription, %{
+      number: "INV-CUSTOMER-ID-SEARCH",
+      status: :open
+    })
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+
+    assert {:ok, _view, html} =
+             live(conn, "/billing/invoices?view=all&q=cus_invoice_search_target")
+
+    assert html =~ "INV-CUSTOMER-ID-SEARCH"
+    refute html =~ "INV-0002"
+  end
+
+  test "loading newer invoices refreshes account-wide status totals", %{
+    conn: conn,
+    invoice: invoice
+  } do
+    customer = TestRepo.get!(Customer, invoice.customer_id)
+    subscription = TestRepo.get!(Subscription, invoice.subscription_id)
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    assert {:ok, view, html} = live(conn, "/billing/invoices")
+
+    open_value = fn html ->
+      html
+      |> Floki.parse_document!()
+      |> Floki.find(".ax-stat")
+      |> Enum.find(&(Floki.text(Floki.find(&1, "dt")) == "Open"))
+      |> Floki.find(".ax-stat-value-text")
+      |> Floki.text()
+    end
+
+    assert open_value.(html) == "1"
+
+    insert_invoice(customer, subscription, %{
+      number: "INV-NEWER-OPEN",
+      status: :open
+    })
+    |> pin_invoice_inserted_at(DateTime.add(invoice.inserted_at, 1, :second))
+
+    Phoenix.LiveView.send_update(view.pid, DataTable, id: "invoices", action: :poll)
+    assert render(view) =~ "1 new rows - click to load"
+
+    render_click(element(view, "[data-role='load-newer']"))
+    html = render(view)
+    assert html =~ "INV-NEWER-OPEN"
+    assert open_value.(html) == "2"
   end
 
   test "auto-charge collection filter includes the stored automatic enum", %{conn: conn} do

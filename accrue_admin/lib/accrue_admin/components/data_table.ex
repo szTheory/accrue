@@ -87,6 +87,7 @@ defmodule AccrueAdmin.Components.DataTable do
       |> assign_new(:enable_polling, fn -> true end)
       |> assign_new(:static_preview?, fn -> false end)
       |> assign_new(:poll_interval_ms, fn -> 5_000 end)
+      |> assign_new(:rows_reloaded_message, fn -> nil end)
       |> assign_new(:newer_count, fn -> 0 end)
       |> assign_new(:poll_error?, fn -> false end)
       |> assign_new(:read_error, fn -> nil end)
@@ -334,14 +335,20 @@ defmodule AccrueAdmin.Components.DataTable do
   end
 
   def handle_event("load-newer", _params, socket) do
-    {:noreply,
-     socket
-     |> reload(socket.assigns.params,
-       reset_selection?: false,
-       params_signature: socket.assigns.params_signature
-     )
-     |> assign(:newer_count, 0)
-     |> refresh_state()}
+    socket =
+      socket
+      |> reload(socket.assigns.params,
+        reset_selection?: false,
+        params_signature: socket.assigns.params_signature
+      )
+      |> assign(:newer_count, 0)
+      |> refresh_state()
+
+    if is_nil(socket.assigns.read_error) and socket.assigns[:rows_reloaded_message] do
+      send(self(), socket.assigns.rows_reloaded_message)
+    end
+
+    {:noreply, socket}
   end
 
   def handle_event("retry-poll", _params, socket) do
