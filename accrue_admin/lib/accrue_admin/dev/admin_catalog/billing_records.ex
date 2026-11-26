@@ -468,7 +468,8 @@ if Mix.env() != :prod do
           "explain the selected invoice's current status, amount, ownership, and available next step",
         workflow: [
           "Open the invoice from its scoped queue",
-          "Review invoice identity, ownership, status, money, tax/document evidence, and related records",
+          "Explain the remaining balance, amounts paid and due, and the recorded collection and deadline facts",
+          "Use activity, tax, documents, and related records when they can explain the outcome",
           "Review an available action before confirmation",
           "Check the recorded result and return with scope intact"
         ],
@@ -532,6 +533,13 @@ if Mix.env() != :prod do
             @page_story
           ),
           state(
+            "partial_payment",
+            true,
+            "The seeded send-invoice record shows the paid amount, remaining balance, separate due and finalized dates, and the result of a local activity read.",
+            renderer.path,
+            @page_story
+          ),
+          state(
             "action_review",
             true,
             "The production invoice action drawer displays the exact staged target and amount without confirmation.",
@@ -548,7 +556,7 @@ if Mix.env() != :prod do
           state(
             "missing_evidence",
             true,
-            "Missing processor and event identities remain unknown while local invoice identity is retained.",
+            "Missing processor identity, payment deadline, and unloaded activity are explicit. The local invoice identity is retained.",
             renderer.path,
             @page_story
           ),
@@ -607,6 +615,7 @@ if Mix.env() != :prod do
           "success" => "success",
           "unknown" => "missing_evidence",
           "boundary" => "boundary",
+          "partial_payment" => "partial_payment",
           "long_content" => "long_content"
         },
         supported_controls: [

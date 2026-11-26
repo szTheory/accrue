@@ -457,7 +457,8 @@ test("@phase264-handoff records Activity handoff evidence", async ({ page, reque
         const queueReturn = new URL(source.searchParams.get("return_to"), page.url());
         expect(queueReturn.pathname).toBe("/billing/invoices");
         expect(queueReturn.searchParams.get("org")).toBe("storybook-customer-billing");
-        expect(queueReturn.searchParams.get("q")).toBe("INV-2026-0042");
+        expect(queueReturn.searchParams.get("status")).toBe("open");
+        expect(queueReturn.searchParams.has("q")).toBe(false);
       }
       const rowLink = rowLinks.nth(visibleRowLinkIndex);
 
@@ -476,7 +477,8 @@ test("@phase264-handoff records Activity handoff evidence", async ({ page, reque
       const returnSource = new URL(await detailReturn.getAttribute("data-source-href"), page.url());
       expect(returnSource.pathname).toBe("/billing/invoices");
       expect(returnSource.searchParams.get("org")).toBe("storybook-customer-billing");
-      expect(returnSource.searchParams.get("q")).toBe("INV-2026-0042");
+      expect(returnSource.searchParams.get("status")).toBe("open");
+      expect(returnSource.searchParams.has("q")).toBe(false);
 
       const staticControls = await detailPage
         .locator("[phx-click], [phx-submit], [phx-change], [phx-window-keydown]")
@@ -542,11 +544,14 @@ test("@phase264-handoff records Activity handoff evidence", async ({ page, reque
     const stateLinks = await otherStates.locator("a[href]").evaluateAll((elements) =>
       elements.map((element) => element.getAttribute("href")),
     );
-    expect(stateLinks).toHaveLength(7);
+    expect(stateLinks).toHaveLength(10);
     expect(stateLinks).toEqual(
       expect.arrayContaining([
+        expect.stringContaining("invoice_detail_partial_payment"),
         expect.stringContaining("invoice_detail_tax_failure"),
         expect.stringContaining("invoice_detail_missing_evidence"),
+        expect.stringContaining("invoice_collection_search"),
+        expect.stringContaining("invoice_collection_send_invoice"),
         expect.stringContaining("invoice_collection_filtered_empty"),
         expect.stringContaining("invoice_collection_loading"),
         expect.stringContaining("invoice_collection_long_content"),
@@ -633,7 +638,7 @@ test("@phase264-handoff records Activity handoff evidence", async ({ page, reque
       await settleViewportTheme(page, viewport.width, viewport.height, viewport.theme, visualLabel);
       const missingEvidence = page.locator("#psb-story-live");
       await expect(missingEvidence).toContainText(
-        "No invoice activity has been recorded yet.",
+        "Invoice activity was not loaded for this example.",
       );
       await expect(missingEvidence).toContainText("unknown");
       await assertNoHorizontalOverflow(page, visualLabel);

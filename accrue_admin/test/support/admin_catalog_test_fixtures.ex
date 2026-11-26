@@ -91,7 +91,9 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
     {:ok, _partially_paid_invoice} =
       TestRepo.insert(
         Invoice.force_status_changeset(
-          %Invoice{id: "6deca67c-d4d5-4eef-b77b-a8b3f2d063d8"},
+          %Invoice{
+            id: AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios.partial_invoice_id()
+          },
           %{
             customer_id: customer_id,
             subscription_id: subscription_id,
@@ -102,6 +104,7 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
             currency: "usd",
             collection_method: "send_invoice",
             due_date: ~U[2026-12-05 12:00:00Z],
+            finalized_at: ~U[2026-11-05 12:00:00Z],
             amount_due_minor: 234_000,
             amount_paid_minor: 40_000,
             amount_remaining_minor: 194_000,

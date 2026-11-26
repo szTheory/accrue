@@ -283,7 +283,8 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
     [flow] = Floki.find(flow_html, flow_selector)
 
     assert Enum.any?(Floki.find(flow, "header > p"), fn flow_intro ->
-             Floki.text(flow_intro) == "Review the outstanding balance on INV-2026-0042."
+             Floki.text(flow_intro) =~
+               "Riverside Dental asks why INV-2026-0042 still has a balance."
            end)
 
     assert Floki.attribute(Floki.find(flow, "li[data-flow-step]"), "id") ==
@@ -403,7 +404,8 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
       Floki.find(flow, "details[aria-label='Other invoice states'] a")
       |> Enum.map(&(Floki.attribute(&1, "href") |> hd()))
 
-    assert length(alternate_tabs) == 9
+    assert length(alternate_tabs) == 10
+    assert Enum.any?(alternate_tabs, &String.ends_with?(&1, "invoice_detail_partial_payment"))
     assert Enum.any?(alternate_tabs, &String.ends_with?(&1, "invoice_collection_search"))
     assert Enum.any?(alternate_tabs, &String.ends_with?(&1, "invoice_collection_send_invoice"))
     assert Enum.all?(alternate_tabs, &String.starts_with?(&1, "../pages/billing_records?tab="))

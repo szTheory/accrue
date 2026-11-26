@@ -379,7 +379,6 @@ defmodule AccrueAdmin.Live.InvoiceLive do
         <Detail.summary_card title={invoice_label(@invoice)}>
           <:status><StatusBadge.status_badge status={@invoice.status} /></:status>
           <:facts>
-            <span><%= customer_label(@customer) %></span>
             <span class="ax-summary-fact ax-invoice-id-fact" data-invoice-id-kind={invoice_identity_label(@invoice)}>
               <span class="ax-label"><%= invoice_identity_label(@invoice) %></span>
               <IdBadge.id_badge
@@ -389,13 +388,6 @@ defmodule AccrueAdmin.Live.InvoiceLive do
                 copy_label={invoice_identity_label(@invoice)}
                 variant="plain"
               />
-            </span>
-            <span>
-              <%= if @invoice.due_date do %>
-                <%= Copy.invoice_detail_due_prefix() %> <%= timestamp_value(@invoice.due_date, "invoice-due-date-card") %>
-              <% else %>
-                <%= invoice_detail_due_label(@invoice) %>
-              <% end %>
             </span>
           </:facts>
         </Detail.summary_card>
@@ -410,6 +402,7 @@ defmodule AccrueAdmin.Live.InvoiceLive do
               <span class="ax-detail-section-title"><%= Copy.invoice_drill_collection_actions() %></span>
             </summary>
             <Detail.detail_field_list fields={collection_fields(@invoice)} />
+            <p :for={note <- collection_evidence_notes(@invoice)} class="ax-body ax-measure"><%= note %></p>
           </details>
 
           <details class="ax-detail-section" data-ax-drill-section="line-items" open>
@@ -534,7 +527,7 @@ defmodule AccrueAdmin.Live.InvoiceLive do
               items={timeline_items(@timeline_events)}
             />
           <% else %>
-            <p :if={@storybook_static_preview?} class="ax-body"><%= Copy.Invoice.invoice_static_activity_empty() %></p>
+            <p :if={@storybook_static_preview?} class="ax-body"><%= Copy.Invoice.invoice_static_activity_unloaded() %></p>
             <p :if={!@storybook_static_preview?} class="ax-body"><%= Copy.invoice_lazy_activity_prompt() %></p>
           <% end %>
         </details>
@@ -564,15 +557,17 @@ defmodule AccrueAdmin.Live.InvoiceLive do
               <h2 class="ax-heading"><%= Copy.invoice_actions_heading() %></h2>
               <p class="ax-body ax-measure"><%= Copy.invoice_actions_body() %></p>
             </div>
-            <div :if={!@storybook_static_preview?} class="ax-page-actions">
+            <div class="ax-page-actions">
               <button
                 :for={action <- primary_actions(@invoice)}
                 type="button"
                 class="ax-button ax-button-primary"
-                phx-click="open_action_drawer"
-                phx-value-action_type={action.value}
-                data-ax-primary-action
-                aria-label={action.hidden_context}
+                phx-click={if @storybook_static_preview?, do: nil, else: "open_action_drawer"}
+                phx-value-action_type={if @storybook_static_preview?, do: nil, else: action.value}
+                data-ax-primary-action={if @storybook_static_preview?, do: nil, else: true}
+                data-static-action={if @storybook_static_preview?, do: "invoice-primary-action"}
+                disabled={@storybook_static_preview?}
+                aria-label={if @storybook_static_preview?, do: nil, else: action.hidden_context}
               >
                 <%= action.label %>
               </button>
@@ -580,11 +575,12 @@ defmodule AccrueAdmin.Live.InvoiceLive do
                 :if={action_menu_groups(@invoice) != []}
                 label="More actions"
                 groups={action_menu_groups(@invoice)}
-                id="invoice-action-menu"
+                id={"invoice-action-menu" <> (assigns[:storybook_dom_id_suffix] || "")}
+                static_preview?={@storybook_static_preview?}
               />
             </div>
             <p :if={@storybook_static_preview?} class="ax-body" data-role="storybook-static-invoice-actions">
-              No invoice action has been taken.
+              Preview only. No invoice action has been taken.
             </p>
           </header>
         </section>
@@ -1017,6 +1013,15 @@ defmodule AccrueAdmin.Live.InvoiceLive do
         else: []
 
     [
+      %{
+        label: "Amount remaining",
+        value: money_text(invoice.amount_remaining_minor, invoice.currency)
+      },
+      %{label: "Amount paid", value: money_text(invoice.amount_paid_minor, invoice.currency)},
+      %{
+        label: "Original amount due",
+        value: money_text(invoice.amount_due_minor, invoice.currency)
+      },
       %{label: "Status", value: invoice_status_summary(invoice)},
       %{
         label: "Customer",
@@ -1028,17 +1033,11 @@ defmodule AccrueAdmin.Live.InvoiceLive do
             object: "invoice #{invoice_label}"
           ),
         action_href: ScopedPath.build(mount_path, "/customers/#{customer.id}", scope)
-      },
-      %{label: "Amount due", value: money_text(invoice.amount_due_minor, invoice.currency)},
-      %{
-        label: "Amount remaining",
-        value: money_text(invoice.amount_remaining_minor, invoice.currency)
-      },
-      %{label: "Amount paid", value: money_text(invoice.amount_paid_minor, invoice.currency)}
+      }
     ] ++
       paid_at_row ++
       [
-        %{label: "Due / finalized", value: invoice_boundary_summary(invoice, :summary)},
+        %{label: "Due date", value: invoice_detail_due_label(invoice)},
         %{
           label: "Collection method",
           value: Copy.invoices_collection_method_label(invoice.collection_method)
@@ -1064,17 +1063,37 @@ defmodule AccrueAdmin.Live.InvoiceLive do
 
   defp collection_fields(invoice) do
     [
-      %{label: "Status", value: humanize(invoice.status)},
       %{
-        label: "Collection method",
-        value: Copy.invoices_collection_method_label(invoice.collection_method)
-      },
-      %{
-        label: "Amount remaining",
-        value: money_text(invoice.amount_remaining_minor, invoice.currency)
-      },
-      %{label: "Due / finalized", value: invoice_boundary_summary(invoice, :collection)}
+        label: "Finalized at",
+        value:
+          if(invoice.finalized_at,
+            do: timestamp_value(invoice.finalized_at, "invoice-finalized-at-collection"),
+            else: "Not recorded"
+          )
+      }
     ]
+  end
+
+  defp collection_evidence_notes(invoice) do
+    cause =
+      cond do
+        tax_failure_visible?(invoice) ->
+          Copy.Invoice.invoice_collection_tax_blocker()
+
+        invoice_status(invoice) == "open" and is_integer(invoice.amount_remaining_minor) and
+            invoice.amount_remaining_minor > 0 ->
+          Copy.Invoice.invoice_collection_cause_unknown()
+
+        true ->
+          nil
+      end
+
+    payment_dates =
+      if is_integer(invoice.amount_paid_minor) and invoice.amount_paid_minor > 0 and
+           is_nil(invoice.paid_at),
+         do: Copy.Invoice.invoice_payment_dates_unavailable()
+
+    Enum.reject([cause, payment_dates], &is_nil/1)
   end
 
   defp tax_document_fields(invoice, customer) do
@@ -1754,29 +1773,6 @@ defmodule AccrueAdmin.Live.InvoiceLive do
     end
   end
 
-  defp invoice_boundary_summary(invoice, surface) do
-    cond do
-      invoice.finalized_at ->
-        timestamp_summary("Finalized", invoice.finalized_at, "invoice-finalized-at-#{surface}")
-
-      invoice.due_date ->
-        timestamp_summary("Due", invoice.due_date, "invoice-boundary-due-date-#{surface}")
-
-      true ->
-        "No due or finalized boundary"
-    end
-  end
-
-  defp timestamp_summary(label, %DateTime{} = value, id) do
-    assigns = %{label: label, value: value, id: id}
-
-    ~H"""
-    <span><%= @label %> <Timestamp.timestamp value={@value} id={@id} /></span>
-    """
-  end
-
-  defp timestamp_summary(label, %Date{} = value, _id), do: "#{label} #{Date.to_iso8601(value)}"
-
   defp timestamp_value(%DateTime{} = value, id) do
     assigns = %{value: value, id: id}
 
@@ -1787,6 +1783,9 @@ defmodule AccrueAdmin.Live.InvoiceLive do
 
   defp timestamp_value(%Date{} = value, _id), do: Date.to_iso8601(value)
   defp timestamp_value(_value, _id), do: "Unavailable"
+
+  defp invoice_detail_due_label(%{due_date: due_date}) when not is_nil(due_date),
+    do: timestamp_value(due_date, "invoice-due-date-card")
 
   defp invoice_detail_due_label(%{collection_method: method})
        when method in [:charge_automatically, "charge_automatically", "automatic"],

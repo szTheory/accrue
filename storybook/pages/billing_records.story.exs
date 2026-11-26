@@ -21,6 +21,8 @@ defmodule AccrueAdmin.Storybook.Pages.BillingRecords do
     {:invoice_collection_duplicate_labels, "Invoice queue · duplicate labels",
      "screen.invoice.collection", "duplicate_labels"},
     {:invoice_detail_default, "Invoice detail", "screen.invoice.detail", "default"},
+    {:invoice_detail_partial_payment, "Partially paid invoice", "screen.invoice.detail",
+     "partial_payment"},
     {:invoice_detail_action_review, "Invoice action review", "screen.invoice.detail",
      "action_review"},
     {:invoice_detail_tax_failure, "Invoice tax failure", "screen.invoice.detail", "tax_failure"},

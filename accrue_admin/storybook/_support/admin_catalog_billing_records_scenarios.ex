@@ -11,12 +11,14 @@ if Mix.env() != :prod do
     import Ecto.Query
 
     alias Accrue.Billing.Invoice
+    alias Accrue.Events
     alias AccrueAdmin.ScopedPath
     alias AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios
     alias AccrueAdmin.Storybook.PaymentPageScenarios
     alias AccrueAdmin.TestRepo
 
     @invoice_id "1974e493-7d34-4c90-b8f7-96bb4eeac1fe"
+    @partial_invoice_id "6deca67c-d4d5-4eef-b77b-a8b3f2d063d8"
     @invoice_collection "screen.invoice.collection"
     @invoice_detail "screen.invoice.detail"
     @invoice_flow "flow.invoice-investigation"
@@ -25,7 +27,7 @@ if Mix.env() != :prod do
     @payment_flow "flow.payment-investigation"
 
     @invoice_collection_states ~w(default search send_invoice filtered_empty loading long_content duplicate_labels)
-    @invoice_detail_states ~w(default action_review tax_failure missing_evidence boundary success long_content step_up)
+    @invoice_detail_states ~w(default partial_payment action_review tax_failure missing_evidence boundary success long_content step_up)
     @payment_collection_states ~w(default filtered_empty loading long_content duplicate_labels)
     @payment_detail_scenarios %{
       "questioned_payment" => :questioned_payment,
@@ -105,8 +107,10 @@ if Mix.env() != :prod do
           }
 
         {@invoice_detail, state} when state in @invoice_detail_states ->
+          invoice_id = if state == "partial_payment", do: @partial_invoice_id, else: @invoice_id
+
           invoice =
-            TestRepo.get!(Invoice, @invoice_id)
+            TestRepo.get!(Invoice, invoice_id)
             |> TestRepo.preload([:customer, :items])
             |> detail_invoice(state)
 
@@ -123,6 +127,7 @@ if Mix.env() != :prod do
             )
 
           path = ScopedPath.build(mount_path, "/invoices/#{invoice.id}", scope)
+          load_activity? = state == "partial_payment"
 
           %{
             brand: default_brand(),
@@ -167,8 +172,12 @@ if Mix.env() != :prod do
             step_up_error: nil,
             step_up_pending: state == "step_up",
             flashes: [],
-            timeline_events: [],
-            timeline_events_loaded?: false
+            timeline_events:
+              if(load_activity?,
+                do: Events.timeline_for("Invoice", invoice.id, limit: 25),
+                else: []
+              ),
+            timeline_events_loaded?: load_activity?
           }
 
         {@invoice_flow, "journey"} ->
@@ -208,6 +217,7 @@ if Mix.env() != :prod do
     end
 
     def invoice_id, do: @invoice_id
+    def partial_invoice_id, do: @partial_invoice_id
 
     defp invoice_summary(scope) do
       counts =
@@ -285,6 +295,7 @@ if Mix.env() != :prod do
 
     defp detail_invoice(invoice, "tax_failure") do
       Map.merge(invoice, %{
+        status: :draft,
         automatic_tax: true,
         automatic_tax_disabled_reason: "finalization_requires_location_inputs",
         last_finalization_error_code: "customer_tax_location_invalid"
@@ -295,6 +306,7 @@ if Mix.env() != :prod do
       do:
         Map.merge(invoice, %{
           processor_id: nil,
+          collection_method: "send_invoice",
           last_stripe_event_ts: nil,
           last_stripe_event_id: nil,
           data: %{}

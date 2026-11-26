@@ -1367,7 +1367,7 @@ test("@phase25713-fresh rechecks current payment and invoice Storybook claims", 
         await expect(lineItems).toContainText("No line items are projected for this invoice yet.");
         await captureRegion("invoice-success-line-items", 'details[data-ax-drill-section="line-items"]', route);
       } else if (state === "boundary") {
-        await expect(invoicePage).toContainText("Amount due");
+        await expect(invoicePage).toContainText("Original amount due");
         await expect(invoicePage.locator(".ax-summary-list")).toContainText("$0.01");
         await captureRegion("invoice-one-minor-boundary", `${appPageSelector} .ax-summary-list`, route);
         await captureRegion("invoice-one-minor-boundary-lower", `${appPageSelector} .ax-summary-list`, route, { offset: 440 });

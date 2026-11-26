@@ -23,6 +23,7 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
     {"payment_collection_long_content", "Long payment and customer labels"}
   ]
   @invoice_alternates [
+    {"invoice_detail_partial_payment", "Partially paid invoice"},
     {"invoice_detail_tax_failure", "Tax location needs attention"},
     {"invoice_detail_missing_evidence", "Invoice evidence missing"},
     {"invoice_collection_search", "Search for INV-2026-0042"},
@@ -77,7 +78,8 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
           if(payment?,
             do:
               "Maya Patel, Riverside Dental’s billing admin, reports that a seat removed before renewal was still on the October invoice. Find the October payment, check the four seats billed at $31.60 each, and review the refund for the extra seat.",
-            else: "Review the outstanding balance on INV-2026-0042."
+            else:
+              "Riverside Dental asks why INV-2026-0042 still has a balance. Open it from the Open invoice queue, check the recorded collection facts, then return to the same queue."
           ),
         recovery:
           if(payment?,

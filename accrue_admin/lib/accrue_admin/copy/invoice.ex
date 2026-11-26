@@ -175,7 +175,7 @@ defmodule AccrueAdmin.Copy.Invoice do
   def invoice_action_mark_uncollectible, do: "Mark uncollectible"
   def invoice_action_documents, do: "Review documents"
 
-  def invoice_drill_collection_actions, do: "Collection and actions"
+  def invoice_drill_collection_actions, do: "Collection details"
 
   def invoice_drill_tax_documents, do: "Tax and documents"
 
@@ -186,8 +186,17 @@ defmodule AccrueAdmin.Copy.Invoice do
 
   def invoice_lazy_activity_prompt, do: "Open this section to load invoice activity."
 
-  def invoice_static_activity_empty,
-    do: "No invoice activity has been recorded yet."
+  def invoice_static_activity_unloaded,
+    do: "Invoice activity was not loaded for this example."
+
+  def invoice_collection_cause_unknown,
+    do: "This invoice does not show why a balance is still due."
+
+  def invoice_payment_dates_unavailable,
+    do: "The invoice records how much was paid. See Activity for any payment dates on record."
+
+  def invoice_collection_tax_blocker,
+    do: "See Tax and documents for the recorded finalization issue."
 
   def invoice_lazy_json_prompt, do: "Open this section to load the escaped invoice payload."
 

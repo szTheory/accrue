@@ -31,7 +31,7 @@
 
 ## v1.72 — Admin Invoice Investigation and Storybook Reliability
 
-**Status:** In progress. Phase 266 is verified and Phase 267 is in execution. Numbering continues from the [v1.71 archive](milestones/v1.71-ROADMAP.md).
+**Status:** In progress. Phases 266 and 267 are verified. Phase 268 is preparing the owner checkpoint. Numbering continues from the [v1.71 archive](milestones/v1.71-ROADMAP.md).
 
 **Goal:** Make the composed Event and Recent activity walkthroughs reliable to navigate, then review how invoice detail explains the remaining balance and collection state after opening an invoice from the filtered queue.
 
@@ -40,7 +40,7 @@
 ## Phases
 
 - [x] **Phase 266: Event and Recent activity walkthrough reliability** — Resolve controls and references within their intended Storybook step. (completed 2026-11-26)
-- [ ] **Phase 267: Invoice detail explanation and filtered return** — Review and improve the investigation of an invoice's balance and collection state where evidence warrants a change.
+- [x] **Phase 267: Invoice detail explanation and filtered return** — Review and improve the investigation of an invoice's balance and collection state where evidence warrants a change. (completed 2026-11-26)
 - [ ] **Phase 268: Seeded Storybook review and next Admin priority** — Review affected walkthroughs with the owner and rank the next job before audit and archive.
 
 <details>
@@ -131,7 +131,7 @@ Audit Events preserves filtered billing handoffs. Payment shows the eligible ref
 | Phase | Plans Complete | Status | Completed |
 |---|---|---|---|
 | 266. Event and Recent activity walkthrough reliability | 1/1 | Complete    | 2026-11-26 |
-| 267. Invoice detail explanation and filtered return | 0/0 | Not started | — |
+| 267. Invoice detail explanation and filtered return | 1/1 | Complete    | 2026-11-26 |
 | 268. Seeded Storybook review and next Admin priority | 0/0 | Not started | — |
 
 ## Planning Doctrine
@@ -161,4 +161,4 @@ Consider the [Needs attention queue seed](seeds/SEED-261121-td4-billing-operator
 
 ## Next
 
-Finish Phase 267 verification, then refresh the seeded Storybook for the Phase 268 owner checkpoint. The [working priorities](notes/2026-11-21-admin-ui-quality-continuation.md#v172-kickoff-and-next-priorities) and [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md) carry forward.
+Phase 268 prepares the seeded Storybook and gathers owner feedback before milestone closeout. The [working priorities](notes/2026-11-21-admin-ui-quality-continuation.md#v172-kickoff-and-next-priorities) and [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md) carry forward.

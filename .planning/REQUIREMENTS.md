@@ -14,8 +14,8 @@
 
 ### Invoice investigation
 
-- [ ] **UIQ-15**: An Admin operator can read the remaining balance and collection state on invoice detail, using recorded payment, due-date, and applicable tax or ownership facts. Ordinary, partial-payment, and missing-evidence examples distinguish supported explanations from unknown collection facts and distinguish an unloaded activity history from a confirmed empty history.
-- [ ] **UIQ-16**: An Admin operator can open the matching invoice from the filtered queue, inspect applicable evidence through the retained controls, and return to the same authorized owner and query. Any changed affordance has Storybook reachability evidence and mounted evidence for its affected behavior.
+- [x] **UIQ-15**: An Admin operator can read the remaining balance and collection state on invoice detail, using recorded payment, due-date, and applicable tax or ownership facts. Ordinary, partial-payment, and missing-evidence examples distinguish supported explanations from unknown collection facts and distinguish an unloaded activity history from a confirmed empty history.
+- [x] **UIQ-16**: An Admin operator can open the matching invoice from the filtered queue, inspect applicable evidence through the retained controls, and return to the same authorized owner and query. Any changed affordance has Storybook reachability evidence and mounted evidence for its affected behavior.
 
 ### Review and next priority
 
@@ -42,8 +42,8 @@
 | Requirement | Phase | Status |
 |---|---:|---|
 | UIQ-14 | Phase 266 | Complete |
-| UIQ-15 | Phase 267 | Pending |
-| UIQ-16 | Phase 267 | Pending |
+| UIQ-15 | Phase 267 | Complete |
+| UIQ-16 | Phase 267 | Complete |
 | UIQ-17 | Phase 268 | Pending |
 | UIQ-18 | Phase 268 | Pending |
 

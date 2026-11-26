@@ -136,9 +136,11 @@ defmodule AccrueAdmin.InvoiceLiveTest do
 
     assert html =~ "Status"
     assert html =~ "Customer"
-    assert html =~ "Amount due"
+    assert html =~ "Original amount due"
     assert html =~ "Amount remaining"
     assert html =~ "Amount paid"
+    assert html =~ "See Tax and documents for the recorded finalization issue."
+    refute html =~ "This invoice does not show why a balance is still due."
     assert html =~ "Collection method"
     assert html =~ "Auto-charge"
     assert html =~ "No due date"
@@ -147,7 +149,7 @@ defmodule AccrueAdmin.InvoiceLiveTest do
     assert html =~ "Document state"
     assert html =~ "Tax risk"
     assert html =~ "Line items"
-    assert html =~ "Collection and actions"
+    assert html =~ "Collection details"
     assert html =~ "Tax and documents"
 
     refute html =~ ~s(class="ax-kpi-grid")

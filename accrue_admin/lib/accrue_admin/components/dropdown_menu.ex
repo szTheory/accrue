@@ -47,6 +47,7 @@ defmodule AccrueAdmin.Components.DropdownMenu do
   attr(:label, :string, required: true)
   attr(:groups, :list, default: [])
   attr(:id, :string, default: nil)
+  attr(:static_preview?, :boolean, default: false)
 
   def action_menu(assigns) do
     ~H"""
@@ -96,9 +97,10 @@ defmodule AccrueAdmin.Components.DropdownMenu do
               "ax-action-menu-item",
               item_danger?(item) && "ax-dropdown-item-danger"
             ]}
-            phx-click={item_event(item)}
-            phx-target={item_target(item)}
-            phx-value-action_type={item_value(item)}
+            phx-click={if @static_preview?, do: nil, else: item_event(item)}
+            phx-target={if @static_preview?, do: nil, else: item_target(item)}
+            phx-value-action_type={if @static_preview?, do: nil, else: item_value(item)}
+            disabled={@static_preview?}
             data-phase191-focus="dropdown-item"
           >
             <span class="ax-dropdown-item-label">
