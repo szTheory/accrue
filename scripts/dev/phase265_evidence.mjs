@@ -9,8 +9,9 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const PHASE_DIR = ".planning/phases/265-shared-ui-quality-and-owner-feedback-checkpoint";
-const DEFAULT_EVIDENCE = path.join(ROOT, PHASE_DIR, "265-EVIDENCE.json");
-const DEFAULT_FINDINGS = path.join(ROOT, PHASE_DIR, "265-FINDINGS.json");
+const DEFAULT_EVIDENCE = path.join(PHASE_DIR, "265-EVIDENCE.json");
+const DEFAULT_FINDINGS = path.join(PHASE_DIR, "265-FINDINGS.json");
+const ARCHIVE_DIR = ".planning/milestones/v1.71-phases";
 const CATALOG_PATH = ".planning/milestones/v1.69-phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook/256.1-CATALOG.json";
 const DISPOSITIONS = new Set(["fix", "remove", "consolidate", "reshape", "retain-with-reason", "defer"]);
 const TIERS = new Set(["Primitive", "Pattern", "Area", "Screen", "Flow"]);
@@ -40,7 +41,16 @@ function insideRoot(root, relativePath, label) {
   assert(typeof relativePath === "string" && relativePath.length > 0, `${label}: path is required`);
   const absoluteRoot = path.resolve(root);
   const realRoot = realpathSync(absoluteRoot);
-  const absolute = path.resolve(absoluteRoot, relativePath);
+  const phase = /^\.planning\/phases\/(26[2-5]-[a-z0-9-]+)\//.exec(relativePath)?.[1];
+  const archivedPhase = phase && path.join(ARCHIVE_DIR, phase);
+  // Manifests keep the paths that were in use when their evidence was captured.
+  const useArchive = archivedPhase &&
+    !existsSync(path.join(absoluteRoot, ".planning/phases", phase)) &&
+    existsSync(path.join(absoluteRoot, archivedPhase));
+  const location = useArchive
+    ? relativePath.replace(".planning/phases/", `${ARCHIVE_DIR}/`)
+    : relativePath;
+  const absolute = path.resolve(absoluteRoot, location);
   assert(
     absolute === absoluteRoot || absolute.startsWith(`${absoluteRoot}${path.sep}`),
     `${label}: path escapes repository root`,
@@ -160,7 +170,7 @@ function validatePhase264Index(root, artifact, sourceMap) {
   return { images: selectedImages.length, manifests: manifests.size };
 }
 
-function validate(root = ROOT, evidencePath = path.join(root, PHASE_DIR, "265-EVIDENCE.json"), findingsPath = path.join(root, PHASE_DIR, "265-FINDINGS.json")) {
+function validate(root = ROOT, evidencePath = insideRoot(root, DEFAULT_EVIDENCE, "evidence ledger"), findingsPath = insideRoot(root, DEFAULT_FINDINGS, "findings ledger")) {
   const evidence = loadJson(evidencePath, "evidence ledger");
   const findings = loadJson(findingsPath, "findings ledger");
   const sourceMapPath = path.join(root, ".phase265-test-source-map.json");
@@ -321,8 +331,8 @@ function collectTestCopy(tempDir, evidence, findings) {
   }
   writeFileSync(path.join(tempDir, ".phase265-test-source-map.json"), JSON.stringify(sourceMap, null, 2) + "\n");
 
-  const evidencePath = insideRoot(tempDir, path.relative(ROOT, DEFAULT_EVIDENCE), "test-copy evidence ledger");
-  const findingsPath = insideRoot(tempDir, path.relative(ROOT, DEFAULT_FINDINGS), "test-copy findings ledger");
+  const evidencePath = insideRoot(tempDir, DEFAULT_EVIDENCE, "test-copy evidence ledger");
+  const findingsPath = insideRoot(tempDir, DEFAULT_FINDINGS, "test-copy findings ledger");
   mkdirSync(path.dirname(evidencePath), { recursive: true });
   writeFileSync(evidencePath, JSON.stringify(evidence, null, 2) + "\n");
   writeFileSync(findingsPath, JSON.stringify(findings, null, 2) + "\n");
@@ -330,11 +340,11 @@ function collectTestCopy(tempDir, evidence, findings) {
 }
 
 function selfTest() {
-  const evidence = loadJson(DEFAULT_EVIDENCE, "evidence ledger");
-  const findings = loadJson(DEFAULT_FINDINGS, "findings ledger");
+  const evidence = loadJson(insideRoot(ROOT, DEFAULT_EVIDENCE, "evidence ledger"), "evidence ledger");
+  const findings = loadJson(insideRoot(ROOT, DEFAULT_FINDINGS, "findings ledger"), "findings ledger");
   const tempDir = mkdtempSync(path.join(os.tmpdir(), "phase265-evidence-selftest-"));
   try {
-    const liveBaseline = validate(ROOT, DEFAULT_EVIDENCE, DEFAULT_FINDINGS);
+    const liveBaseline = validate();
     const copied = collectTestCopy(tempDir, evidence, findings);
     const copiedBaseline = validate(tempDir, copied.evidencePath, copied.findingsPath);
     const writeCopy = (name, e, f) => {

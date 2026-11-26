@@ -6341,13 +6341,12 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     [flow_return_link] =
       Floki.find(flow_document, "a[data-catalog-return='screen.event.collection']")
 
-    assert "ax-button" in (Floki.attribute(flow_return_link, "class")
-                           |> List.first()
-                           |> String.split())
+    [flow_return_classes] = Floki.attribute(flow_return_link, "class")
+    assert "psb:font-medium" in String.split(flow_return_classes)
 
-    assert "ax-button-secondary" in (Floki.attribute(flow_return_link, "class")
-                                     |> List.first()
-                                     |> String.split())
+    assert Floki.attribute(flow_return_link, "href") == [
+             "../pages/audit_delivery?tab=event_collection_default"
+           ]
 
     for document <- [collection_document, detail_document] do
       subject_actions = Floki.find(document, "a[data-static-action='subject-handoff']")

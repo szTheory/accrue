@@ -46,25 +46,25 @@ defmodule AccrueAdmin.Storybook.Flows.AuditDelivery do
       )
 
     ~H"""
-      <section id={@flow_id} class="ax-stack-lg" data-flow-entry={@flow_id} data-flow-state="journey">
-      <header class="ax-stack-sm">
-        <h1 class="ax-heading-xl">{@contract.title}</h1>
-        <p class="ax-body">{@contract.scope}</p>
-        <p class="ax-body-sm">{@contract.evidence}</p>
+    <section id={@flow_id} class="psb psb:space-y-6 psb:text-slate-700 psb:dark:text-slate-300" data-flow-entry={@flow_id} data-flow-state="journey">
+      <header class="psb psb:space-y-2">
+        <h1 class="psb psb:text-xl psb:font-bold">{@contract.title}</h1>
+        <p class="psb psb:text-sm">{@contract.scope}</p>
+        <p class="psb psb:text-sm">{@contract.evidence}</p>
       </header>
 
-      <ol class="ax-stack-lg ax-flow-steps">
-        <li :for={step <- @steps} id={step.id} class="ax-stack-sm ax-flow-step" data-flow-step={step.id} data-catalog-child={step.entry_id}>
-          <h2 class="ax-heading-md">{step.decision}</h2>
+      <ol class="psb psb:space-y-6">
+        <li :for={step <- @steps} id={step.id} class="psb psb:space-y-2 psb:min-w-0" data-flow-step={step.id} data-catalog-child={step.entry_id}>
+          <h2 class="psb psb:text-base psb:font-semibold">{step.decision}</h2>
           {Phoenix.HTML.raw(step.html)}
         </li>
       </ol>
 
-      <section class="ax-card ax-stack-sm" aria-label="Recovery and return">
-        <h2 class="ax-heading-md">Outcome, recovery, and return</h2>
+      <section class="psb psb:space-y-2 psb:text-sm" aria-label="Recovery and return">
+        <h2 class="psb psb:text-base psb:font-semibold">Outcome, recovery, and return</h2>
         <p>{@contract.outcomes}</p>
         <p>{@contract.recovery}</p>
-        <a class="ax-button ax-button-secondary" href={AdminCatalogStory.return_story_href(@contract.return_context)} data-catalog-return={@contract.return_context.entry_id}>{@contract.return_context.label}</a>
+        <a class="psb psb:font-medium psb:text-indigo-600 psb:dark:text-sky-400" href={AdminCatalogStory.return_story_href(@contract.return_context)} data-catalog-return={@contract.return_context.entry_id}>{@contract.return_context.label}</a>
       </section>
     </section>
     """
