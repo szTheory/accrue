@@ -51,6 +51,16 @@ v1.49 **Realistic Demo App & Adoption Evidence** shipped on **2026-06-02**. The 
 
 **Evidence limits:** Two live-Stripe jobs are skipped by the provider-proof path classifier on doc-only pushes. They are recorded, not claimed. No milestone audit was run for v1.67; requirement evidence comes from the per-phase VERIFICATION files, all `passed`. Milestone tags stay local. See [roadmap archive](milestones/v1.67-ROADMAP.md), [requirements](milestones/v1.67-REQUIREMENTS.md) and [phase records](milestones/v1.67-phases/).
 
+## Current Milestone: v1.72 Admin Invoice Investigation and Storybook Reliability
+
+**Goal:** Help a billing operator explain what remains due on an invoice from the facts Accrue has recorded, and make the composed Event and Recent activity Storybook walkthroughs reliable to navigate and inspect.
+
+**Target features:** Step-local control references in the existing Event and Recent activity walkthroughs, a source-backed invoice queue → detail → filtered return review with corrections where findings warrant them, and a seeded Storybook feedback checkpoint before audit and archive.
+
+**Authority:** The owner approved the v1.72 goal and Phases 266–268 on 2026-11-25, with parallel review limited to milestone direction, scope, and verification efficiency. OpenGSD owns subsequent phase discussion, planning, execution, and verification.
+
+**Scope and evidence:** Existing Admin jobs and Phoenix Storybook, using the current JTBD inventory and v1.71 closeout evidence. Preserve the owner-scoped return path, static preview safety, and mounted behavior. Review the invoice explanation before choosing changes and preserve uncertainty where the record does not establish a reason. The work queue, CLI/API, Portal work, and new billing capabilities require separate scope. See the [roadmap](ROADMAP.md#v172--admin-invoice-investigation-and-storybook-reliability), [requirements](REQUIREMENTS.md), and [working priorities](notes/2026-11-21-admin-ui-quality-continuation.md#v172-kickoff-and-next-priorities).
+
 ## Completed Milestone: v1.71 Systematic Admin UI Quality
 
 **Goal:** Improve selected Admin operator jobs through adversarial Phoenix Storybook slices: make real actions and decision-relevant states visible, correct job misunderstandings and domain language, improve hierarchy/layout, and make shared UI patterns more coherent. Continue the quality program across milestones until supported work reaches diminishing returns.
@@ -150,7 +160,7 @@ The next UI and language effort should first establish audience jobs, personas, 
 <details>
 <summary>Completed v1.66 scope and delivery record</summary>
 
-## Current Milestone: v1.66 Admin Usability and Visual Consistency
+## Completed Milestone: v1.66 Admin Usability and Visual Consistency
 
 **Goal:** Make existing Admin journeys intentional, understandable and consistent through a complete rendered inventory, feedback-led shared refinements, truthful evidence presentation and realistic evaluation data.
 
@@ -877,6 +887,16 @@ The agent leads first-pass whole-job design review and implementation from the c
 
 ## Requirements
 
+### Active v1.72 — Admin Invoice Investigation and Storybook Reliability
+
+- [ ] **UIQ-14** — Reliable controls in the composed Event and Recent activity Storybook walkthroughs (Phase 266).
+- [ ] **UIQ-15** — Source-backed remaining balance and collection explanation on invoice detail (Phase 267).
+- [ ] **UIQ-16** — Scoped invoice investigation and filtered return through the retained controls (Phase 267).
+- [ ] **UIQ-17** — Seeded Storybook feedback checkpoint and bounded follow-up (Phase 268).
+- [ ] **UIQ-18** — Ranked next Admin job or documented diminishing-returns recommendation (Phase 268).
+
+See the [atomic requirements and traceability](REQUIREMENTS.md).
+
 ### Validated v1.71 — Systematic Admin UI Quality
 
 - **UIQ-07..UIQ-08** — make the Audit Events → billing record → same filtered list job coherent, scope-safe, and visibly reviewable through its retained Storybook path(s) (Phase 262; validated).
@@ -1248,4 +1268,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-23 after Phase 264 verification and transition to Phase 265.*
+*Last updated: 2026-11-25 at the v1.72 kickoff.*

@@ -27,8 +27,21 @@
 - ✅ **v1.69 Audience & Brand-Aligned Admin Experience** — Phases 255–258 (completed 2026-11-20; 18 phases, 101 plans) — [archive](milestones/v1.69-ROADMAP.md)
 - ✅ **v1.70 Admin UI Quality Continuation** — Phases 259–261 (completed locally 2026-11-21) — [archive](milestones/v1.70-ROADMAP.md)
 - ✅ **v1.71 Systematic Admin UI Quality** — Phases 262–265 (completed locally 2026-11-25) — [archive](milestones/v1.71-ROADMAP.md)
+- 🚧 **v1.72 Admin Invoice Investigation and Storybook Reliability** — Phases 266–268 (approved 2026-11-25)
+
+## v1.72 — Admin Invoice Investigation and Storybook Reliability
+
+**Status:** Approved. Phase 266 is ready for OpenGSD discussion. Numbering continues from the [v1.71 archive](milestones/v1.71-ROADMAP.md).
+
+**Goal:** Make the composed Event and Recent activity walkthroughs reliable to navigate, then review how invoice detail explains the remaining balance and collection state after opening an invoice from the filtered queue.
+
+[Requirements](REQUIREMENTS.md) · [Kickoff, evidence, and priorities](notes/2026-11-21-admin-ui-quality-continuation.md#v172-kickoff-and-next-priorities)
 
 ## Phases
+
+- [ ] **Phase 266: Event and Recent activity walkthrough reliability** — Resolve controls and references within their intended Storybook step.
+- [ ] **Phase 267: Invoice detail explanation and filtered return** — Review and improve the investigation of an invoice's balance and collection state where evidence warrants a change.
+- [ ] **Phase 268: Seeded Storybook review and next Admin priority** — Review affected walkthroughs with the owner and rank the next job before audit and archive.
 
 <details>
 <summary>✅ v1.69 Audience & Brand-Aligned Admin Experience — COMPLETED 2026-11-20</summary>
@@ -71,6 +84,39 @@ All six requirements and three phase verifications passed. The payment and refun
 
 ## Phase Details
 
+### Phase 266: Event and Recent activity walkthrough reliability
+
+**Goal:** A reviewer can use the controls in either composed job and reach the intended step.
+**Depends on**: None
+**Requirements**: UIQ-14
+**Success criteria**:
+
+1. Both composed documents have unique IDs. Rendered labels, focus targets, disclosure references, and applicable control targets resolve exactly once within the intended specimen. Walkthrough links still reach their intended step anchors.
+2. The retained step anchors, links and inert preview controls still serve the same walkthrough tasks. Relevant mounted IDs and verified scoped handoffs keep their behavior.
+3. Reuse the Invoice and Payment precedent where it fits. Recheck the changed shared owners and affected consumers using a focused browser check and matching mounted evidence. [Tracked issue](todos/pending/2026-11-25-admin-storybook-event-activity-composed-ids.md)
+
+### Phase 267: Invoice detail explanation and filtered return
+
+**Goal:** A billing operator can trace what remains due and what Accrue knows about collection, then resume the same invoice queue.
+**Depends on**: Phase 266
+**Requirements**: UIQ-15, UIQ-16
+**Success criteria**:
+
+1. Review `flow.invoice-investigation` from the filtered queue through the matching detail and back. Identify the operator's question, visible evidence, retained controls, eligibility, and outcomes. Correct observed gaps in purpose, hierarchy, wording, or reachability and record what the review supports retaining.
+2. The ordinary, partial-payment, and applicable failure or missing-evidence examples make balance, payment history, due date, and any relevant tax or ownership context legible. Explain missing cause data plainly and preserve the distinctions between an absent due date and an unavailable fact, and between unloaded activity and confirmed empty history.
+3. The reviewed job keeps its authorized owner and supported query on return. Changed affordances and meaningful states are visible in the composed preview. Confirm the current fixture's return filter before reusing older browser assertions. Use existing scoped mounted coverage for unchanged claims and focused Fake-backed checks for affected behavior. [Phase 265 review](milestones/v1.71-phases/265-shared-ui-quality-and-owner-feedback-checkpoint/265-UI-REVIEW.md#next-supported-job)
+
+### Phase 268: Seeded Storybook review and next Admin priority
+
+**Goal:** Resolve in-scope feedback on the selected work and make the next Admin priority a decision supported by current evidence.
+**Depends on**: Phase 267
+**Requirements**: UIQ-17, UIQ-18
+**Success criteria**:
+
+1. Finish agent first-pass and independent review, plus affected automated checks. Refresh the stable seeded Phoenix Storybook in the background and verify the representative ordinary, failure, and stress examples. Share direct links with a short walkthrough before final audit and archive.
+2. Link owner observations to the catalog, job, scenario, and owning source. Fix and recheck in-scope findings in one bounded pass unless a specific defect warrants reopening. Bring scope-changing feedback to the owner for a decision. Owner feedback informs design judgment. Operator comprehension remains unmeasured.
+3. Re-rank Recovery and Webhooks alongside other open Admin work by operator impact, shared reach, evidence confidence, and cost. Record supported next work, deferred findings with reopening evidence, and a stop recommendation if remaining benefit no longer justifies the cost.
+
 <details>
 <summary>✅ v1.71 Systematic Admin UI Quality — COMPLETED LOCALLY 2026-11-25</summary>
 
@@ -79,6 +125,14 @@ Audit Events preserves filtered billing handoffs. Payment shows the eligible ref
 [Audit](milestones/v1.71-MILESTONE-AUDIT.md) · [Requirements](milestones/v1.71-REQUIREMENTS.md) · [Phase records](milestones/v1.71-phases/)
 
 </details>
+
+## Progress
+
+| Phase | Plans Complete | Status | Completed |
+|---|---|---|---|
+| 266. Event and Recent activity walkthrough reliability | 0/0 | Ready for discussion | — |
+| 267. Invoice detail explanation and filtered return | 0/0 | Not started | — |
+| 268. Seeded Storybook review and next Admin priority | 0/0 | Not started | — |
 
 ## Planning Doctrine
 
@@ -98,13 +152,13 @@ These are directional priorities, not approved future milestones. Refresh them a
 
 | Priority | Candidate horizon | Entry trigger |
 |---|---|---|
-| 1 | Rank the reproduced Event preview ID issue and the invoice detail explanation review. | Confirm whether focus, labels and disclosures resolve within their intended specimens, and whether invoice detail connects diagnostic evidence to the operator’s question. |
-| 2 | Continue through remaining Admin jobs; sequence Recovery, Webhooks, Connect, and coupons by reproduced operator impact. | Phase 265 ranks remaining findings. A specific blocked decision, clipped control, shared regression, or new owner/adopter observation can reopen the owning job. Start from the [Payment and refund feedback](notes/2026-11-21-admin-storybook-realistic-billing-scenarios.md) and [adversarial rubric](notes/2026-11-21-admin-storybook-adversarial-review.md). |
+| 1 | **v1.72 approved:** Event and Recent activity preview IDs, invoice detail explanation, and seeded review. | Phase 265 reproduced Event ID collisions and recorded Activity warnings. Invoice detail is the next review question after the invoice queue changes. |
+| 2 | Continue through remaining Admin jobs, ranked by reproduced operator impact. | Phase 268 re-ranks Recovery, Webhooks, Connect, and coupons. A blocked decision, inaccessible action, shared regression, or new owner/adopter observation can reopen the affected job. Use the [realistic scenarios](notes/2026-11-21-admin-storybook-realistic-billing-scenarios.md) and [adversarial rubric](notes/2026-11-21-admin-storybook-adversarial-review.md). |
 | 3 | Reassess remaining visual evidence limits and curated stories after selected jobs improve. | New evidence can change a design decision or verify a selected fix; no screenshot-count target. |
 | 4 | Consider host-brand-aware Portal customer journeys. | Admin work has diminishing returns and a concrete adopter or host need authorizes a separate scope. |
 
-Consider the [Needs attention queue seed](seeds/SEED-261121-td4-billing-operator-work-queue.md) when reviewing Admin priorities. Re-rank it if operators repeatedly miss actionable work across existing destinations. Keep the [agent-facing CLI seed](seeds/SEED-261125-113-agent-facing-cli-api.md) for a later kickoff after the owner judges the Admin/operator UI to be in a good spot or at diminishing returns; it needs concrete adopter or operational evidence and does not change v1.71 scope.
+Consider the [Needs attention queue seed](seeds/SEED-261121-td4-billing-operator-work-queue.md) when operators repeatedly miss actionable work across existing destinations. Consider the [agent-facing CLI seed](seeds/SEED-261125-113-agent-facing-cli-api.md) at a later kickoff after the owner calls diminishing returns on Admin work and concrete adopter or operational evidence supports it.
 
 ## Next
 
-v1.71 is archived locally. Compare the [Event and Activity preview ID issue](todos/pending/2026-11-25-admin-storybook-event-activity-composed-ids.md) with the [invoice detail explanation review](milestones/v1.71-phases/265-shared-ui-quality-and-owner-feedback-checkpoint/265-UI-REVIEW.md#next-supported-job) at the next owner-approved kickoff. The [working priorities](notes/2026-11-21-admin-ui-quality-continuation.md) and [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md) carry forward.
+Start Phase 266 with `$gsd-discuss-phase 266`. The [working priorities](notes/2026-11-21-admin-ui-quality-continuation.md#v172-kickoff-and-next-priorities) and [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md) carry forward.

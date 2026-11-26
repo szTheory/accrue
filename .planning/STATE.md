@@ -1,20 +1,19 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.71
-milestone_name: Systematic Admin UI Quality
-status: Awaiting next milestone
-stopped_at: Phase 265 complete — all phases complete
-last_updated: "2026-11-26T04:12:06.248Z"
+milestone: v1.72
+milestone_name: Admin Invoice Investigation and Storybook Reliability
+status: planning
+last_updated: "2026-11-26T04:40:24.494Z"
 last_activity: 2026-11-25
-last_activity_desc: Milestone v1.71 completed and archived
-state_head: 3191aa56bcd9dc625e4c3d1036921840d28c02ca
+last_activity_desc: Milestone v1.72 roadmap initialized
 progress:
-  total_phases: 4
-  completed_phases: 4
-  total_plans: 12
-  completed_plans: 12
-  percent: 100
-current_phase: 265
+  total_phases: 3
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
+current_phase: 266
+current_phase_name: Event and Recent activity walkthrough reliability
 ---
 
 # Project State
@@ -28,10 +27,11 @@ See: .planning/PROJECT.md (updated 2026-11-25)
 
 **Previous milestone:** v1.69 Audience & Brand-Aligned Admin Experience is archived locally with a `tech_debt` override closeout. The audit records 16/16 requirements, 17/18 phase verifications, 5/5 integration seams, and 5/5 end-to-end flows. See [the v1.69 milestone audit](milestones/v1.69-MILESTONE-AUDIT.md).
 **Latest completed milestone:** v1.71 Systematic Admin UI Quality is archived locally. All four phases and seven requirements passed. [Milestone audit](milestones/v1.71-MILESTONE-AUDIT.md) · [Roadmap](milestones/v1.71-ROADMAP.md) · [Requirements](milestones/v1.71-REQUIREMENTS.md)
+**Current milestone:** v1.72 Admin Invoice Investigation and Storybook Reliability is approved. Phases 266–268 cover composed Event and Recent activity control references, invoice detail explanation and return, and the seeded owner checkpoint. [Roadmap](ROADMAP.md) · [Requirements](REQUIREMENTS.md)
 **Previous Admin milestone:** v1.70 Admin UI Quality Continuation is archived locally. [Milestone audit](milestones/v1.70-MILESTONE-AUDIT.md)
 **Accepted evidence limit:** Phase 257.13 remains `gaps_found`: six of 142 assigned visual cases have exact current visual-region matches and 136 remain unassessed. The owner accepted this limit on 2026-11-20. Operator comprehension remains unmeasured and nonblocking under the approved automated-check and independent-review contract.
 **Delivery boundary:** Local implementation, verification and milestone archive. The mounted browser and refund checks used isolated test data and the Fake processor.
-**Next action:** v1.71 is archived locally. Compare the [Event and Activity preview ID issue](todos/pending/2026-11-25-admin-storybook-event-activity-composed-ids.md) with the [invoice detail explanation review](milestones/v1.71-phases/265-shared-ui-quality-and-owner-feedback-checkpoint/265-UI-REVIEW.md#next-supported-job) at the next owner-approved kickoff. The [working priorities](notes/2026-11-21-admin-ui-quality-continuation.md) and [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md) carry forward. The invoice owner checkpoint is complete. The [Phase 263 flags](milestones/v1.71-phases/263-payment-refund-action-visibility-and-flow-parity/263-VERIFICATION.md) remain unresolved under the owner’s carry-forward decision.
+**Next action:** Start `$gsd-discuss-phase 266`. The upstream scope review is recorded in the [working priorities](notes/2026-11-21-admin-ui-quality-continuation.md#v172-kickoff-and-next-priorities); [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md) carries forward. The [Phase 263 flags](milestones/v1.71-phases/263-payment-refund-action-visibility-and-flow-parity/263-VERIFICATION.md) remain unresolved under the owner's carry-forward decision.
 
 [Pre-kickoff worktree checkpoint and wider verification findings](notes/2026-11-21-pre-milestone-worktree-checkpoint.md)
 
@@ -40,6 +40,8 @@ See: .planning/PROJECT.md (updated 2026-11-25)
 Four historical working directories remain under `.planning/phases` (200, 233, 240, and 246), each with an existing archive under its original milestone. The v1.71 cleanup archived only Phases 262–265.
 
 v1.71 continued at Phase 262 from the authoritative v1.70 archive. The installed GSD init query's v1.67 completion/archive pointer is stale. The kickoff used GSD's scoped milestone state writer and skipped the stock unscoped `phases.clear` to preserve those four folders; no global GSD installation change is required for planning. [Integrity note](notes/2026-11-21-admin-ui-quality-continuation.md#gsd-kickoff-integrity-note-21-november-2026)
+
+v1.72 continues at Phase 266 from the authoritative v1.71 archive. The same GSD query still reports v1.67. The kickoff used the scoped milestone switch and preserved the already archived historical folders.
 
 ## Deferred Verification
 
@@ -51,10 +53,10 @@ The owner accepted the specific visual-evidence deferral on 2026-11-20 to unbloc
 
 ## Current Position
 
-Phase: Milestone v1.71 complete
+Phase: 266 of 268 — Event and Recent activity walkthrough reliability
 Plan: —
-Status: Awaiting next milestone
-Last activity: 2026-11-25 — Milestone v1.71 completed and archived
+Status: Ready for discussion
+Last activity: 2026-11-25 — Milestone v1.72 roadmap initialized
 
 ## Performance Metrics
 
@@ -941,6 +943,7 @@ Last activity: 2026-11-25 — Milestone v1.71 completed and archived
 
 ### Pending Todos
 
+- [2026-11-25] [ui] Give composed Event and Activity Storybook screens local DOM IDs — Phase 266 ([todo](todos/pending/2026-11-25-admin-storybook-event-activity-composed-ids.md))
 - [2026-11-11] [ui] Clarify Admin navigation counts and invoice naming — [todo file](.planning/todos/pending/2026-11-11-clarify-admin-navigation-counts-and-invoice-naming.md)
 - [2026-11-11] [ui] Recompose Recent activity hierarchy — [todo file](.planning/todos/pending/2026-11-11-recompose-recent-activity-hierarchy.md)
 - [2026-11-11] [ui] Recompose recovery controls funnel and empty states — [todo file](.planning/todos/pending/2026-11-11-recompose-recovery-controls-funnel-and-empty-states.md)
@@ -1099,7 +1102,7 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 ## Session Continuity
 
 Last session: 2026-11-26T02:02:43.716Z
-Stopped at: Phase 265 complete — all phases complete
+Stopped at: v1.72 kickoff complete, Phase 266 ready for OpenGSD discussion
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
@@ -1230,4 +1233,4 @@ any published package. Closed -- no decision pending, no remediation warranted.
 ## Operator Next Steps
 
 
-- Start the next milestone with $gsd-new-milestone
+- Start Phase 266 with `$gsd-discuss-phase 266`.
