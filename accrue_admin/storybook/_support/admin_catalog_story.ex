@@ -151,7 +151,6 @@ if Mix.env() != :prod do
 
         <p :if={@compact?} class="psb psb:px-4 psb:py-2 psb:text-sm psb:bg-slate-50 psb:dark:bg-slate-800 psb:text-slate-700 psb:dark:text-slate-300">
           <strong>Admin preview</strong>
-          <span class="psb psb:pl-2">Sample data · controls are not connected</span>
         </p>
 
         <section aria-label="Production screen preview" data-catalog-production-renderer={@entry.production_renderer}>
@@ -440,6 +439,7 @@ if Mix.env() != :prod do
          ) do
       assigns =
         AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios.assigns!(entry.id, state)
+        |> Map.put(:storybook_static_preview?, true)
         |> Map.put(:storybook_global_search_id, global_search_id)
         |> Map.put(:storybook_dom_id_suffix, dom_id_suffix)
 
@@ -880,6 +880,7 @@ if Mix.env() != :prod do
          ) do
       assigns =
         AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios.assigns!(entry.id, state)
+        |> Map.put(:storybook_static_preview?, true)
 
       Phoenix.LiveViewTest.__render_component__(
         AccrueAdmin.Endpoint,

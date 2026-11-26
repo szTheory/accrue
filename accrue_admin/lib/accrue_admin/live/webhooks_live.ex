@@ -948,7 +948,14 @@ defmodule AccrueAdmin.Live.WebhooksLive do
 
   defp webhook_link(row, mount_path, owner_scope, params, presentation) do
     {id_value, id_kind} = webhook_identifier(row)
-    return_path = ScopedPath.build(mount_path, "/webhooks", owner_scope, Map.take(params, ~w(type status livemode)))
+
+    return_path =
+      ScopedPath.build(
+        mount_path,
+        "/webhooks",
+        owner_scope,
+        Map.take(params, ~w(type status livemode))
+      )
 
     assigns = %{
       href:

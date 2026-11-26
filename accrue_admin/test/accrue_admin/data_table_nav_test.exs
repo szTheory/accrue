@@ -99,11 +99,26 @@ defmodule AccrueAdmin.DataTableNavTest do
     test "pushes history for missing, malformed, multi-field, and non-q targets" do
       assert DataTableNav.filter_patch_options(%{"q" => "Northstar"}) == [replace: false]
       assert DataTableNav.filter_patch_options(%{"_target" => ["q"]}) == [replace: false]
-      assert DataTableNav.filter_patch_options(%{"_target" => ["q"], "q" => ["Northstar"]}) == [replace: false]
-      assert DataTableNav.filter_patch_options(%{"_target" => "q", "q" => "Northstar"}) == [replace: false]
-      assert DataTableNav.filter_patch_options(%{"_target" => ["filters", "q"], "q" => "Northstar"}) == [replace: false]
-      assert DataTableNav.filter_patch_options(%{"_target" => ["q", "owner_type"]}) == [replace: false]
-      assert DataTableNav.filter_patch_options(%{"_target" => ["has_default_payment_method"]}) == [replace: false]
+
+      assert DataTableNav.filter_patch_options(%{"_target" => ["q"], "q" => ["Northstar"]}) == [
+               replace: false
+             ]
+
+      assert DataTableNav.filter_patch_options(%{"_target" => "q", "q" => "Northstar"}) == [
+               replace: false
+             ]
+
+      assert DataTableNav.filter_patch_options(%{
+               "_target" => ["filters", "q"],
+               "q" => "Northstar"
+             }) == [replace: false]
+
+      assert DataTableNav.filter_patch_options(%{"_target" => ["q", "owner_type"]}) == [
+               replace: false
+             ]
+
+      assert DataTableNav.filter_patch_options(%{"_target" => ["has_default_payment_method"]}) ==
+               [replace: false]
     end
   end
 

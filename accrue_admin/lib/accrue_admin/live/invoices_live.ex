@@ -7,14 +7,12 @@ defmodule AccrueAdmin.Live.InvoicesLive do
 
   alias Accrue.Billing.{Customer, Invoice}
   alias Accrue.Repo
-  alias AccrueAdmin.Components.BillingContext
 
   alias AccrueAdmin.Components.{
     AppShell,
     DataTable,
     FilterChipBar,
     FlashGroup,
-    IdBadge,
     MoneyFormatter,
     PageHeader,
     StatStrip,
@@ -129,15 +127,6 @@ defmodule AccrueAdmin.Live.InvoicesLive do
       active_organization_name={@active_organization_name}
     >
       <section class="ax-page">
-        <p
-          :if={@storybook_static_preview?}
-          class="ax-caption ax-mb-md"
-          data-static-preview="invoice-collection"
-          data-role="storybook-static-invoice-collection"
-        >
-          This static sample does not apply invoice filters or open mounted records.
-        </p>
-
         <PageHeader.page_header
           breadcrumb_group="Billing"
           breadcrumbs={[
@@ -150,15 +139,18 @@ defmodule AccrueAdmin.Live.InvoicesLive do
           </:description>
 
           <:stat_strip>
-            <StatStrip.stat_strip label={Copy.invoices_kpi_section_aria_label()}>
-              <:stat label={Copy.invoices_kpi_open_label()} value={Integer.to_string(@summary.open_count)} />
-              <:stat label={Copy.invoices_kpi_paid_label()} value={Integer.to_string(@summary.paid_count)} />
-              <:stat
-                label={Copy.invoices_kpi_uncollectible_label()}
-                value={Integer.to_string(@summary.uncollectible_count)}
-                tone={if @summary.uncollectible_count > 0, do: "amber"}
-              />
-            </StatStrip.stat_strip>
+            <div class="ax-stack-xs">
+              <p class="ax-label">All invoices in this account</p>
+              <StatStrip.stat_strip label={Copy.invoices_kpi_section_aria_label()}>
+                <:stat label={Copy.invoices_kpi_open_label()} value={Integer.to_string(@summary.open_count)} />
+                <:stat label={Copy.invoices_kpi_paid_label()} value={Integer.to_string(@summary.paid_count)} />
+                <:stat
+                  label={Copy.invoices_kpi_uncollectible_label()}
+                  value={Integer.to_string(@summary.uncollectible_count)}
+                  tone={if @summary.uncollectible_count > 0, do: "amber"}
+                />
+              </StatStrip.stat_strip>
+            </div>
           </:stat_strip>
 
         </PageHeader.page_header>
@@ -183,28 +175,26 @@ defmodule AccrueAdmin.Live.InvoicesLive do
           show_empty_clear={false}
           clear_href={@table_path}
           columns={[
-            %{width: 27, label: Copy.invoices_column_invoice(), render: &invoice_identity_cell(&1, @admin_mount_path, @current_owner_scope, @collection_return, :table, @storybook_static_preview?)},
-            %{width: 14, label: Copy.invoices_column_status(), render: &status_summary/1},
-            %{width: 18, label: Copy.invoices_column_balance(), render: &balance_summary/1},
-            %{width: 14, label: Copy.invoices_column_due_date(), render: &due_date_summary(&1, :table)},
-            %{width: 13,
+            %{width: 30, label: Copy.invoices_column_invoice(), render: &invoice_identity_cell(&1, @admin_mount_path, @current_owner_scope, @collection_return, @storybook_static_preview?)},
+            %{width: 13, label: Copy.invoices_column_status(), render: &status_summary/1},
+            %{width: 22, label: Copy.invoices_column_balance(), render: &balance_summary/1},
+            %{width: 18, label: Copy.invoices_column_due_date(), render: &due_date_summary(&1, :table)},
+            %{width: 17,
               id: :collection_method,
               label: Copy.invoices_column_collection(),
               render: &collection_method_summary/1
-            },
-            %{width: 14, label: Copy.invoices_column_billing_signals(), render: &billing_signals_cell/1}
+            }
           ]}
-          card_title={&invoice_identity_cell(&1, @admin_mount_path, @current_owner_scope, @collection_return, :card, @storybook_static_preview?)}
+          card_title={&invoice_identity_cell(&1, @admin_mount_path, @current_owner_scope, @collection_return, @storybook_static_preview?)}
           card_fields={[
             %{label: Copy.invoices_column_status(), render: &status_summary/1},
             %{label: Copy.invoices_column_balance(), render: &balance_summary/1},
-            %{label: Copy.invoices_column_due_date(), render: &due_date_summary(&1, :card)},
             %{
               id: :collection_method,
               label: Copy.invoices_column_collection(),
               render: &collection_method_summary/1
             },
-            %{label: Copy.invoices_column_billing_signals(), render: &billing_signals_cell/1}
+            %{label: Copy.invoices_column_due_date(), render: &due_date_summary(&1, :card)}
           ]}
           filter_fields={invoice_filter_fields()}
           empty_action_href={if empty_reason(@params, @summary) == "queue", do: clear_all_href(@params, @table_path), else: @table_path}
@@ -215,10 +205,35 @@ defmodule AccrueAdmin.Live.InvoicesLive do
           filtered_empty_copy={empty_copy(@params, @summary)}
         >
           <:list_status :let={status}>
-            <div :if={@storybook_static_preview?} class="ax-stack-xs">
-              <p class="ax-label" role="status">
-                Filters and invoice-view changes are unavailable in this static sample.
-              </p>
+            <div :if={@storybook_static_preview?} class="ax-stack-sm">
+              <span
+                class="ax-badge"
+                aria-label="Preview only. Search and filters do not change these results."
+                title="Search and filters are shown for review; they do not change these results."
+                data-role="invoice-filter-preview-label"
+              >Preview only</span>
+              <DataTable.view_nav
+                label="Invoice view"
+                items={invoice_view_items(@params, @table_path)}
+                static_preview?={true}
+              />
+              <DataTable.filter_toolbar
+                id="invoices-preview"
+                filter_fields={invoice_filter_fields()}
+                filter_params={@filters}
+                path={@table_path}
+                clear_href={@table_path}
+                clear_visible={false}
+                preserve_params={preserved_params(@params)}
+                static_preview?={true}
+              />
+              <FilterChipBar.filter_chip_bar
+                compact={true}
+                items={preview_filter_chips(@params, @table_path)}
+                label="Matching invoices"
+                result_count={status.result_count}
+                result_label={Copy.invoices_list_matching_result_label_pair()}
+              />
             </div>
             <div
               :if={!@storybook_static_preview?}
@@ -227,10 +242,10 @@ defmodule AccrueAdmin.Live.InvoicesLive do
               aria-label="Invoice filters, view, and results"
               data-ax-page-filter-toolbar
             >
-              <DataTable.view_nav label="Invoice view" items={[
-                %{label: Copy.invoices_list_default_lens_label(), current: invoice_view(@params) == :queue, href: invoice_view_href(@params, @table_path, :queue)},
-                %{label: Copy.invoices_list_all_lens_label(), current: invoice_view(@params) == :all, href: invoice_view_href(@params, @table_path, :all)}
-              ]} />
+              <DataTable.view_nav
+                label="Invoice view"
+                items={invoice_view_items(@params, @table_path)}
+              />
               <DataTable.filter_toolbar
                 id="invoices"
                 filter_fields={invoice_filter_fields()}
@@ -245,7 +260,7 @@ defmodule AccrueAdmin.Live.InvoicesLive do
               items={work_queue_chips(@params, @table_path)}
               label="Invoice view"
               result_count={status.result_count}
-              result_label={Copy.invoices_list_result_label_pair()}
+              result_label={Copy.invoices_list_matching_result_label_pair()}
               clear_all_label={Copy.data_table_clear_filters_label()}
             />
             </div>
@@ -295,20 +310,11 @@ defmodule AccrueAdmin.Live.InvoicesLive do
   defp count_invoices(query, status),
     do: query |> where([invoice], invoice.status == ^status) |> Repo.aggregate(:count, :id)
 
-  defp billing_signals_cell(row) do
-    assigns = %{row: row}
-
-    ~H"""
-    <BillingContext.billing_context row={@row} />
-    """
-  end
-
   defp invoice_identity_cell(
          row,
          mount_path,
          owner_scope,
          collection_return,
-         surface,
          static_preview?
        ) do
     invoice_href =
@@ -323,15 +329,12 @@ defmodule AccrueAdmin.Live.InvoicesLive do
       )
 
     invoice_label = row.number || row.processor_id || row.id
-    processor_id = row.processor_id || to_string(row.id)
 
     assigns = %{
       invoice_href: invoice_href,
       invoice_label: invoice_label,
       customer_href: customer_href,
       customer_label: customer_label(row),
-      badge_id: "ax-id-badge-invoice-#{surface}-#{row.id}",
-      processor_id: processor_id,
       static_preview?: static_preview?
     }
 
@@ -345,14 +348,6 @@ defmodule AccrueAdmin.Live.InvoicesLive do
       <:secondary>
         <span :if={@static_preview?} class="ax-record-label ax-muted" title={@customer_label}><%= @customer_label %></span>
         <.link :if={!@static_preview?} href={@customer_href} class="ax-record-label ax-muted" title={@customer_label}><%= @customer_label %></.link>
-        <span
-          :if={@static_preview?}
-          id={@badge_id}
-          class="ax-id-badge ax-id-badge-plain"
-          data-role="storybook-static-invoice-id"
-          title={@processor_id}
-        ><%= @processor_id %></span>
-        <IdBadge.id_badge :if={!@static_preview?} id={@badge_id} id_value={@processor_id} label="Copy invoice ID" copy_label="invoice ID" variant="plain" />
       </:secondary>
     </DataTable.identity_cell>
     """
@@ -387,6 +382,13 @@ defmodule AccrueAdmin.Live.InvoicesLive do
   defp due_date_summary(%{due_date: %Date{} = due_date}, _presentation),
     do: Date.to_iso8601(due_date)
 
+  defp due_date_summary(
+         %{due_date: nil, collection_method: method},
+         _presentation
+       )
+       when method in [:charge_automatically, "charge_automatically", "automatic"],
+       do: Copy.invoices_due_date_no_due()
+
   defp due_date_summary(_row, _presentation), do: Copy.invoices_due_date_unavailable()
 
   defp overdue?(%{status: :open, due_date: %DateTime{} = due_date}) do
@@ -398,14 +400,25 @@ defmodule AccrueAdmin.Live.InvoicesLive do
   defp balance_summary(row) do
     assigns = %{
       value: format_money(row.amount_remaining_minor, row.currency),
-      detail:
-        "#{format_money(row.amount_paid_minor, row.currency)} paid of #{format_money(row.amount_due_minor, row.currency)}"
+      detail: balance_detail(row)
     }
 
     ~H"""
     <DataTable.value_cell value={@value} detail={@detail} />
     """
   end
+
+  defp balance_detail(%{
+         amount_paid_minor: amount_paid_minor,
+         amount_due_minor: amount_due_minor,
+         currency: currency
+       })
+       when is_integer(amount_paid_minor) and amount_paid_minor > 0 and
+              is_integer(amount_due_minor) do
+    "Paid #{format_money(amount_paid_minor, currency)} of #{format_money(amount_due_minor, currency)} total"
+  end
+
+  defp balance_detail(_row), do: nil
 
   defp collection_method_summary(row),
     do: Copy.invoices_collection_method_label(row.collection_method)
@@ -445,12 +458,6 @@ defmodule AccrueAdmin.Live.InvoicesLive do
             {"void", Copy.invoices_filter_status_void()}
           ]
         ]
-      },
-      %{
-        id: :customer_id,
-        secondary: true,
-        label: Copy.invoices_filter_customer_id(),
-        placeholder: Copy.invoices_filter_customer_id()
       },
       %{
         id: :collection_method,
@@ -523,7 +530,28 @@ defmodule AccrueAdmin.Live.InvoicesLive do
     filter_chips
   end
 
+  defp preview_filter_chips(params, table_path) do
+    params
+    |> work_queue_chips(table_path)
+    |> Enum.map(&Map.delete(&1, :remove_href))
+  end
+
   defp invoice_view(params), do: if(Map.get(params, "view") == "all", do: :all, else: :queue)
+
+  defp invoice_view_items(params, table_path) do
+    [
+      %{
+        label: Copy.invoices_list_default_lens_label(),
+        current: invoice_view(params) == :queue,
+        href: invoice_view_href(params, table_path, :queue)
+      },
+      %{
+        label: Copy.invoices_list_all_lens_label(),
+        current: invoice_view(params) == :all,
+        href: invoice_view_href(params, table_path, :all)
+      }
+    ]
+  end
 
   defp invoice_view_href(params, table_path, :queue) do
     params

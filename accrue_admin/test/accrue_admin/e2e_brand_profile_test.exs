@@ -65,7 +65,8 @@ defmodule AccrueAdmin.E2E.BrandProfileTest do
   end
 
   test "an absent profile keeps the self-contained E2E branding" do
-    error = assert_raise Mix.Error, ~r/Phase 252 E2E identity is incomplete/, fn -> Server.start!() end
+    error =
+      assert_raise Mix.Error, ~r/Phase 252 E2E identity is incomplete/, fn -> Server.start!() end
 
     assert Exception.message(error) =~ "endpoint startup"
 

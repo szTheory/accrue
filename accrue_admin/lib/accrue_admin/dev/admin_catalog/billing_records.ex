@@ -300,7 +300,21 @@ if Mix.env() != :prod do
           state(
             "default",
             true,
-            "A query-targeted open invoice row is rendered through the production list component.",
+            "The open invoice queue shows three realistic records that need collection.",
+            renderer.path,
+            @page_story
+          ),
+          state(
+            "search",
+            true,
+            "A search for INV-2026-0042 narrows the queue to one matching open invoice.",
+            renderer.path,
+            @page_story
+          ),
+          state(
+            "send_invoice",
+            true,
+            "A customer invoice with an explicit payment deadline uses the send-invoice collection method.",
             renderer.path,
             @page_story
           ),
@@ -357,6 +371,7 @@ if Mix.env() != :prod do
           "permission" => "non-applicable to render/1",
           "failure" => "non-applicable without a renderer-owned failure assign",
           "success" => "default",
+          "collection_method" => "send_invoice",
           "unknown" => "record source identity remains distinct from display labels",
           "long_content" => "long_content",
           "duplicate_labels" => "duplicate_labels"
@@ -747,7 +762,7 @@ if Mix.env() != :prod do
           "Confirm Riverside Dental and the $125.00 open balance",
           "Review invoice and related evidence",
           "If tax finalization failed, repair the customer tax location before retrying",
-          "Return to the same filtered invoice queue"
+          "Return to the same invoice queue and owner scope"
         ],
         domain_language: [
           "invoice",
@@ -818,7 +833,7 @@ if Mix.env() != :prod do
               order: 1,
               entry_id: @invoice_collection_id,
               state: "default",
-              decision: "Find INV-2026-0042 in the filtered invoice queue"
+              decision: "Find INV-2026-0042 in invoices needing collection"
             },
             %{
               id: "invoice-review",
@@ -854,7 +869,7 @@ if Mix.env() != :prod do
           return_context: %{
             entry_id: @invoice_collection_id,
             href: "#invoice-entry",
-            source_href: "/billing/invoices?org=storybook-customer-billing&q=INV-2026-0042"
+            source_href: "/billing/invoices?org=storybook-customer-billing&status=open"
           },
           controls: [
             %{

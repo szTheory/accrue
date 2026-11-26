@@ -3669,7 +3669,7 @@ async function seedAdminCatalogStorybook(page) {
       coupons: 6,
       customers: 3,
       events: 6,
-      invoices: 4,
+      invoices: 5,
       promotion_codes: 7,
       subscriptions: 3,
       webhooks: 5,

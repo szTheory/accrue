@@ -75,9 +75,9 @@ defmodule AccrueAdmin.CopyTest do
     refute_vague_copy!(states)
   end
 
-  test "billing ownership and tax use one concise shared column label" do
+  test "billing ownership and tax keep a shared label outside the invoice queue" do
     assert Copy.billing_owner_tax_label() == "Ownership and tax"
-    assert Copy.invoices_column_billing_signals() == Copy.billing_owner_tax_label()
+    assert Copy.invoices_column_collection() == "Collection method"
   end
 
   test "CPY-02 destructive and consequential helpers name object, billing effect, and audit consequence" do
@@ -382,7 +382,8 @@ defmodule AccrueAdmin.CopyTest do
   end
 
   test "routine collection labels are humanized while unknown values stay unknown" do
-    assert Copy.invoices_collection_method_label(:charge_automatically) == "Automatic"
+    assert Copy.invoices_collection_method_label(:charge_automatically) == "Auto-charge"
+    assert Copy.invoices_collection_method_label("automatic") == "Auto-charge"
     assert Copy.invoices_collection_method_label("send_invoice") == "Send invoice"
     assert Copy.invoices_collection_method_label(nil) == "Unknown"
     assert Copy.invoices_collection_method_label("future_provider_enum") == "Unknown"

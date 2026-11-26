@@ -390,7 +390,13 @@ defmodule AccrueAdmin.Live.InvoiceLive do
                 variant="plain"
               />
             </span>
-            <span><%= Copy.invoice_detail_due_prefix() %> <%= timestamp_value(@invoice.due_date, "invoice-due-date-card") %></span>
+            <span>
+              <%= if @invoice.due_date do %>
+                <%= Copy.invoice_detail_due_prefix() %> <%= timestamp_value(@invoice.due_date, "invoice-due-date-card") %>
+              <% else %>
+                <%= invoice_detail_due_label(@invoice) %>
+              <% end %>
+            </span>
           </:facts>
         </Detail.summary_card>
 
@@ -578,7 +584,7 @@ defmodule AccrueAdmin.Live.InvoiceLive do
               />
             </div>
             <p :if={@storybook_static_preview?} class="ax-body" data-role="storybook-static-invoice-actions">
-              This static sample does not perform invoice actions.
+              No invoice action has been taken.
             </p>
           </header>
         </section>
@@ -588,9 +594,9 @@ defmodule AccrueAdmin.Live.InvoiceLive do
           class="ax-card ax-static-action-preview ax-stack-md"
           data-role="storybook-static-action-review"
         >
-          <h2 class="ax-heading">Invoice action review sample</h2>
+          <h2 class="ax-heading">Review invoice action</h2>
           <p class="ax-body">
-            This static sample can show the reviewed target, but it cannot confirm or cancel an invoice action.
+            No changes have been made. Review the target and amount before confirming an action.
           </p>
           <%= if @pending_action do %>
             <.pending_action_content
@@ -701,7 +707,7 @@ defmodule AccrueAdmin.Live.InvoiceLive do
             <%= Map.get(@step_up_challenge || %{}, :message) || Copy.step_up_default_challenge_message() %>
           </p>
           <p class="ax-body">
-            Additional verification is required to continue this invoice action. Verification is only available on a mounted invoice; this static sample cannot submit or dismiss the challenge.
+            Additional verification is required before this invoice action can continue.
           </p>
         </section>
 
@@ -750,7 +756,7 @@ defmodule AccrueAdmin.Live.InvoiceLive do
     <div class="ax-stack-md" data-role="invoice-document-links">
       <button :if={!@storybook_static_preview?} phx-click="open_pdf" class="ax-button ax-button-secondary"><%= Copy.invoice_open_pdf_button() %></button>
       <p :if={@storybook_static_preview? && is_nil(@generated_pdf_href)} class="ax-body" data-role="storybook-static-document-limit">
-        This static sample does not generate invoice PDFs.
+        No PDF preview is available for this invoice.
       </p>
 
       <a
@@ -1781,6 +1787,12 @@ defmodule AccrueAdmin.Live.InvoiceLive do
 
   defp timestamp_value(%Date{} = value, _id), do: Date.to_iso8601(value)
   defp timestamp_value(_value, _id), do: "Unavailable"
+
+  defp invoice_detail_due_label(%{collection_method: method})
+       when method in [:charge_automatically, "charge_automatically", "automatic"],
+       do: Copy.invoices_due_date_no_due()
+
+  defp invoice_detail_due_label(_invoice), do: Copy.invoices_due_date_unavailable()
 
   defp tax_risk_summary(invoice) do
     if tax_failure_visible?(invoice), do: "Needs tax recovery", else: "No tax blocker"

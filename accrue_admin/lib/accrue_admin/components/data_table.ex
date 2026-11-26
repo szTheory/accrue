@@ -636,11 +636,31 @@ defmodule AccrueAdmin.Components.DataTable do
 
   attr(:label, :string, required: true)
   attr(:items, :list, required: true)
+  attr(:static_preview?, :boolean, default: false)
 
   def view_nav(assigns) do
     ~H"""
-    <nav class="ax-list-view-nav ax-invoice-view-nav" aria-label={@label} data-ax-view-nav>
-      <.link :for={item <- @items} patch={item.href} aria-current={if item.current, do: "page"}>
+    <nav
+      class="ax-list-view-nav ax-invoice-view-nav"
+      aria-label={@label}
+      data-ax-view-nav
+      data-static-preview={if @static_preview?, do: "view-nav"}
+      inert={@static_preview?}
+    >
+      <span
+        :for={item <- @items}
+        :if={@static_preview?}
+        data-view-item
+        aria-current={if item.current, do: "page"}
+      >
+        <%= item.label %>
+      </span>
+      <.link
+        :for={item <- @items}
+        :if={!@static_preview?}
+        patch={item.href}
+        aria-current={if item.current, do: "page"}
+      >
         <%= item.label %>
       </.link>
     </nav>
@@ -670,6 +690,7 @@ defmodule AccrueAdmin.Components.DataTable do
   attr(:clear_label, :string, default: nil)
   attr(:preserve_params, :map, default: %{})
   attr(:secondary_label, :string, default: "Filters")
+  attr(:static_preview?, :boolean, default: false)
 
   def filter_toolbar(assigns) do
     assigns =
@@ -697,8 +718,10 @@ defmodule AccrueAdmin.Components.DataTable do
 
     ~H"""
     <form
-      phx-change="data_table_filter"
-      phx-submit="data_table_filter"
+      phx-change={if @static_preview?, do: nil, else: "data_table_filter"}
+      phx-submit={if @static_preview?, do: nil, else: "data_table_filter"}
+      inert={@static_preview?}
+      data-static-preview={if @static_preview?, do: "filter-toolbar"}
       class="ax-data-table-filters"
       data-role="filter-form"
       data-phase191-focus="filter-form"
@@ -718,6 +741,7 @@ defmodule AccrueAdmin.Components.DataTable do
             field={field}
             value={Map.get(@filter_params, field_param(field))}
             focus_key={field_param(field)}
+            static_preview?={@static_preview?}
           />
         </div>
         <.link
@@ -743,7 +767,8 @@ defmodule AccrueAdmin.Components.DataTable do
         :if={@secondary_filter_fields != []}
         id={"#{@id}-filter-secondary"}
         class="ax-data-table-filter-disclosure"
-        phx-hook="PreserveDisclosure"
+        phx-hook={if @static_preview?, do: nil, else: "PreserveDisclosure"}
+        open={@static_preview?}
         data-preserve-focus
       >
         <summary aria-controls={"#{@id}-filter-secondary-content"}>
@@ -753,7 +778,13 @@ defmodule AccrueAdmin.Components.DataTable do
         <div id={"#{@id}-filter-secondary-content"} class="ax-data-table-filter-secondary">
           <div :for={field <- @secondary_filter_fields} class={["ax-data-table-filter", filter_field_class(field)]}>
             <label :if={Map.get(field, :type) != :checkbox_group} for={field_id(@id, field)} class="ax-label"><%= field_label(field) %></label>
-            <.filter_input id={field_id(@id, field)} field={field} value={Map.get(@filter_params, field_param(field))} focus_key={field_param(field)} />
+            <.filter_input
+              id={field_id(@id, field)}
+              field={field}
+              value={Map.get(@filter_params, field_param(field))}
+              focus_key={field_param(field)}
+              static_preview?={@static_preview?}
+            />
           </div>
         </div>
       </details>
@@ -782,6 +813,7 @@ defmodule AccrueAdmin.Components.DataTable do
   attr(:id, :string, required: true)
   attr(:value, :any, default: nil)
   attr(:focus_key, :string, required: true)
+  attr(:static_preview?, :boolean, default: false)
 
   defp filter_input(%{field: %{type: :select} = field} = assigns) do
     assigns =
@@ -884,7 +916,12 @@ defmodule AccrueAdmin.Components.DataTable do
 
     ~H"""
     <span id={@id <> "-label"} class="ax-label"><%= field_label(@field) %></span>
-    <details id={@id <> "-picker"} class="ax-multi-select" data-disclosure-dismiss phx-hook="PreserveDisclosure">
+    <details
+      id={@id <> "-picker"}
+      class="ax-multi-select"
+      data-disclosure-dismiss
+      phx-hook={if @static_preview?, do: nil, else: "PreserveDisclosure"}
+    >
       <summary aria-labelledby={@id <> "-label " <> @id <> "-selection"}>
         <span id={@id <> "-selection"}><%= @selection_label %></span>
         <Icon.icon name={:chevron_down} size="sm" />

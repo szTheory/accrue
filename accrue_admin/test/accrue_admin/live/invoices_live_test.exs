@@ -67,10 +67,11 @@ defmodule AccrueAdmin.InvoicesLiveTest do
     assert html =~ "INV-0002"
     assert html =~ "/billing/invoices/#{invoice.id}"
     assert html =~ "Open"
-    assert html =~ "Automatic"
+    assert html =~ "Auto-charge"
     refute html =~ "Charge Automatically"
     assert html =~ "$75.00"
-    assert html =~ "Automatic tax off"
+    assert html =~ "No due date"
+    refute html =~ "Automatic tax off"
     refute html =~ "ax-text-12"
 
     document = Floki.parse_document!(html)
@@ -108,7 +109,43 @@ defmodule AccrueAdmin.InvoicesLiveTest do
     end
   end
 
-  test "keeps invoice number, customer, and exact copyable processor ID on separate lines", %{
+  test "auto-charge collection filter includes the stored automatic enum", %{conn: conn} do
+    customer = insert_customer(%{name: "Collection Method Customer"})
+    subscription = insert_subscription(customer)
+
+    automatic_invoice =
+      insert_invoice(customer, subscription, %{
+        number: "INV-AUTO-LEGACY",
+        status: :open,
+        collection_method: "automatic"
+      })
+
+    send_invoice =
+      insert_invoice(customer, subscription, %{
+        number: "INV-SEND-INVOICE",
+        status: :open,
+        collection_method: "send_invoice",
+        due_date: ~U[2026-12-15 00:00:00Z]
+      })
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+
+    assert {:ok, _view, html} =
+             live(conn, "/billing/invoices?collection_method=charge_automatically")
+
+    assert html =~ "INV-0002"
+    assert html =~ "INV-AUTO-LEGACY"
+    refute html =~ "INV-SEND-INVOICE"
+
+    document = Floki.parse_document!(html)
+    automatic_row = Floki.find(document, "tr[data-row-id='#{automatic_invoice.id}']") |> hd()
+    send_row = Floki.find(document, "tr[data-row-id='#{send_invoice.id}']")
+
+    assert Floki.text(automatic_row) =~ "Auto-charge"
+    assert send_row == []
+  end
+
+  test "keeps queue identity concise and exposes the processor ID on invoice detail", %{
     conn: conn,
     invoice: invoice
   } do
@@ -121,16 +158,20 @@ defmodule AccrueAdmin.InvoicesLiveTest do
     assert Floki.text(primary) |> String.trim() == "INV-0002"
     assert Floki.attribute(primary, "aria-label") == ["View invoice INV-0002"]
     assert Floki.text(row) =~ "Invoice Customer"
-
-    assert length(
-             Floki.find(row, "[data-clipboard-text='in_0002'][aria-label='Copy invoice ID']")
-           ) == 1
+    refute Floki.text(row) =~ "in_0002"
+    assert Floki.find(row, "[data-clipboard-text='in_0002']") == []
 
     card = Floki.find(document, ".ax-data-table-card[data-row-id='#{invoice.id}']") |> hd()
+    refute Floki.text(card) =~ "in_0002"
+    assert Floki.find(card, "[data-clipboard-text='in_0002']") == []
 
-    assert length(
-             Floki.find(card, "[data-clipboard-text='in_0002'][aria-label='Copy invoice ID']")
-           ) == 1
+    assert {:ok, detail, detail_html} = live(conn, "/billing/invoices/#{invoice.id}")
+    assert detail_html =~ "Processor invoice ID"
+
+    assert has_element?(
+             detail,
+             "[data-clipboard-text='in_0002'][aria-label='Copy Processor invoice ID']"
+           )
   end
 
   test "default invoice queue exposes checked status controls for its returned rows", %{
@@ -285,7 +326,11 @@ defmodule AccrueAdmin.InvoicesLiveTest do
     document = Floki.parse_document!(html)
     [query] = Floki.find(document, "#invoices-filter-q")
     assert Floki.attribute(query, "value") == ["INV-SCOPED-PAID"]
-    [customer_id] = Floki.find(document, "#invoices-filter-customer_id")
+    refute Floki.find(document, "#invoices-filter-customer_id") != []
+
+    [customer_id] =
+      Floki.find(document, ".ax-data-table-filters input[type='hidden'][name='customer_id']")
+
     assert Floki.attribute(customer_id, "value") == [owner_customer.id]
 
     [collection_method] =
@@ -527,6 +572,7 @@ defmodule AccrueAdmin.InvoicesLiveTest do
       insert_invoice(customer, subscription, %{
         number: "INV-DUE-UNKNOWN",
         status: :open,
+        collection_method: "send_invoice",
         due_date: nil
       })
 
@@ -803,12 +849,18 @@ defmodule AccrueAdmin.InvoicesLiveTest do
   end
 
   test "distinguishes invoice populated, first-run-empty, filtered-empty, queue-empty, and loading states",
-       %{conn: conn} do
+       %{conn: conn, invoice: invoice} do
     contract = ListContracts.fetch!(:invoices)
     {loading_key, loading_value} = ListContracts.loading_fixture()
 
     populated_conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
-    assert {:ok, _view, populated_html} = live(populated_conn, contract.route <> "?view=all")
+
+    assert {:ok, _view, populated_html} =
+             live(
+               populated_conn,
+               contract.route <> "?view=all&customer_id=#{invoice.customer_id}"
+             )
+
     assert_list_state(populated_html, contract, "populated")
     populated_document = Floki.parse_document!(populated_html)
     populated_rows = Floki.find(populated_document, "tbody > tr[data-row-id]")
@@ -817,7 +869,7 @@ defmodule AccrueAdmin.InvoicesLiveTest do
     assert Enum.any?(populated_row_text, &(&1 =~ "INV-0001" and &1 =~ "Draft"))
     assert Enum.any?(populated_row_text, &(&1 =~ "INV-0002" and &1 =~ "Open" and &1 =~ "$75.00"))
     assert [result_count] = Floki.find(populated_document, "[data-ax-result-count]")
-    assert Floki.text(result_count) =~ "Showing 2 invoices"
+    assert Floki.text(result_count) =~ "Showing 2 matching invoices"
 
     empty_org = Ecto.UUID.generate()
 
@@ -892,7 +944,7 @@ defmodule AccrueAdmin.InvoicesLiveTest do
     assert Floki.find(loading_document, "[data-ax-result-count]") == []
   end
 
-  test "prioritizes invoice identity, state, money, due date, collection, and ownership columns",
+  test "prioritizes invoice identity, status, balance due, due date, and collection columns",
        %{conn: conn} do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
 
@@ -901,10 +953,46 @@ defmodule AccrueAdmin.InvoicesLiveTest do
     assert_table_headings_in_order(html, [
       "Invoice",
       "Status",
-      "Balance",
-      "Collection",
-      "Ownership and tax"
+      "Balance due",
+      "Due date",
+      "Collection method"
     ])
+  end
+
+  test "does not repeat an unpaid invoice total in the balance due cell", %{
+    conn: conn,
+    invoice: invoice
+  } do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    assert {:ok, _view, html} = live(conn, "/billing/invoices?view=all")
+    document = Floki.parse_document!(html)
+    row = Floki.find(document, "tr[data-row-id='#{invoice.id}']") |> hd()
+
+    assert Floki.text(row) =~ "$75.00"
+    refute Floki.text(row) =~ "paid of"
+  end
+
+  test "shows payment progress when part of an invoice has been paid", %{conn: conn} do
+    customer = insert_customer(%{name: "Partial Payment Customer"})
+    subscription = insert_subscription(customer)
+
+    invoice =
+      insert_invoice(customer, subscription, %{
+        number: "INV-PARTIAL-100",
+        status: :open,
+        amount_due_minor: 10_000,
+        amount_paid_minor: 2_500,
+        amount_remaining_minor: 7_500,
+        total_minor: 10_000
+      })
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    assert {:ok, _view, html} = live(conn, "/billing/invoices?view=all")
+    document = Floki.parse_document!(html)
+    row = Floki.find(document, "tr[data-row-id='#{invoice.id}']") |> hd()
+
+    assert Floki.text(row) =~ "$75.00"
+    assert Floki.text(row) =~ "Paid $25.00 of $100.00 total"
   end
 
   defp insert_customer(attrs) do

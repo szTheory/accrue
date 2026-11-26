@@ -554,13 +554,18 @@ defmodule AccrueAdmin.CustomersLiveTest do
     {loading_key, loading_value} = ListContracts.loading_fixture()
 
     populated_conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+
     assert {:ok, _view, populated_html} =
              live_list(populated_conn, contract.route <> "?view=all&q=Captain")
+
     assert_list_state(populated_html, contract, "populated")
     populated_document = Floki.parse_document!(populated_html)
     [customer_row] = Floki.find(populated_document, "tbody > tr[data-row-id]")
     assert Floki.text(customer_row) =~ "Captain Customer"
-    assert [result_count] = Floki.find(populated_document, "[data-ax-result-count][role='status']")
+
+    assert [result_count] =
+             Floki.find(populated_document, "[data-ax-result-count][role='status']")
+
     assert String.trim(Floki.text(result_count)) == "Showing 1 customer"
 
     empty_org = Ecto.UUID.generate()
@@ -603,7 +608,10 @@ defmodule AccrueAdmin.CustomersLiveTest do
     assert loading_html =~ ~s(aria-busy="true")
     assert loading_html =~ contract.states.loading
     loading_document = Floki.parse_document!(loading_html)
-    assert Floki.find(loading_document, "[data-role='loading-skeleton'] [data-skeleton-row]") != []
+
+    assert Floki.find(loading_document, "[data-role='loading-skeleton'] [data-skeleton-row]") !=
+             []
+
     assert Floki.find(loading_document, "[data-ax-result-count]") == []
   end
 

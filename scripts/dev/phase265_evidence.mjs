@@ -90,6 +90,7 @@ function readBoundSource(root, binding, sourceMap, label, allowWorkingFallback =
     const prefix = `${binding.git_revision}\n${binding.path}\n`;
     snapshotPath = Object.entries(sourceMap).find(([key]) => key.startsWith(prefix))?.[1];
   }
+  if (!snapshotPath && binding.snapshot_path) snapshotPath = binding.snapshot_path;
   if (snapshotPath) return readFileSync(insideRoot(root, snapshotPath, `${label} snapshot`));
 
   const absolute = insideRoot(root, binding.path, label);
@@ -256,7 +257,13 @@ function collectTestCopy(tempDir, evidence, findings) {
     assert(binding && binding.path && binding.sha256, `${label}: source binding is incomplete`);
     const revision = binding.git_revision || "working-tree";
     const key = snapshotKey(revision, binding.path, binding.sha256);
-    sourceSpecs.set(key, { path: binding.path, git_revision: revision, sha256: binding.sha256, allowWorkingFallback });
+    sourceSpecs.set(key, {
+      path: binding.path,
+      git_revision: revision,
+      sha256: binding.sha256,
+      snapshot_path: binding.snapshot_path,
+      allowWorkingFallback,
+    });
   };
   const registerArtifact = (relativePath) => artifactPaths.add(relativePath);
   const bindingSets = evidence.binding_sets || {};

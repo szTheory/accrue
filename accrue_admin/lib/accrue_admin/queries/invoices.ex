@@ -159,6 +159,13 @@ defmodule AccrueAdmin.Queries.Invoices do
       {:customer_id, customer_id}, query ->
         where(query, [invoice, _customer], invoice.customer_id == ^customer_id)
 
+      {:collection_method, "charge_automatically"}, query ->
+        where(
+          query,
+          [invoice, _customer],
+          invoice.collection_method in ^["charge_automatically", "automatic"]
+        )
+
       {:collection_method, collection_method}, query ->
         where(query, [invoice, _customer], invoice.collection_method == ^collection_method)
 

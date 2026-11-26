@@ -826,7 +826,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
                "coupons" => 6,
                "customers" => 3,
                "events" => 6,
-               "invoices" => 4,
+               "invoices" => 5,
                "promotion_codes" => 7,
                "subscriptions" => 3,
                "webhooks" => 5
@@ -1469,7 +1469,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       )
 
     assert compact_preview_html =~ "Admin preview"
-    assert compact_preview_html =~ "Sample data · controls are not connected"
+    refute compact_preview_html =~ "Sample data · controls are not connected"
     assert compact_preview_html =~ "Annual discount"
     refute compact_preview_html =~ "data-ax-page-filter-toolbar"
   end
@@ -1731,7 +1731,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert unavailable_contract.recovery =~ "Recent activity owner scope"
     assert unavailable_contract.evidence =~ "EventLive.render/1 unavailable state"
 
-    assert flow_html =~ "Sample data · controls are not connected"
+    refute flow_html =~ "Sample data · controls are not connected"
 
     assert AdminCatalogStory.metadata("flow.activity-development-review").flow_contract.return_context.source_href ==
              "/billing"
@@ -2139,10 +2139,23 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert Enum.map(flow.flow_contract.steps, & &1.id) == ["invoice-entry", "invoice-review"]
 
     collection_html = render_catalog(invoice_collection.id, "default")
+    invoice_search_html = render_catalog(invoice_collection.id, "search")
+    send_invoice_html = render_catalog(invoice_collection.id, "send_invoice")
     detail_html = render_catalog(invoice_detail.id, "default")
     flow_html = render_catalog(flow.id, "journey")
 
     assert collection_html =~ "INV-2026-0042"
+    assert collection_html =~ "INV-2026-0043"
+    assert collection_html =~ "INV-2026-0044"
+    assert collection_html =~ "Harbor Market"
+    assert collection_html =~ "Showing 3 matching invoices"
+    assert invoice_search_html =~ "Showing 1 matching invoice"
+    assert invoice_search_html =~ "INV-2026-0042"
+    refute invoice_search_html =~ "INV-2026-0043"
+    assert send_invoice_html =~ "INV-2026-0043"
+    assert send_invoice_html =~ "Riverside Dental"
+    assert send_invoice_html =~ "Send invoice"
+    refute send_invoice_html =~ "No due date"
     assert detail_html =~ "INV-2026-0042"
     assert flow_html =~ ~s(data-flow-step="invoice-entry")
     assert flow_html =~ ~s(data-flow-step="invoice-review")
@@ -2152,7 +2165,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     invoice_id = AdminCatalogBillingRecordsScenarios.invoice_id()
 
     expected_origin =
-      ScopedPath.build("/billing", "/invoices", scope, %{"q" => "INV-2026-0042"})
+      ScopedPath.build("/billing", "/invoices", scope, %{"status" => "open"})
 
     flow_document = Floki.parse_document!(flow_html)
     entry_step = Floki.find(flow_document, "#invoice-entry") |> hd()
@@ -2173,7 +2186,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
       assert URI.decode_query(return_origin.query) == %{
                "org" => scope.organization_slug,
-               "q" => "INV-2026-0042"
+               "status" => "open"
              }
     end
 
@@ -2193,7 +2206,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert Enum.any?(other_states, &(String.trim(&1) == "Other invoice states"))
 
     for tab <-
-          ~w(invoice_detail_tax_failure invoice_detail_missing_evidence invoice_collection_filtered_empty invoice_collection_loading invoice_collection_long_content invoice_collection_duplicate_labels invoice_detail_long_content) do
+          ~w(invoice_detail_tax_failure invoice_detail_missing_evidence invoice_collection_send_invoice invoice_collection_filtered_empty invoice_collection_loading invoice_collection_long_content invoice_collection_duplicate_labels invoice_detail_long_content) do
       assert Floki.find(
                flow_document,
                "a[href='../pages/billing_records?tab=#{tab}']"
@@ -2212,7 +2225,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert tax_failure =~ "Repair the customer tax location, then retry finalization from Accrue."
     assert tax_failure =~ "data-role=\"storybook-static"
     refute tax_failure =~ "phx-click=\"finalize"
-    assert missing_evidence =~ "No invoice-scoped activity is included in this static sample."
+    assert missing_evidence =~ "No invoice activity has been recorded yet."
     assert filtered_empty =~ ~s(data-catalog-state="filtered_empty")
     assert loading =~ ~s(data-catalog-state="loading")
     assert long_collection =~ ~s(data-catalog-state="long_content")
@@ -2259,7 +2272,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert long_text =~ "Amount remaining $125.00"
 
     assert missing_text =~ "Invoice record ID"
-    assert missing_text =~ "No invoice-scoped activity is included in this static sample."
+    assert missing_text =~ "No invoice activity has been recorded yet."
     assert tax_failure_text =~ "customer_tax_location_invalid"
 
     assert tax_failure_text =~
@@ -2271,7 +2284,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     raw_json = Floki.find(default_document, "#invoice-raw-json") |> hd()
 
     assert Floki.find(action_band, "button, [role='menuitem'], [phx-click], [phx-submit]") == []
-    assert Floki.text(action_band) =~ "This static sample does not perform invoice actions."
+    assert Floki.text(action_band) =~ "No invoice action has been taken."
 
     content_order =
       Enum.map(
@@ -2296,8 +2309,8 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert Floki.attribute(raw_json, "phx-click") == []
     assert Floki.attribute(activity, "open") != []
     assert Floki.attribute(raw_json, "open") != []
-    assert Floki.text(activity) =~ "No invoice-scoped activity is included in this static sample."
-    assert Floki.text(raw_json) =~ "Invoice payload from this deterministic static sample."
+    assert Floki.text(activity) =~ "No invoice activity has been recorded yet."
+    assert Floki.text(raw_json) =~ "Invoice data recorded in Accrue."
 
     payload = Floki.find(raw_json, "#invoice-data") |> Floki.text(sep: " ")
     assert payload =~ "INV-2026-0042"
@@ -3726,7 +3739,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert flow_html =~ ~s(data-flow-step="uncertain-result")
     assert flow_html =~ ~s(data-catalog-return="screen.subscription.collection")
     assert flow_html =~ "Admin preview"
-    assert flow_html =~ "Sample data · controls are not connected"
+    refute flow_html =~ "Sample data · controls are not connected"
     flow_document = Floki.parse_document!(flow_html)
     [queue_step] = Floki.find(flow_document, ~s([data-flow-step="subscription-queue"]))
     queue_text = Floki.text(queue_step)

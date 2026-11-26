@@ -58,6 +58,9 @@ defmodule AccrueAdmin.Copy.Invoice do
 
   def invoices_list_result_label_pair, do: {"invoice", "invoices"}
 
+  def invoices_list_matching_result_label_pair,
+    do: {"matching invoice", "matching invoices"}
+
   def invoices_kpi_section_aria_label, do: "Invoice summary"
 
   def invoices_kpi_open_label, do: "Open"
@@ -76,15 +79,15 @@ defmodule AccrueAdmin.Copy.Invoice do
 
   def invoices_column_invoice, do: "Invoice"
   def invoices_column_customer, do: "Customer"
-  def invoices_column_billing_signals, do: "Ownership and tax"
   def invoices_column_status, do: "Status"
   def invoices_column_due_date, do: "Due date"
-  def invoices_column_balance, do: "Balance"
-  def invoices_column_collection, do: "Collection"
+  def invoices_column_balance, do: "Balance due"
+  def invoices_column_collection, do: "Collection method"
 
   def invoices_card_customer, do: "Customer"
   def invoices_card_action, do: "Action"
   def invoices_card_action_label, do: "View invoice"
+  def invoices_due_date_no_due, do: "No due date"
   def invoices_due_date_unavailable, do: "Due date unavailable"
   def invoices_overdue_signal, do: "Overdue"
 
@@ -99,11 +102,11 @@ defmodule AccrueAdmin.Copy.Invoice do
   def invoices_filter_status_uncollectible, do: "Uncollectible"
   def invoices_filter_status_void, do: "Void"
 
-  def invoices_filter_collection_automatic, do: "Automatic"
+  def invoices_filter_collection_automatic, do: "Auto-charge"
   def invoices_filter_collection_send_invoice, do: "Send invoice"
 
   def invoices_collection_method_label(value)
-      when value in [:charge_automatically, "charge_automatically"],
+      when value in [:charge_automatically, "charge_automatically", "automatic"],
       do: invoices_filter_collection_automatic()
 
   def invoices_collection_method_label(value) when value in [:send_invoice, "send_invoice"],
@@ -184,11 +187,11 @@ defmodule AccrueAdmin.Copy.Invoice do
   def invoice_lazy_activity_prompt, do: "Open this section to load invoice activity."
 
   def invoice_static_activity_empty,
-    do: "No invoice-scoped activity is included in this static sample."
+    do: "No invoice activity has been recorded yet."
 
   def invoice_lazy_json_prompt, do: "Open this section to load the escaped invoice payload."
 
-  def invoice_static_payload_intro, do: "Invoice payload from this deterministic static sample."
+  def invoice_static_payload_intro, do: "Invoice data recorded in Accrue."
 
   def invoice_json_payload_label, do: "Invoice payload"
 

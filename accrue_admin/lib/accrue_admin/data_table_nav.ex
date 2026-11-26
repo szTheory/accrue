@@ -43,7 +43,8 @@ defmodule AccrueAdmin.DataTableNav do
   `replace: true` updates the current browser history entry, which is useful for
   transient search typing. Omitting it preserves the `/3` push behavior.
   """
-  @spec patch_with_filters(LiveView.Socket.t(), String.t(), map(), keyword()) :: LiveView.Socket.t()
+  @spec patch_with_filters(LiveView.Socket.t(), String.t(), map(), keyword()) ::
+          LiveView.Socket.t()
   def patch_with_filters(socket, path, params, options)
       when is_binary(path) and is_map(params) and is_list(options) do
     LiveView.push_patch(socket,

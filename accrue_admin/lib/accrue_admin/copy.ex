@@ -293,6 +293,7 @@ defmodule AccrueAdmin.Copy do
   defdelegate invoices_list_default_lens_label(), to: Invoice
   defdelegate invoices_list_all_lens_label(), to: Invoice
   defdelegate invoices_list_result_label_pair(), to: Invoice
+  defdelegate invoices_list_matching_result_label_pair(), to: Invoice
   defdelegate invoices_kpi_section_aria_label(), to: Invoice
   defdelegate invoices_kpi_open_label(), to: Invoice
   defdelegate invoices_kpi_open_meta(), to: Invoice
@@ -303,7 +304,6 @@ defmodule AccrueAdmin.Copy do
   defdelegate invoices_kpi_uncollectible_meta(), to: Invoice
   defdelegate invoices_column_invoice(), to: Invoice
   defdelegate invoices_column_customer(), to: Invoice
-  defdelegate invoices_column_billing_signals(), to: Invoice
   def billing_owner_tax_label, do: "Ownership and tax"
   defdelegate invoices_column_status(), to: Invoice
   defdelegate invoices_column_due_date(), to: Invoice
@@ -312,6 +312,7 @@ defmodule AccrueAdmin.Copy do
   defdelegate invoices_card_customer(), to: Invoice
   defdelegate invoices_card_action(), to: Invoice
   defdelegate invoices_card_action_label(), to: Invoice
+  defdelegate invoices_due_date_no_due(), to: Invoice
   defdelegate invoices_due_date_unavailable(), to: Invoice
   defdelegate invoices_overdue_signal(), to: Invoice
   defdelegate invoices_filter_search(), to: Invoice

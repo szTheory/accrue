@@ -262,7 +262,7 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
 
   @tag :phase265_shared
   @tag :phase264_handoff
-  test "native invoice Storybook flow mounts the filtered exact invoice and local return", %{
+  test "native invoice Storybook flow shows the open queue and its local return", %{
     conn: conn
   } do
     AdminCatalogTestFixtures.seed!()
@@ -294,23 +294,70 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
 
     expected_origin =
       AccrueAdmin.ScopedPath.build("/billing", "/invoices", scope, %{
-        "q" => "INV-2026-0042"
+        "status" => "open"
       })
 
     entry_step = Floki.find(flow, "#invoice-entry") |> hd()
     invoice_step = Floki.find(flow, "#invoice-review") |> hd()
 
-    assert Floki.find(entry_step, "[data-static-preview='invoice-collection']") != []
+    [filter_toolbar] =
+      Floki.find(entry_step, "form[data-static-preview='filter-toolbar'][inert]")
 
-    assert Floki.text(entry_step) =~
-             "This static sample does not apply invoice filters or open mounted records."
+    [preview_label] =
+      Floki.find(entry_step, "[data-role='invoice-filter-preview-label']")
+
+    assert Floki.text(preview_label) == "Preview only"
+
+    assert Floki.attribute(preview_label, "aria-label") == [
+             "Preview only. Search and filters do not change these results."
+           ]
+
+    [view_nav] = Floki.find(entry_step, "nav[data-static-preview='view-nav'][inert]")
+    assert Floki.text(view_nav) =~ "Needs collection"
+    assert Floki.text(view_nav) =~ "All invoices"
+    assert Floki.find(view_nav, "a[href]") == []
+
+    assert Floki.find(filter_toolbar, "#invoices-preview-filter-q") != []
+
+    assert Floki.attribute(
+             Floki.find(filter_toolbar, "#invoices-preview-filter-q") |> hd(),
+             "value"
+           ) == []
+
+    assert Floki.find(filter_toolbar, "#invoices-preview-filter-status-picker:not([open])") != []
+    assert Floki.find(filter_toolbar, "#invoices-preview-filter-collection_method") != []
+    refute Floki.find(filter_toolbar, "#invoices-preview-filter-customer_id") != []
+    refute Floki.text(filter_toolbar) =~ "Customer id"
+    assert Floki.attribute(filter_toolbar, "phx-change") == []
+    assert Floki.attribute(filter_toolbar, "phx-submit") == []
+    refute Floki.find(filter_toolbar, "a[data-ax-clear-all]") != []
+
+    assert Floki.text(entry_step) =~ "No due date"
+    refute Floki.text(entry_step) =~ "Due date unavailable"
+    assert Floki.text(entry_step) =~ "Showing 3 matching invoices"
+    assert Floki.text(entry_step) =~ "INV-2026-0042"
+    assert Floki.text(entry_step) =~ "INV-2026-0043"
+    assert Floki.text(entry_step) =~ "INV-2026-0044"
+    assert Floki.text(entry_step) =~ "Riverside Dental"
+    assert Floki.text(entry_step) =~ "Paid $400.00 of $2,340.00 total"
+    refute Floki.text(entry_step) =~ "static sample"
+    refute Floki.text(entry_step) =~ "Ownership and tax"
+    refute Floki.text(entry_step) =~ "in_Q8mL3pV7kR2nT6"
+    assert Floki.text(flow) =~ "All invoices in this account"
+    assert Floki.text(flow) =~ "Open3"
+    assert Floki.text(flow) =~ "Paid1"
+    refute Floki.text(flow) =~ "Sample data · controls are not connected"
 
     assert Floki.find(
              entry_step,
-             ".ax-page form, .ax-page input, .ax-page select, .ax-page button, .ax-page [phx-click], .ax-page [phx-submit], .ax-page [phx-change], .ax-page [phx-hook]"
+             ".ax-page [phx-click], .ax-page [phx-submit], .ax-page [phx-change]"
            ) == []
 
-    collection_links = Floki.find(entry_step, ".ax-page a")
+    assert Enum.all?(Floki.find(entry_step, ".ax-page [phx-hook]"), fn hook ->
+             Enum.any?(Floki.attribute(hook, "phx-hook"), &(&1 in ["TimeDisplay", "Clipboard"]))
+           end)
+
+    collection_links = Floki.find(entry_step, ".ax-page a[data-static-action='invoice-entry']")
     assert collection_links != []
 
     assert Enum.all?(collection_links, fn link ->
@@ -333,7 +380,7 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
 
       assert URI.decode_query(return_origin.query) == %{
                "org" => scope.organization_slug,
-               "q" => "INV-2026-0042"
+               "status" => "open"
              }
     end
 
@@ -342,6 +389,10 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
     assert invoice_text =~ "INV-2026-0042"
     assert invoice_text =~ "Riverside Dental"
     assert invoice_text =~ "$125.00"
+    assert invoice_text =~ "No due date"
+    refute invoice_text =~ "due Unavailable"
+    refute invoice_text =~ "static sample"
+    refute invoice_text =~ "deterministic static"
 
     [invoice_return] = Floki.find(invoice_step, "a[data-static-action='invoice-return']")
     assert Floki.attribute(invoice_return, "href") == ["#invoice-entry"]
@@ -352,7 +403,9 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
       Floki.find(flow, "details[aria-label='Other invoice states'] a")
       |> Enum.map(&(Floki.attribute(&1, "href") |> hd()))
 
-    assert length(alternate_tabs) == 7
+    assert length(alternate_tabs) == 9
+    assert Enum.any?(alternate_tabs, &String.ends_with?(&1, "invoice_collection_search"))
+    assert Enum.any?(alternate_tabs, &String.ends_with?(&1, "invoice_collection_send_invoice"))
     assert Enum.all?(alternate_tabs, &String.starts_with?(&1, "../pages/billing_records?tab="))
 
     detail_controls =
@@ -360,6 +413,70 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
 
     assert detail_controls == []
     refute has_element?(flow_view, ".phx-server-error")
+  end
+
+  @tag :phase265_shared
+  test "invoice search scenario narrows the queue to the requested invoice", %{conn: conn} do
+    AdminCatalogTestFixtures.seed!()
+    conn = init_test_session(conn, %{admin_token: "admin"})
+
+    assert {:ok, view, _html} =
+             live(
+               conn,
+               "/billing/dev/storybook/pages/billing_records?tab=invoice_collection_search",
+               on_error: :warn
+             )
+
+    collection =
+      view
+      |> render()
+      |> Floki.parse_document!()
+      |> Floki.find(
+        ~s([data-catalog-entry="screen.invoice.collection"][data-catalog-state="search"])
+      )
+      |> hd()
+
+    assert Floki.text(collection) =~ "Showing 1 matching invoice"
+    assert Floki.text(collection) =~ "INV-2026-0042"
+    refute Floki.text(collection) =~ "INV-2026-0043"
+    assert Floki.text(collection) =~ "All invoices in this account"
+    assert Floki.text(collection) =~ "Open3"
+    assert Floki.find(collection, "nav[data-static-preview='view-nav'][inert]") != []
+    assert Floki.find(collection, "form[data-static-preview='filter-toolbar'][inert]") != []
+    refute Floki.find(collection, "#invoices-preview-filter-customer_id") != []
+  end
+
+  @tag :phase265_shared
+  test "invoice collection shows the send-invoice deadline scenario", %{conn: conn} do
+    AdminCatalogTestFixtures.seed!()
+    conn = init_test_session(conn, %{admin_token: "admin"})
+
+    assert {:ok, view, _html} =
+             live(
+               conn,
+               "/billing/dev/storybook/pages/billing_records?tab=invoice_collection_send_invoice",
+               on_error: :warn
+             )
+
+    document = view |> render() |> Floki.parse_document!()
+
+    collection =
+      Floki.find(
+        document,
+        ~s([data-catalog-entry="screen.invoice.collection"][data-catalog-state="send_invoice"])
+      )
+      |> hd()
+
+    collection_text = Floki.text(collection)
+
+    assert collection_text =~ "INV-2026-0043"
+    assert collection_text =~ "Riverside Dental"
+    assert collection_text =~ "Send invoice"
+    assert collection_text =~ "Showing 1 matching invoice"
+    refute collection_text =~ "No due date"
+    refute collection_text =~ "static sample"
+    assert Floki.find(collection, "time[datetime='2026-12-15T12:00:00.000000Z']") != []
+    assert Floki.find(collection, "form[data-role='filter-form']") != []
   end
 
   @tag :billing_storybook_live

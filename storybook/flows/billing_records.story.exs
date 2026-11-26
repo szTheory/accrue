@@ -25,6 +25,8 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
   @invoice_alternates [
     {"invoice_detail_tax_failure", "Tax location needs attention"},
     {"invoice_detail_missing_evidence", "Invoice evidence missing"},
+    {"invoice_collection_search", "Search for INV-2026-0042"},
+    {"invoice_collection_send_invoice", "Invoice with a payment deadline"},
     {"invoice_collection_filtered_empty", "No matching invoices"},
     {"invoice_collection_loading", "Invoice queue loading"},
     {"invoice_collection_long_content", "Long invoice labels"},
@@ -206,7 +208,7 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
       "/billing",
       "/invoices",
       owner_scope,
-      %{"q" => "INV-2026-0042"}
+      %{"status" => "open"}
     )
   end
 
@@ -281,7 +283,7 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
 
             if uri.path == "/billing/invoices" and
                  query["org"] == "storybook-customer-billing" and
-                 query["q"] == "INV-2026-0042" do
+                 query["status"] == "open" do
               attrs =
                 attrs
                 |> List.keystore("href", 0, {"href", "#invoice-entry"})

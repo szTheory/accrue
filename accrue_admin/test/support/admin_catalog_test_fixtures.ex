@@ -63,6 +63,56 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
         )
       )
 
+    {:ok, _send_invoice} =
+      TestRepo.insert(
+        Invoice.force_status_changeset(
+          %Invoice{id: "285cf403-b34a-42d1-bfe3-40502b1d537f"},
+          %{
+            customer_id: customer_id,
+            subscription_id: subscription_id,
+            processor: "stripe",
+            processor_id: "in_J4pN8vR3mT6qL2",
+            number: "INV-2026-0043",
+            status: :open,
+            currency: "usd",
+            collection_method: "send_invoice",
+            due_date: ~U[2026-12-15 12:00:00Z],
+            amount_due_minor: 48_000,
+            amount_paid_minor: 0,
+            amount_remaining_minor: 48_000,
+            total_minor: 48_000,
+            metadata: %{},
+            data: %{},
+            lock_version: 1
+          }
+        )
+      )
+
+    {:ok, _partially_paid_invoice} =
+      TestRepo.insert(
+        Invoice.force_status_changeset(
+          %Invoice{id: "6deca67c-d4d5-4eef-b77b-a8b3f2d063d8"},
+          %{
+            customer_id: customer_id,
+            subscription_id: subscription_id,
+            processor: "stripe",
+            processor_id: "in_H8mP3vN9qL2rK5",
+            number: "INV-2026-0044",
+            status: :open,
+            currency: "usd",
+            collection_method: "send_invoice",
+            due_date: ~U[2026-12-05 12:00:00Z],
+            amount_due_minor: 234_000,
+            amount_paid_minor: 40_000,
+            amount_remaining_minor: 194_000,
+            total_minor: 234_000,
+            metadata: %{},
+            data: %{},
+            lock_version: 1
+          }
+        )
+      )
+
     duplicate_customer_id = "088a50d4-030e-43d1-96b7-f1f55edf396d"
     hostile_customer_id = "0e75830b-f41d-4985-8e62-c090317eaaaf"
 
@@ -107,11 +157,12 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
         )
     end
 
-    for {id, invoice_customer_id, invoice_subscription_id, number, processor_id} <- [
+    for {id, invoice_customer_id, invoice_subscription_id, number, processor_id, status} <- [
           {"19da1856-0446-48a1-a860-e5cc1845056b", duplicate_customer_id,
-           "11309264-22dd-42bf-8140-01383f5f1940", "INV-2561-DUPLICATE", "in_duplicate_2561"},
+           "11309264-22dd-42bf-8140-01383f5f1940", "INV-2561-DUPLICATE", "in_duplicate_2561",
+           :draft},
           {"1bee1fe9-f687-40f5-a50e-9bc655b832b1", hostile_customer_id,
-           "14fb1c2a-d03a-4603-bf67-d5dda0047326", "INV-2561-LONG", "in_phase257-customer"}
+           "14fb1c2a-d03a-4603-bf67-d5dda0047326", "INV-2561-LONG", "in_phase257-customer", :void}
         ] do
       {:ok, _invoice} =
         TestRepo.insert(
@@ -121,12 +172,12 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
             processor: "stripe",
             processor_id: processor_id,
             number: number,
-            status: :open,
+            status: status,
             currency: "usd",
             collection_method: "charge_automatically",
             amount_due_minor: 5_000,
             amount_paid_minor: 0,
-            amount_remaining_minor: 5_000,
+            amount_remaining_minor: if(status == :void, do: 0, else: 5_000),
             total_minor: 5_000,
             metadata: %{},
             data: %{},
@@ -172,7 +223,7 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
       coupons: 6,
       customers: 3,
       events: 6,
-      invoices: 4,
+      invoices: 5,
       promotion_codes: 7,
       subscriptions: 3,
       webhooks: 5

@@ -10,12 +10,14 @@ const REPO_ROOT = path.resolve(__dirname, "../..");
 const PHASE_DIR = ".planning/phases/265-shared-ui-quality-and-owner-feedback-checkpoint";
 const EVIDENCE_ROOT = path.join(REPO_ROOT, PHASE_DIR, "evidence");
 const STORY_ROUTE = "/billing/dev/storybook/flows/billing_records?tab=invoice_journey";
+const INVOICE_SEARCH_ROUTE = "/billing/dev/storybook/pages/billing_records?tab=invoice_collection_search";
 const PAYMENT_STORY_ROUTE = "/billing/dev/storybook/flows/billing_records?tab=payment_journey";
 const EVENT_FLOW_ROUTE = "/billing/dev/storybook/flows/audit_delivery?tab=event_investigation";
 const ACTIVITY_FLOW_ROUTE = "/billing/dev/storybook/flows/activity_development?tab=activity_development_review";
 const EVENT_STRESS_ROUTE = "/billing/dev/storybook/pages/audit_delivery?tab=event_detail_long_content";
 const INVOICE_ID = "1974e493-7d34-4c90-b8f7-96bb4eeac1fe";
 const INVOICE_NUMBER = "INV-2026-0042";
+const INVOICE_PROCESSOR_ID = "in_Q8mL3pV7kR2nT6";
 const NONCE = process.env.PHASE252_E2E_NONCE;
 const STAGE = process.env.PHASE265_CAPTURE_STAGE || "after";
 const VIEWPORTS = [
@@ -33,6 +35,7 @@ function sourceManifest() {
   const paths = [
     "accrue_admin/lib/accrue_admin/live/invoices_live.ex",
     "accrue_admin/lib/accrue_admin/scoped_path.ex",
+    "accrue_admin/test/support/admin_catalog_test_fixtures.ex",
     "accrue_admin/storybook/_support/admin_catalog_billing_records_scenarios.ex",
     "storybook/flows/billing_records.story.exs",
     "storybook/flows/audit_delivery.story.exs",
@@ -474,7 +477,7 @@ test("@phase265-visual verifies shared roles across selected billing jobs and pr
   }
 });
 
-test("@phase265-invoice follows the single scoped invoice action through its filtered return", async ({
+test("@phase265-invoice follows the single scoped invoice action through its open queue return", async ({
   page,
   request,
 }) => {
@@ -505,7 +508,7 @@ test("@phase265-invoice follows the single scoped invoice action through its fil
     timeout: 15_000,
   });
   await expect(page.locator("#psb-story-live")).toBeVisible();
-  const profiles = await page.locator("#accrue-admin-shell").evaluateAll((shells) =>
+  const profiles = await page.locator("[data-admin-profile]").evaluateAll((shells) =>
     shells.map((shell) => shell.getAttribute("data-admin-profile")),
   );
   expect(profiles.length).toBeGreaterThan(0);
@@ -526,7 +529,13 @@ test("@phase265-invoice follows the single scoped invoice action through its fil
     await setSettledThemeForScan(page, "light");
     await page.evaluate(() => document.fonts.ready);
     await expect(entry).toContainText(INVOICE_NUMBER);
+    await expect(entry).toContainText("All invoices in this account");
+    await expect(entry).toContainText("Showing 3 matching invoices");
     await expect(page.locator(invoiceRowSelector(viewport.width))).toBeVisible();
+    const visibleRows = viewport.width <= 390
+      ? entry.locator(".ax-data-table-card[data-row-id]")
+      : entry.locator("tbody tr[data-row-id]");
+    await expect(visibleRows).toHaveCount(3);
     if (process.env.PHASE265_CAPTURE_ACTION_ONLY !== "1") {
       await captureEntry(page, evidenceDirectory, viewport);
     }
@@ -557,7 +566,8 @@ test("@phase265-invoice follows the single scoped invoice action through its fil
     const sourceReturn = new URL(source.searchParams.get("return_to"), page.url());
     expect(sourceReturn.pathname).toBe("/billing/invoices");
     expect(sourceReturn.searchParams.get("org")).toBe("storybook-customer-billing");
-    expect(sourceReturn.searchParams.get("q")).toBe(INVOICE_NUMBER);
+    expect(sourceReturn.searchParams.get("status")).toBe("open");
+    expect(sourceReturn.searchParams.get("q")).toBeNull();
     await invoiceAction.focus();
     await expect(invoiceAction).toBeFocused();
     if (viewport.width === 390) {
@@ -565,15 +575,17 @@ test("@phase265-invoice follows the single scoped invoice action through its fil
     }
 
     const invoiceRow = entry.locator(invoiceRowSelector(viewport.width));
-    await expect(invoiceRow.locator("[aria-label='Copy invoice ID']")).toBeVisible();
+    await expect(invoiceRow).not.toContainText(INVOICE_PROCESSOR_ID);
     const customerLinks = await invoiceRow.locator("a").evaluateAll((links) =>
       links.filter((link) => new URL(link.getAttribute("href"), window.location.href).pathname.startsWith("/billing/customers/")),
     );
-    expect(customerLinks, "customer navigation remains separate from invoice detail").toHaveLength(1);
+    expect(customerLinks, "the static queue keeps this job focused on invoice review").toHaveLength(0);
 
     await invoiceAction.click();
     await expect.poll(() => new URL(page.url()).hash).toBe("#invoice-review");
     await expect(detail).toContainText(INVOICE_NUMBER);
+    await expect(detail).toContainText("Processor invoice ID");
+    await expect(detail).toContainText(INVOICE_PROCESSOR_ID);
     await expect(detail).toContainText("$125.00");
 
     const invoiceReturn = detail.locator("a[data-static-action='invoice-return']");
@@ -582,13 +594,50 @@ test("@phase265-invoice follows the single scoped invoice action through its fil
     const returnSource = new URL(await invoiceReturn.getAttribute("data-source-href"), page.url());
     expect(returnSource.pathname).toBe(sourceReturn.pathname);
     expect(returnSource.searchParams.get("org")).toBe("storybook-customer-billing");
-    expect(returnSource.searchParams.get("q")).toBe(INVOICE_NUMBER);
+    expect(returnSource.searchParams.get("status")).toBe("open");
+    expect(returnSource.searchParams.get("q")).toBeNull();
 
     await invoiceReturn.click();
     await expect.poll(() => new URL(page.url()).hash).toBe("#invoice-entry");
     await expect(entry).toContainText(INVOICE_NUMBER);
     expect(await visibleInvoiceDetailLinks(entry, INVOICE_ID)).toHaveLength(1);
   }
+});
+
+test("@phase265-invoice-search keeps account totals distinct from one matching result", async ({
+  page,
+  request,
+}) => {
+  expect(NONCE, "the isolated admin-test lane supplies an evidence-safe nonce").toMatch(/^[a-zA-Z0-9_-]+$/);
+  expect(process.env.PHASE252_E2E_LANE).toBe("admin-test");
+  expect(process.env.ACCRUE_ADMIN_E2E_BRAND_PROFILE).toBe("accrue");
+  const healthResponse = await request.get("/__e2e__/health");
+  expect(healthResponse.ok()).toBeTruthy();
+  expect((await healthResponse.json()).nonce).toBe(NONCE);
+  await reset(request);
+  await seed(request, "admin-catalog-storybook");
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(INVOICE_SEARCH_ROUTE);
+  await page.waitForFunction(() => document.querySelector(".phx-connected") !== null, undefined, {
+    timeout: 15_000,
+  });
+  await expect(page.locator("#psb-story-live")).toBeVisible();
+  const profiles = await page.locator("[data-admin-profile]").evaluateAll((shells) =>
+    shells.map((shell) => shell.getAttribute("data-admin-profile")),
+  );
+  expect(profiles.length).toBeGreaterThan(0);
+  expect(profiles.every((profile) => profile === "accrue")).toBe(true);
+
+  const story = page.locator("#psb-story-live");
+  await expect(story).toContainText("All invoices in this account");
+  await expect(story).toContainText(/Open\s+3\s+Paid\s+1\s+Uncollectible\s+0/);
+  await expect(story).toContainText("Showing 1 matching invoice");
+  const matchingRows = story.locator("tbody tr[data-row-id]");
+  await expect(matchingRows).toHaveCount(1);
+  await expect(matchingRows).toContainText(INVOICE_NUMBER);
+  await expect(matchingRows).toContainText("Riverside Dental");
+  await expect(matchingRows).not.toContainText(INVOICE_PROCESSOR_ID);
 });
 
 test("@phase265-payment follows the inert refund preview through its own specimens", async ({
@@ -1005,7 +1054,7 @@ test("@phase265-anchors reaches billing failure states and their distinct return
   const invoicesReturnUrl = new URL(await invoicesReturn.getAttribute("href"), page.url());
   expect(invoicesReturnUrl.pathname).toBe("/billing/invoices");
   expect(invoicesReturnUrl.searchParams.get("org")).toBe("storybook-customer-billing");
-  expect(invoicesReturnUrl.searchParams.get("q")).toBe("INV-2026-0042");
+  expect(invoicesReturnUrl.searchParams.get("status")).toBe("open");
   console.log("Phase 265 anchor returns: " + JSON.stringify({
     activity: activityReturnEvidence,
     event: { label: "Return to Events", href: "../pages/audit_delivery?tab=event_collection_default" },
@@ -1013,7 +1062,7 @@ test("@phase265-anchors reaches billing failure states and their distinct return
   }));
 });
 
-test("@phase265-composed-shell-ids namespaces invoice search and shell references by flow step", async ({ page, request }) => {
+test("@phase265-composed-shell-ids namespaces invoice queue and shell references by flow step", async ({ page, request }) => {
   expect(NONCE, "the isolated admin-test lane supplies an evidence-safe nonce").toMatch(/^[a-zA-Z0-9_-]+$/);
   expect(process.env.PHASE252_E2E_LANE).toBe("admin-test");
   const port = Number(process.env.PHASE252_E2E_PORT);
@@ -1072,14 +1121,19 @@ test("@phase265-composed-shell-ids namespaces invoice search and shell reference
   }
 
   const invoiceCollection = page.locator('[data-flow-step="invoice-entry"] .ax-page');
-  await expect(invoiceCollection.locator('[data-static-preview="invoice-collection"]')).toContainText(
-    "This static sample does not apply invoice filters or open mounted records.",
-  );
+  const invoiceFilters = invoiceCollection.locator('form[data-static-preview="filter-toolbar"][inert]');
+  await expect(invoiceFilters).toHaveCount(1);
+  await expect(invoiceFilters.locator("#invoices-preview-filter-q")).toHaveValue("");
+  await expect(invoiceCollection.locator("[data-ax-result-count]")).toContainText("Showing 3 matching invoices");
+  await expect(invoiceCollection).toContainText("INV-2026-0042");
+  await expect(invoiceCollection).toContainText("INV-2026-0043");
+  await expect(invoiceCollection).toContainText("INV-2026-0044");
+  await expect(invoiceCollection).toContainText("Paid $400.00 of $2,340.00 total");
   await expect(
-    invoiceCollection.locator("form, input, select, button, [phx-click], [phx-submit], [phx-change], [phx-hook]"),
+    invoiceFilters.locator("[phx-click], [phx-submit], [phx-change], [phx-hook]"),
   ).toHaveCount(0);
 
-  const collectionLinks = invoiceCollection.locator("a");
+  const collectionLinks = invoiceCollection.locator('a[data-static-action="invoice-entry"]');
   await expect(collectionLinks).not.toHaveCount(0);
   for (const link of await collectionLinks.all()) {
     await expect(link).toHaveAttribute("data-static-action", "invoice-entry");

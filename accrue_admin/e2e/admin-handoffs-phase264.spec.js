@@ -577,7 +577,7 @@ test("@phase264-handoff records Activity handoff evidence", async ({ page, reque
       await expect(taxFailure).toContainText("$125.00");
       await expect(
         taxFailure.locator('[data-role="storybook-static-invoice-actions"]'),
-      ).toContainText("This static sample does not perform invoice actions.");
+      ).toContainText("No invoice action has been taken.");
       await expect(
         taxFailure.locator(
           ".ax-invoice-detail-page [phx-click], " +
@@ -633,7 +633,7 @@ test("@phase264-handoff records Activity handoff evidence", async ({ page, reque
       await settleViewportTheme(page, viewport.width, viewport.height, viewport.theme, visualLabel);
       const missingEvidence = page.locator("#psb-story-live");
       await expect(missingEvidence).toContainText(
-        "No invoice-scoped activity is included in this static sample.",
+        "No invoice activity has been recorded yet.",
       );
       await expect(missingEvidence).toContainText("unknown");
       await assertNoHorizontalOverflow(page, visualLabel);

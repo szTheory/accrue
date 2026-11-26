@@ -1092,7 +1092,7 @@ test.describe("Phase 199 interaction and overlay contract", () => {
 
     await customerInvoices.click();
     await expect(page).toHaveURL(/\/billing\/invoices\?/);
-    await expect(page.locator("main")).toContainText("Showing 1 invoice");
+    await expect(page.locator("main")).toContainText("Showing 1 matching invoice");
     const invoiceLinks = page.locator("main a[href^='/billing/invoices/']");
     // One invoice renders three links: the hidden table-row number, the card heading number,
     // and the "View invoice" action (separated identity, 246-04); resultIds below dedupes to one.

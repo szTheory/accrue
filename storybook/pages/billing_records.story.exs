@@ -8,6 +8,10 @@ defmodule AccrueAdmin.Storybook.Pages.BillingRecords do
 
   @tabs [
     {:invoice_collection_default, "Invoice queue", "screen.invoice.collection", "default"},
+    {:invoice_collection_search, "Invoice queue · one search result", "screen.invoice.collection",
+     "search"},
+    {:invoice_collection_send_invoice, "Invoice queue · payment deadline",
+     "screen.invoice.collection", "send_invoice"},
     {:invoice_collection_filtered_empty, "Invoice queue · no matches",
      "screen.invoice.collection", "filtered_empty"},
     {:invoice_collection_loading, "Invoice queue · loading", "screen.invoice.collection",

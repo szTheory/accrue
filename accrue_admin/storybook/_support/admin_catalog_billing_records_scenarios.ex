@@ -8,6 +8,8 @@ if Mix.env() != :prod do
     LiveView or submit an action.
     """
 
+    import Ecto.Query
+
     alias Accrue.Billing.Invoice
     alias AccrueAdmin.ScopedPath
     alias AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios
@@ -22,7 +24,7 @@ if Mix.env() != :prod do
     @payment_detail "screen.payment.detail"
     @payment_flow "flow.payment-investigation"
 
-    @invoice_collection_states ~w(default filtered_empty loading long_content duplicate_labels)
+    @invoice_collection_states ~w(default search send_invoice filtered_empty loading long_content duplicate_labels)
     @invoice_detail_states ~w(default action_review tax_failure missing_evidence boundary success long_content step_up)
     @payment_collection_states ~w(default filtered_empty loading long_content duplicate_labels)
     @payment_detail_scenarios %{
@@ -86,6 +88,7 @@ if Mix.env() != :prod do
         {@invoice_collection, state} when state in @invoice_collection_states ->
           params = collection_params(state, "invoices")
           path = ScopedPath.build(mount_path, "/invoices", scope, params)
+          table_path = ScopedPath.build(mount_path, "/invoices", scope)
 
           %{
             brand: default_brand(),
@@ -96,8 +99,8 @@ if Mix.env() != :prod do
             active_organization_name: scope.organization_display_name,
             current_owner_scope: scope,
             params: params,
-            table_path: path,
-            summary: %{open_count: 3, paid_count: 0, uncollectible_count: 0, total_count: 3},
+            table_path: table_path,
+            summary: invoice_summary(scope),
             flash: %{}
           }
 
@@ -108,7 +111,7 @@ if Mix.env() != :prod do
             |> detail_invoice(state)
 
           queue_origin =
-            ScopedPath.build(mount_path, "/invoices", scope, %{"q" => "INV-2026-0042"})
+            ScopedPath.build(mount_path, "/invoices", scope, %{"status" => "open"})
 
           return =
             ScopedPath.return_destination(
@@ -206,8 +209,35 @@ if Mix.env() != :prod do
 
     def invoice_id, do: @invoice_id
 
+    defp invoice_summary(scope) do
+      counts =
+        from(invoice in Invoice,
+          join: customer in assoc(invoice, :customer),
+          where:
+            customer.owner_type == "Organization" and
+              customer.owner_id == ^scope.organization_id,
+          group_by: invoice.status,
+          select: {invoice.status, count(invoice.id)}
+        )
+        |> TestRepo.all()
+        |> Map.new()
+
+      %{
+        open_count: Map.get(counts, :open, 0),
+        paid_count: Map.get(counts, :paid, 0),
+        uncollectible_count: Map.get(counts, :uncollectible, 0),
+        total_count: Enum.reduce(counts, 0, fn {_status, count}, total -> total + count end)
+      }
+    end
+
     defp collection_params("filtered_empty", _resource),
       do: %{"view" => "all", "q" => "jamie@riverside-dental.example"}
+
+    defp collection_params("send_invoice", "invoices"),
+      do: %{"q" => "INV-2026-0043"}
+
+    defp collection_params("search", "invoices"),
+      do: %{"status" => "open", "q" => "INV-2026-0042"}
 
     defp collection_params("loading", resource),
       do: %{"view" => "all", "phase197_state" => "loading-skeleton", "resource" => resource}
@@ -220,7 +250,7 @@ if Mix.env() != :prod do
     defp collection_params("duplicate_labels", _resource),
       do: %{"view" => "all", "q" => "Riverside Dental"}
 
-    defp collection_params("default", "invoices"), do: %{"q" => "INV-2026-0042"}
+    defp collection_params("default", "invoices"), do: %{"status" => "open"}
 
     defp collection_params("default", "payments") do
       name = AdminCatalogCustomerBillingScenarios.ordinary_investigation_fixture().customer.name
