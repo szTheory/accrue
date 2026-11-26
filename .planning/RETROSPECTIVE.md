@@ -1997,6 +1997,15 @@ Source trail and the owner's direction are recorded in [the brand, language and 
 4. Preserve exact limits for visual evidence, provider effects, and human comprehension even when automated behavior checks pass.
 5. Keep deferred records in the writer-supported bullet format so closeout acknowledgements remain machine-verifiable.
 
+## Milestone v1.71 — Systematic Admin UI Quality
+
+Completed locally on 2026-11-25. The owner checkpoint surfaced concrete invoice collection changes, and the focused mounted and Storybook checks verified the selected billing handoffs and their returns. [Milestone audit](milestones/v1.71-MILESTONE-AUDIT.md)
+
+- Check shared render changes against every affected phase before archiving. Reuse mounted evidence for stable routes and rerun the changed composed entry and return paths.
+- Start headless Storybook checks with the standard isolated database configuration. Preserve the exact failed step and rerun only the affected cases. The final Payment rerun passed, while changing both scheduling and pool settings left the first timeout's cause uncertain.
+- Keep observed screenshot paths and source hashes intact. Resolve archived evidence at read time, and run the integrity checker and its corruption controls after moving the phases.
+- Keep the repeated Event and Activity preview IDs visible for the next review. Narrow browser checks verify the recorded behavior and leave provider outcomes and operator comprehension unmeasured. [Closeout receipts](milestones/v1.71-phases/265-shared-ui-quality-and-owner-feedback-checkpoint/265-CLOSEOUT.md)
+
 ### Process Evolution
 
 | Milestone | Sessions | Phases | Key Change |

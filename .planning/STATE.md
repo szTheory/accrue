@@ -2,46 +2,44 @@
 gsd_state_version: "1.0"
 milestone: v1.71
 milestone_name: Systematic Admin UI Quality
-current_phase: 265
-current_plan: Not started
-status: completed
+status: Awaiting next milestone
 stopped_at: Phase 265 complete — all phases complete
-last_updated: "2026-11-26T03:38:49.871Z"
+last_updated: "2026-11-26T04:12:06.248Z"
 last_activity: 2026-11-25
-last_activity_desc: Phase 265 complete
-state_head: 1cb2a4e516afc8de1648b17517bf88321ab5a82b
+last_activity_desc: Milestone v1.71 completed and archived
+state_head: 3191aa56bcd9dc625e4c3d1036921840d28c02ca
 progress:
   total_phases: 4
   completed_phases: 4
   total_plans: 12
   completed_plans: 12
   percent: 100
+current_phase: 265
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-23)
+See: .planning/PROJECT.md (updated 2026-11-25)
 
 **Core value:** A Phoenix developer can install Accrue and its companion admin UI and launch a real SaaS with subscription billing on day one, without avoidable integration or release risk.
 **Cross-project knowledge:** [Scrypath handoff verification](notes/2026-11-18-scrypath-handoff-verification.md) records the locally verified UI, Storybook, and dependency lessons; its confirmed token-parity and dependency findings are tracked in the pending todos below.
 
 **Previous milestone:** v1.69 Audience & Brand-Aligned Admin Experience is archived locally with a `tech_debt` override closeout. The audit records 16/16 requirements, 17/18 phase verifications, 5/5 integration seams, and 5/5 end-to-end flows. See [the v1.69 milestone audit](milestones/v1.69-MILESTONE-AUDIT.md).
-**Latest completed milestone:** v1.70 Admin UI Quality Continuation is archived locally. All six requirements and three phase verifications passed. [Milestone audit](milestones/v1.70-MILESTONE-AUDIT.md)
-**Current milestone:** v1.71 Systematic Admin UI Quality is approved, with four phases (262–265) and seven requirements. The source-backed slices cover Audit Events return, refund-entry Storybook visibility, invoice/activity, and shared quality plus owner feedback. [Roadmap](ROADMAP.md) · [Requirements](REQUIREMENTS.md)
-**Payments follow-up:** The earlier polish review remains closed. New source review confirms the actual **Refund charge** entry is hidden in static Payment stories; Phase 263 reopens this bounded action-coverage gap. [Owner evidence](notes/2026-11-11-admin-ui-owner-feedback.md#owner-direction-and-refund-storybook-blind-spot-21-november-2026)
+**Latest completed milestone:** v1.71 Systematic Admin UI Quality is archived locally. All four phases and seven requirements passed. [Milestone audit](milestones/v1.71-MILESTONE-AUDIT.md) · [Roadmap](milestones/v1.71-ROADMAP.md) · [Requirements](milestones/v1.71-REQUIREMENTS.md)
+**Previous Admin milestone:** v1.70 Admin UI Quality Continuation is archived locally. [Milestone audit](milestones/v1.70-MILESTONE-AUDIT.md)
 **Accepted evidence limit:** Phase 257.13 remains `gaps_found`: six of 142 assigned visual cases have exact current visual-region matches and 136 remain unassessed. The owner accepted this limit on 2026-11-20. Operator comprehension remains unmeasured and nonblocking under the approved automated-check and independent-review contract.
 **Delivery boundary:** Local implementation, verification and milestone archive. The mounted browser and refund checks used isolated test data and the Fake processor.
-**Next action:** Phase 265 planned execution and the promised owner checkpoint are complete. The owner’s 2026-11-25 invoice collection feedback and bounded fixes are recorded in [`265-04-SUMMARY.md`](phases/265-shared-ui-quality-and-owner-feedback-checkpoint/265-04-SUMMARY.md) and [`265-OWNER-REVIEW.md`](phases/265-shared-ui-quality-and-owner-feedback-checkpoint/265-OWNER-REVIEW.md); UIQ-12 and UIQ-13 are marked complete. The final phase verification and v1.71 audit/archive remain the next autonomous run: after clearing context, run `$gsd-autonomous` without `--to`. Do not repeat the invoice feedback checkpoint. The seven Phase 263 plan flags remain verbatim and unresolved in [`263-VERIFICATION.md`](phases/263-payment-refund-action-visibility-and-flow-parity/263-VERIFICATION.md), and preference feedback on the other linked flows remains unmeasured. The [working role, canonical vocabulary, priorities, and feedback procedure](notes/2026-11-21-admin-ui-quality-continuation.md) and [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md) carry forward.
+**Next action:** v1.71 is archived locally. Compare the [Event and Activity preview ID issue](todos/pending/2026-11-25-admin-storybook-event-activity-composed-ids.md) with the [invoice detail explanation review](milestones/v1.71-phases/265-shared-ui-quality-and-owner-feedback-checkpoint/265-UI-REVIEW.md#next-supported-job) at the next owner-approved kickoff. The [working priorities](notes/2026-11-21-admin-ui-quality-continuation.md) and [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md) carry forward. The invoice owner checkpoint is complete. The [Phase 263 flags](milestones/v1.71-phases/263-payment-refund-action-visibility-and-flow-parity/263-VERIFICATION.md) remain unresolved under the owner’s carry-forward decision.
 
 [Pre-kickoff worktree checkpoint and wider verification findings](notes/2026-11-21-pre-milestone-worktree-checkpoint.md)
 
 ## Historical archive directories
 
-Four historical working directories remain under `.planning/phases` (200, 233, 240, and 246), each with an existing archive under its original milestone. The v1.70 cleanup matched and archived only Phases 259–261.
+Four historical working directories remain under `.planning/phases` (200, 233, 240, and 246), each with an existing archive under its original milestone. The v1.71 cleanup archived only Phases 262–265.
 
-v1.71 continues at Phase 262 from the authoritative v1.70 archive. The installed GSD init query's v1.67 completion/archive pointer is stale. The kickoff used GSD's scoped milestone state writer and skipped the stock unscoped `phases.clear` to preserve those four folders; no global GSD installation change is required for planning. [Integrity note](notes/2026-11-21-admin-ui-quality-continuation.md#gsd-kickoff-integrity-note-21-november-2026)
+v1.71 continued at Phase 262 from the authoritative v1.70 archive. The installed GSD init query's v1.67 completion/archive pointer is stale. The kickoff used GSD's scoped milestone state writer and skipped the stock unscoped `phases.clear` to preserve those four folders; no global GSD installation change is required for planning. [Integrity note](notes/2026-11-21-admin-ui-quality-continuation.md#gsd-kickoff-integrity-note-21-november-2026)
 
 ## Deferred Verification
 
@@ -53,12 +51,10 @@ The owner accepted the specific visual-evidence deferral on 2026-11-20 to unbloc
 
 ## Current Position
 
-Phase: 265
-Current Plan: Not started
-Total Plans in Phase: 4
-Status: All phases complete
-Last activity: 2026-11-25 — Phase 265 complete
-
+Phase: Milestone v1.71 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-11-25 — Milestone v1.71 completed and archived
 
 ## Performance Metrics
 

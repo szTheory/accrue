@@ -37,7 +37,7 @@ v1.49 **Realistic Demo App & Adoption Evidence** shipped on **2026-06-02**. The 
 
 **Previous milestone: v1.69 — Audience & Brand-Aligned Admin Experience, completed and archived locally 2026-11-20.** It delivered 16 verified requirements across 18 phases, 101 plans, and 101 summaries. Seventeen phase reports passed; Phase 257.13 retains an owner-accepted bounded visual-evidence gap: six of 142 assigned cases have exact current visual-region matches and 136 remain unassessed. Operator comprehension, live-provider outcomes, remote CI, deployment, and publication are not claimed. The source-bound integration audit found all five intended flows wired with no cross-phase blocker. See the [v1.69 archive](milestones/v1.69-ROADMAP.md), [audit](milestones/v1.69-MILESTONE-AUDIT.md), [requirements](milestones/v1.69-REQUIREMENTS.md), and [phase records](milestones/v1.69-phases/).
 
-**Latest completed milestone:** v1.70 Admin UI Quality Continuation was verified and archived locally on 2026-11-21. It delivered the payment/refund pilot and filtered collection return fixes. The approved v1.71 scope starts with [Audit Events subject-link return](milestones/v1.70-phases/261-diminishing-returns-checkpoint/261-NEXT-JOB.md), then repairs the newly confirmed refund Storybook entry gap. [Audit](milestones/v1.70-MILESTONE-AUDIT.md) · [v1.71 scope and rolling roadmap](notes/2026-11-21-admin-ui-quality-continuation.md)
+**Latest completed milestone:** v1.71 Systematic Admin UI Quality is archived locally. It delivered scoped Audit Events and Activity handoffs, visible refund entry and outcomes in Storybook, and verified invoice collection changes from owner feedback. [Audit](milestones/v1.71-MILESTONE-AUDIT.md)
 
 **Previous milestone: v1.68 — UI Storybook Stress Testing, completed 2026-11-04.** All 22 requirements remain complete across Phases 252–254 (34 plans). See the [v1.68 archive](milestones/v1.68-ROADMAP.md), [requirements](milestones/v1.68-REQUIREMENTS.md), and [phase evidence](milestones/v1.68-phases/).
 
@@ -51,7 +51,7 @@ v1.49 **Realistic Demo App & Adoption Evidence** shipped on **2026-06-02**. The 
 
 **Evidence limits:** Two live-Stripe jobs are skipped by the provider-proof path classifier on doc-only pushes. They are recorded, not claimed. No milestone audit was run for v1.67; requirement evidence comes from the per-phase VERIFICATION files, all `passed`. Milestone tags stay local. See [roadmap archive](milestones/v1.67-ROADMAP.md), [requirements](milestones/v1.67-REQUIREMENTS.md) and [phase records](milestones/v1.67-phases/).
 
-## Current Milestone: v1.71 Systematic Admin UI Quality
+## Completed Milestone: v1.71 Systematic Admin UI Quality
 
 **Goal:** Improve selected Admin operator jobs through adversarial Phoenix Storybook slices: make real actions and decision-relevant states visible, correct job misunderstandings and domain language, improve hierarchy/layout, and make shared UI patterns more coherent. Continue the quality program across milestones until supported work reaches diminishing returns.
 
@@ -68,7 +68,7 @@ v1.49 **Realistic Demo App & Adoption Evidence** shipped on **2026-06-02**. The 
 
 **Seed disposition:** Use SEED-010 as the continuing UI-quality context. Carry only SEED-004's delivered hierarchy/clarity principles; its diagnosis and new-room proposals remain out of scope. Apply the narrow GSD safety check from SEED-003 without turning general repo hygiene into milestone product work. Keep the billing work-queue seed dormant until recurring actionable work is evidenced.
 
-**Source and process record:** [Approved scope, kickoff synthesis, canonical vocabulary, and owner-review procedure](notes/2026-11-21-admin-ui-quality-continuation.md) · [Owner feedback and refund blind spot](notes/2026-11-11-admin-ui-owner-feedback.md#owner-direction-and-refund-storybook-blind-spot-21-november-2026) · [Requirements](REQUIREMENTS.md) · [Roadmap](ROADMAP.md)
+**Source and process record:** [Approved scope, kickoff synthesis, canonical vocabulary, and owner-review procedure](notes/2026-11-21-admin-ui-quality-continuation.md) · [Owner feedback and refund blind spot](notes/2026-11-11-admin-ui-owner-feedback.md#owner-direction-and-refund-storybook-blind-spot-21-november-2026) · [Requirements](milestones/v1.71-REQUIREMENTS.md) · [Roadmap](milestones/v1.71-ROADMAP.md)
 
 ## Completed Milestone: v1.69 Audience & Brand-Aligned Admin Experience
 
@@ -882,12 +882,9 @@ The agent leads first-pass whole-job design review and implementation from the c
 - **UIQ-07..UIQ-08** — make the Audit Events → billing record → same filtered list job coherent, scope-safe, and visibly reviewable through its retained Storybook path(s) (Phase 262; validated).
 - **UIQ-09..UIQ-10** — expose the actual Payment refund entry action and review/outcome branches in safe Storybook scenarios, with mounted action and authority evidence (Phase 263; passed after owner validated the seven retained plan flags as unresolved carry-forward).
 - **UIQ-11** — complete realistic invoice and Recent activity handoffs with clear identity, plain language, useful failure or missing-evidence branches, and return context (Phase 264; verification passed).
+- **UIQ-12..UIQ-13** — fix high-impact shared-source issues, verify adjacent consumers, disposition other findings, and complete the owner Storybook feedback iteration before final archive (Phase 265; validated).
 
-### Active v1.71 — Systematic Admin UI Quality
-
-- **UIQ-12..UIQ-13** — fix high-impact shared-source issues, verify adjacent consumers, disposition other findings, and complete the owner Storybook feedback iteration before final archive (Phase 265).
-
-Full atomic criteria: [v1.71 requirements](REQUIREMENTS.md). Milestone sequence and success criteria: [current roadmap](ROADMAP.md). Ongoing review contract and evidence limits: [kickoff note](notes/2026-11-21-admin-ui-quality-continuation.md).
+Full atomic criteria: [v1.71 requirements](milestones/v1.71-REQUIREMENTS.md). Milestone sequence and success criteria are in the [archived roadmap](milestones/v1.71-ROADMAP.md). Ongoing review contract and evidence limits: [kickoff note](notes/2026-11-21-admin-ui-quality-continuation.md).
 
 ### Validated v1.70 — Admin UI Quality Continuation
 

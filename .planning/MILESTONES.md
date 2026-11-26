@@ -1,5 +1,17 @@
 # Milestones
 
+## v1.71 Systematic Admin UI Quality (Completed locally 2026-11-25)
+
+**Outcome:** Audit Events preserves the filtered return through billing records. Payment Storybook exposes the inert refund entry and meaningful outcomes. Invoice and Recent activity retain investigation context across supported handoffs. Owner feedback led to the simplified invoice collection, and Audit and Webhook walkthrough headings and controls use native Storybook styling.
+
+**Verification:** All seven requirements, four phases and selected integration flows passed. The broader Phase 262 suite limits and the carried-forward refund flags are documented. The composed Event and Activity ID issue remains tracked for a future Admin review.
+
+**Archive:** [Roadmap](milestones/v1.71-ROADMAP.md) · [Requirements](milestones/v1.71-REQUIREMENTS.md) · [Audit](milestones/v1.71-MILESTONE-AUDIT.md) · [Phase records](milestones/v1.71-phases/)
+
+**Delivery boundary:** Local archive and tag. The owner reviewed the seeded invoice examples. Mounted checks used disposable fixtures and the Fake processor.
+
+---
+
 ## v1.70 Admin UI Quality Continuation (Completed locally: 2026-11-21)
 
 **Phases completed:** 3 phases, 3 plans, 6 tasks
