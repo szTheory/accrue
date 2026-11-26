@@ -25,7 +25,7 @@
 
 ### Owner feedback and closeout
 
-- [ ] **UIQ-13**: Before final audit/archive, the owner receives a refreshed stable Phoenix Storybook review with direct links and guidance on what to inspect. Walkthrough controls are visually distinct from the embedded Admin product, and feedback is linked to the catalog job/state/source; in-scope findings are fixed and rechecked, while scope-changing findings are returned for a decision.
+- [x] **UIQ-13**: Before final audit/archive, the owner receives a refreshed stable Phoenix Storybook review with direct links and guidance on what to inspect. Walkthrough controls are visually distinct from the embedded Admin product, and feedback is linked to the catalog job/state/source; in-scope findings are fixed and rechecked, while scope-changing findings are returned for a decision.
 
 ## Out of Scope
 
@@ -55,6 +55,6 @@
 | UIQ-10 | Phase 263 | Complete; seven plan flags carried forward unresolved by owner validation |
 | UIQ-11 | Phase 264 | Complete |
 | UIQ-12 | Phase 265 | Complete |
-| UIQ-13 | Phase 265 | Pending |
+| UIQ-13 | Phase 265 | Complete |
 
 **Coverage:** 7 requirements; each is assigned to exactly one approved v1.71 phase. Phases and observable success criteria are recorded in [the roadmap](ROADMAP.md).

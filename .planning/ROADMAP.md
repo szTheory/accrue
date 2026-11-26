@@ -30,14 +30,14 @@
 
 ## v1.71 — Systematic Admin UI Quality
 
-**Status:** Approved; Phases 262–264 complete; Phase 265 is planned and independently checked, ready for execution. Numbering continues from the authoritative v1.70 Phase 261 archive.
+**Status:** Approved; Phases 262–264 complete; Phase 265 planned execution and the owner feedback checkpoint are complete, with final phase verification pending. Numbering continues from the authoritative v1.70 Phase 261 archive.
 
 ## Phases
 
 - [x] **Phase 262: Audit Events record handoff and filtered return** — Inspect a billing record and resume the same authorized, filtered Audit Events list. (completed 2026-11-22)
 - [x] **Phase 263: Payment/refund action visibility and flow parity** — Make the actual refund entry, review, and truthful outcomes reviewable through a safe Storybook path. (completed 2026-11-22)
 - [x] **Phase 264: Invoice and Recent activity handoffs** — Complete one realistic investigation handoff with clear identity, language, recovery, and return context. (completed 2026-11-23)
-- [ ] **Phase 265: Shared UI quality and owner feedback checkpoint** — Resolve confirmed shared findings, review the finished stories with the owner, and rank the next job before archive.
+- [ ] **Phase 265: Shared UI quality and owner feedback checkpoint** — Planned work and invoice feedback iteration complete; final phase verification remains before milestone audit/archive.
 
 **Milestone goal:** Improve selected existing Admin operator jobs through adversarial Phoenix Storybook slices, then carry the proven method and remaining priorities into future milestones. The existing catalog is the map; story counts and passing render checks do not establish job quality or visible action coverage.
 
@@ -159,10 +159,10 @@ Plans:
 - [x] 265-02-PLAN.md — Payment shell ID namespace and composed actions
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 265-03-PLAN.md — Shared UI repairs, flow handoffs, and evidence dispositions
+- [x] 265-03-PLAN.md — Shared UI repairs, flow handoffs, and evidence dispositions
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 265-04-PLAN.md — Stable Storybook owner checkpoint and bounded feedback
+- [x] 265-04-PLAN.md — Stable Storybook owner checkpoint and bounded feedback
 
 **Cross-cutting constraints:** <!-- gsd:generated -->
 - Repeated source repair and recheck remains stable and does not duplicate actions or IDs.
@@ -177,7 +177,7 @@ Plans:
 | 262. Audit Events record handoff and filtered return | 3/3 | Complete    | 2026-11-22 |
 | 263. Payment/refund action visibility and flow parity | 3/3 | Complete    | 2026-11-22 |
 | 264. Invoice and Recent activity handoffs | 2/2 | Complete    | 2026-11-23 |
-| 265. Shared UI quality and owner feedback checkpoint | 2/4 | In Progress | — |
+| 265. Shared UI quality and owner feedback checkpoint | 4/4 | In Progress | — |
 
 ## Milestone Review Contract
 
@@ -185,7 +185,7 @@ Use the [comprehensive JTBD-led Admin catalog](milestones/v1.69-phases/256.1-com
 
 Keep ordinary business data separate from named stress cases. Use source-applicable success, failure, pending/unknown, missing-evidence, eligibility/authorization, and boundary states. Check the whole job before its patterns and primitives. Reuse valid mounted evidence and run cheap syntax, fixture, and scoped consistency checks before long processes; remeasure changed consumers and use matched before/after images when a render can answer a design question. Any Docker-backed execution includes task-scoped cleanup and post-run inventory under the [Docker lifecycle note](notes/2026-11-19-docker-resource-cleanup.md).
 
-**Owner checkpoint:** Use `$gsd-autonomous --to 265` to keep the final audit/archive outside the phase run. Phase 265 owns the promised Storybook walkthrough and in-scope feedback iteration, so leave its feedback requirement open until that checkpoint is satisfied. Then rerun `$gsd-autonomous` without `--to` for lifecycle. Follow the [recorded review procedure](notes/2026-11-21-admin-ui-quality-continuation.md#owner-storybook-feedback-checkpoint); owner preference feedback does not establish operator comprehension.
+**Owner checkpoint:** The owner received the refreshed Storybook links and supplied invoice-collection feedback on 2026-11-25. The bounded changes and evidence are recorded in [the Phase 265 owner review](phases/265-shared-ui-quality-and-owner-feedback-checkpoint/265-OWNER-REVIEW.md); UIQ-13 is complete. Feedback is specific to the invoice examples and does not establish operator comprehension or preference on the other linked flows. After clearing context, run `$gsd-autonomous` without `--to` for final phase verification and milestone audit/archive; do not repeat the invoice checkpoint.
 
 **Boundaries:** Existing Admin jobs only. No new billing capability, Admin room/queue, Portal redesign, rebrand, Storybook migration, critique framework, or new UI/test dependency. Do not automatically replay the 136 accepted unassessed historical cases. Keep static story, mounted behavior, live-provider, and operator evidence claims distinct. Preserve the four retained historical working folders (200, 233, 240, 246); skip the unsafe unscoped kickoff `phases.clear` described in the [integrity note](notes/2026-11-21-admin-ui-quality-continuation.md#gsd-kickoff-integrity-note--21-november-2026).
 
@@ -216,4 +216,4 @@ Consider the [Needs attention queue seed](seeds/SEED-261121-td4-billing-operator
 
 ## Next
 
-v1.71 is approved; Phases 262–264 are complete and Phase 265 is next. Continue `$gsd-autonomous --to 265` through the Phase 265 Storybook checkpoint; use `$gsd-autonomous` without `--to` only after owner feedback and any bounded fixes for final audit/archive. Phase 263's five plan prohibitions and two edge probes remain unresolved carry-forward flags per the owner's validation; do not treat that validation as resolving their underlying claims. Phase 264's three UI review findings and invoice-cause wording limit are Phase 265 inputs. The kickoff follows the [Phase 261 recommendation](milestones/v1.70-phases/261-diminishing-returns-checkpoint/261-NEXT-JOB.md), [source-backed synthesis](notes/2026-11-21-admin-ui-quality-continuation.md), and [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md).
+v1.71 is approved; Phases 262–264 are complete and Phase 265 planned execution is complete, pending final phase verification. The owner invoice review and bounded fixes are recorded in the [Phase 265 owner review](phases/265-shared-ui-quality-and-owner-feedback-checkpoint/265-OWNER-REVIEW.md). After clearing context, use `$gsd-autonomous` without `--to` for final verification and audit/archive. Phase 263's five plan prohibitions and two edge probes remain unresolved carry-forward flags per the owner's validation; do not treat that validation as resolving their underlying claims. Phase 264's three UI review findings and invoice-cause wording limit were Phase 265 inputs. The kickoff follows the [Phase 261 recommendation](milestones/v1.70-phases/261-diminishing-returns-checkpoint/261-NEXT-JOB.md), [source-backed synthesis](notes/2026-11-21-admin-ui-quality-continuation.md), and [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md).

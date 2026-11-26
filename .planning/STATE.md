@@ -4,18 +4,18 @@ milestone: v1.71
 milestone_name: Systematic Admin UI Quality
 current_phase: 265
 current_phase_name: Shared UI quality and owner feedback checkpoint
-current_plan: 3
-status: executing
-stopped_at: Completed 265-02-PLAN.md
-last_updated: "2026-11-23T14:27:42.261Z"
-last_activity: 2026-11-23
-last_activity_desc: Phase 265 execution started
-state_head: ac65a54c116ee76fb5ff60d4e7d276ae8ef998bf
+current_plan: 4
+status: ready_for_verification
+stopped_at: Completed 265-04-PLAN.md
+last_updated: "2026-11-26T02:02:44.400Z"
+last_activity: 2026-11-25
+last_activity_desc: Phase 265 owner invoice feedback closed; all four plans summarized and ready for phase verification
+state_head: 527db6688f9e0317cd1030d814f8dc580b24f740
 progress:
   total_phases: 4
   completed_phases: 3
   total_plans: 12
-  completed_plans: 10
+  completed_plans: 12
   percent: 75
 ---
 
@@ -34,7 +34,7 @@ See: .planning/PROJECT.md (updated 2026-11-23)
 **Payments follow-up:** The earlier polish review remains closed. New source review confirms the actual **Refund charge** entry is hidden in static Payment stories; Phase 263 reopens this bounded action-coverage gap. [Owner evidence](notes/2026-11-11-admin-ui-owner-feedback.md#owner-direction-and-refund-storybook-blind-spot-21-november-2026)
 **Accepted evidence limit:** Phase 257.13 remains `gaps_found`: six of 142 assigned visual cases have exact current visual-region matches and 136 remain unassessed. The owner accepted this limit on 2026-11-20. Operator comprehension remains unmeasured and nonblocking under the approved automated-check and independent-review contract.
 **Delivery boundary:** Local implementation, verification and milestone archive. The mounted browser and refund checks used isolated test data and the Fake processor.
-**Next action:** The Phase 265 owner checkpoint is ready. Reload the stable seeded Storybook on port 59584 and review the direct links and short walkthrough in [`265-OWNER-REVIEW.md`](phases/265-shared-ui-quality-and-owner-feedback-checkpoint/265-OWNER-REVIEW.md). After the owner's response, apply and recheck one bounded in-scope feedback pass; keep any scope-changing request for owner decision. Do not audit or archive the milestone before that checkpoint and follow-up are complete. Phase 264 and UIQ-11 are verified complete. The seven Phase 263 plan flags remain unresolved; this work did not resolve or re-test them. Keep them visible in [`263-VERIFICATION.md`](phases/263-payment-refund-action-visibility-and-flow-parity/263-VERIFICATION.md). After the Phase 265 feedback iteration, rerun autonomous mode without `--to` for final audit and archive. The [working role, canonical vocabulary, priorities, and feedback procedure](notes/2026-11-21-admin-ui-quality-continuation.md) and [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md) carry forward.
+**Next action:** Phase 265 planned execution and the promised owner checkpoint are complete. The owner’s 2026-11-25 invoice collection feedback and bounded fixes are recorded in [`265-04-SUMMARY.md`](phases/265-shared-ui-quality-and-owner-feedback-checkpoint/265-04-SUMMARY.md) and [`265-OWNER-REVIEW.md`](phases/265-shared-ui-quality-and-owner-feedback-checkpoint/265-OWNER-REVIEW.md); UIQ-12 and UIQ-13 are marked complete. The final phase verification and v1.71 audit/archive remain the next autonomous run: after clearing context, run `$gsd-autonomous` without `--to`. Do not repeat the invoice feedback checkpoint. The seven Phase 263 plan flags remain verbatim and unresolved in [`263-VERIFICATION.md`](phases/263-payment-refund-action-visibility-and-flow-parity/263-VERIFICATION.md), and preference feedback on the other linked flows remains unmeasured. The [working role, canonical vocabulary, priorities, and feedback procedure](notes/2026-11-21-admin-ui-quality-continuation.md) and [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md) carry forward.
 
 [Pre-kickoff worktree checkpoint and wider verification findings](notes/2026-11-21-pre-milestone-worktree-checkpoint.md)
 
@@ -54,11 +54,11 @@ The owner accepted the specific visual-evidence deferral on 2026-11-20 to unbloc
 
 ## Current Position
 
-Phase: 265 (Shared UI quality and owner feedback checkpoint) — EXECUTING
+Phase: 265 (Shared UI quality and owner feedback checkpoint) — READY FOR VERIFICATION
 Current Plan: 4
 Total Plans in Phase: 4
-Status: Waiting at the required owner preference checkpoint; safe preparation complete
-Last activity: 2026-11-23 — refreshed and verified the stable Storybook; owner review ready
+Status: All plans summarized; owner invoice feedback applied and checked; phase verification is next
+Last activity: 2026-11-25 — closed the invoice feedback checkpoint and prepared the v1.71 autonomous handoff
 
 
 ## Performance Metrics
@@ -371,6 +371,7 @@ Last activity: 2026-11-23 — refreshed and verified the stable Storybook; owner
 | Phase 264 P02 | 136min | 2 tasks | 115 files |
 | Phase 265 P01 | 29m 30s | 2 tasks | 14 files |
 | Phase 265 P02 | 27min | 2 tasks | 10 files |
+| Phase 265 P04 | 52h 50m | 3 tasks | 79 files |
 
 ## Accumulated Context
 
@@ -936,6 +937,11 @@ Last activity: 2026-11-23 — refreshed and verified the stable Storybook; owner
 - [Phase 265]: Reuse the existing deterministic payment_dom_suffix for collection and detail specimens; preserve unsuffixed mounted IDs.
 - [Phase 265]: Apply the suffix to payment table/filter and row-copy IDs because the full-document RED test exposed those collisions.
 - [Phase 265]: Compare reload-stable IDs within the product flow; Phoenix Storybook wrapper IDs are runtime-generated.
+- [Phase 265]: Keep the invoice queue focused on invoice/customer identity, status, balance due, due date, and collection method; move processor ID and tax/ownership diagnostics to detail.
+- [Phase 265]: Separate account-wide invoice totals from matching-row counts and use unified search plus status and collection-method filters.
+- [Phase 265]: Use No due date for automatic collection and a real deadline for Send invoice; show paid-of-total detail only for partial payment.
+- [Phase 265]: Show realistic Storybook controls as Preview only and keep them inert; mounted checks cover working filters.
+- [Phase 265]: Treat the owner response as preference feedback on invoice examples only; do not infer operator comprehension or preference on other flows.
 
 ### Pending Todos
 
@@ -1096,8 +1102,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-23T14:27:41.754Z
-Stopped at: Completed 265-02-PLAN.md
+Last session: 2026-11-26T02:02:43.716Z
+Stopped at: Completed 265-04-PLAN.md
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
