@@ -31,7 +31,7 @@
 
 ## v1.72 — Admin Invoice Investigation and Storybook Reliability
 
-**Status:** In progress. Phases 266 and 267 are verified. Phase 268 is preparing the owner checkpoint. Numbering continues from the [v1.71 archive](milestones/v1.71-ROADMAP.md).
+**Status:** In progress. Phases 266 and 267 are verified. Phase 268 is waiting for owner feedback on the refreshed Storybook. Numbering continues from the [v1.71 archive](milestones/v1.71-ROADMAP.md).
 
 **Goal:** Make the composed Event and Recent activity walkthroughs reliable to navigate, then review how invoice detail explains the remaining balance and collection state after opening an invoice from the filtered queue.
 
@@ -132,7 +132,7 @@ Audit Events preserves filtered billing handoffs. Payment shows the eligible ref
 |---|---|---|---|
 | 266. Event and Recent activity walkthrough reliability | 1/1 | Complete    | 2026-11-26 |
 | 267. Invoice detail explanation and filtered return | 1/1 | Complete    | 2026-11-26 |
-| 268. Seeded Storybook review and next Admin priority | 0/0 | Not started | — |
+| 268. Seeded Storybook review and next Admin priority | 0/1 | Awaiting owner feedback | — |
 
 ## Planning Doctrine
 
@@ -161,4 +161,4 @@ Consider the [Needs attention queue seed](seeds/SEED-261121-td4-billing-operator
 
 ## Next
 
-Phase 268 prepares the seeded Storybook and gathers owner feedback before milestone closeout. The [working priorities](notes/2026-11-21-admin-ui-quality-continuation.md#v172-kickoff-and-next-priorities) and [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md) carry forward.
+The [Phase 268 owner checkpoint](phases/268-seeded-storybook-review-and-next-admin-priority/268-OWNER-REVIEW.md) is ready. The [next-job assessment](phases/268-seeded-storybook-review-and-next-admin-priority/268-NEXT-JOB.md) recommends Webhooks failed delivery and replay at the next approved kickoff. The [working priorities](notes/2026-11-21-admin-ui-quality-continuation.md#v172-kickoff-and-next-priorities) and [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md) carry forward.
