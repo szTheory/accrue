@@ -212,7 +212,7 @@ These are directional priorities, not approved future milestones. Refresh them a
 | 3 | Reassess remaining visual evidence limits and curated stories after selected jobs improve. | New evidence can change a design decision or verify a selected fix; no screenshot-count target. |
 | 4 | Consider host-brand-aware Portal customer journeys. | Admin work has diminishing returns and a concrete adopter or host need authorizes a separate scope. |
 
-Consider the [Needs attention queue seed](seeds/SEED-261121-td4-billing-operator-work-queue.md) when reviewing Admin priorities. Re-rank it if operators repeatedly miss actionable work across existing destinations.
+Consider the [Needs attention queue seed](seeds/SEED-261121-td4-billing-operator-work-queue.md) when reviewing Admin priorities. Re-rank it if operators repeatedly miss actionable work across existing destinations. Keep the [agent-facing CLI seed](seeds/SEED-261125-113-agent-facing-cli-api.md) for a later kickoff after the owner judges the Admin/operator UI to be in a good spot or at diminishing returns; it needs concrete adopter or operational evidence and does not change v1.71 scope.
 
 ## Next
 
