@@ -83,10 +83,18 @@ defmodule AccrueAdmin.Live.EventsLive do
 
   @impl true
   def render(assigns) do
+    assigns =
+      assigns
+      |> assign_new(:storybook_dom_id_suffix, fn -> "" end)
+      |> assign_new(:storybook_static_preview?, fn -> false end)
+      |> assign(:events_dom_id, "events" <> (assigns[:storybook_dom_id_suffix] || ""))
+
     ~H"""
     <AppShell.app_shell
       brand={@brand}
       current_path={@current_path}
+      dom_id_suffix={@storybook_dom_id_suffix}
+      global_search_id={assigns[:storybook_global_search_id] || "global-search"}
       mount_path={@admin_mount_path}
       page_title={@page_title}
       theme={@theme}
@@ -124,7 +132,8 @@ defmodule AccrueAdmin.Live.EventsLive do
 
           <:filter_toolbar>
             <DataTable.filter_toolbar
-              id="events"
+              id={@events_dom_id}
+              static_preview?={@storybook_static_preview?}
               filter_fields={event_filter_fields()}
               filter_params={filter_params(@params)}
               path={@table_path}
@@ -146,12 +155,13 @@ defmodule AccrueAdmin.Live.EventsLive do
 
         <.live_component
           module={DataTable}
-          id="events"
+          id={@events_dom_id}
           query_module={Events}
           current_owner_scope={@current_owner_scope}
           path={@table_path}
           params={@params}
-          list_id="events"
+          list_id={@events_dom_id}
+          static_preview?={@storybook_static_preview?}
           list_state={list_state(@params)}
           empty_reason={empty_reason(@params, @summary)}
           loading_fixture={phase197_loading_fixture?(@params)}
@@ -168,27 +178,27 @@ defmodule AccrueAdmin.Live.EventsLive do
             %{
               id: :type,
               label: Copy.billing_events_table_column_event(),
-              render: fn row -> event_cell(row, @admin_mount_path, @current_owner_scope, @params, :table) end
+              render: fn row -> event_cell(row, @admin_mount_path, @current_owner_scope, @params, :table, @storybook_dom_id_suffix) end
             },
             %{
               label: Copy.billing_events_table_column_subject(),
               render: fn row ->
-                subject_cell(row, @admin_mount_path, @current_owner_scope, @params, :table)
+                subject_cell(row, @admin_mount_path, @current_owner_scope, @params, :table, @storybook_dom_id_suffix)
               end
             },
-            %{label: Copy.billing_events_table_column_when(), render: &when_summary(&1, :table)},
+            %{label: Copy.billing_events_table_column_when(), render: &when_summary(&1, :table, @storybook_dom_id_suffix)},
             %{label: Copy.billing_events_table_column_actor(), render: &actor_summary/1},
             %{label: Copy.billing_events_table_column_webhook_source(), render: &webhook_source_summary(&1, @admin_mount_path, @current_owner_scope)}
           ]}
-          card_title={&event_cell(&1, @admin_mount_path, @current_owner_scope, @params, :card)}
+          card_title={&event_cell(&1, @admin_mount_path, @current_owner_scope, @params, :card, @storybook_dom_id_suffix)}
           card_fields={[
             %{
               label: Copy.billing_events_table_column_subject(),
               render: fn row ->
-                subject_cell(row, @admin_mount_path, @current_owner_scope, @params, :card)
+                subject_cell(row, @admin_mount_path, @current_owner_scope, @params, :card, @storybook_dom_id_suffix)
               end
             },
-            %{label: Copy.billing_events_table_column_when(), render: &when_summary(&1, :card)},
+            %{label: Copy.billing_events_table_column_when(), render: &when_summary(&1, :card, @storybook_dom_id_suffix)},
             %{label: Copy.billing_events_table_column_actor(), render: &actor_summary/1},
             %{label: Copy.billing_events_table_column_webhook_source(), render: &webhook_source_summary(&1, @admin_mount_path, @current_owner_scope)}
           ]}
@@ -449,7 +459,7 @@ defmodule AccrueAdmin.Live.EventsLive do
       Map.get(params, "phase197_state") == "loading-skeleton"
   end
 
-  defp subject_cell(row, mount_path, owner_scope, params, surface) do
+  defp subject_cell(row, mount_path, owner_scope, params, surface, id_suffix) do
     record_label =
       case row.subject_type do
         "Charge" -> "Payment"
@@ -475,7 +485,7 @@ defmodule AccrueAdmin.Live.EventsLive do
       copy_label: copy_label,
       href: href,
       primary_action?: primary_action?,
-      id: "event-record-#{surface}-#{row.id}"
+      id: "event-record-#{surface}-#{row.id}#{id_suffix}"
     }
 
     ~H"""
@@ -491,7 +501,7 @@ defmodule AccrueAdmin.Live.EventsLive do
     """
   end
 
-  defp event_cell(row, mount_path, owner_scope, params, presentation) do
+  defp event_cell(row, mount_path, owner_scope, params, presentation, id_suffix) do
     label = Copy.billing_event_label(row.type)
     key = row.type
     list_return = scoped_events_return(mount_path, owner_scope, params)
@@ -503,7 +513,7 @@ defmodule AccrueAdmin.Live.EventsLive do
       href: href,
       label: label,
       badge_id:
-        "ax-id-badge-event-type-#{row.id}#{if presentation == :card, do: "-card", else: ""}",
+        "ax-id-badge-event-type-#{row.id}#{if presentation == :card, do: "-card", else: ""}#{id_suffix}",
       event_key: key
     }
 
@@ -603,15 +613,15 @@ defmodule AccrueAdmin.Live.EventsLive do
     """
   end
 
-  defp when_summary(%{inserted_at: %DateTime{} = value} = row, surface) do
-    assigns = %{value: value, id: "event-row-timestamp-#{surface}-#{row.id}"}
+  defp when_summary(%{inserted_at: %DateTime{} = value} = row, surface, id_suffix) do
+    assigns = %{value: value, id: "event-row-timestamp-#{surface}-#{row.id}#{id_suffix}"}
 
     ~H"""
     <Timestamp.timestamp value={@value} id={@id} />
     """
   end
 
-  defp when_summary(_row, _surface), do: Copy.billing_events_when_unknown()
+  defp when_summary(_row, _surface, _id_suffix), do: Copy.billing_events_when_unknown()
 
   defp humanize(value) when is_atom(value), do: value |> Atom.to_string() |> humanize()
 

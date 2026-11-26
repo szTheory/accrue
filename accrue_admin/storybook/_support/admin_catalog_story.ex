@@ -62,6 +62,9 @@ if Mix.env() != :prod do
           is_map(input) and Map.get(input, :flow_entry_id) == @invoice_investigation_flow_id ->
             invoice_flow_context(input, state)
 
+          is_map(input) and is_binary(Map.get(input, :preview_step_id)) ->
+            %{preview_step_id: input.preview_step_id}
+
           not static_flow_step? ->
             nil
 
@@ -470,6 +473,10 @@ if Mix.env() != :prod do
         []
       )
     end
+
+    defp render_story(%{id: entry_id}, state, _static_flow_step?, %{preview_step_id: step_id})
+         when entry_id in ["screen.event.collection", "screen.event.detail"],
+         do: render_audit_event(entry_id, state, step_id)
 
     defp render_story(entry, state, static_flow_step?, _context)
          when is_boolean(static_flow_step?),
@@ -1065,41 +1072,9 @@ if Mix.env() != :prod do
       )
     end
 
-    defp render_screen(
-           %{
-             id: "screen.event.collection",
-             story_refs: ["storybook/pages/audit_delivery.story.exs"],
-             scenario_provider: "AccrueAdmin.Storybook.AdminCatalogAuditDeliveryScenarios"
-           } = entry,
-           state
-         ) do
-      assigns = AccrueAdmin.Storybook.AdminCatalogAuditDeliveryScenarios.assigns!(entry.id, state)
-
-      Phoenix.LiveViewTest.__render_component__(
-        AccrueAdmin.Endpoint,
-        &AccrueAdmin.Live.EventsLive.render/1,
-        assigns,
-        []
-      )
-    end
-
-    defp render_screen(
-           %{
-             id: "screen.event.detail",
-             story_refs: ["storybook/pages/audit_delivery.story.exs"],
-             scenario_provider: "AccrueAdmin.Storybook.AdminCatalogAuditDeliveryScenarios"
-           } = entry,
-           state
-         ) do
-      assigns = AccrueAdmin.Storybook.AdminCatalogAuditDeliveryScenarios.assigns!(entry.id, state)
-
-      Phoenix.LiveViewTest.__render_component__(
-        AccrueAdmin.Endpoint,
-        &AccrueAdmin.Live.EventLive.render/1,
-        assigns,
-        []
-      )
-    end
+    defp render_screen(%{id: entry_id}, state)
+         when entry_id in ["screen.event.collection", "screen.event.detail"],
+         do: render_audit_event(entry_id, state, nil)
 
     defp render_screen(
            %{
@@ -1290,6 +1265,28 @@ if Mix.env() != :prod do
     defp render_screen(entry, _state) do
       raise ArgumentError,
             "catalog screen #{inspect(entry.id)} does not match a known story reference and scenario provider"
+    end
+
+    @doc "Applies the composed specimen's scope to renderer-owned control IDs."
+    def scope_preview_assigns(assigns, step_id) do
+      Map.merge(assigns, %{
+        storybook_dom_id_suffix: "-#{step_id}",
+        storybook_global_search_id: "storybook-flow-#{step_id}-search",
+        storybook_static_preview?: true
+      })
+    end
+
+    defp render_audit_event(entry_id, state, step_id) do
+      assigns = AccrueAdmin.Storybook.AdminCatalogAuditDeliveryScenarios.assigns!(entry_id, state)
+      assigns = if step_id, do: scope_preview_assigns(assigns, step_id), else: assigns
+
+      renderer =
+        case entry_id do
+          "screen.event.collection" -> &AccrueAdmin.Live.EventsLive.render/1
+          "screen.event.detail" -> &AccrueAdmin.Live.EventLive.render/1
+        end
+
+      Phoenix.LiveViewTest.__render_component__(AccrueAdmin.Endpoint, renderer, assigns, [])
     end
 
     defp render_investigation_subscription_collection(entry, state, projection) do

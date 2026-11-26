@@ -15,6 +15,7 @@ defmodule AccrueAdmin.Components.Timeline do
   attr(:label, :string, default: "Timeline")
   attr(:empty_label, :string, default: "No events yet")
   attr(:class, :string, default: nil)
+  attr(:id_suffix, :string, default: "")
 
   def timeline(assigns) do
     ~H"""
@@ -41,7 +42,7 @@ defmodule AccrueAdmin.Components.Timeline do
                 <Timestamp.timestamp
                   :if={match?(%DateTime{}, Map.get(item, :at)) && !dashboard_activity?(@class)}
                   value={Map.get(item, :at)}
-                  id={timestamp_id(item)}
+                  id={item_id("timestamp", item, @id_suffix)}
                 />
                 <time
                   :if={Map.get(item, :at) && not match?(%DateTime{}, Map.get(item, :at)) && !dashboard_activity?(@class)}
@@ -57,7 +58,7 @@ defmodule AccrueAdmin.Components.Timeline do
                 <dt class="ax-timeline-fact-label"><%= subject_label(item) %></dt>
                 <dd class="ax-timeline-fact-value">
                   <IdBadge.id_badge
-                    id={"timeline-subject-#{Map.get(item, :id, :erlang.phash2(item))}"}
+                    id={item_id("subject", item, @id_suffix)}
                     variant="plain"
                     id_value={to_string(Map.get(item, :subject_id))}
                     copy_label={String.downcase(Map.get(item, :subject_type) || "record") <> " ID"}
@@ -69,7 +70,7 @@ defmodule AccrueAdmin.Components.Timeline do
                 <dt class="ax-timeline-fact-label">Actor</dt>
                 <dd class="ax-timeline-fact-value">
                   <%= actor_label(item) %>
-                  <IdBadge.id_badge :if={Map.get(item, :actor_id)} id={"timeline-actor-#{Map.get(item, :id, :erlang.phash2(item))}"} id_value={to_string(Map.get(item, :actor_id))} label="Copy actor ID" copy_label="actor ID" variant="plain" />
+                  <IdBadge.id_badge :if={Map.get(item, :actor_id)} id={item_id("actor", item, @id_suffix)} id_value={to_string(Map.get(item, :actor_id))} label="Copy actor ID" copy_label="actor ID" variant="plain" />
                 </dd>
               </div>
             </dl>
@@ -80,7 +81,7 @@ defmodule AccrueAdmin.Components.Timeline do
               <Timestamp.timestamp
                 :if={match?(%DateTime{}, Map.get(item, :at))}
                 value={Map.get(item, :at)}
-                id={timestamp_id(item)}
+                id={item_id("timestamp", item, @id_suffix)}
               />
               <time
                 :if={not match?(%DateTime{}, Map.get(item, :at))}
@@ -150,5 +151,6 @@ defmodule AccrueAdmin.Components.Timeline do
     end
   end
 
-  defp timestamp_id(item), do: "timeline-timestamp-#{Map.get(item, :id, :erlang.phash2(item))}"
+  defp item_id(kind, item, suffix),
+    do: "timeline-#{kind}-#{Map.get(item, :id, :erlang.phash2(item))}#{suffix}"
 end

@@ -105,7 +105,9 @@ defmodule AccrueAdmin.Storybook.Flows.AuditDelivery do
   end
 
   defp render_step(%{id: "event-billing-subject", entry_id: entry_id, state: state}) do
-    assigns = AdminCatalogAuditDeliveryScenarios.paid_invoice_assigns!("#event-return")
+    assigns =
+      AdminCatalogAuditDeliveryScenarios.paid_invoice_assigns!("#event-return")
+      |> AdminCatalogStory.scope_preview_assigns("event-billing-subject")
 
     invoice_html =
       Phoenix.LiveViewTest.__render_component__(
@@ -125,12 +127,12 @@ defmodule AccrueAdmin.Storybook.Flows.AuditDelivery do
     |> IO.iodata_to_binary()
   end
 
-  defp render_step(%{entry_id: entry_id, state: state}) do
+  defp render_step(%{id: step_id, entry_id: entry_id, state: state}) do
     html =
       Phoenix.LiveViewTest.__render_component__(
         AccrueAdmin.Endpoint,
         &AdminCatalogStory.render/1,
-        %{entry_id: entry_id, state: state, static_flow_step: true},
+        %{entry_id: entry_id, state: state, static_flow_step: true, preview_step_id: step_id},
         []
       )
 

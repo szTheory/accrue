@@ -10,7 +10,7 @@
 
 ### Storybook walkthroughs
 
-- [ ] **UIQ-14**: A reviewer can navigate the composed Event and Recent activity walkthroughs and use their retained focus, label, and disclosure controls within the intended step. Both documents have unique IDs, and their existing step anchors, inert preview controls, and mounted Admin ID contracts are preserved.
+- [x] **UIQ-14**: A reviewer can navigate the composed Event and Recent activity walkthroughs and use their retained focus, label, and disclosure controls within the intended step. Both documents have unique IDs, and their existing step anchors, inert preview controls, and mounted Admin ID contracts are preserved.
 
 ### Invoice investigation
 
@@ -41,7 +41,7 @@
 
 | Requirement | Phase | Status |
 |---|---:|---|
-| UIQ-14 | Phase 266 | Pending |
+| UIQ-14 | Phase 266 | Complete |
 | UIQ-15 | Phase 267 | Pending |
 | UIQ-16 | Phase 267 | Pending |
 | UIQ-17 | Phase 268 | Pending |

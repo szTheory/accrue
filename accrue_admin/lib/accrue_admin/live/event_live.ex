@@ -127,10 +127,14 @@ defmodule AccrueAdmin.Live.EventLive do
 
   @impl true
   def render(assigns) do
+    assigns = assign_new(assigns, :storybook_dom_id_suffix, fn -> "" end)
+
     ~H"""
     <AppShell.app_shell
       brand={@brand}
       current_path={@current_path}
+      dom_id_suffix={@storybook_dom_id_suffix}
+      global_search_id={assigns[:storybook_global_search_id] || "global-search"}
       mount_path={@admin_mount_path}
       page_title={@page_title}
       theme={@theme}
@@ -156,7 +160,7 @@ defmodule AccrueAdmin.Live.EventLive do
         <header :if={@event} class="ax-event-header">
           <h1 class="ax-display"><%= Copy.billing_event_label(@event.type) %></h1>
         </header>
-        <Detail.summary_list :if={@event} rows={summary_rows(@event, @admin_mount_path)} class="ax-event-facts" />
+        <Detail.summary_list :if={@event} rows={summary_rows(@event, @storybook_dom_id_suffix)} class="ax-event-facts" />
 
         <div :if={@event} data-ax-related-resources>
           <RelatedResources.related_resources items={@related_items} />
@@ -170,7 +174,7 @@ defmodule AccrueAdmin.Live.EventLive do
 
         <details
           :if={raw_payload_available?(@event)}
-          id="event-raw-payload"
+          id={"event-raw-payload" <> @storybook_dom_id_suffix}
           open
           class="ax-detail-section"
           data-ax-event-payload
@@ -181,7 +185,7 @@ defmodule AccrueAdmin.Live.EventLive do
             <Icon.icon name={:chevron_down} size="sm" class="ax-event-payload-chevron" />
           </summary>
           <JsonViewer.json_viewer
-            id="event-payload"
+            id={"event-payload" <> @storybook_dom_id_suffix}
             label={Copy.event_detail_json_payload_label()}
             payload={raw_payload(@event)}
             show_heading={false}
@@ -207,20 +211,25 @@ defmodule AccrueAdmin.Live.EventLive do
     end
   end
 
-  defp summary_rows(event, _mount_path) do
+  defp summary_rows(event, id_suffix) do
     rows = [
       %{label: "Event type", value: event.type},
-      %{label: "Event ID", value: copy_id(event.id, "event-id-#{event.id}", "event")},
-      %{label: "Recorded by", value: actor_summary(event)},
+      %{label: "Event ID", value: copy_id(event.id, "event-id-#{event.id}#{id_suffix}", "event")},
+      %{label: "Recorded by", value: actor_summary(event, id_suffix)},
       %{
         label: "#{event.subject_type || "Record"} ID",
         value:
-          copy_id(event.subject_id, "event-subject-#{event.id}", event.subject_type || "record")
+          copy_id(
+            event.subject_id,
+            "event-subject-#{event.id}#{id_suffix}",
+            event.subject_type || "record"
+          )
       },
-      %{label: "Source webhook", value: source_webhook_summary(event)},
+      %{label: "Source webhook", value: source_webhook_summary(event, id_suffix)},
       %{
         label: "Recorded time",
-        value: timestamp_value(event.inserted_at, "event-recorded-summary-#{event.id}")
+        value:
+          timestamp_value(event.inserted_at, "event-recorded-summary-#{event.id}#{id_suffix}")
       }
     ]
 
@@ -423,15 +432,15 @@ defmodule AccrueAdmin.Live.EventLive do
   defp actor_icon("webhook"), do: :webhooks
   defp actor_icon(_actor_type), do: :users
 
-  defp actor_summary(%{actor_type: actor_type, actor_id: actor_id})
+  defp actor_summary(%{actor_type: actor_type, actor_id: actor_id}, _id_suffix)
        when actor_id in [nil, ""],
        do: Copy.billing_event_actor_label(actor_type)
 
-  defp actor_summary(%{actor_type: type, actor_id: id, id: event_id}) do
+  defp actor_summary(%{actor_type: type, actor_id: id, id: event_id}, id_suffix) do
     assigns = %{
       label: Copy.billing_event_actor_label(type),
       value: to_string(id),
-      id: "event-actor-#{event_id}"
+      id: "event-actor-#{event_id}#{id_suffix}"
     }
 
     ~H"""
@@ -442,11 +451,11 @@ defmodule AccrueAdmin.Live.EventLive do
     """
   end
 
-  defp source_webhook_summary(%{caused_by_webhook_event_id: nil}),
+  defp source_webhook_summary(%{caused_by_webhook_event_id: nil}, _id_suffix),
     do: Copy.BillingEvent.event_detail_no_linked_webhook()
 
-  defp source_webhook_summary(%{caused_by_webhook_event_id: id, id: event_id}),
-    do: copy_id(id, "event-webhook-#{event_id}", "webhook")
+  defp source_webhook_summary(%{caused_by_webhook_event_id: id, id: event_id}, id_suffix),
+    do: copy_id(id, "event-webhook-#{event_id}#{id_suffix}", "webhook")
 
   defp livemode_summary(%{data: %{"payload" => %{"livemode" => value}}}),
     do: livemode_label(value)

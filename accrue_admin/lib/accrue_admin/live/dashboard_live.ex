@@ -24,6 +24,8 @@ defmodule AccrueAdmin.Live.DashboardLive do
     <AppShell.app_shell
       brand={@brand}
       current_path={@current_path}
+      dom_id_suffix={assigns[:storybook_dom_id_suffix] || ""}
+      global_search_id={assigns[:storybook_global_search_id] || "global-search"}
       mount_path={@admin_mount_path}
       page_title={@page_title}
       theme={@theme}
@@ -52,6 +54,7 @@ defmodule AccrueAdmin.Live.DashboardLive do
             class="ax-dashboard-activity"
             label="Recent billing activity"
             empty_label="No recent billing activity in this scope."
+            id_suffix={assigns[:storybook_dom_id_suffix] || ""}
             items={@recent_events}
           />
         </section>

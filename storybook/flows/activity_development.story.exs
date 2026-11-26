@@ -118,11 +118,20 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
 
     html =
       case {flow_id, step.id} do
-        {@activity_flow_id, "activity-overview"} -> render_activity_dashboard(activity_context)
-        {@activity_flow_id, "event-detail"} -> render_activity_detail(activity_context)
-        {@activity_flow_id, "activity-invoice"} -> render_activity_invoice(activity_context)
-        {@activity_flow_id, "activity-return"} -> render_activity_dashboard(activity_context)
-        _ -> render_target(step)
+        {@activity_flow_id, "activity-overview"} ->
+          render_activity_dashboard(activity_context, step.id)
+
+        {@activity_flow_id, "event-detail"} ->
+          render_activity_detail(activity_context)
+
+        {@activity_flow_id, "activity-invoice"} ->
+          render_activity_invoice(activity_context)
+
+        {@activity_flow_id, "activity-return"} ->
+          render_activity_dashboard(activity_context, step.id)
+
+        _ ->
+          render_target(step)
       end
 
     Map.merge(step, %{html: html, alternatives: alternatives})
@@ -133,7 +142,7 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
          @activity_flow_id,
          activity_context
        ) do
-    Map.put(target, :html, render_activity_unavailable(activity_context))
+    Map.put(target, :html, render_activity_unavailable(activity_context, target.id))
   end
 
   defp prepare_target(target, _flow_id, _activity_context),
@@ -289,12 +298,12 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
     }
   end
 
-  defp render_activity_dashboard(%{dashboard_assigns: assigns}) do
+  defp render_activity_dashboard(%{dashboard_assigns: assigns}, step_id) do
     render_custom_target(
       @activity_dashboard_id,
       "success",
       &AccrueAdmin.Live.DashboardLive.render/1,
-      assigns
+      AdminCatalogStory.scope_preview_assigns(assigns, step_id)
     )
     |> safe_activity_links()
   end
@@ -304,7 +313,7 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
       @event_detail_id,
       "default",
       &AccrueAdmin.Live.EventLive.render/1,
-      assigns
+      AdminCatalogStory.scope_preview_assigns(assigns, "event-detail")
     )
     |> safe_activity_links()
   end
@@ -314,20 +323,23 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
       @invoice_detail_id,
       "success",
       &InvoiceLive.render/1,
-      assigns
+      AdminCatalogStory.scope_preview_assigns(assigns, "activity-invoice")
     )
     |> safe_activity_links()
   end
 
-  defp render_activity_unavailable(%{
-         unavailable_assigns: assigns,
-         dashboard_origin: dashboard_origin
-       }) do
+  defp render_activity_unavailable(
+         %{
+           unavailable_assigns: assigns,
+           dashboard_origin: dashboard_origin
+         },
+         step_id
+       ) do
     render_custom_target(
       @event_detail_id,
       "unavailable",
       &EventLive.render/1,
-      assigns
+      AdminCatalogStory.scope_preview_assigns(assigns, step_id)
     )
     |> safe_activity_unavailable(dashboard_origin)
   end
