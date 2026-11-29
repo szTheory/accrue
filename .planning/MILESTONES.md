@@ -1,5 +1,17 @@
 # Milestones
 
+## v1.72 Admin Invoice Investigation and Storybook Reliability (Shipped: 2026-11-29)
+
+**Outcome:** Event and Recent activity walkthrough controls stay within their intended steps. Invoice detail groups the recorded balance and collection facts, puts line items and applicable tax recovery up front, and preserves the filtered return. The seeded owner review confirmed the revised hierarchy.
+
+**Verification:** All five requirements and three phases passed. Headless checks exercised the scoped return and rendered the ordinary invoice, partial payment, tax failure, missing evidence, and long-content examples. The two dormant ideas carry forward under their existing triggers.
+
+**Archive:** [Roadmap](milestones/v1.72-ROADMAP.md) · [Requirements](milestones/v1.72-REQUIREMENTS.md) · [Audit](milestones/v1.72-MILESTONE-AUDIT.md) · [Phase records](milestones/v1.72-phases/)
+
+**Delivery boundary:** Local archive and tag. Mounted checks used isolated data and the Fake processor.
+
+---
+
 ## v1.71 Systematic Admin UI Quality (Completed locally 2026-11-25)
 
 **Outcome:** Audit Events preserves the filtered return through billing records. Payment Storybook exposes the inert refund entry and meaningful outcomes. Invoice and Recent activity retain investigation context across supported handoffs. Owner feedback led to the simplified invoice collection, and Audit and Webhook walkthrough headings and controls use native Storybook styling.

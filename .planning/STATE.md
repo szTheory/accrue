@@ -2,38 +2,38 @@
 gsd_state_version: "1.0"
 milestone: v1.72
 milestone_name: Admin Invoice Investigation and Storybook Reliability
-current_phase: 268
-current_phase_name: Seeded Storybook review and next Admin priority
-status: completed
-stopped_at: Phase 268 complete — all phases complete
-last_updated: "2026-11-29T23:24:08.656Z"
+status: Awaiting next milestone
+stopped_at: v1.72 audited and archived locally
+last_updated: "2026-11-29T23:34:20.476Z"
 last_activity: 2026-11-29
-last_activity_desc: Phase 268 complete
-state_head: 0d885ce5c2b0dea082b11e125555742405600226
+last_activity_desc: Milestone v1.72 completed and archived
+state_head: a0a45ba2cf16adfa1b69ca2bb0c139b2f7175860
 progress:
   total_phases: 3
   completed_phases: 3
   total_plans: 4
   completed_plans: 4
   percent: 100
+current_phase: 268
+current_phase_name: Seeded Storybook review and next Admin priority
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-25)
+See: .planning/PROJECT.md (updated 2026-11-29)
 
 **Core value:** A Phoenix developer can install Accrue and its companion admin UI and launch a real SaaS with subscription billing on day one, without avoidable integration or release risk.
 **Cross-project knowledge:** [Scrypath handoff verification](notes/2026-11-18-scrypath-handoff-verification.md) records the locally verified UI, Storybook, and dependency lessons; its confirmed token-parity and dependency findings are tracked in the pending todos below.
 
 **Previous milestone:** v1.69 Audience & Brand-Aligned Admin Experience is archived locally with a `tech_debt` override closeout. The audit records 16/16 requirements, 17/18 phase verifications, 5/5 integration seams, and 5/5 end-to-end flows. See [the v1.69 milestone audit](milestones/v1.69-MILESTONE-AUDIT.md).
-**Latest completed milestone:** v1.71 Systematic Admin UI Quality is archived locally. All four phases and seven requirements passed. [Milestone audit](milestones/v1.71-MILESTONE-AUDIT.md) · [Roadmap](milestones/v1.71-ROADMAP.md) · [Requirements](milestones/v1.71-REQUIREMENTS.md)
-**Current milestone:** v1.72 Admin Invoice Investigation and Storybook Reliability is approved. Phases 266–268 cover composed Event and Recent activity control references, invoice detail explanation and return, and the seeded owner checkpoint. [Roadmap](ROADMAP.md) · [Requirements](REQUIREMENTS.md)
+**Latest completed milestone:** v1.72 Admin Invoice Investigation and Storybook Reliability passed its audit and is archived locally. [Audit](milestones/v1.72-MILESTONE-AUDIT.md) · [Roadmap](milestones/v1.72-ROADMAP.md) · [Requirements](milestones/v1.72-REQUIREMENTS.md)
+**Previous milestone:** v1.71 Systematic Admin UI Quality is archived locally. [Audit](milestones/v1.71-MILESTONE-AUDIT.md)
 **Previous Admin milestone:** v1.70 Admin UI Quality Continuation is archived locally. [Milestone audit](milestones/v1.70-MILESTONE-AUDIT.md)
 **Accepted evidence limit:** Phase 257.13 remains `gaps_found`: six of 142 assigned visual cases have exact current visual-region matches and 136 remain unassessed. The owner accepted this limit on 2026-11-20. Operator comprehension remains unmeasured and nonblocking under the approved automated-check and independent-review contract.
 **Delivery boundary:** Local implementation, verification and milestone archive. The mounted browser and refund checks used isolated test data and the Fake processor.
-**Next action:** Run the v1.72 milestone audit and archive. The [seeded Storybook owner checkpoint](phases/268-seeded-storybook-review-and-next-admin-priority/268-OWNER-REVIEW.md) is complete. The upstream scope review is recorded in the [working priorities](notes/2026-11-21-admin-ui-quality-continuation.md#v172-kickoff-and-next-priorities); [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md) carries forward. The [Phase 263 flags](milestones/v1.71-phases/263-payment-refund-action-visibility-and-flow-parity/263-VERIFICATION.md) remain unresolved under the owner's carry-forward decision.
+**Next action:** Prepare the Webhooks failed-delivery and replay proposal for the next milestone kickoff. The [seeded invoice review](milestones/v1.72-phases/268-seeded-storybook-review-and-next-admin-priority/268-OWNER-REVIEW.md) is complete. The [ranked next job](milestones/v1.72-phases/268-seeded-storybook-review-and-next-admin-priority/268-NEXT-JOB.md) and [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md) carry forward. The [Phase 263 flags](milestones/v1.71-phases/263-payment-refund-action-visibility-and-flow-parity/263-VERIFICATION.md) retain their prior disposition.
 
 [Pre-kickoff worktree checkpoint and wider verification findings](notes/2026-11-21-pre-milestone-worktree-checkpoint.md)
 
@@ -43,7 +43,7 @@ Four historical working directories remain under `.planning/phases` (200, 233, 2
 
 v1.71 continued at Phase 262 from the authoritative v1.70 archive. The installed GSD init query's v1.67 completion/archive pointer is stale. The kickoff used GSD's scoped milestone state writer and skipped the stock unscoped `phases.clear` to preserve those four folders; no global GSD installation change is required for planning. [Integrity note](notes/2026-11-21-admin-ui-quality-continuation.md#gsd-kickoff-integrity-note-21-november-2026)
 
-v1.72 continues at Phase 266 from the authoritative v1.71 archive. The same GSD query still reports v1.67. The kickoff used the scoped milestone switch and preserved the already archived historical folders.
+v1.72 continued at Phase 266 from the v1.71 archive and moved only Phases 266–268 at close. The GSD milestone index now identifies v1.72.
 
 ## Deferred Verification
 
@@ -55,10 +55,10 @@ The owner accepted the specific visual-evidence deferral on 2026-11-20 to unbloc
 
 ## Current Position
 
-Phase: 268 of 268 (Seeded Storybook review and next Admin priority)
-Plan: Not started
-Status: All phases complete
-Last activity: 2026-11-29 — Phase 268 complete
+Phase: Milestone v1.72 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-11-29 — Milestone v1.72 completed and archived
 
 ## Performance Metrics
 
@@ -1047,6 +1047,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 | Category | Item | Status | Deferred At | Milestone |
 |---|---|---|---|---|
+| seeds | SEED-261121-td4 | dormant until repeated actionable work is established | 2026-11-29 | v1.72 |
+| seeds | SEED-261125-113 | dormant until the Admin work and adopter criteria are met | 2026-11-29 | v1.72 |
 | todos | 2026-11-11-recompose-recent-activity-hierarchy.md | (presence-only) | 2026-11-20 | v1.69 |
 | todos | 2026-11-15-add-route-target-reconciliation-coverage.md | (presence-only) | 2026-11-20 | v1.69 |
 | todos | 2026-11-15-resume-whole-number-phase-numbering.md | (presence-only) | 2026-11-20 | v1.69 |
@@ -1106,7 +1108,7 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 ## Session Continuity
 
 Last session: 2026-11-26T02:02:43.716Z
-Stopped at: Phase 268 complete — all phases complete
+Stopped at: v1.72 audited and archived locally
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
@@ -1237,4 +1239,5 @@ any published package. Closed -- no decision pending, no remediation warranted.
 ## Operator Next Steps
 
 
-- Start Phase 266 with `$gsd-discuss-phase 266`.
+
+- Start the next milestone with $gsd-new-milestone

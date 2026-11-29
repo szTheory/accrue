@@ -2006,6 +2006,14 @@ Completed locally on 2026-11-25. The owner checkpoint surfaced concrete invoice 
 - Keep observed screenshot paths and source hashes intact. Resolve archived evidence at read time, and run the integrity checker and its corruption controls after moving the phases.
 - Keep the repeated Event and Activity preview IDs visible for the next review. Narrow browser checks verify the recorded behavior and leave provider outcomes and operator comprehension unmeasured. [Closeout receipts](milestones/v1.71-phases/265-shared-ui-quality-and-owner-feedback-checkpoint/265-CLOSEOUT.md)
 
+## Milestone v1.72 — Admin Invoice Investigation and Storybook Reliability
+
+Completed locally on 2026-11-29. [Milestone audit](milestones/v1.72-MILESTONE-AUDIT.md)
+
+- Review the complete invoice job before choosing what to emphasize. The owner preferred grouped balance and collection facts, visible line items, and supporting records on demand. [Owner checkpoint](milestones/v1.72-phases/268-seeded-storybook-review-and-next-admin-priority/268-OWNER-REVIEW.md)
+- Keep Storybook labels in the surrounding workbench. Use believable billing facts, including plausible failure and boundary cases, inside the shared product renderer.
+- Reuse focused mounted and browser evidence at close. Confirm current routes and saved capture hashes, then remove temporary browser and test output.
+
 ### Process Evolution
 
 | Milestone | Sessions | Phases | Key Change |

@@ -37,7 +37,7 @@ v1.49 **Realistic Demo App & Adoption Evidence** shipped on **2026-06-02**. The 
 
 **Previous milestone: v1.69 — Audience & Brand-Aligned Admin Experience, completed and archived locally 2026-11-20.** It delivered 16 verified requirements across 18 phases, 101 plans, and 101 summaries. Seventeen phase reports passed; Phase 257.13 retains an owner-accepted bounded visual-evidence gap: six of 142 assigned cases have exact current visual-region matches and 136 remain unassessed. Operator comprehension, live-provider outcomes, remote CI, deployment, and publication are not claimed. The source-bound integration audit found all five intended flows wired with no cross-phase blocker. See the [v1.69 archive](milestones/v1.69-ROADMAP.md), [audit](milestones/v1.69-MILESTONE-AUDIT.md), [requirements](milestones/v1.69-REQUIREMENTS.md), and [phase records](milestones/v1.69-phases/).
 
-**Latest completed milestone:** v1.71 Systematic Admin UI Quality is archived locally. It delivered scoped Audit Events and Activity handoffs, visible refund entry and outcomes in Storybook, and verified invoice collection changes from owner feedback. [Audit](milestones/v1.71-MILESTONE-AUDIT.md)
+**Latest completed milestone:** v1.72 Admin Invoice Investigation and Storybook Reliability is archived locally. It restored composed walkthrough controls and reorganized invoice detail around the balance, collection terms, and line items. [Audit](milestones/v1.72-MILESTONE-AUDIT.md)
 
 **Previous milestone: v1.68 — UI Storybook Stress Testing, completed 2026-11-04.** All 22 requirements remain complete across Phases 252–254 (34 plans). See the [v1.68 archive](milestones/v1.68-ROADMAP.md), [requirements](milestones/v1.68-REQUIREMENTS.md), and [phase evidence](milestones/v1.68-phases/).
 
@@ -51,7 +51,7 @@ v1.49 **Realistic Demo App & Adoption Evidence** shipped on **2026-06-02**. The 
 
 **Evidence limits:** Two live-Stripe jobs are skipped by the provider-proof path classifier on doc-only pushes. They are recorded, not claimed. No milestone audit was run for v1.67; requirement evidence comes from the per-phase VERIFICATION files, all `passed`. Milestone tags stay local. See [roadmap archive](milestones/v1.67-ROADMAP.md), [requirements](milestones/v1.67-REQUIREMENTS.md) and [phase records](milestones/v1.67-phases/).
 
-## Current Milestone: v1.72 Admin Invoice Investigation and Storybook Reliability
+## Completed Milestone: v1.72 Admin Invoice Investigation and Storybook Reliability
 
 **Goal:** Help a billing operator explain what remains due on an invoice from the facts Accrue has recorded, and make the composed Event and Recent activity Storybook walkthroughs reliable to navigate and inspect.
 
@@ -59,7 +59,9 @@ v1.49 **Realistic Demo App & Adoption Evidence** shipped on **2026-06-02**. The 
 
 **Authority:** The owner approved the v1.72 goal and Phases 266–268 on 2026-11-25, with parallel review limited to milestone direction, scope, and verification efficiency. OpenGSD owns subsequent phase discussion, planning, execution, and verification.
 
-**Scope and evidence:** Existing Admin jobs and Phoenix Storybook, using the current JTBD inventory and v1.71 closeout evidence. Preserve the owner-scoped return path, static preview safety, and mounted behavior. Review the invoice explanation before choosing changes and preserve uncertainty where the record does not establish a reason. The work queue, CLI/API, Portal work, and new billing capabilities require separate scope. See the [roadmap](ROADMAP.md#v172--admin-invoice-investigation-and-storybook-reliability), [requirements](REQUIREMENTS.md), and [working priorities](notes/2026-11-21-admin-ui-quality-continuation.md#v172-kickoff-and-next-priorities).
+**Scope and evidence:** Existing Admin jobs and Phoenix Storybook, using the current JTBD inventory and v1.71 closeout evidence. Preserve the owner-scoped return path, static preview safety, and mounted behavior. Review the invoice explanation before choosing changes and preserve uncertainty where the record does not establish a reason. The work queue, CLI/API, Portal work, and new billing capabilities require separate scope. See the [archived roadmap](milestones/v1.72-ROADMAP.md), [requirements](milestones/v1.72-REQUIREMENTS.md), and [working priorities](notes/2026-11-21-admin-ui-quality-continuation.md#v172-kickoff-and-next-priorities).
+
+**Next milestone candidate:** Webhooks failed delivery and replay. Scope awaits the kickoff decision. [Ranking](milestones/v1.72-phases/268-seeded-storybook-review-and-next-admin-priority/268-NEXT-JOB.md)
 
 ## Completed Milestone: v1.71 Systematic Admin UI Quality
 
@@ -887,15 +889,15 @@ The agent leads first-pass whole-job design review and implementation from the c
 
 ## Requirements
 
-### Active v1.72 — Admin Invoice Investigation and Storybook Reliability
+### Validated v1.72 — Admin Invoice Investigation and Storybook Reliability
 
-- [ ] **UIQ-14** — Reliable controls in the composed Event and Recent activity Storybook walkthroughs (Phase 266).
-- [ ] **UIQ-15** — Source-backed remaining balance and collection explanation on invoice detail (Phase 267).
-- [ ] **UIQ-16** — Scoped invoice investigation and filtered return through the retained controls (Phase 267).
-- [ ] **UIQ-17** — Seeded Storybook feedback checkpoint and bounded follow-up (Phase 268).
-- [ ] **UIQ-18** — Ranked next Admin job or documented diminishing-returns recommendation (Phase 268).
+- [x] **UIQ-14** — Reliable controls in the composed Event and Recent activity Storybook walkthroughs (Phase 266).
+- [x] **UIQ-15** — Source-backed remaining balance and collection explanation on invoice detail (Phase 267).
+- [x] **UIQ-16** — Scoped invoice investigation and filtered return through the retained controls (Phase 267).
+- [x] **UIQ-17** — Seeded Storybook feedback checkpoint and bounded follow-up (Phase 268).
+- [x] **UIQ-18** — Ranked next Admin job or documented diminishing-returns recommendation (Phase 268).
 
-See the [atomic requirements and traceability](REQUIREMENTS.md).
+See the [atomic requirements and traceability](milestones/v1.72-REQUIREMENTS.md).
 
 ### Validated v1.71 — Systematic Admin UI Quality
 
@@ -1268,4 +1270,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-25 at the v1.72 kickoff.*
+*Last updated: 2026-11-29 after the v1.72 archive.*
