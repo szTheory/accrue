@@ -9,14 +9,43 @@ defmodule AccrueAdmin.Storybook.Flows.AuditDelivery do
   alias AccrueAdmin.Storybook.AdminCatalogStory
   alias PhoenixStorybook.Stories.Variation
 
+  @step_copy %{
+    "event-entry" =>
+      {"Find the event",
+       "Start with the invoice-paid filter. Match the event row to the billing record you were asked about before opening it."},
+    "event-review" =>
+      {"Review the event record",
+       "Check the recorded time and invoice subject. Use the actor and source fields if you need to trace who or what recorded the change."},
+    "event-billing-subject" =>
+      {"Check the invoice",
+       "Follow the invoice link on the event and confirm the invoice number, paid status and amount on the billing record."},
+    "event-return" =>
+      {"Return to Events",
+       "Go back to the same filtered results to review the next invoice payment event."},
+    "webhook-entry" =>
+      {"Find the failed delivery",
+       "Open Needs replay and use the processor event ID or delivery ID from the investigation to find the affected row."},
+    "webhook-review" =>
+      {"Check the delivery record",
+       "Confirm the delivery ID and endpoint, then read the recorded failure and attempt history to decide whether replay is appropriate."},
+    "webhook-confirmation" =>
+      {"Review the replay",
+       "Confirm the delivery and endpoint before sending it back to the queue. The dialog shows the target and any verification required to proceed."},
+    "webhook-outcome" =>
+      {"Check the replay status",
+       "Read the stored delivery history for a new attempt or an updated result. A request in the queue still needs a delivery attempt."},
+    "webhook-uncertainty" =>
+      {"If the delivery cannot be loaded",
+       "When a fresh read fails, the current delivery status is unknown. Retry the read before deciding whether to request another replay."},
+    "webhook-return" =>
+      {"Return to Needs replay",
+       "Go back to the same queue to continue reviewing failed deliveries."}
+  }
+
   @flows [
     {:event_investigation, "Event investigation", "flow.event-investigation"},
     {:webhook_recovery, "Webhook recovery", "flow.webhook-recovery"}
   ]
-
-  def doc,
-    do:
-      "Event and webhook investigation flows with explicit source, ownership, recovery, and return limits."
 
   def function, do: &__MODULE__.render/1
   def navigation, do: Enum.map(@flows, fn {id, label, _entry_id} -> {id, label, nil} end)
@@ -36,12 +65,25 @@ defmodule AccrueAdmin.Storybook.Flows.AuditDelivery do
   def render(assigns) do
     flow_id = resolve_flow(assigns)
     contract = AdminCatalog.entry!(flow_id).flow_contract
-    steps = Enum.map(contract.steps, &Map.put(&1, :html, render_step(&1)))
+
+    steps =
+      Enum.map(contract.steps, fn step ->
+        step
+        |> AdminCatalogStory.describe_flow_step(@step_copy)
+        |> Map.put(:html, render_step(step))
+      end)
 
     assigns =
       Phoenix.Component.assign(assigns,
         flow_id: flow_id,
         contract: contract,
+        intro:
+          if(flow_id == "flow.event-investigation",
+            do:
+              "Trace a recorded invoice payment from Events to the invoice, then go back to the same results.",
+            else:
+              "Find a failed webhook delivery, check whether it can be replayed, and review its recorded status."
+          ),
         steps: steps
       )
 
@@ -49,13 +91,15 @@ defmodule AccrueAdmin.Storybook.Flows.AuditDelivery do
     <section id={@flow_id} class="psb psb:space-y-6 psb:text-slate-700 psb:dark:text-slate-300" data-flow-entry={@flow_id} data-flow-state="journey">
       <header class="psb psb:space-y-2">
         <h1 class="psb psb:text-xl psb:font-bold">{@contract.title}</h1>
-        <p class="psb psb:text-sm">{@contract.scope}</p>
-        <p class="psb psb:text-sm">{@contract.evidence}</p>
+        <p class="psb psb:text-sm">{@intro}</p>
       </header>
+
+      <AdminCatalogStory.flow_step_list steps={@steps} />
 
       <ol class="psb psb:space-y-6">
         <li :for={step <- @steps} id={step.id} class="psb psb:space-y-2 psb:min-w-0" data-flow-step={step.id} data-catalog-child={step.entry_id}>
-          <h2 class="psb psb:text-base psb:font-semibold">{step.decision}</h2>
+          <h2 class="psb psb:text-base psb:font-semibold">{step.title}</h2>
+          <AdminCatalogStory.flow_step_description text={step.description} />
           {Phoenix.HTML.raw(step.html)}
         </li>
       </ol>

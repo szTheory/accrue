@@ -7,6 +7,30 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
   alias AccrueAdmin.Storybook.AdminCatalogStory
   alias PhoenixStorybook.Stories.Variation
 
+  @step_copy %{
+    "invoice-entry" =>
+      {"Find INV-2026-0042 in invoices needing collection",
+       "Start with the Open queue and match the invoice number and customer. Open Riverside Dental’s row to check the balance."},
+    "invoice-review" =>
+      {"Explain Riverside Dental’s $125.00 open balance",
+       "Check the amount remaining, what was paid and how collection is set up. Line items explain the bill, and Activity shows any recorded attempts you need to follow up on."},
+    "payment-entry" =>
+      {"Find the payment",
+       "Use Riverside Dental’s name and the recorded date to find the October payment for $126.40. Open the payment record to check the charge."},
+    "payment-review" =>
+      {"Check the amount and invoice",
+       "Match the payment to the October invoice and confirm the customer and amount. The invoice explains the four seats billed at $31.60 each."},
+    "refund-review" =>
+      {"Review the refund",
+       "Check that the refund targets the October payment and covers one $31.60 seat. Review the reason and the amount available to refund before proceeding."},
+    "refund-result" =>
+      {"Check the refund status",
+       "Read the recorded refund status and the updated payment amounts before telling Maya whether the refund went through."},
+    "payment-return" =>
+      {"Return to the customer’s payments",
+       "Go back to Riverside Dental’s payment results to check the October row alongside the customer’s other payments."}
+  }
+
   @storybook_link_classes "psb psb:font-medium psb:text-indigo-600 psb:dark:text-sky-400"
 
   @payment_alternates [
@@ -57,7 +81,14 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
   def render(assigns) do
     flow_id = resolve_flow(assigns)
     contract = AdminCatalog.entry!(flow_id).flow_contract
-    steps = Enum.map(contract.steps, &Map.put(&1, :html, render_step(&1, flow_id)))
+
+    steps =
+      Enum.map(contract.steps, fn step ->
+        step
+        |> AdminCatalogStory.describe_flow_step(@step_copy)
+        |> Map.put(:html, render_step(step, flow_id))
+      end)
+
     payment? = flow_id == "flow.payment-investigation"
 
     assigns =
@@ -100,18 +131,10 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
         <h1 class="psb psb:text-xl psb:font-bold psb:text-slate-700 psb:dark:text-slate-300">{@title}</h1>
         <p class="psb psb:text-sm psb:text-slate-700 psb:dark:text-slate-300">{@intro}</p>
       </header>
-      <nav :if={@payment?} aria-label="Payment investigation steps" class="psb psb:text-sm psb:leading-6">
-        <a
-          :for={step <- @steps}
-          class={[@storybook_link_classes, "psb:inline-block psb:mr-3"]}
-          href={"##{step.id}"}
-        >
-          {step.decision}
-        </a>
-      </nav>
-      <nav :if={!@payment?} aria-label="Invoice investigation steps" class="psb psb:flex psb:flex-wrap psb:gap-x-4 psb:gap-y-2 psb:text-sm psb:leading-6">
-        <a :for={step <- @steps} class={@storybook_link_classes} href={"##{step.id}"}>{step.decision}</a>
-      </nav>
+      <AdminCatalogStory.flow_step_list
+        steps={@steps}
+        label={if(@payment?, do: "Payment investigation steps", else: "Invoice investigation steps")}
+      />
       <details :if={!@payment?} aria-label="Other invoice states" class="psb psb:text-sm psb:leading-6">
         <summary class="psb psb:cursor-pointer psb:font-semibold psb:text-slate-700 psb:dark:text-slate-300">
           Other invoice states
@@ -153,9 +176,10 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
       <ol class="psb psb:space-y-6">
         <li :for={step <- @steps} id={step.id} class="psb psb:space-y-2 psb:min-w-0" data-flow-step={step.id} data-catalog-child={step.entry_id}>
           <h2 class="psb psb:text-base psb:font-semibold psb:text-slate-700 psb:dark:text-slate-300">
-            <a :if={@payment?} class={@storybook_link_classes} href={"##{step.id}"}>{step.decision}</a>
-            <span :if={!@payment?}>{step.decision}</span>
+            <a :if={@payment?} class={@storybook_link_classes} href={"##{step.id}"}>{step.title}</a>
+            <span :if={!@payment?}>{step.title}</span>
           </h2>
+          <AdminCatalogStory.flow_step_description text={step.description} />
           {Phoenix.HTML.raw(step.html)}
         </li>
       </ol>

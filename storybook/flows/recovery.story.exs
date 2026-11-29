@@ -7,9 +7,17 @@ defmodule AccrueAdmin.Storybook.Flows.Recovery do
   alias AccrueAdmin.Storybook.AdminCatalogStory
   alias PhoenixStorybook.Stories.Variation
 
-  def doc,
-    do:
-      "Review payment-recovery observations, inspect one local campaign timeline, and return to its window."
+  @step_copy %{
+    "recovery-overview" =>
+      {"Review the retry queue",
+       "Start with payments still in the retry queue. Choose a reporting window if you also need to look up earlier recovery outcomes."},
+    "campaign-history" =>
+      {"Check the subscription’s retry history",
+       "Confirm the subscription, then read its recorded attempts and outcomes to see what has already happened."},
+    "recovery-return" =>
+      {"Return to Recovery",
+       "Go back to the overview in the same reporting window to continue comparing subscriptions."}
+  }
 
   def function, do: &__MODULE__.render/1
   def navigation, do: []
@@ -28,7 +36,13 @@ defmodule AccrueAdmin.Storybook.Flows.Recovery do
   def render(assigns) do
     flow_id = resolve_flow(assigns)
     contract = AdminCatalog.entry!(flow_id).flow_contract
-    steps = Enum.map(contract.steps, &Map.put(&1, :html, render_step(&1)))
+
+    steps =
+      Enum.map(contract.steps, fn step ->
+        step
+        |> AdminCatalogStory.describe_flow_step(@step_copy)
+        |> Map.put(:html, render_step(step))
+      end)
 
     assigns =
       Phoenix.Component.assign(assigns,
@@ -44,9 +58,12 @@ defmodule AccrueAdmin.Storybook.Flows.Recovery do
         <p class="ax-body">Review payment recovery activity and return to the same reporting window.</p>
       </header>
 
+      <AdminCatalogStory.flow_step_list steps={@steps} />
+
       <ol class="ax-stack-lg ax-flow-steps">
         <li :for={step <- @steps} id={step.id} class="ax-stack-sm ax-flow-step" data-flow-step={step.id} data-catalog-child={step.entry_id}>
-          <h2 class="ax-heading-md">{step.decision}</h2>
+          <h2 class="ax-heading-md">{step.title}</h2>
+          <AdminCatalogStory.flow_step_description text={step.description} />
           {Phoenix.HTML.raw(step.html)}
         </li>
       </ol>

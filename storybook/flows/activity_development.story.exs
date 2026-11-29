@@ -15,14 +15,47 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
   alias AccrueAdmin.TestRepo
   alias PhoenixStorybook.Stories.Variation
 
+  @step_copy %{
+    "activity-overview" =>
+      {"Recent activity",
+       "Find the invoice payment for Riverside Dental. Open the event from the activity row to check the record behind it."},
+    "event-detail" =>
+      {"Payment event",
+       "Check the recorded time and invoice subject. Follow the invoice link on this event to verify which bill was paid."},
+    "activity-event-unavailable" =>
+      {"If the event cannot be loaded",
+       "The event read failed, so the invoice and payment status are still unknown. Retry the read or go back to the same Recent activity list."},
+    "activity-invoice" =>
+      {"Invoice",
+       "Match the invoice number and customer to the event. Check the paid amount and remaining balance before replying to Riverside Dental."},
+    "activity-return" =>
+      {"Return to Recent activity",
+       "Use Back to Recent activity to resume Riverside Dental’s list with the original organization still selected."},
+    "select-one-development-tool" =>
+      {"Inspect a development tool",
+       "Start with the test clock if you need to check how a future billing date behaves locally. The other tools below answer different questions."},
+    "development-email-preview" =>
+      {"Email preview",
+       "Open a billing email to check what the customer would receive. Review the subject and message before sending from the host app."},
+    "development-webhook-fixtures" =>
+      {"Webhook fixture",
+       "Check the sample event type and payload before exercising the local webhook handler."},
+    "development-component-kitchen" =>
+      {"Component kitchen",
+       "Check how shared controls and messages look together before using them on an Admin screen."},
+    "development-fake-inspect" =>
+      {"Fake processor state",
+       "Find the billing record in the local test processor and check what the last test left behind."},
+    "return-to-admin" =>
+      {"Return to Admin",
+       "Go back to Recent activity to continue in the organization you were reviewing."}
+  }
+
   @activity_flow_id "flow.activity-development-review"
   @activity_dashboard_id "screen.activity-development.dashboard"
   @event_detail_id "screen.event.detail"
   @invoice_detail_id "screen.invoice.detail"
   @flow_ids ["flow.activity-development-review", "flow.development-tool-inspection"]
-
-  def doc,
-    do: "Review local activity or inspect one development tool, then identify the scoped return."
 
   def function, do: &__MODULE__.render/1
 
@@ -62,13 +95,14 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
         flow_job:
           if(flow_id == @activity_flow_id,
             do: "Review recent billing activity",
-            else: flow_entry.job
+            else: "Inspect a development tool"
           ),
         intro:
           if(flow_id == @activity_flow_id,
             do:
               "Riverside Dental asks whether its October invoice was paid. Find the payment event, check the invoice it refers to, then return to Recent activity.",
-            else: contract.scope
+            else:
+              "Choose a local tool to check billing behavior while developing your integration."
           ),
         contract: contract,
         steps: steps
@@ -81,21 +115,20 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
         <p class="psb psb:text-sm">{@intro}</p>
       </header>
 
-      <nav :if={@flow_id == @activity_flow_id} class="psb psb:flex psb:flex-wrap psb:gap-x-4 psb:gap-y-2 psb:text-sm" aria-label="Activity investigation steps">
-        <a class="psb psb:font-medium psb:text-indigo-600 psb:dark:text-sky-400" href="#activity-overview">Recent activity</a>
-        <a class="psb psb:font-medium psb:text-indigo-600 psb:dark:text-sky-400" href="#event-detail">Payment event</a>
-        <a class="psb psb:font-medium psb:text-indigo-600 psb:dark:text-sky-400" href="#activity-event-unavailable">Event unavailable</a>
-        <a class="psb psb:font-medium psb:text-indigo-600 psb:dark:text-sky-400" href="#activity-invoice">Invoice</a>
-        <a class="psb psb:font-medium psb:text-indigo-600 psb:dark:text-sky-400" href="#activity-return">Return to Recent activity</a>
-      </nav>
+      <AdminCatalogStory.flow_step_list
+        steps={@steps}
+        label={if(@flow_id == @activity_flow_id, do: "Activity investigation steps", else: "Development tool steps")}
+      />
 
       <ol class="psb psb:space-y-6">
         <li :for={step <- @steps} id={step.id} class="psb psb:space-y-2 psb:min-w-0" data-flow-step={step.id} data-flow-order={step.order} data-catalog-child={step.entry_id}>
-          <h2 class="psb psb:text-base psb:font-semibold">{step.decision}</h2>
+          <h2 class="psb psb:text-base psb:font-semibold">{step.title}</h2>
+          <AdminCatalogStory.flow_step_description text={step.description} />
           {Phoenix.HTML.raw(step.html)}
-          <section :if={step.alternatives != []} class="psb psb:space-y-4" aria-label="Event read failure alternative">
-            <article :for={alternative <- step.alternatives} id={Map.get(alternative, :id)} class={["psb psb:space-y-2", if(Map.get(alternative, :id) == "activity-event-unavailable", do: "ax-storybook-flow-anchor")]} data-flow-alternative={alternative.entry_id} data-flow-state={alternative.state}>
-              <h3 class="psb psb:text-base psb:font-semibold">{alternative.label}</h3>
+          <section :if={step.alternatives != []} class="psb psb:space-y-4" aria-label="Other examples for this step">
+            <article :for={alternative <- step.alternatives} id={alternative.id} class="psb psb:space-y-2" data-flow-alternative={alternative.entry_id} data-flow-state={alternative.state}>
+              <h3 class="psb psb:text-base psb:font-semibold">{alternative.title}</h3>
+              <AdminCatalogStory.flow_step_description text={alternative.description} />
               {Phoenix.HTML.raw(alternative.html)}
             </article>
           </section>
@@ -134,7 +167,9 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
           render_target(step)
       end
 
-    Map.merge(step, %{html: html, alternatives: alternatives})
+    step
+    |> AdminCatalogStory.describe_flow_step(@step_copy)
+    |> Map.merge(%{html: html, alternatives: alternatives})
   end
 
   defp prepare_target(
@@ -142,19 +177,59 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
          @activity_flow_id,
          activity_context
        ) do
-    Map.put(target, :html, render_activity_unavailable(activity_context, target.id))
+    target
+    |> AdminCatalogStory.describe_flow_step(@step_copy)
+    |> Map.put(:html, render_activity_unavailable(activity_context, target.id))
   end
 
-  defp prepare_target(target, _flow_id, _activity_context),
-    do: Map.put(target, :html, render_target(target))
+  defp prepare_target(target, _flow_id, _activity_context) do
+    target
+    |> Map.put_new_lazy(:id, fn ->
+      String.replace_prefix(target.entry_id, "screen.development.", "development-")
+    end)
+    |> AdminCatalogStory.describe_flow_step(@step_copy)
+    |> Map.put(:html, render_target(target))
+  end
 
   defp render_target(%{entry_id: entry_id, state: state}) do
-    Phoenix.LiveViewTest.__render_component__(
-      AccrueAdmin.Endpoint,
-      &AdminCatalogStory.render/1,
-      %{entry_id: entry_id, state: state, static_flow_step: true},
-      []
-    )
+    html =
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AdminCatalogStory.render/1,
+        %{entry_id: entry_id, state: state, static_flow_step: true},
+        []
+      )
+
+    if entry_id == "screen.development.component-kitchen",
+      do: inline_kitchen_drawer(html),
+      else: html
+  end
+
+  defp inline_kitchen_drawer(html) do
+    html
+    |> Floki.parse_fragment!()
+    |> Floki.traverse_and_update(fn
+      {"template", attrs, children} = template ->
+        if {"data-phx-portal", "#ax-overlay-root"} in attrs do
+          static_drawer =
+            Floki.traverse_and_update(children, fn
+              {tag, attrs, children} when is_binary(tag) ->
+                {tag, Enum.reject(attrs, fn {name, _} -> String.starts_with?(name, "phx-") end),
+                 children}
+
+              node ->
+                node
+            end)
+
+          {"div", [{"inert", ""}], static_drawer}
+        else
+          template
+        end
+
+      node ->
+        node
+    end)
+    |> Floki.raw_html()
   end
 
   defp activity_context do

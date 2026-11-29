@@ -32,6 +32,55 @@ if Mix.env() != :prod do
     @doc "Returns the catalog metadata for an ID or `{id, state}` map."
     def metadata(input), do: input |> resolve_entry() |> elem(0)
 
+    @doc "Adds the walkthrough title and explanation to a catalog step or alternative."
+    def describe_flow_step(step, descriptions) do
+      {title, description} = Map.fetch!(descriptions, step.id)
+      Map.merge(step, %{title: title, description: description})
+    end
+
+    attr(:steps, :list, required: true)
+    attr(:label, :string, default: "Walkthrough steps")
+
+    def flow_step_list(assigns) do
+      ~H"""
+      <nav aria-label={@label} data-flow-step-list class="psb psb:text-sm psb:leading-6">
+        <ol role="list" class="psb psb:space-y-1">
+          <li :for={step <- @steps}>
+            <.flow_step_link step={step} />
+            <ul :if={Map.get(step, :alternatives, []) != []} role="list" class="psb psb:pl-5">
+              <li :for={alternative <- step.alternatives}>
+                <.flow_step_link step={alternative} />
+              </li>
+            </ul>
+          </li>
+        </ol>
+      </nav>
+      """
+    end
+
+    attr(:step, :map, required: true)
+
+    defp flow_step_link(assigns) do
+      ~H"""
+      <a class="psb psb:font-medium psb:text-indigo-600 psb:dark:text-sky-400" href={"##{@step.id}"}>
+        {@step.title}
+      </a>
+      """
+    end
+
+    attr(:text, :string, required: true)
+
+    def flow_step_description(assigns) do
+      ~H"""
+      <p
+        class="psb psb:max-w-xl psb:text-sm psb:leading-6 psb:text-slate-700 psb:dark:text-slate-300"
+        data-flow-step-description
+      >
+        {@text}
+      </p>
+      """
+    end
+
     @doc "Renders the production-backed story with stable catalog and state markers."
     def render(input) do
       {entry, requested_state} = resolve_entry(input)

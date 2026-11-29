@@ -7,7 +7,20 @@ defmodule AccrueAdmin.Storybook.Flows.ConnectedAccounts do
   alias AccrueAdmin.Storybook.AdminCatalogStory
   alias PhoenixStorybook.Stories.Variation
 
-  def doc, do: "Review a connected account and return to its results."
+  @step_copy %{
+    "connected-account-entry" =>
+      {"Find the connected account",
+       "Match the connected-account ID and owner reference to the support case before opening the account."},
+    "connected-account-evidence" =>
+      {"Check account readiness",
+       "Read the stored capabilities and outstanding requirements to see what needs attention. Check the local fee policy if the case also involves a fee."},
+    "connected-account-review-override" =>
+      {"Review the platform fee override",
+       "Confirm which account the override would apply to, the fee in effect, and the default fee it would replace."},
+    "connected-account-return" =>
+      {"Return to connected accounts",
+       "Go back to the same Connect results so you can continue reviewing accounts in that list."}
+  }
 
   def function, do: &__MODULE__.render/1
   def navigation, do: []
@@ -25,7 +38,13 @@ defmodule AccrueAdmin.Storybook.Flows.ConnectedAccounts do
   def render(assigns) do
     flow_id = resolve_flow(assigns)
     contract = AdminCatalog.entry!(flow_id).flow_contract
-    steps = Enum.map(contract.steps, &Map.put(&1, :html, render_step(&1)))
+
+    steps =
+      Enum.map(contract.steps, fn step ->
+        step
+        |> AdminCatalogStory.describe_flow_step(@step_copy)
+        |> Map.put(:html, render_step(step))
+      end)
 
     assigns =
       Phoenix.Component.assign(assigns,
@@ -41,9 +60,12 @@ defmodule AccrueAdmin.Storybook.Flows.ConnectedAccounts do
         <p class="ax-body">Review the stored account details, then return to the same results.</p>
       </header>
 
+      <AdminCatalogStory.flow_step_list steps={@steps} />
+
       <ol class="ax-stack-lg ax-flow-steps">
         <li :for={step <- @steps} id={step.id} class="ax-stack-sm ax-flow-step" data-flow-step={step.id} data-catalog-child={step.entry_id}>
-          <h2 class="ax-heading-md">{step.decision}</h2>
+          <h2 class="ax-heading-md">{step.title}</h2>
+          <AdminCatalogStory.flow_step_description text={step.description} />
           {Phoenix.HTML.raw(step.html)}
         </li>
       </ol>

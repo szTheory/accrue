@@ -1460,6 +1460,12 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       assert flow_html =~ ~s(data-catalog-entry="#{id}")
     end
 
+    [kitchen_step] =
+      flow_html |> Floki.parse_document!() |> Floki.find("#development-component-kitchen")
+
+    assert Floki.find(kitchen_step, "[inert] #grp190-drawer-form-shell") != []
+    assert Floki.find(kitchen_step, "template[data-phx-portal]") == []
+
     compact_preview_html =
       Phoenix.LiveViewTest.__render_component__(
         AccrueAdmin.Endpoint,

@@ -334,12 +334,12 @@ button {
   font: var(--ax-type-code-font);
 }
 
-#psb-story-live #activity-event-unavailable.ax-storybook-flow-anchor {
+#psb-story-live :is([data-flow-step], [data-flow-alternative]) {
   scroll-margin-block-start: 5rem;
 }
 
 @media (max-width: 48rem) {
-  #psb-story-live #activity-event-unavailable.ax-storybook-flow-anchor {
+  #psb-story-live :is([data-flow-step], [data-flow-alternative]) {
     scroll-margin-block-start: 8rem;
   }
 }

@@ -7,7 +7,27 @@ defmodule AccrueAdmin.Storybook.Flows.Commercial do
   alias AccrueAdmin.Storybook.AdminCatalogStory
   alias PhoenixStorybook.Stories.Variation
 
-  def doc, do: "Commercial review compositions with explicit source and evidence limits."
+  @step_copy %{
+    "coupon-entry" =>
+      {"Find the coupon",
+       "Start with the coupon name or ID from the discount question. Match the stored record before opening the detail."},
+    "coupon-review" =>
+      {"Check the discount terms",
+       "Review the amount or percentage, how long the discount lasts and any expiry or redemption limit. Use those terms to explain how the coupon is configured."},
+    "coupon-return" =>
+      {"Return to coupons",
+       "Return to the same coupon list to continue checking discount definitions."},
+    "promotion-code-entry" =>
+      {"Find the promotion code",
+       "Search for the exact code the customer entered. Check whether you are viewing active codes or all codes before ruling out a match."},
+    "promotion-code-review" =>
+      {"Check whether the code can be used",
+       "Review the active status, parent coupon, expiry and recorded redemption count. Check any recorded restrictions before advising the customer."},
+    "promotion-code-return" =>
+      {"Return to promotion codes",
+       "Go back to the same code results to continue the investigation."}
+  }
+
   def function, do: &__MODULE__.render/1
 
   def navigation do
@@ -32,7 +52,14 @@ defmodule AccrueAdmin.Storybook.Flows.Commercial do
   def render(assigns) do
     flow_id = resolve_flow(assigns)
     contract = AdminCatalog.entry!(flow_id).flow_contract
-    steps = Enum.map(contract.steps, &Map.put(&1, :html, render_step(&1)))
+
+    steps =
+      Enum.map(contract.steps, fn step ->
+        step
+        |> AdminCatalogStory.describe_flow_step(@step_copy)
+        |> Map.put(:html, render_step(step))
+      end)
+
     title = if flow_id == "flow.coupon-review", do: "Coupon review", else: "Promotion-code review"
 
     return_label =
@@ -46,6 +73,11 @@ defmodule AccrueAdmin.Storybook.Flows.Commercial do
         title: title,
         return_label: return_label,
         contract: contract,
+        intro:
+          if(flow_id == "flow.coupon-review",
+            do: "Find the coupon from a discount question and check its recorded terms.",
+            else: "Look up the code a customer tried and check its status, discount and limits."
+          ),
         steps: steps
       )
 
@@ -53,12 +85,15 @@ defmodule AccrueAdmin.Storybook.Flows.Commercial do
     <section id={@flow_id} class="ax-stack-lg" data-flow-entry={@flow_id} data-flow-state="journey">
       <header class="ax-stack-sm">
         <h1 class="ax-heading-xl">{@title}</h1>
-        <p class="ax-body">{@contract.scope}</p>
+        <p class="ax-body">{@intro}</p>
       </header>
+
+      <AdminCatalogStory.flow_step_list steps={@steps} />
 
       <ol class="ax-stack-lg ax-flow-steps">
         <li :for={step <- @steps} id={step.id} class="ax-stack-sm ax-flow-step" data-flow-step={step.id} data-catalog-child={step.entry_id}>
-          <h2 class="ax-heading-md">{step.decision}</h2>
+          <h2 class="ax-heading-md">{step.title}</h2>
+          <AdminCatalogStory.flow_step_description text={step.description} />
           {Phoenix.HTML.raw(step.html)}
         </li>
       </ol>
