@@ -85,19 +85,37 @@ test("investigates the open invoice balance, evidence and scoped queue return", 
   const facts = detail.locator("[data-ax-summary-list]");
   await expect(facts.locator("dt").first()).toHaveText("Amount remaining");
   await expect(facts).toContainText("$125.00");
-  await expect(facts).toContainText("Auto-charge");
-  await expect(facts).toContainText("No due date");
+  const collection = detail.locator(".ax-invoice-collection");
+  await expect(collection).toContainText("Auto-charge");
+  await expect(collection).toContainText("No due date");
+  const overview = detail.getByRole("region", { name: "Balance and collection" });
+  await expect(overview.locator(".ax-invoice-balance-primary dd")).toBeVisible();
+  expect(await overview.locator(".ax-invoice-balance-primary dd").evaluate((element) =>
+    parseFloat(getComputedStyle(element).fontSize)
+  )).toBeGreaterThan(await facts.getByText("$0.00", { exact: true }).evaluate((element) =>
+    parseFloat(getComputedStyle(element).fontSize)
+  ));
   await expect(detail).toContainText("This invoice does not show why a balance is still due.");
   const activity = detail.locator("[data-ax-lazy-activity]");
-  await expect(activity).toContainText("invoice.finalized");
-  await expect(detail).toContainText("Practice scheduling subscription · November 2026");
+  await expect(detail.getByRole("heading", { name: "Line items" })).toBeVisible();
+  await expect(detail.getByText("Practice scheduling subscription · November 2026")).toBeVisible();
+  const recordDetails = detail.locator('[data-ax-drill-section="record-details"]');
+  await expect(recordDetails).not.toHaveAttribute("open");
+  await expect(detail.locator("#invoice-raw-json")).not.toHaveAttribute("open");
+  await expect(recordDetails.getByText("Processor invoice ID", { exact: true })).toBeHidden();
+  await recordDetails.locator("summary").click();
+  await expect(recordDetails.getByText("Processor invoice ID", { exact: true })).toBeVisible();
+  await recordDetails.locator("summary").click();
   await expect(detail.getByText("Preview only", { exact: false })).toHaveCount(0);
   const activityToggle = activity.locator("summary");
+  await expect(activity).not.toHaveAttribute("open");
   await activityToggle.focus();
   await activityToggle.press("Enter");
-  await expect(activity).not.toHaveAttribute("open");
-  await activityToggle.press("Enter");
   await expect(activity).toHaveAttribute("open");
+  await expect(activity.getByText("invoice.finalized", { exact: true })).toBeVisible();
+  await expect(activity.getByRole("link", { name: /Invoice events/ })).toBeVisible();
+  await activityToggle.press("Enter");
+  await expect(activity).not.toHaveAttribute("open");
   const pay = detail.getByRole("button", { name: "Pay invoice", exact: true });
   await expect(pay).toBeDisabled();
   await expect(pay).not.toHaveAttribute("phx-click");
@@ -123,11 +141,11 @@ test("investigates the open invoice balance, evidence and scoped queue return", 
   await expect(partialFacts.locator("div").filter({ has: page.getByText("Amount paid", { exact: true }) })).toContainText("$400.00");
   await expect(partialFacts.locator("div").filter({ has: page.getByText("Original amount due", { exact: true }) })).toContainText("$2,340.00");
   await expect(story).toContainText("The invoice records how much was paid.");
-  await expect(partialFacts.locator("time[datetime^='2026-12-05']").first()).toBeVisible();
+  await expect(story.locator(".ax-invoice-collection time[datetime^='2026-12-05']").first()).toBeVisible();
   await expect(story.locator("[data-ax-lazy-activity]")).toContainText("No invoice-scoped events yet");
 
   await page.getByRole("link", { name: "Invoice · missing evidence", exact: true }).click();
-  await expect(story.locator("[data-ax-summary-list]")).toContainText("Due date unavailable");
+  await expect(story.locator(".ax-invoice-collection")).toContainText("Due date unavailable");
   await expect(story.locator("[data-ax-lazy-activity]")).toContainText("Invoice activity has not loaded.");
   await page.getByRole("link", { name: "Invoice tax failure", exact: true }).click();
   await expect(story.getByRole("heading", { name: "Invoice finalization needs tax-location recovery" })).toBeVisible();
@@ -136,6 +154,6 @@ test("investigates the open invoice balance, evidence and scoped queue return", 
   await page.getByRole("link", { name: "Invoice · long content", exact: true }).click();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(story.getByRole("heading", { name: "RD-NORTH-COUNTY-SPECIALTY-2026-0042" })).toBeVisible();
-  await expect(story.locator("[data-ax-summary-list]")).toContainText("Riverside Dental and Maxillofacial Surgery Associates");
+  await expect(story.getByRole("link", { name: "Riverside Dental and Maxillofacial Surgery Associates — North County Specialty Center" }).first()).toBeVisible();
   expect(await story.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
 });

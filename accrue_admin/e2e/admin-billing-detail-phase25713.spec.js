@@ -1357,29 +1357,30 @@ test("@phase25713-fresh rechecks current payment and invoice Storybook claims", 
       } else if (state === "success") {
         await expect(invoicePage).toContainText("INV-2026-0042");
         await expect(invoicePage).toContainText("Amount paid");
-        await expect(invoicePage).toContainText("Mar 08, 2025");
+        await expect(invoicePage).toContainText("Nov 24, 2026");
         await expect(invoicePage.locator(".ax-summary-list")).toContainText("$125.00");
         await expect(invoicePage.locator(".ax-summary-list")).toContainText("$0.00");
         await captureRegion("invoice-success-summary", `${appPageSelector} .ax-summary-card`, route);
         await captureRegion("invoice-success-reconciliation", `${appPageSelector} .ax-summary-list`, route);
         await captureRegion("invoice-success-reconciliation-lower", `${appPageSelector} .ax-summary-list`, route, { offset: 440 });
-        const lineItems = invoicePage.locator('details[data-ax-drill-section="line-items"]');
-        await expect(lineItems).toContainText("No line items are projected for this invoice yet.");
-        await captureRegion("invoice-success-line-items", 'details[data-ax-drill-section="line-items"]', route);
+        const lineItems = invoicePage.locator('[data-ax-drill-section="line-items"]');
+        await expect(lineItems).toContainText("Practice scheduling subscription");
+        await captureRegion("invoice-success-line-items", '[data-ax-drill-section="line-items"]', route);
       } else if (state === "boundary") {
         await expect(invoicePage).toContainText("Original amount due");
         await expect(invoicePage.locator(".ax-summary-list")).toContainText("$0.01");
         await captureRegion("invoice-one-minor-boundary", `${appPageSelector} .ax-summary-list`, route);
         await captureRegion("invoice-one-minor-boundary-lower", `${appPageSelector} .ax-summary-list`, route, { offset: 440 });
       } else if (state === "missing_evidence") {
-        await expect(invoicePage).toContainText("evidence");
+        await expect(invoicePage).toContainText("Due date unavailable");
       } else if (state === "long_content") {
-        await expect(invoicePage).toContainText("顧客");
+        await expect(invoicePage).toContainText("Riverside Dental and Maxillofacial Surgery Associates");
       } else if (state === "tax_failure") {
         const taxPanel = page.locator("[data-role='tax-risk-panel']");
         await expect(taxPanel).toBeVisible();
         await captureRegion("invoice-tax-failure", "[data-role='tax-risk-panel']", route);
         const taxDocuments = invoicePage.locator("details[data-ax-drill-section='tax-documents']");
+        await taxDocuments.locator("summary").click();
         const documentLinks = taxDocuments.locator("[data-role='invoice-document-links']");
         await expect(documentLinks.locator("[data-role='storybook-static-document-limit']")).toContainText("does not generate invoice PDFs");
         await expect(documentLinks.locator("button, [phx-click], [phx-submit]")).toHaveCount(0);
@@ -1397,8 +1398,10 @@ test("@phase25713-fresh rechecks current payment and invoice Storybook claims", 
         const rawInvoice = page.locator("#invoice-raw-json");
         expect(await activityDetails.getAttribute("phx-click")).toBeNull();
         expect(await rawInvoice.getAttribute("phx-click")).toBeNull();
-        await expect(activityDetails).toContainText("static sample");
-        await expect(rawInvoice).toContainText("static sample");
+        await activityDetails.locator("summary").click();
+        await rawInvoice.locator("summary").click();
+        await expect(activityDetails).toContainText("Invoice activity has not loaded.");
+        await expect(rawInvoice).toContainText("Invoice data recorded in Accrue.");
         await captureRegion("invoice-success-activity", "#invoice-activity", route);
         await page.evaluate(() => {
           window.location.hash = "#invoice-raw-json";

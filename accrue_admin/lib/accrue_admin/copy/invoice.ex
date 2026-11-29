@@ -290,7 +290,7 @@ defmodule AccrueAdmin.Copy.Invoice do
 
   def invoice_timeline_eyebrow, do: "Timeline"
 
-  def invoice_timeline_heading, do: "Invoice events"
+  def invoice_timeline_heading, do: "Activity"
 
   def invoice_timeline_label, do: "Invoice events"
 

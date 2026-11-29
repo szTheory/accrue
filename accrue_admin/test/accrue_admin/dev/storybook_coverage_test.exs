@@ -2266,7 +2266,14 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert success_text =~ "Original amount due $125.00"
     assert success_text =~ "Amount paid $125.00"
     assert success_text =~ "Amount remaining $0.00"
-    assert success_text =~ "Paid at Nov 24, 2026 15:13:22 UTC"
+
+    [paid_date] =
+      success_html
+      |> Floki.parse_document!()
+      |> Floki.find(".ax-invoice-paid-date")
+
+    assert Floki.text(paid_date) =~ "Paid at"
+    assert Floki.text(paid_date) =~ "Nov 24, 2026 15:13:22 UTC"
 
     assert long_text =~ "Original amount due $125.00"
     assert long_text =~ "Amount paid $0.00"
@@ -2303,11 +2310,12 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     content_order =
       Enum.map(
         [
+          "data-ax-action-band",
           "data-ax-summary-list",
-          "data-ax-related-resources",
+          "data-ax-drill-section=\"line-items\"",
           "id=\"invoice-activity\"",
-          "id=\"invoice-raw-json\"",
-          "data-ax-action-band"
+          "data-ax-related-resources",
+          "id=\"invoice-raw-json\""
         ],
         fn marker ->
           case :binary.match(default_html, marker) do
@@ -2321,8 +2329,8 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     assert Floki.attribute(activity, "phx-click") == []
     assert Floki.attribute(raw_json, "phx-click") == []
-    assert Floki.attribute(activity, "open") != []
-    assert Floki.attribute(raw_json, "open") != []
+    assert Floki.attribute(activity, "open") == []
+    assert Floki.attribute(raw_json, "open") == []
     assert Floki.text(activity) =~ "invoice.finalized"
     assert Floki.text(raw_json) =~ "Invoice data recorded in Accrue."
 

@@ -10,7 +10,6 @@ defmodule AccrueAdmin.Live.InvoiceLive do
 
   alias AccrueAdmin.Components.{
     AppShell,
-    Breadcrumbs,
     Detail,
     DetailDrawer,
     DropdownMenu,
@@ -342,7 +341,11 @@ defmodule AccrueAdmin.Live.InvoiceLive do
 
   @impl true
   def render(assigns) do
-    assigns = assign_new(assigns, :storybook_static_preview?, fn -> false end)
+    assigns =
+      assigns
+      |> assign_new(:storybook_static_preview?, fn -> false end)
+      |> assign(:primary_actions, primary_actions(assigns.invoice))
+      |> assign(:action_menu_groups, action_menu_groups(assigns.invoice))
 
     ~H"""
     <AppShell.app_shell
@@ -361,205 +364,24 @@ defmodule AccrueAdmin.Live.InvoiceLive do
         phx-window-keydown={if @storybook_static_preview?, do: nil, else: "step_up_escape"}
         phx-key={if @storybook_static_preview?, do: nil, else: "escape"}
       >
-        <Breadcrumbs.breadcrumbs
-          group="Billing"
-          items={[
-            %{label: Copy.invoice_breadcrumb_invoices(), href: ScopedPath.build(@admin_mount_path, "/invoices", @current_owner_scope)},
-            %{
-              label: customer_label(@customer),
-              href: ScopedPath.build(@admin_mount_path, "/customers/#{@customer.id}", @current_owner_scope)
-            },
-            %{label: invoice_label(@invoice)}
-          ]}
-        />
         <p class="ax-detail-back-link">
           <a class="ax-link" href={@return_path}><%= @return_label %></a>
         </p>
 
         <Detail.summary_card title={invoice_label(@invoice)}>
-          <:status><StatusBadge.status_badge status={@invoice.status} /></:status>
+          <:status>
+            <StatusBadge.status_badge status={@invoice.status} />
+            <StatusBadge.status_badge :if={overdue_invoice?(@invoice)} status={:past_due} label="Overdue" />
+          </:status>
           <:facts>
-            <span class="ax-summary-fact ax-invoice-id-fact" data-invoice-id-kind={invoice_identity_label(@invoice)}>
-              <span class="ax-label"><%= invoice_identity_label(@invoice) %></span>
-              <IdBadge.id_badge
-                id="invoice-identity-id"
-                id_value={invoice_identity_value(@invoice)}
-                label={"Copy " <> invoice_identity_label(@invoice)}
-                copy_label={invoice_identity_label(@invoice)}
-                variant="plain"
-              />
-            </span>
+            <a class="ax-link" href={ScopedPath.build(@admin_mount_path, "/customers/#{@customer.id}", @current_owner_scope)}>
+              <%= customer_label(@customer) %>
+            </a>
           </:facts>
-        </Detail.summary_card>
-
-        <Detail.summary_list rows={summary_rows(@invoice, @customer, @admin_mount_path, @current_owner_scope)} />
-
-        <FlashGroup.flash_group flashes={@flashes} />
-
-        <section class="ax-stack-xl" aria-label="Invoice details">
-          <details class="ax-detail-section" data-ax-drill-section="collection-actions" open>
-            <summary class="ax-detail-section-head">
-              <span class="ax-detail-section-title"><%= Copy.invoice_drill_collection_actions() %></span>
-            </summary>
-            <Detail.detail_field_list fields={collection_fields(@invoice)} />
-            <p :for={note <- collection_evidence_notes(@invoice)} class="ax-body ax-measure"><%= note %></p>
-          </details>
-
-          <details class="ax-detail-section" data-ax-drill-section="line-items" open>
-            <summary class="ax-detail-section-head">
-              <span class="ax-detail-section-title"><%= Copy.invoice_line_items_heading() %></span>
-            </summary>
-
-            <article class="ax-stack-sm" data-role="add-manual-item-panel">
-              <h4 class="ax-heading"><%= Copy.invoice_empty_manual_items_heading() %></h4>
-              <p class="ax-body"><%= line_item_guidance(@invoice) %></p>
-            </article>
-
-            <div :for={item <- @line_items} class="ax-list-row">
-              <div>
-                <p class="ax-label">
-                  <%= item.description || item.price_ref || item.stripe_id || item.id %>
-                  <span :if={is_nil(item.price_ref)} class="ax-badge"><%= Copy.invoice_manual_row_badge() %></span>
-                </p>
-                <p class="ax-body">
-                  <%= Copy.invoice_line_item_qty_prefix() %><%= item.quantity || 1 %>
-                  <span :if={item.proration}><%= Copy.invoice_line_item_proration_suffix() %></span>
-                  <span :if={item.period_start || item.period_end}>
-                    <%= Copy.invoices_balance_sep() %><%= timestamp_value(item.period_start, "invoice-line-#{item.id}-period-start") %><%= Copy.invoice_line_item_period_separator() %><%= timestamp_value(item.period_end, "invoice-line-#{item.id}-period-end") %>
-                  </span>
-                </p>
-              </div>
-
-              <div class="ax-stack-sm ax-items-end">
-                <MoneyFormatter.money_formatter
-                  amount_minor={item.amount_minor || 0}
-                  currency={item.currency || @invoice.currency || "usd"}
-                  customer={@customer}
-                />
-
-                <button
-                  :if={@invoice.status == :draft && is_nil(item.price_ref) && @pending_remove_item == nil && !@storybook_static_preview?}
-                  phx-click="stage_remove_item"
-                  phx-value-id={item.id}
-                  class="ax-button ax-button-ghost ax-button-sm"
-                >
-                  Remove
-                </button>
-
-                <p
-                  :if={@storybook_static_preview? && @invoice.status == :draft && is_nil(item.price_ref)}
-                  class="ax-body"
-                  data-role="storybook-static-line-item-action-limit"
-                >
-                  This static invoice sample cannot remove line items; removal is available on a mounted invoice.
-                </p>
-              </div>
-
-              <div :if={@pending_remove_item && @pending_remove_item.id == item.id} class="ax-card ax-card-elevated ax-col-span-full ax-mt-md">
-                <p class="ax-body"><%= Copy.invoice_remove_manual_item_confirm() %></p>
-                <p
-                  :if={@storybook_static_preview?}
-                  class="ax-body"
-                  data-role="storybook-static-line-item-review-limit"
-                >
-                  This static invoice sample cannot confirm or cancel line-item removal.
-                </p>
-                <div :if={!@storybook_static_preview?} class="ax-stack-sm ax-stack-row ax-mt-md">
-                  <button phx-click="confirm_remove_item" class="ax-button ax-button-primary"><%= Copy.invoice_confirm_action_verb() %></button>
-                  <button phx-click="cancel_remove_item" class="ax-button ax-button-ghost"><%= Copy.invoice_remove_manual_item_cancel() %></button>
-                </div>
-              </div>
-            </div>
-
-            <p :if={@line_items == []} class="ax-body"><%= Copy.invoice_line_items_empty() %></p>
-          </details>
-
-          <details class="ax-detail-section" data-ax-drill-section="tax-documents" open={tax_failure_visible?(@invoice)}>
-            <summary class="ax-detail-section-head">
-              <span class="ax-detail-section-title"><%= Copy.invoice_drill_tax_documents() %></span>
-            </summary>
-
-            <div class="ax-stack-md">
-              <section :if={tax_failure_visible?(@invoice)} class="ax-stack-sm" data-role="tax-risk-panel">
-                <p class="ax-eyebrow"><%= Copy.invoice_tax_risk_eyebrow() %></p>
-                <h3 class="ax-heading"><%= Copy.invoice_tax_risk_heading() %></h3>
-                <p :if={present?(@invoice.automatic_tax_disabled_reason)} class="ax-body ax-measure">
-                  <%= Copy.invoice_tax_disabled_reason_label() %> <%= humanize(@invoice.automatic_tax_disabled_reason) %>.
-                </p>
-                <p :if={present?(@invoice.last_finalization_error_code)} class="ax-body ax-measure">
-                  <%= Copy.invoice_tax_finalization_failure_label() %> <%= @invoice.last_finalization_error_code %>.
-                </p>
-                <p class="ax-body ax-measure">
-                  <%= Copy.invoice_tax_recovery_body() %>
-                </p>
-              </section>
-
-              <p class="ax-eyebrow">Tax &amp; ownership</p>
-              <Detail.detail_field_list fields={tax_document_fields(@invoice, @customer)} />
-              <.document_links
-                invoice={@invoice}
-                generated_pdf_href={@generated_pdf_href}
-                generated_pdf_filename={@generated_pdf_filename}
-                storybook_static_preview?={@storybook_static_preview?}
-              />
-            </div>
-          </details>
-        </section>
-
-        <div data-ax-related-resources>
-          <RelatedResources.related_resources items={@related_items} />
-        </div>
-
-        <details
-          id="invoice-activity"
-          class="ax-detail-section"
-          data-ax-lazy-activity
-          phx-click={if @storybook_static_preview?, do: nil, else: "load_activity"}
-          open={@storybook_static_preview? || @timeline_events_loaded?}
-        >
-          <summary class="ax-detail-section-head">
-            <span class="ax-detail-section-title"><%= Copy.invoice_timeline_heading() %></span>
-          </summary>
-          <%= if @timeline_events_loaded? do %>
-            <Timeline.timeline
-              label={Copy.invoice_timeline_label()}
-              empty_label={Copy.invoice_timeline_empty()}
-              items={timeline_items(@timeline_events)}
-            />
-          <% else %>
-            <p :if={@storybook_static_preview?} class="ax-body"><%= Copy.Invoice.invoice_static_activity_unloaded() %></p>
-            <p :if={!@storybook_static_preview?} class="ax-body"><%= Copy.invoice_lazy_activity_prompt() %></p>
-          <% end %>
-        </details>
-
-        <details
-          id="invoice-raw-json"
-          class="ax-detail-section"
-          data-ax-lazy-json
-          phx-click={if @storybook_static_preview?, do: nil, else: "load_raw_json"}
-          open={@storybook_static_preview? || @raw_json_loaded?}
-        >
-          <summary class="ax-detail-section-head">
-            <span class="ax-detail-section-title">Raw JSON</span>
-          </summary>
-          <%= if @raw_json_loaded? or @storybook_static_preview? do %>
-            <p :if={@storybook_static_preview?} class="ax-body"><%= Copy.Invoice.invoice_static_payload_intro() %></p>
-            <JsonViewer.json_viewer id="invoice-data" label={Copy.invoice_json_payload_label()} payload={raw_payload(@invoice)} />
-          <% else %>
-            <p class="ax-body"><%= Copy.invoice_lazy_json_prompt() %></p>
-          <% end %>
-        </details>
-
-        <section class="ax-card ax-detail-action-band" data-ax-action-band>
-          <header class="ax-page-header">
-            <div>
-              <p class="ax-eyebrow"><%= Copy.invoice_actions_eyebrow() %></p>
-              <h2 class="ax-heading"><%= Copy.invoice_actions_heading() %></h2>
-              <p class="ax-body ax-measure"><%= Copy.invoice_actions_body() %></p>
-            </div>
-            <div class="ax-page-actions">
+          <:actions>
+            <div :if={@primary_actions != [] || @action_menu_groups != []} class="ax-page-actions ax-detail-action-band" role="group" aria-label="Invoice actions" data-ax-action-band>
               <button
-                :for={action <- primary_actions(@invoice)}
+                :for={action <- @primary_actions}
                 type="button"
                 class="ax-button ax-button-primary"
                 phx-click={if @storybook_static_preview?, do: nil, else: "open_action_drawer"}
@@ -572,15 +394,206 @@ defmodule AccrueAdmin.Live.InvoiceLive do
                 <%= action.label %>
               </button>
               <DropdownMenu.action_menu
-                :if={action_menu_groups(@invoice) != []}
+                :if={@action_menu_groups != []}
                 label="More actions"
-                groups={action_menu_groups(@invoice)}
+                groups={@action_menu_groups}
                 id={"invoice-action-menu" <> (assigns[:storybook_dom_id_suffix] || "")}
                 static_preview?={@storybook_static_preview?}
               />
             </div>
-          </header>
+          </:actions>
+        </Detail.summary_card>
+
+        <FlashGroup.flash_group flashes={@flashes} />
+
+        <section class="ax-card ax-invoice-overview" aria-label="Balance and collection">
+          <dl class="ax-summary-list ax-invoice-balance" data-ax-summary-list>
+            <div class="ax-invoice-balance-primary">
+              <dt>Amount remaining</dt>
+              <dd><%= money_text(@invoice.amount_remaining_minor, @invoice.currency) %></dd>
+            </div>
+            <div>
+              <dt>Amount paid</dt>
+              <dd><%= money_text(@invoice.amount_paid_minor, @invoice.currency) %></dd>
+              <dd :if={@invoice.paid_at} class="ax-invoice-paid-date">
+                Paid at <%= timestamp_value(@invoice.paid_at, "invoice-paid-at-summary") %>
+              </dd>
+            </div>
+            <div>
+              <dt>Original amount due</dt>
+              <dd><%= money_text(@invoice.amount_due_minor, @invoice.currency) %></dd>
+            </div>
+          </dl>
+
+          <div class="ax-invoice-collection">
+            <h2 class="ax-heading">Collection</h2>
+            <dl>
+              <div>
+                <dt>Collection method</dt>
+                <dd><%= Copy.invoices_collection_method_label(@invoice.collection_method) %></dd>
+              </div>
+              <div>
+                <dt>Due date</dt>
+                <dd><%= invoice_detail_due_label(@invoice) %></dd>
+              </div>
+            </dl>
+            <p :for={note <- collection_evidence_notes(@invoice)} class="ax-body-sm"><%= note %></p>
+          </div>
         </section>
+
+        <section :if={tax_failure_visible?(@invoice)} class="ax-invoice-tax-notice ax-stack-xs" data-role="tax-risk-panel">
+          <h2 class="ax-heading"><%= Copy.invoice_tax_risk_heading() %></h2>
+          <p :if={present?(@invoice.automatic_tax_disabled_reason)} class="ax-body ax-measure">
+            <%= Copy.invoice_tax_disabled_reason_label() %> <%= humanize(@invoice.automatic_tax_disabled_reason) %>.
+          </p>
+          <p :if={present?(@invoice.last_finalization_error_code)} class="ax-body ax-measure">
+            <%= Copy.invoice_tax_finalization_failure_label() %> <%= @invoice.last_finalization_error_code %>.
+          </p>
+          <p class="ax-body ax-measure">
+            <%= Copy.invoice_tax_recovery_body() %>
+          </p>
+        </section>
+
+        <section class="ax-detail-section ax-invoice-lines" data-ax-drill-section="line-items">
+          <header class="ax-detail-section-head">
+            <h2 class="ax-detail-section-title">Line items</h2>
+          </header>
+
+          <article :if={@invoice.status == :draft && @line_items == []} class="ax-stack-sm" data-role="add-manual-item-panel">
+            <h3 class="ax-heading"><%= Copy.invoice_empty_manual_items_heading() %></h3>
+            <p class="ax-body"><%= Copy.invoice_empty_manual_items_body() %></p>
+          </article>
+
+          <div :for={item <- @line_items} class="ax-list-row">
+            <div>
+              <p class="ax-label">
+                <%= item.description || item.price_ref || item.stripe_id || item.id %>
+                <span :if={is_nil(item.price_ref)} class="ax-badge"><%= Copy.invoice_manual_row_badge() %></span>
+              </p>
+              <p :if={(item.quantity || 1) != 1 || item.proration || item.period_start || item.period_end} class="ax-body-sm ax-muted ax-invoice-line-meta">
+                <span :if={(item.quantity || 1) != 1}><%= Copy.invoice_line_item_qty_prefix() %><%= item.quantity %></span>
+                <span :if={item.proration}><%= Copy.invoice_line_item_proration_suffix() %></span>
+                <span :if={item.period_start || item.period_end}>
+                  <%= timestamp_value(item.period_start, "invoice-line-#{item.id}-period-start") %><%= Copy.invoice_line_item_period_separator() %><%= timestamp_value(item.period_end, "invoice-line-#{item.id}-period-end") %>
+                </span>
+              </p>
+            </div>
+
+            <div class="ax-stack-sm ax-items-end">
+              <MoneyFormatter.money_formatter
+                amount_minor={item.amount_minor || 0}
+                currency={item.currency || @invoice.currency || "usd"}
+                customer={@customer}
+              />
+
+              <button
+                :if={@invoice.status == :draft && is_nil(item.price_ref) && @pending_remove_item == nil && !@storybook_static_preview?}
+                phx-click="stage_remove_item"
+                phx-value-id={item.id}
+                class="ax-button ax-button-ghost ax-button-sm"
+              >
+                Remove
+              </button>
+
+              <p
+                :if={@storybook_static_preview? && @invoice.status == :draft && is_nil(item.price_ref)}
+                class="ax-body"
+                data-role="storybook-static-line-item-action-limit"
+              >
+                This static invoice sample cannot remove line items; removal is available on a mounted invoice.
+              </p>
+            </div>
+
+            <div :if={@pending_remove_item && @pending_remove_item.id == item.id} class="ax-card ax-card-elevated ax-col-span-full ax-mt-md">
+              <p class="ax-body"><%= Copy.invoice_remove_manual_item_confirm() %></p>
+              <p
+                :if={@storybook_static_preview?}
+                class="ax-body"
+                data-role="storybook-static-line-item-review-limit"
+              >
+                This static invoice sample cannot confirm or cancel line-item removal.
+              </p>
+              <div :if={!@storybook_static_preview?} class="ax-stack-sm ax-stack-row ax-mt-md">
+                <button phx-click="confirm_remove_item" class="ax-button ax-button-primary"><%= Copy.invoice_confirm_action_verb() %></button>
+                <button phx-click="cancel_remove_item" class="ax-button ax-button-ghost"><%= Copy.invoice_remove_manual_item_cancel() %></button>
+              </div>
+            </div>
+          </div>
+
+          <p :if={@line_items == [] && @invoice.status != :draft} class="ax-body"><%= Copy.invoice_line_items_empty() %></p>
+        </section>
+
+        <div class="ax-invoice-support">
+          <details
+            id="invoice-activity"
+            class="ax-detail-section"
+            data-ax-lazy-activity
+            phx-click={if @storybook_static_preview?, do: nil, else: "load_activity"}
+            open={!@storybook_static_preview? && @timeline_events_loaded?}
+          >
+            <Detail.disclosure_summary title={Copy.invoice_timeline_heading()} />
+            <%= if @timeline_events_loaded? do %>
+              <Timeline.timeline
+                label={Copy.invoice_timeline_label()}
+                empty_label={Copy.invoice_timeline_empty()}
+                items={timeline_items(@timeline_events)}
+              />
+            <% else %>
+              <p :if={@storybook_static_preview?} class="ax-body"><%= Copy.Invoice.invoice_static_activity_unloaded() %></p>
+              <p :if={!@storybook_static_preview?} class="ax-body"><%= Copy.invoice_lazy_activity_prompt() %></p>
+            <% end %>
+            <div data-ax-related-resources>
+              <RelatedResources.related_resources items={@related_items} />
+            </div>
+          </details>
+
+          <details class="ax-detail-section" data-ax-drill-section="tax-documents">
+            <Detail.disclosure_summary title={Copy.invoice_drill_tax_documents()} />
+            <div class="ax-stack-md">
+              <p class="ax-eyebrow">Tax &amp; ownership</p>
+              <Detail.detail_field_list fields={tax_document_fields(@invoice, @customer)} />
+              <.document_links
+                invoice={@invoice}
+                generated_pdf_href={@generated_pdf_href}
+                generated_pdf_filename={@generated_pdf_filename}
+                storybook_static_preview?={@storybook_static_preview?}
+              />
+            </div>
+          </details>
+
+          <details class="ax-detail-section" data-ax-drill-section="record-details">
+            <Detail.disclosure_summary title="Record details" />
+            <div class="ax-stack-md">
+              <Detail.detail_field_list fields={record_fields(@invoice)} />
+              <p class="ax-summary-fact ax-invoice-id-fact" data-invoice-id-kind={invoice_identity_label(@invoice)}>
+                <span class="ax-label"><%= invoice_identity_label(@invoice) %></span>
+                <IdBadge.id_badge
+                  id="invoice-identity-id"
+                  id_value={invoice_identity_value(@invoice)}
+                  label={"Copy " <> invoice_identity_label(@invoice)}
+                  copy_label={invoice_identity_label(@invoice)}
+                  variant="plain"
+                />
+              </p>
+            </div>
+          </details>
+
+          <details
+            id="invoice-raw-json"
+            class="ax-detail-section"
+            data-ax-lazy-json
+            phx-click={if @storybook_static_preview?, do: nil, else: "load_raw_json"}
+            open={!@storybook_static_preview? && @raw_json_loaded?}
+          >
+            <Detail.disclosure_summary title="Raw JSON" />
+            <%= if @raw_json_loaded? or @storybook_static_preview? do %>
+              <p :if={@storybook_static_preview?} class="ax-body"><%= Copy.Invoice.invoice_static_payload_intro() %></p>
+              <JsonViewer.json_viewer id="invoice-data" label={Copy.invoice_json_payload_label()} payload={raw_payload(@invoice)} />
+            <% else %>
+              <p class="ax-body"><%= Copy.invoice_lazy_json_prompt() %></p>
+            <% end %>
+          </details>
+        </div>
 
         <section
           :if={@storybook_static_preview? && drawer_open?(@drawer_action_type, @pending_action)}
@@ -999,58 +1012,6 @@ defmodule AccrueAdmin.Live.InvoiceLive do
     |> assign(:timeline_events_loaded?, true)
   end
 
-  defp summary_rows(invoice, customer, mount_path, scope) do
-    invoice_label = invoice_label(invoice)
-
-    paid_at_row =
-      if invoice.paid_at,
-        do: [
-          %{label: "Paid at", value: timestamp_value(invoice.paid_at, "invoice-paid-at-summary")}
-        ],
-        else: []
-
-    [
-      %{
-        label: "Amount remaining",
-        value: money_text(invoice.amount_remaining_minor, invoice.currency)
-      },
-      %{label: "Amount paid", value: money_text(invoice.amount_paid_minor, invoice.currency)},
-      %{
-        label: "Original amount due",
-        value: money_text(invoice.amount_due_minor, invoice.currency)
-      },
-      %{label: "Status", value: invoice_status_summary(invoice)},
-      %{
-        label: "Customer",
-        value: customer_label(customer),
-        action_label: "View",
-        action_context:
-          Copy.action_hidden_context("View",
-            resource: "customer",
-            object: "invoice #{invoice_label}"
-          ),
-        action_href: ScopedPath.build(mount_path, "/customers/#{customer.id}", scope)
-      }
-    ] ++
-      paid_at_row ++
-      [
-        %{label: "Due date", value: invoice_detail_due_label(invoice)},
-        %{
-          label: "Collection method",
-          value: Copy.invoices_collection_method_label(invoice.collection_method)
-        },
-        %{label: "Document state", value: pdf_summary(invoice)},
-        %{label: "Tax risk", value: tax_risk_summary(invoice)},
-        %{label: "Line items", value: Integer.to_string(length(invoice.items || []))}
-      ]
-  end
-
-  defp invoice_status_summary(invoice) do
-    status = humanize(invoice.status)
-
-    if overdue_invoice?(invoice), do: status <> " · Overdue", else: status
-  end
-
   defp overdue_invoice?(%{status: status, due_date: %DateTime{} = due_date}) do
     invoice_status(%{status: status}) == "open" and
       DateTime.compare(due_date, Accrue.Clock.utc_now()) == :lt
@@ -1058,7 +1019,7 @@ defmodule AccrueAdmin.Live.InvoiceLive do
 
   defp overdue_invoice?(_invoice), do: false
 
-  defp collection_fields(invoice) do
+  defp record_fields(invoice) do
     [
       %{
         label: "Finalized at",
@@ -1074,10 +1035,8 @@ defmodule AccrueAdmin.Live.InvoiceLive do
   defp collection_evidence_notes(invoice) do
     cause =
       cond do
-        tax_failure_visible?(invoice) ->
-          Copy.Invoice.invoice_collection_tax_blocker()
-
-        invoice_status(invoice) == "open" and is_integer(invoice.amount_remaining_minor) and
+        invoice_status(invoice) == "open" and not tax_failure_visible?(invoice) and
+          is_integer(invoice.amount_remaining_minor) and
             invoice.amount_remaining_minor > 0 ->
           Copy.Invoice.invoice_collection_cause_unknown()
 
@@ -1789,14 +1748,6 @@ defmodule AccrueAdmin.Live.InvoiceLive do
        do: Copy.invoices_due_date_no_due()
 
   defp invoice_detail_due_label(_invoice), do: Copy.invoices_due_date_unavailable()
-
-  defp tax_risk_summary(invoice) do
-    if tax_failure_visible?(invoice), do: "Needs tax recovery", else: "No tax blocker"
-  end
-
-  defp line_item_guidance(%{status: :draft}), do: Copy.invoice_empty_manual_items_body()
-  defp line_item_guidance(%{status: "draft"}), do: Copy.invoice_empty_manual_items_body()
-  defp line_item_guidance(_invoice), do: Copy.invoice_draft_locked_guidance()
 
   defp raw_payload(invoice) do
     %{

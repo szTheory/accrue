@@ -9219,3 +9219,165 @@ html.accrue-admin[data-admin-profile="accrue"] .ax-timeline-record .ax-timeline-
     align-items: flex-start;
   }
 }
+
+/* Invoice investigation keeps the balance and the collection decision together. */
+.ax-invoice-detail-page {
+  gap: var(--ax-space-md);
+}
+
+.ax-invoice-detail-page > .ax-detail-back-link {
+  margin: 0;
+  align-self: flex-start;
+}
+
+.ax-invoice-detail-page > .ax-summary-card {
+  align-items: center;
+  gap: var(--ax-space-sm) var(--ax-space-lg);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.ax-invoice-detail-page .ax-summary-main {
+  gap: var(--ax-space-xs);
+}
+
+.ax-invoice-detail-page .ax-summary-title-row {
+  gap: var(--ax-space-xs) var(--ax-space-sm);
+}
+
+.ax-invoice-detail-page .ax-summary-actions {
+  max-inline-size: 100%;
+}
+
+.ax-invoice-detail-page .ax-detail-action-band {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: var(--ax-space-xs);
+}
+
+.ax-invoice-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--ax-space-lg);
+}
+
+.ax-invoice-balance {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ax-space-sm) var(--ax-space-md);
+  border-block-start: 0;
+}
+
+.ax-invoice-balance-primary {
+  grid-column: 1 / -1;
+  padding-block-end: var(--ax-space-sm);
+  border-block-end: 1px solid var(--ax-border);
+}
+
+.ax-invoice-overview :is(dl, dt, dd, h2, p) {
+  margin: 0;
+}
+
+.ax-invoice-overview dt {
+  color: var(--ax-muted);
+  font: var(--ax-type-label-sm-font);
+}
+
+.ax-invoice-overview dd {
+  margin-block-start: var(--ax-space-2xs);
+  font: var(--ax-type-body-font);
+  font-weight: 600;
+}
+
+.ax-invoice-balance dd {
+  font-variant-numeric: tabular-nums;
+}
+
+.ax-invoice-balance-primary dd {
+  font: var(--ax-type-display-font);
+}
+
+.ax-invoice-balance .ax-invoice-paid-date {
+  color: var(--ax-muted);
+  font: var(--ax-type-body-sm-font);
+}
+
+.ax-invoice-collection {
+  display: grid;
+  gap: var(--ax-space-sm);
+  border-block-start: 1px solid var(--ax-border);
+  padding-block-start: var(--ax-space-sm);
+}
+
+.ax-invoice-collection h2 {
+  font: var(--ax-type-title-font);
+}
+
+.ax-invoice-collection dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ax-space-sm);
+}
+
+.ax-invoice-collection p {
+  color: var(--ax-muted);
+}
+
+@container billing-detail (min-width: 38rem) {
+  .ax-invoice-overview {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
+  }
+
+  .ax-invoice-collection {
+    align-self: stretch;
+    align-content: start;
+    padding-block-start: 0;
+    padding-inline-start: var(--ax-space-lg);
+    border-block-start: 0;
+    border-inline-start: 1px solid var(--ax-border);
+  }
+}
+
+.ax-invoice-tax-notice {
+  border-inline-start: 3px solid var(--ax-warning);
+  padding: var(--ax-space-sm) var(--ax-space-md);
+  background: color-mix(in srgb, var(--ax-warning) 10%, var(--ax-elevated));
+}
+
+.ax-invoice-tax-notice h2 {
+  font: var(--ax-type-title-font);
+}
+
+.ax-invoice-lines {
+  gap: var(--ax-space-xs);
+}
+
+.ax-invoice-lines .ax-list-row {
+  padding: var(--ax-space-sm) 0;
+}
+
+.ax-invoice-line-meta {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--ax-space-xs);
+}
+
+.ax-invoice-support {
+  border-block-start: 1px solid var(--ax-border);
+}
+
+.ax-invoice-support > details {
+  border: 0;
+  border-block-end: 1px solid var(--ax-border);
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.ax-invoice-support > details > :not(summary) {
+  margin-block: 0 var(--ax-space-md);
+}

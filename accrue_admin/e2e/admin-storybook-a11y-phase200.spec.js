@@ -18,13 +18,13 @@ const PLAN13_BUNDLE_NAME = /^(?:(?:\d{4}-\d{2}-\d{2}-plan13|2026-11-16-plan14|20
 const PLAN16_SAMPLE_REGION_CASES = {
   "screen.invoice.detail::success": {
     container_selector: ".ax-invoice-detail-page",
-    scroll_anchor: "[data-ax-action-band]",
+    scroll_anchor: ".ax-invoice-overview",
     landmarks: [
       { id: "invoice-summary-card", selector: ".ax-summary-card", label: "Invoice identity and paid status", source_path: "accrue_admin/lib/accrue_admin/live/invoice_live.ex" },
-      { id: "invoice-status", selector: "[data-ax-summary-list] dt", label: "Status", summary_label: "Status", source_path: "accrue_admin/lib/accrue_admin/components/detail.ex" },
-      { id: "amount-remaining", selector: "[data-ax-summary-list] dt", label: "Amount remaining", summary_label: "Amount remaining", source_path: "accrue_admin/lib/accrue_admin/components/detail.ex" },
-      { id: "amount-paid", selector: "[data-ax-summary-list] dt", label: "Amount paid", summary_label: "Amount paid", source_path: "accrue_admin/lib/accrue_admin/components/detail.ex" },
-      { id: "available-next-step", selector: "[data-ax-action-band]", label: "Available invoice workflow and next step", source_path: "accrue_admin/lib/accrue_admin/live/invoice_live.ex" },
+      { id: "invoice-status", selector: ".ax-summary-title-row .ax-status-badge", label: "Paid status", source_path: "accrue_admin/lib/accrue_admin/live/invoice_live.ex" },
+      { id: "amount-remaining", selector: "[data-ax-summary-list] dt", label: "Amount remaining", summary_label: "Amount remaining", source_path: "accrue_admin/lib/accrue_admin/live/invoice_live.ex" },
+      { id: "amount-paid", selector: "[data-ax-summary-list] dt", label: "Amount paid", summary_label: "Amount paid", source_path: "accrue_admin/lib/accrue_admin/live/invoice_live.ex" },
+      { id: "available-next-step", selector: '[data-ax-drill-section="tax-documents"] > summary', label: "Tax and documents", source_path: "accrue_admin/lib/accrue_admin/live/invoice_live.ex" },
     ],
   },
   "screen.invoice.detail::tax_failure": {

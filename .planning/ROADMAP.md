@@ -132,7 +132,7 @@ Audit Events preserves filtered billing handoffs. Payment shows the eligible ref
 |---|---|---|---|
 | 266. Event and Recent activity walkthrough reliability | 1/1 | Complete    | 2026-11-26 |
 | 267. Invoice detail explanation and filtered return | 1/1 | Complete    | 2026-11-26 |
-| 268. Seeded Storybook review and next Admin priority | 1/1 | Complete    | 2026-11-29 |
+| 268. Seeded Storybook review and next Admin priority | 2/2 | Complete    | 2026-11-29 |
 
 ## Planning Doctrine
 

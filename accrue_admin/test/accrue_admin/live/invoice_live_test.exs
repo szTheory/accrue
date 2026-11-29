@@ -134,12 +134,18 @@ defmodule AccrueAdmin.InvoiceLiveTest do
     refute has_element?(view, "form[phx-submit='add_manual_item']")
     refute has_element?(view, "[data-role='confirm-panel']")
 
-    assert html =~ "Status"
-    assert html =~ "Customer"
+    assert has_element?(view, ".ax-summary-title-row .ax-status-badge", "Draft")
+    assert has_element?(view, ".ax-summary-facts a", "Invoice Detail")
     assert html =~ "Original amount due"
     assert html =~ "Amount remaining"
     assert html =~ "Amount paid"
-    assert html =~ "See Tax and documents for the recorded finalization issue."
+
+    assert has_element?(
+             view,
+             "[data-role='tax-risk-panel'] h2",
+             "Invoice finalization needs tax-location recovery"
+           )
+
     refute html =~ "This invoice does not show why a balance is still due."
     assert html =~ "Collection method"
     assert html =~ "Auto-charge"
@@ -147,9 +153,8 @@ defmodule AccrueAdmin.InvoiceLiveTest do
     refute html =~ "due Unavailable"
     refute html =~ "Charge Automatically"
     assert html =~ "Document state"
-    assert html =~ "Tax risk"
     assert html =~ "Line items"
-    assert html =~ "Collection details"
+    assert html =~ "Record details"
     assert html =~ "Tax and documents"
 
     refute html =~ ~s(class="ax-kpi-grid")
@@ -1081,7 +1086,8 @@ defmodule AccrueAdmin.InvoiceLiveTest do
 
     {:ok, view, html} = live(conn, "/billing/invoices/#{invoice.id}")
 
-    assert html =~ Copy.invoice_empty_manual_items_heading()
+    assert has_element?(view, "[data-ax-drill-section='line-items']", "Base plan")
+    refute html =~ Copy.invoice_empty_manual_items_heading()
     refute has_element?(view, "form[phx-submit='add_manual_item']")
 
     render_click(element(view, "button", "Add line item"))
@@ -1205,18 +1211,18 @@ defmodule AccrueAdmin.InvoiceLiveTest do
     assert html =~ ~s(class="ax-body ax-measure")
   end
 
-  test "applies ax-measure to actions body paragraph", %{
-    conn: conn,
-    invoice: invoice
-  } do
+  test "keeps eligible actions with the invoice header", %{conn: conn, invoice: invoice} do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
 
-    {:ok, _view, html} = live(conn, "/billing/invoices/#{invoice.id}")
+    {:ok, view, _html} = live(conn, "/billing/invoices/#{invoice.id}")
 
-    # The actions-body paragraph in the actions header must use ax-body ax-measure
-    assert html =~ AccrueAdmin.Copy.Invoice.invoice_actions_body()
-    # It must be wrapped with ax-measure
-    assert html =~ ~s(class="ax-body ax-measure")
+    assert has_element?(
+             view,
+             ".ax-summary-card [data-ax-action-band][aria-label='Invoice actions'] button",
+             "Finalize invoice"
+           )
+
+    refute has_element?(view, "[data-ax-action-band] > p")
   end
 
   test "does NOT apply ax-measure to field-lists or json_viewer", %{
