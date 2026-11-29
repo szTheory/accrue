@@ -212,12 +212,6 @@ defmodule AccrueAdmin.Live.InvoicesLive do
         >
           <:list_status :let={status}>
             <div :if={@storybook_static_preview?} class="ax-stack-sm">
-              <span
-                class="ax-badge"
-                aria-label="Preview only. Search and filters do not change these results."
-                title="Search and filters are shown for review; they do not change these results."
-                data-role="invoice-filter-preview-label"
-              >Preview only</span>
               <DataTable.view_nav
                 label="Invoice view"
                 items={invoice_view_items(@params, @table_path)}

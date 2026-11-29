@@ -127,7 +127,7 @@ if Mix.env() != :prod do
             )
 
           path = ScopedPath.build(mount_path, "/invoices/#{invoice.id}", scope)
-          load_activity? = state == "partial_payment"
+          load_activity? = state in ["default", "partial_payment"]
 
           %{
             brand: default_brand(),
@@ -296,6 +296,7 @@ if Mix.env() != :prod do
     defp detail_invoice(invoice, "tax_failure") do
       Map.merge(invoice, %{
         status: :draft,
+        finalized_at: nil,
         automatic_tax: true,
         automatic_tax_disabled_reason: "finalization_requires_location_inputs",
         last_finalization_error_code: "customer_tax_location_invalid"
@@ -329,7 +330,7 @@ if Mix.env() != :prod do
           amount_remaining_minor: 0,
           amount_paid_minor: 12_500,
           total_minor: 12_500,
-          paid_at: ~U[2025-03-08 12:00:00Z]
+          paid_at: ~U[2026-11-24 15:13:22Z]
         })
 
     defp detail_invoice(invoice, "long_content") do
@@ -337,12 +338,11 @@ if Mix.env() != :prod do
         Map.put(
           invoice.customer,
           :name,
-          "<script>phase257-invoice 顧客🧾" <> String.duplicate("契約🧾", 18) <> "</script>"
+          "Riverside Dental and Maxillofacial Surgery Associates — North County Specialty Center"
         )
 
       Map.merge(invoice, %{
-        number: "INV-" <> String.duplicate("顧客🧾-", 18),
-        processor_id: "in_" <> String.duplicate("顧客🧾-", 18),
+        number: "RD-NORTH-COUNTY-SPECIALTY-2026-0042",
         customer: customer
       })
     end

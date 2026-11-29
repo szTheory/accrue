@@ -31,7 +31,7 @@
 
 ## v1.72 — Admin Invoice Investigation and Storybook Reliability
 
-**Status:** In progress. Phases 266 and 267 are verified. Phase 268 is waiting for owner feedback on the refreshed Storybook. Numbering continues from the [v1.71 archive](milestones/v1.71-ROADMAP.md).
+**Status:** All three phases are verified. The owner feedback correction is complete. Milestone audit and archive are pending. Numbering continues from the [v1.71 archive](milestones/v1.71-ROADMAP.md).
 
 **Goal:** Make the composed Event and Recent activity walkthroughs reliable to navigate, then review how invoice detail explains the remaining balance and collection state after opening an invoice from the filtered queue.
 
@@ -41,7 +41,7 @@
 
 - [x] **Phase 266: Event and Recent activity walkthrough reliability** — Resolve controls and references within their intended Storybook step. (completed 2026-11-26)
 - [x] **Phase 267: Invoice detail explanation and filtered return** — Review and improve the investigation of an invoice's balance and collection state where evidence warrants a change. (completed 2026-11-26)
-- [ ] **Phase 268: Seeded Storybook review and next Admin priority** — Review affected walkthroughs with the owner and rank the next job before audit and archive.
+- [x] **Phase 268: Seeded Storybook review and next Admin priority** — Review affected walkthroughs with the owner and rank the next job before audit and archive. (completed 2026-11-29)
 
 <details>
 <summary>✅ v1.69 Audience & Brand-Aligned Admin Experience — COMPLETED 2026-11-20</summary>
@@ -132,7 +132,7 @@ Audit Events preserves filtered billing handoffs. Payment shows the eligible ref
 |---|---|---|---|
 | 266. Event and Recent activity walkthrough reliability | 1/1 | Complete    | 2026-11-26 |
 | 267. Invoice detail explanation and filtered return | 1/1 | Complete    | 2026-11-26 |
-| 268. Seeded Storybook review and next Admin priority | 0/1 | Awaiting owner feedback | — |
+| 268. Seeded Storybook review and next Admin priority | 1/1 | Complete    | 2026-11-29 |
 
 ## Planning Doctrine
 
@@ -161,4 +161,4 @@ Consider the [Needs attention queue seed](seeds/SEED-261121-td4-billing-operator
 
 ## Next
 
-The [Phase 268 owner checkpoint](phases/268-seeded-storybook-review-and-next-admin-priority/268-OWNER-REVIEW.md) is ready. The [next-job assessment](phases/268-seeded-storybook-review-and-next-admin-priority/268-NEXT-JOB.md) recommends Webhooks failed delivery and replay at the next approved kickoff. The [working priorities](notes/2026-11-21-admin-ui-quality-continuation.md#v172-kickoff-and-next-priorities) and [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md) carry forward.
+Run the v1.72 milestone audit and archive after the completed [Phase 268 owner checkpoint](phases/268-seeded-storybook-review-and-next-admin-priority/268-OWNER-REVIEW.md). The [next-job assessment](phases/268-seeded-storybook-review-and-next-admin-priority/268-NEXT-JOB.md) recommends Webhooks failed delivery and replay at the next approved kickoff. The [working priorities](notes/2026-11-21-admin-ui-quality-continuation.md#v172-kickoff-and-next-priorities) and [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md) carry forward.

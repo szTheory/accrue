@@ -39,7 +39,9 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
         )
       )
 
-    {:ok, _invoice} =
+    finalized_at = ~U[2026-11-24 15:00:00.000000Z]
+
+    {:ok, invoice} =
       TestRepo.insert(
         Invoice.force_status_changeset(
           %Invoice{id: AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios.invoice_id()},
@@ -50,6 +52,7 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
             processor_id: "in_Q8mL3pV7kR2nT6",
             number: "INV-2026-0042",
             status: :open,
+            finalized_at: finalized_at,
             currency: "usd",
             collection_method: "charge_automatically",
             amount_due_minor: 12_500,
@@ -63,7 +66,7 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
         )
       )
 
-    {:ok, _send_invoice} =
+    {:ok, send_invoice} =
       TestRepo.insert(
         Invoice.force_status_changeset(
           %Invoice{id: "285cf403-b34a-42d1-bfe3-40502b1d537f"},
@@ -88,7 +91,7 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
         )
       )
 
-    {:ok, _partially_paid_invoice} =
+    {:ok, partially_paid_invoice} =
       TestRepo.insert(
         Invoice.force_status_changeset(
           %Invoice{
@@ -115,6 +118,41 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
           }
         )
       )
+
+    for {record, description, quantity, price_ref} <- [
+          {invoice, "Practice scheduling subscription · November 2026", 1,
+           "price_1Qv7Km4Np8Lt2Rc6"},
+          {send_invoice, "Scheduling setup for four clinic locations", 4,
+           "price_1Qv7Km4Np8Lt2Rc7"},
+          {partially_paid_invoice, "Annual online booking and appointment reminders", 1,
+           "price_1Qv7Km4Np8Lt2Rc8"}
+        ] do
+      TestRepo.insert!(
+        InvoiceItem.changeset(%InvoiceItem{}, %{
+          invoice_id: record.id,
+          description: description,
+          quantity: quantity,
+          amount_minor: record.total_minor,
+          currency: record.currency,
+          price_ref: price_ref
+        })
+      )
+    end
+
+    %{
+      type: "invoice.finalized",
+      actor_type: "system",
+      subject_type: "Invoice",
+      subject_id: invoice.id,
+      data: %{
+        "invoice_number" => invoice.number,
+        "amount_due_minor" => invoice.amount_due_minor,
+        "currency" => invoice.currency
+      }
+    }
+    |> Accrue.Events.Event.changeset()
+    |> Ecto.Changeset.put_change(:inserted_at, finalized_at)
+    |> TestRepo.insert!()
 
     duplicate_customer_id = "088a50d4-030e-43d1-96b7-f1f55edf396d"
     hostile_customer_id = "0e75830b-f41d-4985-8e62-c090317eaaaf"
@@ -162,10 +200,9 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
 
     for {id, invoice_customer_id, invoice_subscription_id, number, processor_id, status} <- [
           {"19da1856-0446-48a1-a860-e5cc1845056b", duplicate_customer_id,
-           "11309264-22dd-42bf-8140-01383f5f1940", "INV-2561-DUPLICATE", "in_duplicate_2561",
-           :draft},
-          {"1bee1fe9-f687-40f5-a50e-9bc655b832b1", hostile_customer_id,
-           "14fb1c2a-d03a-4603-bf67-d5dda0047326", "INV-2561-LONG", "in_phase257-customer", :void}
+           "11309264-22dd-42bf-8140-01383f5f1940", "INV-2026-0039", "in_Q7nM3pK8rL2vT5", :draft},
+          {"1bee1fe9-f687-40f5-a50e-9bc655b832b1", customer_id, subscription_id,
+           "RD-NORTH-COUNTY-SPECIALTY-2026-0038", "in_Q7nM3pK8rL2vT4", :void}
         ] do
       {:ok, _invoice} =
         TestRepo.insert(
@@ -225,7 +262,7 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
       charges: 4,
       coupons: 6,
       customers: 3,
-      events: 6,
+      events: 7,
       invoices: 5,
       promotion_codes: 7,
       subscriptions: 3,

@@ -335,7 +335,7 @@ if Mix.env() != :prod do
           state(
             "long_content",
             true,
-            "The hostile Unicode customer and long invoice values render as escaped text.",
+            "A clinic location with a long billing reference is visible beside the normal queue records.",
             renderer.path,
             @page_story
           ),
@@ -577,7 +577,7 @@ if Mix.env() != :prod do
           state(
             "long_content",
             true,
-            "Unicode and hostile-looking invoice/customer values are escaped in the production renderer.",
+            "A long clinic name and location-qualified invoice number fit the same production detail.",
             renderer.path,
             @page_story
           ),
@@ -724,7 +724,7 @@ if Mix.env() != :prod do
         ],
         adversarial_fixtures: %{
           owner_identity: "unknown outside customer.owner_id",
-          text: "<script>phase257-invoice 顧客🧾</script> and a long Unicode invoice number"
+          text: "Long clinic legal name and location-qualified invoice number"
         },
         responsive_boundaries: %{
           widths_css_px: [320, 321],

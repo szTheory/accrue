@@ -2225,7 +2225,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert tax_failure =~ "Repair the customer tax location, then retry finalization from Accrue."
     assert tax_failure =~ "data-role=\"storybook-static"
     refute tax_failure =~ "phx-click=\"finalize"
-    assert missing_evidence =~ "Invoice activity was not loaded for this example."
+    assert missing_evidence =~ "Invoice activity has not loaded."
     assert filtered_empty =~ ~s(data-catalog-state="filtered_empty")
     assert loading =~ ~s(data-catalog-state="loading")
     assert long_collection =~ ~s(data-catalog-state="long_content")
@@ -2252,6 +2252,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     assert default_text =~ "INV-2026-0042"
     assert default_text =~ "Riverside Dental"
+    assert default_text =~ "Practice scheduling subscription · November 2026"
     assert default_text =~ "Billed owner"
     assert default_text =~ "Original amount due $125.00"
     assert default_text =~ "Amount paid $0.00"
@@ -2265,14 +2266,14 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert success_text =~ "Original amount due $125.00"
     assert success_text =~ "Amount paid $125.00"
     assert success_text =~ "Amount remaining $0.00"
-    assert success_text =~ "Paid at Mar 08, 2025 12:00:00 UTC"
+    assert success_text =~ "Paid at Nov 24, 2026 15:13:22 UTC"
 
     assert long_text =~ "Original amount due $125.00"
     assert long_text =~ "Amount paid $0.00"
     assert long_text =~ "Amount remaining $125.00"
 
     assert missing_text =~ "Invoice record ID"
-    assert missing_text =~ "Invoice activity was not loaded for this example."
+    assert missing_text =~ "Invoice activity has not loaded."
     assert tax_failure_text =~ "customer_tax_location_invalid"
 
     assert tax_failure_text =~
@@ -2297,7 +2298,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert Floki.find(action_band, "[role='menuitem'][disabled]") |> Floki.text() =~
              "Void invoice"
 
-    assert Floki.text(action_band) =~ "No invoice action has been taken."
+    refute Floki.text(action_band) =~ "Preview only"
 
     content_order =
       Enum.map(
@@ -2322,7 +2323,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert Floki.attribute(raw_json, "phx-click") == []
     assert Floki.attribute(activity, "open") != []
     assert Floki.attribute(raw_json, "open") != []
-    assert Floki.text(activity) =~ "Invoice activity was not loaded for this example."
+    assert Floki.text(activity) =~ "invoice.finalized"
     assert Floki.text(raw_json) =~ "Invoice data recorded in Accrue."
 
     payload = Floki.find(raw_json, "#invoice-data") |> Floki.text(sep: " ")

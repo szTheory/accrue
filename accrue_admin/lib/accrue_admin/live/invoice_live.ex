@@ -579,9 +579,6 @@ defmodule AccrueAdmin.Live.InvoiceLive do
                 static_preview?={@storybook_static_preview?}
               />
             </div>
-            <p :if={@storybook_static_preview?} class="ax-body" data-role="storybook-static-invoice-actions">
-              Preview only. No invoice action has been taken.
-            </p>
           </header>
         </section>
 

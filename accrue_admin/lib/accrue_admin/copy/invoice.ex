@@ -187,7 +187,7 @@ defmodule AccrueAdmin.Copy.Invoice do
   def invoice_lazy_activity_prompt, do: "Open this section to load invoice activity."
 
   def invoice_static_activity_unloaded,
-    do: "Invoice activity was not loaded for this example."
+    do: "Invoice activity has not loaded."
 
   def invoice_collection_cause_unknown,
     do: "This invoice does not show why a balance is still due."

@@ -304,14 +304,8 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
     [filter_toolbar] =
       Floki.find(entry_step, "form[data-static-preview='filter-toolbar'][inert]")
 
-    [preview_label] =
-      Floki.find(entry_step, "[data-role='invoice-filter-preview-label']")
-
-    assert Floki.text(preview_label) == "Preview only"
-
-    assert Floki.attribute(preview_label, "aria-label") == [
-             "Preview only. Search and filters do not change these results."
-           ]
+    assert Floki.find(entry_step, "[data-role='invoice-filter-preview-label']") == []
+    refute Floki.text(Floki.find(entry_step, ".ax-page")) =~ "Preview only"
 
     [view_nav] = Floki.find(entry_step, "nav[data-static-preview='view-nav'][inert]")
     assert Floki.text(view_nav) =~ "Needs collection"

@@ -19,8 +19,8 @@
 
 ### Review and next priority
 
-- [ ] **UIQ-17**: Before milestone audit and archive, the owner receives the refreshed stable seeded Phoenix Storybook after the first-pass checks, with direct links to the ordinary investigation and meaningful failure and stress examples. Feedback is recorded against the catalog, state, and source. In-scope changes are rechecked, and changes to scope return to the owner for a decision.
-- [ ] **UIQ-18**: The owner receives a ranked next Admin job or a diminishing-returns recommendation based on observed task impact, affected consumers, confidence, and fix cost. Remaining findings carry a disposition and specific evidence that could reopen them.
+- [x] **UIQ-17**: Before milestone audit and archive, the owner receives the refreshed stable seeded Phoenix Storybook after the first-pass checks, with direct links to the ordinary investigation and meaningful failure and stress examples. Feedback is recorded against the catalog, state, and source. In-scope changes are rechecked, and changes to scope return to the owner for a decision.
+- [x] **UIQ-18**: The owner receives a ranked next Admin job or a diminishing-returns recommendation based on observed task impact, affected consumers, confidence, and fix cost. Remaining findings carry a disposition and specific evidence that could reopen them.
 
 ## Future Requirements
 
@@ -44,7 +44,7 @@
 | UIQ-14 | Phase 266 | Complete |
 | UIQ-15 | Phase 267 | Complete |
 | UIQ-16 | Phase 267 | Complete |
-| UIQ-17 | Phase 268 | Pending |
-| UIQ-18 | Phase 268 | Pending |
+| UIQ-17 | Phase 268 | Complete |
+| UIQ-18 | Phase 268 | Complete |
 
 All five requirements map to one phase each in the [roadmap](ROADMAP.md#v172--admin-invoice-investigation-and-storybook-reliability).

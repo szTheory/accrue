@@ -69,6 +69,7 @@ test("investigates the open invoice balance, evidence and scoped queue return", 
   await page.waitForFunction(() => document.querySelector(".phx-connected") !== null);
   await setSettledThemeForScan(page, "light");
   const entry = page.locator(collectionStep);
+  await expect(entry.locator(".ax-page").getByText("Preview only", { exact: true })).toHaveCount(0);
   const openInvoice = entry.getByRole("link", { name: "View invoice INV-2026-0042" });
   const source = new URL(await openInvoice.getAttribute("data-source-href"), page.url());
   expect(source.pathname).toBe("/billing/invoices/" + invoiceId);
@@ -88,7 +89,9 @@ test("investigates the open invoice balance, evidence and scoped queue return", 
   await expect(facts).toContainText("No due date");
   await expect(detail).toContainText("This invoice does not show why a balance is still due.");
   const activity = detail.locator("[data-ax-lazy-activity]");
-  await expect(activity).toContainText("Invoice activity was not loaded for this example.");
+  await expect(activity).toContainText("invoice.finalized");
+  await expect(detail).toContainText("Practice scheduling subscription · November 2026");
+  await expect(detail.getByText("Preview only", { exact: false })).toHaveCount(0);
   const activityToggle = activity.locator("summary");
   await activityToggle.focus();
   await activityToggle.press("Enter");
@@ -125,14 +128,14 @@ test("investigates the open invoice balance, evidence and scoped queue return", 
 
   await page.getByRole("link", { name: "Invoice · missing evidence", exact: true }).click();
   await expect(story.locator("[data-ax-summary-list]")).toContainText("Due date unavailable");
-  await expect(story.locator("[data-ax-lazy-activity]")).toContainText("Invoice activity was not loaded for this example.");
+  await expect(story.locator("[data-ax-lazy-activity]")).toContainText("Invoice activity has not loaded.");
   await page.getByRole("link", { name: "Invoice tax failure", exact: true }).click();
   await expect(story.getByRole("heading", { name: "Invoice finalization needs tax-location recovery" })).toBeVisible();
   await expect(story.locator("[data-role=tax-risk-panel]")).toContainText("customer_tax_location_invalid");
 
   await page.getByRole("link", { name: "Invoice · long content", exact: true }).click();
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(story.getByRole("heading", { name: /^INV-顧客/ })).toBeVisible();
-  await expect(story.locator("[data-ax-summary-list]")).toContainText("<script>phase257-invoice");
+  await expect(story.getByRole("heading", { name: "RD-NORTH-COUNTY-SPECIALTY-2026-0042" })).toBeVisible();
+  await expect(story.locator("[data-ax-summary-list]")).toContainText("Riverside Dental and Maxillofacial Surgery Associates");
   expect(await story.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
 });
