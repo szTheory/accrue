@@ -35,10 +35,6 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
     {"invoice_detail_long_content", "Long invoice detail labels"}
   ]
 
-  def doc,
-    do:
-      "Invoice and payment review flows with production compositions and explicit evidence limits."
-
   def function, do: &__MODULE__.render/1
 
   def navigation,
@@ -79,19 +75,18 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
             do:
               "Maya Patel, Riverside Dental’s billing admin, reports that a seat removed before renewal was still on the October invoice. Find the October payment, check the four seats billed at $31.60 each, and review the refund for the extra seat.",
             else:
-              "Riverside Dental asks why INV-2026-0042 still has a balance. Open it from the Open invoice queue, check the recorded collection facts, then return to the same queue."
+              "Riverside Dental asks why INV-2026-0042 still has a balance. Open the invoice, check what was paid, then return to the queue."
           ),
         recovery:
           if(payment?,
             do:
               "If the refund result is unclear, check the payment activity and the processor before trying again.",
-            else:
-              "Keep missing or stale evidence unknown. Check the responsible support or processor path, and do not infer a payment result from an invoice projection."
+            else: "If the balance is unclear, check Activity for a recorded payment attempt."
           ),
         return_label:
           if(payment?,
             do: "Back to Riverside Dental’s payments",
-            else: "Return to the invoice queue in the same owner scope"
+            else: "Back to Riverside Dental’s invoice queue"
           ),
         steps: steps,
         return_href: AdminCatalogStory.return_story_href(contract.return_context),
