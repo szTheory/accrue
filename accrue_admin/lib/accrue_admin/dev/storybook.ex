@@ -12,6 +12,7 @@ if Mix.env() != :prod do
 
     use PhoenixStorybook,
       otp_app: :accrue_admin,
+      title: "Accrue Admin",
       content_path: Path.expand("../../../../storybook", __DIR__),
       css_path: AccrueAdmin.Assets.hashed_path(:storybook_css, "/dev/storybook"),
       js_path: AccrueAdmin.Assets.hashed_path(:storybook_js, "/dev/storybook"),

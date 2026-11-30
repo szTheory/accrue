@@ -117,3 +117,15 @@ html.psb:not([class~="psb:dark"]) .psb-sandbox.accrue-admin .ax-shell[data-admin
   text-decoration-color: currentColor;
   text-underline-offset: 0.15em;
 }
+/* Present the workbench home link as a text title. */
+header.psb\:fixed > div > div > a.psb[data-phx-link="patch"] {
+  text-transform: none;
+}
+
+header.psb\:fixed > div > div > a.psb[data-phx-link="patch"] > .fa-book-open {
+  display: none;
+}
+
+header.psb\:fixed > div > div > a.psb[data-phx-link="patch"] > span {
+  margin-inline-start: 0;
+}
