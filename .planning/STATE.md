@@ -3,10 +3,10 @@ gsd_state_version: "1.0"
 milestone: v1.72
 status: Awaiting next milestone
 stopped_at: v1.72 audited and archived locally
-last_updated: "2026-11-30T13:58:53.672Z"
+last_updated: "2026-11-30T14:47:13.640Z"
 last_activity: 2026-11-29
 last_activity_desc: Milestone v1.72 completed and archived
-state_head: c477607156cd45adaea8154f8eb8c2a998927442
+state_head: f0c87d3e28074889d610eb9602b07f3222181ece
 progress:
   total_phases: 3
   completed_phases: 3
@@ -1015,6 +1015,7 @@ Last activity: 2026-11-29 — Milestone v1.72 completed and archived
 | 261129-s02 | Remove Component coverage from the Storybook sidebar | 2026-11-29 | 46dd3e0d5 | Verified | [261129-s02-remove-the-component-registry-from-story](./quick/261129-s02-remove-the-component-registry-from-story/) |
 | 261129-s4q | Improve the Recent activity overview hierarchy | 2026-11-29 | ed58e70a1 | Verified | [261129-s4q-make-recent-activity-easier-to-scan-in-t](./quick/261129-s4q-make-recent-activity-easier-to-scan-in-t/) |
 | 261130-cfc | Name the Storybook Accrue Admin | 2026-11-30 | c47760715 | Verified | [261130-cfc-name-the-storybook-accrue-admin](./quick/261130-cfc-name-the-storybook-accrue-admin/) |
+| 261130-d9f | Make Storybook Area indexes plain and unify Flow walkthroughs | 2026-11-30 | f0c87d3e2 | Verified | [261130-d9f-make-storybook-area-indexes-plain-and-na](./quick/261130-d9f-make-storybook-area-indexes-plain-and-na/) |
 
 ### Roadmap Evolution
 
