@@ -78,7 +78,7 @@ Use the Page Header gallery for headers that exist in Admin. Render each screen'
 
 Use the breadcrumb and title to orient operators on main Admin screens. Keep the header free of introductory prose. Keep working controls and record facts close to the task they support.
 
-Put the visible choice labels inside compact sidebar preference controls. Align them to the navigation rail and keep an accessible name for each control.
+Put a small icon and visible choice label inside each sidebar preference segment. Align the controls to the navigation rail and use a flush selection fill with a visible keyboard focus ring. Keep accessible group names and full-size phone touch targets.
 
 ## Revised v1.71 proposal: adversarial Storybook slices
 

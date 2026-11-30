@@ -3,10 +3,10 @@ gsd_state_version: "1.0"
 milestone: v1.72
 status: Awaiting next milestone
 stopped_at: v1.72 audited and archived locally
-last_updated: "2026-11-30T16:58:40.022Z"
+last_updated: "2026-11-30T17:08:15.082Z"
 last_activity: 2026-11-29
 last_activity_desc: Milestone v1.72 completed and archived
-state_head: b0fb5157bf713982f0ac7864ccc44a8f740b5307
+state_head: 9d25098d21750473a9e3ab59190bedf9c57e8392
 progress:
   total_phases: 3
   completed_phases: 3
@@ -1025,6 +1025,7 @@ Last activity: 2026-11-29 — Milestone v1.72 completed and archived
 | 261130-g1l | Keep the Page Header gallery production-backed | 2026-11-30 | 9def87b41 | Verified | [261130-g1l-remove-the-invented-subscriptions-action](./quick/261130-g1l-remove-the-invented-subscriptions-action/) |
 | 261130-g50 | Remove redundant descriptions from Admin screen headers | 2026-11-30 | 2b856cd4a | Verified | [261130-g50-remove-redundant-descriptions-from-admin](./quick/261130-g50-remove-redundant-descriptions-from-admin/) |
 | 261130-gjq | Label and compact the sidebar display preferences | 2026-11-30 | b0fb5157b | Verified | [261130-gjq-label-and-compact-the-sidebar-display-pr](./quick/261130-gjq-label-and-compact-the-sidebar-display-pr/) |
+| 261130-go3 | Add flat icon segments for sidebar display preferences | 2026-11-30 | 9d25098d2 | Verified | [261130-go3-add-icon-labels-and-segment-the-sidebar-](./quick/261130-go3-add-icon-labels-and-segment-the-sidebar-/) |
 
 ### Roadmap Evolution
 
