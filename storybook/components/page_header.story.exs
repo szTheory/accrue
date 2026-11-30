@@ -3,7 +3,6 @@ defmodule AccrueAdmin.Storybook.Components.PageHeader do
   use PhoenixStorybook.Story, :component
   use Phoenix.Component
 
-  alias AccrueAdmin.Components.PageHeader
   alias AccrueAdmin.Copy
 
   alias AccrueAdmin.Live.{
@@ -62,41 +61,12 @@ defmodule AccrueAdmin.Storybook.Components.PageHeader do
   def template, do: PreviewSurface.variation_template()
 
   def variations do
-    [
-      %Variation{
-        id: :actions,
-        description: "Subscriptions with page actions",
-        attributes: %{page: :actions}
-      }
-      | Enum.map(@headers, fn {id, title, _screen, _scenarios, _entry, _state} ->
-          %Variation{id: id, description: title, attributes: %{page: id}}
-        end)
-    ]
+    Enum.map(@headers, fn {id, title, _screen, _scenarios, _entry, _state} ->
+      %Variation{id: id, description: title, attributes: %{page: id}}
+    end)
   end
 
-  attr(:page, :atom, default: :actions)
-
-  def page_header_story(%{page: :actions} = assigns) do
-    ~H"""
-    <PageHeader.page_header
-      breadcrumb_group="Billing"
-      breadcrumbs={[%{label: Copy.subscriptions_index_breadcrumb()}]}
-      title={Copy.subscriptions_index_breadcrumb()}
-    >
-      <:description>
-        <p class="ax-body"><%= Copy.subscriptions_route_line() %></p>
-      </:description>
-      <:actions>
-        <a href="/billing/subscriptions?view=all" class="ax-button ax-button-secondary">
-          View all subscriptions
-        </a>
-        <a href="/billing/customers" class="ax-button ax-button-primary">
-          Find customer
-        </a>
-      </:actions>
-    </PageHeader.page_header>
-    """
-  end
+  attr(:page, :atom, default: :recent_activity)
 
   def page_header_story(assigns) do
     {_id, _title, screen, scenarios, entry, state} =
