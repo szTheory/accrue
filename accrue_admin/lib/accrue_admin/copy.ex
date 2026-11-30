@@ -850,7 +850,7 @@ defmodule AccrueAdmin.Copy do
     do:
       "Everyone you bill through Accrue for this organization. Search by name, email, or customer ID."
 
-  def customers_list_heading, do: "Find a customer"
+  def customers_list_heading, do: customers_index_heading()
 
   def customers_list_subtitle, do: "Look up a customer and inspect their billing state."
 
@@ -940,7 +940,7 @@ defmodule AccrueAdmin.Copy do
     do:
       "Inbound webhook deliveries, the failed ones first. Open a delivery for its full payload, or select deliveries to replay."
 
-  def webhooks_list_heading, do: "Replay failed deliveries"
+  def webhooks_list_heading, do: webhooks_index_heading()
 
   def webhooks_list_subtitle, do: "Inspect webhook deliveries that need operator action."
 

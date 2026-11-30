@@ -702,10 +702,6 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
   def page_header(assigns) do
     ~H"""
     <PageHeader.page_header
-      breadcrumb_group="Billing"
-      breadcrumbs={[
-        %{label: Copy.subscriptions_index_breadcrumb()}
-      ]}
       title={Copy.subscriptions_index_breadcrumb()}
     >
       <:stat_strip>

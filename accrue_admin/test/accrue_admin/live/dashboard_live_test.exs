@@ -95,17 +95,11 @@ defmodule AccrueAdmin.DashboardLiveTest do
   } do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
 
-    assert {:ok, _view, html} = live(conn, "/billing")
+    assert {:ok, view, html} = live(conn, "/billing")
 
     # Home presents observable activity and scope-matched destinations only.
-    assert html =~ "ax-display"
-    assert html =~ "Recent activity"
-
-    assert html
-           |> Floki.parse_document!()
-           |> Floki.find(".ax-breadcrumbs-group")
-           |> Floki.text()
-           |> String.trim() == "Billing"
+    assert has_element?(view, "h1.ax-display[data-ax-page-title]", "Recent activity")
+    refute has_element?(view, ~s(nav[aria-label="Breadcrumb"]))
 
     assert html =~ "data-event-family=\"customer\""
     refute html =~ "Recorded automatically"
@@ -611,26 +605,22 @@ defmodule AccrueAdmin.DashboardLiveTest do
            end)
   end
 
-  test "Billing destinations are peers under a non-linked navigation group", %{conn: conn} do
+  test "Billing destinations use one named heading and omit the breadcrumb", %{conn: conn} do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
 
-    for path <- [
-          "/billing",
-          "/billing/customers",
-          "/billing/subscriptions",
-          "/billing/invoices",
-          "/billing/payments"
+    for {path, title} <- [
+          {"/billing", "Recent activity"},
+          {"/billing/customers", "Customers"},
+          {"/billing/subscriptions", "Subscriptions"},
+          {"/billing/invoices", "Invoices"},
+          {"/billing/payments", "Payments"}
         ] do
-      assert {:ok, _view, html} = live(conn, path)
+      assert {:ok, view, html} = live(conn, path)
       document = Floki.parse_fragment!(html)
-      crumbs = Floki.find(document, "nav[aria-label='Breadcrumb']")
 
-      assert crumbs |> Floki.find(".ax-breadcrumbs-group") |> Floki.text() |> String.trim() ==
-               "Billing"
-
-      assert Floki.find(crumbs, "a") == []
-      refute Floki.text(crumbs) =~ "Dashboard"
-      assert length(Floki.find(crumbs, "[aria-current='page']")) == 1
+      assert [_heading] = Floki.find(document, "h1")
+      assert has_element?(view, "h1.ax-display[data-ax-page-title]", title)
+      refute has_element?(view, ~s(nav[aria-label="Breadcrumb"]))
     end
   end
 

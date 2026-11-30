@@ -127,15 +127,10 @@ defmodule AccrueAdmin.Live.DashboardLive do
     }
   end
 
-  defp breadcrumb_group(%{profile: :accrue}), do: "Customer billing"
-  defp breadcrumb_group(_brand), do: "Billing"
-
   @doc false
   def page_header(assigns) do
     ~H"""
     <PageHeader.page_header
-      breadcrumb_group={breadcrumb_group(@brand)}
-      breadcrumbs={[%{label: Copy.home_intro_headline()}]}
       title={Copy.home_intro_headline()}
     />
     """

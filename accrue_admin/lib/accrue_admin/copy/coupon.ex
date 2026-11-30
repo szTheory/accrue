@@ -11,7 +11,7 @@ defmodule AccrueAdmin.Copy.Coupon do
     do:
       "Browse locally stored coupon definitions and their recorded terms, validity, and redemption counts."
 
-  def coupons_list_heading, do: "Coupon definitions"
+  def coupons_list_heading, do: coupon_breadcrumb_coupons()
 
   def coupons_list_subtitle, do: "Review stored terms and recorded validity for each coupon."
 

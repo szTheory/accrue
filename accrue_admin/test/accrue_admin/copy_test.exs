@@ -185,7 +185,7 @@ defmodule AccrueAdmin.CopyTest do
       %{
         heading: Copy.customers_list_heading(),
         subtitle: Copy.customers_list_subtitle(),
-        expected_heading: "Find a customer",
+        expected_heading: "Customers",
         expected_subtitle: "Look up a customer and inspect their billing state.",
         states: [
           Copy.customers_list_first_run_empty_title(),
@@ -236,7 +236,7 @@ defmodule AccrueAdmin.CopyTest do
       %{
         heading: Copy.coupons_list_heading(),
         subtitle: Copy.coupons_list_subtitle(),
-        expected_heading: "Coupon definitions",
+        expected_heading: "Coupons",
         expected_subtitle: "Review stored terms and recorded validity for each coupon.",
         states: [
           Copy.coupons_list_first_run_empty_title(),
@@ -253,7 +253,7 @@ defmodule AccrueAdmin.CopyTest do
       %{
         heading: Copy.promotion_codes_list_heading(),
         subtitle: Copy.promotion_codes_list_subtitle(),
-        expected_heading: "Find active codes",
+        expected_heading: "Promotion codes",
         expected_subtitle: "Review customer-facing codes tied to coupons.",
         states: [
           Copy.promotion_codes_list_first_run_empty_title(),
@@ -270,7 +270,7 @@ defmodule AccrueAdmin.CopyTest do
       %{
         heading: Copy.webhooks_list_heading(),
         subtitle: Copy.webhooks_list_subtitle(),
-        expected_heading: "Replay failed deliveries",
+        expected_heading: "Webhooks",
         expected_subtitle: "Inspect webhook deliveries that need operator action.",
         states: [
           Copy.webhooks_list_first_run_empty_title(),
@@ -304,7 +304,7 @@ defmodule AccrueAdmin.CopyTest do
       %{
         heading: Copy.connect_accounts_list_heading(),
         subtitle: Copy.connect_accounts_list_subtitle(),
-        expected_heading: "Finish account readiness",
+        expected_heading: "Connected accounts",
         expected_subtitle: "Find connected accounts that need onboarding or capability work.",
         states: [
           Copy.connect_accounts_list_first_run_empty_title(),

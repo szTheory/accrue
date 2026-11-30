@@ -1016,10 +1016,6 @@ defmodule AccrueAdmin.Live.WebhooksLive do
   def page_header(assigns) do
     ~H"""
     <PageHeader.page_header
-      breadcrumb_group="Developer"
-      breadcrumbs={[
-        %{label: Copy.webhooks_index_heading()}
-      ]}
       title={Copy.webhooks_list_heading()}
     >
 

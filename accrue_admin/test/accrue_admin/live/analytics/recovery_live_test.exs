@@ -185,14 +185,7 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLiveTest do
     assert html |> Floki.parse_fragment!() |> Floki.find("h1[data-ax-page-title]") |> Floki.text() ==
              "Payment recovery"
 
-    breadcrumb =
-      html
-      |> Floki.parse_fragment!()
-      |> Floki.find("nav[aria-label='Breadcrumb'] [aria-current='page']")
-      |> Floki.text()
-      |> String.trim()
-
-    assert breadcrumb == "Payment recovery"
+    assert Floki.find(Floki.parse_fragment!(html), "nav[aria-label='Breadcrumb']") == []
 
     [window_nav] =
       html

@@ -459,7 +459,7 @@ defmodule AccrueAdmin.CouponsLiveTest do
 
     selected_validity =
       document
-      |> Floki.find("[role='radiogroup'] input[type='radio'][checked]")
+      |> Floki.find("input[type='radio'][name='valid'][checked]")
       |> hd()
 
     assert Floki.attribute(selected_validity, "value") == ["true"]
@@ -485,7 +485,7 @@ defmodule AccrueAdmin.CouponsLiveTest do
     selected_validity =
       html
       |> Floki.parse_document!()
-      |> Floki.find("[role='radiogroup'] input[type='radio'][checked]")
+      |> Floki.find("input[type='radio'][name='valid'][checked]")
       |> hd()
 
     assert Floki.attribute(selected_validity, "value") == ["false"]
@@ -507,7 +507,7 @@ defmodule AccrueAdmin.CouponsLiveTest do
     selected_validity =
       html
       |> Floki.parse_document!()
-      |> Floki.find("[role='radiogroup'] input[type='radio'][checked]")
+      |> Floki.find("input[type='radio'][name='valid'][checked]")
       |> hd()
 
     assert Floki.attribute(selected_validity, "value") == [""]
@@ -666,7 +666,7 @@ defmodule AccrueAdmin.CouponsLiveTest do
 
     assert html
            |> Floki.parse_document!()
-           |> Floki.find("[role='radiogroup'] input[type='radio'][value='true'][checked]")
+           |> Floki.find("input[type='radio'][name='valid'][value='true'][checked]")
            |> length() == 1
 
     assert html =~ ~s(data-ax-result-count)
@@ -681,7 +681,7 @@ defmodule AccrueAdmin.CouponsLiveTest do
     assert {:ok, _view, valid_html} = live(conn, "/billing/coupons")
 
     valid_options =
-      Floki.parse_document!(valid_html) |> Floki.find("[role='radiogroup'] input[type='radio']")
+      Floki.parse_document!(valid_html) |> Floki.find("input[type='radio'][name='valid']")
 
     assert Enum.count(valid_options, &(Floki.attribute(&1, "checked") != [])) == 1
     valid = Enum.find(valid_options, &(Floki.attribute(&1, "value") == ["true"]))
@@ -690,7 +690,7 @@ defmodule AccrueAdmin.CouponsLiveTest do
     assert {:ok, _view, all_html} = live(conn, "/billing/coupons?view=all")
 
     all_options =
-      Floki.parse_document!(all_html) |> Floki.find("[role='radiogroup'] input[type='radio']")
+      Floki.parse_document!(all_html) |> Floki.find("input[type='radio'][name='valid']")
 
     assert Enum.count(all_options, &(Floki.attribute(&1, "checked") != [])) == 1
     all = Enum.find(all_options, &(Floki.attribute(&1, "value") == [""]))

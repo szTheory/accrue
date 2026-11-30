@@ -356,8 +356,6 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLive do
   def page_header(assigns) do
     ~H"""
     <PageHeader.page_header
-      breadcrumb_group="Recovery"
-      breadcrumbs={[%{label: Copy.recovery_index_heading()}]}
       title={Copy.recovery_index_heading()}
     />
     """

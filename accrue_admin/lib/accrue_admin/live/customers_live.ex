@@ -399,10 +399,6 @@ defmodule AccrueAdmin.Live.CustomersLive do
   def page_header(assigns) do
     ~H"""
     <PageHeader.page_header
-      breadcrumb_group="Billing"
-      breadcrumbs={[
-        %{label: Copy.customers_index_heading()}
-      ]}
       title={Copy.customers_list_heading()}
     >
 

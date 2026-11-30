@@ -3,7 +3,7 @@ defmodule AccrueAdmin.Storybook.Pages.Index do
   use PhoenixStorybook.Index
 
   def folder_name, do: "Screen"
-  def folder_index, do: 4
+  def folder_index, do: 2
   def folder_open?, do: true
 
   def entry("subscription"), do: [name: "Subscription screen", index: 1]

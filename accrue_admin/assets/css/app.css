@@ -959,6 +959,16 @@ button {
   box-shadow: none;
 }
 
+.ax-sidebar-preferences .ax-theme-picker-option:not(.ax-theme-picker-option-active):hover,
+.ax-sidebar-preferences .ax-time-preference input:not(:checked) + .ax-segmented-option:hover {
+  background: transparent;
+  color: var(--ax-primary);
+}
+
+.ax-sidebar-specimen .ax-storybook-preview-surface .ax-sidebar-preferences {
+  margin-block-end: 0;
+}
+
 @media (pointer: coarse) {
   .ax-sidebar-preferences {
     --ax-sidebar-preference-height: 2.75rem;

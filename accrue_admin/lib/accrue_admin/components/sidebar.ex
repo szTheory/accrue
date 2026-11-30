@@ -69,34 +69,11 @@ defmodule AccrueAdmin.Components.Sidebar do
 
       <.active_organization name={@active_organization_name} />
 
-      <div class="ax-sidebar-preferences" role="group" aria-label="Display preferences">
-        <p :if={@brand[:theme_forced?]} class="ax-label" role="status" data-role="admin-theme-forced">
-          <%= String.capitalize(@theme) %> theme set by host
-        </p>
-        <ThemePicker.theme_picker :if={!@brand[:theme_forced?]} theme={@theme} />
-
-        <div
-          id={"admin-time-preference#{@dom_id_suffix}"}
-          class="ax-segmented ax-time-preference"
-          role="radiogroup"
-          aria-label="Time zone display"
-        >
-          <label :for={{value, label, icon} <- [{"local", "Local", :clock}, {"utc", "UTC", :globe}]}>
-            <input
-              type="radio"
-              class="ax-visually-hidden"
-              name={"admin-time-preference#{@dom_id_suffix}"}
-              value={value}
-              checked={value == "local"}
-              data-time-preference
-            />
-            <span class="ax-segmented-option">
-              <Icon.icon name={icon} size="sm" />
-              <span><%= label %></span>
-            </span>
-          </label>
-        </div>
-      </div>
+      <.display_preferences
+        theme={@theme}
+        theme_forced?={@brand[:theme_forced?] == true}
+        dom_id_suffix={@dom_id_suffix}
+      />
 
       <nav class="ax-sidebar-nav ax-primary-nav">
         <%= for {group, items, group_meta} <- grouped_items(@items) do %>
@@ -135,6 +112,46 @@ defmodule AccrueAdmin.Components.Sidebar do
         <% end %>
       </nav>
     </aside>
+    """
+  end
+
+  attr(:theme, :string, default: "system")
+  attr(:theme_forced?, :boolean, default: false)
+  attr(:dom_id_suffix, :string, default: "")
+
+  def display_preferences(assigns) do
+    ~H"""
+    <div class="ax-sidebar-preferences" role="group" aria-label="Display preferences">
+      <p :if={@theme_forced?} class="ax-label" role="status" data-role="admin-theme-forced">
+        <%= String.capitalize(@theme) %> theme set by host
+      </p>
+      <ThemePicker.theme_picker :if={!@theme_forced?} theme={@theme} />
+
+      <%!-- A form gives each preview its own native radio group when several sidebars share a page. --%>
+      <form>
+        <div
+          id={"admin-time-preference#{@dom_id_suffix}"}
+          class="ax-segmented ax-time-preference"
+          role="radiogroup"
+          aria-label="Time zone display"
+        >
+          <label :for={{value, label, icon} <- [{"local", "Local", :clock}, {"utc", "UTC", :globe}]}>
+            <input
+              type="radio"
+              class="ax-visually-hidden"
+              name={"admin-time-preference#{@dom_id_suffix}"}
+              value={value}
+              checked={value == "local"}
+              data-time-preference
+            />
+            <span class="ax-segmented-option">
+              <Icon.icon name={icon} size="sm" />
+              <span><%= label %></span>
+            </span>
+          </label>
+        </div>
+      </form>
+    </div>
     """
   end
 

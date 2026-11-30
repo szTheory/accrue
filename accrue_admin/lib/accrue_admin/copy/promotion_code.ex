@@ -11,7 +11,7 @@ defmodule AccrueAdmin.Copy.PromotionCode do
     do:
       "Customer-facing codes that apply a coupon at checkout. Search by code, or open one to see its coupon and redemptions."
 
-  def promotion_codes_list_heading, do: "Find active codes"
+  def promotion_codes_list_heading, do: promotion_codes_breadcrumb_index()
 
   def promotion_codes_list_subtitle, do: "Review customer-facing codes tied to coupons."
 

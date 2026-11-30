@@ -11,7 +11,7 @@ defmodule AccrueAdmin.Components.PageHeader do
 
   alias AccrueAdmin.Components.Breadcrumbs
 
-  attr(:breadcrumbs, :list, required: true)
+  attr(:breadcrumbs, :list, default: [])
   attr(:breadcrumb_group, :string, default: nil)
   attr(:title, :string, required: true)
   attr(:heading_id, :string, default: nil)

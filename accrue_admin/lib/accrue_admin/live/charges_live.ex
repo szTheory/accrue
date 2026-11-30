@@ -617,10 +617,6 @@ defmodule AccrueAdmin.Live.ChargesLive do
 
     ~H"""
     <PageHeader.page_header
-      breadcrumb_group="Billing"
-      breadcrumbs={[
-        %{label: Copy.charges_index_heading()}
-      ]}
       title={Copy.payments_list_heading()}
     >
 

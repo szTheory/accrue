@@ -705,10 +705,6 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
   def page_header(assigns) do
     ~H"""
     <PageHeader.page_header
-      breadcrumb_group="Connect"
-      breadcrumbs={[
-        %{label: Copy.connect_accounts_breadcrumb_connect()}
-      ]}
       title={Copy.connect_accounts_list_heading()}
     >
 

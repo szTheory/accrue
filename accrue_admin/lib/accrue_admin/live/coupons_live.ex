@@ -520,10 +520,6 @@ defmodule AccrueAdmin.Live.CouponsLive do
   def page_header(assigns) do
     ~H"""
     <PageHeader.page_header
-      breadcrumb_group="Catalog"
-      breadcrumbs={[
-        %{label: Copy.coupon_breadcrumb_coupons()}
-      ]}
       title={Copy.coupons_list_heading()}
     >
       <:actions>

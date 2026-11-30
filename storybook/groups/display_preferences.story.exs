@@ -1,0 +1,23 @@
+defmodule AccrueAdmin.Storybook.Groups.DisplayPreferences do
+  @moduledoc false
+  use PhoenixStorybook.Story, :component
+
+  alias AccrueAdmin.Components.Sidebar
+  alias PhoenixStorybook.Stories.Variation
+
+  def function, do: &Sidebar.display_preferences/1
+
+  def template do
+    """
+    <div class="ax-shell ax-sidebar-specimen" data-admin-profile="accrue" data-theme="system">
+      <div class="ax-storybook-preview-surface">
+        <.psb-variation/>
+      </div>
+    </div>
+    """
+  end
+
+  def variations do
+    [%Variation{id: :sidebar, description: "Sidebar controls", attributes: %{}}]
+  end
+end

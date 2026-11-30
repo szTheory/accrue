@@ -451,7 +451,7 @@ defmodule AccrueAdmin.PromotionCodesLiveTest do
 
     selected_activity =
       document
-      |> Floki.find("[role='radiogroup'] input[type='radio'][checked]")
+      |> Floki.find("input[type='radio'][name='active'][checked]")
       |> hd()
 
     assert Floki.attribute(selected_activity, "value") == ["true"]
@@ -481,7 +481,7 @@ defmodule AccrueAdmin.PromotionCodesLiveTest do
     selected_activity =
       html
       |> Floki.parse_document!()
-      |> Floki.find("[role='radiogroup'] input[type='radio'][checked]")
+      |> Floki.find("input[type='radio'][name='active'][checked]")
       |> hd()
 
     assert Floki.attribute(selected_activity, "value") == ["false"]

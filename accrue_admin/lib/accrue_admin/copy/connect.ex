@@ -15,7 +15,7 @@ defmodule AccrueAdmin.Copy.Connect do
     do:
       "Stripe Connect accounts on this platform. Check onboarding and payout readiness, or open an account to configure its platform fees."
 
-  def connect_accounts_list_heading, do: "Finish account readiness"
+  def connect_accounts_list_heading, do: connect_accounts_headline()
 
   def connect_accounts_list_subtitle,
     do: "Find connected accounts that need onboarding or capability work."

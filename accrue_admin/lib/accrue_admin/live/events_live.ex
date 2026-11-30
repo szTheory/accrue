@@ -612,10 +612,6 @@ defmodule AccrueAdmin.Live.EventsLive do
   def page_header(assigns) do
     ~H"""
     <PageHeader.page_header
-      breadcrumb_group="Audit"
-      breadcrumbs={[
-        %{label: Copy.billing_events_breadcrumb_events()}
-      ]}
       title={Copy.events_list_heading()}
     >
 

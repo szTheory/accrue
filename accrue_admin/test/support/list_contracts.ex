@@ -23,7 +23,7 @@ defmodule AccrueAdmin.ListContracts do
         %{label: "Missing payment method", params: %{"has_default_payment_method" => "false"}}
       ],
       result_label: {"customer", "customers"},
-      page_header: %{title: "Find a customer", description_key: :customers_index_description},
+      page_header: %{title: "Customers", description_key: :customers_index_description},
       states: %{
         first_run_empty: "No customers yet.",
         queue_empty: nil,
@@ -106,7 +106,7 @@ defmodule AccrueAdmin.ListContracts do
       quick_lenses: [%{label: "All coupons", params: %{"view" => "all"}}],
       result_label: {"coupon", "coupons"},
       page_header: %{
-        title: "Coupon definitions",
+        title: "Coupons",
         description_key: :coupons_index_description
       },
       states: %{
@@ -135,7 +135,7 @@ defmodule AccrueAdmin.ListContracts do
       quick_lenses: [%{label: "All promotion codes", params: %{"view" => "all"}}],
       result_label: {"promotion code", "promotion codes"},
       page_header: %{
-        title: "Find active codes",
+        title: "Promotion codes",
         description_key: :promotion_codes_index_description
       },
       states: %{
@@ -163,7 +163,7 @@ defmodule AccrueAdmin.ListContracts do
       },
       quick_lenses: [%{label: "All deliveries", params: %{"view" => "all"}}],
       result_label: {"webhook delivery", "webhook deliveries"},
-      page_header: %{title: "Replay failed deliveries", description_key: :webhooks_index_subtitle},
+      page_header: %{title: "Webhooks", description_key: :webhooks_index_subtitle},
       states: %{
         first_run_empty: "No webhook deliveries yet.",
         queue_empty: "No webhook deliveries need replay.",
@@ -216,7 +216,7 @@ defmodule AccrueAdmin.ListContracts do
       quick_lenses: [%{label: "All accounts", params: %{"view" => "all"}}],
       result_label: {"connected account", "connected accounts"},
       page_header: %{
-        title: "Finish account readiness",
+        title: "Connected accounts",
         description_key: :connect_accounts_page_copy_primary
       },
       states: %{

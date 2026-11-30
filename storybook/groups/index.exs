@@ -3,7 +3,7 @@ defmodule AccrueAdmin.Storybook.Groups.Index do
   use PhoenixStorybook.Index
 
   def folder_name, do: "Pattern"
-  def folder_index, do: 2
+  def folder_index, do: 4
   def folder_open?, do: true
 
   def entry("component_groups"), do: [name: "Pattern contracts", index: 1]

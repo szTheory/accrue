@@ -585,10 +585,6 @@ defmodule AccrueAdmin.Live.PromotionCodesLive do
   def page_header(assigns) do
     ~H"""
     <PageHeader.page_header
-      breadcrumb_group="Catalog"
-      breadcrumbs={[
-        %{label: Copy.promotion_codes_breadcrumb_index()}
-      ]}
       title={Copy.promotion_codes_list_heading()}
     >
 
