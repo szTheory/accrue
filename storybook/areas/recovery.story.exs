@@ -5,7 +5,7 @@ defmodule AccrueAdmin.Storybook.Areas.Recovery do
 
   alias AccrueAdmin.Storybook.AdminCatalogStory
 
-  import AdminCatalogStory, only: [area_link: 3]
+  import AdminCatalogStory, only: [area_link: 3, area_screen: 3]
   alias PhoenixStorybook.Stories.Variation
 
   def function, do: &__MODULE__.render/1
@@ -20,8 +20,16 @@ defmodule AccrueAdmin.Storybook.Areas.Recovery do
       Phoenix.Component.assign(assigns, :groups, [
         {"Screens",
          [
-           area_link("screen.recovery.overview", "Payment recovery overview", "overview_default"),
-           area_link("screen.recovery.campaign", "Retry history", "campaign_default")
+           area_screen(
+             "screen.recovery.overview",
+             "Payment recovery overview",
+             "payment_recovery/overview"
+           ),
+           area_screen(
+             "screen.recovery.campaign",
+             "Retry history",
+             "payment_recovery/recovery_campaign"
+           )
          ]},
         {"Flows",
          [

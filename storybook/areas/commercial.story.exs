@@ -5,7 +5,7 @@ defmodule AccrueAdmin.Storybook.Areas.Commercial do
 
   alias AccrueAdmin.Storybook.AdminCatalogStory
 
-  import AdminCatalogStory, only: [area_link: 3]
+  import AdminCatalogStory, only: [area_link: 3, area_screen: 3]
   alias PhoenixStorybook.Stories.Variation
 
   def function, do: &__MODULE__.render/1
@@ -16,24 +16,24 @@ defmodule AccrueAdmin.Storybook.Areas.Commercial do
   def render(assigns) do
     assigns =
       Phoenix.Component.assign(assigns, :groups, [
-        {"Screens",
+        {"Coupons",
          [
-           area_link("screen.coupon.collection", "Coupons", "coupon_collection_default"),
-           area_link("screen.coupon.detail", "Coupon detail", "coupon_detail_default"),
-           area_link(
+           area_screen("screen.coupon.collection", "Coupons", "coupons/overview"),
+           area_screen("screen.coupon.detail", "Coupon detail", "coupons/coupon_detail"),
+           area_link("flow.coupon-review", "Check an annual-plan discount", "coupon_review")
+         ]},
+        {"Promotion codes",
+         [
+           area_screen(
              "screen.promotion-code.collection",
              "Promotion codes",
-             "promotion_collection_default"
+             "promotion_codes/overview"
            ),
-           area_link(
+           area_screen(
              "screen.promotion-code.detail",
              "Promotion code detail",
-             "promotion_detail_default"
-           )
-         ]},
-        {"Flows",
-         [
-           area_link("flow.coupon-review", "Check an annual-plan discount", "coupon_review"),
+             "promotion_codes/promotion_code_detail"
+           ),
            area_link(
              "flow.promotion-code-review",
              "Check a promotion code",

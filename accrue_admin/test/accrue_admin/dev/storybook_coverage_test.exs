@@ -1276,35 +1276,41 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       for link <- links do
         href = node_attribute(link, "href")
         resolved_path = URI.merge(URI.parse("http://admin.test#{area_route}"), href).path
+        child_id = node_attribute(link, "data-catalog-child")
 
         expected_refs =
-          case node_attribute(link, "data-catalog-child") do
+          case child_id do
             nil -> [node_attribute(link, "data-catalog-reference")]
             child_id -> AdminCatalog.entry!(child_id).story_refs
           end
 
         expected_paths = Enum.map(expected_refs, &story_route(mount_prefix, &1))
 
-        assert resolved_path in expected_paths,
-               "#{area_story_ref} link #{inspect(href)} resolved to #{resolved_path}; expected one of #{inspect(expected_paths)}"
+        unless resolved_path in expected_paths do
+          assert String.starts_with?(resolved_path, mount_prefix <> "/pages/")
+          story_path = String.replace_prefix(resolved_path, mount_prefix <> "/", "")
+          assert {:ok, screen_story} = AccrueAdmin.Dev.Storybook.load_story(story_path)
+          assert {^child_id, state} = screen_story.screen_example()
 
-        if area_story_ref == "storybook/areas/billing_records.story.exs" and
-             node_attribute(link, "data-catalog-child") == "screen.payment.detail" do
-          tab = URI.parse(href).query |> URI.decode_query() |> Map.fetch!("tab")
-
-          assert tab == "questioned_payment"
-
-          assert tab in Enum.map(
-                   AccrueAdmin.Storybook.PaymentPageScenarios.list(),
-                   &to_string/1
+          assert Enum.any?(
+                   AdminCatalog.entry!(child_id).state_matrix,
+                   &(&1.name == state and &1.applicable)
                  )
 
-          payment_html =
-            AccrueAdmin.Storybook.Pages.Payment.render(%{tab: tab})
-            |> Phoenix.HTML.safe_to_string()
+          if child_id == "screen.payment.detail" do
+            assert state == "questioned_payment"
 
-          assert payment_html =~ "$126.40"
-          assert payment_html =~ "Refund"
+            payment_html =
+              Phoenix.LiveViewTest.__render_component__(
+                AccrueAdmin.Endpoint,
+                &screen_story.render/1,
+                %{},
+                []
+              )
+
+            assert payment_html =~ "$126.40"
+            assert payment_html =~ "Refund"
+          end
         end
       end
     end

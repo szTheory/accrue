@@ -96,6 +96,11 @@ if Mix.env() != :prod do
       }
     end
 
+    @doc "Links an Area to a dedicated Screen example."
+    def area_screen(entry_id, title, screen_path) do
+      %{area_link(entry_id, title) | href: "../pages/" <> screen_path}
+    end
+
     attr(:entry_id, :string, required: true)
     attr(:id, :string, default: nil)
     attr(:title, :string, required: true)

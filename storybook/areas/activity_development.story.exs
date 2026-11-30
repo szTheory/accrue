@@ -5,7 +5,7 @@ defmodule AccrueAdmin.Storybook.Areas.ActivityDevelopment do
 
   alias AccrueAdmin.Storybook.AdminCatalogStory
 
-  import AdminCatalogStory, only: [area_link: 3, area_link: 4]
+  import AdminCatalogStory, only: [area_link: 3, area_link: 4, area_screen: 3]
   alias PhoenixStorybook.Stories.Variation
 
   def function, do: &__MODULE__.render/1
@@ -20,14 +20,21 @@ defmodule AccrueAdmin.Storybook.Areas.ActivityDevelopment do
   def render(assigns) do
     assigns =
       Phoenix.Component.assign(assigns, :groups, [
-        {"Screens",
+        {"Recent activity",
          [
-           area_link(
+           area_screen(
              "screen.activity-development.dashboard",
              "Recent activity",
-             "screen_activity_development_dashboard_success",
-             state: "success"
+             "recent_activity"
            ),
+           area_link(
+             "flow.activity-development-review",
+             "Review recent billing activity",
+             "activity_development_review"
+           )
+         ]},
+        {"Developer tools",
+         [
            area_link("screen.development.clock", "Test clock", "screen_development_clock_success",
              state: "success"
            ),
@@ -54,14 +61,6 @@ defmodule AccrueAdmin.Storybook.Areas.ActivityDevelopment do
              "Fake processor state",
              "screen_development_fake_inspect_success",
              state: "success"
-           )
-         ]},
-        {"Flows",
-         [
-           area_link(
-             "flow.activity-development-review",
-             "Review recent billing activity",
-             "activity_development_review"
            ),
            area_link(
              "flow.development-tool-inspection",

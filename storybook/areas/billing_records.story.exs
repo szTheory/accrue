@@ -6,7 +6,7 @@ defmodule AccrueAdmin.Storybook.Areas.BillingRecords do
   alias AccrueAdmin.Dev.AdminCatalog
   alias AccrueAdmin.Storybook.AdminCatalogStory
 
-  import AdminCatalogStory, only: [area_link: 3, area_link: 4]
+  import AdminCatalogStory, only: [area_link: 3, area_link: 4, area_screen: 3]
   alias PhoenixStorybook.Stories.Variation
 
   def function, do: &__MODULE__.render/1
@@ -21,12 +21,8 @@ defmodule AccrueAdmin.Storybook.Areas.BillingRecords do
       Phoenix.Component.assign(assigns, :groups, [
         {"Invoices",
          [
-           area_link(
-             "screen.invoice.collection",
-             "Invoice work queue",
-             "invoice_collection_default"
-           ),
-           area_link("screen.invoice.detail", "Invoice detail", "invoice_detail_default"),
+           area_screen("screen.invoice.collection", "Invoice work queue", "invoices/overview"),
+           area_screen("screen.invoice.detail", "Invoice detail", "invoices/invoice_detail"),
            area_link(
              "flow.invoice-investigation",
              "Explain an open invoice balance",
@@ -35,8 +31,8 @@ defmodule AccrueAdmin.Storybook.Areas.BillingRecords do
          ]},
         {"Payments and refunds",
          [
-           area_link("screen.payment.collection", "Payments list", "payment_collection_default"),
-           area_link("screen.payment.detail", "Payment detail", "questioned_payment"),
+           area_screen("screen.payment.collection", "Payments list", "payments/overview"),
+           area_screen("screen.payment.detail", "Payment detail", "payments/payment_detail"),
            area_link("screen.payment.detail", "Payment detail examples", nil,
              reference: "storybook/pages/payment.story.exs"
            ),

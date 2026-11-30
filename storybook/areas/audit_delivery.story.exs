@@ -5,7 +5,7 @@ defmodule AccrueAdmin.Storybook.Areas.AuditDelivery do
 
   alias AccrueAdmin.Storybook.AdminCatalogStory
 
-  import AdminCatalogStory, only: [area_link: 3]
+  import AdminCatalogStory, only: [area_link: 3, area_screen: 3]
   alias PhoenixStorybook.Stories.Variation
 
   def function, do: &__MODULE__.render/1
@@ -18,23 +18,23 @@ defmodule AccrueAdmin.Storybook.Areas.AuditDelivery do
   def render(assigns) do
     assigns =
       Phoenix.Component.assign(assigns, :groups, [
-        {"Screens",
+        {"Audit Events",
          [
-           area_link("screen.event.collection", "Audit Events", "event_collection_default"),
-           area_link("screen.event.detail", "Event detail", "event_detail_default"),
-           area_link(
-             "screen.webhook.collection",
-             "Webhook deliveries",
-             "webhook_collection_default"
-           ),
-           area_link("screen.webhook.detail", "Webhook delivery detail", "webhook_detail_default")
-         ]},
-        {"Flows",
-         [
+           area_screen("screen.event.collection", "Audit Events", "audit_events/overview"),
+           area_screen("screen.event.detail", "Event detail", "audit_events/event_detail"),
            area_link(
              "flow.event-investigation",
              "Trace an invoice payment",
              "event_investigation"
+           )
+         ]},
+        {"Webhooks",
+         [
+           area_screen("screen.webhook.collection", "Webhook deliveries", "webhooks/overview"),
+           area_screen(
+             "screen.webhook.detail",
+             "Webhook delivery detail",
+             "webhooks/webhook_detail"
            ),
            area_link(
              "flow.webhook-recovery",

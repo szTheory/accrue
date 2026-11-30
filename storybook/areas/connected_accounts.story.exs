@@ -5,7 +5,7 @@ defmodule AccrueAdmin.Storybook.Areas.ConnectedAccounts do
 
   alias AccrueAdmin.Storybook.AdminCatalogStory
 
-  import AdminCatalogStory, only: [area_link: 3]
+  import AdminCatalogStory, only: [area_link: 3, area_screen: 3]
   alias PhoenixStorybook.Stories.Variation
 
   def function, do: &__MODULE__.render/1
@@ -20,15 +20,15 @@ defmodule AccrueAdmin.Storybook.Areas.ConnectedAccounts do
       Phoenix.Component.assign(assigns, :groups, [
         {"Screens",
          [
-           area_link(
+           area_screen(
              "screen.connected-account.collection",
              "Connected accounts",
-             "collection_default"
+             "connect/overview"
            ),
-           area_link(
+           area_screen(
              "screen.connected-account.detail",
              "Connected account detail",
-             "detail_default"
+             "connect/connected_account_detail"
            )
          ]},
         {"Flows",

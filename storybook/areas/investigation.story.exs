@@ -7,14 +7,18 @@ defmodule AccrueAdmin.Storybook.Areas.Investigation do
 
   alias AccrueAdmin.Storybook.AdminCatalogStory
 
-  import AdminCatalogStory, only: [area_link: 2]
+  import AdminCatalogStory, only: [area_screen: 3]
 
   def render(assigns) do
     assigns =
       Phoenix.Component.assign(assigns, :groups, [
         {"Screens",
          [
-           area_link("screen.subscription.detail", "Subscription detail")
+           area_screen(
+             "screen.subscription.detail",
+             "Subscription detail",
+             "subscriptions/subscription_detail"
+           )
          ]}
       ])
 

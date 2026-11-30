@@ -6,7 +6,7 @@ defmodule AccrueAdmin.Storybook.Areas.CustomerBilling do
   alias AccrueAdmin.Dev.AdminCatalog
   alias AccrueAdmin.Storybook.AdminCatalogStory
 
-  import AdminCatalogStory, only: [area_link: 2]
+  import AdminCatalogStory, only: [area_link: 2, area_screen: 3]
 
   def function, do: &__MODULE__.render/1
 
@@ -24,12 +24,23 @@ defmodule AccrueAdmin.Storybook.Areas.CustomerBilling do
   def render(assigns) do
     assigns =
       Phoenix.Component.assign(assigns, :groups, [
-        {"Screens",
+        {"Customers",
          [
-           area_link("screen.customer.collection", "Customer list"),
-           area_link("screen.customer.detail", "Customer details"),
-           area_link("screen.subscription.collection", "Subscription list"),
-           area_link("screen.subscription.detail", "Subscription details")
+           area_screen("screen.customer.collection", "Customer list", "customers/overview"),
+           area_screen("screen.customer.detail", "Customer details", "customers/customer_detail")
+         ]},
+        {"Subscriptions",
+         [
+           area_screen(
+             "screen.subscription.collection",
+             "Subscription list",
+             "subscriptions/overview"
+           ),
+           area_screen(
+             "screen.subscription.detail",
+             "Subscription details",
+             "subscriptions/subscription_detail"
+           )
          ]},
         {"Flows",
          [

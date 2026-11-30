@@ -8,6 +8,8 @@ defmodule AccrueAdmin.Storybook.ScreenStory do
       @screen_entry Keyword.fetch!(opts, :entry)
       @screen_state Keyword.fetch!(opts, :state)
 
+      def screen_example, do: {@screen_entry, @screen_state}
+
       def render(_assigns) do
         AccrueAdmin.Storybook.AdminCatalogStory.render(%{
           entry_id: @screen_entry,
