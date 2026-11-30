@@ -10,5 +10,6 @@ defmodule AccrueAdmin.Storybook.Groups.Index do
   def entry("active_organization"), do: [name: "Active organization"]
   def entry("sidebar"), do: [name: "Sidebar"]
   def entry("subscription_detail"), do: [name: "Subscription detail"]
+  def entry("audit_event_filters"), do: [name: "Audit event filters"]
   def entry(_), do: []
 end

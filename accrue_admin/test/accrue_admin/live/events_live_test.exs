@@ -190,12 +190,18 @@ defmodule AccrueAdmin.EventsLiveTest do
     admin_changes = List.first(contract.quick_lenses)
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
 
-    assert {:ok, _view, html} = live(conn, contract.route <> "?actor_type=admin")
+    assert {:ok, view, html} = live(conn, contract.route <> "?actor_type=admin")
 
     assert html =~ admin_changes.label
     assert html =~ ~s(name="actor_type")
     assert html =~ ~s(value="admin")
-    assert html =~ "ax-filter-chip-cobalt"
+
+    assert has_element?(
+             view,
+             "nav[aria-label='Event view'] [aria-current='page']",
+             admin_changes.label
+           )
+
     refute html =~ ">By actor<"
   end
 
@@ -270,7 +276,8 @@ defmodule AccrueAdmin.EventsLiveTest do
              live(conn, "/billing/events?q=invoice.payment_failed.in_scope")
 
     search = Floki.parse_document!(search_html) |> Floki.find("#events-filter-q") |> hd()
-    assert Floki.attribute(search, "placeholder") == ["Event type, record ID, or person ID"]
+    assert Floki.attribute(search, "type") == ["search"]
+    assert Floki.attribute(search, "placeholder") == ["Event type or ID"]
     assert search_html =~ "invoice.payment_failed.in_scope"
     refute search_html =~ "invoice.payment_failed.out_of_scope"
 
@@ -441,10 +448,11 @@ defmodule AccrueAdmin.EventsLiveTest do
              )
 
     assert html =~ ~s(data-role="clear-filters")
-    assert html =~ ~s(href="/billing/events?org=allowed-org&amp;view=all")
-    refute html =~ "actor_type=admin"
-    refute html =~ "type=invoice.payment_failed"
-    refute html =~ "phase197_state=loading-skeleton"
+
+    [clear_href] =
+      html |> Floki.parse_document!() |> Floki.attribute("[data-role='clear-filters']", "href")
+
+    assert clear_href == "/billing/events?org=allowed-org&view=all"
   end
 
   test "distinguishes event populated, first-run-empty, filtered-empty, and loading states",
@@ -570,32 +578,41 @@ defmodule AccrueAdmin.EventsLiveTest do
     assert empty_html =~ Copy.events_list_first_run_empty_title()
   end
 
-  # --- Plan 175-06 / 197-06: Compliance actor-lens chip tests ---
-
-  test "events list always renders the Admin changes chip element", %{conn: conn} do
+  test "events list always renders the Admin actions view", %{conn: conn} do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
     assert {:ok, _view, html} = live(conn, "/billing/events")
     assert html =~ Copy.events_list_admin_changes_label()
   end
 
-  test "Admin changes chip is slate when actor_type param is absent", %{conn: conn} do
+  test "All events is current when the Admin actions view is inactive", %{conn: conn} do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
-    assert {:ok, _view, html} = live(conn, "/billing/events")
-    # chip rendered with slate tone and an activation href
-    assert html =~ "ax-filter-chip-slate"
-    assert html =~ "actor_type=admin"
+    assert {:ok, view, _html} = live(conn, "/billing/events")
+    assert has_element?(view, "nav[aria-label='Event view'] [aria-current='page']", "All events")
+
+    assert has_element?(
+             view,
+             "nav[aria-label='Event view'] a[href*='actor_type=admin']",
+             "Admin actions"
+           )
   end
 
-  test "Admin changes chip is cobalt when actor_type=admin in params", %{conn: conn} do
+  test "Admin actions view and removable actor filter identify the active scope", %{conn: conn} do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
-    assert {:ok, _view, html} = live(conn, "/billing/events?actor_type=admin")
-    assert html =~ Copy.events_list_admin_changes_label()
-    assert html =~ "ax-filter-chip-cobalt"
-    # should have Clear remove_href
-    assert html =~ "Reset filters"
-  end
+    assert {:ok, view, _html} = live(conn, "/billing/events?actor_type=admin")
 
-  # --- end Plan 175-06 tests ---
+    assert has_element?(
+             view,
+             "nav[aria-label='Event view'] [aria-current='page']",
+             "Admin actions"
+           )
+
+    assert has_element?(
+             view,
+             "[data-filter='actor_type'] a[aria-label='Remove Recorded by Admin filter']"
+           )
+
+    assert has_element?(view, "[data-role='clear-filters']", "Reset filters")
+  end
 
   # --- Quick 260621-idn: >25-event pagination regression (integer-PK cursor) ---
 

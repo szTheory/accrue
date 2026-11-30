@@ -10,5 +10,7 @@ defmodule AccrueAdmin.Storybook.Components.Index do
   def entry("breadcrumbs"), do: [name: "Breadcrumbs"]
   def entry("disclosure"), do: [name: "Disclosure"]
   def entry("id_badge"), do: [name: "Copyable ID"]
+  def entry("filter_field"), do: [name: "Filter field"]
+  def entry("filter_chip"), do: [name: "Filter chip"]
   def entry(_), do: []
 end

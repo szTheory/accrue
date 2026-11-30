@@ -362,8 +362,9 @@ test.describe("Phase 197 propagated LIST contract", () => {
     await seedScenario(request, "dashboard");
     await login(page, events.route);
 
-    await expect(page.locator("[data-ax-filter-chips]")).toContainText("All events");
-    await expect(page.locator("[data-ax-filter-chips] a")).toContainText("Admin actions");
+    const views = page.getByRole("navigation", { name: "Event view" });
+    await expect(views.getByRole("link", { name: "All events" })).toHaveAttribute("aria-current", "page");
+    await expect(views.getByRole("link", { name: "Admin actions" })).toBeVisible();
     await expect(listLocator(page, events)).toContainText("Customer updated"); // 66d5b3ce: known event keys render as labels
   });
 

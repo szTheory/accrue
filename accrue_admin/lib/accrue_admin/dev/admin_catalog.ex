@@ -75,6 +75,8 @@ if Mix.env() != :prod do
       "storybook/components/button.story.exs" => "primitive.button",
       "storybook/components/breadcrumbs.story.exs" => "primitive.breadcrumbs",
       "storybook/components/disclosure.story.exs" => "primitive.disclosure",
+      "storybook/components/filter_field.story.exs" => "pattern.group.toolbar-search-filter-sort",
+      "storybook/components/filter_chip.story.exs" => "pattern.group.toolbar-search-filter-sort",
       "storybook/components/id_badge.story.exs" => "primitive.id-badge",
       "storybook/components/detail.story.exs" => "pattern.group.detail-header-metadata-actions",
       "storybook/components/overlay.story.exs" => "pattern.group.modal-confirm",
@@ -83,6 +85,8 @@ if Mix.env() != :prod do
       "storybook/groups/active_organization.story.exs" =>
         "pattern.group.page-header-actions-breadcrumbs",
       "storybook/groups/sidebar.story.exs" => "pattern.group.page-header-actions-breadcrumbs",
+      "storybook/groups/audit_event_filters.story.exs" =>
+        "pattern.group.toolbar-search-filter-sort",
       "storybook/groups/payments/payment_overview.story.exs" =>
         "pattern.group.detail-header-metadata-actions",
       "storybook/groups/payments/fee_breakdown.story.exs" => "screen.payment.detail",

@@ -698,6 +698,8 @@ defmodule AccrueAdmin.Components.DataTable do
   attr(:preserve_params, :map, default: %{})
   attr(:secondary_label, :string, default: "Filters")
   attr(:static_preview?, :boolean, default: false)
+  attr(:compact, :boolean, default: false)
+  attr(:filters_open, :boolean, default: nil)
 
   def filter_toolbar(assigns) do
     assigns =
@@ -729,28 +731,18 @@ defmodule AccrueAdmin.Components.DataTable do
       phx-submit={if @static_preview?, do: nil, else: "data_table_filter"}
       inert={@static_preview?}
       data-static-preview={if @static_preview?, do: "filter-toolbar"}
-      class="ax-data-table-filters"
+      class={["ax-data-table-filters", @compact && "ax-data-table-filters-compact"]}
       data-role="filter-form"
       data-phase191-focus="filter-form"
     >
       <div class="ax-data-table-filter-primary" data-role="filter-primary">
-        <div
+        <.filter_field
           :for={field <- @primary_filter_fields}
-          class={["ax-data-table-filter", filter_field_class(field)]}
-        >
-          <label
-            :if={Map.get(field, :type) != :checkbox_group}
-            for={field_id(@id, field)}
-            class="ax-label"
-          ><%= field_label(field) %></label>
-          <.filter_input
-            id={field_id(@id, field)}
-            field={field}
-            value={Map.get(@filter_params, field_param(field))}
-            focus_key={field_param(field)}
-            static_preview?={@static_preview?}
-          />
-        </div>
+          id={field_id(@id, field)}
+          field={field}
+          value={Map.get(@filter_params, field_param(field))}
+          static_preview?={@static_preview?}
+        />
         <.link
           :if={@clear_visible}
           patch={@clear_href}
@@ -775,7 +767,7 @@ defmodule AccrueAdmin.Components.DataTable do
         id={"#{@id}-filter-secondary"}
         class="ax-data-table-filter-disclosure"
         phx-hook={if @static_preview?, do: nil, else: "PreserveDisclosure"}
-        open={@static_preview?}
+        open={if is_nil(@filters_open), do: @static_preview?, else: @filters_open}
         data-preserve-focus
       >
         <summary aria-controls={"#{@id}-filter-secondary-content"}>
@@ -783,16 +775,13 @@ defmodule AccrueAdmin.Components.DataTable do
           <Icon.icon name={:chevron_down} size="sm" class="ax-filter-disclosure-chevron" />
         </summary>
         <div id={"#{@id}-filter-secondary-content"} class="ax-data-table-filter-secondary">
-          <div :for={field <- @secondary_filter_fields} class={["ax-data-table-filter", filter_field_class(field)]}>
-            <label :if={Map.get(field, :type) != :checkbox_group} for={field_id(@id, field)} class="ax-label"><%= field_label(field) %></label>
-            <.filter_input
-              id={field_id(@id, field)}
-              field={field}
-              value={Map.get(@filter_params, field_param(field))}
-              focus_key={field_param(field)}
-              static_preview?={@static_preview?}
-            />
-          </div>
+          <.filter_field
+            :for={field <- @secondary_filter_fields}
+            id={field_id(@id, field)}
+            field={field}
+            value={Map.get(@filter_params, field_param(field))}
+            static_preview?={@static_preview?}
+          />
         </div>
       </details>
       <div :for={{key, value} <- @filter_params} :if={!field_defined?(@filter_fields, key)}>
@@ -813,6 +802,26 @@ defmodule AccrueAdmin.Components.DataTable do
         <%= @filter_submit_label %>
       </button>
     </form>
+    """
+  end
+
+  attr(:id, :string, required: true)
+  attr(:field, :map, required: true)
+  attr(:value, :any, default: nil)
+  attr(:static_preview?, :boolean, default: false)
+
+  def filter_field(assigns) do
+    assigns = assign(assigns, :type, Map.get(assigns.field, :type, :text))
+
+    ~H"""
+    <div class={["ax-data-table-filter", filter_field_class(@field)]}>
+      <label :if={@type != :checkbox_group} for={@id} class="ax-label"><%= field_label(@field) %></label>
+      <div class={@type in [:search, :select] && "ax-filter-field-control"}>
+        <Icon.icon :if={@type == :search} name={:search} size="sm" class="ax-filter-field-search-icon" />
+        <.filter_input id={@id} field={@field} value={@value} focus_key={field_param(@field)} static_preview?={@static_preview?} />
+        <Icon.icon :if={@type == :select} name={:chevron_down} size="sm" class="ax-filter-field-select-icon" />
+      </div>
+    </div>
     """
   end
 
@@ -977,7 +986,7 @@ defmodule AccrueAdmin.Components.DataTable do
     ~H"""
     <input
       id={@id}
-      type="text"
+      type={if(Map.get(@field, :type) == :search, do: "search", else: "text")}
       name={field_param(@field)}
       value={@value}
       class="ax-input"

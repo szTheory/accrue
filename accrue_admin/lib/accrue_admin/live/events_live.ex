@@ -101,7 +101,7 @@ defmodule AccrueAdmin.Live.EventsLive do
       current_owner_scope={assigns[:current_owner_scope]}
       active_organization_name={@active_organization_name}
     >
-      <section class="ax-page">
+      <section class="ax-page ax-event-list-page">
         <PageHeader.page_header
           breadcrumb_group="Audit"
           breadcrumbs={[
@@ -131,16 +131,11 @@ defmodule AccrueAdmin.Live.EventsLive do
           </:stat_strip>
 
           <:filter_toolbar>
-            <DataTable.filter_toolbar
+            <.event_filters
               id={@events_dom_id}
-              static_preview?={@storybook_static_preview?}
-              filter_fields={event_filter_fields()}
-              filter_params={filter_params(@params)}
               path={@table_path}
-              preserve_params={Map.take(@params, ["view"])}
-              clear_href={clear_all_href(@params, @table_path)}
-              clear_visible={filter_active?(@params)}
-              clear_label="Reset filters"
+              params={@params}
+              static_preview?={@storybook_static_preview?}
             />
           </:filter_toolbar>
         </PageHeader.page_header>
@@ -209,18 +204,54 @@ defmodule AccrueAdmin.Live.EventsLive do
           filtered_empty_copy={empty_copy(@params, @summary)}
         >
           <:list_status :let={status}>
-            <FilterChipBar.filter_chip_bar
-              items={event_lens_chips(@params, @table_path)}
-              label="Event view"
-              compact={true}
-              result_count={status.result_count}
-              result_label={Copy.events_list_result_label_pair()}
-              clear_all_label={Copy.data_table_clear_filters_label()}
-            />
+            <.event_filter_results path={@table_path} params={@params} count={status.result_count} />
           </:list_status>
         </.live_component>
       </section>
     </AppShell.app_shell>
+    """
+  end
+
+  attr(:id, :string, required: true)
+  attr(:path, :string, required: true)
+  attr(:params, :map, default: %{})
+  attr(:static_preview?, :boolean, default: false)
+  attr(:filters_open, :boolean, default: nil)
+
+  def event_filters(assigns) do
+    ~H"""
+    <div class="ax-event-filter-toolbar">
+      <DataTable.view_nav label="Event view" items={event_views(@params, @path)} static_preview?={@static_preview?} />
+      <DataTable.filter_toolbar
+        id={@id}
+        compact
+        static_preview?={@static_preview?}
+        filters_open={@filters_open}
+        filter_fields={event_filter_fields()}
+        filter_params={filter_params(@params)}
+        path={@path}
+        preserve_params={Map.take(@params, ["view"])}
+        clear_href={clear_all_href(@params, @path)}
+        clear_visible={filter_active?(@params)}
+      />
+    </div>
+    """
+  end
+
+  attr(:params, :map, required: true)
+  attr(:path, :string, required: true)
+  attr(:count, :integer, required: true)
+
+  def event_filter_results(assigns) do
+    ~H"""
+    <FilterChipBar.filter_chip_bar
+      items={event_filter_chips(@params, @path)}
+      label="Event results"
+      compact
+      class="ax-event-filter-results"
+      result_count={@count}
+      result_label={Copy.events_list_result_label_pair()}
+    />
     """
   end
 
@@ -284,8 +315,9 @@ defmodule AccrueAdmin.Live.EventsLive do
     [
       %{
         id: :q,
+        type: :search,
         label: "Search events",
-        placeholder: "Event type, record ID, or person ID"
+        placeholder: "Event type or ID"
       },
       %{id: :type, label: Copy.billing_events_filter_label_event_type(), secondary: true},
       %{
@@ -312,6 +344,7 @@ defmodule AccrueAdmin.Live.EventsLive do
       %{
         id: :source_webhook_event_id,
         label: "Linked webhook ID",
+        placeholder: "evt_…",
         secondary: true
       }
     ]
@@ -324,76 +357,57 @@ defmodule AccrueAdmin.Live.EventsLive do
     |> Map.new(fn {key, value} -> {to_string(key), to_string(value)} end)
   end
 
-  defp event_lens_chips(params, table_path) do
+  defp event_views(params, table_path) do
     admin_active? = Map.get(params, "actor_type") == "admin"
-    clear_href = clear_all_href(params, table_path)
-
-    filter_chips =
-      params
-      |> filter_params()
-      |> Enum.reject(fn {key, value} -> key == "actor_type" and value == "admin" end)
-      |> Enum.map(fn {key, value} ->
-        %{
-          id: String.to_atom(key),
-          label: filter_chip_label(key),
-          value: filter_chip_value(key, value),
-          tone: :slate,
-          active: true,
-          remove_href:
-            AccrueAdmin.DataTableNav.merge_query(table_path, %{
-              key => nil,
-              "cursor" => nil,
-              "phase197_state" => nil
-            })
-        }
-      end)
 
     [
       %{
-        id: :all_ledger,
         label: Copy.events_list_all_lens_label(),
-        tone: if(filter_active?(params), do: :slate, else: :cobalt),
-        active: true,
-        href: if(filter_active?(params), do: clear_href)
+        current: not admin_active?,
+        href: clear_all_href(params, table_path)
       },
       %{
-        id: :admin_changes,
         label: Copy.events_list_admin_changes_label(),
-        tone: if(admin_active?, do: :cobalt, else: :slate),
-        active: true,
+        current: admin_active?,
         href:
-          if admin_active? do
-            nil
-          else
-            AccrueAdmin.DataTableNav.merge_query(table_path, %{
-              "actor_type" => "admin",
-              "cursor" => nil,
-              "phase197_state" => nil
-            })
-          end,
-        remove_href:
-          if admin_active? do
-            AccrueAdmin.DataTableNav.merge_query(table_path, %{
-              "actor_type" => nil,
-              "cursor" => nil,
-              "phase197_state" => nil
-            })
-          end
+          AccrueAdmin.DataTableNav.merge_query(table_path, %{
+            "actor_type" => "admin",
+            "cursor" => nil,
+            "phase197_state" => nil
+          })
       }
-    ] ++ filter_chips
+    ]
+  end
+
+  defp event_filter_chips(params, table_path) do
+    active = filter_params(params)
+
+    for key <- ~w(q type actor_type subject_type subject_id source_webhook_event_id),
+        value = active[key],
+        value do
+      %{
+        id: key,
+        label: filter_chip_label(key),
+        value: if(key == "actor_type", do: Copy.billing_event_actor_label(value), else: value),
+        tone: :slate,
+        remove_href:
+          AccrueAdmin.DataTableNav.merge_query(table_path, %{
+            key => nil,
+            "cursor" => nil,
+            "phase197_state" => nil
+          })
+      }
+    end
   end
 
   defp filter_chip_label("q"), do: "Search"
   defp filter_chip_label("type"), do: Copy.billing_events_filter_label_event_type()
   defp filter_chip_label("actor_type"), do: Copy.billing_events_filter_label_actor_type()
   defp filter_chip_label("subject_type"), do: Copy.billing_events_filter_label_subject_type()
+  defp filter_chip_label("subject_id"), do: "Record ID"
 
   defp filter_chip_label("source_webhook_event_id"),
     do: Copy.billing_events_filter_label_source_webhook_id()
-
-  defp filter_chip_label(key), do: humanize(key)
-
-  defp filter_chip_value(_key, value), do: value
 
   defp clear_all_href(_params, table_path) do
     AccrueAdmin.DataTableNav.merge_query(table_path, %{
@@ -402,6 +416,7 @@ defmodule AccrueAdmin.Live.EventsLive do
       "type" => nil,
       "actor_type" => nil,
       "subject_type" => nil,
+      "subject_id" => nil,
       "source_webhook_event_id" => nil,
       "cursor" => nil,
       "phase197_state" => nil
@@ -622,15 +637,6 @@ defmodule AccrueAdmin.Live.EventsLive do
   end
 
   defp when_summary(_row, _surface, _id_suffix), do: Copy.billing_events_when_unknown()
-
-  defp humanize(value) when is_atom(value), do: value |> Atom.to_string() |> humanize()
-
-  defp humanize(value) when is_binary(value) do
-    value
-    |> String.replace("_", " ")
-    |> String.split()
-    |> Enum.map_join(" ", &String.capitalize/1)
-  end
 
   defp admin_path(admin, suffix), do: (admin["mount_path"] || "/billing") <> suffix
 

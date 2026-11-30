@@ -35,7 +35,7 @@ defmodule AccrueAdmin.Components.FilterChipBar do
 
       <div :if={@has_items || !is_nil(@result_count)} class="ax-filter-chip-content">
         <div class="ax-filter-chip-list" data-ax-filter-chips>
-          <.chip :for={item <- @active_items} item={item} />
+          <.filter_chip :for={item <- @active_items} item={item} />
         </div>
 
         <div class="ax-filter-chip-meta">
@@ -68,7 +68,7 @@ defmodule AccrueAdmin.Components.FilterChipBar do
 
   attr(:item, :map, required: true)
 
-  defp chip(assigns) do
+  def filter_chip(assigns) do
     assigns =
       assigns
       |> assign(:tone, chip_tone(assigns.item))
