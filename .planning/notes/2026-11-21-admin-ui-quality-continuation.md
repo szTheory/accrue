@@ -74,11 +74,17 @@ Use this as the shared terminology in OpenGSD planning, Storybook navigation, de
 
 Use Phoenix Storybook's native variations for Primitive stories. Show each example beside its code sample when the workbench has room for two panes, and put the code directly below the example at narrower widths. Reuse the shared layout and check the preview against its own pane edges. Keep overlays inside their isolated previews.
 
-Use the Page Header gallery for headers that exist in Admin. Render each screen's header with the seeded catalog scenario so the title, description, and controls stay in sync. Place header actions below the title and description.
+Use the Page Header gallery for headers that exist in Admin. Render each screen's header with the seeded catalog scenario so the title and controls stay in sync. Place header actions below the title.
 
-Use the breadcrumb and title to orient operators on main Admin screens. Keep the header free of introductory prose. Keep working controls and record facts close to the task they support.
+Use a single styled section title on main Admin screens. Keep breadcrumbs on detail screens where they help operators return to a list or the source of an investigation. Keep working controls and record facts close to the task they support.
 
 Put a small icon and visible choice label inside each sidebar preference segment. Align the controls to the navigation rail and use a flush selection fill with a visible keyboard focus ring. Keep accessible group names and full-size phone touch targets.
+
+Keep the compact Display preferences pattern in Phoenix Storybook. Use the selection fill for the active segment and a text change on hover. Give each preview its own time-zone radio group so every preview visibly starts on Local and follows an explicit UTC choice.
+
+Use space below the sidebar preferences to separate them from navigation. Give global search a compact width on desktop. Pause stale actions immediately during a LiveView interruption, show one toast if the interruption persists, and clear it silently on reconnection.
+
+Order the Phoenix Storybook sidebar from Flow through Screen, Area, Pattern, and Primitive.
 
 ## Revised v1.71 proposal: adversarial Storybook slices
 

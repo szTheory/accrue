@@ -3,10 +3,10 @@ gsd_state_version: "1.0"
 milestone: v1.72
 status: Awaiting next milestone
 stopped_at: v1.72 audited and archived locally
-last_updated: "2026-11-30T17:08:15.082Z"
+last_updated: "2026-11-30T17:32:43.340Z"
 last_activity: 2026-11-29
 last_activity_desc: Milestone v1.72 completed and archived
-state_head: 9d25098d21750473a9e3ab59190bedf9c57e8392
+state_head: c40181d0d1719ea29d1edb8db073b1d25908e8c6
 progress:
   total_phases: 3
   completed_phases: 3
@@ -1026,6 +1026,9 @@ Last activity: 2026-11-29 — Milestone v1.72 completed and archived
 | 261130-g50 | Remove redundant descriptions from Admin screen headers | 2026-11-30 | 2b856cd4a | Verified | [261130-g50-remove-redundant-descriptions-from-admin](./quick/261130-g50-remove-redundant-descriptions-from-admin/) |
 | 261130-gjq | Label and compact the sidebar display preferences | 2026-11-30 | b0fb5157b | Verified | [261130-gjq-label-and-compact-the-sidebar-display-pr](./quick/261130-gjq-label-and-compact-the-sidebar-display-pr/) |
 | 261130-go3 | Add flat icon segments for sidebar display preferences | 2026-11-30 | 9d25098d2 | Verified | [261130-go3-add-icon-labels-and-segment-the-sidebar-](./quick/261130-go3-add-icon-labels-and-segment-the-sidebar-/) |
+| 261130-gv8 | Shorten global search and show connection status as a toast | 2026-11-30 | 72f2b505d | Verified | [261130-gv8-shorten-global-search-and-show-connectio](./quick/261130-gv8-shorten-global-search-and-show-connectio/) |
+| 261130-h0y | Add Active organization variant to the Sidebar story | 2026-11-30 | f60e66802 | Verified | [261130-h0y-add-active-organization-variant-to-the-s](./quick/261130-h0y-add-active-organization-variant-to-the-s/) |
+| 261130-h4w | Simplify main screen headers, order Storybook, and catalog display preferences | 2026-11-30 | c40181d0d | Verified | [261130-h4w-simplify-main-screen-headers-and-order-s](./quick/261130-h4w-simplify-main-screen-headers-and-order-s/) |
 
 ### Roadmap Evolution
 
