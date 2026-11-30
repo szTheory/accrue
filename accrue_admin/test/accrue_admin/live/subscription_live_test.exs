@@ -529,7 +529,7 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
       |> Floki.find(".ax-summary-facts")
       |> Floki.text()
 
-    assert provider_facts =~ "Provider subscription ID"
+    assert has_element?(view, ".ax-subscription-reference .ax-label", "ID")
     assert provider_facts =~ "Unavailable"
     refute provider_facts =~ to_string(subscription.id)
 

@@ -182,7 +182,7 @@ defmodule AccrueAdmin.SubscriptionAreaTest do
     document = Floki.parse_document!(html)
 
     assert length(Floki.find(document, "h1")) == 1
-    assert Floki.text(Floki.find(document, "h1")) == "Alder Basin Research"
+    assert Floki.text(Floki.find(document, "h1")) == "Subscription for Alder Basin Research"
     assert Floki.text(Floki.find(document, "h2")) == "Subscription actions"
     assert Floki.find(document, "dl dt") != []
     assert Floki.find(document, "dl dd") != []
@@ -201,7 +201,7 @@ defmodule AccrueAdmin.SubscriptionAreaTest do
     assert length(Floki.find(document, "[data-ax-action-band]")) == 1
   end
 
-  test "answer-first facts distinguish scope, billed owner, subscription amount and stored evidence" do
+  test "shows the plan and renewal before billing ownership and stored evidence" do
     assigns = SubscriptionScenarios.assigns!(:active)
 
     document =
@@ -212,16 +212,16 @@ defmodule AccrueAdmin.SubscriptionAreaTest do
     labels = primary |> Floki.find("dt") |> Enum.map(&Floki.text/1)
 
     assert labels == [
-             "Active authorization scope",
-             "Billed customer",
-             "Billed owner",
-             "Current period",
+             "Plan / price",
+             "Seats / quantity",
              "Renews / ends"
            ]
 
     details = Floki.find(document, ~s(details[data-ax-drill-section="provider-record-details"]))
     assert Floki.text(details) =~ "Subscription record ID"
     assert Floki.text(details) =~ "Provider status"
+    assert Floki.text(details) =~ "Active authorization scope"
+    assert Floki.text(details) =~ "Current period"
     assert Floki.attribute(details, "open") == []
 
     assert summary_value(document, "Active authorization scope") == "organization cadence-demo"
@@ -245,7 +245,7 @@ defmodule AccrueAdmin.SubscriptionAreaTest do
     assert Floki.text(Floki.find(document, "#subscription-summary-id")) ==
              "sub_1R6xK9pQ3vM2aT7cW8hN"
 
-    assert Floki.text(document) =~ "Provider subscription ID"
+    assert Floki.text(Floki.find(document, ".ax-subscription-reference .ax-label")) == "ID"
 
     assert Floki.attribute(Floki.find(document, "#subscription-summary-id"), "aria-label") == [
              "Copy provider subscription ID"
@@ -341,7 +341,8 @@ defmodule AccrueAdmin.SubscriptionAreaTest do
     document =
       render_component(&SubscriptionLive.subscription_area/1, assigns) |> Floki.parse_document!()
 
-    assert Floki.text(Floki.find(document, "h1")) == "Alder Basin Research"
+    assert Floki.text(Floki.find(document, "h1")) == "Subscription for Alder Basin Research"
+    assert Floki.text(document) =~ "The price and billing period are unavailable."
     assert summary_value(document, "Lifecycle state") == "Active"
 
     assert summary_value(document, "Billing evidence") ==

@@ -9,7 +9,6 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
 
   alias AccrueAdmin.Components.{
     AppShell,
-    Breadcrumbs,
     Detail,
     DetailDrawer,
     DropdownMenu,
@@ -270,10 +269,21 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
     {primary, supporting} =
       Enum.split_with(rows, &primary_investigation_row?(&1, assigns.subscription))
 
+    primary_order = [
+      "Plan / price",
+      "Seats / quantity",
+      "Renews / ends",
+      "Cancellation",
+      "Dunning"
+    ]
+
+    primary =
+      Enum.sort_by(primary, fn row -> Enum.find_index(primary_order, &(&1 == row.label)) end)
+
     assigns = assigns |> assign(:primary_rows, primary) |> assign(:supporting_rows, supporting)
 
     ~H"""
-      <Detail.summary_card title={subscription_title(@subscription, @customer)}>
+      <Detail.summary_card class="ax-subscription-summary" title={"Subscription for #{customer_label(@customer)}"}>
         <:status>
           <StatusBadge.status_badge
             status={@subscription.status}
@@ -283,7 +293,7 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
         </:status>
         <:facts>
           <span class="ax-summary-fact ax-subscription-reference">
-            <strong><%= Copy.Subscription.subscription_provider_id_label() %></strong>
+            <span class="ax-label">ID</span>
             <%= if @subscription.processor_id do %>
               <IdBadge.id_badge
                 id="subscription-summary-id"
@@ -299,9 +309,17 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
         </:facts>
       </Detail.summary_card>
 
+      <p
+        :if={Subscription.active?(@subscription) and is_nil(@subscription.current_period_end) and
+          not present?(current_price_id(@subscription))}
+        class="ax-body-sm ax-muted"
+      >
+        The price and billing period are unavailable. Check the billing provider before confirming a price or renewal date.
+      </p>
+
       <Detail.summary_list
         rows={@primary_rows}
-        class="ax-summary-list-compact"
+        class="ax-subscription-overview-facts"
       />
 
       <%= render_slot(@between_facts_and_actions) %>
@@ -312,7 +330,7 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
         data-ax-action-band
         aria-label="Subscription actions"
       >
-        <h2 class="ax-heading-md">Subscription actions</h2>
+        <h2 class="ax-visually-hidden">Subscription actions</h2>
         <div class="ax-detail-actions-row">
           <button
             :if={action_available?(@subscription, "swap_plan")}
@@ -354,7 +372,7 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
         class="ax-detail-section"
         data-ax-drill-section="provider-record-details"
       >
-        <Detail.disclosure_summary title="Billing and record details" hint="Plan, quantity, provider data and exact records" />
+        <Detail.disclosure_summary title="Billing and record details" hint="Billing period, ownership and provider records" />
         <Detail.summary_list
           rows={@supporting_rows ++ secondary_summary_rows(@subscription) ++ [%{label: "Billed owner record", value: owner_record(@customer)}]}
           class="ax-summary-list-compact"
@@ -409,20 +427,6 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
         phx-window-keydown="step_up_escape"
         phx-key="escape"
       >
-        <Breadcrumbs.breadcrumbs
-          group="Billing"
-          items={[
-            %{
-              label: Copy.subscription_breadcrumb_subscriptions(),
-              href: ScopedPath.build(@admin_mount_path, "/subscriptions", @current_owner_scope)
-            },
-            %{
-              label: customer_label(@customer),
-              href: ScopedPath.build(@admin_mount_path, "/customers/#{@customer.id}", @current_owner_scope)
-            },
-            %{label: subscription_title(@subscription, @customer)}
-          ]}
-        />
         <p class="ax-detail-back-link">
           <a class="ax-link" href={@return_path}><%= @return_label %></a>
         </p>
@@ -1047,10 +1051,8 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
 
   defp primary_investigation_row?(row, subscription) do
     row.label in [
-      Copy.Subscription.subscription_scope_label(),
-      "Billed customer",
-      "Billed owner",
-      "Current period",
+      "Plan / price",
+      "Seats / quantity",
       "Renews / ends",
       "Dunning"
     ] or
@@ -1064,10 +1066,6 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
       %{label: "Provider-created time", value: provider_created_time(subscription)},
       %{label: "Recorded in Accrue", value: recorded_time(subscription)}
     ]
-  end
-
-  defp subscription_title(subscription, customer) do
-    customer_label(customer) || subscription.processor_id || subscription.id
   end
 
   defp maybe_add_quantity_row(rows, subscription, subscription_label, action_result) do

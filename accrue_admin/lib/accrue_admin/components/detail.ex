@@ -134,13 +134,14 @@ defmodule AccrueAdmin.Components.Detail do
   """
   attr(:eyebrow, :string, default: nil)
   attr(:title, :string, required: true)
+  attr(:class, :any, default: nil)
   slot(:status)
   slot(:facts)
   slot(:actions)
 
   def summary_card(assigns) do
     ~H"""
-    <header class="ax-card ax-summary-card" data-component-group="detail-header-metadata-actions">
+    <header class={["ax-card ax-summary-card", @class]} data-component-group="detail-header-metadata-actions">
       <div class="ax-summary-main">
         <p :if={@eyebrow} class="ax-eyebrow"><%= @eyebrow %></p>
         <div class="ax-summary-title-row">

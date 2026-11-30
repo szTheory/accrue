@@ -33,7 +33,7 @@ defmodule AccrueAdmin.Storybook.Pages.Subscription do
     [
       {:active, "Active"},
       {:scheduled_cancellation, "Scheduled cancellation"},
-      {:incomplete_evidence, "Incomplete evidence"},
+      {:incomplete_evidence, "Price and renewal missing"},
       {:review_cancel_now, "Cancel review"},
       {:awaiting_step_up, "Step-up review"},
       {:dispatching, "Dispatching"},

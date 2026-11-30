@@ -7820,14 +7820,46 @@ details[open] > .ax-disclosure-summary > .ax-disclosure-icon {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: var(--ax-space-sm) var(--ax-space-md);
-  padding-block: var(--ax-space-md);
+  padding-block-end: var(--ax-space-md);
   border-bottom: 1px solid var(--ax-border);
 }
 
-.ax-subscription-action-band .ax-heading-md {
+.ax-subscription-summary.ax-card {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.ax-subscription-summary .ax-summary-main {
+  gap: var(--ax-space-xs);
+}
+
+.ax-subscription-overview-facts {
+  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+  gap: var(--ax-space-xs) var(--ax-space-md);
   margin: 0;
+  padding-block: var(--ax-space-xs);
+  border-block: 1px solid var(--ax-border);
+}
+
+.ax-subscription-overview-facts .ax-summary-list-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--ax-space-2xs) var(--ax-space-xs);
+  padding: var(--ax-space-xs) 0;
+  border: 0;
+}
+
+.ax-subscription-overview-facts .ax-summary-list-value {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+.ax-subscription-overview-facts .ax-summary-list-actions {
+  grid-column: 2;
+  grid-row: 1;
 }
 
 .ax-subscription-action-band .ax-action-menu {
@@ -7850,7 +7882,7 @@ details[open] > .ax-disclosure-summary > .ax-disclosure-icon {
   min-inline-size: 0;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 var(--ax-space-sm);
+  gap: 0 var(--ax-space-xs);
 }
 
 .ax-subscription-reference .ax-id-badge {
