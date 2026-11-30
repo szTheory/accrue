@@ -1579,6 +1579,12 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert Floki.text(Floki.find(flow, "#activity-overview")) =~
              AccrueAdmin.Copy.billing_event_label(event.type)
 
+    assert flow
+           |> Floki.find("#activity-overview .ax-activity-subject")
+           |> Floki.text()
+           |> String.trim() ==
+             PaymentPageScenarios.invoice_number()
+
     expected_steps = ["activity-overview", "event-detail", "activity-invoice", "activity-return"]
 
     assert Floki.find(flow, "li[data-flow-step]")

@@ -291,17 +291,27 @@ defmodule AccrueAdmin.DashboardLiveTest do
     %{customer: invoice_customer, subscription: subscription} =
       Factory.active_subscription(%{owner_type: "Organization", owner_id: org_id})
 
-    TestRepo.insert!(
-      Invoice.changeset(%Invoice{}, %{
-        customer_id: invoice_customer.id,
-        subscription_id: subscription.id,
-        processor: "fake",
-        processor_id: "in_home_org_badge",
-        status: :open,
-        currency: "usd",
-        amount_remaining_minor: 4_250
+    invoice =
+      TestRepo.insert!(
+        Invoice.changeset(%Invoice{}, %{
+          customer_id: invoice_customer.id,
+          subscription_id: subscription.id,
+          processor: "fake",
+          processor_id: "in_home_org_badge",
+          number: "INV-2026-1048",
+          status: :open,
+          currency: "usd",
+          amount_remaining_minor: 4_250
+        })
+      )
+
+    {:ok, _event} =
+      Events.record(%{
+        type: "invoice.finalized",
+        subject_type: "Invoice",
+        subject_id: invoice.id,
+        actor_type: "system"
       })
-    )
 
     conn =
       Phoenix.ConnTest.init_test_session(conn,
@@ -361,6 +371,15 @@ defmodule AccrueAdmin.DashboardLiveTest do
     assert length(Floki.find(sidebar, ".ax-sidebar-nav-group")) == 6
     assert html =~ "Recent activity"
     assert html =~ "Recent billing activity"
+
+    assert document |> Floki.find(".ax-activity-subject") |> Floki.text() |> String.trim() ==
+             invoice.number
+
+    assert Floki.attribute(
+             document,
+             ".ax-activity-record-details:not([open]) button[data-clipboard-label='invoice ID']",
+             "data-clipboard-text"
+           ) == [invoice.id]
   end
 
   test "organization Home hides the Customer billing badge when its invoice count is zero", %{

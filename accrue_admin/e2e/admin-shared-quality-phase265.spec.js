@@ -237,6 +237,10 @@ test("@phase265-visual verifies shared roles across selected billing jobs and pr
         await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
         await setSettledThemeForScan(page, theme);
         await page.evaluate(() => document.fonts.ready);
+        const activityDetails = page.locator("#activity-overview .ax-activity-record-details").first();
+        if (route.name === "activity" && await activityDetails.count() && await activityDetails.getAttribute("open") === null) {
+          await activityDetails.locator("summary").click();
+        }
         const titleSelector = route.name === "events"
           ? "[data-flow-step='event-review'] .ax-display"
           : ".ax-display";
@@ -263,7 +267,7 @@ test("@phase265-visual verifies shared roles across selected billing jobs and pr
           return {
             title: styleOf(selectedTitleSelector),
             label: styleOf(".ax-label:not(.ax-dashboard-activity .ax-timeline-header .ax-label):not(.ax-timeline-record .ax-timeline-header .ax-label)"),
-            eventTitle: styleOf(".ax-dashboard-activity .ax-timeline-header .ax-label, .ax-timeline-record .ax-timeline-header .ax-label"),
+            eventTitle: styleOf(".ax-activity-event, .ax-dashboard-activity .ax-timeline-header .ax-label, .ax-timeline-record .ax-timeline-header .ax-label"),
             timelineMetadataLabel: styleOf(".ax-timeline-fact-label"),
             body: styleOf(".ax-body"),
             amount: styleOf(".ax-money"),
@@ -298,7 +302,7 @@ test("@phase265-visual verifies shared roles across selected billing jobs and pr
         }
 
         if (route.name === "activity" && theme === "light") {
-          const timelineTitle = page.locator("#psb-story-live .ax-timeline-header .ax-label:visible").first();
+          const timelineTitle = page.locator("#psb-story-live .ax-timeline-header :is(.ax-activity-event, .ax-label):visible").first();
           await expect(timelineTitle, "Recent activity shows the invoice event title").toBeVisible();
           await captureSharedRegion(page, evidenceDirectory, {
             route: route.href,

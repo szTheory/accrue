@@ -8,6 +8,7 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
   alias AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios
   alias AccrueAdmin.Queries.Events
   alias AccrueAdmin.ScopedPath
+  alias AccrueAdmin.Live.DashboardLive
   alias AccrueAdmin.Live.EventLive
   alias AccrueAdmin.Storybook.AdminCatalogStory
   alias AccrueAdmin.Storybook.PaymentPageScenarios
@@ -18,7 +19,7 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
   @step_copy %{
     "activity-overview" =>
       {"Find the October invoice payment",
-       "Open the Invoice paid row in Riverside Dental’s activity. Check its recorded date to make sure it matches the October billing question."},
+       "Match INV-2026-1048 and its recorded date to Riverside Dental’s October invoice, then open the Invoice paid event."},
     "event-detail" =>
       {"Find the invoice linked to the event",
        "Use the invoice link on the event to open the bill associated with this payment."},
@@ -254,24 +255,7 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
     dashboard_events =
       invoice_events
       |> Enum.filter(&(&1.id == event.id))
-      |> Enum.map(fn row ->
-        %{
-          title: AccrueAdmin.Copy.billing_event_label(row.type),
-          event_type: row.type,
-          id: to_string(row.id),
-          at: row.inserted_at,
-          subject_type: row.subject_type,
-          subject_id: row.subject_id,
-          actor: row.actor_type,
-          actor_id: row.actor_id,
-          tone: AccrueAdmin.EventPresentation.for(row.type).tone,
-          href:
-            ScopedPath.build(mount_path, "/events/#{row.id}", scope, %{
-              "return" => dashboard_origin
-            }),
-          href_label: "Open event"
-        }
-      end)
+      |> DashboardLive.activity_items(scope, mount_path)
 
     dashboard_assigns =
       AccrueAdmin.Storybook.AdminCatalogActivityDevelopmentScenarios.assigns!(
@@ -524,7 +508,11 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
             label == "Back to Recent activity" and is_binary(href) ->
               {"activity-return", "#activity-return"}
 
-            label == "Invoice events" and is_binary(href) and
+            label in [
+              "Invoice events",
+              AccrueAdmin.Copy.billing_events_dashboard_history_link_label()
+            ] and
+              is_binary(href) and
                 String.starts_with?(href, "/billing/events") ->
               {"activity-related-destination",
                "../pages/audit_delivery?tab=event_collection_default"}

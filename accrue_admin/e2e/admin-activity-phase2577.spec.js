@@ -250,6 +250,8 @@ describePilot("Phase 257.7 activity pilot", () => {
     const eventUrl = new URL(eventHref, page.url());
     expect(eventUrl.pathname).toBe(`/billing/events/${eventId}`);
     expect(await eventItem.innerText()).toContain("Customer updated");
+    const recordDetails = eventItem.locator(".ax-activity-record-details > summary");
+    if (await recordDetails.count()) await recordDetails.click();
     expect(await eventItem.innerText()).toContain("Admin");
     expect(await eventItem.innerText()).toContain(customerId);
     await expect(page.locator(".ax-home-section .ax-section-head a")).toHaveText(
@@ -482,6 +484,7 @@ describePilot("Phase 257.7 activity pilot", () => {
     const actor = item.getByText("Unknown actor", { exact: true });
     const eventTime = item.locator("time").first();
     await expect(item).toBeVisible();
+    await item.locator(".ax-activity-record-details > summary").click();
     await expect(item).toContainText("Unknown actor");
     await expect(item).toContainText("Invoice payment failed");
     await expect(actor).toBeVisible();

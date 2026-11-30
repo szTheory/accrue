@@ -6,6 +6,7 @@ defmodule AccrueAdmin.Components.Timeline do
   use Phoenix.Component
 
   alias AccrueAdmin.Components.EventIcon
+  alias AccrueAdmin.Components.Icon
   alias AccrueAdmin.Components.IdBadge
   alias AccrueAdmin.Components.StatusBadge
   alias AccrueAdmin.Components.Timestamp
@@ -15,11 +16,12 @@ defmodule AccrueAdmin.Components.Timeline do
   attr(:label, :string, default: "Timeline")
   attr(:empty_label, :string, default: "No events yet")
   attr(:class, :string, default: nil)
+  attr(:variant, :atom, values: [:default, :activity], default: :default)
   attr(:id_suffix, :string, default: "")
 
   def timeline(assigns) do
     ~H"""
-    <section class={["ax-timeline", @class]} aria-label={@label}>
+    <section class={["ax-timeline", @class, @variant == :activity && "ax-dashboard-activity"]} aria-label={@label}>
       <ol :if={@items != []} class="ax-timeline-list">
         <li :for={item <- @items} class={["ax-timeline-item", Map.has_key?(item, :event_type) && "ax-timeline-item-with-icon"]}>
           <span :if={Map.has_key?(item, :event_type)} class="ax-timeline-marker" aria-hidden="true">
@@ -30,7 +32,7 @@ defmodule AccrueAdmin.Components.Timeline do
           <div class={["ax-timeline-card", Map.get(item, :subject_id) && "ax-timeline-record"]}>
             <div class="ax-timeline-header">
               <div>
-                <p class="ax-label">
+                <p class={if(@variant == :activity, do: "ax-activity-event", else: "ax-label")}>
                   <a
                     :if={title_link?(item)}
                     class="ax-link ax-timeline-title-link"
@@ -38,14 +40,17 @@ defmodule AccrueAdmin.Components.Timeline do
                     aria-label={"Open #{Map.get(item, :title, "billing")} event #{Map.get(item, :id, "")}"}
                   ><%= Map.get(item, :title, "Event") %></a>
                   <span :if={!title_link?(item)}><%= Map.get(item, :title, "Event") %></span>
+                  <span :if={@variant == :activity && Map.get(item, :subject_reference)} class="ax-activity-subject">
+                    <%= item.subject_reference %>
+                  </span>
                 </p>
                 <Timestamp.timestamp
-                  :if={match?(%DateTime{}, Map.get(item, :at)) && !dashboard_activity?(@class)}
+                  :if={match?(%DateTime{}, Map.get(item, :at))}
                   value={Map.get(item, :at)}
                   id={item_id("timestamp", item, @id_suffix)}
                 />
                 <time
-                  :if={Map.get(item, :at) && not match?(%DateTime{}, Map.get(item, :at)) && !dashboard_activity?(@class)}
+                  :if={Map.get(item, :at) && not match?(%DateTime{}, Map.get(item, :at))}
                   class="ax-timeline-time"
                   datetime={Map.get(item, :datetime)}
                 ><%= Map.get(item, :at) %></time>
@@ -53,41 +58,11 @@ defmodule AccrueAdmin.Components.Timeline do
               <StatusBadge.status_badge :if={Map.get(item, :status)} status={Map.get(item, :status)} tone={tone(item)} />
             </div>
 
-            <dl :if={Map.get(item, :subject_id) || actor_visible?(item)} class="ax-timeline-facts" aria-label="Event metadata">
-              <div :if={Map.get(item, :subject_id)} class="ax-timeline-fact">
-                <dt class="ax-timeline-fact-label"><%= subject_label(item) %></dt>
-                <dd class="ax-timeline-fact-value">
-                  <IdBadge.id_badge
-                    id={item_id("subject", item, @id_suffix)}
-                    variant="plain"
-                    id_value={to_string(Map.get(item, :subject_id))}
-                    copy_label={String.downcase(Map.get(item, :subject_type) || "record") <> " ID"}
-                    label={"Copy #{Map.get(item, :subject_type) || "record"} ID #{Map.get(item, :subject_id)}"}
-                  />
-                </dd>
-              </div>
-              <div :if={actor_visible?(item)} class="ax-timeline-fact">
-                <dt class="ax-timeline-fact-label">Actor</dt>
-                <dd class="ax-timeline-fact-value">
-                  <%= actor_label(item) %>
-                  <IdBadge.id_badge :if={Map.get(item, :actor_id)} id={item_id("actor", item, @id_suffix)} id_value={to_string(Map.get(item, :actor_id))} label="Copy actor ID" copy_label="actor ID" variant="plain" />
-                </dd>
-              </div>
-            </dl>
-            <div
-              :if={dashboard_activity?(@class) && Map.has_key?(item, :event_type) && Map.get(item, :at)}
-              class="ax-timeline-recorded-at"
-            >
-              <Timestamp.timestamp
-                :if={match?(%DateTime{}, Map.get(item, :at))}
-                value={Map.get(item, :at)}
-                id={item_id("timestamp", item, @id_suffix)}
-              />
-              <time
-                :if={not match?(%DateTime{}, Map.get(item, :at))}
-                class="ax-timeline-time"
-              ><%= Map.get(item, :at) %></time>
-            </div>
+            <details :if={@variant == :activity && event_facts?(item)} class="ax-activity-record-details">
+              <summary>Record details <Icon.icon name={:chevron_down} size="sm" /></summary>
+              <.event_facts item={item} id_suffix={@id_suffix} />
+            </details>
+            <.event_facts :if={@variant == :default && event_facts?(item)} item={item} id_suffix={@id_suffix} />
             <p :if={Map.get(item, :body)} class="ax-body"><%= Map.get(item, :body) %></p>
 
             <details :if={Map.get(item, :details)} class="ax-timeline-details" open={Map.get(item, :expanded, false)}>
@@ -106,6 +81,32 @@ defmodule AccrueAdmin.Components.Timeline do
 
       <p :if={@items == []} class="ax-body ax-timeline-empty"><%= @empty_label %></p>
     </section>
+    """
+  end
+
+  defp event_facts(assigns) do
+    ~H"""
+    <dl class="ax-timeline-facts" aria-label="Event metadata">
+      <div :if={Map.get(@item, :subject_id)} class="ax-timeline-fact">
+        <dt class="ax-timeline-fact-label"><%= subject_label(@item) %></dt>
+        <dd class="ax-timeline-fact-value">
+          <IdBadge.id_badge
+            id={item_id("subject", @item, @id_suffix)}
+            variant="plain"
+            id_value={to_string(@item.subject_id)}
+            copy_label={String.downcase(Map.get(@item, :subject_type) || "record") <> " ID"}
+            label={"Copy #{Map.get(@item, :subject_type) || "record"} ID #{@item.subject_id}"}
+          />
+        </dd>
+      </div>
+      <div :if={actor_visible?(@item)} class="ax-timeline-fact">
+        <dt class="ax-timeline-fact-label">Actor</dt>
+        <dd class="ax-timeline-fact-value">
+          <%= actor_label(@item) %>
+          <IdBadge.id_badge :if={Map.get(@item, :actor_id)} id={item_id("actor", @item, @id_suffix)} id_value={to_string(@item.actor_id)} label="Copy actor ID" copy_label="actor ID" variant="plain" />
+        </dd>
+      </div>
+    </dl>
     """
   end
 
@@ -137,7 +138,7 @@ defmodule AccrueAdmin.Components.Timeline do
     end
   end
 
-  defp dashboard_activity?(class), do: class == "ax-dashboard-activity"
+  defp event_facts?(item), do: Map.get(item, :subject_id) || actor_visible?(item)
 
   defp tone(item) do
     case Map.get(item, :tone) || Map.get(item, :status) do

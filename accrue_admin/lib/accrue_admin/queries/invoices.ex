@@ -87,6 +87,25 @@ defmodule AccrueAdmin.Queries.Invoices do
     end
   end
 
+  @doc false
+  def numbers_by_id(ids, owner_scope) do
+    ids = for id <- ids, {:ok, uuid} <- [Ecto.UUID.cast(id)], uniq: true, do: uuid
+
+    case ids do
+      [] ->
+        %{}
+
+      _ ->
+        Invoice
+        |> join(:inner, [invoice], customer in Customer, on: customer.id == invoice.customer_id)
+        |> scope_query(owner_scope)
+        |> where([invoice, _customer], invoice.id in ^ids and not is_nil(invoice.number))
+        |> select([invoice, _customer], {invoice.id, invoice.number})
+        |> Repo.all()
+        |> Map.new()
+    end
+  end
+
   @impl true
   def decode_filter(params) when is_map(params) do
     %{

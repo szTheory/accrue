@@ -8566,50 +8566,127 @@ html.accrue-admin::-webkit-scrollbar-thumb:hover,
   text-underline-offset: var(--ax-space-2xs);
 }
 .ax-timeline-record .ax-timeline-header > div { width: 100%; justify-content: flex-start; column-gap: var(--ax-space-md); }
-.ax-home .ax-timeline { max-inline-size: 52rem; }
+.ax-home-section:has(.ax-dashboard-activity) {
+  max-inline-size: 52rem;
+}
+
+.ax-dashboard-activity {
+  container: recent-activity / inline-size;
+}
+
+.ax-dashboard-activity .ax-timeline-list {
+  gap: 0;
+  border-block: 1px solid var(--ax-border);
+}
+
 .ax-dashboard-activity .ax-timeline-item {
-  display: block;
-  min-width: 0;
-  padding-block: var(--ax-space-md);
+  gap: var(--ax-space-sm);
+  padding-block: var(--ax-space-sm);
+}
+
+.ax-dashboard-activity .ax-timeline-item + .ax-timeline-item {
   border-block-start: 1px solid var(--ax-border);
 }
-.ax-dashboard-activity .ax-timeline-item:first-child {
-  padding-block-start: 0;
-  border-block-start: 0;
-}
+
 .ax-dashboard-activity .ax-timeline-item:not(:last-child)::before {
-  content: none;
   display: none;
 }
-.ax-dashboard-activity .ax-timeline-marker { display: none; }
-.ax-dashboard-activity .ax-timeline-card {
-  gap: var(--ax-space-sm);
+
+.ax-dashboard-activity .ax-timeline-marker {
+  display: grid;
+  place-items: center;
+  block-size: 44px;
+  margin-block-start: 0;
+}
+
+.ax-dashboard-activity .ax-timeline-card,
+.ax-dashboard-activity .ax-timeline-card:hover {
+  gap: 0;
   padding: 0;
   border: 0;
   background: transparent;
 }
-.ax-dashboard-activity .ax-timeline-header > div { display: block; }
-.ax-dashboard-activity .ax-timeline-header .ax-label {
-  display: block;
-  min-height: 0;
-  font: var(--ax-type-body-md-font);
-  font-weight: 600;
+
+.ax-dashboard-activity .ax-timeline-header > div {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--ax-space-md);
+  inline-size: 100%;
 }
-html.accrue-admin[data-admin-profile="accrue"] .ax-dashboard-activity .ax-timeline-header .ax-label,
-.psb-sandbox.accrue-admin .ax-dashboard-activity .ax-timeline-header .ax-label {
+
+.ax-activity-event {
+  display: grid;
+  min-inline-size: 0;
+  justify-items: start;
+  margin: 0;
+  font: var(--ax-type-body-md-font);
+  font-weight: 600; /* ax-type-exception: event is the primary action in the row */
+}
+
+html.accrue-admin[data-admin-profile="accrue"] .ax-activity-event,
+.psb-sandbox.accrue-admin .ax-activity-event {
   font: 600 var(--ax-type-lg)/1.25rem var(--ax-font-sans);
 }
+
+.ax-activity-subject {
+  color: var(--ax-muted);
+  font: var(--ax-type-body-sm-font);
+  margin-block-start: calc(-1 * var(--ax-space-2xs));
+}
+
 .ax-dashboard-activity .ax-timeline-title-link {
   min-width: 0;
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.ax-dashboard-activity .ax-timeline-recorded-at {
+
+.ax-dashboard-activity .ax-timestamp,
+.ax-activity-record-details {
   color: var(--ax-muted);
+}
+
+.ax-activity-record-details {
   font: var(--ax-type-body-sm-font);
 }
-.ax-dashboard-activity .ax-timeline-recorded-at .ax-timestamp { color: inherit; }
-.ax-dashboard-activity .ax-timeline-fact-value { overflow-wrap: anywhere; }
+
+.ax-activity-record-details > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ax-space-xs);
+  min-block-size: 44px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.ax-activity-record-details > summary::-webkit-details-marker { display: none; }
+.ax-activity-record-details > summary:hover { color: var(--ax-primary); }
+.ax-activity-record-details[open] > summary > .ax-icon { rotate: 180deg; }
+
+.ax-activity-record-details .ax-timeline-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  padding-block-end: var(--ax-space-xs);
+}
+
+.ax-activity-record-details .ax-timeline-fact {
+  display: grid;
+  align-content: start;
+  gap: 0;
+}
+
+.ax-activity-history {
+  justify-content: flex-end;
+}
+
+@container recent-activity (max-width: 30rem) {
+  .ax-dashboard-activity .ax-timeline-header > div {
+    flex-direction: column;
+    gap: 0;
+  }
+}
+
 .ax-timeline-record .ax-timestamp { color: var(--ax-muted); font: var(--ax-type-body-sm-font); }
 .ax-timeline-record .ax-timestamp-copy { padding-inline: 0; }
 .ax-timeline-record .ax-timeline-subject {

@@ -82,7 +82,7 @@ defmodule AccrueAdmin.Components.TimelineTest do
 
     html =
       render_component(&Timeline.timeline/1,
-        class: "ax-dashboard-activity",
+        variant: :activity,
         items: [
           %{
             id: 101,
@@ -90,6 +90,7 @@ defmodule AccrueAdmin.Components.TimelineTest do
             event_type: "invoice.updated",
             subject_type: "Invoice",
             subject_id: "in_exact_101",
+            subject_reference: "INV-2026-1048",
             actor: "admin",
             actor_id: "admin_exact_101",
             at: first_time,
@@ -119,5 +120,10 @@ defmodule AccrueAdmin.Components.TimelineTest do
     assert html =~ ~s(data-clipboard-text="admin_exact_101")
     assert html =~ "Nov 17, 2026 12:34:56 UTC"
     assert html =~ "Nov 17, 2026 12:35:57 UTC"
+
+    assert document |> Floki.find(".ax-activity-subject") |> Floki.text() |> String.trim() ==
+             "INV-2026-1048"
+
+    assert length(Floki.find(document, ".ax-activity-record-details:not([open])")) == 2
   end
 end
