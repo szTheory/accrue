@@ -126,3 +126,9 @@
   text-overflow: clip;
   white-space: normal;
 }
+
+/* Preserve an opted-in full-width sandbox inside the Playground's flex child. */
+#psb-playground [id$="-playground-preview"]:has(#psb-playground-sandbox.psb\:w-full) {
+  inline-size: 100%;
+  min-inline-size: 0;
+}

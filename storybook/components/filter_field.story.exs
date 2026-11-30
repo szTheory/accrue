@@ -7,9 +7,12 @@ defmodule AccrueAdmin.Storybook.Components.FilterField do
 
   def function, do: &DataTable.filter_field/1
 
+  # The compact form is an inline-size container. Give its preview a width to resolve against.
+  def container, do: {:div, class: "psb:w-full"}
+
   def template do
     """
-    <div class="ax-storybook-preview-surface">
+    <div class="ax-storybook-preview-surface psb:w-full">
       <div class="ax-data-table-filters ax-data-table-filters-compact">
         <.psb-variation/>
       </div>
