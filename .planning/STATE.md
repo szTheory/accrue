@@ -3,10 +3,10 @@ gsd_state_version: "1.0"
 milestone: v1.72
 status: Awaiting next milestone
 stopped_at: v1.72 audited and archived locally
-last_updated: "2026-11-30T15:05:18.889Z"
+last_updated: "2026-11-30T15:28:19.434Z"
 last_activity: 2026-11-29
 last_activity_desc: Milestone v1.72 completed and archived
-state_head: dc6bd0726137b80458fe5e7937537b56799cfa23
+state_head: c824f8ec18f8f89c3b00373cf4e864eacf109dfd
 progress:
   total_phases: 3
   completed_phases: 3
@@ -1017,6 +1017,7 @@ Last activity: 2026-11-29 — Milestone v1.72 completed and archived
 | 261130-cfc | Name the Storybook Accrue Admin | 2026-11-30 | c47760715 | Verified | [261130-cfc-name-the-storybook-accrue-admin](./quick/261130-cfc-name-the-storybook-accrue-admin/) |
 | 261130-d9f | Make Storybook Area indexes plain and unify Flow walkthroughs | 2026-11-30 | f0c87d3e2 | Verified | [261130-d9f-make-storybook-area-indexes-plain-and-na](./quick/261130-d9f-make-storybook-area-indexes-plain-and-na/) |
 | 261130-dyl | Keep Storybook preview search below the workbench header | 2026-11-30 | dc6bd0726 | Verified | [261130-dyl-keep-storybook-preview-search-below-the-](./quick/261130-dyl-keep-storybook-preview-search-below-the-/) |
+| 261130-e45 | Refine Audit Events filters and catalog their controls | 2026-11-30 | c824f8ec1 | Verified | [261130-e45-refine-audit-events-filters-and-show-the](./quick/261130-e45-refine-audit-events-filters-and-show-the/) |
 
 ### Roadmap Evolution
 
