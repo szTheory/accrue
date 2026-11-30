@@ -3,10 +3,10 @@ gsd_state_version: "1.0"
 milestone: v1.72
 status: Awaiting next milestone
 stopped_at: v1.72 audited and archived locally
-last_updated: "2026-11-30T15:38:00.780Z"
+last_updated: "2026-11-30T16:04:14.641Z"
 last_activity: 2026-11-29
 last_activity_desc: Milestone v1.72 completed and archived
-state_head: f518c1d83284bb8a21cae5a1fddae736d2012ffa
+state_head: a37f12556d364d717bc509f9cb22e667403a755b
 progress:
   total_phases: 3
   completed_phases: 3
@@ -1019,6 +1019,7 @@ Last activity: 2026-11-29 — Milestone v1.72 completed and archived
 | 261130-dyl | Keep Storybook preview search below the workbench header | 2026-11-30 | dc6bd0726 | Verified | [261130-dyl-keep-storybook-preview-search-below-the-](./quick/261130-dyl-keep-storybook-preview-search-below-the-/) |
 | 261130-e45 | Refine Audit Events filters and catalog their controls | 2026-11-30 | c824f8ec1 | Verified | [261130-e45-refine-audit-events-filters-and-show-the](./quick/261130-e45-refine-audit-events-filters-and-show-the/) |
 | 261130-ekm | Fix the Filter Field Storybook specimen width | 2026-11-30 | f518c1d83 | Verified | [261130-ekm-fix-the-filter-field-storybook-specimen-](./quick/261130-ekm-fix-the-filter-field-storybook-specimen-/) |
+| 261130-f4j | Standardize Phoenix Storybook primitive previews and code samples | 2026-11-30 | a37f12556 | Verified | [261130-f4j-standardize-phoenix-storybook-primitive-](./quick/261130-f4j-standardize-phoenix-storybook-primitive-/) |
 
 ### Roadmap Evolution
 

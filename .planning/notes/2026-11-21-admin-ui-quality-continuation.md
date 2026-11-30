@@ -72,6 +72,8 @@ Use this as the shared terminology in OpenGSD planning, Storybook navigation, de
 
 **Sections** are named regions within screens and are mapped separately. **Component** is a code-level implementation term, not another catalog level: a component can implement a primitive, a pattern, or a larger composition. Design tokens support these tiers. Reuse these names rather than inventing parallel terms; when an artifact drifts, reconcile it to this glossary.
 
+Use Phoenix Storybook's native variations for Primitive stories. Show each example beside its code sample when the workbench has room for two panes, and put the code directly below the example at narrower widths. Reuse the shared layout and check the preview against its own pane edges. Keep overlays inside their isolated previews.
+
 ## Revised v1.71 proposal: adversarial Storybook slices
 
 **Status: approved 2026-11-21.** The owner approved the v1.71 direction and phase order after the kickoff review. v1.70 remains archived. The user’s direction keeps the Admin UI as an ongoing quality program: systematically inspect the existing job catalog in Phoenix Storybook, correct real task-flow misunderstandings, improve plain domain language and layout, and make shared primitives/patterns more coherent. Existing UI is clay to reshape. Do not call the interface complete because a milestone ends, and do not make a blanket screenshot count the goal.
