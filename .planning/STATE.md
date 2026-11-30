@@ -3,10 +3,10 @@ gsd_state_version: "1.0"
 milestone: v1.72
 status: Awaiting next milestone
 stopped_at: v1.72 audited and archived locally
-last_updated: "2026-11-30T16:47:53.817Z"
+last_updated: "2026-11-30T16:58:40.022Z"
 last_activity: 2026-11-29
 last_activity_desc: Milestone v1.72 completed and archived
-state_head: 2b856cd4a22b3e97d6ea0aca1c5e2878ef72d50d
+state_head: b0fb5157bf713982f0ac7864ccc44a8f740b5307
 progress:
   total_phases: 3
   completed_phases: 3
@@ -1024,6 +1024,7 @@ Last activity: 2026-11-29 — Milestone v1.72 completed and archived
 | 261130-ft9 | Show production Page Headers and move actions below the description | 2026-11-30 | 80aa39c08 | Verified | [261130-ft9-reuse-the-live-subscriptions-description](./quick/261130-ft9-reuse-the-live-subscriptions-description/) |
 | 261130-g1l | Keep the Page Header gallery production-backed | 2026-11-30 | 9def87b41 | Verified | [261130-g1l-remove-the-invented-subscriptions-action](./quick/261130-g1l-remove-the-invented-subscriptions-action/) |
 | 261130-g50 | Remove redundant descriptions from Admin screen headers | 2026-11-30 | 2b856cd4a | Verified | [261130-g50-remove-redundant-descriptions-from-admin](./quick/261130-g50-remove-redundant-descriptions-from-admin/) |
+| 261130-gjq | Label and compact the sidebar display preferences | 2026-11-30 | b0fb5157b | Verified | [261130-gjq-label-and-compact-the-sidebar-display-pr](./quick/261130-gjq-label-and-compact-the-sidebar-display-pr/) |
 
 ### Roadmap Evolution
 
