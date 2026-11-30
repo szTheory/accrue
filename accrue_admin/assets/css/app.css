@@ -943,10 +943,11 @@ button {
 }
 
 .ax-sidebar-preferences {
+  --ax-sidebar-preference-height: 2rem;
   display: grid;
-  gap: var(--ax-space-xs);
-  padding-block-end: var(--ax-space-md);
-  margin-block-end: var(--ax-space-md);
+  gap: var(--ax-space-2xs);
+  padding-block-end: var(--ax-space-sm);
+  margin-block-end: var(--ax-space-sm);
   border-bottom: 1px solid var(--ax-border);
 }
 
@@ -956,7 +957,8 @@ button {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ax-space-2xs) var(--ax-space-xs);
+  gap: var(--ax-space-2xs);
+  padding-inline-start: var(--ax-sidebar-label-inset);
 }
 
 .ax-sidebar-theme > span {
@@ -970,8 +972,8 @@ button {
 
 .ax-sidebar-preferences .ax-theme-picker-option {
   justify-content: center;
-  min-inline-size: 2rem;
-  min-block-size: 2rem;
+  min-inline-size: 1.5rem;
+  min-block-size: calc(var(--ax-sidebar-preference-height) - 8px);
   padding: var(--ax-space-2xs);
 }
 
@@ -985,8 +987,8 @@ button {
 }
 
 .ax-sidebar-preferences .ax-time-preference select {
-  min-block-size: 2.375rem;
-  min-inline-size: 4.5rem;
+  min-block-size: var(--ax-sidebar-preference-height);
+  min-inline-size: 4rem;
   padding-inline: var(--ax-space-xs) var(--ax-space-lg);
   font: var(--ax-type-label-sm-font);
 }
@@ -996,7 +998,14 @@ button {
 }
 
 @media (pointer: coarse) {
-  .ax-sidebar-preferences .ax-theme-picker-option,
+  .ax-sidebar-preferences {
+    --ax-sidebar-preference-height: 3.25rem;
+  }
+
+  .ax-sidebar-preferences .ax-theme-picker-option {
+    min-inline-size: 2rem;
+  }
+
   .ax-sidebar-preferences .ax-time-preference select {
     min-block-size: 2.75rem;
   }

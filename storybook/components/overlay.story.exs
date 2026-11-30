@@ -10,7 +10,6 @@ defmodule AccrueAdmin.Storybook.Components.Overlay do
   alias PhoenixStorybook.Stories.Variation
 
   def component, do: __MODULE__
-  def layout, do: :one_column
 
   # Overlays use a body-level portal and fixed positioning. Isolate this story
   # in its own document so the backdrop, focus trap, and scroll lock stay inside

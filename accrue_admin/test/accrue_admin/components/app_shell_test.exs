@@ -37,7 +37,7 @@ defmodule AccrueAdmin.Components.AppShellTest do
     refute html =~ "ax-topbar-brand-chip"
     refute html =~ ~s(<h1 class="ax-heading">)
     refute html =~ "Internal billing operations"
-    assert html =~ ~s(<label for="admin-time-preference">Time display</label>)
+    assert html =~ ~s(<label for="admin-time-preference">Time zone display</label>)
     assert html =~ ~s(<select id="admin-time-preference" data-time-preference)
     assert html =~ ~s(value="local">Local</option>)
     assert html =~ ~s(value="utc">UTC</option>)

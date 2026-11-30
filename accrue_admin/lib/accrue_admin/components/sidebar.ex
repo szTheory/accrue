@@ -79,12 +79,11 @@ defmodule AccrueAdmin.Components.Sidebar do
         </div>
 
         <div class="ax-time-preference">
-          <label for={"admin-time-preference#{@dom_id_suffix}"}>Time display</label>
+          <label for={"admin-time-preference#{@dom_id_suffix}"}>Time zone display</label>
           <div class="ax-time-preference-control">
             <select
               id={"admin-time-preference#{@dom_id_suffix}"}
               data-time-preference
-              aria-label="Timestamp display timezone"
             >
               <option value="local">Local</option>
               <option value="utc">UTC</option>

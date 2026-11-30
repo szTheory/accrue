@@ -1,46 +1,53 @@
 defmodule AccrueAdmin.Storybook.Components.FilterChip do
   @moduledoc false
-  use PhoenixStorybook.Story, :page
+  use PhoenixStorybook.Story, :component
+  use Phoenix.Component
 
   alias AccrueAdmin.Components.FilterChipBar
-  alias AccrueAdmin.Storybook.PreviewSurface
+  alias PhoenixStorybook.Stories.Variation
 
-  def navigation do
-    [{:applied, "Applied"}, {:long_value, "Long record ID"}, {:removed, "Removed"}]
+  def function, do: &__MODULE__.filter_chip_example/1
+
+  def variations do
+    [
+      %Variation{id: :applied, description: "Applied", attributes: %{item: event_type_chip()}},
+      %Variation{
+        id: :long_value,
+        description: "Long record ID",
+        attributes: %{item: record_id_chip()}
+      },
+      %Variation{id: :removed, description: "Removed", attributes: %{item: nil}}
+    ]
   end
 
-  def render(assigns) do
-    assigns = assign(assigns, :item, chip(to_string(assigns[:tab])))
+  attr(:item, :map, default: nil)
 
+  def filter_chip_example(assigns) do
     ~H"""
-    <PreviewSurface.preview_surface>
-      <div class="ax-event-filter-results">
-        <FilterChipBar.filter_chip :if={@item} item={@item} />
-        <p :if={!@item} class="ax-body-sm" role="status">No filters applied</p>
-      </div>
-    </PreviewSurface.preview_surface>
+    <div class="ax-event-filter-results">
+      <FilterChipBar.filter_chip :if={@item} item={@item} />
+      <p :if={!@item} class="ax-body-sm" role="status">No filters applied</p>
+    </div>
     """
   end
 
-  defp chip("removed"), do: nil
-
-  defp chip("long_value") do
+  defp record_id_chip do
     %{
       id: :subject_id,
       label: "Record ID",
       value: "45dee226-7bd3-4d84-8c5c-7883eb488a9f",
       tone: :slate,
-      remove_href: "?tab=removed"
+      remove_href: "#removed"
     }
   end
 
-  defp chip(_) do
+  defp event_type_chip do
     %{
       id: :type,
       label: "Event type",
       value: "invoice.paid",
       tone: :slate,
-      remove_href: "?tab=removed"
+      remove_href: "#removed"
     }
   end
 end

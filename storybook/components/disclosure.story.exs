@@ -1,45 +1,43 @@
 defmodule AccrueAdmin.Storybook.Components.Disclosure do
   @moduledoc false
-  use PhoenixStorybook.Story, :page
-
-  alias AccrueAdmin.Storybook.PreviewSurface
+  use PhoenixStorybook.Story, :component
 
   alias AccrueAdmin.Components.Disclosure
   alias PhoenixStorybook.Stories.Variation
 
-  @examples [
-    {:collapsed, "Collapsed"},
-    {:expanded, "Expanded"},
-    {:long_label, "Long label"}
-  ]
+  def function, do: &Disclosure.summary/1
 
-  def doc, do: "Open a disclosure to see related information in place."
-  def function, do: &__MODULE__.render/1
-  def navigation, do: Enum.map(@examples, fn {id, label} -> {id, label, nil} end)
+  def template, do: disclosure_template(false)
 
-  def variations,
-    do: Enum.map(@examples, fn {id, label} -> %Variation{id: id, description: label} end)
+  def variations do
+    [
+      %Variation{
+        id: :collapsed,
+        description: "Collapsed",
+        attributes: %{label: "Billing references"}
+      },
+      %Variation{
+        id: :expanded,
+        description: "Expanded",
+        attributes: %{label: "Billing references"},
+        template: disclosure_template(true)
+      },
+      %Variation{
+        id: :long_label,
+        description: "Long label",
+        attributes: %{
+          label: "Billing references for Riverside Dental’s October invoice adjustment"
+        }
+      }
+    ]
+  end
 
-  def render(assigns) do
-    tab = to_string(assigns[:tab])
-
-    assigns =
-      assign(assigns,
-        opened?: tab == "expanded",
-        label:
-          if(tab == "long_label",
-            do: "Billing references for Riverside Dental’s October invoice adjustment",
-            else: "Billing references"
-          )
-      )
-
-    ~H"""
-    <PreviewSurface.preview_surface>
-      <details class="ax-detail-section" open={@opened?} data-role="disclosure-specimen">
-        <Disclosure.summary label={@label} />
-        <p class="ax-body">Riverside Dental requested a $31.60 adjustment to invoice INV-2026-1048.</p>
-      </details>
-    </PreviewSurface.preview_surface>
+  defp disclosure_template(open?) do
+    """
+    <details class="ax-detail-section" open={#{open?}} data-role="disclosure-specimen">
+      <.psb-variation/>
+      <p class="ax-body">Riverside Dental requested a $31.60 adjustment to invoice INV-2026-1048.</p>
+    </details>
     """
   end
 end
