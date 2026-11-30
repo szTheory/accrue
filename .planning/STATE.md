@@ -3,10 +3,10 @@ gsd_state_version: "1.0"
 milestone: v1.72
 status: Awaiting next milestone
 stopped_at: v1.72 audited and archived locally
-last_updated: "2026-11-30T17:32:43.340Z"
+last_updated: "2026-11-30T17:42:29.230Z"
 last_activity: 2026-11-29
 last_activity_desc: Milestone v1.72 completed and archived
-state_head: c40181d0d1719ea29d1edb8db073b1d25908e8c6
+state_head: 98f4128a229ba0e2b501b75b286543dcfd6873c2
 progress:
   total_phases: 3
   completed_phases: 3
@@ -1029,6 +1029,7 @@ Last activity: 2026-11-29 — Milestone v1.72 completed and archived
 | 261130-gv8 | Shorten global search and show connection status as a toast | 2026-11-30 | 72f2b505d | Verified | [261130-gv8-shorten-global-search-and-show-connectio](./quick/261130-gv8-shorten-global-search-and-show-connectio/) |
 | 261130-h0y | Add Active organization variant to the Sidebar story | 2026-11-30 | f60e66802 | Verified | [261130-h0y-add-active-organization-variant-to-the-s](./quick/261130-h0y-add-active-organization-variant-to-the-s/) |
 | 261130-h4w | Simplify main screen headers, order Storybook, and catalog display preferences | 2026-11-30 | c40181d0d | Verified | [261130-h4w-simplify-main-screen-headers-and-order-s](./quick/261130-h4w-simplify-main-screen-headers-and-order-s/) |
+| 261130-hfu | Clarify subscription details and organize Storybook screens and areas | 2026-11-30 | 98f4128a2 | Verified | [261130-hfu-bring-subscription-status-and-actions-ab](./quick/261130-hfu-bring-subscription-status-and-actions-ab/) |
 
 ### Roadmap Evolution
 
