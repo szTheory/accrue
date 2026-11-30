@@ -285,8 +285,7 @@ test.describe("Phase 257.11 customer investigation", () => {
       await expect(stepUpPreview).toBeVisible();
       await expect(stepUpPreview).toHaveAttribute("data-target-subscription-id", SUBSCRIPTION_ID);
       await expect(stepUpPreview).toHaveAttribute("data-target-organization-id", CUSTOMER_ORG_ID);
-      await expect(stepUp).toContainText("Step-up required");
-      await expect(stepUp).toContainText("does not request or verify a code");
+      await expect(stepUpPreview.getByRole("heading", { name: "Verify your identity" })).toBeVisible();
       await expect(stepUp.locator("[data-ax-overlay-shell]")).toHaveCount(0);
 
       const dispatching = flow.locator('[data-flow-step="dispatch"]');

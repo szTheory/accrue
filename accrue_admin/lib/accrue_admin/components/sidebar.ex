@@ -16,12 +16,14 @@ defmodule AccrueAdmin.Components.Sidebar do
 
   use Phoenix.Component
 
-  alias AccrueAdmin.Components.Icon
+  alias AccrueAdmin.Components.{Icon, ThemePicker}
 
   attr(:brand, :map, required: true)
   attr(:current_path, :string, required: true)
   attr(:dom_id_suffix, :string, default: "")
   attr(:items, :list, required: true)
+  attr(:theme, :string, default: "system")
+  attr(:active_organization_name, :any, default: nil)
 
   def sidebar(assigns) do
     ~H"""
@@ -65,6 +67,33 @@ defmodule AccrueAdmin.Components.Sidebar do
         </button>
       </div>
 
+      <.active_organization name={@active_organization_name} />
+
+      <div class="ax-sidebar-preferences" role="group" aria-label="Display preferences">
+        <p :if={@brand[:theme_forced?]} class="ax-label" role="status" data-role="admin-theme-forced">
+          <%= String.capitalize(@theme) %> theme set by host
+        </p>
+        <div :if={!@brand[:theme_forced?]} class="ax-sidebar-theme">
+          <span>Theme</span>
+          <ThemePicker.theme_picker theme={@theme} />
+        </div>
+
+        <div class="ax-time-preference">
+          <label for={"admin-time-preference#{@dom_id_suffix}"}>Time display</label>
+          <div class="ax-time-preference-control">
+            <select
+              id={"admin-time-preference#{@dom_id_suffix}"}
+              data-time-preference
+              aria-label="Timestamp display timezone"
+            >
+              <option value="local">Local</option>
+              <option value="utc">UTC</option>
+            </select>
+            <Icon.icon name={:chevron_down} size="sm" />
+          </div>
+        </div>
+      </div>
+
       <nav class="ax-sidebar-nav ax-primary-nav">
         <%= for {group, items, group_meta} <- grouped_items(@items) do %>
           <section
@@ -86,15 +115,33 @@ defmodule AccrueAdmin.Components.Sidebar do
               id={"sidebar-group-links-#{slugify(group)}#{@dom_id_suffix}"}
               class="ax-sidebar-group-links"
             >
-              <.link :for={item <- items} navigate={item.href} class={nav_class(item, @current_path)}>
-                <Icon.icon name={item.icon} size="sm" class="ax-sidebar-link-icon" />
-                <span class="ax-sidebar-link-label"><%= item.label %></span>
-              </.link>
+              <%= for item <- items do %>
+                <% current? = current_item?(item, @current_path) %>
+                <.link
+                  navigate={item.href}
+                  class={["ax-sidebar-link", current? && "ax-sidebar-link-active"]}
+                  aria-current={if current?, do: "page"}
+                >
+                  <Icon.icon name={item.icon} size="sm" class="ax-sidebar-link-icon" />
+                  <span class="ax-sidebar-link-label"><%= item.label %></span>
+                </.link>
+              <% end %>
             </div>
           </section>
         <% end %>
       </nav>
     </aside>
+    """
+  end
+
+  attr(:name, :any, required: true)
+
+  def active_organization(assigns) do
+    ~H"""
+    <div :if={@name} class="ax-active-organization" role="status">
+      <span class="ax-active-org-label">Active organization</span>
+      <span class="ax-active-org-name"><%= @name %></span>
+    </div>
     """
   end
 
@@ -160,21 +207,14 @@ defmodule AccrueAdmin.Components.Sidebar do
     |> String.trim("-")
   end
 
-  defp nav_class(item, current_path) do
+  defp current_item?(item, current_path) do
     current_path_root = current_path |> URI.parse() |> Map.get(:path) |> Kernel.||("")
     item_root = item.href |> URI.parse() |> Map.get(:path) |> Kernel.||("")
 
-    active? =
-      if Map.get(item, :exact, false) do
-        current_path_root == item_root
-      else
-        current_path_root == item_root or String.starts_with?(current_path_root, item_root <> "/")
-      end
-
-    if active? do
-      "ax-sidebar-link ax-sidebar-link-active"
+    if Map.get(item, :exact, false) do
+      current_path_root == item_root
     else
-      "ax-sidebar-link"
+      current_path_root == item_root or String.starts_with?(current_path_root, item_root <> "/")
     end
   end
 end

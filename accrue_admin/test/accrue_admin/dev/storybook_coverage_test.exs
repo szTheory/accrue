@@ -2774,12 +2774,12 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     assert collection_html =~ "screen.coupon.collection"
     assert collection_html =~ "Annual discount"
-    assert collection_html =~ "data-storybook-static-sample"
-    assert collection_html =~ "collection filters and unavailable-state Retry are omitted"
+    refute collection_html =~ "data-storybook-static-sample"
+    refute collection_html =~ "Ownership and evidence"
     refute collection_html =~ "data-ax-page-filter-toolbar"
     assert collection_production_html =~ "data-ax-page-filter-toolbar"
     assert detail_html =~ "Annual discount"
-    assert detail_html =~ "data-storybook-static-sample"
+    refute detail_html =~ "data-storybook-static-sample"
     assert detail_html =~ "ANNUAL15"
 
     annual_coupon_id = AdminCatalogCommercialScenarios.annual_coupon_id()
@@ -2861,7 +2861,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     assert no_codes =~ AccrueAdmin.Copy.coupon_detail_promotion_codes_empty()
     assert unavailable =~ "Coupon record unavailable"
-    assert unavailable =~ "data-storybook-static-sample"
+    refute unavailable =~ "data-storybook-static-sample"
     refute unavailable =~ ~s(phx-click="retry_read")
     assert unavailable_production_html =~ ~s(phx-click="retry_read")
     assert missing =~ AccrueAdmin.Copy.Coupon.coupon_unknown_value()
@@ -2890,7 +2890,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert Floki.find(area_html, "[data-catalog-child='#{collection.id}']") != []
     assert Floki.find(area_html, "[data-catalog-child='#{detail.id}']") != []
     assert Floki.find(area_html, "[data-catalog-child='flow.coupon-review']") != []
-    assert Floki.text(area_html) =~ "navigation context only"
+    assert Floki.text(area_html) =~ "Look up the terms of a coupon"
 
     flow = AdminCatalog.entry!("flow.coupon-review")
     assert flow.flow_contract.return_context.entry_id == collection.id
@@ -2907,6 +2907,13 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert flow_html =~ ~s(data-flow-step="coupon-review")
     assert flow_html =~ ~s(data-flow-step="coupon-return")
     assert flow_html =~ ~s(data-catalog-return="#{collection.id}")
+    [walkthrough] = Floki.find(Floki.parse_document!(flow_html), "[data-flow-entry]")
+    assert Floki.text(walkthrough) =~ "Admin preview"
+
+    assert Floki.find(
+             walkthrough,
+             "[data-storybook-static-sample], [aria-label='Ownership and evidence']"
+           ) == []
 
     assert Enum.map(Commercial.variations(), & &1.id) != []
 
@@ -4018,8 +4025,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
                Customer.render(%{tab: scenario}) |> Phoenix.HTML.safe_to_string()
 
       assert variation.attributes == attributes
-      assert variation.note =~ attributes.proof_lane
-      assert variation.note =~ "no host person lookup"
+      assert variation.note in [nil, ""]
       assert story_html =~ "Viewing scope"
       assert story_html =~ "Billed owner"
       assert story_html =~ "Customer record ID"
@@ -4227,7 +4233,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
         )
 
       assert story_html =~ production_page_html
-      assert variation.note =~ "no host person lookup"
+      assert variation.note in [nil, ""]
 
       owner_row =
         production_page_html
@@ -5619,7 +5625,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
       assert normalize_generated_ids.(story_html) == rerendered_story_html
       assert variation.attributes == attributes
-      assert variation.note =~ attributes.proof_lane
+      assert variation.note in [nil, ""]
       assert story_html =~ "Access scope"
       assert story_html =~ "Billed account record ID"
       assert story_html =~ "Payment record ID"
@@ -6595,7 +6601,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert Floki.find(unavailable, "[data-role='webhook-unavailable']") != []
     assert Floki.text(returned) =~ event_id
     assert Floki.text(returned) =~ "Needs replay"
-    assert flow_html =~ "A queue request is not proof of provider receipt or processing."
+    assert flow_html =~ "A request in the queue still needs a delivery attempt."
 
     assert flow.flow_contract.return_context.href ==
              "/pages/audit_delivery?tab=webhook_collection_default"
@@ -6715,7 +6721,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert flow.flow_contract.evidence =~
              "A queue request is not proof of provider receipt or processing."
 
-    assert flow_html =~ "A queue request is not proof of provider receipt or processing."
+    assert flow_html =~ "A request in the queue still needs a delivery attempt."
     assert area_html =~ ~s(data-catalog-child="#{collection.id}")
     assert area_html =~ ~s(data-catalog-child="#{flow.id}")
     assert AdminCatalogStory.metadata(flow.id) == flow

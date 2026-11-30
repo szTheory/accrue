@@ -1,8 +1,8 @@
 {
   "entries": [
     {
-      "key": "/components/subscription_detail||active",
-      "url": "/dev/storybook/components/subscription_detail?variation_id=active",
+      "key": "/groups/subscription_detail||active",
+      "url": "/dev/storybook/groups/subscription_detail?variation_id=active",
       "expected": {
         "identity": {
           "actor": "vendor billing support operator",
@@ -34,20 +34,20 @@
           ]
         }
       },
-      "proof_lane": "static render",
-      "story_path": "/components/subscription_detail",
-      "job": "understand subscription state and choose a supported next action",
-      "variation_id": "active",
-      "actor": "vendor billing support operator",
-      "input_source": "deterministic Cadence scenario facts",
       "production_renderer": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
+      "actor": "vendor billing support operator",
+      "job": "understand subscription state and choose a supported next action",
+      "input_source": "deterministic Cadence scenario facts",
+      "proof_lane": "static render",
+      "story_path": "/groups/subscription_detail",
+      "variation_id": "active",
       "depends_on": [
         "accrue_admin/lib/accrue_admin/dev/storybook.ex",
         "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
         "accrue_admin/storybook/_support/subscription_manifest.ex",
         "accrue_admin/storybook/_support/subscription_scenarios.ex",
         "dev_support/ui_scenarios/cadence_subscriptions.exs",
-        "storybook/components/subscription_detail.story.exs"
+        "storybook/groups/subscription_detail.story.exs"
       ],
       "route_variation_id": "active",
       "scenario_id": "active",
@@ -57,8 +57,8 @@
       "curation_classification": null
     },
     {
-      "key": "/components/subscription_detail||braintree_pruned",
-      "url": "/dev/storybook/components/subscription_detail?variation_id=braintree_pruned",
+      "key": "/groups/subscription_detail||braintree_pruned",
+      "url": "/dev/storybook/groups/subscription_detail?variation_id=braintree_pruned",
       "expected": {
         "identity": {
           "actor": "vendor billing support operator",
@@ -90,31 +90,31 @@
           ]
         }
       },
-      "proof_lane": "static render",
-      "story_path": "/components/subscription_detail",
-      "job": "understand subscription state and choose a supported next action",
-      "variation_id": "braintree_pruned",
-      "actor": "vendor billing support operator",
-      "input_source": "deterministic Cadence scenario facts",
       "production_renderer": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
+      "actor": "vendor billing support operator",
+      "job": "understand subscription state and choose a supported next action",
+      "input_source": "deterministic Cadence scenario facts",
+      "proof_lane": "static render",
+      "story_path": "/groups/subscription_detail",
+      "variation_id": "braintree_pruned",
       "depends_on": [
         "accrue_admin/lib/accrue_admin/dev/storybook.ex",
         "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
         "accrue_admin/storybook/_support/subscription_manifest.ex",
         "accrue_admin/storybook/_support/subscription_scenarios.ex",
         "dev_support/ui_scenarios/cadence_subscriptions.exs",
-        "storybook/components/subscription_detail.story.exs"
+        "storybook/groups/subscription_detail.story.exs"
       ],
       "route_variation_id": "braintree_pruned",
       "scenario_id": "braintree_pruned",
       "composition_tier": "component",
       "group_id": null,
-      "curation_record": "CUR-254-04",
-      "curation_classification": "provider-boundary negative"
+      "curation_record": null,
+      "curation_classification": null
     },
     {
-      "key": "/components/subscription_detail||dunning_active",
-      "url": "/dev/storybook/components/subscription_detail?variation_id=dunning_active",
+      "key": "/groups/subscription_detail||dunning_active",
+      "url": "/dev/storybook/groups/subscription_detail?variation_id=dunning_active",
       "expected": {
         "identity": {
           "actor": "vendor billing support operator",
@@ -146,31 +146,31 @@
           ]
         }
       },
-      "proof_lane": "static render",
-      "story_path": "/components/subscription_detail",
-      "job": "understand subscription state and choose a supported next action",
-      "variation_id": "dunning_active",
-      "actor": "vendor billing support operator",
-      "input_source": "deterministic Cadence scenario facts",
       "production_renderer": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
+      "actor": "vendor billing support operator",
+      "job": "understand subscription state and choose a supported next action",
+      "input_source": "deterministic Cadence scenario facts",
+      "proof_lane": "static render",
+      "story_path": "/groups/subscription_detail",
+      "variation_id": "dunning_active",
       "depends_on": [
         "accrue_admin/lib/accrue_admin/dev/storybook.ex",
         "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
         "accrue_admin/storybook/_support/subscription_manifest.ex",
         "accrue_admin/storybook/_support/subscription_scenarios.ex",
         "dev_support/ui_scenarios/cadence_subscriptions.exs",
-        "storybook/components/subscription_detail.story.exs"
+        "storybook/groups/subscription_detail.story.exs"
       ],
       "route_variation_id": "dunning_active",
       "scenario_id": "dunning_active",
       "composition_tier": "component",
       "group_id": null,
-      "curation_record": "CUR-254-05",
-      "curation_classification": "recovery-claim drift"
+      "curation_record": null,
+      "curation_classification": null
     },
     {
-      "key": "/components/subscription_detail||incomplete_evidence",
-      "url": "/dev/storybook/components/subscription_detail?variation_id=incomplete_evidence",
+      "key": "/groups/subscription_detail||incomplete_evidence",
+      "url": "/dev/storybook/groups/subscription_detail?variation_id=incomplete_evidence",
       "expected": {
         "identity": {
           "actor": "vendor billing support operator",
@@ -202,20 +202,20 @@
           ]
         }
       },
-      "proof_lane": "static render",
-      "story_path": "/components/subscription_detail",
-      "job": "understand subscription state and choose a supported next action",
-      "variation_id": "incomplete_evidence",
-      "actor": "vendor billing support operator",
-      "input_source": "deterministic Cadence scenario facts",
       "production_renderer": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
+      "actor": "vendor billing support operator",
+      "job": "understand subscription state and choose a supported next action",
+      "input_source": "deterministic Cadence scenario facts",
+      "proof_lane": "static render",
+      "story_path": "/groups/subscription_detail",
+      "variation_id": "incomplete_evidence",
       "depends_on": [
         "accrue_admin/lib/accrue_admin/dev/storybook.ex",
         "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
         "accrue_admin/storybook/_support/subscription_manifest.ex",
         "accrue_admin/storybook/_support/subscription_scenarios.ex",
         "dev_support/ui_scenarios/cadence_subscriptions.exs",
-        "storybook/components/subscription_detail.story.exs"
+        "storybook/groups/subscription_detail.story.exs"
       ],
       "route_variation_id": "incomplete_evidence",
       "scenario_id": "incomplete_evidence",
@@ -225,8 +225,8 @@
       "curation_classification": null
     },
     {
-      "key": "/components/subscription_detail||scheduled_cancellation",
-      "url": "/dev/storybook/components/subscription_detail?variation_id=scheduled_cancellation",
+      "key": "/groups/subscription_detail||scheduled_cancellation",
+      "url": "/dev/storybook/groups/subscription_detail?variation_id=scheduled_cancellation",
       "expected": {
         "identity": {
           "actor": "vendor billing support operator",
@@ -258,20 +258,20 @@
           ]
         }
       },
-      "proof_lane": "static render",
-      "story_path": "/components/subscription_detail",
-      "job": "understand subscription state and choose a supported next action",
-      "variation_id": "scheduled_cancellation",
-      "actor": "vendor billing support operator",
-      "input_source": "deterministic Cadence scenario facts",
       "production_renderer": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
+      "actor": "vendor billing support operator",
+      "job": "understand subscription state and choose a supported next action",
+      "input_source": "deterministic Cadence scenario facts",
+      "proof_lane": "static render",
+      "story_path": "/groups/subscription_detail",
+      "variation_id": "scheduled_cancellation",
       "depends_on": [
         "accrue_admin/lib/accrue_admin/dev/storybook.ex",
         "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
         "accrue_admin/storybook/_support/subscription_manifest.ex",
         "accrue_admin/storybook/_support/subscription_scenarios.ex",
         "dev_support/ui_scenarios/cadence_subscriptions.exs",
-        "storybook/components/subscription_detail.story.exs"
+        "storybook/groups/subscription_detail.story.exs"
       ],
       "route_variation_id": "scheduled_cancellation",
       "scenario_id": "scheduled_cancellation",
@@ -283,17 +283,17 @@
   ],
   "schema_version": 1,
   "source_digests": {
-    "accrue_admin/lib/accrue_admin/dev/component_registry.ex": "18a609b1f5780bd1871eb8734e5ee402e44297c9a045d1c8754d6dfd2060d06b",
+    "accrue_admin/lib/accrue_admin/dev/component_registry.ex": "c89dc8001809b7edd0f496cb64ca7b0f9684b12d656be9eeca32e70df60b601e",
     "accrue_admin/lib/accrue_admin/dev/storybook.ex": "2cea8b08edad6d18383220b23c020e0fbbf7ca7c2c8a884729270779ecfa983d",
-    "accrue_admin/lib/accrue_admin/live/subscription_live.ex": "2dc6002fc40d9b8b3c7214d376e8a01bad85e50703b66bfe0f88a3e78cc4ae5f",
+    "accrue_admin/lib/accrue_admin/live/subscription_live.ex": "4974356863912c54d115bfa982addf77cc1a435f03c1fc9ab19bea8ead17593a",
     "accrue_admin/lib/accrue_admin/live/subscriptions_live.ex": "13b2d33ff48c3a5ab04f5bd897dabed6c252894fa018ff07789f60b04b738a7e",
-    "accrue_admin/lib/accrue_admin/router.ex": "2905710fbc1b8976ab01c82ff774f3ad9fab7c29f3091928b308d40709451eb3",
-    "accrue_admin/storybook/_support/subscription_manifest.ex": "ea6c26218b23cf6195dfa2ecd82498f73e870a212df444f37f2bfdc094ae4898",
+    "accrue_admin/lib/accrue_admin/router.ex": "92eb1226fdec89ea722511dba8774537e8df23bfcdd2457f0c8ccf0dc35e9fe0",
+    "accrue_admin/storybook/_support/subscription_manifest.ex": "b4925b10a239197ceb0608d8ff61457f68ac0c8db579a9c5e827041fed90bcfe",
     "accrue_admin/storybook/_support/subscription_scenarios.ex": "f2263f03b8b3a094a20745bb10ff3f4cbb2317f337a56408d41c0cebbd7918cb",
     "accrue_portal/lib/accrue_portal/live/subscription_live.ex": "c10edb8274d0bade561f8fa6db716c22c7ee6919992194d7701e39535adee372",
     "accrue_portal/lib/accrue_portal/live/subscriptions_live.ex": "5059ad186b7d393c41c538237a9b216e19ba587ca6bcaf80bfb5edfef0411bd2",
     "accrue_portal/lib/accrue_portal/router.ex": "1877e2be0cf5c1fbc6f88ac3b6865995c7121f9a11680a5223b1966d3ef5f039",
     "dev_support/ui_scenarios/cadence_subscriptions.exs": "84a5f2afee5aab5f615848feef88c828c6aaddee2b115437fd303dcee40fd122",
-    "storybook/components/subscription_detail.story.exs": "0d4be55c1c13f6f21e9ca89845dc8a4938012b5641c9c01a0406d71b6cd2abc8"
+    "storybook/groups/subscription_detail.story.exs": "bad8c2a45a3434ff0d3cac34e4be6b80a7fb389df0ecc0101fe7e9e9534e081e"
   }
 }

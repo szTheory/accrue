@@ -205,6 +205,12 @@ defmodule AccrueAdmin.Router do
               :legacy_payment_patterns
             )
 
+            get(
+              unquote(storybook_route_path <> "/components/subscription_detail"),
+              AccrueAdmin.RedirectController,
+              :legacy_subscription_detail_pattern
+            )
+
             live_storybook(unquote(storybook_route_path),
               backend_module: AccrueAdmin.Dev.Storybook,
               csp_nonce_assign_key: :accrue_admin_csp_nonce

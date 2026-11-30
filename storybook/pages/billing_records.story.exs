@@ -71,7 +71,6 @@ defmodule AccrueAdmin.Storybook.Pages.BillingRecords do
      "long_content"}
   ]
 
-  def doc, do: "Source-linked billing screens rendered by their production LiveView components."
   def function, do: &__MODULE__.render/1
   def navigation, do: Enum.map(@tabs, fn {id, label, _entry, _state} -> {id, label, nil} end)
 

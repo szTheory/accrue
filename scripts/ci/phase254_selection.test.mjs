@@ -269,7 +269,7 @@ test("global roots and the irrelevant allowlist are explicit, and no allowlist e
     assert.equal(CONSUMED_ROOTS.some((consumed) => consumed.path.startsWith(rule.path)), false, rule.id);
   }
   // positive control: the classifier does find a consumed root, so the zero above is evidence
-  assert.notEqual(classifyPath("storybook/components/subscription_detail.story.exs"), null);
+  assert.notEqual(classifyPath("storybook/groups/subscription_detail.story.exs"), null);
 });
 
 // --- 254-07-03: select verb, report and the D-14 control set --------------------------------------

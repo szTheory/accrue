@@ -451,7 +451,7 @@ test.describe("Phase 257.8 webhook recovery identity and replay review", () => {
     await expect(confirmation).toContainText(eventId);
     await expect(confirmation).toContainText(deliveryId);
     await expect(confirmation.locator("[data-static-preview-limit]"))
-      .toContainText("sends no replay, step-up, or provider request");
+      .toContainText("Replay is disabled in this example.");
     const confirmAction = confirmation.locator("[data-static-action='confirm-replay']");
     await expect(confirmAction).toBeDisabled();
     await expect(confirmAction).not.toHaveAttribute("phx-click", /.+/);

@@ -508,7 +508,7 @@ test("classifyRed: a failing accrue_admin/e2e spec absent from every 252-254 fil
 });
 
 test("classifyRed: a directory entry in the owned set acts as a prefix", () => {
-  const log = "Error at storybook/components/subscription_detail.story.exs:12";
+  const log = "Error at storybook/groups/subscription_detail.story.exs:12";
   assert.equal(measure.classifyRed?.(failure({ log }), { owned: OWNED_FIXTURE, mainFailures: [] })?.classification, "in-scope");
 });
 

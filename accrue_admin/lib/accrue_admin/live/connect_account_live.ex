@@ -269,14 +269,10 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
           :if={@storybook_static_preview? and drawer_open?(@drawer_action_type)}
           class="ax-card ax-stack-md"
           data-role="storybook-fee-review-preview"
-          aria-label="Static platform fee review"
+          aria-label="Platform fee review"
         >
           <div class="ax-stack-xs">
-            <p class="ax-eyebrow">Static review</p>
             <h2 class="ax-heading">Review local platform fee</h2>
-            <p class="ax-body ax-measure">
-              Preview only. Storybook does not save changes or update Stripe.
-            </p>
           </div>
 
           <Detail.detail_field_list

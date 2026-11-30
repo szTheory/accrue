@@ -13,7 +13,7 @@ defmodule AccrueAdmin.Storybook.Components.Disclosure do
     {:long_label, "Long label"}
   ]
 
-  def doc, do: "Reveal optional information inline using the label and chevron."
+  def doc, do: "Open a disclosure to see related information in place."
   def function, do: &__MODULE__.render/1
   def navigation, do: Enum.map(@examples, fn {id, label} -> {id, label, nil} end)
 
@@ -35,7 +35,7 @@ defmodule AccrueAdmin.Storybook.Components.Disclosure do
 
     ~H"""
     <PreviewSurface.preview_surface>
-      <details class="ax-card ax-detail-section" open={@opened?} data-role="disclosure-specimen">
+      <details class="ax-detail-section" open={@opened?} data-role="disclosure-specimen">
         <Disclosure.summary label={@label} />
         <p class="ax-body">Riverside Dental requested a $31.60 adjustment to invoice INV-2026-1048.</p>
       </details>

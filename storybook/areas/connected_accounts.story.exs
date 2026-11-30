@@ -7,10 +7,6 @@ defmodule AccrueAdmin.Storybook.Areas.ConnectedAccounts do
   alias AccrueAdmin.Storybook.AdminCatalogStory
   alias PhoenixStorybook.Stories.Variation
 
-  def doc,
-    do:
-      "Connected-account jobs, source-backed sections, production screens, and investigation flow."
-
   def function, do: &__MODULE__.render/1
   def navigation, do: [{:connected_accounts, "Connected accounts", nil}]
 
@@ -41,11 +37,8 @@ defmodule AccrueAdmin.Storybook.Areas.ConnectedAccounts do
     ~H"""
     <section id={@area.id} class="ax-stack-lg" data-catalog-entry={@area.id} data-catalog-state="catalog" data-catalog-tier="Area">
       <header class="ax-stack-sm">
-        <p class="ax-eyebrow">{@area.audience}</p>
         <h1 class="ax-heading-xl">Connected accounts</h1>
-        <p class="ax-body">{@area.job}</p>
-        <p class="ax-body-sm">A connected-account owner reference is distinct from a billed customer and the current Admin actor. Host authentication and authorization remain server-owned.</p>
-        <p class="ax-body-sm">Static scenarios show local stored output only. They do not establish provider freshness, mounted authorization, persistence, or operator comprehension.</p>
+        <p class="ax-body">Check a connected account’s requirements, capabilities, and fee settings.</p>
       </header>
 
       <section class="ax-card ax-stack-sm" aria-label="Connected-account screens">
@@ -59,11 +52,10 @@ defmodule AccrueAdmin.Storybook.Areas.ConnectedAccounts do
       </section>
 
       <section class="ax-card ax-stack-sm" aria-label="Connected-account source sections">
-        <h2 class="ax-heading-md">Sections and source anchors</h2>
+        <h2 class="ax-heading-md">Sections</h2>
         <section :for={section <- @sections} id={section.anchor} class="ax-stack-sm" data-catalog-section={section.id} data-source-path={section.source_ref.path} data-source-anchor={section.source_anchor} aria-label={section.label}>
           <h3 class="ax-heading">{section.label}</h3>
           <p>{section.job}</p>
-          <code>{section.source_ref.path} · {section.source_ref.locator}</code>
         </section>
       </section>
     </section>

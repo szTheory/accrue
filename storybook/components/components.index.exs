@@ -6,6 +6,6 @@ defmodule AccrueAdmin.Storybook.Components.Index do
   def folder_index, do: 1
   def folder_open?, do: true
 
-  def entry("component_registry"), do: [name: "Component registry", index: 1]
+  def entry("component_registry"), do: [name: "Component coverage", index: 99]
   def entry(_), do: []
 end

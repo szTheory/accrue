@@ -539,7 +539,7 @@ export async function runCold({ runs = PROTOCOLS.cold.runs, warmup = PROTOCOLS.c
 export const WARM_STORIES = Object.freeze([
   Object.freeze({ id: "collection", path: "/billing/dev/storybook/iframe/groups/subscriptions_collection?variation_id=one_row" }),
   Object.freeze({ id: "page", path: "/billing/dev/storybook/pages/subscription?tab=active" }),
-  Object.freeze({ id: "detail", path: "/billing/dev/storybook/components/subscription_detail?variation_id=active" }),
+  Object.freeze({ id: "detail", path: "/billing/dev/storybook/groups/subscription_detail?variation_id=active" }),
 ]);
 const READY_MARKER = ".psb-sandbox h1";
 

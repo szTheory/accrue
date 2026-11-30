@@ -6,8 +6,6 @@ defmodule AccrueAdmin.Storybook.Areas.CustomerBilling do
   alias AccrueAdmin.Dev.AdminCatalog
   alias AccrueAdmin.Storybook.AdminCatalogStory
 
-  def doc, do: "Screen and flow index for customer billing support work."
-
   def function, do: &__MODULE__.render/1
   def navigation, do: [{:customer_billing, "Customer billing", nil}]
 
@@ -36,9 +34,8 @@ defmodule AccrueAdmin.Storybook.Areas.CustomerBilling do
     ~H"""
     <section id={@area.id} class="ax-stack-lg ax-area-catalog" data-catalog-entry={@area.id} data-catalog-state="catalog" data-catalog-tier="Area">
       <header class="ax-stack-sm">
-        <p class="ax-eyebrow">{@area.audience}</p>
         <h1 class="ax-heading-xl">Find a customer or review a subscription</h1>
-        <p class="ax-body">Choose a screen to inspect its production-backed UI, or follow the investigation from customer to supported next step.</p>
+        <p class="ax-body">Find a customer, check their billing details, or follow a subscription request.</p>
       </header>
 
       <section class="ax-stack-sm" aria-label="Customer billing screens">

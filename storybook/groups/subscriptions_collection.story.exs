@@ -73,9 +73,7 @@ defmodule AccrueAdmin.Storybook.Groups.SubscriptionsCollection do
       %Variation{
         id: :one_row,
         description: "One launch-derived subscription row in the production collection.",
-        attributes: %{scenario: :launch, collection_state: :one_row},
-        note:
-          "Connected PhoenixStorybook 1.2 LiveComponent; production collection renderer; validated Cadence launch facts; presentation-only proof."
+        attributes: %{scenario: :launch, collection_state: :one_row}
       },
       %Variation{
         id: :multiple_rows,

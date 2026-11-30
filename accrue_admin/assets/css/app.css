@@ -886,26 +886,21 @@ button {
   width: 100%;
 }
 
-.ax-active-org-banner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--ax-space-2xs) var(--ax-space-sm);
-  padding: var(--ax-space-xs) var(--ax-space-lg);
-  border-bottom: 1px solid var(--ax-border);
-  background: var(--ax-elevated);
-  color: var(--ax-primary);
+.ax-active-organization {
+  display: grid;
+  gap: var(--ax-space-2xs);
+  margin-block-end: var(--ax-space-md);
 }
 
 .ax-active-org-label {
   color: var(--ax-muted);
-  font: var(--ax-type-body-sm-font);
+  font: var(--ax-type-label-sm-font);
 }
 
 .ax-active-org-name {
+  color: var(--ax-primary);
   font: var(--ax-type-label-font);
   min-inline-size: 0;
-  max-inline-size: 100%;
   overflow-wrap: anywhere;
 }
 
@@ -945,6 +940,66 @@ button {
 .ax-sidebar-brand {
   align-items: center;
   margin-bottom: var(--ax-space-xl);
+}
+
+.ax-sidebar-preferences {
+  display: grid;
+  gap: var(--ax-space-xs);
+  padding-block-end: var(--ax-space-md);
+  margin-block-end: var(--ax-space-md);
+  border-bottom: 1px solid var(--ax-border);
+}
+
+.ax-sidebar-theme,
+.ax-sidebar-preferences .ax-time-preference {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ax-space-2xs) var(--ax-space-xs);
+}
+
+.ax-sidebar-theme > span {
+  color: var(--ax-muted);
+  font: var(--ax-type-label-sm-font);
+}
+
+.ax-sidebar-preferences .ax-theme-picker {
+  min-block-size: 0;
+}
+
+.ax-sidebar-preferences .ax-theme-picker-option {
+  justify-content: center;
+  min-inline-size: 2rem;
+  min-block-size: 2rem;
+  padding: var(--ax-space-2xs);
+}
+
+.ax-sidebar-preferences .ax-theme-picker-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ax-sidebar-preferences .ax-time-preference select {
+  min-block-size: 2.375rem;
+  min-inline-size: 4.5rem;
+  padding-inline: var(--ax-space-xs) var(--ax-space-lg);
+  font: var(--ax-type-label-sm-font);
+}
+
+.ax-sidebar-preferences .ax-time-preference-control > .ax-icon {
+  inset-inline-end: var(--ax-space-2xs);
+}
+
+@media (pointer: coarse) {
+  .ax-sidebar-preferences .ax-theme-picker-option,
+  .ax-sidebar-preferences .ax-time-preference select {
+    min-block-size: 2.75rem;
+  }
 }
 
 .ax-sidebar-mobile-close {
@@ -1193,14 +1248,16 @@ html.accrue-admin[data-admin-profile="accrue"] .ax-sidebar-link {
   color: var(--ax-primary);
 }
 
-.ax-sidebar-link:hover,
-.ax-sidebar-link:focus-visible,
 .ax-icon-button:hover,
 .ax-icon-button:focus-visible,
 .ax-link:hover,
 .ax-link:focus-visible {
   border-color: var(--ax-focus-ring);
   outline: none;
+}
+
+.ax-sidebar-link:not(.ax-sidebar-link-active):hover {
+  background: color-mix(in srgb, var(--ax-primary) 6%, transparent);
 }
 
 .ax-sidebar-link-active {
@@ -1305,8 +1362,6 @@ html.accrue-admin[data-theme="dark"] .ax-sidebar-link.ax-sidebar-link-active {
   top: 0;
   z-index: var(--ax-z-sticky);
   align-items: center;
-  flex-wrap: wrap;
-  justify-content: flex-end;
   padding: var(--ax-space-xs) var(--ax-space-sm);
   min-height: 2.5rem;
   border-bottom: 1px solid var(--ax-border);
@@ -1318,6 +1373,8 @@ html.accrue-admin[data-theme="dark"] .ax-sidebar-link.ax-sidebar-link-active {
 .ax-topbar-actions {
   align-items: center;
   gap: var(--ax-space-sm);
+  width: 100%;
+  min-width: 0;
 }
 
 .ax-icon-button {
@@ -1371,21 +1428,6 @@ html.accrue-admin[data-theme="dark"] .ax-sidebar-link.ax-sidebar-link-active {
   background: var(--ax-elevated);
   color: var(--ax-primary);
   box-shadow: inset 0 0 0 1px var(--ax-accent-border);
-}
-
-@media (max-width: 767.98px) { /* --ax-bp-md ↓ */
-  /* Collapse to icon-only; aria-label/title keep the segment's accessible name. */
-  .ax-theme-picker-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px; /* ax-spacing-exception: visually-hidden clip pattern — standard -1px clip-rect technique */
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-    border: 0;
-  }
 }
 
 /* Dark + system@dark: keep the active theme-picker segment readable even when
@@ -4722,7 +4764,7 @@ html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] .ax-button-pri
 
 .ax-dropdown-panel {
   position: absolute;
-  top: calc(100% + 0.5rem);
+  top: calc(100% + var(--ax-dropdown-offset, 0.5rem));
   right: 0;
   min-width: 15rem;
   max-width: min(22rem, calc(100vw - 2rem));
@@ -4740,7 +4782,7 @@ html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] .ax-button-pri
 
 .ax-dropdown[data-floating-placement="top"] .ax-dropdown-panel {
   top: auto;
-  bottom: calc(100% + 0.5rem);
+  bottom: calc(100% + var(--ax-dropdown-offset, 0.5rem));
 }
 
 .ax-dropdown-item {
@@ -4771,6 +4813,10 @@ html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] .ax-button-pri
 .ax-dropdown-item-danger:hover,
 .ax-dropdown-item-danger:focus-visible {
   background: var(--ax-status-danger-bg);
+}
+
+.ax-action-menu {
+  --ax-dropdown-offset: var(--ax-space-2xs);
 }
 
 .ax-action-menu-panel {
@@ -4858,6 +4904,11 @@ details[open].ax-dropdown .ax-dropdown-panel {
     min-width: 0;
     width: 100%;
     box-sizing: border-box;
+  }
+
+  .ax-action-menu .ax-action-menu-panel {
+    width: max-content;
+    min-width: min(15rem, calc(100vw - 2rem));
   }
 }
 
@@ -5362,7 +5413,7 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
      Non-overlay fixed navigation shell. It is audited separately from modal
      fixed shells and must not gain transform/filter/backdrop-filter/contain/
      perspective while acting as viewport chrome. */
-  html.accrue-admin.ax-shell-nav-open .ax-sidebar {
+  html.accrue-admin.ax-shell-nav-open .ax-sidebar[data-sidebar-open] {
     display: flex;
     flex-direction: column;
     position: fixed;
@@ -5376,7 +5427,7 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
     box-sizing: border-box;
   }
 
-  html.accrue-admin.ax-shell-nav-open .ax-sidebar-mobile-close {
+  html.accrue-admin.ax-shell-nav-open .ax-sidebar[data-sidebar-open] .ax-sidebar-mobile-close {
     display: inline-flex;
   }
 }
@@ -5411,7 +5462,7 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
     padding: 1.25rem;
   }
 
-  html.accrue-admin.ax-shell-nav-open .ax-sidebar {
+  html.accrue-admin.ax-shell-nav-open .ax-sidebar[data-sidebar-open] {
     display: flex;
     flex-direction: column;
     position: fixed;
@@ -5425,7 +5476,7 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
     box-sizing: border-box;
   }
 
-  html.accrue-admin.ax-shell-nav-open .ax-sidebar-mobile-close {
+  html.accrue-admin.ax-shell-nav-open .ax-sidebar[data-sidebar-open] .ax-sidebar-mobile-close {
     display: inline-flex;
   }
 }
@@ -5617,8 +5668,9 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
   align-items: center;
   justify-content: flex-start;
   gap: var(--ax-space-sm);
-  width: 15rem;
-  max-width: min(15rem, calc(100vw - 7rem));
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 44rem;
   min-width: 0;
   min-height: 44px;
   padding-inline: var(--ax-space-sm);
@@ -5694,31 +5746,7 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
 
 @media (max-width: 599.98px) { /* --ax-bp-sm ↓ */
   .ax-topbar-actions {
-    width: 100%;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
     gap: var(--ax-space-xs);
-  }
-
-  .ax-topbar-actions > .ax-theme-picker {
-    grid-column: 1 / -1; /* WCAG 1.4.10 reflow: own row so the three segments never push past 320px at 200% root font */
-    justify-self: start;
-    max-width: 100%;
-  }
-
-  .ax-time-preference {
-    grid-column: 1 / -1;
-    justify-content: flex-start;
-    flex-wrap: wrap; /* WCAG 1.4.10 reflow: label and select wrap at 200% root font on 320px */
-    min-width: 0;
-  }
-
-  .ax-topbar-actions > .ax-search-trigger {
-    width: 100%;
-    max-width: none;
-    min-width: 0;
-    justify-content: center;
   }
 
   .ax-icon-label {
@@ -7139,6 +7167,7 @@ details[open] > .ax-record-disclosure-summary .ax-record-disclosure-chevron {
 
 /* GOV.UK-style detail summary list */
 .ax-summary-list {
+  container: summary-list / inline-size;
   display: grid;
   width: 100%;
   margin: var(--ax-space-md) 0 0;
@@ -7639,6 +7668,47 @@ details[open] > .ax-disclosure-summary > .ax-disclosure-icon {
   gap: var(--ax-space-xs);
 }
 
+.ax-subscription-action-band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ax-space-sm) var(--ax-space-md);
+  padding-block: var(--ax-space-md);
+  border-bottom: 1px solid var(--ax-border);
+}
+
+.ax-subscription-action-band .ax-heading-md {
+  margin: 0;
+}
+
+.ax-subscription-action-band .ax-action-menu {
+  width: auto;
+  max-inline-size: 100%;
+}
+
+.ax-subscription-action-band .ax-action-menu-trigger:not(:hover, :focus-visible) {
+  border-color: transparent;
+  background: transparent;
+}
+
+.ax-subscription-action-guidance {
+  flex-basis: 100%;
+  max-inline-size: var(--ax-measure);
+}
+
+.ax-subscription-reference {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--ax-space-sm);
+}
+
+.ax-subscription-reference .ax-id-badge {
+  min-inline-size: 0;
+}
+
 .ax-detail-critical-actions {
   gap: var(--ax-space-xs);
 }
@@ -7946,9 +8016,27 @@ details[open] > .ax-disclosure-summary > .ax-disclosure-icon {
   max-width: var(--ax-measure);
 }
 
-@media (max-width: 599.98px) { /* --ax-bp-sm ↓ */
+@container summary-list (max-width: 40rem) {
   .ax-summary-list-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr) fit-content(38%);
+    align-items: center;
+    row-gap: var(--ax-space-2xs);
+  }
+
+  .ax-summary-list-key,
+  .ax-summary-list-value:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .ax-summary-list-action {
+    min-block-size: 2.75rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+@container summary-list (max-width: 15rem) {
+  .ax-summary-list-row {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .ax-summary-list-actions {
@@ -8138,7 +8226,6 @@ html.accrue-admin::-webkit-scrollbar-thumb:hover,
 .ax-button:hover,
 .ax-button[data-ax-force~="hover"],
 .ax-dropdown-item:hover,
-.ax-sidebar-link:hover,
 .ax-icon-button:hover,
 .ax-tab-more-item:hover,
 .ax-search-trigger:hover,
@@ -8987,21 +9074,6 @@ html.accrue-admin[data-admin-profile="accrue"] .ax-dashboard-activity .ax-timeli
 }
 
 @container billing-detail (max-width: 40rem) {
-  .ax-customer-detail-page .ax-summary-list-row,
-  .ax-invoice-detail-page .ax-summary-list-row,
-  .ax-subscription-detail-page .ax-summary-list-row,
-  .ax-page:has(> section[aria-label="Charge details"]) .ax-summary-list-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .ax-customer-detail-page .ax-summary-list-actions,
-  .ax-invoice-detail-page .ax-summary-list-actions,
-  .ax-subscription-detail-page .ax-summary-list-actions,
-  .ax-page:has(> section[aria-label="Charge details"]) .ax-summary-list-actions {
-    justify-content: flex-start;
-    flex-wrap: wrap;
-  }
-
   .ax-customer-detail-page .ax-detail-action-band .ax-page-actions,
   .ax-invoice-detail-page .ax-detail-action-band .ax-page-actions,
   .ax-subscription-detail-page .ax-detail-action-band .ax-page-actions,

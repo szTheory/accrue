@@ -50,9 +50,6 @@ defmodule AccrueAdmin.Storybook.Pages.AuditDelivery do
      "long_content"}
   ]
 
-  def doc,
-    do: "Event and webhook delivery compositions rendered by their production LiveView owners."
-
   def function, do: &__MODULE__.render/1
   def navigation, do: Enum.map(@tabs, fn {id, label, _entry_id, _state} -> {id, label, nil} end)
 
@@ -61,9 +58,7 @@ defmodule AccrueAdmin.Storybook.Pages.AuditDelivery do
       %Variation{
         id: id,
         description: label,
-        attributes: %{entry_id: entry_id, state: state},
-        note:
-          "Synthetic local evidence only; no LiveView events, replay requests, step-up checks, or provider actions are submitted."
+        attributes: %{entry_id: entry_id, state: state}
       }
     end)
   end

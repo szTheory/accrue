@@ -7,7 +7,6 @@ defmodule AccrueAdmin.Storybook.Areas.ActivityDevelopment do
   alias AccrueAdmin.Storybook.AdminCatalogStory
   alias PhoenixStorybook.Stories.Variation
 
-  def doc, do: "Recent activity and development tools with source-linked screens and flows."
   def function, do: &__MODULE__.render/1
   def navigation, do: [{:activity_development, "Recent activity and development"}]
 
@@ -31,7 +30,6 @@ defmodule AccrueAdmin.Storybook.Areas.ActivityDevelopment do
       Phoenix.Component.assign(assigns,
         area: area,
         sections: area.section_records,
-        source_dispositions: area.source_dispositions,
         screens: Enum.filter(children, &(&1.tier == "Screen")),
         flows: Enum.filter(children, &(&1.tier == "Flow"))
       )
@@ -39,11 +37,8 @@ defmodule AccrueAdmin.Storybook.Areas.ActivityDevelopment do
     ~H"""
     <section id={@area.id} class="ax-stack-lg" data-catalog-entry={@area.id} data-catalog-state="catalog" data-catalog-tier="Area">
       <header class="ax-stack-sm">
-        <p class="ax-eyebrow">{@area.audience}</p>
         <h1 class="ax-heading-xl">Recent activity and development</h1>
-        <p class="ax-body">{@area.job}</p>
-        <p class="ax-body-sm">Recent activity represents local event records; development stories use deterministic assigns without provider calls or mounted actions.</p>
-        <p class="ax-body-sm">Static stories do not establish host authorization, provider freshness, adopter preference, or operator comprehension.</p>
+        <p class="ax-body">Follow a recent billing event from the activity list, or open a tool for testing your integration.</p>
       </header>
 
       <section class="ax-card ax-stack-sm" aria-label="Activity and development screens">
@@ -57,25 +52,14 @@ defmodule AccrueAdmin.Storybook.Areas.ActivityDevelopment do
       </section>
 
       <section class="ax-card ax-stack-sm" aria-label="Activity and development source sections">
-        <h2 class="ax-heading-md">Sections and source anchors</h2>
+        <h2 class="ax-heading-md">Sections</h2>
         <section :for={section <- @sections} id={section.anchor} class="ax-stack-sm" data-catalog-section={section.id} data-catalog-parent={section.parent_id} data-source-path={section.source_ref.path} data-source-anchor={section.source_anchor} aria-label={section.label}>
           <h3 class="ax-heading">{section.label}</h3>
           <p>{section.job}</p>
-          <code>{section.source_ref.path} · {section.source_ref.locator}</code>
         </section>
       </section>
 
-      <section :if={@source_dispositions != []} class="ax-card ax-stack-sm" aria-label="Non-screen source dispositions">
-        <h2 class="ax-heading-md">Non-screen routes and sources</h2>
-        <article :for={source <- @source_dispositions} class="ax-stack-sm" data-catalog-source={source.id} data-source-path={source.source_ref.path}>
-          <h3 class="ax-heading">{source.label}</h3>
-          <code>{source.path}</code>
-          <p>Owner: {source.owner}. {source.reason}</p>
-          <code>{source.source_ref.locator}</code>
-        </article>
-      </section>
 
-      <p class="ax-body-sm">Reusable component and group facts remain linked to ComponentRegistry: <code>{Enum.join(@area.registry_refs, ", ")}</code>.</p>
     </section>
     """
   end

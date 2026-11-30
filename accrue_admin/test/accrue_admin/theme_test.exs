@@ -110,9 +110,11 @@ defmodule AccrueAdmin.ThemeTest do
     assert conn.assigns.accrue_admin_brand.theme_forced?
 
     html =
-      Phoenix.LiveViewTest.render_component(&AccrueAdmin.Components.Topbar.topbar/1, %{
-        theme: "dark",
-        theme_forced: true
+      Phoenix.LiveViewTest.render_component(&AccrueAdmin.Components.Sidebar.sidebar/1, %{
+        brand: conn.assigns.accrue_admin_brand,
+        current_path: "/billing",
+        items: [],
+        theme: "dark"
       })
 
     assert html =~ "Dark theme set by host"

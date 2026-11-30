@@ -10,7 +10,8 @@ if Mix.env() != :prod do
     alias PhoenixStorybook.Stories.{Variation, VariationGroup}
 
     @storybook_root "/dev/storybook"
-    @subscription_story_path "/components/subscription_detail"
+    @subscription_story_path "/groups/subscription_detail"
+    @frozen_subscription_story_path "/components/subscription_detail"
     @caller_source_paths [
       "accrue_admin/lib/accrue_admin/dev/component_registry.ex",
       "accrue_admin/lib/accrue_admin/router.ex",
@@ -25,7 +26,7 @@ if Mix.env() != :prod do
       "accrue_admin/storybook/_support/subscription_manifest.ex",
       "accrue_admin/storybook/_support/subscription_scenarios.ex",
       "dev_support/ui_scenarios/cadence_subscriptions.exs",
-      "storybook/components/subscription_detail.story.exs"
+      "storybook/groups/subscription_detail.story.exs"
     ]
     @source_paths @manifest_source_paths ++ @caller_source_paths
 
@@ -71,7 +72,7 @@ if Mix.env() != :prod do
        ~w(drawer_desktop drawer_mobile modal_shell popover_shell reduced_motion)},
       {"storybook/components/page_header.story.exs", "/components/page_header",
        ~w(actions combined_controls default filter_toolbar long_content stat_strip)},
-      {"storybook/phase252-manifest.json", "/components/subscription_detail",
+      {"storybook/phase252-manifest.json", @frozen_subscription_story_path,
        ~w(active braintree_pruned dunning_active incomplete_evidence populated scheduled_cancellation)}
     ]
     @frozen_subjects_sha256 "1082c32dfd875980f87ca450f77bbe70c26c039d6c61c429a60aaa6ac2a80905"
@@ -1002,7 +1003,7 @@ if Mix.env() != :prod do
       %{
         id: "CUR-254-06",
         subject: %{
-          story_path: @subscription_story_path,
+          story_path: @frozen_subscription_story_path,
           variation_id: "populated",
           scenario_id: "populated"
         },
@@ -1083,7 +1084,7 @@ if Mix.env() != :prod do
       %{
         id: "CUR-254-04",
         subject: %{
-          story_path: @subscription_story_path,
+          story_path: @frozen_subscription_story_path,
           variation_id: "braintree_pruned",
           scenario_id: "braintree_pruned"
         },
@@ -1127,7 +1128,7 @@ if Mix.env() != :prod do
       %{
         id: "CUR-254-05",
         subject: %{
-          story_path: @subscription_story_path,
+          story_path: @frozen_subscription_story_path,
           variation_id: "dunning_active",
           scenario_id: "dunning_active"
         },
@@ -1645,8 +1646,8 @@ if Mix.env() != :prod do
           caller_row!(
             root,
             "#{entry.variation_id} story variation",
-            "AccrueAdmin.Storybook.Components.SubscriptionDetail.variations/0",
-            "storybook/components/subscription_detail.story.exs",
+            "AccrueAdmin.Storybook.Groups.SubscriptionDetail.variations/0",
+            "storybook/groups/subscription_detail.story.exs",
             ":#{entry.variation_id},",
             "component",
             "reachable",
@@ -1865,8 +1866,8 @@ if Mix.env() != :prod do
         caller_row!(
           root,
           "Mounted authority, provider completion, and persistence",
-          "AccrueAdmin.Storybook.Components.SubscriptionDetail.subscription_detail_story/1",
-          "storybook/components/subscription_detail.story.exs",
+          "AccrueAdmin.Storybook.Groups.SubscriptionDetail.subscription_detail_story/1",
+          "storybook/groups/subscription_detail.story.exs",
           "Every variation is a static render",
           "proof-lane",
           "not_applicable",
@@ -2025,7 +2026,7 @@ if Mix.env() != :prod do
         "",
         "Generated from compiled subscription Storybook declarations, production source call sites, current router routes, and ComponentRegistry contracts. `Reachable` means the named source is linked to a selected static-render manifest entry; browser DOM verification is supplied separately by Phase 252-06.",
         "",
-        "The composition trace is component → group → area → section → page. The current story calls the same `SubscriptionLive.subscription_area/1` owner used by the Admin detail page, and includes its action band. The legacy detail Storybook route `/dev/storybook/components/subscription_detail` does not prove a whole page.",
+        "The composition trace is component → group → area → section → page. The current story calls the same `SubscriptionLive.subscription_area/1` owner used by the Admin detail page, and includes its action band. The legacy detail Storybook route `/dev/storybook/groups/subscription_detail` does not prove a whole page.",
         "",
         "Selected story IDs are discovered from the compiled tree. Source-supported compatibility declarations retained with their scenario contracts: #{compatibility}.",
         "",

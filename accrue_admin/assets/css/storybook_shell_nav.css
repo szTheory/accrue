@@ -1,7 +1,7 @@
 /* Phoenix Storybook places the Admin shell inside a narrow native preview.
    Reuse the mounted drawer geometry without changing the document or host rail. */
 @container ax-shell-host (max-width: 64rem) {
-  html.psb.ax-shell-nav-open .psb-sandbox.accrue-admin .ax-sidebar {
+  html.psb.ax-shell-nav-open .psb-sandbox.accrue-admin .ax-sidebar[data-sidebar-open] {
     display: flex;
     flex-direction: column;
     position: fixed;
@@ -15,7 +15,7 @@
     box-sizing: border-box;
   }
 
-  html.psb.ax-shell-nav-open .psb-sandbox.accrue-admin .ax-sidebar-mobile-close {
+  html.psb.ax-shell-nav-open .psb-sandbox.accrue-admin .ax-sidebar[data-sidebar-open] .ax-sidebar-mobile-close {
     display: inline-flex;
   }
 }
@@ -93,6 +93,16 @@ html.psb:not([class~="psb:dark"]) .psb-sandbox.accrue-admin .ax-shell[data-admin
 
 html.psb:not([class~="psb:dark"]) .psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"][data-theme="system"] .ax-sidebar-logo-profile-dark {
   display: none;
+}
+
+/* Leave room for the anchored menu specimen above Storybook's source sample. */
+.psb-variation-block:has([data-role="action-menu-specimen"]) {
+  scroll-margin-block-start: 5rem;
+}
+
+.psb-sandbox.accrue-admin [data-role="action-menu-specimen"] .ax-action-menu-panel {
+  position: static;
+  margin-block-start: var(--ax-dropdown-offset);
 }
 
 /* Keep the connected-account destination discoverable in the Storybook sample.

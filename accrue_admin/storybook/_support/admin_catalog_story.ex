@@ -38,6 +38,18 @@ if Mix.env() != :prod do
       Map.merge(step, %{title: title, description: description})
     end
 
+    attr(:title, :string, required: true)
+    attr(:text, :string, required: true)
+
+    def flow_intro(assigns) do
+      ~H"""
+      <header class="psb psb:space-y-2">
+        <h1 class="psb psb:text-xl psb:font-bold">{@title}</h1>
+        <p class="psb psb:max-w-xl psb:text-sm psb:leading-6">{@text}</p>
+      </header>
+      """
+    end
+
     attr(:steps, :list, required: true)
     attr(:label, :string, default: "Walkthrough steps")
 
@@ -104,7 +116,8 @@ if Mix.env() != :prod do
                 Map.get(input, :entry_id) in @payment_investigation_flow_entries))
 
       compact_preview? =
-        static_flow_step? or (is_map(input) and match?(%{compact_preview: true}, input))
+        is_map(input) and
+          (Map.get(input, :static_flow_step) == true or Map.get(input, :compact_preview) == true)
 
       static_flow_context =
         cond do
@@ -149,10 +162,7 @@ if Mix.env() != :prod do
           Phoenix.HTML.raw("")
         end
 
-      static_coupon_sample? =
-        not compact_preview? and entry.id in ["screen.coupon.collection", "screen.coupon.detail"]
-
-      render_entry(entry, state, state_row, story_output, compact_preview?, static_coupon_sample?)
+      render_entry(entry, state, state_row, story_output, compact_preview?)
     end
 
     @doc "Wraps a native page story body in the same source-linked catalog markers."
@@ -167,22 +177,20 @@ if Mix.env() != :prod do
         state,
         state_row,
         Phoenix.HTML.raw(body),
-        Keyword.get(opts, :compact?, false),
-        false
+        Keyword.get(opts, :compact?, false)
       )
       |> Phoenix.HTML.Safe.to_iodata()
       |> IO.iodata_to_binary()
       |> Phoenix.HTML.raw()
     end
 
-    defp render_entry(entry, state, state_row, story_output, compact?, static_sample?) do
+    defp render_entry(entry, state, state_row, story_output, compact?) do
       assigns = %{
         entry: entry,
         state: state,
         state_row: state_row,
         story_output: story_output,
-        compact?: compact?,
-        static_sample?: static_sample?
+        compact?: compact?
       }
 
       ~H"""
@@ -192,37 +200,17 @@ if Mix.env() != :prod do
         data-catalog-state={@state}
         data-catalog-tier={@entry.tier}
       >
-        <header :if={!@compact?} class="ax-stack-sm">
-          <p class="ax-eyebrow">{@entry.tier} · {@entry.audience}</p>
-          <h1 class="ax-heading-xl">{@entry.job}</h1>
-          <p class="ax-body-sm">State: {@state_row.reason}</p>
-          <p :if={@static_sample?} class="ax-body-sm" role="note" data-storybook-static-sample>
-            Static sample · collection filters and unavailable-state Retry are omitted in this preview.
-          </p>
-        </header>
-
         <p :if={@compact?} class="psb psb:px-4 psb:py-2 psb:text-sm psb:bg-slate-50 psb:dark:bg-slate-800 psb:text-slate-700 psb:dark:text-slate-300">
           <strong>Admin preview</strong>
         </p>
 
+        <p :if={!@state_row.applicable} class="psb psb:text-sm">
+          Choose another example to see this screen.
+        </p>
         <section aria-label="Production screen preview" data-catalog-production-renderer={@entry.production_renderer}>
           {@story_output}
         </section>
 
-        <section :if={!@compact?} class="ax-card ax-stack-sm" aria-label="Ownership and evidence limits">
-          <h2 class="ax-heading-md">Ownership and evidence</h2>
-          <dl class="ax-description-list">
-            <div><dt>Billed customer</dt><dd>{@entry.ownership.billed_customer}</dd></div>
-            <div><dt>Billed owner</dt><dd>{@entry.ownership.billed_owner}</dd></div>
-            <div><dt>Current Admin</dt><dd>{@entry.ownership.current_admin}</dd></div>
-            <div><dt>Event actor</dt><dd>{@entry.ownership.event_actor}</dd></div>
-          </dl>
-          <ul class="ax-stack-xs">
-            <li :for={evidence <- @entry.evidence}>
-              <strong>{evidence.type}</strong>: {evidence.claim} Limit: {evidence.limit}
-            </li>
-          </ul>
-        </section>
       </article>
       """
     end

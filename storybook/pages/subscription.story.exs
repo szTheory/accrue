@@ -26,10 +26,6 @@ defmodule AccrueAdmin.Storybook.Pages.Subscription do
     result_unconfirmed: {:active, :result_unconfirmed}
   }
 
-  def doc do
-    "Complete subscription detail page rendered through its production LiveView owner."
-  end
-
   # PhoenixStorybook page stories select their supported presentations through
   # navigation tabs. The `variation_id` query parameter is only read for
   # component/live_component stories by PhoenixStorybook 1.2.
@@ -184,13 +180,11 @@ defmodule AccrueAdmin.Storybook.Pages.Subscription do
       data-static-overlay-preview="action-review"
       data-target-subscription-id={@subscription_id}
       data-target-organization-id={@organization_id}
-      aria-label="Static action review preview"
+      aria-label="Cancellation review"
     >
-      <p class="ax-eyebrow">Static action review</p>
-      <h2 class="ax-heading-md">Review the staged subscription action</h2>
-      <p class="ax-body-sm">Target subscription record <code>{@subscription_id}</code> in {@organization_name}.</p>
-      <p class="ax-body-sm">Billed customer email {@customer_email}</p>
-      <p class="ax-body-sm">This is the source-backed review state. Storybook does not submit or confirm the action.</p>
+      <h2 class="ax-heading-md">Review the cancellation</h2>
+      <p class="ax-body-sm">Subscription <code>{@subscription_id}</code> in {@organization_name}.</p>
+      <p class="ax-body-sm">Billing contact {@customer_email}</p>
     </section>
 
     <section
@@ -199,11 +193,9 @@ defmodule AccrueAdmin.Storybook.Pages.Subscription do
       data-static-overlay-preview="dispatching"
       data-target-subscription-id={@subscription_id}
       data-target-organization-id={@organization_id}
-      aria-label="Static dispatching preview"
+      aria-label="Cancellation in progress"
     >
-      <p class="ax-eyebrow">Static dispatching illustration</p>
-      <h2 class="ax-heading-md">The subscription action is shown as dispatching</h2>
-      <p class="ax-body-sm">This example does not send a request or contact a billing provider.</p>
+      <h2 class="ax-heading-md">Cancellation in progress</h2>
     </section>
 
     <section
@@ -212,12 +204,10 @@ defmodule AccrueAdmin.Storybook.Pages.Subscription do
       data-static-overlay-preview="step-up"
       data-target-subscription-id={@subscription_id}
       data-target-organization-id={@organization_id}
-      aria-label="Static step-up preview"
+      aria-label="Identity verification"
     >
-      <p class="ax-eyebrow">Static step-up state</p>
-      <h2 class="ax-heading-md">Step-up required</h2>
+      <h2 class="ax-heading-md">Verify your identity</h2>
       <p class="ax-body"><%= @challenge_message %></p>
-      <p class="ax-body-sm">A mounted Admin action asks for fresh identity verification before dispatch. This Storybook example does not request or verify a code.</p>
     </section>
     """
   end
@@ -237,11 +227,7 @@ defmodule AccrueAdmin.Storybook.Pages.Subscription do
     %Variation{
       id: id,
       description: description,
-      attributes: attributes,
-      note:
-        [:actor, :job, :input_source, :production_renderer, :proof_lane]
-        |> Enum.map_join("; ", &Map.fetch!(attributes, &1))
-        |> Kernel.<>(".")
+      attributes: attributes
     }
   end
 end

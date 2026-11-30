@@ -50,6 +50,13 @@ defmodule AccrueAdmin.RedirectController do
     redirect(conn, to: base <> "/groups/payments/" <> story <> "?tab=" <> tab)
   end
 
+  @doc false
+  def legacy_subscription_detail_pattern(conn, _params) do
+    base = String.replace_suffix(conn.request_path, "/components/subscription_detail", "")
+    query = if conn.query_string == "", do: "", else: "?" <> conn.query_string
+    redirect(conn, to: base <> "/groups/subscription_detail" <> query)
+  end
+
   defp payment_pattern_destination(tab) when tab in ~w(fees fees_pending platform_fee),
     do: {"fee_breakdown", tab}
 

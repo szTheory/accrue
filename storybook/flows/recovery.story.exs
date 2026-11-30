@@ -9,13 +9,13 @@ defmodule AccrueAdmin.Storybook.Flows.Recovery do
 
   @step_copy %{
     "recovery-overview" =>
-      {"Review the retry queue",
+      {"Find payments still in the retry queue",
        "Start with payments still in the retry queue. Choose a reporting window if you also need to look up earlier recovery outcomes."},
     "campaign-history" =>
-      {"Check the subscription’s retry history",
+      {"Check past attempts for the subscription",
        "Confirm the subscription, then read its recorded attempts and outcomes to see what has already happened."},
     "recovery-return" =>
-      {"Return to Recovery",
+      {"Return to the same reporting window",
        "Go back to the overview in the same reporting window to continue comparing subscriptions."}
   }
 
@@ -52,26 +52,21 @@ defmodule AccrueAdmin.Storybook.Flows.Recovery do
       )
 
     ~H"""
-    <section id={@flow_id} class="ax-stack-lg" data-flow-entry={@flow_id} data-flow-state="journey">
-      <header class="ax-stack-sm">
-        <h1 class="ax-heading-xl">Recovery campaign investigation</h1>
-        <p class="ax-body">Review payment recovery activity and return to the same reporting window.</p>
-      </header>
+    <section id={@flow_id} class="psb psb:space-y-6 psb:text-slate-700 psb:dark:text-slate-300" data-flow-entry={@flow_id} data-flow-state="journey">
+      <AdminCatalogStory.flow_intro title="Investigate a payment retry" text="When a subscription payment fails, check what’s still waiting for a retry and what has already happened." />
 
       <AdminCatalogStory.flow_step_list steps={@steps} />
 
-      <ol class="ax-stack-lg ax-flow-steps">
-        <li :for={step <- @steps} id={step.id} class="ax-stack-sm ax-flow-step" data-flow-step={step.id} data-catalog-child={step.entry_id}>
-          <h2 class="ax-heading-md">{step.title}</h2>
+      <ol class="psb psb:space-y-6">
+        <li :for={step <- @steps} id={step.id} class="psb psb:space-y-2 psb:min-w-0" data-flow-step={step.id} data-catalog-child={step.entry_id}>
+          <h2 class="psb psb:text-base psb:font-semibold">{step.title}</h2>
           <AdminCatalogStory.flow_step_description text={step.description} />
           {Phoenix.HTML.raw(step.html)}
         </li>
       </ol>
 
-      <section class="ax-card ax-stack-sm" aria-label="Recovery and return">
-        <h2 class="ax-heading-md">Recovery and return</h2>
-        <p>{@contract.steps |> List.last() |> Map.fetch!(:recovery)}</p>
-        <a href={AdminCatalogStory.return_story_href(@contract.return_context)} data-catalog-return={@contract.return_context.entry_id}>{@contract.return_context.label}</a>
+      <section class="psb psb:space-y-2 psb:text-sm" aria-label="Recovery and return">
+        <a class="psb psb:font-medium psb:text-indigo-600 psb:dark:text-sky-400" href={AdminCatalogStory.return_story_href(@contract.return_context)} data-catalog-return={@contract.return_context.entry_id}>{@contract.return_context.label}</a>
       </section>
     </section>
     """

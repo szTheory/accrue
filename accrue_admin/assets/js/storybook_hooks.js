@@ -8,7 +8,8 @@ import { FocusTrap } from "./hooks/focus_trap";
 import { Overlay } from "./hooks/overlay";
 import { Clipboard } from "./hooks/clipboard";
 import { PreserveDisclosure } from "./hooks/preserve_disclosure";
-import { TimeDisplay } from "./hooks/time_display";
+import { initTimeDisplayPreference, TimeDisplay } from "./hooks/time_display";
+import { initThemeControls } from "./hooks/accrue_theme";
 import { JsonViewerTabs } from "./hooks/json_viewer_tabs";
 import { Pagination } from "./hooks/pagination";
 import { initShellNav } from "./hooks/accrue_shell_nav";
@@ -26,6 +27,8 @@ if (!document.getElementById("ax-storybook-shell-nav")) {
 }
 
 initShellNav();
+initThemeControls({ preview: true });
+initTimeDisplayPreference();
 
 const overlayRoot = document.getElementById("ax-overlay-root") || document.createElement("div");
 overlayRoot.id = "ax-overlay-root";

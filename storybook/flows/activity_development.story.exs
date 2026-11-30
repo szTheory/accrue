@@ -17,37 +17,37 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
 
   @step_copy %{
     "activity-overview" =>
-      {"Recent activity",
-       "Find the invoice payment for Riverside Dental. Open the event from the activity row to check the record behind it."},
+      {"Find the October invoice payment",
+       "Open the Invoice paid row in Riverside Dental’s activity. Check its recorded date to make sure it matches the October billing question."},
     "event-detail" =>
-      {"Payment event",
-       "Check the recorded time and invoice subject. Follow the invoice link on this event to verify which bill was paid."},
+      {"Find the invoice linked to the event",
+       "Use the invoice link on the event to open the bill associated with this payment."},
     "activity-event-unavailable" =>
       {"If the event cannot be loaded",
        "The event read failed, so the invoice and payment status are still unknown. Retry the read or go back to the same Recent activity list."},
     "activity-invoice" =>
-      {"Invoice",
-       "Match the invoice number and customer to the event. Check the paid amount and remaining balance before replying to Riverside Dental."},
+      {"Confirm the invoice was paid",
+       "Match the invoice number and customer, then check the amount paid and the remaining balance before replying to Riverside Dental."},
     "activity-return" =>
-      {"Return to Recent activity",
-       "Use Back to Recent activity to resume Riverside Dental’s list with the original organization still selected."},
+      {"Return to Riverside Dental’s activity",
+       "Use Back to Recent activity to pick up the investigation with Riverside Dental still selected."},
     "select-one-development-tool" =>
-      {"Inspect a development tool",
+      {"Check a future billing date with the test clock",
        "Start with the test clock if you need to check how a future billing date behaves locally. The other tools below answer different questions."},
     "development-email-preview" =>
-      {"Email preview",
+      {"Review the billing email a customer would receive",
        "Open a billing email to check what the customer would receive. Review the subject and message before sending from the host app."},
     "development-webhook-fixtures" =>
-      {"Webhook fixture",
+      {"Check the event before testing a webhook",
        "Check the sample event type and payload before exercising the local webhook handler."},
     "development-component-kitchen" =>
-      {"Component kitchen",
+      {"Check how shared controls render",
        "Check how shared controls and messages look together before using them on an Admin screen."},
     "development-fake-inspect" =>
-      {"Fake processor state",
+      {"Check what the test processor recorded",
        "Find the billing record in the local test processor and check what the last test left behind."},
     "return-to-admin" =>
-      {"Return to Admin",
+      {"Return to the organization’s Recent activity",
        "Go back to Recent activity to continue in the organization you were reviewing."}
   }
 
@@ -110,10 +110,7 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
 
     ~H"""
     <section id={@flow_id} class="psb psb:space-y-6 psb:text-slate-700 psb:dark:text-slate-300" data-flow-entry={@flow_id} data-flow-state="journey">
-      <header class="psb psb:space-y-2">
-        <h1 class="psb psb:text-xl psb:font-bold">{@flow_job}</h1>
-        <p class="psb psb:text-sm">{@intro}</p>
-      </header>
+      <AdminCatalogStory.flow_intro title={@flow_job} text={@intro} />
 
       <AdminCatalogStory.flow_step_list
         steps={@steps}
@@ -136,8 +133,6 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
       </ol>
 
       <section class="psb psb:space-y-2 psb:text-sm" aria-label="Recovery and return">
-        <h2 class="psb psb:text-base psb:font-semibold">Recovery and return</h2>
-        <p :if={@flow_id != @activity_flow_id}>{@contract.steps |> List.last() |> Map.fetch!(:recovery)}</p>
         <a class="psb psb:font-medium psb:text-indigo-600 psb:dark:text-sky-400" href={AdminCatalogStory.return_story_href(@contract.return_context)} data-catalog-return={@contract.return_context.entry_id}>{@contract.return_context.label}</a>
       </section>
     </section>

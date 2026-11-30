@@ -96,7 +96,7 @@ if Mix.env() != :prod do
         "pattern.group.table-empty-loading-error-pagination",
       "storybook/groups/payments/active_filters.story.exs" =>
         "pattern.group.table-empty-loading-error-pagination",
-      "storybook/components/subscription_detail.story.exs" =>
+      "storybook/groups/subscription_detail.story.exs" =>
         "pattern.group.detail-header-metadata-actions",
       "storybook/groups/subscriptions_collection.story.exs" =>
         "pattern.group.table-empty-loading-error-pagination",

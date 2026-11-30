@@ -1,35 +1,35 @@
 {
   "schema_version": 1,
-  "manifest_sha256": "9ce0903163def22857b6c7c56d91f57de309d87a26c331ab01c2f03f5b36706b",
+  "manifest_sha256": "98d2ea54a42c0ce0f7d74951e51a8d1de4a7baac2d7e4ce64b65ba30349fa0a5",
   "source_digests": {
     "accrue_admin/lib/accrue_admin/dev/storybook.ex": "2cea8b08edad6d18383220b23c020e0fbbf7ca7c2c8a884729270779ecfa983d",
-    "accrue_admin/lib/accrue_admin/live/subscription_live.ex": "2dc6002fc40d9b8b3c7214d376e8a01bad85e50703b66bfe0f88a3e78cc4ae5f",
+    "accrue_admin/lib/accrue_admin/live/subscription_live.ex": "4974356863912c54d115bfa982addf77cc1a435f03c1fc9ab19bea8ead17593a",
     "accrue_admin/lib/accrue_admin/live/subscriptions_live.ex": "13b2d33ff48c3a5ab04f5bd897dabed6c252894fa018ff07789f60b04b738a7e",
     "accrue_admin/lib/accrue_admin/queries/subscriptions.ex": "152c94ad8fd577c358f974bdf35c2e48fa8ca421ca9e3dda284e771e4b348807",
-    "accrue_admin/lib/accrue_admin/router.ex": "2905710fbc1b8976ab01c82ff774f3ad9fab7c29f3091928b308d40709451eb3",
+    "accrue_admin/lib/accrue_admin/router.ex": "92eb1226fdec89ea722511dba8774537e8df23bfcdd2457f0c8ccf0dc35e9fe0",
     "accrue_admin/storybook/_support/subscription_collection.ex": "f57ecc7e52d9bd08dab74cd035375c3fcd993143fc5561514141b26c26fa3a9e",
     "accrue_admin/storybook/_support/subscription_compositions_manifest.ex": "fb6d7aed62df11e683c6812d0d94c902e9ef3f6ea57c888a064497bf4a62868e",
     "accrue_admin/storybook/_support/subscription_page_scenarios.ex": "9d55368b486d7b04f32a1ac887f0ac8f980cdca85fada13d3996393dccad9713",
     "dev_support/ui_scenarios/cadence_subscriptions.exs": "84a5f2afee5aab5f615848feef88c828c6aaddee2b115437fd303dcee40fd122",
-    "storybook/groups/subscriptions_collection.story.exs": "76c10b9c7985e9c8066d44da433c4c6d65128e3d42fcfeb9f952a4374eac9880",
-    "storybook/pages/subscription.story.exs": "88a9e7c60dd9c9ed8481019a2687f86dab66c51c45b0371032735224d4a201ac"
+    "storybook/groups/subscriptions_collection.story.exs": "69b447bf2c7e03fbb681dfc007b30ac6344ae8e0bb0fb951938979d895c5410a",
+    "storybook/pages/subscription.story.exs": "951133e0bf5aade6540c94785f68967dc5302eb2131f8af8747430a939633981"
   },
-  "phase252_manifest_sha256": "5f5493b25bb805c14edc1bfba3f05f4639422d2199db639129f807975b9a8acc",
+  "phase252_manifest_sha256": "e3478420ff512a738f322ce2c44f4076bd8a91674afb720a497328b2d2f78e10",
   "phase252_source_digests": {
-    "accrue_admin/lib/accrue_admin/dev/component_registry.ex": "18a609b1f5780bd1871eb8734e5ee402e44297c9a045d1c8754d6dfd2060d06b",
+    "accrue_admin/lib/accrue_admin/dev/component_registry.ex": "c89dc8001809b7edd0f496cb64ca7b0f9684b12d656be9eeca32e70df60b601e",
     "accrue_admin/lib/accrue_admin/dev/storybook.ex": "2cea8b08edad6d18383220b23c020e0fbbf7ca7c2c8a884729270779ecfa983d",
-    "accrue_admin/lib/accrue_admin/live/subscription_live.ex": "2dc6002fc40d9b8b3c7214d376e8a01bad85e50703b66bfe0f88a3e78cc4ae5f",
+    "accrue_admin/lib/accrue_admin/live/subscription_live.ex": "4974356863912c54d115bfa982addf77cc1a435f03c1fc9ab19bea8ead17593a",
     "accrue_admin/lib/accrue_admin/live/subscriptions_live.ex": "13b2d33ff48c3a5ab04f5bd897dabed6c252894fa018ff07789f60b04b738a7e",
-    "accrue_admin/lib/accrue_admin/router.ex": "2905710fbc1b8976ab01c82ff774f3ad9fab7c29f3091928b308d40709451eb3",
-    "accrue_admin/storybook/_support/subscription_manifest.ex": "ea6c26218b23cf6195dfa2ecd82498f73e870a212df444f37f2bfdc094ae4898",
+    "accrue_admin/lib/accrue_admin/router.ex": "92eb1226fdec89ea722511dba8774537e8df23bfcdd2457f0c8ccf0dc35e9fe0",
+    "accrue_admin/storybook/_support/subscription_manifest.ex": "b4925b10a239197ceb0608d8ff61457f68ac0c8db579a9c5e827041fed90bcfe",
     "accrue_admin/storybook/_support/subscription_scenarios.ex": "f2263f03b8b3a094a20745bb10ff3f4cbb2317f337a56408d41c0cebbd7918cb",
     "accrue_portal/lib/accrue_portal/live/subscription_live.ex": "c10edb8274d0bade561f8fa6db716c22c7ee6919992194d7701e39535adee372",
     "accrue_portal/lib/accrue_portal/live/subscriptions_live.ex": "5059ad186b7d393c41c538237a9b216e19ba587ca6bcaf80bfb5edfef0411bd2",
     "accrue_portal/lib/accrue_portal/router.ex": "1877e2be0cf5c1fbc6f88ac3b6865995c7121f9a11680a5223b1966d3ef5f039",
     "dev_support/ui_scenarios/cadence_subscriptions.exs": "84a5f2afee5aab5f615848feef88c828c6aaddee2b115437fd303dcee40fd122",
-    "storybook/components/subscription_detail.story.exs": "0d4be55c1c13f6f21e9ca89845dc8a4938012b5641c9c01a0406d71b6cd2abc8"
+    "storybook/groups/subscription_detail.story.exs": "bad8c2a45a3434ff0d3cac34e4be6b80a7fb389df0ecc0101fe7e9e9534e081e"
   },
-  "curation_ledger_sha256": "7afa40b50981851333ec19081c881ed9424bb04f9cd02a05d2fa294abb1c64ae",
+  "curation_ledger_sha256": "7da964318094b3f37e4916ee0f7a68732301e098fc05952bbf580f7f3f870669",
   "expected_case_count": 161,
   "cases": [
     {
@@ -3416,7 +3416,7 @@
   ],
   "always_run": [
     {
-      "id": "/components/subscription_detail||active::1280::dark",
+      "id": "/groups/subscription_detail||active::1280::dark",
       "owner": "phase252:check",
       "tier": "detail",
       "kind": "canonical",
@@ -3426,11 +3426,11 @@
         "accrue_admin/storybook/_support/subscription_manifest.ex",
         "accrue_admin/storybook/_support/subscription_scenarios.ex",
         "dev_support/ui_scenarios/cadence_subscriptions.exs",
-        "storybook/components/subscription_detail.story.exs"
+        "storybook/groups/subscription_detail.story.exs"
       ]
     },
     {
-      "id": "/components/subscription_detail||active::1280::light",
+      "id": "/groups/subscription_detail||active::1280::light",
       "owner": "phase252:check",
       "tier": "detail",
       "kind": "canonical",
@@ -3440,11 +3440,11 @@
         "accrue_admin/storybook/_support/subscription_manifest.ex",
         "accrue_admin/storybook/_support/subscription_scenarios.ex",
         "dev_support/ui_scenarios/cadence_subscriptions.exs",
-        "storybook/components/subscription_detail.story.exs"
+        "storybook/groups/subscription_detail.story.exs"
       ]
     },
     {
-      "id": "/components/subscription_detail||active::320::dark",
+      "id": "/groups/subscription_detail||active::320::dark",
       "owner": "phase252:check",
       "tier": "detail",
       "kind": "canonical",
@@ -3454,11 +3454,11 @@
         "accrue_admin/storybook/_support/subscription_manifest.ex",
         "accrue_admin/storybook/_support/subscription_scenarios.ex",
         "dev_support/ui_scenarios/cadence_subscriptions.exs",
-        "storybook/components/subscription_detail.story.exs"
+        "storybook/groups/subscription_detail.story.exs"
       ]
     },
     {
-      "id": "/components/subscription_detail||active::320::light",
+      "id": "/groups/subscription_detail||active::320::light",
       "owner": "phase252:check",
       "tier": "detail",
       "kind": "canonical",
@@ -3468,11 +3468,11 @@
         "accrue_admin/storybook/_support/subscription_manifest.ex",
         "accrue_admin/storybook/_support/subscription_scenarios.ex",
         "dev_support/ui_scenarios/cadence_subscriptions.exs",
-        "storybook/components/subscription_detail.story.exs"
+        "storybook/groups/subscription_detail.story.exs"
       ]
     },
     {
-      "id": "/components/subscription_detail||braintree_pruned::compatibility::1280::light",
+      "id": "/groups/subscription_detail||braintree_pruned::compatibility::1280::light",
       "owner": "phase252:check",
       "tier": "detail",
       "kind": "compatibility",
@@ -3482,11 +3482,11 @@
         "accrue_admin/storybook/_support/subscription_manifest.ex",
         "accrue_admin/storybook/_support/subscription_scenarios.ex",
         "dev_support/ui_scenarios/cadence_subscriptions.exs",
-        "storybook/components/subscription_detail.story.exs"
+        "storybook/groups/subscription_detail.story.exs"
       ]
     },
     {
-      "id": "/components/subscription_detail||dunning_active::compatibility::1280::light",
+      "id": "/groups/subscription_detail||dunning_active::compatibility::1280::light",
       "owner": "phase252:check",
       "tier": "detail",
       "kind": "compatibility",
@@ -3496,11 +3496,11 @@
         "accrue_admin/storybook/_support/subscription_manifest.ex",
         "accrue_admin/storybook/_support/subscription_scenarios.ex",
         "dev_support/ui_scenarios/cadence_subscriptions.exs",
-        "storybook/components/subscription_detail.story.exs"
+        "storybook/groups/subscription_detail.story.exs"
       ]
     },
     {
-      "id": "/components/subscription_detail||incomplete_evidence::1280::dark",
+      "id": "/groups/subscription_detail||incomplete_evidence::1280::dark",
       "owner": "phase252:check",
       "tier": "detail",
       "kind": "canonical",
@@ -3510,11 +3510,11 @@
         "accrue_admin/storybook/_support/subscription_manifest.ex",
         "accrue_admin/storybook/_support/subscription_scenarios.ex",
         "dev_support/ui_scenarios/cadence_subscriptions.exs",
-        "storybook/components/subscription_detail.story.exs"
+        "storybook/groups/subscription_detail.story.exs"
       ]
     },
     {
-      "id": "/components/subscription_detail||incomplete_evidence::1280::light",
+      "id": "/groups/subscription_detail||incomplete_evidence::1280::light",
       "owner": "phase252:check",
       "tier": "detail",
       "kind": "canonical",
@@ -3524,11 +3524,11 @@
         "accrue_admin/storybook/_support/subscription_manifest.ex",
         "accrue_admin/storybook/_support/subscription_scenarios.ex",
         "dev_support/ui_scenarios/cadence_subscriptions.exs",
-        "storybook/components/subscription_detail.story.exs"
+        "storybook/groups/subscription_detail.story.exs"
       ]
     },
     {
-      "id": "/components/subscription_detail||incomplete_evidence::320::dark",
+      "id": "/groups/subscription_detail||incomplete_evidence::320::dark",
       "owner": "phase252:check",
       "tier": "detail",
       "kind": "canonical",
@@ -3538,11 +3538,11 @@
         "accrue_admin/storybook/_support/subscription_manifest.ex",
         "accrue_admin/storybook/_support/subscription_scenarios.ex",
         "dev_support/ui_scenarios/cadence_subscriptions.exs",
-        "storybook/components/subscription_detail.story.exs"
+        "storybook/groups/subscription_detail.story.exs"
       ]
     },
     {
-      "id": "/components/subscription_detail||incomplete_evidence::320::light",
+      "id": "/groups/subscription_detail||incomplete_evidence::320::light",
       "owner": "phase252:check",
       "tier": "detail",
       "kind": "canonical",
@@ -3552,11 +3552,11 @@
         "accrue_admin/storybook/_support/subscription_manifest.ex",
         "accrue_admin/storybook/_support/subscription_scenarios.ex",
         "dev_support/ui_scenarios/cadence_subscriptions.exs",
-        "storybook/components/subscription_detail.story.exs"
+        "storybook/groups/subscription_detail.story.exs"
       ]
     },
     {
-      "id": "/components/subscription_detail||scheduled_cancellation::1280::dark",
+      "id": "/groups/subscription_detail||scheduled_cancellation::1280::dark",
       "owner": "phase252:check",
       "tier": "detail",
       "kind": "canonical",
@@ -3566,11 +3566,11 @@
         "accrue_admin/storybook/_support/subscription_manifest.ex",
         "accrue_admin/storybook/_support/subscription_scenarios.ex",
         "dev_support/ui_scenarios/cadence_subscriptions.exs",
-        "storybook/components/subscription_detail.story.exs"
+        "storybook/groups/subscription_detail.story.exs"
       ]
     },
     {
-      "id": "/components/subscription_detail||scheduled_cancellation::1280::light",
+      "id": "/groups/subscription_detail||scheduled_cancellation::1280::light",
       "owner": "phase252:check",
       "tier": "detail",
       "kind": "canonical",
@@ -3580,11 +3580,11 @@
         "accrue_admin/storybook/_support/subscription_manifest.ex",
         "accrue_admin/storybook/_support/subscription_scenarios.ex",
         "dev_support/ui_scenarios/cadence_subscriptions.exs",
-        "storybook/components/subscription_detail.story.exs"
+        "storybook/groups/subscription_detail.story.exs"
       ]
     },
     {
-      "id": "/components/subscription_detail||scheduled_cancellation::320::dark",
+      "id": "/groups/subscription_detail||scheduled_cancellation::320::dark",
       "owner": "phase252:check",
       "tier": "detail",
       "kind": "canonical",
@@ -3594,11 +3594,11 @@
         "accrue_admin/storybook/_support/subscription_manifest.ex",
         "accrue_admin/storybook/_support/subscription_scenarios.ex",
         "dev_support/ui_scenarios/cadence_subscriptions.exs",
-        "storybook/components/subscription_detail.story.exs"
+        "storybook/groups/subscription_detail.story.exs"
       ]
     },
     {
-      "id": "/components/subscription_detail||scheduled_cancellation::320::light",
+      "id": "/groups/subscription_detail||scheduled_cancellation::320::light",
       "owner": "phase252:check",
       "tier": "detail",
       "kind": "canonical",
@@ -3608,7 +3608,7 @@
         "accrue_admin/storybook/_support/subscription_manifest.ex",
         "accrue_admin/storybook/_support/subscription_scenarios.ex",
         "dev_support/ui_scenarios/cadence_subscriptions.exs",
-        "storybook/components/subscription_detail.story.exs"
+        "storybook/groups/subscription_detail.story.exs"
       ]
     }
   ],

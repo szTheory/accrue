@@ -27,7 +27,7 @@ const TRANSPARENCY_SOURCE_PATHS = [
   "scripts/ci/verify_phase252_lab_presentation.test.mjs", "scripts/ci/verify_phase252_heldout_attribution.test.mjs",
   "scripts/ci/fixtures/phase252-transparency/lab-clean.json", "scripts/ci/fixtures/phase252-transparency/lab-violation.json",
   "scripts/ci/fixtures/phase252-transparency/heldout-clean.json", "scripts/ci/fixtures/phase252-transparency/heldout-violation.json",
-  "guides/ui-story-lab.md", "storybook/components/subscription_detail.story.exs", "storybook/phase252-manifest.json",
+  "guides/ui-story-lab.md", "storybook/groups/subscription_detail.story.exs", "storybook/phase252-manifest.json",
   "dev_support/ui_scenarios/cadence_subscriptions.exs", "accrue_admin/storybook/_support/subscription_scenarios.ex",
   "accrue_admin/e2e/phase252-story-helpers.js",
   ...Array.from({ length: 10 }, (_, index) => `.planning/phases/${PHASE_SLUG}/252-${String(index + 1).padStart(2, "0")}-PLAN.md`),
@@ -264,7 +264,7 @@ function createFixture() {
   write(root, "dev_support/phase252_tap_formatter.ex", fs.readFileSync(path.join(repositoryRoot, "dev_support/phase252_tap_formatter.ex")));
   write(root, "accrue_admin/test/test_helper.exs", fs.readFileSync(path.join(repositoryRoot, "accrue_admin/test/test_helper.exs")));
   write(root, "examples/accrue_host/test/test_helper.exs", fs.readFileSync(path.join(repositoryRoot, "examples/accrue_host/test/test_helper.exs")));
-  write(root, "storybook/components/subscription_detail.story.exs", fs.readFileSync(path.join(repositoryRoot, "storybook/components/subscription_detail.story.exs")));
+  write(root, "storybook/groups/subscription_detail.story.exs", fs.readFileSync(path.join(repositoryRoot, "storybook/groups/subscription_detail.story.exs")));
   for (const relativePath of Object.values(PHASE252_REPORTER_SPECS).flatMap((spec) => spec.testFiles || [])) {
     write(root, relativePath, fs.readFileSync(path.join(repositoryRoot, relativePath)));
   }
@@ -273,8 +273,8 @@ function createFixture() {
     schema_version: 1,
     source_digests: { "dev_support/ui_scenarios/cadence_subscriptions.exs": digest(fs.readFileSync(path.join(root, "dev_support/ui_scenarios/cadence_subscriptions.exs"))) },
     entries: ["active", "scheduled_cancellation", "incomplete_evidence", "compat_one", "compat_two", "compat_three"].map((id) => ({
-      key: `/components/subscription_detail||${id}`,
-      url: `/dev/storybook/components/subscription_detail?variation_id=${id}`,
+      key: `/groups/subscription_detail||${id}`,
+      url: `/dev/storybook/groups/subscription_detail?variation_id=${id}`,
       route_variation_id: id,
       variation_id: id,
       scenario_id: id,
@@ -291,18 +291,18 @@ function createFixture() {
   for (const state of ["active", "scheduled_cancellation", "incomplete_evidence"]) {
     for (const width of [320, 1280]) {
       for (const theme of ["light", "dark"]) {
-        const key = `/components/subscription_detail||${state}::${width}::${theme}`;
+        const key = `/groups/subscription_detail||${state}::${width}::${theme}`;
         rows.push({
           key,
           test_id: `${state} | ${width}px | ${theme}`,
-          variation_key: `/components/subscription_detail||${state}`,
+          variation_key: `/groups/subscription_detail||${state}`,
           scenario_id: state,
           state,
           width,
           theme,
           case_kind: "canonical",
-          url: `/billing/dev/storybook/components/subscription_detail?variation_id=${state}`,
-          generated_url: `/dev/storybook/components/subscription_detail?variation_id=${state}`,
+          url: `/billing/dev/storybook/groups/subscription_detail?variation_id=${state}`,
+          generated_url: `/dev/storybook/groups/subscription_detail?variation_id=${state}`,
           source: "fixture facts",
           renderer: "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
           lane: "static render",
@@ -329,16 +329,16 @@ function createFixture() {
   }
   for (const id of ["compat_one", "compat_two", "compat_three"]) {
     rows.push({
-      key: `/components/subscription_detail||${id}::compatibility::1280::light`,
+      key: `/groups/subscription_detail||${id}::compatibility::1280::light`,
       test_id: `${id} | compatibility | 1280px | light`,
-      variation_key: `/components/subscription_detail||${id}`,
+      variation_key: `/groups/subscription_detail||${id}`,
       scenario_id: id,
       state: id,
       width: 1280,
       theme: "light",
       case_kind: "compatibility",
-      url: `/billing/dev/storybook/components/subscription_detail?variation_id=${id}`,
-      generated_url: `/dev/storybook/components/subscription_detail?variation_id=${id}`,
+      url: `/billing/dev/storybook/groups/subscription_detail?variation_id=${id}`,
+      generated_url: `/dev/storybook/groups/subscription_detail?variation_id=${id}`,
       source: "fixture facts",
       renderer: "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
       lane: "static render",
@@ -395,7 +395,7 @@ function createFixture() {
     "dev_support/phase252_tap_formatter.ex",
     "accrue_admin/test/test_helper.exs",
     "examples/accrue_host/test/test_helper.exs",
-    "storybook/components/subscription_detail.story.exs",
+    "storybook/groups/subscription_detail.story.exs",
     ...Object.values(PHASE252_REPORTER_SPECS).flatMap((spec) => spec.testFiles || []),
     "guides/ui-story-lab.md",
     ".github/workflows/ci.yml",
@@ -718,7 +718,7 @@ test("pooled cells and incomplete UI or edge predicates are rejected", () => {
   try {
     const renderPath = fixture.renderPath;
     const render = JSON.parse(fs.readFileSync(renderPath, "utf8"));
-    render.cases = render.cases.filter((row) => row.key !== "/components/subscription_detail||active::320::light");
+    render.cases = render.cases.filter((row) => row.key !== "/groups/subscription_detail||active::320::light");
     fs.writeFileSync(renderPath, JSON.stringify(render, null, 2) + "\n");
     const bundle = JSON.parse(fs.readFileSync(fixture.resultsPath, "utf8"));
     bundle.browser_results_sha256 = digest(fs.readFileSync(renderPath));

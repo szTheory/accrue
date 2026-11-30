@@ -75,9 +75,7 @@ defmodule AccrueAdmin.Storybook.Pages.Recovery do
     %Variation{
       id: id,
       description: description,
-      attributes: attributes,
-      note:
-        "#{attributes.proof_lane} #{attributes.evidence_limit} No mounted query, authorization decision, provider outcome, or operator-comprehension claim."
+      attributes: attributes
     }
   end
 

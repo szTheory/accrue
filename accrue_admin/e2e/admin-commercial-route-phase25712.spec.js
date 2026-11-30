@@ -604,7 +604,7 @@ test("257.12 Commercial story route, job evidence, and native color-mode prefere
     await expect(detailStep).toBeVisible();
     await assertCouponDetailIdentity(detailStep);
     await expect(flow.locator('[data-catalog-return="screen.coupon.collection"]')).toBeVisible();
-    await expect(flow).toContainText("Return to coupon results in the same story scope");
+    await expect(flow).toContainText("Open the coupon results");
     images[savedPreference].complete_job = await captureImage(storyPage, runDir, `commercial-${savedPreference}-complete-job`, flow);
     // The Phoenix Storybook preview clips this composite flow beneath its host
     // viewport. Preserve the context image above, then capture the actual result

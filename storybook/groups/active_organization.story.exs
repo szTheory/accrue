@@ -4,7 +4,7 @@ defmodule AccrueAdmin.Storybook.Groups.ActiveOrganization do
 
   alias AccrueAdmin.Storybook.PreviewSurface
 
-  alias AccrueAdmin.Components.AppShell
+  alias AccrueAdmin.Components.Sidebar
   alias PhoenixStorybook.Stories.Variation
 
   @examples [
@@ -12,7 +12,7 @@ defmodule AccrueAdmin.Storybook.Groups.ActiveOrganization do
     {:long_name, "Long organization name"}
   ]
 
-  def doc, do: "The Admin header identifies the organization whose billing records are in view."
+  def doc, do: "The sidebar shows which organization’s billing records are in view."
   def function, do: &__MODULE__.render/1
   def navigation, do: Enum.map(@examples, fn {id, label} -> {id, label, nil} end)
 
@@ -29,7 +29,7 @@ defmodule AccrueAdmin.Storybook.Groups.ActiveOrganization do
 
     ~H"""
     <PreviewSurface.preview_surface>
-      <AppShell.active_organization name={@name} />
+      <Sidebar.active_organization name={@name} />
     </PreviewSurface.preview_surface>
     """
   end

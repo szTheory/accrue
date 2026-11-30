@@ -66,12 +66,12 @@ defmodule AccrueAdmin.Components.AppShell do
           brand={@brand}
           current_path={@current_path}
           items={@nav_items}
+          active_organization_name={@active_organization_name}
+          theme={@theme}
           dom_id_suffix={@dom_id_suffix}
         />
 
         <div class="ax-shell-main">
-          <.active_organization name={@active_organization_name} />
-
           <div
             id={"accrue-admin-connection-status#{@dom_id_suffix}"}
             class="ax-connection-state"
@@ -91,11 +91,7 @@ defmodule AccrueAdmin.Components.AppShell do
             </span>
           </div>
 
-          <Topbar.topbar
-            theme={@theme}
-            theme_forced={Map.get(@brand, :theme_forced?, false)}
-            dom_id_suffix={@dom_id_suffix}
-          />
+          <Topbar.topbar dom_id_suffix={@dom_id_suffix} />
 
           <main
             class="ax-shell-content ax-content"
@@ -117,17 +113,6 @@ defmodule AccrueAdmin.Components.AppShell do
 
         <.dev_toolbar current_path={@current_path} mount_path={@mount_path} />
       </div>
-    </div>
-    """
-  end
-
-  attr(:name, :any, required: true)
-
-  def active_organization(assigns) do
-    ~H"""
-    <div :if={@name} class="ax-active-org-banner" role="status">
-      <span class="ax-active-org-label">Active organization</span>
-      <span class="ax-active-org-name"><%= @name %></span>
     </div>
     """
   end

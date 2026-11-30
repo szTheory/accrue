@@ -103,11 +103,7 @@ defmodule AccrueAdmin.Storybook.Pages.Payment do
     %Variation{
       id: id,
       description: Map.fetch!(@descriptions, id),
-      attributes: attributes,
-      note:
-        [:actor, :job, :input_source, :production_renderer, :proof_lane]
-        |> Enum.map_join("; ", &Map.fetch!(attributes, &1))
-        |> Kernel.<>(".")
+      attributes: attributes
     }
   end
 end

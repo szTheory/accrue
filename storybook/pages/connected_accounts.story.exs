@@ -38,9 +38,6 @@ defmodule AccrueAdmin.Storybook.Pages.ConnectedAccounts do
      "long_content"}
   ]
 
-  def doc,
-    do: "Connected-account screens rendered through their existing production LiveView owners."
-
   def function, do: &__MODULE__.render/1
 
   def navigation do

@@ -413,7 +413,7 @@ function browserHeldOutEvidence(root) {
  */
 export function collectLabSubject(root = ROOT) {
   const guidePath = "guides/ui-story-lab.md";
-  const storyPath = "storybook/components/subscription_detail.story.exs";
+  const storyPath = "storybook/groups/subscription_detail.story.exs";
   const manifestPath = "storybook/phase252-manifest.json";
   const guide = readRequired(root, guidePath);
   const storySource = readRequired(root, storyPath);

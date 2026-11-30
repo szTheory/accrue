@@ -138,7 +138,7 @@ defmodule AccrueAdmin.Dev.SubscriptionProductionBoundaryTest do
     fixture_roots = [
       "dev_support/ui_scenarios/cadence_subscriptions.exs",
       "accrue_admin/storybook/_support/subscription_scenarios.ex",
-      "storybook/components/subscription_detail.story.exs",
+      "storybook/groups/subscription_detail.story.exs",
       "storybook/phase252-manifest.json",
       "scripts/dev/phase252_lab.mjs",
       "accrue_admin/e2e/phase252-story-helpers.js",

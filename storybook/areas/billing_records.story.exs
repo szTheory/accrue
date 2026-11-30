@@ -7,7 +7,6 @@ defmodule AccrueAdmin.Storybook.Areas.BillingRecords do
   alias AccrueAdmin.Storybook.AdminCatalogStory
   alias PhoenixStorybook.Stories.Variation
 
-  def doc, do: "Billing work queues, source-linked invoice sections and investigation flow."
   def function, do: &__MODULE__.render/1
   def navigation, do: [{:billing_records, "Billing records", nil}]
 
@@ -34,10 +33,8 @@ defmodule AccrueAdmin.Storybook.Areas.BillingRecords do
     ~H"""
     <section id={@area.id} class="ax-stack-lg" data-catalog-entry={@area.id} data-catalog-state="catalog" data-catalog-tier="Area">
       <header class="ax-stack-sm">
-        <p class="ax-eyebrow">{@area.audience}</p>
         <h1 class="ax-heading-xl">Billing record investigation</h1>
-        <p class="ax-body">{@area.job}</p>
-        <p class="ax-body-sm">The billed customer, billed owner, current Admin, and event actor remain distinct. Host identity for a raw owner ID is unknown.</p>
+        <p class="ax-body">Look up an invoice, explain an open balance, or investigate a payment and refund.</p>
       </header>
 
       <section class="ax-card ax-stack-sm" aria-label="Invoice investigation">
@@ -49,7 +46,6 @@ defmodule AccrueAdmin.Storybook.Areas.BillingRecords do
         <section :for={section <- Enum.filter(@sections, &String.starts_with?(&1.id, "section.billing-records.invoice-"))} id={section.id} class="ax-stack-sm" data-catalog-section={section.id} data-source-path={section.source_ref.path} aria-label={section.label}>
           <h3 class="ax-heading">{section.label}</h3>
           <p>{section.job}</p>
-          <code>{section.source_ref.path} · {section.source_ref.locator}</code>
         </section>
       </section>
 
@@ -63,11 +59,9 @@ defmodule AccrueAdmin.Storybook.Areas.BillingRecords do
         <section :for={section <- Enum.filter(@sections, &String.starts_with?(&1.id, "section.billing-records.payment-"))} id={section.id} class="ax-stack-sm" data-catalog-section={section.id} data-source-path={section.source_ref.path} aria-label={section.label}>
           <h3 class="ax-heading">{section.label}</h3>
           <p>{section.job}</p>
-          <code>{section.source_ref.path} · {section.source_ref.locator}</code>
         </section>
       </section>
 
-      <p class="ax-body-sm">Static scenario facts do not establish mounted authorization, live host identity, action dispatch, persistence, provider completion, or operator comprehension.</p>
     </section>
     """
   end

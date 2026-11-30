@@ -104,9 +104,7 @@ defmodule AccrueAdmin.Storybook.Pages.CustomerBilling do
       %Variation{
         id: item.id,
         description: item.description,
-        attributes: Map.take(item, [:entry_id, :state]),
-        note:
-          "Production LiveView composition with deterministic static facts; mounted authorization and provider outcomes remain unverified."
+        attributes: Map.take(item, [:entry_id, :state])
       }
     end)
   end

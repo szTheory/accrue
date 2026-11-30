@@ -32,7 +32,18 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 export const LEDGER_PATH = "accrue_admin/storybook/subscription-curation.json";
 export const MANIFEST_PATH = "storybook/phase252-manifest.json";
 export const BUDGET_PATH = "accrue_admin/storybook/phase254-budget.json";
-export const SUBSCRIPTION_STORY_PATH = "/components/subscription_detail";
+export const SUBSCRIPTION_STORY_PATH = "/groups/subscription_detail";
+const FROZEN_SUBSCRIPTION_STORY_PATH = "/components/subscription_detail";
+
+function isSubscriptionStoryPath(path) {
+  return path === SUBSCRIPTION_STORY_PATH || path === FROZEN_SUBSCRIPTION_STORY_PATH;
+}
+
+function frozenManifestKey(key) {
+  return key.startsWith(SUBSCRIPTION_STORY_PATH + "||")
+    ? FROZEN_SUBSCRIPTION_STORY_PATH + key.slice(SUBSCRIPTION_STORY_PATH.length)
+    : key;
+}
 export const RESULT_ROOT_RELATIVE = "accrue_admin/tmp/phase252/ci-results";
 
 const DISPOSITIONS = ["retire", "merge", "retain", "reclassify"];
@@ -172,7 +183,7 @@ export function frozenSubjectsAt(commit, subjectSources, { root = ROOT } = {}) {
     if (sourcePath.endsWith(".json")) {
       const manifest = JSON.parse(text);
       for (const entry of manifest.entries || []) {
-        if (entry.story_path !== SUBSCRIPTION_STORY_PATH) continue;
+        if (!isSubscriptionStoryPath(entry.story_path)) continue;
         subjects.push({ story_path: entry.story_path, variation_id: entry.variation_id, source_path: sourcePath });
       }
     } else {
@@ -345,7 +356,7 @@ function validateAmendments(amendments, context, records = [], baseline = null) 
   // linked as evidence, or the derived count has no recorded reason.
   const compatibility = new Set(baseline?.compatibility_ids || []);
   for (const record of records) {
-    if (REMOVING.includes(record?.disposition) && record.subject?.story_path === SUBSCRIPTION_STORY_PATH && compatibility.has(record.subject?.variation_id)) {
+    if (REMOVING.includes(record?.disposition) && isSubscriptionStoryPath(record.subject?.story_path) && compatibility.has(record.subject?.variation_id)) {
       if (!Array.isArray(amendment.record_ids) || !amendment.record_ids.includes(record.id)) {
         fail(`${REQUIRED_AMENDMENT} must link ${record.id} in record_ids, because that record retires compatibility id ${record.subject.variation_id}`);
       }
@@ -410,7 +421,7 @@ function validateDuplicateEvidence(record, context) {
   if (context.frozenManifest && record.survivor?.kind === "manifest_entry" && record.subject.variation_id !== null) {
     const byKey = new Map(context.frozenManifest.entries.map((entry) => [entry.key, entry]));
     const subjectEntry = byKey.get(`${record.subject.story_path}||${record.subject.variation_id}`);
-    const survivorEntry = byKey.get(record.survivor.key);
+    const survivorEntry = byKey.get(record.survivor.key) || byKey.get(frozenManifestKey(record.survivor.key));
     if (!subjectEntry || !survivorEntry) fail(`${record.id} duplicate evidence names an entry absent from the frozen manifest`);
     for (const [side, entry] of [["subject", subjectEntry], ["survivor", survivorEntry]]) {
       const derived = blocksFromEntry(entry);
@@ -440,7 +451,7 @@ export function duplicateEvidenceAtCommit(record, { root = ROOT } = {}) {
   const manifest = JSON.parse(showAt(root, commit, MANIFEST_PATH));
   const byKey = new Map(manifest.entries.map((entry) => [entry.key, entry]));
   const subjectEntry = byKey.get(`${record.subject.story_path}||${record.subject.variation_id}`);
-  const survivorEntry = byKey.get(record.survivor.key);
+  const survivorEntry = byKey.get(record.survivor.key) || byKey.get(frozenManifestKey(record.survivor.key));
   if (!subjectEntry || !survivorEntry) fail(`${record.id} duplicate evidence names an entry absent from the manifest at ${commit.slice(0, 12)}`);
   const subjectBlocks = blocksFromEntry(subjectEntry);
   const survivorBlocks = blocksFromEntry(survivorEntry);
@@ -686,7 +697,7 @@ function validateCounts(ledger, baseline, context) {
   if (!Array.isArray(current.compatibility_ids)) fail("current.compatibility_ids must be a list");
   if (!isObject(current.registry) || REGISTRY_FIELDS.some((field) => !Number.isInteger(current.registry[field]))) fail(`current.registry must carry integer ${REGISTRY_FIELDS.join(", ")}`);
 
-  const retired = ledger.records.filter((record) => REMOVING.includes(record.disposition) && record.subject.story_path === SUBSCRIPTION_STORY_PATH && record.subject.variation_id !== null);
+  const retired = ledger.records.filter((record) => REMOVING.includes(record.disposition) && isSubscriptionStoryPath(record.subject.story_path) && record.subject.variation_id !== null);
   const retiredIds = retired.map((record) => record.subject.variation_id);
   if (new Set(retiredIds).size !== retiredIds.length) fail("a manifest subject is retired by more than one record");
 
@@ -890,7 +901,7 @@ export function expectedPhase252Cells(ledger) {
   }
   const retired = new Set(
     ledger.records
-      .filter((record) => REMOVING.includes(record.disposition) && record.subject?.story_path === SUBSCRIPTION_STORY_PATH && typeof record.subject?.variation_id === "string")
+      .filter((record) => REMOVING.includes(record.disposition) && isSubscriptionStoryPath(record.subject?.story_path) && typeof record.subject?.variation_id === "string")
       .map((record) => record.subject.variation_id),
   );
   for (const id of retired) {

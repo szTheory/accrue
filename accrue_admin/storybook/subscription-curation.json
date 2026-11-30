@@ -861,7 +861,7 @@
       "contract": null,
       "covering_keys": [],
       "entry_trigger": "retry/campaign-history integrity",
-      "evidence": "accrue_admin/lib/accrue_admin/live/subscription_live.ex:431: <.subscription_area",
+      "evidence": "accrue_admin/lib/accrue_admin/live/subscription_live.ex:430: <.subscription_area",
       "job": "inspect past-due subscription recovery",
       "key": "AccrueAdmin.Live.SubscriptionLive.render/1|accrue_admin/lib/accrue_admin/live/subscription_live.ex|page|gated|Admin%20subscription%20page%20past-due%20recovery%20state",
       "label": "Admin subscription page past-due recovery state",
@@ -900,7 +900,7 @@
         "/pages/subscription||scheduled_cancellation"
       ],
       "entry_trigger": "Select the mapped route or Storybook case.",
-      "evidence": "accrue_admin/lib/accrue_admin/live/subscription_live.ex:431: <.subscription_area",
+      "evidence": "accrue_admin/lib/accrue_admin/live/subscription_live.ex:430: <.subscription_area",
       "job": "inspect subscription detail and review an action",
       "key": "AccrueAdmin.Live.SubscriptionLive.render/1|accrue_admin/lib/accrue_admin/live/subscription_live.ex|page|reachable|Admin%20subscription%20detail%20page",
       "label": "Admin subscription detail page",
@@ -937,7 +937,7 @@
       "contract": null,
       "covering_keys": [],
       "entry_trigger": "A supported trialing or canceled state is selected for page coverage.",
-      "evidence": "accrue_admin/lib/accrue_admin/live/subscription_live.ex:431: <.subscription_area",
+      "evidence": "accrue_admin/lib/accrue_admin/live/subscription_live.ex:430: <.subscription_area",
       "job": "inspect subscription lifecycle states",
       "key": "AccrueAdmin.Live.SubscriptionLive.render/1|accrue_admin/lib/accrue_admin/live/subscription_live.ex|page|uncovered|Admin%20subscription%20page%20trialing%20and%20canceled%20states",
       "label": "Admin subscription page trialing and canceled states",
@@ -965,11 +965,11 @@
       "classification": null,
       "contract": null,
       "covering_keys": [
-        "/components/subscription_detail||active",
-        "/components/subscription_detail||braintree_pruned",
-        "/components/subscription_detail||dunning_active",
-        "/components/subscription_detail||incomplete_evidence",
-        "/components/subscription_detail||scheduled_cancellation"
+        "/groups/subscription_detail||active",
+        "/groups/subscription_detail||braintree_pruned",
+        "/groups/subscription_detail||dunning_active",
+        "/groups/subscription_detail||incomplete_evidence",
+        "/groups/subscription_detail||scheduled_cancellation"
       ],
       "entry_trigger": "Select the mapped route or Storybook case.",
       "evidence": "accrue_admin/lib/accrue_admin/live/subscription_live.ex:260: def subscription_area(assigns) do",
@@ -977,11 +977,11 @@
       "key": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1|accrue_admin/lib/accrue_admin/live/subscription_live.ex|area|reachable|Subscription%20summary,%20facts,%20and%20eligible%20actions",
       "label": "Subscription summary, facts, and eligible actions",
       "manifest_keys": [
-        "/components/subscription_detail||active",
-        "/components/subscription_detail||braintree_pruned",
-        "/components/subscription_detail||dunning_active",
-        "/components/subscription_detail||incomplete_evidence",
-        "/components/subscription_detail||scheduled_cancellation"
+        "/groups/subscription_detail||active",
+        "/groups/subscription_detail||braintree_pruned",
+        "/groups/subscription_detail||dunning_active",
+        "/groups/subscription_detail||incomplete_evidence",
+        "/groups/subscription_detail||scheduled_cancellation"
       ],
       "manifest_urls": [],
       "owner": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
@@ -993,7 +993,7 @@
       "route_evidence": null,
       "route_path": null,
       "state": "reachable",
-      "story_path": "/components/subscription_detail",
+      "story_path": "/groups/subscription_detail",
       "surface": "admin",
       "tier": "area",
       "uncovered_states": []
@@ -1003,11 +1003,11 @@
       "classification": null,
       "contract": null,
       "covering_keys": [
-        "/components/subscription_detail||active",
-        "/components/subscription_detail||braintree_pruned",
-        "/components/subscription_detail||dunning_active",
-        "/components/subscription_detail||incomplete_evidence",
-        "/components/subscription_detail||scheduled_cancellation"
+        "/groups/subscription_detail||active",
+        "/groups/subscription_detail||braintree_pruned",
+        "/groups/subscription_detail||dunning_active",
+        "/groups/subscription_detail||incomplete_evidence",
+        "/groups/subscription_detail||scheduled_cancellation"
       ],
       "entry_trigger": "Select the mapped route or Storybook case.",
       "evidence": "accrue_admin/lib/accrue_admin/live/subscription_live.ex:320: class=\"ax-button ax-button-primary\"",
@@ -1015,11 +1015,11 @@
       "key": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1|accrue_admin/lib/accrue_admin/live/subscription_live.ex|component|reachable|Action%20band%20buttons",
       "label": "Action band buttons",
       "manifest_keys": [
-        "/components/subscription_detail||active",
-        "/components/subscription_detail||braintree_pruned",
-        "/components/subscription_detail||dunning_active",
-        "/components/subscription_detail||incomplete_evidence",
-        "/components/subscription_detail||scheduled_cancellation"
+        "/groups/subscription_detail||active",
+        "/groups/subscription_detail||braintree_pruned",
+        "/groups/subscription_detail||dunning_active",
+        "/groups/subscription_detail||incomplete_evidence",
+        "/groups/subscription_detail||scheduled_cancellation"
       ],
       "manifest_urls": [],
       "owner": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
@@ -1038,7 +1038,7 @@
       "route_evidence": null,
       "route_path": null,
       "state": "reachable",
-      "story_path": "/components/subscription_detail",
+      "story_path": "/groups/subscription_detail",
       "surface": "admin",
       "tier": "component",
       "uncovered_states": []
@@ -1048,11 +1048,11 @@
       "classification": null,
       "contract": null,
       "covering_keys": [
-        "/components/subscription_detail||active",
-        "/components/subscription_detail||braintree_pruned",
-        "/components/subscription_detail||dunning_active",
-        "/components/subscription_detail||incomplete_evidence",
-        "/components/subscription_detail||scheduled_cancellation"
+        "/groups/subscription_detail||active",
+        "/groups/subscription_detail||braintree_pruned",
+        "/groups/subscription_detail||dunning_active",
+        "/groups/subscription_detail||incomplete_evidence",
+        "/groups/subscription_detail||scheduled_cancellation"
       ],
       "entry_trigger": "Select the mapped route or Storybook case.",
       "evidence": "accrue_admin/lib/accrue_admin/live/subscription_live.ex:276: <Detail.summary_card title={subscription_title(@subscription, @customer)}>",
@@ -1060,11 +1060,11 @@
       "key": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1|accrue_admin/lib/accrue_admin/live/subscription_live.ex|component|reachable|Detail.summary_card/1",
       "label": "Detail.summary_card/1",
       "manifest_keys": [
-        "/components/subscription_detail||active",
-        "/components/subscription_detail||braintree_pruned",
-        "/components/subscription_detail||dunning_active",
-        "/components/subscription_detail||incomplete_evidence",
-        "/components/subscription_detail||scheduled_cancellation"
+        "/groups/subscription_detail||active",
+        "/groups/subscription_detail||braintree_pruned",
+        "/groups/subscription_detail||dunning_active",
+        "/groups/subscription_detail||incomplete_evidence",
+        "/groups/subscription_detail||scheduled_cancellation"
       ],
       "manifest_urls": [],
       "owner": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
@@ -1076,7 +1076,7 @@
       "route_evidence": null,
       "route_path": null,
       "state": "reachable",
-      "story_path": "/components/subscription_detail",
+      "story_path": "/groups/subscription_detail",
       "surface": "admin",
       "tier": "component",
       "uncovered_states": []
@@ -1086,23 +1086,23 @@
       "classification": null,
       "contract": null,
       "covering_keys": [
-        "/components/subscription_detail||active",
-        "/components/subscription_detail||braintree_pruned",
-        "/components/subscription_detail||dunning_active",
-        "/components/subscription_detail||incomplete_evidence",
-        "/components/subscription_detail||scheduled_cancellation"
+        "/groups/subscription_detail||active",
+        "/groups/subscription_detail||braintree_pruned",
+        "/groups/subscription_detail||dunning_active",
+        "/groups/subscription_detail||incomplete_evidence",
+        "/groups/subscription_detail||scheduled_cancellation"
       ],
       "entry_trigger": "Select the mapped route or Storybook case.",
-      "evidence": "accrue_admin/lib/accrue_admin/live/subscription_live.ex:300: <Detail.summary_list",
+      "evidence": "accrue_admin/lib/accrue_admin/live/subscription_live.ex:302: <Detail.summary_list",
       "job": "Detail.summary_list/1",
       "key": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1|accrue_admin/lib/accrue_admin/live/subscription_live.ex|component|reachable|Detail.summary_list/1",
       "label": "Detail.summary_list/1",
       "manifest_keys": [
-        "/components/subscription_detail||active",
-        "/components/subscription_detail||braintree_pruned",
-        "/components/subscription_detail||dunning_active",
-        "/components/subscription_detail||incomplete_evidence",
-        "/components/subscription_detail||scheduled_cancellation"
+        "/groups/subscription_detail||active",
+        "/groups/subscription_detail||braintree_pruned",
+        "/groups/subscription_detail||dunning_active",
+        "/groups/subscription_detail||incomplete_evidence",
+        "/groups/subscription_detail||scheduled_cancellation"
       ],
       "manifest_urls": [],
       "owner": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
@@ -1114,7 +1114,7 @@
       "route_evidence": null,
       "route_path": null,
       "state": "reachable",
-      "story_path": "/components/subscription_detail",
+      "story_path": "/groups/subscription_detail",
       "surface": "admin",
       "tier": "component",
       "uncovered_states": []
@@ -1124,11 +1124,11 @@
       "classification": null,
       "contract": null,
       "covering_keys": [
-        "/components/subscription_detail||active",
-        "/components/subscription_detail||braintree_pruned",
-        "/components/subscription_detail||dunning_active",
-        "/components/subscription_detail||incomplete_evidence",
-        "/components/subscription_detail||scheduled_cancellation"
+        "/groups/subscription_detail||active",
+        "/groups/subscription_detail||braintree_pruned",
+        "/groups/subscription_detail||dunning_active",
+        "/groups/subscription_detail||incomplete_evidence",
+        "/groups/subscription_detail||scheduled_cancellation"
       ],
       "entry_trigger": "Select the mapped route or Storybook case.",
       "evidence": "accrue_admin/lib/accrue_admin/live/subscription_live.ex:339: <DropdownMenu.action_menu",
@@ -1136,11 +1136,11 @@
       "key": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1|accrue_admin/lib/accrue_admin/live/subscription_live.ex|component|reachable|DropdownMenu.action_menu/1",
       "label": "DropdownMenu.action_menu/1",
       "manifest_keys": [
-        "/components/subscription_detail||active",
-        "/components/subscription_detail||braintree_pruned",
-        "/components/subscription_detail||dunning_active",
-        "/components/subscription_detail||incomplete_evidence",
-        "/components/subscription_detail||scheduled_cancellation"
+        "/groups/subscription_detail||active",
+        "/groups/subscription_detail||braintree_pruned",
+        "/groups/subscription_detail||dunning_active",
+        "/groups/subscription_detail||incomplete_evidence",
+        "/groups/subscription_detail||scheduled_cancellation"
       ],
       "manifest_urls": [],
       "owner": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
@@ -1152,7 +1152,7 @@
       "route_evidence": null,
       "route_path": null,
       "state": "reachable",
-      "story_path": "/components/subscription_detail",
+      "story_path": "/groups/subscription_detail",
       "surface": "admin",
       "tier": "component",
       "uncovered_states": []
@@ -1162,23 +1162,23 @@
       "classification": null,
       "contract": null,
       "covering_keys": [
-        "/components/subscription_detail||active",
-        "/components/subscription_detail||braintree_pruned",
-        "/components/subscription_detail||dunning_active",
-        "/components/subscription_detail||incomplete_evidence",
-        "/components/subscription_detail||scheduled_cancellation"
+        "/groups/subscription_detail||active",
+        "/groups/subscription_detail||braintree_pruned",
+        "/groups/subscription_detail||dunning_active",
+        "/groups/subscription_detail||incomplete_evidence",
+        "/groups/subscription_detail||scheduled_cancellation"
       ],
       "entry_trigger": "Select the mapped route or Storybook case.",
-      "evidence": "accrue_admin/lib/accrue_admin/live/subscription_live.ex:287: <IdBadge.id_badge",
+      "evidence": "accrue_admin/lib/accrue_admin/live/subscription_live.ex:288: <IdBadge.id_badge",
       "job": "IdBadge.id_badge/1",
       "key": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1|accrue_admin/lib/accrue_admin/live/subscription_live.ex|component|reachable|IdBadge.id_badge/1",
       "label": "IdBadge.id_badge/1",
       "manifest_keys": [
-        "/components/subscription_detail||active",
-        "/components/subscription_detail||braintree_pruned",
-        "/components/subscription_detail||dunning_active",
-        "/components/subscription_detail||incomplete_evidence",
-        "/components/subscription_detail||scheduled_cancellation"
+        "/groups/subscription_detail||active",
+        "/groups/subscription_detail||braintree_pruned",
+        "/groups/subscription_detail||dunning_active",
+        "/groups/subscription_detail||incomplete_evidence",
+        "/groups/subscription_detail||scheduled_cancellation"
       ],
       "manifest_urls": [],
       "owner": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
@@ -1194,7 +1194,7 @@
       "route_evidence": null,
       "route_path": null,
       "state": "reachable",
-      "story_path": "/components/subscription_detail",
+      "story_path": "/groups/subscription_detail",
       "surface": "admin",
       "tier": "component",
       "uncovered_states": []
@@ -1204,11 +1204,11 @@
       "classification": null,
       "contract": null,
       "covering_keys": [
-        "/components/subscription_detail||active",
-        "/components/subscription_detail||braintree_pruned",
-        "/components/subscription_detail||dunning_active",
-        "/components/subscription_detail||incomplete_evidence",
-        "/components/subscription_detail||scheduled_cancellation"
+        "/groups/subscription_detail||active",
+        "/groups/subscription_detail||braintree_pruned",
+        "/groups/subscription_detail||dunning_active",
+        "/groups/subscription_detail||incomplete_evidence",
+        "/groups/subscription_detail||scheduled_cancellation"
       ],
       "entry_trigger": "Select the mapped route or Storybook case.",
       "evidence": "accrue_admin/lib/accrue_admin/live/subscription_live.ex:278: <StatusBadge.status_badge",
@@ -1216,11 +1216,11 @@
       "key": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1|accrue_admin/lib/accrue_admin/live/subscription_live.ex|component|reachable|StatusBadge.status_badge/1",
       "label": "StatusBadge.status_badge/1",
       "manifest_keys": [
-        "/components/subscription_detail||active",
-        "/components/subscription_detail||braintree_pruned",
-        "/components/subscription_detail||dunning_active",
-        "/components/subscription_detail||incomplete_evidence",
-        "/components/subscription_detail||scheduled_cancellation"
+        "/groups/subscription_detail||active",
+        "/groups/subscription_detail||braintree_pruned",
+        "/groups/subscription_detail||dunning_active",
+        "/groups/subscription_detail||incomplete_evidence",
+        "/groups/subscription_detail||scheduled_cancellation"
       ],
       "manifest_urls": [],
       "owner": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
@@ -1240,7 +1240,7 @@
       "route_evidence": null,
       "route_path": null,
       "state": "reachable",
-      "story_path": "/components/subscription_detail",
+      "story_path": "/groups/subscription_detail",
       "surface": "admin",
       "tier": "component",
       "uncovered_states": []
@@ -1250,23 +1250,23 @@
       "classification": null,
       "contract": null,
       "covering_keys": [
-        "/components/subscription_detail||active",
-        "/components/subscription_detail||braintree_pruned",
-        "/components/subscription_detail||dunning_active",
-        "/components/subscription_detail||incomplete_evidence",
-        "/components/subscription_detail||scheduled_cancellation"
+        "/groups/subscription_detail||active",
+        "/groups/subscription_detail||braintree_pruned",
+        "/groups/subscription_detail||dunning_active",
+        "/groups/subscription_detail||incomplete_evidence",
+        "/groups/subscription_detail||scheduled_cancellation"
       ],
       "entry_trigger": "Select the mapped route or Storybook case.",
-      "evidence": "accrue_admin/lib/accrue_admin/live/subscription_live.ex:310: data-ax-action-band",
+      "evidence": "accrue_admin/lib/accrue_admin/live/subscription_live.ex:312: data-ax-action-band",
       "job": "Subscription actions section",
       "key": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1|accrue_admin/lib/accrue_admin/live/subscription_live.ex|section|reachable|Subscription%20actions%20section",
       "label": "Subscription actions section",
       "manifest_keys": [
-        "/components/subscription_detail||active",
-        "/components/subscription_detail||braintree_pruned",
-        "/components/subscription_detail||dunning_active",
-        "/components/subscription_detail||incomplete_evidence",
-        "/components/subscription_detail||scheduled_cancellation"
+        "/groups/subscription_detail||active",
+        "/groups/subscription_detail||braintree_pruned",
+        "/groups/subscription_detail||dunning_active",
+        "/groups/subscription_detail||incomplete_evidence",
+        "/groups/subscription_detail||scheduled_cancellation"
       ],
       "manifest_urls": [],
       "owner": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
@@ -1278,7 +1278,7 @@
       "route_evidence": null,
       "route_path": null,
       "state": "reachable",
-      "story_path": "/components/subscription_detail",
+      "story_path": "/groups/subscription_detail",
       "surface": "admin",
       "tier": "section",
       "uncovered_states": []
@@ -1383,14 +1383,14 @@
       "contract": null,
       "covering_keys": [],
       "entry_trigger": "Select the mapped route or Storybook case.",
-      "evidence": "storybook/components/subscription_detail.story.exs:5: Every variation is a static render of deterministic scenario facts. It does not",
+      "evidence": "storybook/groups/subscription_detail.story.exs:5: Every variation is a static render of deterministic scenario facts. It does not",
       "job": "Mounted authority, provider completion, and persistence",
-      "key": "AccrueAdmin.Storybook.Components.SubscriptionDetail.subscription_detail_story/1|storybook/components/subscription_detail.story.exs|proof-lane|not_applicable|Mounted%20authority,%20provider%20completion,%20and%20persistence",
+      "key": "AccrueAdmin.Storybook.Groups.SubscriptionDetail.subscription_detail_story/1|storybook/groups/subscription_detail.story.exs|proof-lane|not_applicable|Mounted%20authority,%20provider%20completion,%20and%20persistence",
       "label": "Mounted authority, provider completion, and persistence",
       "manifest_keys": [],
       "manifest_urls": [],
-      "owner": "AccrueAdmin.Storybook.Components.SubscriptionDetail.subscription_detail_story/1",
-      "path": "storybook/components/subscription_detail.story.exs",
+      "owner": "AccrueAdmin.Storybook.Groups.SubscriptionDetail.subscription_detail_story/1",
+      "path": "storybook/groups/subscription_detail.story.exs",
       "reason": "These effects are not observable in the static render proof lane; the story delegates presentation and does not execute mounted or provider workflows.",
       "registry_components": null,
       "registry_proof_id": null,
@@ -1398,7 +1398,7 @@
       "route_evidence": null,
       "route_path": null,
       "state": "not_applicable",
-      "story_path": "/components/subscription_detail",
+      "story_path": "/groups/subscription_detail",
       "surface": "admin",
       "tier": "proof-lane",
       "uncovered_states": []
@@ -1408,21 +1408,21 @@
       "classification": "selected subscription state",
       "contract": "active",
       "covering_keys": [
-        "/components/subscription_detail||active"
+        "/groups/subscription_detail||active"
       ],
       "entry_trigger": "Select the mapped route or Storybook case.",
-      "evidence": "storybook/components/subscription_detail.story.exs:23: variation(:active, :active, \"Active Cadence subscription\"),",
+      "evidence": "storybook/groups/subscription_detail.story.exs:27: variation(:active, :active, \"Active Cadence subscription\"),",
       "job": "active story variation",
-      "key": "AccrueAdmin.Storybook.Components.SubscriptionDetail.variations/0|storybook/components/subscription_detail.story.exs|component|reachable|active%20story%20variation",
+      "key": "AccrueAdmin.Storybook.Groups.SubscriptionDetail.variations/0|storybook/groups/subscription_detail.story.exs|component|reachable|active%20story%20variation",
       "label": "active story variation",
       "manifest_keys": [
-        "/components/subscription_detail||active"
+        "/groups/subscription_detail||active"
       ],
       "manifest_urls": [
-        "/dev/storybook/components/subscription_detail?variation_id=active"
+        "/dev/storybook/groups/subscription_detail?variation_id=active"
       ],
-      "owner": "AccrueAdmin.Storybook.Components.SubscriptionDetail.variations/0",
-      "path": "storybook/components/subscription_detail.story.exs",
+      "owner": "AccrueAdmin.Storybook.Groups.SubscriptionDetail.variations/0",
+      "path": "storybook/groups/subscription_detail.story.exs",
       "reason": null,
       "registry_components": null,
       "registry_proof_id": null,
@@ -1430,7 +1430,7 @@
       "route_evidence": null,
       "route_path": null,
       "state": "reachable",
-      "story_path": "/components/subscription_detail",
+      "story_path": "/groups/subscription_detail",
       "surface": "admin",
       "tier": "component",
       "uncovered_states": []
@@ -1440,21 +1440,21 @@
       "classification": "source-supported compatibility declaration",
       "contract": "braintree_pruned",
       "covering_keys": [
-        "/components/subscription_detail||braintree_pruned"
+        "/groups/subscription_detail||braintree_pruned"
       ],
       "entry_trigger": "Select the mapped route or Storybook case.",
-      "evidence": "storybook/components/subscription_detail.story.exs:34: variation(:braintree_pruned, :braintree_pruned, \"Braintree action-pruned compatibility ID\"),",
+      "evidence": "storybook/groups/subscription_detail.story.exs:38: variation(:braintree_pruned, :braintree_pruned, \"Braintree action-pruned compatibility ID\"),",
       "job": "braintree_pruned story variation",
-      "key": "AccrueAdmin.Storybook.Components.SubscriptionDetail.variations/0|storybook/components/subscription_detail.story.exs|component|reachable|braintree_pruned%20story%20variation",
+      "key": "AccrueAdmin.Storybook.Groups.SubscriptionDetail.variations/0|storybook/groups/subscription_detail.story.exs|component|reachable|braintree_pruned%20story%20variation",
       "label": "braintree_pruned story variation",
       "manifest_keys": [
-        "/components/subscription_detail||braintree_pruned"
+        "/groups/subscription_detail||braintree_pruned"
       ],
       "manifest_urls": [
-        "/dev/storybook/components/subscription_detail?variation_id=braintree_pruned"
+        "/dev/storybook/groups/subscription_detail?variation_id=braintree_pruned"
       ],
-      "owner": "AccrueAdmin.Storybook.Components.SubscriptionDetail.variations/0",
-      "path": "storybook/components/subscription_detail.story.exs",
+      "owner": "AccrueAdmin.Storybook.Groups.SubscriptionDetail.variations/0",
+      "path": "storybook/groups/subscription_detail.story.exs",
       "reason": null,
       "registry_components": null,
       "registry_proof_id": null,
@@ -1462,7 +1462,7 @@
       "route_evidence": null,
       "route_path": null,
       "state": "reachable",
-      "story_path": "/components/subscription_detail",
+      "story_path": "/groups/subscription_detail",
       "surface": "admin",
       "tier": "component",
       "uncovered_states": []
@@ -1472,21 +1472,21 @@
       "classification": "source-supported compatibility declaration",
       "contract": "dunning_active",
       "covering_keys": [
-        "/components/subscription_detail||dunning_active"
+        "/groups/subscription_detail||dunning_active"
       ],
       "entry_trigger": "Select the mapped route or Storybook case.",
-      "evidence": "storybook/components/subscription_detail.story.exs:35: variation(:dunning_active, :dunning_active, \"Dunning-active compatibility ID\")",
+      "evidence": "storybook/groups/subscription_detail.story.exs:39: variation(:dunning_active, :dunning_active, \"Dunning-active compatibility ID\")",
       "job": "dunning_active story variation",
-      "key": "AccrueAdmin.Storybook.Components.SubscriptionDetail.variations/0|storybook/components/subscription_detail.story.exs|component|reachable|dunning_active%20story%20variation",
+      "key": "AccrueAdmin.Storybook.Groups.SubscriptionDetail.variations/0|storybook/groups/subscription_detail.story.exs|component|reachable|dunning_active%20story%20variation",
       "label": "dunning_active story variation",
       "manifest_keys": [
-        "/components/subscription_detail||dunning_active"
+        "/groups/subscription_detail||dunning_active"
       ],
       "manifest_urls": [
-        "/dev/storybook/components/subscription_detail?variation_id=dunning_active"
+        "/dev/storybook/groups/subscription_detail?variation_id=dunning_active"
       ],
-      "owner": "AccrueAdmin.Storybook.Components.SubscriptionDetail.variations/0",
-      "path": "storybook/components/subscription_detail.story.exs",
+      "owner": "AccrueAdmin.Storybook.Groups.SubscriptionDetail.variations/0",
+      "path": "storybook/groups/subscription_detail.story.exs",
       "reason": null,
       "registry_components": null,
       "registry_proof_id": null,
@@ -1494,7 +1494,7 @@
       "route_evidence": null,
       "route_path": null,
       "state": "reachable",
-      "story_path": "/components/subscription_detail",
+      "story_path": "/groups/subscription_detail",
       "surface": "admin",
       "tier": "component",
       "uncovered_states": []
@@ -1504,21 +1504,21 @@
       "classification": "selected subscription state",
       "contract": "incomplete_evidence",
       "covering_keys": [
-        "/components/subscription_detail||incomplete_evidence"
+        "/groups/subscription_detail||incomplete_evidence"
       ],
       "entry_trigger": "Select the mapped route or Storybook case.",
-      "evidence": "storybook/components/subscription_detail.story.exs:30: :incomplete_evidence,",
+      "evidence": "storybook/groups/subscription_detail.story.exs:34: :incomplete_evidence,",
       "job": "incomplete_evidence story variation",
-      "key": "AccrueAdmin.Storybook.Components.SubscriptionDetail.variations/0|storybook/components/subscription_detail.story.exs|component|reachable|incomplete_evidence%20story%20variation",
+      "key": "AccrueAdmin.Storybook.Groups.SubscriptionDetail.variations/0|storybook/groups/subscription_detail.story.exs|component|reachable|incomplete_evidence%20story%20variation",
       "label": "incomplete_evidence story variation",
       "manifest_keys": [
-        "/components/subscription_detail||incomplete_evidence"
+        "/groups/subscription_detail||incomplete_evidence"
       ],
       "manifest_urls": [
-        "/dev/storybook/components/subscription_detail?variation_id=incomplete_evidence"
+        "/dev/storybook/groups/subscription_detail?variation_id=incomplete_evidence"
       ],
-      "owner": "AccrueAdmin.Storybook.Components.SubscriptionDetail.variations/0",
-      "path": "storybook/components/subscription_detail.story.exs",
+      "owner": "AccrueAdmin.Storybook.Groups.SubscriptionDetail.variations/0",
+      "path": "storybook/groups/subscription_detail.story.exs",
       "reason": null,
       "registry_components": null,
       "registry_proof_id": null,
@@ -1526,7 +1526,7 @@
       "route_evidence": null,
       "route_path": null,
       "state": "reachable",
-      "story_path": "/components/subscription_detail",
+      "story_path": "/groups/subscription_detail",
       "surface": "admin",
       "tier": "component",
       "uncovered_states": []
@@ -1536,21 +1536,21 @@
       "classification": "selected subscription state",
       "contract": "scheduled_cancellation",
       "covering_keys": [
-        "/components/subscription_detail||scheduled_cancellation"
+        "/groups/subscription_detail||scheduled_cancellation"
       ],
       "entry_trigger": "Select the mapped route or Storybook case.",
-      "evidence": "storybook/components/subscription_detail.story.exs:25: :scheduled_cancellation,",
+      "evidence": "storybook/groups/subscription_detail.story.exs:29: :scheduled_cancellation,",
       "job": "scheduled_cancellation story variation",
-      "key": "AccrueAdmin.Storybook.Components.SubscriptionDetail.variations/0|storybook/components/subscription_detail.story.exs|component|reachable|scheduled_cancellation%20story%20variation",
+      "key": "AccrueAdmin.Storybook.Groups.SubscriptionDetail.variations/0|storybook/groups/subscription_detail.story.exs|component|reachable|scheduled_cancellation%20story%20variation",
       "label": "scheduled_cancellation story variation",
       "manifest_keys": [
-        "/components/subscription_detail||scheduled_cancellation"
+        "/groups/subscription_detail||scheduled_cancellation"
       ],
       "manifest_urls": [
-        "/dev/storybook/components/subscription_detail?variation_id=scheduled_cancellation"
+        "/dev/storybook/groups/subscription_detail?variation_id=scheduled_cancellation"
       ],
-      "owner": "AccrueAdmin.Storybook.Components.SubscriptionDetail.variations/0",
-      "path": "storybook/components/subscription_detail.story.exs",
+      "owner": "AccrueAdmin.Storybook.Groups.SubscriptionDetail.variations/0",
+      "path": "storybook/groups/subscription_detail.story.exs",
       "reason": null,
       "registry_components": null,
       "registry_proof_id": null,
@@ -1558,7 +1558,7 @@
       "route_evidence": null,
       "route_path": null,
       "state": "reachable",
-      "story_path": "/components/subscription_detail",
+      "story_path": "/groups/subscription_detail",
       "surface": "admin",
       "tier": "component",
       "uncovered_states": []
@@ -1805,9 +1805,9 @@
       "accrue_admin/test/accrue_admin/dev/component_registry_test.exs": "ece76a9f5cb66ae79eaa1ca0bdc0b5f0471e725a1c39f24149e1cac64b630797"
     },
     "registry": {
-      "entry_count": 43,
-      "family_count": 31,
-      "specimen_count": 78
+      "entry_count": 44,
+      "family_count": 32,
+      "specimen_count": 80
     }
   },
   "frozen_baseline": {
@@ -1971,7 +1971,7 @@
     ],
     "subjects_sha256": "1082c32dfd875980f87ca450f77bbe70c26c039d6c61c429a60aaa6ac2a80905"
   },
-  "gap_map_digest": "ecdaf3c7744140c64132dc35a48c5a234a465044367cd2bcbe391af23ef8b574",
+  "gap_map_digest": "478d5998f902e9042127cefb6ea026cbf7b3e71559e0b518c952edc003092ae0",
   "next_job": {
     "candidates": [
       {
@@ -2501,7 +2501,7 @@
         "variation_id": "braintree_pruned"
       },
       "survivor": {
-        "key": "/components/subscription_detail||braintree_pruned",
+        "key": "/groups/subscription_detail||braintree_pruned",
         "kind": "manifest_entry"
       }
     },
@@ -2549,7 +2549,7 @@
         "variation_id": "dunning_active"
       },
       "survivor": {
-        "key": "/components/subscription_detail||dunning_active",
+        "key": "/groups/subscription_detail||dunning_active",
         "kind": "manifest_entry"
       }
     },
@@ -2709,14 +2709,14 @@
         "variation_id": "populated"
       },
       "survivor": {
-        "key": "/components/subscription_detail||active",
+        "key": "/groups/subscription_detail||active",
         "kind": "manifest_entry"
       }
     },
     {
       "additional_survivors": [
         {
-          "key": "/components/subscription_detail||braintree_pruned",
+          "key": "/groups/subscription_detail||braintree_pruned",
           "kind": "manifest_entry"
         }
       ],
@@ -2819,17 +2819,17 @@
   ],
   "schema_version": 1,
   "source_digests": {
-    "accrue_admin/lib/accrue_admin/dev/component_registry.ex": "18a609b1f5780bd1871eb8734e5ee402e44297c9a045d1c8754d6dfd2060d06b",
+    "accrue_admin/lib/accrue_admin/dev/component_registry.ex": "c89dc8001809b7edd0f496cb64ca7b0f9684b12d656be9eeca32e70df60b601e",
     "accrue_admin/lib/accrue_admin/dev/storybook.ex": "2cea8b08edad6d18383220b23c020e0fbbf7ca7c2c8a884729270779ecfa983d",
-    "accrue_admin/lib/accrue_admin/live/subscription_live.ex": "2dc6002fc40d9b8b3c7214d376e8a01bad85e50703b66bfe0f88a3e78cc4ae5f",
+    "accrue_admin/lib/accrue_admin/live/subscription_live.ex": "4974356863912c54d115bfa982addf77cc1a435f03c1fc9ab19bea8ead17593a",
     "accrue_admin/lib/accrue_admin/live/subscriptions_live.ex": "13b2d33ff48c3a5ab04f5bd897dabed6c252894fa018ff07789f60b04b738a7e",
-    "accrue_admin/lib/accrue_admin/router.ex": "2905710fbc1b8976ab01c82ff774f3ad9fab7c29f3091928b308d40709451eb3",
-    "accrue_admin/storybook/_support/subscription_manifest.ex": "ea6c26218b23cf6195dfa2ecd82498f73e870a212df444f37f2bfdc094ae4898",
+    "accrue_admin/lib/accrue_admin/router.ex": "92eb1226fdec89ea722511dba8774537e8df23bfcdd2457f0c8ccf0dc35e9fe0",
+    "accrue_admin/storybook/_support/subscription_manifest.ex": "b4925b10a239197ceb0608d8ff61457f68ac0c8db579a9c5e827041fed90bcfe",
     "accrue_admin/storybook/_support/subscription_scenarios.ex": "f2263f03b8b3a094a20745bb10ff3f4cbb2317f337a56408d41c0cebbd7918cb",
     "accrue_portal/lib/accrue_portal/live/subscription_live.ex": "c10edb8274d0bade561f8fa6db716c22c7ee6919992194d7701e39535adee372",
     "accrue_portal/lib/accrue_portal/live/subscriptions_live.ex": "5059ad186b7d393c41c538237a9b216e19ba587ca6bcaf80bfb5edfef0411bd2",
     "accrue_portal/lib/accrue_portal/router.ex": "1877e2be0cf5c1fbc6f88ac3b6865995c7121f9a11680a5223b1966d3ef5f039",
     "dev_support/ui_scenarios/cadence_subscriptions.exs": "84a5f2afee5aab5f615848feef88c828c6aaddee2b115437fd303dcee40fd122",
-    "storybook/components/subscription_detail.story.exs": "0d4be55c1c13f6f21e9ca89845dc8a4938012b5641c9c01a0406d71b6cd2abc8"
+    "storybook/groups/subscription_detail.story.exs": "bad8c2a45a3434ff0d3cac34e4be6b80a7fb389df0ecc0101fe7e9e9534e081e"
   }
 }

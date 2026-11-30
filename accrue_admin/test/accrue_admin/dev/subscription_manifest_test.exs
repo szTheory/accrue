@@ -131,7 +131,7 @@ if Code.ensure_loaded?(AccrueAdmin.Storybook.SubscriptionManifest) do
     alias PhoenixStorybook.Stories.{Variation, VariationGroup}
 
     @storybook_root "/dev/storybook"
-    @story_path "/components/subscription_detail"
+    @story_path "/groups/subscription_detail"
 
     def handle_subscription_story_repo_query(event, _measurements, _metadata, owner) do
       if self() == owner, do: send(owner, {:subscription_story_repo_query, event})
@@ -348,7 +348,7 @@ if Code.ensure_loaded?(AccrueAdmin.Storybook.SubscriptionManifest) do
 
         # Detail-tier precision is honestly group level: the story, the renderer, the scenario
         # facts and the manifest builder, never the caller-map sources.
-        assert "storybook/components/subscription_detail.story.exs" in entry.depends_on
+        assert "storybook/groups/subscription_detail.story.exs" in entry.depends_on
         assert "accrue_admin/lib/accrue_admin/live/subscription_live.ex" in entry.depends_on
         refute "accrue_portal/lib/accrue_portal/router.ex" in entry.depends_on
       end
@@ -1252,7 +1252,7 @@ if Code.ensure_loaded?(AccrueAdmin.Storybook.SubscriptionManifest) do
 
       # The retired and merged subjects are still checkable against the frozen subjects.
       frozen = Enum.map(ledger.frozen_baseline.subjects, &{&1.story_path, &1.variation_id})
-      assert {@story_path, "populated"} in frozen
+      assert {"/components/subscription_detail", "populated"} in frozen
       assert {"/components/action_menu", "provider_pruned"} in frozen
     end
 

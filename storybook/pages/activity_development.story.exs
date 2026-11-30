@@ -35,10 +35,6 @@ defmodule AccrueAdmin.Storybook.Pages.ActivityDevelopment do
     "screen.development.fake-inspect" => "Fake processor state"
   }
 
-  def doc,
-    do:
-      "Recent activity and development tool pages with source-bound deterministic state examples."
-
   def function, do: &__MODULE__.render/1
 
   def navigation do
@@ -54,9 +50,7 @@ defmodule AccrueAdmin.Storybook.Pages.ActivityDevelopment do
       %Variation{
         id: String.to_atom(id),
         description: "#{entry_id} · #{String.replace(state, "_", " ")}",
-        attributes: attributes,
-        note:
-          "#{attributes.proof_lane} #{attributes.evidence_limit} Static output does not establish mounted authorization, provider state, or operator comprehension."
+        attributes: attributes
       }
     end)
   end

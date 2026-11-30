@@ -9,5 +9,6 @@ defmodule AccrueAdmin.Storybook.Groups.Index do
   def entry("component_groups"), do: [name: "Pattern contracts", index: 1]
   def entry("active_organization"), do: [name: "Active organization"]
   def entry("sidebar"), do: [name: "Sidebar"]
+  def entry("subscription_detail"), do: [name: "Subscription detail"]
   def entry(_), do: []
 end

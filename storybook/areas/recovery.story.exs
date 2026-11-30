@@ -7,10 +7,6 @@ defmodule AccrueAdmin.Storybook.Areas.Recovery do
   alias AccrueAdmin.Storybook.AdminCatalogStory
   alias PhoenixStorybook.Stories.Variation
 
-  def doc,
-    do:
-      "Recovery analytics sources, production-shared screens, and scoped campaign investigation."
-
   def function, do: &__MODULE__.render/1
   def navigation, do: [{:recovery_analytics, "Recovery analytics"}]
 
@@ -39,11 +35,8 @@ defmodule AccrueAdmin.Storybook.Areas.Recovery do
     ~H"""
     <section id={@area.id} class="ax-stack-lg" data-catalog-entry={@area.id} data-catalog-state="catalog" data-catalog-tier="Area">
       <header class="ax-stack-sm">
-        <p class="ax-eyebrow">{@area.audience}</p>
         <h1 class="ax-heading-xl">Payment recovery</h1>
-        <p class="ax-body">{@area.job}</p>
-        <p class="ax-body-sm">Recorded outcomes, subscriptions currently in retry, and historical campaign events have different evidence boundaries.</p>
-        <p class="ax-body-sm">Static scenarios do not establish host authorization, current processor state, operator comprehension, or adopter preference.</p>
+        <p class="ax-body">Check what is waiting for a retry and review the attempts already recorded.</p>
       </header>
 
       <section class="ax-card ax-stack-sm" aria-label="Recovery screens">
@@ -57,11 +50,10 @@ defmodule AccrueAdmin.Storybook.Areas.Recovery do
       </section>
 
       <section class="ax-card ax-stack-sm" aria-label="Recovery source sections">
-        <h2 class="ax-heading-md">Sections and source anchors</h2>
+        <h2 class="ax-heading-md">Sections</h2>
         <section :for={section <- @sections} id={section.anchor} class="ax-stack-sm" data-catalog-section={section.id} data-source-path={section.source_ref.path} data-source-anchor={section.source_anchor} aria-label={section.label}>
           <h3 class="ax-heading">{section.label}</h3>
           <p>{section.job}</p>
-          <code>{section.source_ref.path} · {section.source_ref.locator}</code>
         </section>
       </section>
     </section>

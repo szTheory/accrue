@@ -57,9 +57,6 @@ defmodule AccrueAdmin.Storybook.Pages.Commercial do
      "screen.promotion-code.detail", "long_content"}
   ]
 
-  def doc,
-    do: "Coupon and promotion-code screens rendered by their production LiveView owners."
-
   def function, do: &__MODULE__.render/1
   def navigation, do: Enum.map(@tabs, fn {id, label, _entry_id, _state} -> {id, label, nil} end)
 

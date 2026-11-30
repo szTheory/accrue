@@ -9,16 +9,16 @@ defmodule AccrueAdmin.Storybook.Flows.ConnectedAccounts do
 
   @step_copy %{
     "connected-account-entry" =>
-      {"Find the connected account",
+      {"Match the account to the support case",
        "Match the connected-account ID and owner reference to the support case before opening the account."},
     "connected-account-evidence" =>
-      {"Check account readiness",
+      {"Check what the account needs",
        "Read the stored capabilities and outstanding requirements to see what needs attention. Check the local fee policy if the case also involves a fee."},
     "connected-account-review-override" =>
-      {"Review the platform fee override",
+      {"Review the fee override for this account",
        "Confirm which account the override would apply to, the fee in effect, and the default fee it would replace."},
     "connected-account-return" =>
-      {"Return to connected accounts",
+      {"Return to the same Connect results",
        "Go back to the same Connect results so you can continue reviewing accounts in that list."}
   }
 
@@ -54,26 +54,21 @@ defmodule AccrueAdmin.Storybook.Flows.ConnectedAccounts do
       )
 
     ~H"""
-    <section id={@flow_id} class="ax-stack-lg" data-flow-entry={@flow_id} data-flow-state="journey">
-      <header class="ax-stack-sm">
-        <h1 class="ax-heading-xl">Connected-account investigation</h1>
-        <p class="ax-body">Review the stored account details, then return to the same results.</p>
-      </header>
+    <section id={@flow_id} class="psb psb:space-y-6 psb:text-slate-700 psb:dark:text-slate-300" data-flow-entry={@flow_id} data-flow-state="journey">
+      <AdminCatalogStory.flow_intro title="Check a connected account" text="When a seller asks why their account needs attention, look up the account and check its capabilities, requirements and fee settings." />
 
       <AdminCatalogStory.flow_step_list steps={@steps} />
 
-      <ol class="ax-stack-lg ax-flow-steps">
-        <li :for={step <- @steps} id={step.id} class="ax-stack-sm ax-flow-step" data-flow-step={step.id} data-catalog-child={step.entry_id}>
-          <h2 class="ax-heading-md">{step.title}</h2>
+      <ol class="psb psb:space-y-6">
+        <li :for={step <- @steps} id={step.id} class="psb psb:space-y-2 psb:min-w-0" data-flow-step={step.id} data-catalog-child={step.entry_id}>
+          <h2 class="psb psb:text-base psb:font-semibold">{step.title}</h2>
           <AdminCatalogStory.flow_step_description text={step.description} />
           {Phoenix.HTML.raw(step.html)}
         </li>
       </ol>
 
-      <section class="ax-card ax-stack-sm" aria-label="Recovery and return">
-        <h2 class="ax-heading-md">Return to accounts</h2>
-        <p>{@contract.recovery}</p>
-        <a href={AdminCatalogStory.return_story_href(@contract.return_context)} data-catalog-return={@contract.return_context.entry_id}>{@contract.return_context.label}</a>
+      <section class="psb psb:space-y-2 psb:text-sm" aria-label="Recovery and return">
+        <a class="psb psb:font-medium psb:text-indigo-600 psb:dark:text-sky-400" href={AdminCatalogStory.return_story_href(@contract.return_context)} data-catalog-return={@contract.return_context.entry_id}>Open the Connect results</a>
       </section>
     </section>
     """

@@ -57,16 +57,12 @@ defmodule AccrueAdmin.Storybook.Components.ActionMenu do
       )
 
     ~H"""
-    <section class="ax-card ax-stack-md" phx-mounted={mounted_state(@state, @menu_id)}>
-      <div>
-        <p class="ax-eyebrow">Subscription actions</p>
-        <h3 class="ax-heading">Action menu</h3>
-        <p class="ax-body">
-          The menu is rendered by `DropdownMenu.action_menu/1`; Storybook only seeds synthetic
-          action groups and, for open/focus states, sets native disclosure state in the sandbox.
-        </p>
-      </div>
-
+    <section
+      class="ax-stack-sm"
+      data-role="action-menu-specimen"
+      aria-label="Subscription action menu"
+      phx-mounted={mounted_state(@state, @menu_id)}
+    >
       <DropdownMenu.action_menu id={@menu_id} label="More actions" groups={@groups} />
     </section>
     """
@@ -86,22 +82,22 @@ defmodule AccrueAdmin.Storybook.Components.ActionMenu do
       %{
         label: "Edit billing",
         items: [
-          action_item("Update quantity", "update_quantity", "Adjust seats"),
-          action_item("Add item", "add_item", "Attach another price"),
-          action_item("Remove item", "remove_item", "Remove a metered item")
+          action_item("Change seat count", "update_quantity", nil),
+          action_item("Add a billing item", "add_item", nil),
+          action_item("Remove a billing item", "remove_item", nil)
         ]
       },
       %{
         label: "Collection",
         items: [
-          action_item("Pause collection", "pause", "Pause invoice collection"),
-          action_item("Resume", "resume", "Resume normal billing")
+          action_item("Pause invoice collection", "pause", nil),
+          action_item("Resume billing", "resume", nil)
         ]
       },
       %{
         label: "Danger zone",
         items: [
-          action_item("Cancel immediately", "cancel_now", "Ends service now", danger?: true),
+          action_item("Cancel now", "cancel_now", "Ends service immediately", danger?: true),
           action_item("Comp this subscription", "comp_subscription", "Creates a replacement",
             danger?: true
           )
@@ -115,7 +111,7 @@ defmodule AccrueAdmin.Storybook.Components.ActionMenu do
       %{
         label: "Danger zone",
         items: [
-          action_item("Cancel immediately", "cancel_now", "Ends service now", danger?: true),
+          action_item("Cancel now", "cancel_now", "Ends service immediately", danger?: true),
           action_item("Comp this subscription", "comp_subscription", "Creates a replacement",
             danger?: true
           )

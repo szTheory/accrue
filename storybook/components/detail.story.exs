@@ -55,7 +55,6 @@ defmodule AccrueAdmin.Storybook.Components.Detail do
     ~H"""
     <section class="ax-card ax-stack-md">
       <div>
-        <p class="ax-eyebrow">Summary list</p>
         <h3 class="ax-heading">Subscription facts</h3>
       </div>
 

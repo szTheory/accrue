@@ -61,7 +61,7 @@ const TRANSPARENCY_SOURCE_PATHS = Object.freeze([
   "scripts/ci/fixtures/phase252-transparency/heldout-clean.json",
   "scripts/ci/fixtures/phase252-transparency/heldout-violation.json",
   "guides/ui-story-lab.md",
-  "storybook/components/subscription_detail.story.exs",
+  "storybook/groups/subscription_detail.story.exs",
   MANIFEST_PATH,
   "dev_support/ui_scenarios/cadence_subscriptions.exs",
   "accrue_admin/storybook/_support/subscription_scenarios.ex",
@@ -151,7 +151,7 @@ const SOURCE_AND_ASSET_PATHS = Object.freeze([
   "examples/accrue_host/test/test_helper.exs",
   "dev_support/phase252_tap_formatter.ex",
   "accrue_admin/test/accrue_admin/dev/subscription_story_slice_test.exs",
-  "storybook/components/subscription_detail.story.exs",
+  "storybook/groups/subscription_detail.story.exs",
   ...STORY_COVERAGE_SOURCE_PATHS,
 ]);
 

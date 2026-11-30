@@ -11,34 +11,34 @@ defmodule AccrueAdmin.Storybook.Flows.AuditDelivery do
 
   @step_copy %{
     "event-entry" =>
-      {"Find the event",
+      {"Find the invoice payment in Audit Events",
        "Start with the invoice-paid filter. Match the event row to the billing record you were asked about before opening it."},
     "event-review" =>
-      {"Review the event record",
+      {"Trace who recorded the payment and when",
        "Check the recorded time and invoice subject. Use the actor and source fields if you need to trace who or what recorded the change."},
     "event-billing-subject" =>
-      {"Check the invoice",
+      {"Confirm the paid amount on the invoice",
        "Follow the invoice link on the event and confirm the invoice number, paid status and amount on the billing record."},
     "event-return" =>
-      {"Return to Events",
+      {"Return to the filtered payment events",
        "Go back to the same filtered results to review the next invoice payment event."},
     "webhook-entry" =>
-      {"Find the failed delivery",
+      {"Find the delivery that needs replay",
        "Open Needs replay and use the processor event ID or delivery ID from the investigation to find the affected row."},
     "webhook-review" =>
-      {"Check the delivery record",
+      {"Review the failure before replaying",
        "Confirm the delivery ID and endpoint, then read the recorded failure and attempt history to decide whether replay is appropriate."},
     "webhook-confirmation" =>
-      {"Review the replay",
+      {"Confirm the delivery and endpoint",
        "Confirm the delivery and endpoint before sending it back to the queue. The dialog shows the target and any verification required to proceed."},
     "webhook-outcome" =>
-      {"Check the replay status",
+      {"Look for a recorded replay attempt",
        "Read the stored delivery history for a new attempt or an updated result. A request in the queue still needs a delivery attempt."},
     "webhook-uncertainty" =>
       {"If the delivery cannot be loaded",
        "When a fresh read fails, the current delivery status is unknown. Retry the read before deciding whether to request another replay."},
     "webhook-return" =>
-      {"Return to Needs replay",
+      {"Return to the same Needs replay queue",
        "Go back to the same queue to continue reviewing failed deliveries."}
   }
 
@@ -89,10 +89,7 @@ defmodule AccrueAdmin.Storybook.Flows.AuditDelivery do
 
     ~H"""
     <section id={@flow_id} class="psb psb:space-y-6 psb:text-slate-700 psb:dark:text-slate-300" data-flow-entry={@flow_id} data-flow-state="journey">
-      <header class="psb psb:space-y-2">
-        <h1 class="psb psb:text-xl psb:font-bold">{@contract.title}</h1>
-        <p class="psb psb:text-sm">{@intro}</p>
-      </header>
+      <AdminCatalogStory.flow_intro title={@contract.title} text={@intro} />
 
       <AdminCatalogStory.flow_step_list steps={@steps} />
 
@@ -105,10 +102,7 @@ defmodule AccrueAdmin.Storybook.Flows.AuditDelivery do
       </ol>
 
       <section class="psb psb:space-y-2 psb:text-sm" aria-label="Recovery and return">
-        <h2 class="psb psb:text-base psb:font-semibold">Outcome, recovery, and return</h2>
-        <p>{@contract.outcomes}</p>
-        <p>{@contract.recovery}</p>
-        <a class="psb psb:font-medium psb:text-indigo-600 psb:dark:text-sky-400" href={AdminCatalogStory.return_story_href(@contract.return_context)} data-catalog-return={@contract.return_context.entry_id}>{@contract.return_context.label}</a>
+        <a class="psb psb:font-medium psb:text-indigo-600 psb:dark:text-sky-400" href={AdminCatalogStory.return_story_href(@contract.return_context)} data-catalog-return={@contract.return_context.entry_id}>{if(@flow_id == "flow.event-investigation", do: "Return to Events", else: "Open the Needs replay queue")}</a>
       </section>
     </section>
     """
@@ -162,11 +156,7 @@ defmodule AccrueAdmin.Storybook.Flows.AuditDelivery do
       )
       |> safe_story_links("../pages/audit_delivery?tab=event_invoice_subject")
 
-    body =
-      ~s(<p class="ax-body-sm" data-storybook-static-sample>Static sample · invoice controls do not dispatch billing or provider actions.</p>) <>
-        invoice_html
-
-    AdminCatalogStory.render_page(entry_id, state, body, compact?: true)
+    AdminCatalogStory.render_page(entry_id, state, invoice_html, compact?: true)
     |> Phoenix.HTML.Safe.to_iodata()
     |> IO.iodata_to_binary()
   end
@@ -279,11 +269,7 @@ defmodule AccrueAdmin.Storybook.Flows.AuditDelivery do
       data-catalog-tier="Screen"
       data-static-flow-confirmation
     >
-      <p class="ax-eyebrow">Admin preview · Production confirmation copy</p>
       <h3 class="ax-heading-md">{Copy.webhook_replay_drawer_title()}</h3>
-      <p class="ax-body">
-        Replay stays scoped to this delivery row and is confirmed with step-up authentication.
-      </p>
       <dl class="ax-description-list">
         <div><dt>Processor event ID</dt><dd><code>{@event_id}</code></dd></div>
         <div><dt>Webhook delivery ID</dt><dd><code>{@delivery_id}</code></dd></div>
@@ -295,10 +281,10 @@ defmodule AccrueAdmin.Storybook.Flows.AuditDelivery do
         </button>
       </div>
       <p class="ax-body-sm" data-static-preview-limit>
-        Static flow preview: this disabled action sends no replay, step-up, or provider request.
+        Replay is disabled in this example.
       </p>
       <a href={@story_href} data-static-confirmation-story>
-        Open the complete replay confirmation Page story
+        See the replay confirmation
       </a>
     </article>
     """

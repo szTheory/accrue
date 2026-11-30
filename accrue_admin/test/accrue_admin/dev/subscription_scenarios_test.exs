@@ -311,7 +311,7 @@ defmodule AccrueAdmin.SubscriptionScenariosTest do
 
     retired = %{
       disposition: "retire",
-      subject: %{story_path: "/components/subscription_detail", variation_id: "beta"}
+      subject: %{story_path: "/groups/subscription_detail", variation_id: "beta"}
     }
 
     mutated = %{ledger | records: [retired]}
@@ -331,7 +331,7 @@ defmodule AccrueAdmin.SubscriptionScenariosTest do
     retired =
       for record <- ledger.records,
           record.disposition in ["retire", "merge"],
-          record.subject.story_path == "/components/subscription_detail",
+          record.subject.story_path == "/groups/subscription_detail",
           is_binary(record.subject.variation_id),
           do: record.subject.variation_id
 

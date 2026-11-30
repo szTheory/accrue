@@ -1,4 +1,4 @@
-defmodule AccrueAdmin.Storybook.Components.SubscriptionDetail do
+defmodule AccrueAdmin.Storybook.Groups.SubscriptionDetail do
   @moduledoc """
   Subscription summary, facts, and eligible actions rendered by the production owner.
 
@@ -54,11 +54,7 @@ defmodule AccrueAdmin.Storybook.Components.SubscriptionDetail do
     %Variation{
       id: id,
       description: description,
-      attributes: attributes,
-      note:
-        [:actor, :job, :input_source, :production_renderer, :proof_lane]
-        |> Enum.map_join("; ", &Map.fetch!(attributes, &1))
-        |> Kernel.<>(".")
+      attributes: attributes
     }
   end
 end

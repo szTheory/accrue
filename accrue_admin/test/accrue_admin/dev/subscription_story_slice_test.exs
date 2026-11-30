@@ -48,8 +48,8 @@ ExUnit.start(formatters: [AccrueAdmin.Test.TapFormatter])
 
 repo_root = Path.expand("../../../../", __DIR__)
 
-unless Code.ensure_loaded?(AccrueAdmin.Storybook.Components.SubscriptionDetail) do
-  Code.require_file(Path.join(repo_root, "storybook/components/subscription_detail.story.exs"))
+unless Code.ensure_loaded?(AccrueAdmin.Storybook.Groups.SubscriptionDetail) do
+  Code.require_file(Path.join(repo_root, "storybook/groups/subscription_detail.story.exs"))
 end
 
 defmodule AccrueAdmin.SubscriptionStorySliceTest do
@@ -59,7 +59,7 @@ defmodule AccrueAdmin.SubscriptionStorySliceTest do
 
   alias Accrue.Processor.Fake
   alias AccrueAdmin.Live.SubscriptionLive
-  alias AccrueAdmin.Storybook.Components.SubscriptionDetail
+  alias AccrueAdmin.Storybook.Groups.SubscriptionDetail
   alias AccrueAdmin.Storybook.SubscriptionManifest
   alias PhoenixStorybook.Stories.Variation
 

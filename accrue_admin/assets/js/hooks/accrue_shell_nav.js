@@ -1,9 +1,9 @@
 /**
- * Mobile shell: Menu toggle opens/closes sidebar overlay via `ax-shell-nav-open` on
- * `document.documentElement`, matching `accrue_admin` CSS below the lg breakpoint.
+ * Scope the drawer to the shell that opened it, including pages with several previews.
  */
 
 let lastToggle = null;
+let activeSidebar = null;
 
 function closest(target, selector) {
   if (!target || typeof target.closest !== "function") return null;
@@ -11,7 +11,7 @@ function closest(target, selector) {
 }
 
 function navOpen() {
-  return document.documentElement.classList.contains("ax-shell-nav-open");
+  return activeSidebar?.isConnected;
 }
 
 function focusLastToggle() {
@@ -20,8 +20,8 @@ function focusLastToggle() {
   }
 }
 
-function setExpanded(expanded) {
-  document.querySelectorAll("[data-sidebar-toggle='true']").forEach((toggle) => {
+function setExpanded(sidebar, expanded) {
+  sidebar.closest(".ax-shell")?.querySelectorAll("[data-sidebar-toggle='true']").forEach((toggle) => {
     toggle.setAttribute("aria-expanded", String(expanded));
     toggle.setAttribute("aria-label", expanded ? "Close navigation menu" : "Open navigation menu");
   });
@@ -29,28 +29,38 @@ function setExpanded(expanded) {
 
 function closeNav({ restoreFocus = false } = {}) {
   document.documentElement.classList.remove("ax-shell-nav-open");
-  setExpanded(false);
+  if (activeSidebar) {
+    activeSidebar.removeAttribute("data-sidebar-open");
+    setExpanded(activeSidebar, false);
+  }
+  activeSidebar = null;
 
   if (restoreFocus) {
     focusLastToggle();
   }
 }
 
-function openNav(toggle) {
+function openNav(toggle, sidebar) {
   lastToggle = toggle;
+  activeSidebar = sidebar;
+  activeSidebar.setAttribute("data-sidebar-open", "");
   document.documentElement.classList.add("ax-shell-nav-open");
-  setExpanded(true);
-  document.querySelector("#admin-navigation .ax-sidebar-mobile-close")?.focus({ preventScroll: true });
+  setExpanded(activeSidebar, true);
+  activeSidebar.querySelector(".ax-sidebar-mobile-close")?.focus({ preventScroll: true });
 }
 
 function onDocumentClick(event) {
   const toggle = closest(event.target, "[data-sidebar-toggle='true']");
   if (toggle) {
+    const sidebar = toggle.closest(".ax-shell")?.querySelector(".ax-sidebar");
+    if (!sidebar) return;
+
     event.preventDefault();
-    if (navOpen()) {
+    if (navOpen() && activeSidebar === sidebar) {
       closeNav({ restoreFocus: true });
     } else {
-      openNav(toggle);
+      closeNav();
+      openNav(toggle, sidebar);
     }
     return;
   }
@@ -63,8 +73,7 @@ function onDocumentClick(event) {
     return;
   }
 
-  const sidebar = closest(event.target, ".ax-sidebar");
-  if (!sidebar) {
+  if (!activeSidebar.contains(event.target)) {
     closeNav({ restoreFocus: true });
   }
 }

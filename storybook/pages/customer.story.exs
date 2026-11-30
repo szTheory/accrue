@@ -34,10 +34,6 @@ defmodule AccrueAdmin.Storybook.Pages.Customer do
       "Long Unicode names, provider IDs, same-label records and activity remain inspectable"
   }
 
-  def doc do
-    "Complete customer detail page rendered through its production LiveView owner."
-  end
-
   def navigation do
     Enum.map(CustomerPageScenarios.list(), &{&1, Map.fetch!(@labels, &1), nil})
   end
@@ -95,11 +91,7 @@ defmodule AccrueAdmin.Storybook.Pages.Customer do
     %Variation{
       id: id,
       description: Map.fetch!(@descriptions, id),
-      attributes: attributes,
-      note:
-        [:actor, :job, :input_source, :production_renderer, :proof_lane]
-        |> Enum.map_join("; ", &Map.fetch!(attributes, &1))
-        |> Kernel.<>(".")
+      attributes: attributes
     }
   end
 end

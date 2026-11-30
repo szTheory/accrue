@@ -15,16 +15,16 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
       {"Explain Riverside Dental’s $125.00 open balance",
        "Check the amount remaining, what was paid and how collection is set up. Line items explain the bill, and Activity shows any recorded attempts you need to follow up on."},
     "payment-entry" =>
-      {"Find the payment",
+      {"Find Riverside Dental’s October payment",
        "Use Riverside Dental’s name and the recorded date to find the October payment for $126.40. Open the payment record to check the charge."},
     "payment-review" =>
-      {"Check the amount and invoice",
+      {"Check why the October payment was $126.40",
        "Match the payment to the October invoice and confirm the customer and amount. The invoice explains the four seats billed at $31.60 each."},
     "refund-review" =>
-      {"Review the refund",
+      {"Review the refund for the extra seat",
        "Check that the refund targets the October payment and covers one $31.60 seat. Review the reason and the amount available to refund before proceeding."},
     "refund-result" =>
-      {"Check the refund status",
+      {"Check whether the refund went through",
        "Read the recorded refund status and the updated payment amounts before telling Maya whether the refund went through."},
     "payment-return" =>
       {"Return to the customer’s payments",
@@ -126,11 +126,8 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
       )
 
     ~H"""
-    <section id={@flow_id} class="psb psb:space-y-6" data-flow-entry={@flow_id} data-flow-state="journey">
-      <header class="psb psb:space-y-2">
-        <h1 class="psb psb:text-xl psb:font-bold psb:text-slate-700 psb:dark:text-slate-300">{@title}</h1>
-        <p class="psb psb:text-sm psb:text-slate-700 psb:dark:text-slate-300">{@intro}</p>
-      </header>
+    <section id={@flow_id} class="psb psb:space-y-6 psb:text-slate-700 psb:dark:text-slate-300" data-flow-entry={@flow_id} data-flow-state="journey">
+      <AdminCatalogStory.flow_intro title={@title} text={@intro} />
       <AdminCatalogStory.flow_step_list
         steps={@steps}
         label={if(@payment?, do: "Payment investigation steps", else: "Invoice investigation steps")}

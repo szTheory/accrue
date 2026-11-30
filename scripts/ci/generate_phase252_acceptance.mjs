@@ -134,7 +134,7 @@ const TRANSPARENCY_SOURCE_PATHS = Object.freeze([
   "scripts/ci/fixtures/phase252-transparency/heldout-clean.json",
   "scripts/ci/fixtures/phase252-transparency/heldout-violation.json",
   "guides/ui-story-lab.md",
-  "storybook/components/subscription_detail.story.exs",
+  "storybook/groups/subscription_detail.story.exs",
   MANIFEST_PATH,
   "dev_support/ui_scenarios/cadence_subscriptions.exs",
   "accrue_admin/storybook/_support/subscription_scenarios.ex",

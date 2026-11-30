@@ -23,7 +23,7 @@ const ownerRunner = fs.readFileSync(path.join(root, "scripts/ci/verify_phase200_
 const manifest = JSON.parse(fs.readFileSync(path.join(root, "storybook/phase252-manifest.json"), "utf8"));
 
 const positivePaths = [
-  "storybook/components/subscription_detail.story.exs",
+  "storybook/groups/subscription_detail.story.exs",
   "storybook/phase252-manifest.json",
   "dev_support/ui_scenarios/cadence_subscriptions.exs",
   "accrue_admin/storybook/_support/subscription_scenarios.ex",
@@ -586,7 +586,7 @@ test("all transparency and original descriptor inputs are fresh, owner-classifie
     "scripts/ci/fixtures/phase252-transparency/heldout-clean.json",
     "scripts/ci/fixtures/phase252-transparency/heldout-violation.json",
     "guides/ui-story-lab.md",
-    "storybook/components/subscription_detail.story.exs",
+    "storybook/groups/subscription_detail.story.exs",
     "storybook/phase252-manifest.json",
     "dev_support/ui_scenarios/cadence_subscriptions.exs",
     "accrue_admin/storybook/_support/subscription_scenarios.ex",

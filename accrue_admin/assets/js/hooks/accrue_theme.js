@@ -15,8 +15,8 @@ export function setThemePreference(theme) {
 
 // Reflect the active theme onto the segmented control: active class, aria-checked,
 // and roving tabindex (active = 0, others = -1) so the radiogroup has a single tab stop.
-function syncThemeButtonActiveState(activeTheme) {
-  document.querySelectorAll("[data-theme-target]").forEach((candidate) => {
+function syncThemeButtonActiveState(activeTheme, root = document) {
+  root.querySelectorAll("[data-theme-target]").forEach((candidate) => {
     const isActive = candidate.dataset.themeTarget === activeTheme;
     candidate.classList.toggle("ax-theme-picker-option-active", isActive);
     candidate.setAttribute("aria-checked", String(isActive));
@@ -24,17 +24,22 @@ function syncThemeButtonActiveState(activeTheme) {
   });
 }
 
-/**
- * Delegated click handler so theme controls keep working after LiveView
- * replaces the topbar markup (per-button listeners would be lost).
- */
-function onThemeTargetClick(event) {
-  const button = event.target.closest("[data-theme-target]");
-  if (!button) return;
+function activateTheme(button, preview) {
+  if (preview) {
+    const shell = button.closest(".ax-shell");
+    if (!shell) return;
+    const value = sanitizeTheme(button.dataset.themeTarget);
+    shell.dataset.theme = value;
+    syncThemeButtonActiveState(value, shell);
+    return;
+  }
 
-  const raw = button.dataset.themeTarget;
-  const activeTheme = setThemePreference(raw);
-  syncThemeButtonActiveState(activeTheme);
+  syncThemeButtonActiveState(setThemePreference(button.dataset.themeTarget));
+}
+
+function onThemeTargetClick(event, preview) {
+  const button = event.target.closest("[data-theme-target]");
+  if (button) activateTheme(button, preview);
 }
 
 const NEXT_KEYS = new Set(["ArrowRight", "ArrowDown"]);
@@ -45,7 +50,7 @@ const PREV_KEYS = new Set(["ArrowLeft", "ArrowUp"]);
  * activate the adjacent segment; Home/End jump to the first/last. Delegated so it
  * survives LiveView re-renders.
  */
-function onThemeTargetKeydown(event) {
+function onThemeTargetKeydown(event, preview) {
   const current = event.target.closest("[data-theme-target]");
   if (!current) return;
 
@@ -65,14 +70,15 @@ function onThemeTargetKeydown(event) {
 
   event.preventDefault();
   const target = options[nextIndex];
-  const activeTheme = setThemePreference(target.dataset.themeTarget);
-  syncThemeButtonActiveState(activeTheme);
+  activateTheme(target, preview);
   target.focus();
 }
 
-export function initThemeControls() {
-  document.addEventListener("click", onThemeTargetClick, true);
-  document.addEventListener("keydown", onThemeTargetKeydown, true);
+export function initThemeControls({ preview = false } = {}) {
+  document.addEventListener("click", (event) => onThemeTargetClick(event, preview), true);
+  document.addEventListener("keydown", (event) => onThemeTargetKeydown(event, preview), true);
+  if (preview) return;
+
   const initial = document.documentElement.dataset.theme;
   if (initial) syncThemeButtonActiveState(sanitizeTheme(initial));
 

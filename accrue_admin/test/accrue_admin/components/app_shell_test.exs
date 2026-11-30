@@ -43,7 +43,7 @@ defmodule AccrueAdmin.Components.AppShellTest do
     assert html =~ ~s(value="utc">UTC</option>)
   end
 
-  test "renders Active organization banner when name assign is present" do
+  test "places organization and display controls in navigation beside a search-first topbar" do
     html =
       render_component(
         fn assigns ->
@@ -65,8 +65,20 @@ defmodule AccrueAdmin.Components.AppShellTest do
         %{}
       )
 
-    assert html =~ "Active organization"
-    assert html =~ "Acme Corp"
+    document = Floki.parse_document!(html)
+    [sidebar] = Floki.find(document, "aside#admin-navigation")
+    [topbar] = Floki.find(document, ".ax-topbar")
+
+    assert Floki.text(Floki.find(sidebar, ".ax-active-organization")) =~ "Acme Corp"
+    assert Floki.find(sidebar, "[data-time-preference]") != []
+    assert Floki.find(sidebar, "[role='radiogroup'][aria-label='Color theme']") != []
+    assert Floki.find(topbar, "[data-command-palette-trigger]") != []
+
+    assert Floki.find(
+             topbar,
+             "[data-time-preference], [role='radiogroup'], .ax-active-organization"
+           ) ==
+             []
   end
 
   test "renders Phase 191 connection status and stale action contract" do

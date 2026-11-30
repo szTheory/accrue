@@ -9,23 +9,23 @@ defmodule AccrueAdmin.Storybook.Flows.Commercial do
 
   @step_copy %{
     "coupon-entry" =>
-      {"Find the coupon",
-       "Start with the coupon name or ID from the discount question. Match the stored record before opening the detail."},
+      {"Find the annual-plan coupon",
+       "Open Annual discount from the search results for Cedar Practice Software’s annual-plan offer."},
     "coupon-review" =>
-      {"Check the discount terms",
-       "Review the amount or percentage, how long the discount lasts and any expiry or redemption limit. Use those terms to explain how the coupon is configured."},
+      {"Check the discount and when it applies",
+       "Check the $15 discount, its duration and the coupon’s current status before replying to the customer."},
     "coupon-return" =>
-      {"Return to coupons",
-       "Return to the same coupon list to continue checking discount definitions."},
+      {"Return to the same coupon results",
+       "Go back to the results for Annual discount to keep the offer in view."},
     "promotion-code-entry" =>
-      {"Find the promotion code",
-       "Search for the exact code the customer entered. Check whether you are viewing active codes or all codes before ruling out a match."},
+      {"Find the code the customer entered",
+       "Search for ANNUAL15 and check the result against the code the customer used at checkout."},
     "promotion-code-review" =>
-      {"Check whether the code can be used",
-       "Review the active status, parent coupon, expiry and recorded redemption count. Check any recorded restrictions before advising the customer."},
+      {"Check whether ANNUAL15 can still be used",
+       "Check whether the code is active, when it expires and how often it has been used. Open the linked coupon to check the discount terms."},
     "promotion-code-return" =>
-      {"Return to promotion codes",
-       "Go back to the same code results to continue the investigation."}
+      {"Return to the same promotion-code results",
+       "Go back to the results for ANNUAL15 to continue the checkout investigation."}
   }
 
   def function, do: &__MODULE__.render/1
@@ -60,12 +60,15 @@ defmodule AccrueAdmin.Storybook.Flows.Commercial do
         |> Map.put(:html, render_step(step))
       end)
 
-    title = if flow_id == "flow.coupon-review", do: "Coupon review", else: "Promotion-code review"
+    title =
+      if flow_id == "flow.coupon-review",
+        do: "Check an annual-plan discount",
+        else: "Investigate the ANNUAL15 code"
 
     return_label =
       if flow_id == "flow.coupon-review",
-        do: "Return to coupon results in the same story scope",
-        else: "Return to promotion-code results in the same story scope"
+        do: "Open the coupon results",
+        else: "Open the promotion-code results"
 
     assigns =
       Phoenix.Component.assign(assigns,
@@ -75,33 +78,30 @@ defmodule AccrueAdmin.Storybook.Flows.Commercial do
         contract: contract,
         intro:
           if(flow_id == "flow.coupon-review",
-            do: "Find the coupon from a discount question and check its recorded terms.",
-            else: "Look up the code a customer tried and check its status, discount and limits."
+            do:
+              "A Cedar Practice Software customer asks whether the annual-plan discount still applies.",
+            else:
+              "A customer tried ANNUAL15 at checkout. Check the code and the coupon that sets its discount."
           ),
         steps: steps
       )
 
     ~H"""
-    <section id={@flow_id} class="ax-stack-lg" data-flow-entry={@flow_id} data-flow-state="journey">
-      <header class="ax-stack-sm">
-        <h1 class="ax-heading-xl">{@title}</h1>
-        <p class="ax-body">{@intro}</p>
-      </header>
+    <section id={@flow_id} class="psb psb:space-y-6 psb:text-slate-700 psb:dark:text-slate-300" data-flow-entry={@flow_id} data-flow-state="journey">
+      <AdminCatalogStory.flow_intro title={@title} text={@intro} />
 
       <AdminCatalogStory.flow_step_list steps={@steps} />
 
-      <ol class="ax-stack-lg ax-flow-steps">
-        <li :for={step <- @steps} id={step.id} class="ax-stack-sm ax-flow-step" data-flow-step={step.id} data-catalog-child={step.entry_id}>
-          <h2 class="ax-heading-md">{step.title}</h2>
+      <ol class="psb psb:space-y-6">
+        <li :for={step <- @steps} id={step.id} class="psb psb:space-y-2 psb:min-w-0" data-flow-step={step.id} data-catalog-child={step.entry_id}>
+          <h2 class="psb psb:text-base psb:font-semibold">{step.title}</h2>
           <AdminCatalogStory.flow_step_description text={step.description} />
           {Phoenix.HTML.raw(step.html)}
         </li>
       </ol>
 
-      <section class="ax-card ax-stack-sm" aria-label="Recovery and return">
-        <h2 class="ax-heading-md">Recovery and return</h2>
-        <p>{@contract.recovery}</p>
-        <a href={AdminCatalogStory.return_story_href(@contract.return_context)} data-catalog-return={@contract.return_context.entry_id}>{@return_label}</a>
+      <section class="psb psb:space-y-2 psb:text-sm" aria-label="Recovery and return">
+        <a class="psb psb:font-medium psb:text-indigo-600 psb:dark:text-sky-400" href={AdminCatalogStory.return_story_href(@contract.return_context)} data-catalog-return={@contract.return_context.entry_id}>{@return_label}</a>
       </section>
     </section>
     """

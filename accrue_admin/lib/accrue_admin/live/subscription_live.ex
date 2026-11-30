@@ -282,18 +282,20 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
           />
         </:status>
         <:facts>
-          <span><strong><%= Copy.Subscription.subscription_provider_id_label() %></strong></span>
-          <%= if @subscription.processor_id do %>
-            <IdBadge.id_badge
-              id="subscription-summary-id"
-              id_value={@subscription.processor_id}
-              label="Copy provider subscription ID"
-              copy_label="provider subscription ID"
-              variant="plain"
-            />
-          <% else %>
-            <span class="ax-body">Unavailable</span>
-          <% end %>
+          <span class="ax-summary-fact ax-subscription-reference">
+            <strong><%= Copy.Subscription.subscription_provider_id_label() %></strong>
+            <%= if @subscription.processor_id do %>
+              <IdBadge.id_badge
+                id="subscription-summary-id"
+                id_value={@subscription.processor_id}
+                label="Copy provider subscription ID"
+                copy_label="provider subscription ID"
+                variant="plain"
+              />
+            <% else %>
+              <span>Unavailable</span>
+            <% end %>
+          </span>
         </:facts>
       </Detail.summary_card>
 
@@ -306,45 +308,42 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
 
       <section
         :if={!unconfirmed_action_result?(@action_result)}
-        class="ax-card ax-detail-action-band"
+        class="ax-subscription-action-band"
         data-ax-action-band
+        aria-label="Subscription actions"
       >
-        <header class="ax-page-header">
-          <div>
-            <h2 class="ax-heading">Subscription actions</h2>
-          </div>
-          <div class="ax-page-actions">
-            <button
-              :if={action_available?(@subscription, "swap_plan")}
-              type="button"
-              class="ax-button ax-button-primary"
-              phx-click="open_action_drawer"
-              phx-value-action_type="swap_plan"
-              data-ax-primary-action
-              aria-label={action_aria_label("swap_plan", @subscription)}
-            >
-              <%= action_label("swap_plan") %>
-            </button>
-            <button
-              :if={action_available?(@subscription, "cancel_at_period_end")}
-              type="button"
-              class="ax-button ax-button-secondary"
-              phx-click="open_action_drawer"
-              phx-value-action_type="cancel_at_period_end"
-              data-ax-primary-action
-              aria-label={action_aria_label("cancel_at_period_end", @subscription)}
-            >
-              <%= action_label("cancel_at_period_end") %>
-            </button>
-            <DropdownMenu.action_menu
-              label="More actions"
-              groups={action_menu_groups(@subscription)}
-              id="subscription-action-menu"
-            />
-          </div>
-        </header>
+        <h2 class="ax-heading-md">Subscription actions</h2>
+        <div class="ax-detail-actions-row">
+          <button
+            :if={action_available?(@subscription, "swap_plan")}
+            type="button"
+            class="ax-button ax-button-primary"
+            phx-click="open_action_drawer"
+            phx-value-action_type="swap_plan"
+            data-ax-primary-action
+            aria-label={action_aria_label("swap_plan", @subscription)}
+          >
+            <%= action_label("swap_plan") %>
+          </button>
+          <button
+            :if={action_available?(@subscription, "cancel_at_period_end")}
+            type="button"
+            class="ax-button ax-button-secondary"
+            phx-click="open_action_drawer"
+            phx-value-action_type="cancel_at_period_end"
+            data-ax-primary-action
+            aria-label={action_aria_label("cancel_at_period_end", @subscription)}
+          >
+            <%= action_label("cancel_at_period_end") %>
+          </button>
+          <DropdownMenu.action_menu
+            label="More actions"
+            groups={action_menu_groups(@subscription)}
+            id="subscription-action-menu"
+          />
+        </div>
 
-        <div :if={braintree_processor?(@subscription)} class="ax-stack-sm">
+        <div :if={braintree_processor?(@subscription)} class="ax-subscription-action-guidance ax-stack-xs">
           <p class="ax-body"><%= provider_action_guidance(@subscription) %></p>
           <p class="ax-body"><%= Copy.subscription_action_braintree_swap_setup_guidance() %></p>
           <p class="ax-body"><%= Copy.subscription_action_braintree_quantity_item_guidance() %></p>
