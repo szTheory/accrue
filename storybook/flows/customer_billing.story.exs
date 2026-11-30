@@ -77,6 +77,7 @@ defmodule AccrueAdmin.Storybook.Flows.CustomerBilling do
 
     assigns =
       Phoenix.Component.assign(assigns,
+        return_context: contract.return_context,
         steps:
           Enum.map(contract.steps, fn step ->
             step
@@ -90,24 +91,17 @@ defmodule AccrueAdmin.Storybook.Flows.CustomerBilling do
       )
 
     ~H"""
-    <section id="flow-customer-subscription" class="psb psb:space-y-6 psb:text-slate-700 psb:dark:text-slate-300" data-flow-entry="flow.customer-subscription-investigation" data-flow-state="journey">
-      <AdminCatalogStory.flow_intro title="Investigate a subscription cancellation" text="Riverside Dental asks to cancel a subscription. Match the request to the right plan, then see how to handle each possible outcome." />
-
-      <AdminCatalogStory.flow_step_list steps={@steps} />
-
-      <ol class="psb psb:space-y-6">
-        <li :for={step <- @steps} id={step.id} class="psb psb:space-y-2 psb:min-w-0" aria-label={step.title} data-flow-step={step.id} data-catalog-child={step.entry_id}>
-          <h2 class="psb psb:text-base psb:font-semibold">{step.title}</h2>
-          <AdminCatalogStory.flow_step_description text={step.description} />
-          {Phoenix.HTML.raw(step.html)}
-        </li>
-      </ol>
-
-      <section id="flow-customer-subscription-return" class="psb psb:space-y-2 psb:text-sm" aria-label="Recovery and return">
-        <a class="psb psb:font-medium psb:text-indigo-600 psb:dark:text-sky-400" href={@return_href} data-catalog-return="screen.subscription.collection">Return to Riverside Dental subscriptions</a>
-      </section>
-
-    </section>
+    <AdminCatalogStory.flow_walkthrough
+      entry_id="flow.customer-subscription-investigation"
+      id="flow-customer-subscription"
+      title="Investigate a subscription cancellation"
+      intro="Riverside Dental asks to cancel a subscription. Match the request to the right plan, then see how to handle each possible outcome."
+      return_id="flow-customer-subscription-return"
+      return_href={@return_href}
+      return_label="Return to Riverside Dental subscriptions"
+      steps={@steps}
+      return_context={@return_context}
+    />
     """
   end
 

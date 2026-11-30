@@ -7,5 +7,7 @@ defmodule AccrueAdmin.Storybook.Areas.Index do
   def folder_open?, do: true
 
   def entry("investigation"), do: [name: "Subscription investigation", index: 1]
+  def entry("activity_development"), do: [name: "Recent activity and development"]
+  def entry("audit_delivery"), do: [name: "Audit and delivery"]
   def entry(_), do: []
 end

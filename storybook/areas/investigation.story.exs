@@ -7,32 +7,28 @@ defmodule AccrueAdmin.Storybook.Areas.Investigation do
 
   alias AccrueAdmin.Storybook.AdminCatalogStory
 
-  def navigation do
-    [{:subscription_detail, "Subscription detail"}]
-  end
+  import AdminCatalogStory, only: [area_link: 2]
 
   def render(assigns) do
     assigns =
-      Phoenix.Component.assign(assigns,
-        screen: AccrueAdmin.Dev.AdminCatalog.entry!("screen.subscription.detail")
-      )
+      Phoenix.Component.assign(assigns, :groups, [
+        {"Screens",
+         [
+           area_link("screen.subscription.detail", "Subscription detail")
+         ]}
+      ])
 
     ~H"""
-    <section
+    <AdminCatalogStory.area_index
+      entry_id="area.subscription-investigation"
       id="subscription-investigation"
-      class="ax-stack-lg"
-      data-catalog-entry="area.subscription-investigation"
-      data-catalog-state="catalog"
-      data-catalog-tier="Area"
+      intro="Check a subscription’s status and billing details."
+      groups={@groups}
     >
-      <header class="ax-stack-sm">
-        <h1 class="ax-heading-xl">Subscription investigation</h1>
-        <p class="ax-body">Check the subscription status and billing details before choosing what to do next.</p>
-      </header>
-      <a href={AdminCatalogStory.area_child_href(@screen)} data-catalog-child={@screen.id}>
-        Open subscription detail
-      </a>
-    </section>
+      <:reference>
+        <p id="subscription-investigation-audit">Billing activity on the subscription detail</p>
+      </:reference>
+    </AdminCatalogStory.area_index>
     """
   end
 end

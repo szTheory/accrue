@@ -110,33 +110,14 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
       )
 
     ~H"""
-    <section id={@flow_id} class="psb psb:space-y-6 psb:text-slate-700 psb:dark:text-slate-300" data-flow-entry={@flow_id} data-flow-state="journey">
-      <AdminCatalogStory.flow_intro title={@flow_job} text={@intro} />
-
-      <AdminCatalogStory.flow_step_list
-        steps={@steps}
-        label={if(@flow_id == @activity_flow_id, do: "Activity investigation steps", else: "Development tool steps")}
-      />
-
-      <ol class="psb psb:space-y-6">
-        <li :for={step <- @steps} id={step.id} class="psb psb:space-y-2 psb:min-w-0" data-flow-step={step.id} data-flow-order={step.order} data-catalog-child={step.entry_id}>
-          <h2 class="psb psb:text-base psb:font-semibold">{step.title}</h2>
-          <AdminCatalogStory.flow_step_description text={step.description} />
-          {Phoenix.HTML.raw(step.html)}
-          <section :if={step.alternatives != []} class="psb psb:space-y-4" aria-label="Other examples for this step">
-            <article :for={alternative <- step.alternatives} id={alternative.id} class="psb psb:space-y-2" data-flow-alternative={alternative.entry_id} data-flow-state={alternative.state}>
-              <h3 class="psb psb:text-base psb:font-semibold">{alternative.title}</h3>
-              <AdminCatalogStory.flow_step_description text={alternative.description} />
-              {Phoenix.HTML.raw(alternative.html)}
-            </article>
-          </section>
-        </li>
-      </ol>
-
-      <section class="psb psb:space-y-2 psb:text-sm" aria-label="Recovery and return">
-        <a class="psb psb:font-medium psb:text-indigo-600 psb:dark:text-sky-400" href={AdminCatalogStory.return_story_href(@contract.return_context)} data-catalog-return={@contract.return_context.entry_id}>{@contract.return_context.label}</a>
-      </section>
-    </section>
+    <AdminCatalogStory.flow_walkthrough
+      entry_id={@flow_id}
+      title={@flow_job}
+      intro={@intro}
+      steps_label={if(@flow_id == @activity_flow_id, do: "Activity investigation steps", else: "Development tool steps")}
+      steps={@steps}
+      return_context={@contract.return_context}
+    />
     """
   end
 

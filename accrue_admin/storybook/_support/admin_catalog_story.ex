@@ -38,6 +38,111 @@ if Mix.env() != :prod do
       Map.merge(step, %{title: title, description: description})
     end
 
+    attr(:entry_id, :string, required: true)
+    attr(:id, :string, default: nil)
+    attr(:intro, :string, required: true)
+    attr(:groups, :list, required: true)
+    slot(:reference)
+
+    def area_index(assigns) do
+      area = AdminCatalog.entry!(assigns.entry_id)
+      assigns = assign(assigns, :sections, Map.get(area, :section_records, []))
+
+      ~H"""
+      <section id={@id || @entry_id} class="psb psb:space-y-6 psb:text-slate-700 psb:dark:text-slate-300" data-catalog-entry={@entry_id} data-catalog-state="catalog" data-catalog-tier="Area">
+        <p class="psb psb:max-w-xl psb:text-sm psb:leading-6">{@intro}</p>
+
+        <section :for={{heading, links} <- @groups} class="psb psb:space-y-2" aria-label={heading}>
+          <h2 class="psb psb:text-base psb:font-semibold">{heading}</h2>
+          <ul role="list" class="psb psb:space-y-1 psb:text-sm psb:leading-6">
+            <li :for={link <- links}>
+              <a
+                class="psb psb:font-medium psb:text-indigo-600 psb:dark:text-sky-400 psb:hover:underline"
+                href={link.href}
+                data-catalog-child={link.entry_id}
+                data-catalog-reference={link.reference}
+                data-catalog-state={link.state}
+                data-area-screen={link.tier == "Screen" && link.entry_id}
+                data-area-flow={link.tier == "Flow" && link.entry_id}
+              >{link.title}</a>
+            </li>
+          </ul>
+        </section>
+
+        <details :if={@reference != [] || @sections != []} class="psb psb:space-y-2 psb:text-sm" data-area-section-reference>
+          <summary class="psb psb:cursor-pointer psb:font-medium">Section reference</summary>
+          <ul :if={@reference == []} role="list" class="psb psb:space-y-1 psb:pl-4">
+            <li :for={section <- @sections} id={section.anchor} data-catalog-section={section.id} data-catalog-parent={section.parent_id} data-source-path={section.source_ref.path} data-source-anchor={Map.get(section, :source_anchor)}>
+              {section.label}
+            </li>
+          </ul>
+          {render_slot(@reference)}
+        </details>
+      </section>
+      """
+    end
+
+    def area_link(entry_id, title, tab \\ nil, opts \\ []) do
+      entry = AdminCatalog.entry!(entry_id)
+      reference = Keyword.get(opts, :reference)
+
+      %{
+        entry_id: if(is_nil(reference), do: entry_id),
+        tier: entry.tier,
+        title: title,
+        href: area_child_href(entry, if(tab, do: %{"tab" => tab}, else: %{})),
+        reference: reference,
+        state: Keyword.get(opts, :state)
+      }
+    end
+
+    attr(:entry_id, :string, required: true)
+    attr(:id, :string, default: nil)
+    attr(:title, :string, required: true)
+    attr(:intro, :string, required: true)
+    attr(:steps, :list, required: true)
+    attr(:steps_label, :string, default: "Walkthrough steps")
+    attr(:return_context, :map, required: true)
+    attr(:return_id, :string, default: nil)
+    attr(:return_label, :string, default: nil)
+    attr(:return_href, :string, default: nil)
+    attr(:return_source_href, :string, default: nil)
+    attr(:recovery, :string, default: nil)
+    slot(:examples)
+
+    def flow_walkthrough(assigns) do
+      ~H"""
+      <section id={@id || @entry_id} class="psb psb:space-y-6 psb:text-slate-700 psb:dark:text-slate-300" data-flow-entry={@entry_id} data-flow-state="journey">
+        <.flow_intro title={@title} text={@intro} />
+        <.flow_step_list steps={@steps} label={@steps_label} />
+
+        <ol role="list" class="psb psb:space-y-6">
+          <li :for={step <- @steps} id={step.id} class="psb psb:space-y-2 psb:min-w-0" aria-label={step.title} data-flow-step={step.id} data-flow-order={step.order} data-catalog-child={step.entry_id}>
+            <h2 class="psb psb:text-base psb:font-semibold">{step.title}</h2>
+            <.flow_step_description text={step.description} />
+            {Phoenix.HTML.raw(step.html)}
+            <section :if={Map.get(step, :alternatives, []) != []} class="psb psb:space-y-4" aria-label="Other examples for this step">
+              <article :for={alternative <- step.alternatives} id={alternative.id} class="psb psb:space-y-2" data-flow-alternative={alternative.entry_id} data-flow-state={alternative.state}>
+                <h3 class="psb psb:text-base psb:font-semibold">{alternative.title}</h3>
+                <.flow_step_description text={alternative.description} />
+                {Phoenix.HTML.raw(alternative.html)}
+              </article>
+            </section>
+          </li>
+        </ol>
+
+        <section id={@return_id} class="psb psb:space-y-2 psb:text-sm" aria-label="Recovery and return">
+          <p :if={@recovery}>{@recovery}</p>
+          <a class="psb psb:font-medium psb:text-indigo-600 psb:dark:text-sky-400" href={@return_href || return_story_href(@return_context)} data-catalog-return={@return_context.entry_id} data-source-href={@return_source_href}>
+            {@return_label || @return_context.label}
+          </a>
+        </section>
+
+        {render_slot(@examples)}
+      </section>
+      """
+    end
+
     attr(:title, :string, required: true)
     attr(:text, :string, required: true)
 

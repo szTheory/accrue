@@ -88,23 +88,14 @@ defmodule AccrueAdmin.Storybook.Flows.AuditDelivery do
       )
 
     ~H"""
-    <section id={@flow_id} class="psb psb:space-y-6 psb:text-slate-700 psb:dark:text-slate-300" data-flow-entry={@flow_id} data-flow-state="journey">
-      <AdminCatalogStory.flow_intro title={@contract.title} text={@intro} />
-
-      <AdminCatalogStory.flow_step_list steps={@steps} />
-
-      <ol class="psb psb:space-y-6">
-        <li :for={step <- @steps} id={step.id} class="psb psb:space-y-2 psb:min-w-0" data-flow-step={step.id} data-catalog-child={step.entry_id}>
-          <h2 class="psb psb:text-base psb:font-semibold">{step.title}</h2>
-          <AdminCatalogStory.flow_step_description text={step.description} />
-          {Phoenix.HTML.raw(step.html)}
-        </li>
-      </ol>
-
-      <section class="psb psb:space-y-2 psb:text-sm" aria-label="Recovery and return">
-        <a class="psb psb:font-medium psb:text-indigo-600 psb:dark:text-sky-400" href={AdminCatalogStory.return_story_href(@contract.return_context)} data-catalog-return={@contract.return_context.entry_id}>{if(@flow_id == "flow.event-investigation", do: "Return to Events", else: "Open the Needs replay queue")}</a>
-      </section>
-    </section>
+    <AdminCatalogStory.flow_walkthrough
+      entry_id={@flow_id}
+      title={@contract.title}
+      intro={@intro}
+      return_label={if(@flow_id == "flow.event-investigation", do: "Return to Events", else: "Open the Needs replay queue")}
+      steps={@steps}
+      return_context={@contract.return_context}
+    />
     """
   end
 

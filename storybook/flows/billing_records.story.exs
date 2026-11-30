@@ -120,72 +120,65 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
             else: "Back to Riverside Dental’s invoice queue"
           ),
         steps: steps,
-        return_href: AdminCatalogStory.return_story_href(contract.return_context),
-        return_source_href: if(payment?, do: nil, else: invoice_collection_origin()),
-        return_entry_id: contract.return_context.entry_id
+        return_context: contract.return_context,
+        return_href: if(!payment?, do: "#invoice-entry"),
+        return_source_href: if(payment?, do: nil, else: invoice_collection_origin())
       )
 
     ~H"""
-    <section id={@flow_id} class="psb psb:space-y-6 psb:text-slate-700 psb:dark:text-slate-300" data-flow-entry={@flow_id} data-flow-state="journey">
-      <AdminCatalogStory.flow_intro title={@title} text={@intro} />
-      <AdminCatalogStory.flow_step_list
-        steps={@steps}
-        label={if(@payment?, do: "Payment investigation steps", else: "Invoice investigation steps")}
-      />
-      <details :if={!@payment?} aria-label="Other invoice states" class="psb psb:text-sm psb:leading-6">
-        <summary class="psb psb:cursor-pointer psb:font-semibold psb:text-slate-700 psb:dark:text-slate-300">
-          Other invoice states
-        </summary>
-        <ul class="psb psb:pl-4">
-          <li :for={{tab, label} <- @invoice_alternates}>
-            <a class={@storybook_link_classes} href={invoice_story_href(tab)}>{label}</a>
-          </li>
-        </ul>
-      </details>
-      <details :if={@payment?} class="psb psb:text-sm psb:leading-6">
-        <summary class="psb psb:cursor-pointer psb:font-semibold psb:text-slate-700 psb:dark:text-slate-300">
-          Other payment and refund states
-        </summary>
-        <ul class="psb psb:pl-4">
-          <li :for={{state, label} <- @payment_alternates}>
-            <a class={@storybook_link_classes} href={payment_story_href(state)}>{label}</a>
-          </li>
-          <li :for={{tab, label} <- @payment_collection_examples}>
-            <a class={@storybook_link_classes} href={collection_story_href(tab)}>{label}</a>
-          </li>
-        </ul>
-      </details>
-      <details :if={@payment?} class="psb psb:text-sm">
-        <summary class="psb psb:cursor-pointer psb:font-medium">Payment patterns</summary>
-        <nav class="psb psb:mt-2 psb:flex psb:flex-wrap psb:gap-x-4 psb:gap-y-2" aria-label="Payment patterns">
-          <a class={@storybook_link_classes} href="../groups/payments/payment_overview">Payment overview</a>
-          <a class={@storybook_link_classes} href="../groups/payments/fee_breakdown">Fee breakdown</a>
-          <a class={@storybook_link_classes} href="../groups/payments/refunds">Refunds</a>
-          <a class={@storybook_link_classes} href="../groups/payments/refund_review">Refund review</a>
-          <a class={@storybook_link_classes} href="../groups/payments/refund_outcome">Refund outcome</a>
-          <a class={@storybook_link_classes} href="../groups/payments/payment_activity">Payment activity</a>
-          <a class={@storybook_link_classes} href="../groups/payments/payment_diagnostics">Payment diagnostics</a>
-          <a class={@storybook_link_classes} href="../groups/payments/payment_data">Payment data (JSON)</a>
-          <a class={@storybook_link_classes} href="../groups/payments/payment_views">Payment views</a>
-          <a class={@storybook_link_classes} href="../groups/payments/active_filters">Active payment filters</a>
-        </nav>
-      </details>
-      <ol class="psb psb:space-y-6">
-        <li :for={step <- @steps} id={step.id} class="psb psb:space-y-2 psb:min-w-0" data-flow-step={step.id} data-catalog-child={step.entry_id}>
-          <h2 class="psb psb:text-base psb:font-semibold psb:text-slate-700 psb:dark:text-slate-300">
-            <a :if={@payment?} class={@storybook_link_classes} href={"##{step.id}"}>{step.title}</a>
-            <span :if={!@payment?}>{step.title}</span>
-          </h2>
-          <AdminCatalogStory.flow_step_description text={step.description} />
-          {Phoenix.HTML.raw(step.html)}
-        </li>
-      </ol>
-      <section class="psb psb:space-y-2 psb:text-sm psb:text-slate-700 psb:dark:text-slate-300" aria-label="Recovery and return">
-        <h2 class="psb psb:text-base psb:font-semibold">Recovery and return</h2>
-        <p>{@recovery}</p>
-        <a class={@storybook_link_classes} href={if(@payment?, do: @return_href, else: "#invoice-entry")} data-catalog-return={@return_entry_id} data-source-href={@return_source_href}>{@return_label}</a>
-      </section>
-    </section>
+    <AdminCatalogStory.flow_walkthrough
+      entry_id={@flow_id}
+      title={@title}
+      intro={@intro}
+      steps={@steps}
+      steps_label={if(@payment?, do: "Payment investigation steps", else: "Invoice investigation steps")}
+      return_context={@return_context}
+      return_href={@return_href}
+      return_label={@return_label}
+      return_source_href={@return_source_href}
+      recovery={@recovery}
+    >
+      <:examples>
+        <details :if={!@payment?} aria-label="Other invoice states" class="psb psb:text-sm psb:leading-6">
+          <summary class="psb psb:cursor-pointer psb:font-semibold psb:text-slate-700 psb:dark:text-slate-300">
+            Other invoice states
+          </summary>
+          <ul class="psb psb:pl-4">
+            <li :for={{tab, label} <- @invoice_alternates}>
+              <a class={@storybook_link_classes} href={invoice_story_href(tab)}>{label}</a>
+            </li>
+          </ul>
+        </details>
+        <details :if={@payment?} class="psb psb:text-sm psb:leading-6">
+          <summary class="psb psb:cursor-pointer psb:font-semibold psb:text-slate-700 psb:dark:text-slate-300">
+            Other payment and refund states
+          </summary>
+          <ul class="psb psb:pl-4">
+            <li :for={{state, label} <- @payment_alternates}>
+              <a class={@storybook_link_classes} href={payment_story_href(state)}>{label}</a>
+            </li>
+            <li :for={{tab, label} <- @payment_collection_examples}>
+              <a class={@storybook_link_classes} href={collection_story_href(tab)}>{label}</a>
+            </li>
+          </ul>
+        </details>
+        <details :if={@payment?} class="psb psb:text-sm">
+          <summary class="psb psb:cursor-pointer psb:font-medium">Payment patterns</summary>
+          <nav class="psb psb:mt-2 psb:flex psb:flex-wrap psb:gap-x-4 psb:gap-y-2" aria-label="Payment patterns">
+            <a class={@storybook_link_classes} href="../groups/payments/payment_overview">Payment overview</a>
+            <a class={@storybook_link_classes} href="../groups/payments/fee_breakdown">Fee breakdown</a>
+            <a class={@storybook_link_classes} href="../groups/payments/refunds">Refunds</a>
+            <a class={@storybook_link_classes} href="../groups/payments/refund_review">Refund review</a>
+            <a class={@storybook_link_classes} href="../groups/payments/refund_outcome">Refund outcome</a>
+            <a class={@storybook_link_classes} href="../groups/payments/payment_activity">Payment activity</a>
+            <a class={@storybook_link_classes} href="../groups/payments/payment_diagnostics">Payment diagnostics</a>
+            <a class={@storybook_link_classes} href="../groups/payments/payment_data">Payment data (JSON)</a>
+            <a class={@storybook_link_classes} href="../groups/payments/payment_views">Payment views</a>
+            <a class={@storybook_link_classes} href="../groups/payments/active_filters">Active payment filters</a>
+          </nav>
+        </details>
+      </:examples>
+    </AdminCatalogStory.flow_walkthrough>
     """
   end
 

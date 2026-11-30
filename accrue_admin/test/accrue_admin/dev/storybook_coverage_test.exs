@@ -1268,7 +1268,12 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
         )
         |> Floki.parse_document!()
 
-      for link <- Floki.find(html, "a[data-catalog-child], a[data-catalog-reference]") do
+      assert Floki.find(html, ".ax-card, .ax-area-story-link") == []
+
+      assert [_ | _] =
+               links = Floki.find(html, "a[data-catalog-child], a[data-catalog-reference]")
+
+      for link <- links do
         href = node_attribute(link, "href")
         resolved_path = URI.merge(URI.parse("http://admin.test#{area_route}"), href).path
 
@@ -3771,7 +3776,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert flow_html =~ ~s(data-flow-step="step-up")
     assert flow_html =~ ~s(data-static-overlay-preview="action-review")
     assert flow_html =~ ~s(data-static-overlay-preview="step-up")
-    assert flow_html =~ "This Storybook example does not request or verify a code."
+    assert flow_html =~ "Verify your identity"
     refute flow_html =~ ~s(id="accrue-admin-step-up-dialog")
     refute flow_html =~ ~s(data-ax-overlay-shell)
     assert flow_html =~ ~s(data-flow-step="uncertain-result")
@@ -3779,6 +3784,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert flow_html =~ "Admin preview"
     refute flow_html =~ "Sample data · controls are not connected"
     flow_document = Floki.parse_document!(flow_html)
+    assert Floki.find(flow_document, "[data-static-overlay-preview='step-up'] form") == []
     [queue_step] = Floki.find(flow_document, ~s([data-flow-step="subscription-queue"]))
     queue_text = Floki.text(queue_step)
     assert queue_text =~ "Showing 1 subscription"
@@ -3937,7 +3943,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       File.read!(Path.expand("../../../../storybook/areas/customer_billing.story.exs", __DIR__))
 
     area_html = render_catalog("area.customer-billing", "catalog") |> Floki.parse_document!()
-    area_root = Floki.find(area_html, ~s([data-catalog-entry="area.customer-billing"]))
+    area_root = Floki.find(area_html, ~s([id="area.customer-billing"]))
     assert Floki.attribute(area_root, "id") == ["area.customer-billing"]
 
     assert area_root
@@ -3955,7 +3961,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
            |> Floki.attribute("data-area-flow")
            |> Enum.uniq() == ["flow.customer-subscription-investigation"]
 
-    assert Floki.find(area_root, "details.ax-area-map-details[open]") == []
+    assert [_] = Floki.find(area_root, "details[data-area-section-reference]:not([open])")
 
     for id <-
           flow.section_anchors ++

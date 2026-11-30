@@ -5,10 +5,11 @@ defmodule AccrueAdmin.Storybook.Areas.BillingRecords do
 
   alias AccrueAdmin.Dev.AdminCatalog
   alias AccrueAdmin.Storybook.AdminCatalogStory
+
+  import AdminCatalogStory, only: [area_link: 3, area_link: 4]
   alias PhoenixStorybook.Stories.Variation
 
   def function, do: &__MODULE__.render/1
-  def navigation, do: [{:billing_records, "Billing records", nil}]
 
   def variations,
     do: [%Variation{id: :billing_records, description: "Billing record investigation area"}]
@@ -16,53 +17,43 @@ defmodule AccrueAdmin.Storybook.Areas.BillingRecords do
   def coverage_rows, do: AdminCatalog.entry!("area.billing-records").state_matrix
 
   def render(assigns) do
-    area = AdminCatalog.entry!("area.billing-records")
-
     assigns =
-      Phoenix.Component.assign(assigns,
-        area: area,
-        sections: area.section_records,
-        invoice_collection: AdminCatalog.entry!("screen.invoice.collection"),
-        invoice_detail: AdminCatalog.entry!("screen.invoice.detail"),
-        invoice_flow: AdminCatalog.entry!("flow.invoice-investigation"),
-        payment_collection: AdminCatalog.entry!("screen.payment.collection"),
-        payment_detail: AdminCatalog.entry!("screen.payment.detail"),
-        payment_flow: AdminCatalog.entry!("flow.payment-investigation")
-      )
+      Phoenix.Component.assign(assigns, :groups, [
+        {"Invoices",
+         [
+           area_link(
+             "screen.invoice.collection",
+             "Invoice work queue",
+             "invoice_collection_default"
+           ),
+           area_link("screen.invoice.detail", "Invoice detail", "invoice_detail_default"),
+           area_link(
+             "flow.invoice-investigation",
+             "Explain an open invoice balance",
+             "invoice_journey"
+           )
+         ]},
+        {"Payments and refunds",
+         [
+           area_link("screen.payment.collection", "Payments list", "payment_collection_default"),
+           area_link("screen.payment.detail", "Payment detail", "questioned_payment"),
+           area_link("screen.payment.detail", "Payment detail examples", nil,
+             reference: "storybook/pages/payment.story.exs"
+           ),
+           area_link(
+             "flow.payment-investigation",
+             "Investigate a payment and refund",
+             "payment_journey"
+           )
+         ]}
+      ])
 
     ~H"""
-    <section id={@area.id} class="ax-stack-lg" data-catalog-entry={@area.id} data-catalog-state="catalog" data-catalog-tier="Area">
-      <header class="ax-stack-sm">
-        <h1 class="ax-heading-xl">Billing record investigation</h1>
-        <p class="ax-body">Look up an invoice, explain an open balance, or investigate a payment and refund.</p>
-      </header>
-
-      <section class="ax-card ax-stack-sm" aria-label="Invoice investigation">
-        <h2 class="ax-heading-md">Invoice investigation</h2>
-        <p>Find an invoice by its stored identity and billing facts, review evidence and supported next steps, then return to the scoped queue.</p>
-        <a href={AdminCatalogStory.area_child_href(@invoice_collection, %{"tab" => "invoice_collection_default"})} data-catalog-child={@invoice_collection.id}>Open the invoice work queue</a>
-        <a href={AdminCatalogStory.area_child_href(@invoice_detail, %{"tab" => "invoice_detail_default"})} data-catalog-child={@invoice_detail.id}>Open the invoice detail state</a>
-        <a href={AdminCatalogStory.area_child_href(@invoice_flow, %{"tab" => "invoice_journey"})} data-catalog-child={@invoice_flow.id}>Inspect the invoice investigation flow</a>
-        <section :for={section <- Enum.filter(@sections, &String.starts_with?(&1.id, "section.billing-records.invoice-"))} id={section.id} class="ax-stack-sm" data-catalog-section={section.id} data-source-path={section.source_ref.path} aria-label={section.label}>
-          <h3 class="ax-heading">{section.label}</h3>
-          <p>{section.job}</p>
-        </section>
-      </section>
-
-      <section class="ax-card ax-stack-sm" aria-label="Payment investigation">
-        <h2 class="ax-heading-md">Payment and refund investigation</h2>
-        <p>Keep the local charge, provider identity, billed customer and unknown event actor distinct. Review processor-specific capability and the exact refundable balance before any mounted action.</p>
-        <a href={AdminCatalogStory.area_child_href(@payment_collection, %{"tab" => "payment_collection_default"})} data-catalog-child={@payment_collection.id}>Open the payment work queue</a>
-        <a href={AdminCatalogStory.area_child_href(@payment_detail, %{"tab" => "questioned_payment"})} data-catalog-child={@payment_detail.id}>Open the payment detail states</a>
-        <a href={AdminCatalogStory.area_child_href(@payment_detail)} data-catalog-reference="storybook/pages/payment.story.exs">Open the existing whole-payment story</a>
-        <a href={AdminCatalogStory.area_child_href(@payment_flow, %{"tab" => "payment_journey"})} data-catalog-child={@payment_flow.id}>Inspect the ordered refund investigation flow</a>
-        <section :for={section <- Enum.filter(@sections, &String.starts_with?(&1.id, "section.billing-records.payment-"))} id={section.id} class="ax-stack-sm" data-catalog-section={section.id} data-source-path={section.source_ref.path} aria-label={section.label}>
-          <h3 class="ax-heading">{section.label}</h3>
-          <p>{section.job}</p>
-        </section>
-      </section>
-
-    </section>
+    <AdminCatalogStory.area_index
+      entry_id="area.billing-records"
+      intro="Look up an invoice, explain an open balance, or investigate a payment and refund."
+      groups={@groups}
+    />
     """
   end
 end
