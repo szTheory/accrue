@@ -77,7 +77,7 @@ const PHASE191_HANDOFF_SOURCE_MARKERS = Object.freeze({
 });
 
 const COPY_RECOVERY_PATTERN =
-  /No billing records yet|No records match these filters|No customers found|Try a different search|reset the filters|Access restricted|Connection lost|This .* could not load|Retry|Clear filters|owner scope/i;
+  /No billing records yet|No records match these filters|No customers found|Try a different search|reset the filters|Access restricted|Reconnecting|This .* could not load|Retry|Clear filters|owner scope/i;
 const GENERIC_ERROR_COPY_PATTERN = /\boops\b|\bforbidden\b|\binvalid (request|state|input)\b/i;
 const PHASE191_THEMES = Object.freeze(["light", "dark"]);
 
@@ -834,8 +834,8 @@ test.describe("Phase 191 page-flow regression harness", () => {
     });
 
     await context.setOffline(true);
-    await expect(page.getByText(/Connection lost\. Reconnecting before actions can run\./i)).toBeVisible();
     await expect(staleAction).toBeDisabled();
+    await expect(page.getByText("Reconnecting… Billing actions are paused.")).toBeVisible();
     await page.evaluate(() => {
       const current = document.querySelector("#accrue-admin-shell button[phx-click='open_refund_drawer']");
       current.replaceWith(window.__phase240ReplacementTemplate);
@@ -846,7 +846,7 @@ test.describe("Phase 191 page-flow regression harness", () => {
 
     await context.setOffline(false);
     await page.evaluate(() => window.liveSocket.connect());
-    await expect(page.getByText(/Connection restored\. Review the current state before running an action\./i)).toBeVisible();
+    await expect(page.locator("[data-connection-status]")).toBeHidden();
     await expect(staleAction).toBeEnabled();
     await expect.poll(() => page.evaluate(() => {
       const control = document.querySelector("#phase240-original-disabled-control");
@@ -872,13 +872,13 @@ test.describe("Phase 191 page-flow regression harness", () => {
     const staleAction = page.getByRole("button", { name: "Refund charge" });
     await expect(staleAction).toBeVisible();
     await context.setOffline(true);
-    await expect(page.getByText(/Connection lost\. Reconnecting before actions can run\./i)).toBeVisible();
+    await expect(page.getByText("Reconnecting… Billing actions are paused.")).toBeVisible();
     await expect(staleAction).toBeDisabled();
 
     await page.evaluate(() => window.dispatchEvent(new Event("online")));
 
     await expect(staleAction).toBeDisabled();
-    await expect(page.getByText(/Connection lost\. Reconnecting before actions can run\./i)).toBeVisible();
+    await expect(page.getByText("Reconnecting… Billing actions are paused.")).toBeVisible();
   });
 
   test("disposable phase 240 subscription action stays busy through a single held dispatch @reconnect @ax187", async ({
@@ -910,7 +910,7 @@ test.describe("Phase 191 page-flow regression harness", () => {
       const submit = stepUp.locator('[data-role="step-up-submit"]');
 
       await context.setOffline(true);
-      await expect(page.getByText(/Connection lost\. Reconnecting before actions can run\./i)).toBeVisible();
+      await expect(page.getByText("Reconnecting… Billing actions are paused.")).toBeVisible();
       await expect(submit).toBeDisabled();
       await page.evaluate(() => window.liveSocket.disconnect());
 
@@ -918,7 +918,7 @@ test.describe("Phase 191 page-flow regression harness", () => {
       // the staged operation and permits the real LiveView event.
       await context.setOffline(false);
       await page.evaluate(() => window.liveSocket.connect());
-      await expect(page.getByText(/Connection restored\. Review the current state before running an action\./i)).toBeVisible();
+      await expect(page.locator("[data-connection-status]")).toBeHidden();
       await expect(stepUp).toBeHidden();
       const beforeDispatchResponse = await request.get(`/__e2e__/phase240/action-status?token=${hold.token}`);
       expect(beforeDispatchResponse.ok()).toBeTruthy();

@@ -14,6 +14,20 @@ const DEFAULT_STALE_SELECTOR = [
   "[data-role='step-up-submit']"
 ].join(", ");
 
+const CONNECTION_NOTICE_DELAY_MS = 1500;
+const activeNotices = new Map();
+
+// Several Storybook previews can share one LiveView connection.
+function syncConnectionNotices() {
+  let show = true;
+  for (const [status, message] of activeNotices) {
+    status.hidden = !show;
+    const copy = message.dataset.disconnectedCopy;
+    if (show && message.textContent !== copy) message.textContent = copy;
+    show = false;
+  }
+}
+
 function restoreAttribute(element, name, value) {
   if (value === null) {
     element.removeAttribute(name);
@@ -84,7 +98,7 @@ export const ConnectionState = {
     window.addEventListener("offline", this.handleOffline);
     window.addEventListener("online", this.handleOnline);
 
-    this.setState("connected", { hidden: true });
+    this.setState("connected");
     this.ensurePageFocus();
   },
 
@@ -97,6 +111,7 @@ export const ConnectionState = {
   },
 
   destroyed() {
+    this.hideNotice();
     this.restoreStaleControls();
     document.removeEventListener("click", this.handleClick, true);
     window.removeEventListener("offline", this.handleOffline);
@@ -110,6 +125,7 @@ export const ConnectionState = {
     if (!this.isDisconnected) {
       this.preStaleFocus = document.activeElement;
       this.preStaleFocusDescriptor = this.focusDescriptor(this.preStaleFocus);
+      this.scheduleNotice();
     }
     this.isDisconnected = true;
     this.setState("disconnected");
@@ -127,29 +143,33 @@ export const ConnectionState = {
 
   markRestored() {
     this.isDisconnected = false;
+    this.hideNotice();
     this.restoreStaleControls();
     this.setState("restored");
     this.restoreFocusIfNeeded();
   },
 
-  setState(state, options = {}) {
-    const hidden = options.hidden || false;
+  setState(state) {
     this.el.dataset.connectionState = state;
+    if (this.status) this.status.dataset.connectionState = state;
+  },
 
+  scheduleNotice() {
     if (!this.status || !this.message) return;
 
-    this.status.dataset.connectionState = state;
-    this.status.hidden = hidden;
+    this.noticeTimer = setTimeout(() => {
+      activeNotices.set(this.status, this.message);
+      syncConnectionNotices();
+    }, CONNECTION_NOTICE_DELAY_MS);
+  },
 
-    if (state === "disconnected") {
-      this.message.textContent = this.message.dataset.disconnectedCopy;
-    } else if (state === "restored") {
-      this.message.textContent = this.message.dataset.restoredCopy;
-    } else if (state === "reconnecting") {
-      this.message.textContent = this.message.dataset.reconnectingCopy || this.message.dataset.disconnectedCopy;
-    } else {
-      this.message.textContent = "";
-    }
+  hideNotice() {
+    clearTimeout(this.noticeTimer);
+    if (!this.status || !this.message) return;
+
+    this.status.hidden = true;
+    this.message.textContent = "";
+    if (activeNotices.delete(this.status)) syncConnectionNotices();
   },
 
   disableStaleControls() {

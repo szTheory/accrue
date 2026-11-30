@@ -904,39 +904,6 @@ button {
   overflow-wrap: anywhere;
 }
 
-.ax-connection-state {
-  display: flex;
-  align-items: center;
-  gap: var(--ax-space-sm);
-  margin: var(--ax-space-sm) var(--ax-space-lg) 0;
-  padding: var(--ax-space-sm) var(--ax-space-md);
-  border: 1px solid var(--ax-status-info-border);
-  border-radius: var(--ax-radius-sm);
-  background: var(--ax-status-info-bg);
-  color: var(--ax-status-info-text);
-  font: var(--ax-type-body-sm-font);
-}
-
-.ax-connection-state[hidden] {
-  display: none;
-}
-
-.ax-connection-state[data-connection-state="disconnected"] {
-  border-color: var(--ax-status-warning-border);
-  background: var(--ax-status-warning-bg);
-  color: var(--ax-status-warning-text);
-}
-
-.ax-connection-state[data-connection-state="restored"] {
-  border-color: var(--ax-status-info-border);
-  background: var(--ax-status-info-bg);
-  color: var(--ax-status-info-text);
-}
-
-.ax-connection-state .ax-status-dot {
-  flex: none;
-}
-
 .ax-sidebar-brand {
   align-items: center;
   margin-bottom: var(--ax-space-xl);
@@ -946,9 +913,7 @@ button {
   --ax-sidebar-preference-height: 1.5rem;
   display: grid;
   gap: var(--ax-space-2xs);
-  padding-block-end: var(--ax-space-sm);
-  margin-block-end: var(--ax-space-sm);
-  border-bottom: 1px solid var(--ax-border);
+  margin-block-end: var(--ax-space-md);
 }
 
 .ax-sidebar-preferences :is(.ax-theme-picker, .ax-time-preference) {
@@ -5843,7 +5808,7 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
   gap: var(--ax-space-sm);
   flex: 1 1 auto;
   width: 100%;
-  max-width: 44rem;
+  max-width: 22rem;
   min-width: 0;
   min-height: 44px;
   padding-inline: var(--ax-space-sm);
@@ -8898,6 +8863,22 @@ html.accrue-admin[data-admin-profile="accrue"] .ax-activity-event,
   z-index: var(--ax-z-toast);
 }
 .ax-toast[hidden] { display: none; }
+
+.ax-toast.ax-connection-state:not([hidden]) {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ax-space-sm);
+  inset-inline: auto var(--ax-space-md);
+  box-sizing: border-box;
+  border-color: var(--ax-status-warning-border);
+  background: var(--ax-status-warning-bg);
+  color: var(--ax-status-warning-text);
+  pointer-events: none;
+}
+
+.ax-connection-state .ax-status-dot {
+  flex: none;
+}
 
 .ax-timestamp-copy-fallback {
   display: block;

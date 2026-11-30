@@ -121,8 +121,8 @@ defmodule AccrueAdmin.Components.AppShellTest do
     assert html =~ ~s(data-stale-disable-selector=)
     assert html =~ ~s(role="status")
     assert html =~ ~s(aria-live="polite")
-    assert html =~ "Connection lost. Reconnecting before actions can run."
-    assert html =~ "Connection restored. Review the current state before running an action."
+    assert html =~ ~s(class="ax-toast ax-connection-state")
+    assert html =~ "Reconnecting… Billing actions are paused."
   end
 
   @tag :phase265_shared

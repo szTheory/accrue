@@ -74,7 +74,7 @@ defmodule AccrueAdmin.Components.AppShell do
         <div class="ax-shell-main">
           <div
             id={"accrue-admin-connection-status#{@dom_id_suffix}"}
-            class="ax-connection-state"
+            class="ax-toast ax-connection-state"
             role="status"
             aria-live="polite"
             aria-atomic="true"
@@ -85,8 +85,7 @@ defmodule AccrueAdmin.Components.AppShell do
             <span class="ax-status-dot" aria-hidden="true"></span>
             <span
               data-connection-state-message
-              data-disconnected-copy="Connection lost. Reconnecting before actions can run."
-              data-restored-copy="Connection restored. Review the current state before running an action."
+              data-disconnected-copy="Reconnecting… Billing actions are paused."
             >
             </span>
           </div>
