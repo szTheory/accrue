@@ -86,7 +86,7 @@ Use space below the sidebar preferences to separate them from navigation. Give g
 
 Order the Phoenix Storybook sidebar from Flow through Screen, Area, Pattern, and Primitive.
 
-Order primary Screen entries like the Admin navigation. Nest record detail examples under their owning destination. Group Areas by the Admin domain they serve so investigations that span several screens stay easy to find.
+Order primary Screen entries like the Admin navigation. Nest record detail examples under their owning destination. Use customer-facing Area names and group them by the Admin domain they serve. On each Area page, keep related screens and flows together and link directly to the dedicated Screen examples.
 
 On subscription detail, identify the record as a subscription for the named customer. Lead with the current status, plan, quantity, next renewal or end, and available actions. Keep one route back to the originating list. Put authorization scope and supporting records behind the disclosure. Use a compact ID label and a specific accessible copy name.
 
