@@ -84,12 +84,13 @@ function exposeRecovery(button, label, text) {
 }
 
 function dispatch(button, type, text) {
+  const region = button.closest("[data-ax-toast-region]");
   if (type === "clipboard:copied") {
     hideRecovery(button);
     const label = button.dataset.clipboardLabel || "text";
     const message = `Copied ${label} to clipboard`;
     button.dataset.copied = "true";
-    showToast(message);
+    showToast(message, { region });
     button.dispatchEvent(new CustomEvent(type, { bubbles: true }));
     return;
   }
@@ -97,7 +98,7 @@ function dispatch(button, type, text) {
   delete button.dataset.copied;
   const label = button.dataset.clipboardLabel || "text";
   exposeRecovery(button, label, text);
-  showToast("Could not copy. Select the text to copy it manually.");
+  showToast("Could not copy. Select the text to copy it manually.", { region });
   button.dispatchEvent(new CustomEvent(type, { bubbles: true, detail: { text } }));
 }
 

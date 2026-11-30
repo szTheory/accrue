@@ -22,32 +22,32 @@ defmodule AccrueAdmin.Storybook.Components.PageHeader do
       [
         %Variation{
           id: :default,
-          description: "Breadcrumbs, title, and description",
+          description: "Subscription overview",
           attributes: %{state: :default}
         },
         %Variation{
           id: :actions,
-          description: "Caller-owned actions slot",
+          description: "Find a customer or view all subscriptions",
           attributes: %{state: :actions}
         },
         %Variation{
           id: :stat_strip,
-          description: "Caller-owned stat strip slot",
+          description: "Subscription status at a glance",
           attributes: %{state: :stat_strip}
         },
         %Variation{
           id: :filter_toolbar,
-          description: "Caller-owned filter toolbar slot",
+          description: "Find subscriptions by customer and status",
           attributes: %{state: :filter_toolbar}
         },
         %Variation{
           id: :long_content,
-          description: "Long breadcrumbs and title",
+          description: "Review a customer’s overdue payments",
           attributes: %{state: :long_content}
         },
         %Variation{
           id: :combined_controls,
-          description: "Actions plus filter toolbar",
+          description: "Review a customer’s at-risk subscriptions",
           attributes: %{state: :combined_controls}
         }
       ]
@@ -112,10 +112,10 @@ defmodule AccrueAdmin.Storybook.Components.PageHeader do
     [
       %{label: "Dashboard", href: "/billing"},
       %{
-        label: "Northeast Regional Platform Operations And Compliance Workspace",
+        label: "Northbank Community Dental and Orthodontics",
         href: "/billing/subscriptions"
       },
-      %{label: "Subscriptions requiring a billing-state review"}
+      %{label: "Overdue payments"}
     ]
   end
 
@@ -127,30 +127,29 @@ defmodule AccrueAdmin.Storybook.Components.PageHeader do
   end
 
   defp title(:long_content) do
-    "Subscriptions requiring operator review across enterprise billing work queues"
+    "Subscriptions with overdue payments at Northbank Community Dental and Orthodontics"
   end
 
   defp title(_state), do: "Subscriptions"
 
   defp description(:long_content) do
-    "A deliberately long page title and breadcrumb trail exercise the shared header's truncation-friendly layout without moving list state into the component."
+    "Check unpaid invoices before contacting the practice’s billing team."
   end
 
   defp description(:actions),
-    do: "Header actions are caller-owned and stay separate from resource query state."
+    do: "Find a customer to see their plans and billing history."
 
   defp description(:stat_strip),
-    do: "Stat-strip content is supplied by the page and rendered inside the bounded slot."
+    do: "See which subscriptions are active, at risk, or set to cancel."
 
   defp description(:filter_toolbar),
-    do:
-      "Filter controls keep their LiveView event contract while PageHeader only provides placement."
+    do: "Search by customer and narrow the list by subscription status."
 
   defp description(:combined_controls),
-    do: "Actions and filter toolbar can coexist without PageHeader knowing what the filters mean."
+    do: "Review subscriptions with overdue payments or a scheduled cancellation."
 
   defp description(_state),
-    do: "At-risk subscriptions first, with every subscription one click away."
+    do: "Review current plans, upcoming renewals, and subscriptions that need attention."
 
   defp filter_fields do
     [
@@ -169,6 +168,6 @@ defmodule AccrueAdmin.Storybook.Components.PageHeader do
   end
 
   defp filter_params do
-    %{"q" => "northwind", "status" => "past_due,canceling"}
+    %{"q" => "Riverside Dental", "status" => "past_due,canceling"}
   end
 end

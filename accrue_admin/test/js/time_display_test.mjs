@@ -116,6 +116,7 @@ test("Clipboard failure event carries the untouched ISO value", async () => {
   const iso = "2026-10-11T15:04:05.123456Z";
   const el = {
     dataset: { clipboardText: iso },
+    closest() { return null; },
     addEventListener(type, listener) { listeners.set(type, listener); },
     dispatchEvent(event) { events.push(event); }
   };

@@ -8,6 +8,14 @@ defmodule AccrueAdmin.Storybook.Components.IdBadge do
 
   def function, do: &IdBadge.id_badge/1
 
+  def template do
+    """
+    <div data-ax-toast-region class="psb-code-hidden">
+      <.psb-variation/>
+    </div>
+    """
+  end
+
   def variations do
     payment = PaymentPageScenarios.payment_fixture()
 

@@ -194,3 +194,19 @@
 [id^="story-variations-accrue_admin_storybook_components_"] .ax-page-header-main {
   grid-template-columns: minmax(0, 1fr);
 }
+
+/* Reserve one line of copy feedback inside the branded preview. */
+.psb-sandbox.accrue-admin [data-ax-toast-region] {
+  display: grid;
+  grid-template-rows: auto minmax(2.25rem, auto);
+  justify-items: start;
+  gap: var(--ax-space-xs);
+  min-inline-size: 0;
+}
+
+.psb-sandbox.accrue-admin [data-ax-toast-region] > .ax-toast {
+  position: static;
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  margin: 0;
+}

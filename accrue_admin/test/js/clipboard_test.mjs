@@ -79,6 +79,10 @@ function button(text, container = parent()) {
   const target = element("button");
   target.id = `clipboard-test-${++buttonSequence}`;
   target.dataset.clipboardText = text;
+  target.closest = (selector) =>
+    selector === "[data-ax-toast-region]" && container.dataset?.axToastRegion !== undefined
+      ? container
+      : null;
   container.append(target);
   return target;
 }
@@ -217,6 +221,40 @@ test("shared hook and first-paint controls name the copied value without includi
   delete target.dataset.clipboardLabel;
   await target.listeners.get("click")();
   assert.equal(browser.document.querySelector("[data-ax-toast]").textContent, "Copied text to clipboard");
+});
+
+test("clipboard feedback belongs to the closest opt-in preview and keeps its own timeout", async (t) => {
+  const firstPreview = parent();
+  const secondPreview = parent();
+  firstPreview.dataset = secondPreview.dataset = { axToastRegion: "" };
+  const first = button("pi_123", firstPreview);
+  const second = button("pay_456", secondPreview);
+  const standalone = button("cus_789");
+  first.dataset.clipboardLabel = "payment ID";
+  second.dataset.clipboardLabel = "payment record ID";
+  const { document } = withBrowser(t, {
+    clipboard: { writeText: async () => {} },
+    buttons: [first, second, standalone]
+  });
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  initClipboardControls();
+
+  await first.listeners.get("click")();
+  const [, firstToast] = firstPreview.children;
+  assert.equal(firstToast?.textContent, "Copied payment ID to clipboard");
+  assert.equal(firstToast.getAttribute("role"), "status");
+  assert.equal(document.querySelector("[data-ax-toast]"), null);
+
+  t.mock.timers.tick(1000);
+  await second.listeners.get("click")();
+  const [, secondToast] = secondPreview.children;
+  assert.equal(secondToast.textContent, "Copied payment record ID to clipboard");
+  t.mock.timers.tick(1500);
+  assert.equal(firstToast.hidden, true);
+  assert.equal(secondToast.hidden, false);
+
+  await standalone.listeners.get("click")();
+  assert.equal(document.querySelector("[data-ax-toast]").textContent, "Copied text to clipboard");
 });
 
 test("first-paint controls report success only after a clipboard write resolves", async (t) => {
