@@ -1,3 +1,9 @@
+/* Scroll each inline preview's search bar with its screen below the workbench header. */
+#psb-live-container .psb-sandbox.accrue-admin .ax-topbar {
+  position: relative;
+  z-index: auto;
+}
+
 /* Phoenix Storybook places the Admin shell inside a narrow native preview.
    Reuse the mounted drawer geometry without changing the document or host rail. */
 @container ax-shell-host (max-width: 64rem) {
