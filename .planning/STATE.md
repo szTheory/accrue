@@ -3,10 +3,10 @@ gsd_state_version: "1.0"
 milestone: v1.72
 status: Awaiting next milestone
 stopped_at: v1.72 audited and archived locally
-last_updated: "2026-11-30T16:34:55.430Z"
+last_updated: "2026-11-30T16:47:53.817Z"
 last_activity: 2026-11-29
 last_activity_desc: Milestone v1.72 completed and archived
-state_head: 9def87b41ebaddfc72fd439fe74577628c43b1ac
+state_head: 2b856cd4a22b3e97d6ea0aca1c5e2878ef72d50d
 progress:
   total_phases: 3
   completed_phases: 3
@@ -1023,6 +1023,7 @@ Last activity: 2026-11-29 — Milestone v1.72 completed and archived
 | 261130-ffy | Show clipboard feedback inside the Copyable ID preview | 2026-11-30 | af8000366 | Verified | [261130-ffy-show-clipboard-feedback-inside-the-copya](./quick/261130-ffy-show-clipboard-feedback-inside-the-copya/) |
 | 261130-ft9 | Show production Page Headers and move actions below the description | 2026-11-30 | 80aa39c08 | Verified | [261130-ft9-reuse-the-live-subscriptions-description](./quick/261130-ft9-reuse-the-live-subscriptions-description/) |
 | 261130-g1l | Keep the Page Header gallery production-backed | 2026-11-30 | 9def87b41 | Verified | [261130-g1l-remove-the-invented-subscriptions-action](./quick/261130-g1l-remove-the-invented-subscriptions-action/) |
+| 261130-g50 | Remove redundant descriptions from Admin screen headers | 2026-11-30 | 2b856cd4a | Verified | [261130-g50-remove-redundant-descriptions-from-admin](./quick/261130-g50-remove-redundant-descriptions-from-admin/) |
 
 ### Roadmap Evolution
 

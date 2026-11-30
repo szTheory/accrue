@@ -76,6 +76,8 @@ Use Phoenix Storybook's native variations for Primitive stories. Show each examp
 
 Use the Page Header gallery for headers that exist in Admin. Render each screen's header with the seeded catalog scenario so the title, description, and controls stay in sync. Place header actions below the title and description.
 
+Use the breadcrumb and title to orient operators on main Admin screens. Keep the header free of introductory prose. Keep working controls and record facts close to the task they support.
+
 ## Revised v1.71 proposal: adversarial Storybook slices
 
 **Status: approved 2026-11-21.** The owner approved the v1.71 direction and phase order after the kickoff review. v1.70 remains archived. The user’s direction keeps the Admin UI as an ongoing quality program: systematically inspect the existing job catalog in Phoenix Storybook, correct real task-flow misunderstandings, improve plain domain language and layout, and make shared primitives/patterns more coherent. Existing UI is clay to reshape. Do not call the interface complete because a milestone ends, and do not make a blanket screenshot count the goal.
