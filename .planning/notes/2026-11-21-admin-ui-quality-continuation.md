@@ -74,6 +74,8 @@ Use this as the shared terminology in OpenGSD planning, Storybook navigation, de
 
 Use Phoenix Storybook's native variations for Primitive stories. Show each example beside its code sample when the workbench has room for two panes, and put the code directly below the example at narrower widths. Reuse the shared layout and check the preview against its own pane edges. Keep overlays inside their isolated previews.
 
+When a Page Header example depicts an existing Admin screen, render the screen's header with the seeded catalog scenario so the title, description, and controls stay in sync. Place header actions below the title and description.
+
 ## Revised v1.71 proposal: adversarial Storybook slices
 
 **Status: approved 2026-11-21.** The owner approved the v1.71 direction and phase order after the kickoff review. v1.70 remains archived. The user’s direction keeps the Admin UI as an ongoing quality program: systematically inspect the existing job catalog in Phoenix Storybook, correct real task-flow misunderstandings, improve plain domain language and layout, and make shared primitives/patterns more coherent. Existing UI is clay to reshape. Do not call the interface complete because a milestone ends, and do not make a blanket screenshot count the goal.

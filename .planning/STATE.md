@@ -3,10 +3,10 @@ gsd_state_version: "1.0"
 milestone: v1.72
 status: Awaiting next milestone
 stopped_at: v1.72 audited and archived locally
-last_updated: "2026-11-30T16:11:57.198Z"
+last_updated: "2026-11-30T16:30:10.842Z"
 last_activity: 2026-11-29
 last_activity_desc: Milestone v1.72 completed and archived
-state_head: af8000366d9055e5ec2d9d8ca026189d2ea42a64
+state_head: 80aa39c08de9eb1a1c6e39aba614e41c11e9f397
 progress:
   total_phases: 3
   completed_phases: 3
@@ -1021,6 +1021,7 @@ Last activity: 2026-11-29 — Milestone v1.72 completed and archived
 | 261130-ekm | Fix the Filter Field Storybook specimen width | 2026-11-30 | f518c1d83 | Verified | [261130-ekm-fix-the-filter-field-storybook-specimen-](./quick/261130-ekm-fix-the-filter-field-storybook-specimen-/) |
 | 261130-f4j | Standardize Phoenix Storybook primitive previews and code samples | 2026-11-30 | a37f12556 | Verified | [261130-f4j-standardize-phoenix-storybook-primitive-](./quick/261130-f4j-standardize-phoenix-storybook-primitive-/) |
 | 261130-ffy | Show clipboard feedback inside the Copyable ID preview | 2026-11-30 | af8000366 | Verified | [261130-ffy-show-clipboard-feedback-inside-the-copya](./quick/261130-ffy-show-clipboard-feedback-inside-the-copya/) |
+| 261130-ft9 | Show production Page Headers and move actions below the description | 2026-11-30 | 80aa39c08 | Verified | [261130-ft9-reuse-the-live-subscriptions-description](./quick/261130-ft9-reuse-the-live-subscriptions-description/) |
 
 ### Roadmap Evolution
 
