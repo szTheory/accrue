@@ -18,5 +18,28 @@ if Mix.env() != :prod do
       sandbox_class: "accrue-admin",
       color_mode: true,
       color_mode_sandbox_dark_class: "ax-theme-dark-shim"
+
+    if PhoenixStorybook.enabled?() do
+      # Keep the coverage reference accessible by URL while omitting it from navigation.
+      defoverridable content_tree: 0
+
+      def content_tree do
+        [root] = super()
+
+        entries =
+          Enum.map(root.entries, fn
+            %PhoenixStorybook.FolderEntry{path: "/components"} = folder ->
+              stories =
+                Enum.reject(folder.entries, &(&1.path == "/components/component_registry"))
+
+              %{folder | entries: stories}
+
+            entry ->
+              entry
+          end)
+
+        [%{root | entries: entries}]
+      end
+    end
   end
 end

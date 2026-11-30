@@ -1131,11 +1131,8 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert Enum.any?(result.missing, &(&1.key == unknown_key))
   end
 
-  test "native Storybook Primitive index exposes the first folder position" do
-    root = Path.expand("../../../../", __DIR__)
-
-    [storybook_root] =
-      PhoenixStorybook.Entries.content_tree(content_path: Path.join(root, "storybook"))
+  test "Storybook lists Primitives first and keeps coverage off the sidebar" do
+    [storybook_root] = AccrueAdmin.Dev.Storybook.content_tree()
 
     folders = Enum.filter(storybook_root.entries, &is_struct(&1, PhoenixStorybook.FolderEntry))
     components = Enum.find(folders, &(&1.path == "/components"))
@@ -1143,11 +1140,11 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert components.name == "Primitive"
     assert components.index == 1
 
-    component_registry =
-      Enum.find(components.entries, &(&1.path == "/components/component_registry"))
+    registry_path = "/components/component_registry"
 
-    assert component_registry.name == "Component registry"
-    assert component_registry.index == 1
+    refute Enum.any?(components.entries, &(&1.path == registry_path))
+    assert Enum.any?(components.entries, &(&1.path == "/components/action_menu"))
+    assert AccrueAdmin.Dev.Storybook.find_entry_by_path(registry_path)
   end
 
   test "native Storybook tiers expose Primitive through Flow in order" do
