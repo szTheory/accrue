@@ -75,18 +75,26 @@ defmodule AccrueAdmin.Components.Sidebar do
         </p>
         <ThemePicker.theme_picker :if={!@brand[:theme_forced?]} theme={@theme} />
 
-        <div class="ax-time-preference">
-          <label for={"admin-time-preference#{@dom_id_suffix}"} class="ax-visually-hidden">Time zone display</label>
-          <div class="ax-time-preference-control">
-            <select
-              id={"admin-time-preference#{@dom_id_suffix}"}
+        <div
+          id={"admin-time-preference#{@dom_id_suffix}"}
+          class="ax-segmented ax-time-preference"
+          role="radiogroup"
+          aria-label="Time zone display"
+        >
+          <label :for={{value, label, icon} <- [{"local", "Local", :clock}, {"utc", "UTC", :globe}]}>
+            <input
+              type="radio"
+              class="ax-visually-hidden"
+              name={"admin-time-preference#{@dom_id_suffix}"}
+              value={value}
+              checked={value == "local"}
               data-time-preference
-            >
-              <option value="local">Local time</option>
-              <option value="utc">UTC</option>
-            </select>
-            <Icon.icon name={:chevron_down} size="sm" />
-          </div>
+            />
+            <span class="ax-segmented-option">
+              <Icon.icon name={icon} size="sm" />
+              <span><%= label %></span>
+            </span>
+          </label>
         </div>
       </div>
 

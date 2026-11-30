@@ -1,6 +1,6 @@
 defmodule AccrueAdmin.Components.ThemePicker do
   @moduledoc """
-  Color-theme picker — a unified segmented control for light / dark / system.
+  Color-theme picker with Auto, Light, and Dark options.
 
   One recessed track holding three segments (icon + label); the active segment
   renders as a contained, raised "thumb" with a subtle accent ring. The control
@@ -12,8 +12,8 @@ defmodule AccrueAdmin.Components.ThemePicker do
       <ThemePicker.theme_picker theme={@theme} />
 
   Accessibility: `role="radiogroup"` with `role="radio"` segments, roving
-  `tabindex`, and a per-segment `aria-label`. The sidebar uses the compact
-  text-only presentation.
+  `tabindex`, and a per-segment `aria-label`. The sidebar uses a compact
+  icon-and-label presentation.
   """
 
   use Phoenix.Component
@@ -21,9 +21,9 @@ defmodule AccrueAdmin.Components.ThemePicker do
   alias AccrueAdmin.Components.Icon
 
   @options [
+    {"system", "Auto", :computer_desktop},
     {"light", "Light", :sun},
-    {"dark", "Dark", :moon},
-    {"system", "System", :computer_desktop}
+    {"dark", "Dark", :moon}
   ]
 
   attr(:theme, :string, default: "system", values: ~w(light dark system))

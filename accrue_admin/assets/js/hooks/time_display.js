@@ -52,8 +52,13 @@ function renderTimestampElement(element) {
 }
 
 function syncPreferenceControls(documentRef) {
+  const mode = selectedMode();
   documentRef.querySelectorAll("[data-time-preference]").forEach((control) => {
-    control.value = selectedMode();
+    if (control.type === "radio") {
+      control.checked = control.value === mode;
+    } else {
+      control.value = mode;
+    }
   });
 }
 

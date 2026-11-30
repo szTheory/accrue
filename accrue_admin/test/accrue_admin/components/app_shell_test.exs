@@ -38,12 +38,13 @@ defmodule AccrueAdmin.Components.AppShellTest do
     refute html =~ ~s(<h1 class="ax-heading">)
     refute html =~ "Internal billing operations"
 
-    assert html =~
-             ~s(<label for="admin-time-preference" class="ax-visually-hidden">Time zone display</label>)
+    [time_zone] =
+      html
+      |> Floki.parse_document!()
+      |> Floki.find(~s(#admin-time-preference[role="radiogroup"][aria-label="Time zone display"]))
 
-    assert html =~ ~s(<select id="admin-time-preference" data-time-preference)
-    assert html =~ ~s(value="local">Local time</option>)
-    assert html =~ ~s(value="utc">UTC</option>)
+    assert Floki.attribute(time_zone, "input[type=radio][data-time-preference]", "value") ==
+             ["local", "utc"]
   end
 
   test "places organization and display controls in navigation beside a search-first topbar" do
@@ -74,7 +75,13 @@ defmodule AccrueAdmin.Components.AppShellTest do
 
     assert Floki.text(Floki.find(sidebar, ".ax-active-organization")) =~ "Acme Corp"
     assert Floki.find(sidebar, "[data-time-preference]") != []
-    assert Floki.find(sidebar, "[role='radiogroup'][aria-label='Color theme']") != []
+
+    assert Floki.attribute(
+             sidebar,
+             "[role='radiogroup'][aria-label='Color theme'] [role='radio']",
+             "aria-label"
+           ) == ["Auto", "Light", "Dark"]
+
     assert Floki.find(topbar, "[data-command-palette-trigger]") != []
 
     assert Floki.find(

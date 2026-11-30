@@ -475,7 +475,7 @@ describePilot("Phase 257.7 activity pilot", () => {
       "data-admin-profile",
       "accrue"
     );
-    await expect(renderer.getByRole("radio", { name: "System", exact: true })).toHaveAttribute(
+    await expect(renderer.getByRole("radio", { name: "Auto", exact: true })).toHaveAttribute(
       "aria-checked",
       "true"
     );

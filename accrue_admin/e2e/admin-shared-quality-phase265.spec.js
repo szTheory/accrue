@@ -752,7 +752,7 @@ test("@phase265-payment follows the inert refund preview through its own specime
   ]).toEqual(handoffCounts);
 
   const reviewShell = page.locator("#accrue-admin-shell-payment-review");
-  await expect(reviewShell.getByRole("combobox", { name: "Time zone display" })).toBeVisible();
+  await expect(reviewShell.getByRole("radiogroup", { name: "Time zone display" })).toBeVisible();
   await expect(reviewShell.locator(".ax-skip-link[href='#main-content-payment-review']")).toHaveCount(1);
   await expect(reviewShell.locator("#admin-navigation-toggle-payment-review")).toHaveAttribute(
     "aria-controls",

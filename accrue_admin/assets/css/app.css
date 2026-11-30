@@ -943,7 +943,7 @@ button {
 }
 
 .ax-sidebar-preferences {
-  --ax-sidebar-preference-height: 2rem;
+  --ax-sidebar-preference-height: 1.5rem;
   display: grid;
   gap: var(--ax-space-2xs);
   padding-block-end: var(--ax-space-sm);
@@ -951,42 +951,52 @@ button {
   border-bottom: 1px solid var(--ax-border);
 }
 
-.ax-sidebar-preferences .ax-theme-picker {
+.ax-sidebar-preferences :is(.ax-theme-picker, .ax-time-preference) {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
   min-block-size: 0;
+  gap: 0;
+  padding: 0;
+  border: 0;
 }
 
-.ax-sidebar-preferences .ax-theme-picker-option {
+.ax-sidebar-preferences .ax-theme-picker {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.ax-sidebar-preferences .ax-time-preference {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ax-sidebar-preferences :is(.ax-theme-picker-option, .ax-segmented-option) {
+  display: flex;
   justify-content: center;
+  box-sizing: border-box;
   min-inline-size: 0;
-  min-block-size: calc(var(--ax-sidebar-preference-height) - 8px);
+  min-block-size: var(--ax-sidebar-preference-height);
+  gap: var(--ax-space-2xs);
   padding: var(--ax-space-2xs);
+  border-radius: var(--ax-radius-sm);
   font: var(--ax-type-label-sm-font);
-  letter-spacing: var(--ax-tracking-caps);
+  /* ax-type-exception: Compact icon labels fit within the three-segment sidebar track. */
+  font-size: 0.625rem;
   text-transform: uppercase;
 }
 
-.ax-sidebar-preferences .ax-theme-picker-option .ax-icon {
-  display: none;
+.ax-sidebar-preferences :is(.ax-theme-picker-option, .ax-segmented-option) .ax-icon {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
 }
 
-.ax-sidebar-preferences .ax-time-preference select {
-  box-sizing: border-box;
-  inline-size: 100%;
-  min-block-size: var(--ax-sidebar-preference-height);
-  min-inline-size: 0;
-  padding-inline: var(--ax-space-sm) var(--ax-space-lg);
-  font: var(--ax-type-label-sm-font);
+.ax-sidebar-preferences .ax-theme-picker-option-active,
+.ax-sidebar-preferences .ax-time-preference input:checked + .ax-segmented-option {
+  background: var(--ax-interactive-selected);
+  color: var(--ax-primary);
+  box-shadow: none;
 }
 
 @media (pointer: coarse) {
   .ax-sidebar-preferences {
     --ax-sidebar-preference-height: 2.75rem;
-  }
-
-  .ax-sidebar-preferences .ax-theme-picker-option {
-    min-block-size: var(--ax-sidebar-preference-height);
   }
 }
 
@@ -1457,14 +1467,16 @@ html.accrue-admin[data-theme="dark"] .ax-theme-picker-option-active {
   color: var(--ax-primary);
 }
 
-.ax-segmented-option-active {
+.ax-segmented-option-active,
+.ax-time-preference input:checked + .ax-segmented-option {
   background: var(--ax-elevated);
   color: var(--ax-primary);
   box-shadow: inset 0 0 0 1px var(--ax-accent-border);
 }
 
 /* Keyboard focus ring travels to the visually-hidden radio; surface it on the label. */
-.ax-segmented-option:focus-within {
+.ax-segmented-option:focus-within,
+.ax-time-preference input:focus-visible + .ax-segmented-option {
   outline: 2px solid var(--ax-focus-ring);
   outline-offset: 1px;
 }
@@ -8643,44 +8655,6 @@ html.accrue-admin::-webkit-scrollbar-thumb:hover,
 .ax-id-badge:hover .ax-id-badge-text {
   text-decoration: underline dotted;
   text-underline-offset: 0.2em;
-}
-
-.ax-time-preference-control {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.ax-time-preference select {
-  appearance: none;
-  min-block-size: 44px;
-  min-inline-size: 5.5rem;
-  padding-inline: var(--ax-space-sm) var(--ax-space-xl);
-  border: 1px solid var(--ax-border);
-  border-radius: var(--ax-radius-sm);
-  background: var(--ax-elevated);
-  color: var(--ax-primary);
-  font: var(--ax-type-label-font);
-  font-weight: 500; /* ax-type-exception: matches adjacent utility control */
-  cursor: pointer;
-  transition: var(--ax-transition-colors);
-}
-
-.ax-time-preference select:hover {
-  background: var(--ax-interactive-hover);
-  border-color: var(--ax-border-strong);
-}
-
-.ax-time-preference select:focus-visible {
-  outline: 2px solid var(--ax-focus-ring);
-  outline-offset: 2px;
-}
-
-.ax-time-preference-control > .ax-icon {
-  position: absolute;
-  inset-inline-end: var(--ax-space-sm);
-  color: var(--ax-muted);
-  pointer-events: none;
 }
 
 /* Activity and evidence share compact rows, copy controls, and view tabs. */

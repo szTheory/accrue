@@ -67,7 +67,7 @@ test("saved dark preference keeps the complete Accrue profile coherent through t
 });
 
 async function setTheme(page, name) {
-  await page.getByRole("radio", { name: name === "system" ? "System" : name }).click();
+  await page.getByRole("radio", { name: name === "system" ? "Auto" : name }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", name);
   await expect.poll(() => page.evaluate(() => document.cookie)).toContain(`accrue_theme=${name}`);
   const expectedCanvas = await page.evaluate((theme) => {

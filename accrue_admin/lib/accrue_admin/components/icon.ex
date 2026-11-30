@@ -18,7 +18,7 @@ defmodule AccrueAdmin.Components.Icon do
   @names ~w(home users subscriptions invoices payments recovery webhooks events
             coupons promotions connect search document_plus arrow_right arrow_long_right
             chevron_right chevron_down chevron_up_down x_mark check check_circle
-            exclamation_triangle information_circle external clock banknotes
+            exclamation_triangle information_circle external clock globe banknotes
             replay funnel plus building dots_vertical inbox copy
             sun moon computer_desktop)a
 
@@ -145,6 +145,10 @@ defmodule AccrueAdmin.Components.Icon do
 
   defp paths(:clock),
     do: ~s(<path d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>)
+
+  defp paths(:globe),
+    do:
+      ~s(<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>)
 
   defp paths(:banknotes),
     do:

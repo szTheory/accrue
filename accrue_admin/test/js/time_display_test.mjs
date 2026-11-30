@@ -54,6 +54,25 @@ test("shared preference persists Local and UTC and renders the active mode", () 
   assert.equal(zone.textContent, "UTC");
 });
 
+test("time-zone radio groups restore and share the selected preference", () => {
+  const values = new Map([["accrue_admin_time_display", "utc"]]);
+  const radios = Array.from({ length: 2 }, () => [
+    { type: "radio", value: "local", checked: true },
+    { type: "radio", value: "utc", checked: false }
+  ]).flat();
+  const doc = {
+    querySelectorAll: (selector) => selector === "[data-time-preference]" ? radios : [],
+    addEventListener() {}
+  };
+  const win = { localStorage: { getItem: (key) => values.get(key), setItem: (key, value) => values.set(key, value) } };
+
+  assert.equal(initTimeDisplayPreference(doc, win), "utc");
+  assert.deepEqual(radios.map(({ checked }) => checked), [false, true, false, true]);
+  assert.equal(setTimeDisplayPreference("local", doc, win), "local");
+  assert.deepEqual(radios.map(({ checked }) => checked), [true, false, true, false]);
+  assert.deepEqual(radios.map(({ value }) => value), ["local", "utc", "local", "utc"]);
+});
+
 test("storage failures keep a session choice and default unreadable preference to UTC", () => {
   const control = { value: "local" };
   const time = { textContent: "UTC initial" };
