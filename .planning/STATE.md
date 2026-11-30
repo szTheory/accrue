@@ -3,10 +3,10 @@ gsd_state_version: "1.0"
 milestone: v1.72
 status: Awaiting next milestone
 stopped_at: v1.72 audited and archived locally
-last_updated: "2026-11-30T00:37:50.377Z"
+last_updated: "2026-11-30T01:12:06.531Z"
 last_activity: 2026-11-29
 last_activity_desc: Milestone v1.72 completed and archived
-state_head: d22c8ac7f9f29c32f7e2de0ef0ad40c1dc56665f
+state_head: 46dd3e0d5b658e409cfcfa51d061c15c48e57935
 progress:
   total_phases: 3
   completed_phases: 3
@@ -1012,6 +1012,7 @@ Last activity: 2026-11-29 — Milestone v1.72 completed and archived
 | 261025-vdn | CI/CD efficiency PR #52: pruned third-party `_build` cache, PR-only cancellation, deps partition count, per-job timeouts, SHA-pinned setup-beam, release-gate docs dedupe, SL-D builtin-producer ban (CI 37.9m/151 runner-min -> 21.1m/88 warm) | 2026-10-26 | 671f02d8 | — | [261025-vdn-ci-cd-efficiency-pr](./quick/261025-vdn-ci-cd-efficiency-pr/) |
 | 261129-pvb | Explain and link each Storybook flow step | 2026-11-29 | f717a88bf | Verified | [261129-pvb-explain-and-link-each-storybook-flow-ste](./quick/261129-pvb-explain-and-link-each-storybook-flow-ste/) |
 | 261129-qg1 | Polish Admin walkthroughs and subscription detail | 2026-11-29 | d22c8ac7f | Verified | [261129-qg1-name-storybook-steps-for-the-operator-ta](./quick/261129-qg1-name-storybook-steps-for-the-operator-ta/) |
+| 261129-s02 | Remove Component coverage from the Storybook sidebar | 2026-11-29 | 46dd3e0d5 | Verified | [261129-s02-remove-the-component-registry-from-story](./quick/261129-s02-remove-the-component-registry-from-story/) |
 
 ### Roadmap Evolution
 
