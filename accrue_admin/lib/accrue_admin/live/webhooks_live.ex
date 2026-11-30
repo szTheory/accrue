@@ -1022,9 +1022,6 @@ defmodule AccrueAdmin.Live.WebhooksLive do
       ]}
       title={Copy.webhooks_list_heading()}
     >
-      <:description>
-        <p class="ax-body"><%= Copy.webhooks_list_subtitle() %></p>
-      </:description>
 
       <:stat_strip>
         <StatStrip.stat_strip label="Webhook summary">

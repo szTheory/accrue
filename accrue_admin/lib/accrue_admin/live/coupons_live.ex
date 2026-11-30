@@ -526,13 +526,9 @@ defmodule AccrueAdmin.Live.CouponsLive do
       ]}
       title={Copy.coupons_list_heading()}
     >
-      <:description>
-        <p class="ax-body"><%= Copy.coupons_list_subtitle() %></p>
-        <p class="ax-body">
-          <%= Copy.coupon_index_body_link_prefix() %>
-          <a href={@promotion_codes_path} class="ax-link"><%= Copy.coupon_index_promotion_codes_link_text() %></a>.
-        </p>
-      </:description>
+      <:actions>
+        <a href={@promotion_codes_path} class="ax-link">Promotion codes</a>
+      </:actions>
 
       <:stat_strip>
         <StatStrip.stat_strip

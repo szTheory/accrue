@@ -137,11 +137,7 @@ defmodule AccrueAdmin.Live.DashboardLive do
       breadcrumb_group={breadcrumb_group(@brand)}
       breadcrumbs={[%{label: Copy.home_intro_headline()}]}
       title={Copy.home_intro_headline()}
-    >
-      <:description>
-        <p class="ax-body">Latest billing events, most recent first.</p>
-      </:description>
-    </PageHeader.page_header>
+    />
     """
   end
 end

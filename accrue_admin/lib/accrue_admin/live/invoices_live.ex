@@ -693,9 +693,6 @@ defmodule AccrueAdmin.Live.InvoicesLive do
       ]}
       title={Copy.invoices_list_heading()}
     >
-      <:description>
-        <p class="ax-body"><%= Copy.invoices_list_subtitle() %></p>
-      </:description>
 
       <:stat_strip>
         <div class="ax-stack-xs">

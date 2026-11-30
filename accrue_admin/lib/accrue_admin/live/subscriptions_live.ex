@@ -708,9 +708,6 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
       ]}
       title={Copy.subscriptions_index_breadcrumb()}
     >
-      <:description>
-        <p class="ax-body"><%= Copy.subscriptions_route_line() %></p>
-      </:description>
       <:stat_strip>
         <StatStrip.stat_strip label={Copy.subscriptions_kpi_section_aria_label()}>
           <:stat label="Subscriptions" value={to_string(@summary.total_count)} />

@@ -591,9 +591,6 @@ defmodule AccrueAdmin.Live.PromotionCodesLive do
       ]}
       title={Copy.promotion_codes_list_heading()}
     >
-      <:description>
-        <p class="ax-body"><%= Copy.promotion_codes_list_subtitle() %></p>
-      </:description>
 
       <:stat_strip>
         <StatStrip.stat_strip

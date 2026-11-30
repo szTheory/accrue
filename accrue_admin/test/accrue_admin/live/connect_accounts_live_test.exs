@@ -172,7 +172,7 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
 
     assert_page_header_contract(html, contract)
     assert html =~ contract.page_header.title
-    assert html =~ "Review all connected accounts and their stored readiness."
+    refute html =~ "Review all connected accounts and their stored readiness."
     assert_single_filter_form(html)
   end
 
@@ -403,7 +403,7 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
       Floki.find(attention_document, "nav[data-ax-view-nav] a[aria-current='page']")
 
     assert Floki.text(attention_current) |> String.trim() == "Needs attention"
-    assert attention_html =~ "Find connected accounts that need onboarding or capability work."
+    refute attention_html =~ Copy.connect_accounts_list_subtitle()
 
     harbor_row = Floki.find(attention_document, "tr[data-row-id='#{harbor.id}']") |> List.first()
     refute is_nil(harbor_row)
@@ -421,7 +421,7 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
     [all_current] = Floki.find(all_document, "nav[data-ax-view-nav] a[aria-current='page']")
 
     assert Floki.text(all_current) |> String.trim() == "All accounts"
-    assert all_html =~ "Review all connected accounts and their stored readiness."
+    refute all_html =~ "Review all connected accounts and their stored readiness."
 
     willow_row = Floki.find(all_document, "tr[data-row-id='#{willow.id}']") |> List.first()
     assert willow_row
@@ -790,7 +790,7 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
              live(conn, "/billing/connect?type=express&charges_enabled=true&q=acct_match")
 
     assert html =~ Copy.connect_accounts_list_heading()
-    assert html =~ Copy.connect_accounts_list_subtitle()
+    refute html =~ Copy.connect_accounts_list_subtitle()
     assert html =~ "acct_match"
     assert html =~ "Override saved"
     assert html =~ "/billing/connect/"

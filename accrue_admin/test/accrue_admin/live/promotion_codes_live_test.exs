@@ -549,7 +549,7 @@ defmodule AccrueAdmin.PromotionCodesLiveTest do
 
     assert_page_header_contract(html, contract)
     assert html =~ contract.page_header.title
-    assert html =~ "Review customer-facing codes tied to coupons."
+    refute html =~ "Review customer-facing codes tied to coupons."
     assert_single_filter_form(html)
   end
 

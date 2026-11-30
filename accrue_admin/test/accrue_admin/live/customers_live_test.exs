@@ -75,9 +75,9 @@ defmodule AccrueAdmin.CustomersLiveTest do
                "/billing/customers?q=Captain&owner_type=Team&has_default_payment_method=true"
              )
 
-    # New find-and-open surface: plain heading + description, no projections jargon.
+    # The heading names the find-and-open task.
     assert html =~ Copy.customers_index_heading()
-    assert html =~ Copy.customers_list_subtitle()
+    refute html =~ Copy.customers_list_subtitle()
     refute html =~ "Searchable customer projections"
 
     assert html =~ ~s(<caption)
@@ -465,7 +465,7 @@ defmodule AccrueAdmin.CustomersLiveTest do
 
     assert_page_header_contract(html, contract)
     assert html =~ contract.page_header.title
-    assert html =~ "Look up a customer and inspect their billing state."
+    refute html =~ "Look up a customer and inspect their billing state."
     assert_single_filter_form(html)
   end
 

@@ -785,7 +785,7 @@ defmodule AccrueAdmin.InvoicesLiveTest do
 
     assert_page_header_contract(html, contract)
     assert html =~ contract.page_header.title
-    assert html =~ "Review outstanding balances and invoice history."
+    refute html =~ "Review outstanding balances and invoice history."
     assert_single_filter_form(html)
   end
 

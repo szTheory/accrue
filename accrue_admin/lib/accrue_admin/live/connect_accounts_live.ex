@@ -711,9 +711,6 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
       ]}
       title={Copy.connect_accounts_list_heading()}
     >
-      <:description>
-        <p class="ax-body"><%= ConnectCopy.connect_accounts_list_subtitle(@params) %></p>
-      </:description>
 
       <:stat_strip :if={not @summary_error? and @summary.total_count > 0}>
         <div class="ax-stack-xs">

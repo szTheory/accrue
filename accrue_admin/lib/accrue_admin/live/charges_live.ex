@@ -623,9 +623,6 @@ defmodule AccrueAdmin.Live.ChargesLive do
       ]}
       title={Copy.payments_list_heading()}
     >
-      <:description>
-        <p class="ax-body"><%= Copy.payments_list_subtitle() %></p>
-      </:description>
 
       <:stat_strip>
         <StatStrip.stat_strip label="Payment summary">

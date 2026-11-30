@@ -652,7 +652,7 @@ defmodule AccrueAdmin.CouponsLiveTest do
 
     assert_page_header_contract(html, contract)
     assert html =~ contract.page_header.title
-    assert html =~ "Review stored terms and recorded validity for each coupon."
+    refute html =~ "Review stored terms and recorded validity for each coupon."
     assert_single_filter_form(html)
   end
 

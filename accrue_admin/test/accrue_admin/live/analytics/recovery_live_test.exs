@@ -78,8 +78,7 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLiveTest do
     assert {:ok, _view, html} = live_recovery(conn, "/billing/analytics/recovery")
 
     assert html =~ Copy.recovery_index_heading()
-    assert html =~ Copy.recovery_index_subtitle()
-    assert html =~ "automated retry outcomes"
+    refute html =~ Copy.recovery_index_subtitle()
     refute html =~ "dunning funnel"
     assert html =~ "Payment recovery"
     assert html =~ "Recovered MRR (USD)"
@@ -183,7 +182,8 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLiveTest do
     assert {:ok, _view, html} =
              live_recovery(conn, "/billing/analytics/recovery?window=7d")
 
-    assert html =~ "<h1 class=\"ax-display\">Payment recovery</h1>"
+    assert html |> Floki.parse_fragment!() |> Floki.find("h1[data-ax-page-title]") |> Floki.text() ==
+             "Payment recovery"
 
     breadcrumb =
       html

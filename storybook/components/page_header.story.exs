@@ -4,6 +4,7 @@ defmodule AccrueAdmin.Storybook.Components.PageHeader do
   use Phoenix.Component
 
   alias AccrueAdmin.Copy
+  alias AccrueAdmin.Live.Analytics.RecoveryLive
 
   alias AccrueAdmin.Live.{
     ChargesLive,
@@ -26,6 +27,7 @@ defmodule AccrueAdmin.Storybook.Components.PageHeader do
     AdminCatalogCommercialScenarios,
     AdminCatalogConnectedAccountsScenarios,
     AdminCatalogCustomerBillingScenarios,
+    AdminCatalogRecoveryScenarios,
     PreviewSurface
   }
 
@@ -43,6 +45,8 @@ defmodule AccrueAdmin.Storybook.Components.PageHeader do
      "screen.invoice.collection", "default"},
     {:payments, Copy.payments_list_heading(), ChargesLive, AdminCatalogBillingRecordsScenarios,
      "screen.payment.collection", "default"},
+    {:payment_recovery, Copy.recovery_index_heading(), RecoveryLive,
+     AdminCatalogRecoveryScenarios, "screen.recovery.overview", "default"},
     {:audit_events, Copy.events_list_heading(), EventsLive, AdminCatalogAuditDeliveryScenarios,
      "screen.event.collection", "default"},
     {:webhooks, Copy.webhooks_list_heading(), WebhooksLive, AdminCatalogAuditDeliveryScenarios,

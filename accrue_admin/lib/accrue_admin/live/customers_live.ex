@@ -405,9 +405,6 @@ defmodule AccrueAdmin.Live.CustomersLive do
       ]}
       title={Copy.customers_list_heading()}
     >
-      <:description>
-        <p class="ax-body"><%= Copy.customers_list_subtitle() %></p>
-      </:description>
 
       <:filter_toolbar>
         <DataTable.filter_toolbar

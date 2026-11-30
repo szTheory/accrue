@@ -618,9 +618,6 @@ defmodule AccrueAdmin.Live.EventsLive do
       ]}
       title={Copy.events_list_heading()}
     >
-      <:description>
-        <p class="ax-body"><%= Copy.events_list_subtitle() %></p>
-      </:description>
 
       <:stat_strip>
         <StatStrip.stat_strip label={Copy.billing_events_kpi_section_aria_label()}>

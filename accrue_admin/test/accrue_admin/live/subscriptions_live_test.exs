@@ -569,7 +569,7 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
     refute html =~ "Exposure"
     assert html =~ "target"
 
-    assert html =~ Copy.subscriptions_route_line()
+    refute html =~ Copy.subscriptions_route_line()
 
     assert html =~ Copy.subscriptions_kpi_section_aria_label()
     assert html =~ "Past due"

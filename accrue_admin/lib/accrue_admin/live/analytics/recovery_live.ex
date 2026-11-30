@@ -11,9 +11,9 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLive do
   alias AccrueAdmin.Components.{
     AppShell,
     AtRiskTable,
-    Breadcrumbs,
     FunnelChart,
     KpiCard,
+    PageHeader,
     WindowSelector
   }
 
@@ -160,13 +160,7 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLive do
       active_organization_name={@active_organization_name}
     >
       <section class="ax-page" data-ax-overview="recovery">
-        <header class="ax-page-header">
-          <Breadcrumbs.breadcrumbs group="Recovery" items={[%{label: Copy.recovery_index_heading()}]} />
-          <div class="ax-heading-row">
-            <h1 class="ax-display"><%= Copy.recovery_index_heading() %></h1>
-          </div>
-          <p class="ax-body ax-page-copy"><%= Copy.recovery_index_subtitle() %></p>
-        </header>
+        <.page_header />
 
         <section class="ax-section-gap" data-ax-recovery-work-queue>
           <h2 class="ax-heading">Current payment retry queue</h2>
@@ -356,5 +350,16 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLive do
 
   defp default_brand do
     %{app_name: "Billing", logo_url: nil, accent_hex: "#5D79F6", accent_contrast_hex: "#FAFBFC"}
+  end
+
+  @doc false
+  def page_header(assigns) do
+    ~H"""
+    <PageHeader.page_header
+      breadcrumb_group="Recovery"
+      breadcrumbs={[%{label: Copy.recovery_index_heading()}]}
+      title={Copy.recovery_index_heading()}
+    />
+    """
   end
 end

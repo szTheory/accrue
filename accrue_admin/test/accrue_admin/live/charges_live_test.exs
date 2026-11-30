@@ -59,7 +59,7 @@ defmodule AccrueAdmin.ChargesLiveTest do
     assert {:ok, _view, html} = live(conn, "/billing/payments?fees_settled=true")
 
     assert html =~ Copy.payments_list_heading()
-    assert html =~ Copy.payments_list_subtitle()
+    refute html =~ Copy.payments_list_subtitle()
     assert html =~ "Succeeded"
     assert html =~ "/billing/payments/"
     refute html =~ "Automatic tax off"
@@ -446,7 +446,7 @@ defmodule AccrueAdmin.ChargesLiveTest do
 
     assert_page_header_contract(html, contract)
     assert html =~ contract.page_header.title
-    assert html =~ "Review payments, investigate failures, and check recorded fees."
+    refute html =~ "Review payments, investigate failures, and check recorded fees."
     refute html =~ ">Charges<"
     assert_single_filter_form(html)
   end

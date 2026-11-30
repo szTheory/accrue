@@ -364,13 +364,12 @@ async function prepareSearchedCollection(page, view) {
   if (view === "all") {
     expectSameFilteredCollection(page.url());
     await expect(page.locator("nav[data-ax-view-nav] a[aria-current='page']")).toHaveText("All accounts");
-    await expect(page.locator(".ax-page-header .ax-page-copy")).toHaveText("Review all connected accounts and their stored readiness.");
   } else {
     expect(route.searchParams.get("needs_attention")).toBe("true");
     expect(route.searchParams.has("org")).toBe(false);
     await expect(page.locator("nav[data-ax-view-nav] a[aria-current='page']")).toHaveText("Needs attention");
-    await expect(page.locator(".ax-page-header .ax-page-copy")).toHaveText("Find connected accounts that need onboarding or capability work.");
   }
+  await expect(page.locator(".ax-page-header .ax-page-copy")).toHaveCount(0);
   expect(route.pathname).toBe("/billing/connect");
   const expectedParameters = view === "all"
     ? [["q", stripeAccountId], ["view", "all"]]
