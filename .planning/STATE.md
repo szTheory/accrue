@@ -3,10 +3,10 @@ gsd_state_version: "1.0"
 milestone: v1.72
 status: Awaiting next milestone
 stopped_at: v1.72 audited and archived locally
-last_updated: "2026-11-30T01:12:06.531Z"
+last_updated: "2026-11-30T01:26:57.043Z"
 last_activity: 2026-11-29
 last_activity_desc: Milestone v1.72 completed and archived
-state_head: 46dd3e0d5b658e409cfcfa51d061c15c48e57935
+state_head: ed58e70a13d1f7c886c199e4265e15e0fa69c27a
 progress:
   total_phases: 3
   completed_phases: 3
@@ -1013,6 +1013,7 @@ Last activity: 2026-11-29 — Milestone v1.72 completed and archived
 | 261129-pvb | Explain and link each Storybook flow step | 2026-11-29 | f717a88bf | Verified | [261129-pvb-explain-and-link-each-storybook-flow-ste](./quick/261129-pvb-explain-and-link-each-storybook-flow-ste/) |
 | 261129-qg1 | Polish Admin walkthroughs and subscription detail | 2026-11-29 | d22c8ac7f | Verified | [261129-qg1-name-storybook-steps-for-the-operator-ta](./quick/261129-qg1-name-storybook-steps-for-the-operator-ta/) |
 | 261129-s02 | Remove Component coverage from the Storybook sidebar | 2026-11-29 | 46dd3e0d5 | Verified | [261129-s02-remove-the-component-registry-from-story](./quick/261129-s02-remove-the-component-registry-from-story/) |
+| 261129-s4q | Improve the Recent activity overview hierarchy | 2026-11-29 | ed58e70a1 | Verified | [261129-s4q-make-recent-activity-easier-to-scan-in-t](./quick/261129-s4q-make-recent-activity-easier-to-scan-in-t/) |
 
 ### Roadmap Evolution
 
