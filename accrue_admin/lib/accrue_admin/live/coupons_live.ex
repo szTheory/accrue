@@ -147,49 +147,7 @@ defmodule AccrueAdmin.Live.CouponsLive do
       active_organization_name={@active_organization_name}
     >
       <section class="ax-page">
-        <PageHeader.page_header
-          breadcrumb_group="Catalog"
-          breadcrumbs={[
-            %{label: Copy.coupon_breadcrumb_coupons()}
-          ]}
-          title={Copy.coupons_list_heading()}
-        >
-          <:description>
-            <p class="ax-body"><%= Copy.coupons_list_subtitle() %></p>
-            <p class="ax-body">
-              <%= Copy.coupon_index_body_link_prefix() %>
-              <a href={@promotion_codes_path} class="ax-link"><%= Copy.coupon_index_promotion_codes_link_text() %></a>.
-            </p>
-          </:description>
-
-          <:stat_strip>
-            <StatStrip.stat_strip
-              :if={!@summary_error? and catalog_totals_present?(@summary)}
-              label={Copy.coupon_index_kpi_section_aria_label()}
-            >
-              <:stat label={Copy.coupon_kpi_label_coupons()} value={Integer.to_string(@summary.total_count)} />
-              <:stat
-                label={Copy.coupon_kpi_label_valid()}
-                value={Integer.to_string(@summary.valid_count)}
-              />
-              <:stat
-                label={Copy.coupon_kpi_label_promotion_codes()}
-                value={Integer.to_string(@summary.promotion_code_count)}
-              />
-            </StatStrip.stat_strip>
-          </:stat_strip>
-
-          <:filter_toolbar :if={!@storybook_static_sample?}>
-            <DataTable.filter_toolbar
-              id="coupons"
-              filter_fields={coupon_filter_fields()}
-              filter_params={filter_params(@params)}
-              path={@table_path}
-              clear_href={@table_path}
-              clear_visible={filter_active?(@params)}
-            />
-          </:filter_toolbar>
-        </PageHeader.page_header>
+        <.page_header {assigns} />
 
         <FlashGroup.flash_group flashes={flash_messages(@flash)} />
 
@@ -556,5 +514,55 @@ defmodule AccrueAdmin.Live.CouponsLive do
 
   defp default_brand do
     %{app_name: "Billing", logo_url: nil, accent_hex: "#5D79F6", accent_contrast_hex: "#FAFBFC"}
+  end
+
+  @doc false
+  def page_header(assigns) do
+    ~H"""
+    <PageHeader.page_header
+      breadcrumb_group="Catalog"
+      breadcrumbs={[
+        %{label: Copy.coupon_breadcrumb_coupons()}
+      ]}
+      title={Copy.coupons_list_heading()}
+    >
+      <:description>
+        <p class="ax-body"><%= Copy.coupons_list_subtitle() %></p>
+        <p class="ax-body">
+          <%= Copy.coupon_index_body_link_prefix() %>
+          <a href={@promotion_codes_path} class="ax-link"><%= Copy.coupon_index_promotion_codes_link_text() %></a>.
+        </p>
+      </:description>
+
+      <:stat_strip>
+        <StatStrip.stat_strip
+          :if={!@summary_error? and catalog_totals_present?(@summary)}
+          label={Copy.coupon_index_kpi_section_aria_label()}
+        >
+          <:stat label={Copy.coupon_kpi_label_coupons()} value={Integer.to_string(@summary.total_count)} />
+          <:stat
+            label={Copy.coupon_kpi_label_valid()}
+            value={Integer.to_string(@summary.valid_count)}
+          />
+          <:stat
+            label={Copy.coupon_kpi_label_promotion_codes()}
+            value={Integer.to_string(@summary.promotion_code_count)}
+          />
+        </StatStrip.stat_strip>
+      </:stat_strip>
+
+      <:filter_toolbar :if={!@storybook_static_sample?}>
+        <DataTable.filter_toolbar
+          static_preview?={assigns[:storybook_header_preview?] == true}
+          id="coupons"
+          filter_fields={coupon_filter_fields()}
+          filter_params={filter_params(@params)}
+          path={@table_path}
+          clear_href={@table_path}
+          clear_visible={filter_active?(@params)}
+        />
+      </:filter_toolbar>
+    </PageHeader.page_header>
+    """
   end
 end

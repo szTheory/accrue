@@ -127,49 +127,7 @@ defmodule AccrueAdmin.Live.PromotionCodesLive do
       active_organization_name={@active_organization_name}
     >
       <section class="ax-page">
-        <PageHeader.page_header
-          breadcrumb_group="Catalog"
-          breadcrumbs={[
-            %{label: Copy.promotion_codes_breadcrumb_index()}
-          ]}
-          title={Copy.promotion_codes_list_heading()}
-        >
-          <:description>
-            <p class="ax-body"><%= Copy.promotion_codes_list_subtitle() %></p>
-          </:description>
-
-          <:stat_strip>
-            <StatStrip.stat_strip
-              :if={!@summary_error? and catalog_totals_present?(@summary)}
-              label={Copy.promotion_codes_index_kpi_section_aria_label()}
-            >
-              <:stat
-                label={Copy.promotion_codes_kpi_label_codes()}
-                value={Integer.to_string(@summary.total_count)}
-              />
-              <:stat
-                label={Copy.promotion_codes_kpi_label_active()}
-                value={Integer.to_string(@summary.active_count)}
-              />
-              <:stat
-                label={Copy.promotion_codes_kpi_label_expiring()}
-                value={Integer.to_string(@summary.expiring_count)}
-              />
-            </StatStrip.stat_strip>
-          </:stat_strip>
-
-          <:filter_toolbar>
-            <DataTable.filter_toolbar
-              id="promotion-codes"
-              filter_fields={promotion_code_filter_fields()}
-              filter_params={filter_params(@params)}
-              path={@table_path}
-              preserve_params={Map.take(@params, ["view"])}
-              clear_href={@table_path}
-              clear_visible={filter_active?(@params)}
-            />
-          </:filter_toolbar>
-        </PageHeader.page_header>
+        <.page_header {assigns} />
 
         <FlashGroup.flash_group flashes={flash_messages(@flash)} />
 
@@ -621,5 +579,55 @@ defmodule AccrueAdmin.Live.PromotionCodesLive do
 
   defp default_brand do
     %{app_name: "Billing", logo_url: nil, accent_hex: "#5D79F6", accent_contrast_hex: "#FAFBFC"}
+  end
+
+  @doc false
+  def page_header(assigns) do
+    ~H"""
+    <PageHeader.page_header
+      breadcrumb_group="Catalog"
+      breadcrumbs={[
+        %{label: Copy.promotion_codes_breadcrumb_index()}
+      ]}
+      title={Copy.promotion_codes_list_heading()}
+    >
+      <:description>
+        <p class="ax-body"><%= Copy.promotion_codes_list_subtitle() %></p>
+      </:description>
+
+      <:stat_strip>
+        <StatStrip.stat_strip
+          :if={!@summary_error? and catalog_totals_present?(@summary)}
+          label={Copy.promotion_codes_index_kpi_section_aria_label()}
+        >
+          <:stat
+            label={Copy.promotion_codes_kpi_label_codes()}
+            value={Integer.to_string(@summary.total_count)}
+          />
+          <:stat
+            label={Copy.promotion_codes_kpi_label_active()}
+            value={Integer.to_string(@summary.active_count)}
+          />
+          <:stat
+            label={Copy.promotion_codes_kpi_label_expiring()}
+            value={Integer.to_string(@summary.expiring_count)}
+          />
+        </StatStrip.stat_strip>
+      </:stat_strip>
+
+      <:filter_toolbar>
+        <DataTable.filter_toolbar
+          static_preview?={assigns[:storybook_header_preview?] == true}
+          id="promotion-codes"
+          filter_fields={promotion_code_filter_fields()}
+          filter_params={filter_params(@params)}
+          path={@table_path}
+          preserve_params={Map.take(@params, ["view"])}
+          clear_href={@table_path}
+          clear_visible={filter_active?(@params)}
+        />
+      </:filter_toolbar>
+    </PageHeader.page_header>
+    """
   end
 end

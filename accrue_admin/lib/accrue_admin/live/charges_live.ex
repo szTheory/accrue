@@ -124,41 +124,7 @@ defmodule AccrueAdmin.Live.ChargesLive do
       active_organization_name={@active_organization_name}
     >
       <section class="ax-page">
-        <PageHeader.page_header
-          breadcrumb_group="Billing"
-          breadcrumbs={[
-            %{label: Copy.charges_index_heading()}
-          ]}
-          title={Copy.payments_list_heading()}
-        >
-          <:description>
-            <p class="ax-body"><%= Copy.payments_list_subtitle() %></p>
-          </:description>
-
-          <:stat_strip>
-            <StatStrip.stat_strip label="Payment summary">
-              <:stat label="Succeeded" value={Integer.to_string(@summary.succeeded_count)} />
-              <:stat
-                label="Fees settled"
-                value={Integer.to_string(@summary.fees_settled_count)}
-              />
-              <:stat label="Refunded" value={Integer.to_string(@summary.refunded_count)} />
-            </StatStrip.stat_strip>
-          </:stat_strip>
-
-          <:filter_toolbar>
-            <DataTable.filter_toolbar
-              id={"payments#{@payment_dom_suffix}"}
-              filter_fields={payment_filter_fields()}
-              filter_params={@filters}
-              path={@table_path}
-              preserve_params={Map.take(@params, ["view"])}
-              clear_href={@table_path}
-              clear_visible={reset_visible?(@params, @summary)}
-              secondary_label="More filters"
-            />
-          </:filter_toolbar>
-        </PageHeader.page_header>
+        <.page_header {assigns} />
 
         <FlashGroup.flash_group flashes={flash_messages(@flash)} />
 
@@ -643,5 +609,49 @@ defmodule AccrueAdmin.Live.ChargesLive do
 
   defp default_brand do
     %{app_name: "Billing", logo_url: nil, accent_hex: "#5D79F6", accent_contrast_hex: "#FAFBFC"}
+  end
+
+  @doc false
+  def page_header(assigns) do
+    assigns = assign_new(assigns, :filters, fn -> filter_params(assigns.params) end)
+
+    ~H"""
+    <PageHeader.page_header
+      breadcrumb_group="Billing"
+      breadcrumbs={[
+        %{label: Copy.charges_index_heading()}
+      ]}
+      title={Copy.payments_list_heading()}
+    >
+      <:description>
+        <p class="ax-body"><%= Copy.payments_list_subtitle() %></p>
+      </:description>
+
+      <:stat_strip>
+        <StatStrip.stat_strip label="Payment summary">
+          <:stat label="Succeeded" value={Integer.to_string(@summary.succeeded_count)} />
+          <:stat
+            label="Fees settled"
+            value={Integer.to_string(@summary.fees_settled_count)}
+          />
+          <:stat label="Refunded" value={Integer.to_string(@summary.refunded_count)} />
+        </StatStrip.stat_strip>
+      </:stat_strip>
+
+      <:filter_toolbar>
+        <DataTable.filter_toolbar
+          static_preview?={assigns[:storybook_header_preview?] == true}
+          id={"payments#{@payment_dom_suffix}"}
+          filter_fields={payment_filter_fields()}
+          filter_params={@filters}
+          path={@table_path}
+          preserve_params={Map.take(@params, ["view"])}
+          clear_href={@table_path}
+          clear_visible={reset_visible?(@params, @summary)}
+          secondary_label="More filters"
+        />
+      </:filter_toolbar>
+    </PageHeader.page_header>
+    """
   end
 end

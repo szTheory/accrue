@@ -139,54 +139,7 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
         }
       </style>
       <section class="ax-page">
-        <PageHeader.page_header
-          breadcrumb_group="Connect"
-          breadcrumbs={[
-            %{label: Copy.connect_accounts_breadcrumb_connect()}
-          ]}
-          title={Copy.connect_accounts_list_heading()}
-        >
-          <:description>
-            <p class="ax-body"><%= ConnectCopy.connect_accounts_list_subtitle(@params) %></p>
-          </:description>
-
-          <:stat_strip :if={not @summary_error? and @summary.total_count > 0}>
-            <div class="ax-stack-xs">
-              <StatStrip.stat_strip label={Copy.connect_accounts_kpi_section_aria_label()}>
-                <:stat
-                  label={Copy.connect_accounts_kpi_label_accounts()}
-                  value={Integer.to_string(@summary.total_count)}
-                />
-                <:stat
-                  label={Copy.connect_accounts_kpi_label_charges_enabled()}
-                  value={Integer.to_string(@summary.charges_enabled_count)}
-                />
-                <:stat
-                  label={Copy.connect_accounts_kpi_label_overrides()}
-                  value={Integer.to_string(@summary.override_count)}
-                />
-              </StatStrip.stat_strip>
-              <p class="ax-body">
-                <%= Copy.connect_accounts_kpi_meta_all_accounts() %>;
-                <%= Copy.connect_accounts_kpi_meta_capability_onboarding() %>;
-                <%= Copy.connect_accounts_kpi_meta_platform_fee_override() %>.
-                Current filters apply to the result list below.
-              </p>
-            </div>
-          </:stat_strip>
-
-          <:filter_toolbar>
-            <DataTable.filter_toolbar
-              id="connect-accounts"
-              filter_fields={connect_filter_fields(@params)}
-              filter_params={filter_params(@params)}
-              path={@table_path}
-              preserve_params={Map.take(@params, ["view"])}
-              clear_href={attention_href(@table_path)}
-              clear_visible={filter_active?(@params)}
-            />
-          </:filter_toolbar>
-        </PageHeader.page_header>
+        <.page_header {assigns} />
 
         <div
           :if={@summary_error?}
@@ -746,5 +699,60 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
 
   defp default_brand do
     %{app_name: "Billing", logo_url: nil, accent_hex: "#5D79F6", accent_contrast_hex: "#FAFBFC"}
+  end
+
+  @doc false
+  def page_header(assigns) do
+    ~H"""
+    <PageHeader.page_header
+      breadcrumb_group="Connect"
+      breadcrumbs={[
+        %{label: Copy.connect_accounts_breadcrumb_connect()}
+      ]}
+      title={Copy.connect_accounts_list_heading()}
+    >
+      <:description>
+        <p class="ax-body"><%= ConnectCopy.connect_accounts_list_subtitle(@params) %></p>
+      </:description>
+
+      <:stat_strip :if={not @summary_error? and @summary.total_count > 0}>
+        <div class="ax-stack-xs">
+          <StatStrip.stat_strip label={Copy.connect_accounts_kpi_section_aria_label()}>
+            <:stat
+              label={Copy.connect_accounts_kpi_label_accounts()}
+              value={Integer.to_string(@summary.total_count)}
+            />
+            <:stat
+              label={Copy.connect_accounts_kpi_label_charges_enabled()}
+              value={Integer.to_string(@summary.charges_enabled_count)}
+            />
+            <:stat
+              label={Copy.connect_accounts_kpi_label_overrides()}
+              value={Integer.to_string(@summary.override_count)}
+            />
+          </StatStrip.stat_strip>
+          <p class="ax-body">
+            <%= Copy.connect_accounts_kpi_meta_all_accounts() %>;
+            <%= Copy.connect_accounts_kpi_meta_capability_onboarding() %>;
+            <%= Copy.connect_accounts_kpi_meta_platform_fee_override() %>.
+            Current filters apply to the result list below.
+          </p>
+        </div>
+      </:stat_strip>
+
+      <:filter_toolbar>
+        <DataTable.filter_toolbar
+          static_preview?={assigns[:storybook_header_preview?] == true}
+          id="connect-accounts"
+          filter_fields={connect_filter_fields(@params)}
+          filter_params={filter_params(@params)}
+          path={@table_path}
+          preserve_params={Map.take(@params, ["view"])}
+          clear_href={attention_href(@table_path)}
+          clear_visible={filter_active?(@params)}
+        />
+      </:filter_toolbar>
+    </PageHeader.page_header>
+    """
   end
 end

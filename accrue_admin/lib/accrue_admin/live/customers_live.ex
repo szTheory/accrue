@@ -116,28 +116,7 @@ defmodule AccrueAdmin.Live.CustomersLive do
       active_organization_name={@active_organization_name}
     >
       <section class="ax-page ax-customer-page">
-        <PageHeader.page_header
-          breadcrumb_group="Billing"
-          breadcrumbs={[
-            %{label: Copy.customers_index_heading()}
-          ]}
-          title={Copy.customers_list_heading()}
-        >
-          <:description>
-            <p class="ax-body"><%= Copy.customers_list_subtitle() %></p>
-          </:description>
-
-          <:filter_toolbar>
-            <DataTable.filter_toolbar
-              id="customers"
-              filter_fields={customer_filter_fields(@owner_type_type, @owner_type_options, @filter_counts, @params)}
-              filter_params={filter_params(@params)}
-              path={@table_path}
-              clear_href={@table_path}
-              clear_visible={false}
-            />
-          </:filter_toolbar>
-        </PageHeader.page_header>
+        <.page_header {assigns} />
 
         <FlashGroup.flash_group flashes={flash_messages(@flash)} />
 
@@ -414,5 +393,34 @@ defmodule AccrueAdmin.Live.CustomersLive do
 
   defp default_brand do
     %{app_name: "Billing", logo_url: nil, accent_hex: "#5D79F6", accent_contrast_hex: "#FAFBFC"}
+  end
+
+  @doc false
+  def page_header(assigns) do
+    ~H"""
+    <PageHeader.page_header
+      breadcrumb_group="Billing"
+      breadcrumbs={[
+        %{label: Copy.customers_index_heading()}
+      ]}
+      title={Copy.customers_list_heading()}
+    >
+      <:description>
+        <p class="ax-body"><%= Copy.customers_list_subtitle() %></p>
+      </:description>
+
+      <:filter_toolbar>
+        <DataTable.filter_toolbar
+          static_preview?={assigns[:storybook_header_preview?] == true}
+          id="customers"
+          filter_fields={customer_filter_fields(@owner_type_type, @owner_type_options, @filter_counts, @params)}
+          filter_params={filter_params(@params)}
+          path={@table_path}
+          clear_href={@table_path}
+          clear_visible={false}
+        />
+      </:filter_toolbar>
+    </PageHeader.page_header>
+    """
   end
 end

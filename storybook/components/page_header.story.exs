@@ -1,173 +1,117 @@
 defmodule AccrueAdmin.Storybook.Components.PageHeader do
-  @moduledoc """
-  Focused Storybook coverage for the Phase 196 PageHeader slot contract.
-  """
-
+  @moduledoc false
   use PhoenixStorybook.Story, :component
-
-  alias AccrueAdmin.Storybook.PreviewSurface
   use Phoenix.Component
 
-  alias AccrueAdmin.Components.DataTable
   alias AccrueAdmin.Components.PageHeader
-  alias AccrueAdmin.Components.StatStrip
+  alias AccrueAdmin.Copy
+
+  alias AccrueAdmin.Live.{
+    ChargesLive,
+    ConnectAccountsLive,
+    CouponsLive,
+    CustomersLive,
+    DashboardLive,
+    EventsLive,
+    InvoicesLive,
+    PromotionCodesLive,
+    SubscriptionsLive,
+    WebhookLive,
+    WebhooksLive
+  }
+
+  alias AccrueAdmin.Storybook.{
+    AdminCatalogActivityDevelopmentScenarios,
+    AdminCatalogAuditDeliveryScenarios,
+    AdminCatalogBillingRecordsScenarios,
+    AdminCatalogCommercialScenarios,
+    AdminCatalogConnectedAccountsScenarios,
+    AdminCatalogCustomerBillingScenarios,
+    PreviewSurface
+  }
+
   alias PhoenixStorybook.Stories.Variation
 
-  def function, do: &__MODULE__.page_header_story/1
+  @headers [
+    {:recent_activity, Copy.home_intro_headline(), DashboardLive,
+     AdminCatalogActivityDevelopmentScenarios, "screen.activity-development.dashboard",
+     "success"},
+    {:customers, Copy.customers_list_heading(), CustomersLive,
+     AdminCatalogCustomerBillingScenarios, "screen.customer.collection", "default"},
+    {:stat_strip, Copy.subscriptions_index_breadcrumb(), SubscriptionsLive,
+     AdminCatalogCustomerBillingScenarios, "screen.subscription.collection", "default"},
+    {:invoices, Copy.invoices_list_heading(), InvoicesLive, AdminCatalogBillingRecordsScenarios,
+     "screen.invoice.collection", "default"},
+    {:payments, Copy.payments_list_heading(), ChargesLive, AdminCatalogBillingRecordsScenarios,
+     "screen.payment.collection", "default"},
+    {:audit_events, Copy.events_list_heading(), EventsLive, AdminCatalogAuditDeliveryScenarios,
+     "screen.event.collection", "default"},
+    {:webhooks, Copy.webhooks_list_heading(), WebhooksLive, AdminCatalogAuditDeliveryScenarios,
+     "screen.webhook.collection", "default"},
+    {:webhook_delivery, "Webhook delivery", WebhookLive, AdminCatalogAuditDeliveryScenarios,
+     "screen.webhook.detail", "default"},
+    {:connected_accounts, Copy.connect_accounts_list_heading(), ConnectAccountsLive,
+     AdminCatalogConnectedAccountsScenarios, "screen.connected-account.collection", "default"},
+    {:coupons, Copy.coupons_list_heading(), CouponsLive, AdminCatalogCommercialScenarios,
+     "screen.coupon.collection", "default"},
+    {:promotion_codes, Copy.promotion_codes_list_heading(), PromotionCodesLive,
+     AdminCatalogCommercialScenarios, "screen.promotion-code.collection", "default"}
+  ]
 
+  def function, do: &__MODULE__.page_header_story/1
   def template, do: PreviewSurface.variation_template()
 
   def variations do
-    if Code.ensure_loaded?(AccrueAdmin.Components.PageHeader) do
-      [
-        %Variation{
-          id: :default,
-          description: "Subscription overview",
-          attributes: %{state: :default}
-        },
-        %Variation{
-          id: :actions,
-          description: "Find a customer or view all subscriptions",
-          attributes: %{state: :actions}
-        },
-        %Variation{
-          id: :stat_strip,
-          description: "Subscription status at a glance",
-          attributes: %{state: :stat_strip}
-        },
-        %Variation{
-          id: :filter_toolbar,
-          description: "Find subscriptions by customer and status",
-          attributes: %{state: :filter_toolbar}
-        },
-        %Variation{
-          id: :long_content,
-          description: "Review a customer’s overdue payments",
-          attributes: %{state: :long_content}
-        },
-        %Variation{
-          id: :combined_controls,
-          description: "Review a customer’s at-risk subscriptions",
-          attributes: %{state: :combined_controls}
-        }
-      ]
-    else
-      []
-    end
+    [
+      %Variation{
+        id: :actions,
+        description: "Subscriptions with page actions",
+        attributes: %{page: :actions}
+      }
+      | Enum.map(@headers, fn {id, title, _screen, _scenarios, _entry, _state} ->
+          %Variation{id: id, description: title, attributes: %{page: id}}
+        end)
+    ]
   end
 
-  def page_header_story(assigns) do
-    assigns =
-      assigns
-      |> Phoenix.Component.assign_new(:state, fn -> :default end)
-      |> Phoenix.Component.assign(:breadcrumbs, breadcrumbs(assigns[:state] || :default))
-      |> Phoenix.Component.assign(:title, title(assigns[:state] || :default))
+  attr(:page, :atom, default: :actions)
 
+  def page_header_story(%{page: :actions} = assigns) do
     ~H"""
-    <section class="ax-page ax-stack-xl" data-story-page-header={@state}>
-      <PageHeader.page_header
-        breadcrumbs={@breadcrumbs}
-        title={@title}
-        heading_id={"storybook-page-header-#{@state}"}
-      >
-        <:description>
-          <p class="ax-body ax-page-copy">
-            <%= description(@state) %>
-          </p>
-        </:description>
-
-        <:stat_strip :if={@state in [:stat_strip, :combined_controls]}>
-          <StatStrip.stat_strip label="Subscription summary">
-            <:stat label="At risk" value="2" tone="amber" />
-            <:stat label="Active" value="42" tone="moss" />
-            <:stat label="Canceling" value="3" tone="cobalt" />
-          </StatStrip.stat_strip>
-        </:stat_strip>
-
-        <:actions :if={@state in [:actions, :combined_controls]}>
-          <a href="/billing/subscriptions?view=all" class="ax-button ax-button-secondary">
-            View all subscriptions
-          </a>
-          <a href="/billing/customers" class="ax-button ax-button-primary">
-            Find customer
-          </a>
-        </:actions>
-
-        <:filter_toolbar :if={@state in [:filter_toolbar, :combined_controls]}>
-          <DataTable.filter_toolbar
-            id={"storybook-page-header-filter-#{@state}"}
-            path="/billing/subscriptions"
-            filter_fields={filter_fields()}
-            filter_params={filter_params()}
-            clear_href="/billing/subscriptions?view=all"
-            clear_visible={true}
-          />
-        </:filter_toolbar>
-      </PageHeader.page_header>
-    </section>
+    <PageHeader.page_header
+      breadcrumb_group="Billing"
+      breadcrumbs={[%{label: Copy.subscriptions_index_breadcrumb()}]}
+      title={Copy.subscriptions_index_breadcrumb()}
+    >
+      <:description>
+        <p class="ax-body"><%= Copy.subscriptions_route_line() %></p>
+      </:description>
+      <:actions>
+        <a href="/billing/subscriptions?view=all" class="ax-button ax-button-secondary">
+          View all subscriptions
+        </a>
+        <a href="/billing/customers" class="ax-button ax-button-primary">
+          Find customer
+        </a>
+      </:actions>
+    </PageHeader.page_header>
     """
   end
 
-  defp breadcrumbs(:long_content) do
-    [
-      %{label: "Dashboard", href: "/billing"},
-      %{
-        label: "Northbank Community Dental and Orthodontics",
-        href: "/billing/subscriptions"
-      },
-      %{label: "Overdue payments"}
-    ]
-  end
+  def page_header_story(assigns) do
+    {_id, _title, screen, scenarios, entry, state} =
+      Enum.find(@headers, &(elem(&1, 0) == assigns.page))
 
-  defp breadcrumbs(_state) do
-    [
-      %{label: "Dashboard", href: "/billing"},
-      %{label: "Subscriptions"}
-    ]
-  end
-
-  defp title(:long_content) do
-    "Subscriptions with overdue payments at Northbank Community Dental and Orthodontics"
-  end
-
-  defp title(_state), do: "Subscriptions"
-
-  defp description(:long_content) do
-    "Check unpaid invoices before contacting the practice’s billing team."
-  end
-
-  defp description(:actions),
-    do: "Find a customer to see their plans and billing history."
-
-  defp description(:stat_strip),
-    do: "See which subscriptions are active, at risk, or set to cancel."
-
-  defp description(:filter_toolbar),
-    do: "Search by customer and narrow the list by subscription status."
-
-  defp description(:combined_controls),
-    do: "Review subscriptions with overdue payments or a scheduled cancellation."
-
-  defp description(_state),
-    do: "Review current plans, upcoming renewals, and subscriptions that need attention."
-
-  defp filter_fields do
-    [
-      %{id: :q, label: "Search", placeholder: "Search subscriptions"},
-      %{
-        id: :status,
-        label: "Status",
-        type: :select,
-        options: [
-          {"past_due,canceling", "At risk"},
-          {"active", "Active"},
-          {"canceled", "Canceled"}
-        ]
-      }
-    ]
-  end
-
-  defp filter_params do
-    %{"q" => "Riverside Dental", "status" => "past_due,canceling"}
+    scenarios.assigns!(entry, state)
+    |> Map.merge(%{
+      storybook_header_preview?: true,
+      storybook_static_preview?: true,
+      storybook_static_sample?: false,
+      summary_error?: false,
+      payment_dom_suffix: "-header",
+      events_dom_id: "events-header",
+      __changed__: nil
+    })
+    |> screen.page_header()
   end
 end

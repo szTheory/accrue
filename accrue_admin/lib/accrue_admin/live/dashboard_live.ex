@@ -34,15 +34,7 @@ defmodule AccrueAdmin.Live.DashboardLive do
       nav_attention_counts={assigns[:nav_attention_counts] || %{}}
     >
       <section class="ax-page ax-home">
-        <PageHeader.page_header
-          breadcrumb_group={breadcrumb_group(@brand)}
-          breadcrumbs={[%{label: Copy.home_intro_headline()}]}
-          title={Copy.home_intro_headline()}
-        >
-          <:description>
-            <p class="ax-body">Latest billing events, most recent first.</p>
-          </:description>
-        </PageHeader.page_header>
+        <.page_header {assigns} />
 
         <FlashGroup.flash_group flashes={flash_messages(@flash)} />
 
@@ -137,4 +129,19 @@ defmodule AccrueAdmin.Live.DashboardLive do
 
   defp breadcrumb_group(%{profile: :accrue}), do: "Customer billing"
   defp breadcrumb_group(_brand), do: "Billing"
+
+  @doc false
+  def page_header(assigns) do
+    ~H"""
+    <PageHeader.page_header
+      breadcrumb_group={breadcrumb_group(@brand)}
+      breadcrumbs={[%{label: Copy.home_intro_headline()}]}
+      title={Copy.home_intro_headline()}
+    >
+      <:description>
+        <p class="ax-body">Latest billing events, most recent first.</p>
+      </:description>
+    </PageHeader.page_header>
+    """
+  end
 end

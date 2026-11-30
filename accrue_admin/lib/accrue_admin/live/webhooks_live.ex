@@ -492,45 +492,7 @@ defmodule AccrueAdmin.Live.WebhooksLive do
       active_organization_name={@active_organization_name}
     >
       <section class="ax-page">
-        <PageHeader.page_header
-          breadcrumb_group="Developer"
-          breadcrumbs={[
-            %{label: Copy.webhooks_index_heading()}
-          ]}
-          title={Copy.webhooks_list_heading()}
-        >
-          <:description>
-            <p class="ax-body"><%= Copy.webhooks_list_subtitle() %></p>
-          </:description>
-
-          <:stat_strip>
-            <StatStrip.stat_strip label="Webhook summary">
-              <:stat label="Received" value={Integer.to_string(@summary.received_count)} />
-              <:stat
-                label="Blocked"
-                value={Integer.to_string(@summary.blocked_count)}
-                tone={if @summary.blocked_count > 0, do: "amber"}
-              />
-              <:stat
-                label="Replayed"
-                value={Integer.to_string(@summary.replayed_count)}
-              />
-            </StatStrip.stat_strip>
-          </:stat_strip>
-
-          <:filter_toolbar>
-            <DataTable.filter_toolbar
-              id="webhooks"
-              filter_fields={webhook_filter_fields(@current_owner_scope)}
-              filter_params={filter_params(@params)}
-              path={@table_path}
-              clear_href={reset_href(@table_path)}
-              preserve_params={Map.take(@params, ["view"])}
-              clear_visible={!default_view?(@params, @current_owner_scope)}
-              clear_label="Reset filters"
-            />
-          </:filter_toolbar>
-        </PageHeader.page_header>
+        <.page_header {assigns} />
 
         <FlashGroup.flash_group flashes={@flashes} />
 
@@ -1048,5 +1010,51 @@ defmodule AccrueAdmin.Live.WebhooksLive do
 
   defp default_brand do
     %{app_name: "Billing", logo_url: nil, accent_hex: "#5D79F6", accent_contrast_hex: "#FAFBFC"}
+  end
+
+  @doc false
+  def page_header(assigns) do
+    ~H"""
+    <PageHeader.page_header
+      breadcrumb_group="Developer"
+      breadcrumbs={[
+        %{label: Copy.webhooks_index_heading()}
+      ]}
+      title={Copy.webhooks_list_heading()}
+    >
+      <:description>
+        <p class="ax-body"><%= Copy.webhooks_list_subtitle() %></p>
+      </:description>
+
+      <:stat_strip>
+        <StatStrip.stat_strip label="Webhook summary">
+          <:stat label="Received" value={Integer.to_string(@summary.received_count)} />
+          <:stat
+            label="Blocked"
+            value={Integer.to_string(@summary.blocked_count)}
+            tone={if @summary.blocked_count > 0, do: "amber"}
+          />
+          <:stat
+            label="Replayed"
+            value={Integer.to_string(@summary.replayed_count)}
+          />
+        </StatStrip.stat_strip>
+      </:stat_strip>
+
+      <:filter_toolbar>
+        <DataTable.filter_toolbar
+          static_preview?={assigns[:storybook_header_preview?] == true}
+          id="webhooks"
+          filter_fields={webhook_filter_fields(@current_owner_scope)}
+          filter_params={filter_params(@params)}
+          path={@table_path}
+          clear_href={reset_href(@table_path)}
+          preserve_params={Map.take(@params, ["view"])}
+          clear_visible={!default_view?(@params, @current_owner_scope)}
+          clear_label="Reset filters"
+        />
+      </:filter_toolbar>
+    </PageHeader.page_header>
+    """
   end
 end

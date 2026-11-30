@@ -3681,17 +3681,6 @@ html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] .ax-button-pri
   max-width: 100%;
 }
 
-@media (min-width: 768px) { /* --ax-bp-md ↑ */
-  .ax-page-header-title-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .ax-page-header-actions {
-    justify-content: flex-end;
-  }
-
-}
-
 .ax-heading-row {
   display: flex;
   flex-wrap: wrap;

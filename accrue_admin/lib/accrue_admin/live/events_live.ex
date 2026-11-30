@@ -102,43 +102,7 @@ defmodule AccrueAdmin.Live.EventsLive do
       active_organization_name={@active_organization_name}
     >
       <section class="ax-page ax-event-list-page">
-        <PageHeader.page_header
-          breadcrumb_group="Audit"
-          breadcrumbs={[
-            %{label: Copy.billing_events_breadcrumb_events()}
-          ]}
-          title={Copy.events_list_heading()}
-        >
-          <:description>
-            <p class="ax-body"><%= Copy.events_list_subtitle() %></p>
-          </:description>
-
-          <:stat_strip>
-            <StatStrip.stat_strip label={Copy.billing_events_kpi_section_aria_label()}>
-              <:stat
-                label={Copy.billing_events_kpi_label_ledger_rows()}
-                value={summary_value(@summary, :total_count)}
-              />
-              <:stat
-                label={Copy.billing_events_kpi_label_webhook_sourced()}
-                value={summary_value(@summary, :webhook_linked_count)}
-              />
-              <:stat
-                label={Copy.billing_events_kpi_label_last_24h()}
-                value={summary_value(@summary, :last_day_count)}
-              />
-            </StatStrip.stat_strip>
-          </:stat_strip>
-
-          <:filter_toolbar>
-            <.event_filters
-              id={@events_dom_id}
-              path={@table_path}
-              params={@params}
-              static_preview?={@storybook_static_preview?}
-            />
-          </:filter_toolbar>
-        </PageHeader.page_header>
+        <.page_header {assigns} />
 
         <div :if={@summary == :unavailable} class="ax-card ax-data-table-unavailable" data-role="event-summary-unavailable" role="alert">
           <p class="ax-heading">Event summary unavailable</p>
@@ -642,5 +606,48 @@ defmodule AccrueAdmin.Live.EventsLive do
 
   defp default_brand do
     %{app_name: "Billing", logo_url: nil, accent_hex: "#5D79F6", accent_contrast_hex: "#FAFBFC"}
+  end
+
+  @doc false
+  def page_header(assigns) do
+    ~H"""
+    <PageHeader.page_header
+      breadcrumb_group="Audit"
+      breadcrumbs={[
+        %{label: Copy.billing_events_breadcrumb_events()}
+      ]}
+      title={Copy.events_list_heading()}
+    >
+      <:description>
+        <p class="ax-body"><%= Copy.events_list_subtitle() %></p>
+      </:description>
+
+      <:stat_strip>
+        <StatStrip.stat_strip label={Copy.billing_events_kpi_section_aria_label()}>
+          <:stat
+            label={Copy.billing_events_kpi_label_ledger_rows()}
+            value={summary_value(@summary, :total_count)}
+          />
+          <:stat
+            label={Copy.billing_events_kpi_label_webhook_sourced()}
+            value={summary_value(@summary, :webhook_linked_count)}
+          />
+          <:stat
+            label={Copy.billing_events_kpi_label_last_24h()}
+            value={summary_value(@summary, :last_day_count)}
+          />
+        </StatStrip.stat_strip>
+      </:stat_strip>
+
+      <:filter_toolbar>
+        <.event_filters
+          id={@events_dom_id}
+          path={@table_path}
+          params={@params}
+          static_preview?={@storybook_static_preview?}
+        />
+      </:filter_toolbar>
+    </PageHeader.page_header>
+    """
   end
 end

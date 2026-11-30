@@ -218,42 +218,7 @@ defmodule AccrueAdmin.Live.WebhookLive do
       active_organization_name={@active_organization_name}
     >
       <section class="ax-page" phx-window-keydown="step_up_escape" phx-key="escape">
-        <PageHeader.page_header
-          breadcrumb_group="Developer"
-          breadcrumbs={webhook_breadcrumbs(assigns)}
-          title={webhook_heading(assigns)}
-          component_group="webhook-detail-header"
-          data-role="webhook-page-header"
-        >
-          <:description :if={@webhook}>
-            <p class="ax-body">
-              <span><%= @webhook.type %></span>
-              <span aria-hidden="true"> · </span>
-              <span data-role="webhook-observed-status"><%= humanize(@webhook.status) %></span>
-            </p>
-
-            <div class="ax-stack-sm" data-role="webhook-identity">
-              <div class="ax-data-table-value">
-                <span class="ax-label" data-role="webhook-processor-event-label">Processor event ID</span>
-                <IdBadge.id_badge
-                  :if={processor_event_id_available?(@webhook)}
-                  id={"ax-id-badge-webhook-event-#{@webhook.id}"}
-                  id_value={@webhook.processor_event_id}
-                  label={"Copy " <> processor_event_copy_label(@webhook)}
-                  copy_label={processor_event_copy_label(@webhook)}
-                  variant="plain"
-                  data-role="webhook-processor-event-id"
-                />
-                <span :if={!processor_event_id_available?(@webhook)} data-role="webhook-processor-event-unavailable">Unavailable</span>
-              </div>
-
-              <div class="ax-data-table-value">
-                <span class="ax-label" data-role="webhook-local-delivery-label">Webhook delivery ID</span>
-                <span data-role="webhook-local-delivery-id"><%= @webhook.id %></span>
-              </div>
-            </div>
-          </:description>
-        </PageHeader.page_header>
+        <.page_header {assigns} />
 
         <FlashGroup.flash_group flashes={@flashes} />
 
@@ -982,5 +947,47 @@ defmodule AccrueAdmin.Live.WebhookLive do
 
   defp default_brand do
     %{app_name: "Billing", logo_url: nil, accent_hex: "#5D79F6", accent_contrast_hex: "#FAFBFC"}
+  end
+
+  @doc false
+  def page_header(assigns) do
+    ~H"""
+    <PageHeader.page_header
+      breadcrumb_group="Developer"
+      breadcrumbs={webhook_breadcrumbs(assigns)}
+      title={webhook_heading(assigns)}
+      component_group="webhook-detail-header"
+      data-role="webhook-page-header"
+    >
+      <:description :if={@webhook}>
+        <p class="ax-body">
+          <span><%= @webhook.type %></span>
+          <span aria-hidden="true"> · </span>
+          <span data-role="webhook-observed-status"><%= humanize(@webhook.status) %></span>
+        </p>
+
+        <div class="ax-stack-sm" data-role="webhook-identity">
+          <div class="ax-data-table-value">
+            <span class="ax-label" data-role="webhook-processor-event-label">Processor event ID</span>
+            <IdBadge.id_badge
+              :if={processor_event_id_available?(@webhook)}
+              id={"ax-id-badge-webhook-event-#{@webhook.id}"}
+              id_value={@webhook.processor_event_id}
+              label={"Copy " <> processor_event_copy_label(@webhook)}
+              copy_label={processor_event_copy_label(@webhook)}
+              variant="plain"
+              data-role="webhook-processor-event-id"
+            />
+            <span :if={!processor_event_id_available?(@webhook)} data-role="webhook-processor-event-unavailable">Unavailable</span>
+          </div>
+
+          <div class="ax-data-table-value">
+            <span class="ax-label" data-role="webhook-local-delivery-label">Webhook delivery ID</span>
+            <span data-role="webhook-local-delivery-id"><%= @webhook.id %></span>
+          </div>
+        </div>
+      </:description>
+    </PageHeader.page_header>
+    """
   end
 end

@@ -132,33 +132,7 @@ defmodule AccrueAdmin.Live.InvoicesLive do
       active_organization_name={@active_organization_name}
     >
       <section class="ax-page">
-        <PageHeader.page_header
-          breadcrumb_group="Billing"
-          breadcrumbs={[
-            %{label: Copy.invoices_index_breadcrumb_invoices()}
-          ]}
-          title={Copy.invoices_list_heading()}
-        >
-          <:description>
-            <p class="ax-body"><%= Copy.invoices_list_subtitle() %></p>
-          </:description>
-
-          <:stat_strip>
-            <div class="ax-stack-xs">
-              <p class="ax-label">All invoices in this account</p>
-              <StatStrip.stat_strip label={Copy.invoices_kpi_section_aria_label()}>
-                <:stat label={Copy.invoices_kpi_open_label()} value={Integer.to_string(@summary.open_count)} />
-                <:stat label={Copy.invoices_kpi_paid_label()} value={Integer.to_string(@summary.paid_count)} />
-                <:stat
-                  label={Copy.invoices_kpi_uncollectible_label()}
-                  value={Integer.to_string(@summary.uncollectible_count)}
-                  tone={if @summary.uncollectible_count > 0, do: "amber"}
-                />
-              </StatStrip.stat_strip>
-            </div>
-          </:stat_strip>
-
-        </PageHeader.page_header>
+        <.page_header {assigns} />
 
         <FlashGroup.flash_group flashes={flash_messages(@flash)} />
 
@@ -707,5 +681,38 @@ defmodule AccrueAdmin.Live.InvoicesLive do
 
   defp default_brand do
     %{app_name: "Billing", logo_url: nil, accent_hex: "#5D79F6", accent_contrast_hex: "#FAFBFC"}
+  end
+
+  @doc false
+  def page_header(assigns) do
+    ~H"""
+    <PageHeader.page_header
+      breadcrumb_group="Billing"
+      breadcrumbs={[
+        %{label: Copy.invoices_index_breadcrumb_invoices()}
+      ]}
+      title={Copy.invoices_list_heading()}
+    >
+      <:description>
+        <p class="ax-body"><%= Copy.invoices_list_subtitle() %></p>
+      </:description>
+
+      <:stat_strip>
+        <div class="ax-stack-xs">
+          <p class="ax-label">All invoices in this account</p>
+          <StatStrip.stat_strip label={Copy.invoices_kpi_section_aria_label()}>
+            <:stat label={Copy.invoices_kpi_open_label()} value={Integer.to_string(@summary.open_count)} />
+            <:stat label={Copy.invoices_kpi_paid_label()} value={Integer.to_string(@summary.paid_count)} />
+            <:stat
+              label={Copy.invoices_kpi_uncollectible_label()}
+              value={Integer.to_string(@summary.uncollectible_count)}
+              tone={if @summary.uncollectible_count > 0, do: "amber"}
+            />
+          </StatStrip.stat_strip>
+        </div>
+      </:stat_strip>
+
+    </PageHeader.page_header>
+    """
   end
 end

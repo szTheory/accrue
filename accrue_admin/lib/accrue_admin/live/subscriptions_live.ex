@@ -155,34 +155,7 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
     assigns = assign(assigns, :query_module, assigns[:query_module] || Subscriptions)
 
     ~H"""
-    <PageHeader.page_header
-      breadcrumb_group="Billing"
-      breadcrumbs={[
-        %{label: Copy.subscriptions_index_breadcrumb()}
-      ]}
-      title={Copy.subscriptions_index_breadcrumb()}
-    >
-      <:description>
-        <p class="ax-body"><%= Copy.subscriptions_route_line() %></p>
-      </:description>
-      <:stat_strip>
-        <StatStrip.stat_strip label={Copy.subscriptions_kpi_section_aria_label()}>
-          <:stat label="Subscriptions" value={to_string(@summary.total_count)} />
-          <:stat label="Past due" value={to_string(@summary.past_due_count)} tone={if @summary.past_due_count > 0, do: "amber"} />
-          <:stat label="Ending" value={to_string(@summary.canceling_count)} />
-        </StatStrip.stat_strip>
-      </:stat_strip>
-      <:filter_toolbar>
-        <DataTable.filter_toolbar
-          id="subscriptions"
-          filter_fields={subscription_filter_fields()}
-          filter_params={filter_params(@params)}
-          path={@table_path}
-          clear_href={@table_path}
-          clear_visible={reset_visible?(@params, @summary)}
-        />
-      </:filter_toolbar>
-    </PageHeader.page_header>
+    <.page_header {assigns} />
 
     <FlashGroup.flash_group flashes={flash_messages(@flash)} />
 
@@ -723,5 +696,40 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
 
   defp default_brand do
     %{app_name: "Billing", logo_url: nil, accent_hex: "#5D79F6", accent_contrast_hex: "#FAFBFC"}
+  end
+
+  @doc false
+  def page_header(assigns) do
+    ~H"""
+    <PageHeader.page_header
+      breadcrumb_group="Billing"
+      breadcrumbs={[
+        %{label: Copy.subscriptions_index_breadcrumb()}
+      ]}
+      title={Copy.subscriptions_index_breadcrumb()}
+    >
+      <:description>
+        <p class="ax-body"><%= Copy.subscriptions_route_line() %></p>
+      </:description>
+      <:stat_strip>
+        <StatStrip.stat_strip label={Copy.subscriptions_kpi_section_aria_label()}>
+          <:stat label="Subscriptions" value={to_string(@summary.total_count)} />
+          <:stat label="Past due" value={to_string(@summary.past_due_count)} tone={if @summary.past_due_count > 0, do: "amber"} />
+          <:stat label="Ending" value={to_string(@summary.canceling_count)} />
+        </StatStrip.stat_strip>
+      </:stat_strip>
+      <:filter_toolbar>
+        <DataTable.filter_toolbar
+          static_preview?={assigns[:storybook_header_preview?] == true}
+          id="subscriptions"
+          filter_fields={subscription_filter_fields()}
+          filter_params={filter_params(@params)}
+          path={@table_path}
+          clear_href={@table_path}
+          clear_visible={reset_visible?(@params, @summary)}
+        />
+      </:filter_toolbar>
+    </PageHeader.page_header>
+    """
   end
 end
