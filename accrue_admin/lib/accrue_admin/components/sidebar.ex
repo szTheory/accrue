@@ -73,19 +73,16 @@ defmodule AccrueAdmin.Components.Sidebar do
         <p :if={@brand[:theme_forced?]} class="ax-label" role="status" data-role="admin-theme-forced">
           <%= String.capitalize(@theme) %> theme set by host
         </p>
-        <div :if={!@brand[:theme_forced?]} class="ax-sidebar-theme">
-          <span>Theme</span>
-          <ThemePicker.theme_picker theme={@theme} />
-        </div>
+        <ThemePicker.theme_picker :if={!@brand[:theme_forced?]} theme={@theme} />
 
         <div class="ax-time-preference">
-          <label for={"admin-time-preference#{@dom_id_suffix}"}>Time zone display</label>
+          <label for={"admin-time-preference#{@dom_id_suffix}"} class="ax-visually-hidden">Time zone display</label>
           <div class="ax-time-preference-control">
             <select
               id={"admin-time-preference#{@dom_id_suffix}"}
               data-time-preference
             >
-              <option value="local">Local</option>
+              <option value="local">Local time</option>
               <option value="utc">UTC</option>
             </select>
             <Icon.icon name={:chevron_down} size="sm" />

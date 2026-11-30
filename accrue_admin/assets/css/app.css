@@ -951,63 +951,42 @@ button {
   border-bottom: 1px solid var(--ax-border);
 }
 
-.ax-sidebar-theme,
-.ax-sidebar-preferences .ax-time-preference {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--ax-space-2xs);
-  padding-inline-start: var(--ax-sidebar-label-inset);
-}
-
-.ax-sidebar-theme > span {
-  color: var(--ax-muted);
-  font: var(--ax-type-label-sm-font);
-}
-
 .ax-sidebar-preferences .ax-theme-picker {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   min-block-size: 0;
 }
 
 .ax-sidebar-preferences .ax-theme-picker-option {
   justify-content: center;
-  min-inline-size: 1.5rem;
+  min-inline-size: 0;
   min-block-size: calc(var(--ax-sidebar-preference-height) - 8px);
   padding: var(--ax-space-2xs);
+  font: var(--ax-type-label-sm-font);
+  letter-spacing: var(--ax-tracking-caps);
+  text-transform: uppercase;
 }
 
-.ax-sidebar-preferences .ax-theme-picker-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+.ax-sidebar-preferences .ax-theme-picker-option .ax-icon {
+  display: none;
 }
 
 .ax-sidebar-preferences .ax-time-preference select {
+  box-sizing: border-box;
+  inline-size: 100%;
   min-block-size: var(--ax-sidebar-preference-height);
-  min-inline-size: 4rem;
-  padding-inline: var(--ax-space-xs) var(--ax-space-lg);
+  min-inline-size: 0;
+  padding-inline: var(--ax-space-sm) var(--ax-space-lg);
   font: var(--ax-type-label-sm-font);
-}
-
-.ax-sidebar-preferences .ax-time-preference-control > .ax-icon {
-  inset-inline-end: var(--ax-space-2xs);
 }
 
 @media (pointer: coarse) {
   .ax-sidebar-preferences {
-    --ax-sidebar-preference-height: 3.25rem;
+    --ax-sidebar-preference-height: 2.75rem;
   }
 
   .ax-sidebar-preferences .ax-theme-picker-option {
-    min-inline-size: 2rem;
-  }
-
-  .ax-sidebar-preferences .ax-time-preference select {
-    min-block-size: 2.75rem;
+    min-block-size: var(--ax-sidebar-preference-height);
   }
 }
 
@@ -1395,10 +1374,7 @@ html.accrue-admin[data-theme="dark"] .ax-sidebar-link.ax-sidebar-link-active {
   padding: 0 0.875rem;
 }
 
-/* Color-theme picker — a unified segmented control (light / dark / system).
-   One recessed track; the active segment is a contained, raised "thumb" with a
-   subtle Cobalt accent ring. Icon + label per segment; labels collapse to
-   icon-only on narrow viewports (the accessible name survives via aria-label). */
+/* Color-theme picker with a recessed track and an accent ring on the selected segment. */
 .ax-theme-picker {
   box-sizing: border-box;
   min-block-size: 44px;
@@ -8669,20 +8645,9 @@ html.accrue-admin::-webkit-scrollbar-thumb:hover,
   text-underline-offset: 0.2em;
 }
 
-.ax-time-preference {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ax-space-sm);
-}
-
-.ax-time-preference label {
-  color: var(--ax-muted);
-  font: var(--ax-type-label-sm-font);
-}
-
 .ax-time-preference-control {
   position: relative;
-  display: inline-flex;
+  display: flex;
   align-items: center;
 }
 

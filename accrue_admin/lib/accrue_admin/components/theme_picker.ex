@@ -12,8 +12,8 @@ defmodule AccrueAdmin.Components.ThemePicker do
       <ThemePicker.theme_picker theme={@theme} />
 
   Accessibility: `role="radiogroup"` with `role="radio"` segments, roving
-  `tabindex`, and a per-segment `aria-label` so the control keeps an accessible
-  name when labels collapse to icon-only on narrow viewports.
+  `tabindex`, and a per-segment `aria-label`. The sidebar uses the compact
+  text-only presentation.
   """
 
   use Phoenix.Component
