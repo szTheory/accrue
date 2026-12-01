@@ -722,7 +722,7 @@ defmodule AccrueAdmin.Components.DataTable do
   attr(:show_clear?, :boolean, default: true)
   attr(:clear_label, :string, default: nil)
   attr(:preserve_params, :map, default: %{})
-  attr(:secondary_label, :string, default: "Filters")
+  attr(:secondary_label, :string, default: "More filters")
   attr(:static_preview?, :boolean, default: false)
   attr(:compact, :boolean, default: false)
   attr(:class, :any, default: nil)

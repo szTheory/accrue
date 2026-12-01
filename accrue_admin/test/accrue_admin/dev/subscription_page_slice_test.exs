@@ -112,7 +112,6 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
 
     markers = [
       "class=\"ax-breadcrumbs\"",
-      "class=\"ax-detail-back-link\"",
       "data-ax-summary-list",
       "data-ax-action-band",
       "data-ax-drill-section=\"provider-record-details\"",

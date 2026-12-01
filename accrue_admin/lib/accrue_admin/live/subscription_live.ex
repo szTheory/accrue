@@ -283,7 +283,7 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
     assigns = assigns |> assign(:primary_rows, primary) |> assign(:supporting_rows, supporting)
 
     ~H"""
-      <Detail.summary_card class="ax-subscription-summary" title={"Subscription for #{customer_label(@customer)}"}>
+      <Detail.summary_card title={customer_label(@customer)}>
         <:status>
           <StatusBadge.status_badge
             status={@subscription.status}
@@ -306,21 +306,16 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
               <span>Unavailable</span>
             <% end %>
           </span>
+          <Detail.summary_list rows={@primary_rows} class="ax-subscription-overview-facts" />
+          <p
+            :if={Subscription.active?(@subscription) and is_nil(@subscription.current_period_end) and
+              not present?(current_price_id(@subscription))}
+            class="ax-body-sm ax-muted"
+          >
+            The price and billing period are unavailable. Check the billing provider before confirming a price or renewal date.
+          </p>
         </:facts>
       </Detail.summary_card>
-
-      <p
-        :if={Subscription.active?(@subscription) and is_nil(@subscription.current_period_end) and
-          not present?(current_price_id(@subscription))}
-        class="ax-body-sm ax-muted"
-      >
-        The price and billing period are unavailable. Check the billing provider before confirming a price or renewal date.
-      </p>
-
-      <Detail.summary_list
-        rows={@primary_rows}
-        class="ax-subscription-overview-facts"
-      />
 
       <%= render_slot(@between_facts_and_actions) %>
 
@@ -427,9 +422,13 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
         phx-window-keydown="step_up_escape"
         phx-key="escape"
       >
-        <p class="ax-detail-back-link">
-          <a class="ax-link" href={@return_path}><%= @return_label %></a>
-        </p>
+        <Detail.record_navigation
+          list_label="Subscriptions"
+          list_path={ScopedPath.build(@admin_mount_path, "/subscriptions", @current_owner_scope)}
+          title={customer_label(@customer)}
+          return_path={@return_path}
+          return_label={@return_label}
+        />
 
         <.subscription_area
           subscription={@subscription}

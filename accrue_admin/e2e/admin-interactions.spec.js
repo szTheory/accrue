@@ -1511,7 +1511,7 @@ test.describe("D-29 mounted keyboard journey", () => {
     await assertFocusNotBody(page, "after the action result");
 
     // 9. Back to the list by keyboard: the filter is preserved.
-    await tabUntilFocused(page, { selector: ".ax-detail-back-link a", label: "the return link" });
+    await tabUntilFocused(page, { selector: ".ax-subscription-detail-page .ax-breadcrumbs a", label: "the subscriptions breadcrumb" });
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/billing\/subscriptions(\?|$)/);
     await expect.poll(() => new URL(page.url()).searchParams.get("q"), { message: "the list filter is preserved on return" }).toBe(filtered.searchParams.get("q"));

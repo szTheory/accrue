@@ -17,7 +17,6 @@ defmodule AccrueAdmin.Live.CustomerLive do
 
   alias AccrueAdmin.Components.{
     AppShell,
-    Breadcrumbs,
     Detail,
     DetailDrawer,
     FlashGroup,
@@ -384,16 +383,11 @@ defmodule AccrueAdmin.Live.CustomerLive do
   attr(:pending_payment_method_action, :map, default: nil)
 
   def customer_page(assigns) do
-    customers_path =
-      scoped_mount_path(assigns.admin_mount_path, "/customers", assigns.current_owner_scope)
-
-    directory_return? = URI.parse(assigns.return_path).path == URI.parse(customers_path).path
-
     assigns =
-      assign(assigns,
-        billed_owner_display: billed_owner_display(assigns.customer, assigns.current_owner_scope),
-        customers_href: if(directory_return?, do: assigns.return_path, else: customers_path),
-        directory_return?: directory_return?
+      assign(
+        assigns,
+        :billed_owner_display,
+        billed_owner_display(assigns.customer, assigns.current_owner_scope)
       )
 
     ~H"""
@@ -407,15 +401,13 @@ defmodule AccrueAdmin.Live.CustomerLive do
       active_organization_name={@active_organization_name}
     >
       <section class="ax-page ax-customer-detail-page">
-        <Breadcrumbs.breadcrumbs
-          items={[
-            %{label: "Customers", href: @customers_href},
-            %{label: customer_label(@customer)}
-          ]}
+        <Detail.record_navigation
+          list_label="Customers"
+          list_path={scoped_mount_path(@admin_mount_path, "/customers", @current_owner_scope)}
+          title={customer_label(@customer)}
+          return_path={@return_path}
+          return_label={@return_label}
         />
-        <p :if={!@directory_return?} class="ax-detail-back-link">
-          <a class="ax-link" href={@return_path}><%= @return_label %></a>
-        </p>
 
         <Detail.summary_card title={customer_label(@customer)}>
           <:facts>

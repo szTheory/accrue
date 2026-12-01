@@ -641,7 +641,6 @@ defmodule AccrueAdmin.Live.ChargesLive do
           preserve_params={Map.take(@params, ["view"])}
           clear_href={@table_path}
           clear_visible={reset_visible?(@params, @summary)}
-          secondary_label="More filters"
         />
       </:filter_toolbar>
     </PageHeader.page_header>

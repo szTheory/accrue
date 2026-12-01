@@ -130,6 +130,11 @@ defmodule AccrueAdmin.Components.FilterChipBarTest do
     assert html =~ "At risk"
     assert html =~ "past due · canceling"
     assert html =~ ~s(data-phase191-focus="filter-chip-bar")
+
+    [count, _chips, _clear] =
+      html |> Floki.parse_document!() |> Floki.find(".ax-filter-chip-content > *")
+
+    assert Floki.text(count) =~ "Showing 2 subscriptions"
   end
 
   test "nil result count omits status text while retaining chips and clear controls" do

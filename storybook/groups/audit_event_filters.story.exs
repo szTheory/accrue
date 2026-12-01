@@ -7,12 +7,12 @@ defmodule AccrueAdmin.Storybook.Groups.AuditEventFilters do
 
   def navigation do
     [
-      {:default, "All events"},
-      {:expanded, "Filters open"},
-      {:invoice_paid, "Paid invoices"},
-      {:admin_actions, "Admin actions"},
-      {:no_match, "No matching events"},
-      {:record_id, "Linked record"}
+      {:default, "All events", nil},
+      {:expanded, "More filters open", nil},
+      {:invoice_paid, "Paid invoices", nil},
+      {:admin_actions, "Admin actions", nil},
+      {:no_match, "No matching events", nil},
+      {:record_id, "Linked record", nil}
     ]
   end
 

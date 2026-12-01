@@ -11,6 +11,7 @@ defmodule AccrueAdmin.Live.CustomersLive do
   alias AccrueAdmin.Components.{
     AppShell,
     DataTable,
+    FilterChipBar,
     FlashGroup,
     IdBadge,
     PageHeader,
@@ -169,9 +170,10 @@ defmodule AccrueAdmin.Live.CustomersLive do
             </div>
           </:loading_identity>
           <:list_status :let={status}>
-            <p :if={!is_nil(status.result_count)} class="ax-body-sm ax-customer-result-count" data-ax-result-count role="status" aria-live="polite" aria-atomic="true">
-              {customer_result_label(status.result_count)}
-            </p>
+            <FilterChipBar.result_count
+              count={status.result_count}
+              labels={Copy.customers_list_result_label_pair()}
+            />
           </:list_status>
         </.live_component>
       </section>
@@ -361,9 +363,6 @@ defmodule AccrueAdmin.Live.CustomersLive do
     end
   end
 
-  defp customer_result_label(1), do: "Showing 1 customer"
-  defp customer_result_label(count), do: "Showing #{count} customers"
-
   defp filter_params(params) do
     params
     |> Customers.decode_filter()
@@ -450,7 +449,6 @@ defmodule AccrueAdmin.Live.CustomersLive do
           class="ax-customer-filters"
           filter_fields={customer_filter_fields(assigns)}
           filter_params={filter_params(@params)}
-          secondary_label="More filters"
           filters_open={Map.has_key?(filter_params(@params), "provider")}
           path={@table_path}
           show_clear?={false}

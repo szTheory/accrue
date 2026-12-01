@@ -1051,7 +1051,8 @@ test("@phase265-anchors reaches billing failure states and their distinct return
   const taxFailureCopy = await page.locator("#psb-story-live").innerText();
   expect(taxFailureCopy).toContain("tax");
   expect(taxFailureCopy).toContain("unknown");
-  const invoicesReturn = page.getByRole("link", { name: "Back to invoices", exact: true });
+  const invoicesReturn = page.getByRole("navigation", { name: "Breadcrumb" })
+    .getByRole("link", { name: "Invoices", exact: true });
   await invoicesReturn.scrollIntoViewIfNeeded();
   await expect(invoicesReturn).toBeVisible();
   const invoicesReturnUrl = new URL(await invoicesReturn.getAttribute("href"), page.url());

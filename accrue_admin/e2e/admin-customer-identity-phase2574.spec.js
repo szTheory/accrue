@@ -366,7 +366,8 @@ test.describe("Phase 257.4 identity Customer", () => {
 
     await primary.click();
     await expect(page).toHaveURL(new RegExp(`/billing/subscriptions/${fixture.subscription_id}\\?`));
-    const subscriptionBack = page.getByRole("link", { name: "Back to subscriptions" });
+    const subscriptionBack = page.getByRole("navigation", { name: "Breadcrumb" })
+      .getByRole("link", { name: "Subscriptions", exact: true });
     await expect(subscriptionBack).toHaveAttribute("href", new RegExp(`^/billing/subscriptions\\?org=${org}`));
     await expect(subscriptionBack).toHaveAttribute("href", /view=all/);
     await expect(subscriptionBack).toHaveAttribute("href", /status=active/);

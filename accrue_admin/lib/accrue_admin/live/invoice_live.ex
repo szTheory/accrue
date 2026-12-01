@@ -364,9 +364,13 @@ defmodule AccrueAdmin.Live.InvoiceLive do
         phx-window-keydown={if @storybook_static_preview?, do: nil, else: "step_up_escape"}
         phx-key={if @storybook_static_preview?, do: nil, else: "escape"}
       >
-        <p class="ax-detail-back-link">
-          <a class="ax-link" href={@return_path}><%= @return_label %></a>
-        </p>
+        <Detail.record_navigation
+          list_label="Invoices"
+          list_path={ScopedPath.build(@admin_mount_path, "/invoices", @current_owner_scope)}
+          title={invoice_label(@invoice)}
+          return_path={@return_path}
+          return_label={@return_label}
+        />
 
         <Detail.summary_card title={invoice_label(@invoice)}>
           <:status>
@@ -377,69 +381,68 @@ defmodule AccrueAdmin.Live.InvoiceLive do
             <a class="ax-link" href={ScopedPath.build(@admin_mount_path, "/customers/#{@customer.id}", @current_owner_scope)}>
               <%= customer_label(@customer) %>
             </a>
+
+            <section class="ax-invoice-overview" aria-label="Balance and collection">
+              <dl class="ax-summary-list ax-invoice-balance" data-ax-summary-list>
+                <div class="ax-invoice-balance-primary">
+                  <dt>Amount remaining</dt>
+                  <dd><%= money_text(@invoice.amount_remaining_minor, @invoice.currency) %></dd>
+                </div>
+                <div>
+                  <dt>Amount paid</dt>
+                  <dd><%= money_text(@invoice.amount_paid_minor, @invoice.currency) %></dd>
+                  <dd :if={@invoice.paid_at} class="ax-invoice-paid-date">
+                    Paid at <%= timestamp_value(@invoice.paid_at, "invoice-paid-at-summary") %>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Original amount due</dt>
+                  <dd><%= money_text(@invoice.amount_due_minor, @invoice.currency) %></dd>
+                </div>
+              </dl>
+
+              <div class="ax-invoice-collection">
+                <h2 class="ax-heading">Collection</h2>
+                <dl>
+                  <div>
+                    <dt>Collection method</dt>
+                    <dd><%= Copy.invoices_collection_method_label(@invoice.collection_method) %></dd>
+                  </div>
+                  <div>
+                    <dt>Due date</dt>
+                    <dd><%= invoice_detail_due_label(@invoice) %></dd>
+                  </div>
+                </dl>
+                <p :for={note <- collection_evidence_notes(@invoice)} class="ax-body-sm"><%= note %></p>
+              </div>
+            </section>
           </:facts>
-          <:actions>
-            <div :if={@primary_actions != [] || @action_menu_groups != []} class="ax-page-actions ax-detail-action-band" role="group" aria-label="Invoice actions" data-ax-action-band>
-              <button
-                :for={action <- @primary_actions}
-                type="button"
-                class="ax-button ax-button-primary"
-                phx-click={if @storybook_static_preview?, do: nil, else: "open_action_drawer"}
-                phx-value-action_type={if @storybook_static_preview?, do: nil, else: action.value}
-                data-ax-primary-action={if @storybook_static_preview?, do: nil, else: true}
-                data-static-action={if @storybook_static_preview?, do: "invoice-primary-action"}
-                disabled={@storybook_static_preview?}
-                aria-label={if @storybook_static_preview?, do: nil, else: action.hidden_context}
-              >
-                <%= action.label %>
-              </button>
-              <DropdownMenu.action_menu
-                :if={@action_menu_groups != []}
-                label="More actions"
-                groups={@action_menu_groups}
-                id={"invoice-action-menu" <> (assigns[:storybook_dom_id_suffix] || "")}
-                static_preview?={@storybook_static_preview?}
-              />
-            </div>
-          </:actions>
         </Detail.summary_card>
 
         <FlashGroup.flash_group flashes={@flashes} />
 
-        <section class="ax-card ax-invoice-overview" aria-label="Balance and collection">
-          <dl class="ax-summary-list ax-invoice-balance" data-ax-summary-list>
-            <div class="ax-invoice-balance-primary">
-              <dt>Amount remaining</dt>
-              <dd><%= money_text(@invoice.amount_remaining_minor, @invoice.currency) %></dd>
-            </div>
-            <div>
-              <dt>Amount paid</dt>
-              <dd><%= money_text(@invoice.amount_paid_minor, @invoice.currency) %></dd>
-              <dd :if={@invoice.paid_at} class="ax-invoice-paid-date">
-                Paid at <%= timestamp_value(@invoice.paid_at, "invoice-paid-at-summary") %>
-              </dd>
-            </div>
-            <div>
-              <dt>Original amount due</dt>
-              <dd><%= money_text(@invoice.amount_due_minor, @invoice.currency) %></dd>
-            </div>
-          </dl>
-
-          <div class="ax-invoice-collection">
-            <h2 class="ax-heading">Collection</h2>
-            <dl>
-              <div>
-                <dt>Collection method</dt>
-                <dd><%= Copy.invoices_collection_method_label(@invoice.collection_method) %></dd>
-              </div>
-              <div>
-                <dt>Due date</dt>
-                <dd><%= invoice_detail_due_label(@invoice) %></dd>
-              </div>
-            </dl>
-            <p :for={note <- collection_evidence_notes(@invoice)} class="ax-body-sm"><%= note %></p>
-          </div>
-        </section>
+        <div :if={@primary_actions != [] || @action_menu_groups != []} class="ax-detail-actions-row" role="group" aria-label="Invoice actions" data-ax-action-band>
+          <button
+            :for={action <- @primary_actions}
+            type="button"
+            class="ax-button ax-button-primary"
+            phx-click={if @storybook_static_preview?, do: nil, else: "open_action_drawer"}
+            phx-value-action_type={if @storybook_static_preview?, do: nil, else: action.value}
+            data-ax-primary-action={if @storybook_static_preview?, do: nil, else: true}
+            data-static-action={if @storybook_static_preview?, do: "invoice-primary-action"}
+            disabled={@storybook_static_preview?}
+            aria-label={if @storybook_static_preview?, do: nil, else: action.hidden_context}
+          >
+            <%= action.label %>
+          </button>
+          <DropdownMenu.action_menu
+            :if={@action_menu_groups != []}
+            label="More actions"
+            groups={@action_menu_groups}
+            id={"invoice-action-menu" <> (assigns[:storybook_dom_id_suffix] || "")}
+            static_preview?={@storybook_static_preview?}
+          />
+        </div>
 
         <section :if={tax_failure_visible?(@invoice)} class="ax-invoice-tax-notice ax-stack-xs" data-role="tax-risk-panel">
           <h2 class="ax-heading"><%= Copy.invoice_tax_risk_heading() %></h2>

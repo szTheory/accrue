@@ -182,7 +182,7 @@ defmodule AccrueAdmin.SubscriptionAreaTest do
     document = Floki.parse_document!(html)
 
     assert length(Floki.find(document, "h1")) == 1
-    assert Floki.text(Floki.find(document, "h1")) == "Subscription for Alder Basin Research"
+    assert Floki.text(Floki.find(document, "h1")) == "Alder Basin Research"
     assert Floki.text(Floki.find(document, "h2")) == "Subscription actions"
     assert Floki.find(document, "dl dt") != []
     assert Floki.find(document, "dl dd") != []
@@ -208,7 +208,7 @@ defmodule AccrueAdmin.SubscriptionAreaTest do
       render_component(&SubscriptionLive.subscription_area/1, assigns)
       |> Floki.parse_document!()
 
-    primary = document |> Floki.find("[data-ax-summary-list]") |> List.first()
+    primary = document |> Floki.find(".ax-summary-card [data-ax-summary-list]") |> List.first()
     labels = primary |> Floki.find("dt") |> Enum.map(&Floki.text/1)
 
     assert labels == [
@@ -341,7 +341,7 @@ defmodule AccrueAdmin.SubscriptionAreaTest do
     document =
       render_component(&SubscriptionLive.subscription_area/1, assigns) |> Floki.parse_document!()
 
-    assert Floki.text(Floki.find(document, "h1")) == "Subscription for Alder Basin Research"
+    assert Floki.text(Floki.find(document, "h1")) == "Alder Basin Research"
     assert Floki.text(document) =~ "The price and billing period are unavailable."
     assert summary_value(document, "Lifecycle state") == "Active"
 

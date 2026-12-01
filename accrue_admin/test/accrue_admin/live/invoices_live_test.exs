@@ -98,15 +98,13 @@ defmodule AccrueAdmin.InvoicesLiveTest do
 
     assert Floki.attribute(card_invoice_link, "aria-label") == ["View invoice INV-0002"]
 
-    for link <- links do
-      [destination] = Floki.attribute(link, "href")
+    for {destination, selector, label} <- [
+          {invoice_href, ".ax-breadcrumbs a", "Invoices"},
+          {customer_href, ".ax-detail-back-link a", "Back to invoices"}
+        ] do
       assert {:ok, detail, _html} = live(conn, destination)
 
-      assert has_element?(
-               detail,
-               ".ax-detail-back-link a[href='/billing/invoices?status=open']",
-               "Back to invoices"
-             )
+      assert has_element?(detail, selector <> "[href='/billing/invoices?status=open']", label)
     end
   end
 
@@ -354,7 +352,7 @@ defmodule AccrueAdmin.InvoicesLiveTest do
       detail
       |> render()
       |> Floki.parse_document!()
-      |> Floki.find(".ax-detail-back-link a")
+      |> Floki.find(".ax-breadcrumbs a")
       |> Floki.attribute("href")
 
     assert back_href == scoped_invoice_query["return_to"]

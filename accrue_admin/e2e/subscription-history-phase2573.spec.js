@@ -122,7 +122,7 @@ test.describe("Phase 257.3 Subscription preset history", () => {
 
     await visibleRows.first().locator(`a[href*="/subscriptions/${fixture.subscription_id}"]`).click();
     await expect(page).toHaveURL(new RegExp(`/billing/subscriptions/${fixture.subscription_id}\\?return_to=`));
-    await page.locator(".ax-detail-back-link a").click();
+    await page.locator(".ax-subscription-detail-page .ax-breadcrumbs a").click();
     await expect(page).toHaveURL(/\/billing\/subscriptions\?/);
     await expect.poll(() => new URL(page.url()).searchParams.get("status")).toBe("active");
     await expect.poll(() => new URL(page.url()).searchParams.get("customer_id")).toBe(String(fixture.customer_id));

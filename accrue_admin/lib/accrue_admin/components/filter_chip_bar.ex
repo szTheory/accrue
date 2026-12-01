@@ -34,35 +34,41 @@ defmodule AccrueAdmin.Components.FilterChipBar do
       </header>
 
       <div :if={@has_items || !is_nil(@result_count)} class="ax-filter-chip-content">
+        <.result_count count={@result_count} labels={@result_label_pair} />
         <div class="ax-filter-chip-list" data-ax-filter-chips>
           <.filter_chip :for={item <- @active_items} item={item} />
         </div>
-
-        <div class="ax-filter-chip-meta">
-          <p
-            :if={!is_nil(@result_count)}
-            class="ax-body ax-filter-chip-count"
-            data-ax-result-count
-            role="status"
-            aria-live="polite"
-            aria-atomic="true"
-          >
-            <%= result_count_label(@result_count, @result_label_pair) %>
-          </p>
-          <a
-            :if={@clear_all_href}
-            href={@clear_all_href}
-            class="ax-filter-chip-clear-all"
-            data-ax-clear-all
-            data-phase191-focus="filter-chip-clear-all"
-          >
-            <%= @clear_all_label %>
-          </a>
-        </div>
+        <a
+          :if={@clear_all_href}
+          href={@clear_all_href}
+          class="ax-filter-chip-clear-all"
+          data-ax-clear-all
+          data-phase191-focus="filter-chip-clear-all"
+        >
+          <%= @clear_all_label %>
+        </a>
       </div>
 
       <p :if={!@has_items && is_nil(@result_count)} class="ax-body ax-filter-chip-empty"><%= @empty_label %></p>
     </section>
+    """
+  end
+
+  attr(:count, :integer, required: true)
+  attr(:labels, :any, required: true)
+
+  def result_count(assigns) do
+    ~H"""
+    <p
+      :if={!is_nil(@count)}
+      class="ax-body-sm ax-filter-chip-count"
+      data-ax-result-count
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+    >
+      <%= result_count_label(@count, @labels) %>
+    </p>
     """
   end
 

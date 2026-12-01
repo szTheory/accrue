@@ -10,7 +10,29 @@ defmodule AccrueAdmin.Components.Detail do
 
   use Phoenix.Component
 
-  alias AccrueAdmin.Components.Icon
+  alias AccrueAdmin.Components.{Breadcrumbs, Icon}
+
+  @doc "Links to the scoped list and preserves a distinct return destination."
+  attr(:list_label, :string, required: true)
+  attr(:list_path, :string, required: true)
+  attr(:title, :string, required: true)
+  attr(:return_path, :string, required: true)
+  attr(:return_label, :string, required: true)
+
+  def record_navigation(assigns) do
+    list_return? = URI.parse(assigns.return_path).path == URI.parse(assigns.list_path).path
+    assigns = assign(assigns, :list_return?, list_return?)
+
+    ~H"""
+    <Breadcrumbs.breadcrumbs items={[
+      %{label: @list_label, href: if(@list_return?, do: @return_path, else: @list_path)},
+      %{label: @title}
+    ]} />
+    <p :if={!@list_return?} class="ax-detail-back-link">
+      <a class="ax-link" href={@return_path}><%= @return_label %></a>
+    </p>
+    """
+  end
 
   attr(:title, :string, required: true)
   attr(:hint, :string, default: nil)

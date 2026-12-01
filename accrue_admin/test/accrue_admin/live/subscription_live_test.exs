@@ -192,7 +192,8 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
                "/billing/subscriptions/#{subscription.id}?org=journey-org&return_to=#{return_to}"
              )
 
-    assert html =~ "Back to subscriptions"
+    assert has_element?(view, ".ax-breadcrumbs a", "Subscriptions")
+    refute has_element?(view, ".ax-detail-back-link")
     assert html =~ "All open invoices for journey-org"
 
     scoped_invoice_href = link_href(view, "All open invoices for journey-org")
@@ -206,7 +207,7 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
 
     back_path =
       view
-      |> element("a", "Back to subscriptions")
+      |> element(".ax-breadcrumbs a", "Subscriptions")
       |> render()
       |> Floki.parse_document!()
       |> Floki.find("a")
@@ -526,7 +527,7 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
     provider_facts =
       html
       |> Floki.parse_document!()
-      |> Floki.find(".ax-summary-facts")
+      |> Floki.find(".ax-subscription-reference")
       |> Floki.text()
 
     assert has_element?(view, ".ax-subscription-reference .ax-label", "ID")
@@ -1147,7 +1148,7 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
       assert {:ok, view, _html} =
                live(conn, "/billing/subscriptions/#{subscription.id}?#{route_query}")
 
-      back_href = link_href(view, "Back to subscriptions")
+      back_href = link_href(view, "Subscriptions", ".ax-breadcrumbs a")
       parsed = URI.parse(back_href)
 
       assert parsed.path == "/billing/subscriptions"
@@ -2051,9 +2052,9 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
     |> length()
   end
 
-  defp link_href(view, label) do
+  defp link_href(view, label, selector \\ "a") do
     view
-    |> element("a", label)
+    |> element(selector, label)
     |> render()
     |> Floki.parse_document!()
     |> Floki.find("a")

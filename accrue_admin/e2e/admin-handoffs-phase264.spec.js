@@ -495,7 +495,7 @@ test("@phase264-handoff records Activity handoff evidence", async ({ page, reque
             "#psb-story-live [data-flow-entry='flow.invoice-investigation'] #invoice-review",
             INVOICE_ROUTE,
             "invoice_journey",
-            "#psb-story-live [data-flow-entry='flow.invoice-investigation'] #invoice-review .ax-detail-back-link",
+            "#psb-story-live [data-flow-entry='flow.invoice-investigation'] #invoice-review .ax-breadcrumbs",
             viewport.theme,
           ),
         );
@@ -761,7 +761,7 @@ test("@phase264-handoff records Activity handoff evidence", async ({ page, reque
     "#psb-story-live [data-flow-entry='flow.invoice-investigation'] #invoice-review",
     INVOICE_ROUTE,
     "invoice_journey",
-    "#psb-story-live [data-flow-entry='flow.invoice-investigation'] #invoice-review .ax-detail-back-link",
+    "#psb-story-live [data-flow-entry='flow.invoice-investigation'] #invoice-review .ax-breadcrumbs",
   );
 
   const manifest = {

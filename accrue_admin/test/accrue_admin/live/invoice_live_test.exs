@@ -714,7 +714,7 @@ defmodule AccrueAdmin.InvoiceLiveTest do
 
     back_href =
       view
-      |> element("a", "Back to invoices")
+      |> element(".ax-breadcrumbs a", "Invoices")
       |> render()
       |> Floki.parse_document!()
       |> Floki.find("a")
@@ -808,11 +808,12 @@ defmodule AccrueAdmin.InvoiceLiveTest do
              )
 
     assert html =~ customer.name
-    assert has_element?(view, "a", "Back to invoices")
+    assert has_element?(view, ".ax-breadcrumbs a", "Invoices")
+    refute has_element?(view, ".ax-detail-back-link")
 
     href =
       view
-      |> element("a", "Back to invoices")
+      |> element(".ax-breadcrumbs a", "Invoices")
       |> render()
       |> Floki.parse_document!()
       |> Floki.find("a")
@@ -841,7 +842,7 @@ defmodule AccrueAdmin.InvoiceLiveTest do
                "/billing/invoices/#{invoice.id}?org=invoice-return-org&return_to=#{URI.encode_www_form("/billing/invoices")}"
              )
 
-    assert query_free_view |> element("a", "Back to invoices") |> render() =~
+    assert query_free_view |> element(".ax-breadcrumbs a", "Invoices") |> render() =~
              "/billing/invoices?org=invoice-return-org"
 
     assert {:ok, malformed_view, _malformed_html} =
@@ -850,7 +851,7 @@ defmodule AccrueAdmin.InvoiceLiveTest do
                "/billing/invoices/#{invoice.id}?org=invoice-return-org&return_to=#{URI.encode_www_form("/billing/customers/#{Ecto.UUID.generate()}?tab=payments")}"
              )
 
-    assert malformed_view |> element("a", "Back to invoices") |> render() =~
+    assert malformed_view |> element(".ax-breadcrumbs a", "Invoices") |> render() =~
              "/billing/invoices?org=invoice-return-org"
   end
 
@@ -1211,14 +1212,16 @@ defmodule AccrueAdmin.InvoiceLiveTest do
     assert html =~ ~s(class="ax-body ax-measure")
   end
 
-  test "keeps eligible actions with the invoice header", %{conn: conn, invoice: invoice} do
+  test "keeps eligible actions below the invoice summary", %{conn: conn, invoice: invoice} do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
 
     {:ok, view, _html} = live(conn, "/billing/invoices/#{invoice.id}")
 
+    assert has_element?(view, ".ax-summary-card section[aria-label='Balance and collection']")
+
     assert has_element?(
              view,
-             ".ax-summary-card [data-ax-action-band][aria-label='Invoice actions'] button",
+             ".ax-invoice-detail-page > [data-ax-action-band][aria-label='Invoice actions'] button",
              "Finalize invoice"
            )
 

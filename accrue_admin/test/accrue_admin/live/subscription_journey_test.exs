@@ -147,8 +147,8 @@ defmodule AccrueAdmin.SubscriptionJourneyTest do
              "q" => token
            }
 
-    assert {:ok, view, detail_html} = live(conn, detail_href)
-    assert detail_html =~ "Back to subscriptions"
+    assert {:ok, view, _detail_html} = live(conn, detail_href)
+    assert has_element?(view, ".ax-breadcrumbs a", "Subscriptions")
 
     render_click(element(view, "button[role='menuitem']", Copy.subscription_action_cancel_now()))
 
@@ -241,7 +241,7 @@ defmodule AccrueAdmin.SubscriptionJourneyTest do
 
     return_href =
       view
-      |> element("a", "Back to subscriptions")
+      |> element(".ax-breadcrumbs a", "Subscriptions")
       |> render()
       |> Floki.parse_document!()
       |> Floki.find("a")

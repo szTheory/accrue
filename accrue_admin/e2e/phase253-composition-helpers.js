@@ -1105,7 +1105,7 @@ async function readPageGeometry(page) {
       ["page heading", root?.querySelector("h1")],
       ["summary facts", root?.querySelector("[data-ax-summary-list]")],
       ["action band", root?.querySelector("[data-ax-action-band]")],
-      ["return navigation", root?.querySelector(".ax-detail-back-link a")],
+      ["return navigation", root?.querySelector(".ax-breadcrumbs a")],
       ["related resources", root?.querySelector("[data-ax-related-resources]")],
     ];
     const hiddenEssential = required.filter(([, element]) => !isVisible(element)).map(([name]) => name);
@@ -1174,7 +1174,7 @@ async function assertPageContent(page, story, entry) {
     expect(Object.values(factRows).join(" ")).toContain("Charge amount unavailable");
   }
 
-  const returnLink = root.locator(".ax-detail-back-link a");
+  const returnLink = root.locator(".ax-breadcrumbs a");
   await expect(returnLink).toBeVisible();
   const returnHref = await returnLink.getAttribute("href");
   const returnUrl = new URL(returnHref, page.url());
@@ -1295,7 +1295,7 @@ async function addPageSyntheticStress(page, variationId) {
   let host;
   let label;
   if (variationId === "active") {
-    host = root.locator(".ax-detail-back-link");
+    host = root.locator(".ax-breadcrumbs");
     label = "Synthetic return-label and encoded-origin stress only";
   } else if (variationId === "review_cancel_now") {
     host = page.locator("#subscription-action-drawer [data-role='confirm-panel']");
@@ -1305,7 +1305,7 @@ async function addPageSyntheticStress(page, variationId) {
     label = "Synthetic recovery stress only";
   }
   const before = await host.innerText();
-  const returnHref = variationId === "active" ? await root.locator(".ax-detail-back-link a").getAttribute("href") : null;
+  const returnHref = variationId === "active" ? await root.locator(".ax-breadcrumbs a").getAttribute("href") : null;
   const stress = await host.evaluate((element, values) => {
     const content = document.createElement("span");
     content.className = "ax-body";

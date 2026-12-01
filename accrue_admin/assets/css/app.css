@@ -1622,23 +1622,20 @@ a.ax-kpi-card--linked:focus-visible {
 
 .ax-filter-chip-list {
   flex-wrap: wrap;
-}
-
-.ax-filter-chip-content,
-.ax-filter-chip-meta {
-  display: flex;
-  gap: var(--ax-space-md);
-  min-width: 0;
+  gap: var(--ax-space-xs);
+  min-inline-size: 0;
 }
 
 .ax-filter-chip-content {
-  flex-direction: column;
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: var(--ax-space-xs) var(--ax-space-sm);
+  min-inline-size: 0;
 }
 
-.ax-filter-chip-meta {
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
+.ax-filter-chip-list:empty {
+  display: none;
 }
 
 .ax-filter-chip-count {
@@ -1648,6 +1645,7 @@ a.ax-kpi-card--linked:focus-visible {
 }
 
 .ax-filter-chip-clear-all {
+  margin-inline-start: auto;
   color: var(--ax-accent-readable);
   font: var(--ax-type-label-font);
   text-decoration: underline;
@@ -1657,14 +1655,6 @@ a.ax-kpi-card--linked:focus-visible {
 .ax-filter-chip-clear-all:focus-visible {
   outline: 2px solid var(--ax-focus-ring);
   outline-offset: 2px;
-}
-
-@media (min-width: 768px) { /* --ax-bp-md ↑ */
-  .ax-filter-chip-content {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-  }
 }
 
 .ax-filter-chip {
@@ -3417,19 +3407,6 @@ html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] .ax-button-pri
   gap: var(--ax-space-md);
 }
 
-.ax-subscription-detail-page .ax-breadcrumbs-list,
-.ax-subscription-detail-page .ax-breadcrumbs-item {
-  gap: 0.125rem;
-}
-
-.ax-subscription-detail-page .ax-breadcrumbs-link,
-.ax-subscription-detail-page .ax-breadcrumbs-current,
-.ax-subscription-detail-page .ax-breadcrumbs-separator {
-  /* ax-type-exception: component-scoped type from the 209/210 reign; convert to .ax-type-* primitives in the type-system pass (see .planning/CI-GREEN-REMEDIATION.md) */
-  font-size: var(--ax-type-xs);
-  line-height: 1;
-}
-
 .ax-work-queue-actions {
   display: flex;
   flex-wrap: wrap;
@@ -4146,11 +4123,8 @@ html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] .ax-button-pri
 }
 
 .ax-data-table-list-status {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--ax-space-md);
+  display: grid;
+  gap: var(--ax-space-sm);
 }
 
 .ax-customer-page {
@@ -4164,10 +4138,6 @@ html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] .ax-button-pri
 
 .ax-customer-page .ax-data-table {
   gap: var(--ax-space-sm);
-}
-
-.ax-customer-result-count {
-  margin: 0;
 }
 
 .ax-customer-filters :is(.ax-input, .ax-segmented-flat .ax-segmented-option) {
@@ -4412,44 +4382,20 @@ html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] .ax-button-pri
   padding-block-start: 0;
 }
 
-.ax-event-filter-results .ax-filter-chip-content {
-  flex-flow: row wrap;
-  align-items: center;
-  gap: var(--ax-space-xs) var(--ax-space-sm);
-}
-
-.ax-event-filter-results.ax-filter-chip-bar {
-  width: 100%;
-}
-
-.ax-event-filter-results .ax-filter-chip-list {
-  gap: var(--ax-space-xs);
-  min-inline-size: 0;
-}
-
-.ax-event-filter-results .ax-filter-chip-meta {
-  margin-inline-start: auto;
-}
-
-.ax-event-filter-results .ax-filter-chip-count {
-  font: var(--ax-type-body-sm-font);
-}
-
-.ax-event-filter-results .ax-filter-chip {
+.ax-filter-chip-bar-compact .ax-filter-chip {
   gap: var(--ax-space-2xs);
   padding: var(--ax-space-2xs) var(--ax-space-xs) var(--ax-space-2xs) var(--ax-space-sm);
   border-radius: var(--ax-radius-sm);
-  background: var(--ax-elevated);
   font: var(--ax-type-label-font);
 }
 
-.ax-event-filter-results .ax-filter-chip-key {
+.ax-filter-chip-bar-compact .ax-filter-chip-key {
   font: inherit;
   font-weight: 400;
   margin-inline-end: var(--ax-space-xs);
 }
 
-.ax-event-filter-results .ax-filter-chip-action {
+.ax-filter-chip-bar-compact .ax-filter-chip-action {
   min-inline-size: 2rem;
   min-block-size: 2rem;
   margin: 0;
@@ -4463,14 +4409,14 @@ html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] .ax-button-pri
     color: var(--ax-primary);
   }
 
-  .ax-event-filter-results .ax-filter-chip-action:hover {
+  .ax-filter-chip-bar-compact .ax-filter-chip-action:hover {
     background: var(--ax-interactive-hover);
     color: var(--ax-primary);
   }
 }
 
 @media (pointer: coarse) {
-  .ax-event-filter-results .ax-filter-chip-action {
+  .ax-filter-chip-bar-compact .ax-filter-chip-action {
     min-inline-size: 2.75rem;
     min-block-size: 2.75rem;
   }
@@ -6623,6 +6569,10 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
   min-width: 0;
 }
 
+.ax-summary-main:only-child {
+  flex: 1;
+}
+
 .ax-summary-title-row {
   display: flex;
   align-items: center;
@@ -6660,11 +6610,6 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
 /* Customer investigation: identity/context first, technical records on demand. */
 .ax-customer-detail-page .ax-summary-card {
   container-type: inline-size;
-}
-
-.ax-customer-detail-page .ax-summary-main {
-  flex: 1 1 0;
-  width: 100%;
 }
 
 .ax-customer-context {
@@ -7951,27 +7896,18 @@ details[open] > .ax-disclosure-summary > .ax-disclosure-icon {
   border-bottom: 1px solid var(--ax-border);
 }
 
-.ax-subscription-summary.ax-card {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-.ax-subscription-summary .ax-summary-main {
-  gap: var(--ax-space-xs);
-}
-
 .ax-subscription-overview-facts {
+  flex-basis: 100%;
   grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
   gap: var(--ax-space-xs) var(--ax-space-md);
   margin: 0;
-  padding-block: var(--ax-space-xs);
-  border-block: 1px solid var(--ax-border);
+  padding-block-start: var(--ax-space-sm);
+  border-block-start: 1px solid var(--ax-border);
 }
 
 .ax-subscription-overview-facts .ax-summary-list-row {
   grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
   gap: var(--ax-space-2xs) var(--ax-space-xs);
   padding: var(--ax-space-xs) 0;
   border: 0;
@@ -9663,44 +9599,15 @@ html.accrue-admin[data-admin-profile="accrue"] .ax-timeline-record .ax-timeline-
   gap: var(--ax-space-md);
 }
 
-.ax-invoice-detail-page > .ax-detail-back-link {
-  margin: 0;
-  align-self: flex-start;
-}
-
-.ax-invoice-detail-page > .ax-summary-card {
-  align-items: center;
-  gap: var(--ax-space-sm) var(--ax-space-lg);
-  padding: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-.ax-invoice-detail-page .ax-summary-main {
-  gap: var(--ax-space-xs);
-}
-
-.ax-invoice-detail-page .ax-summary-title-row {
-  gap: var(--ax-space-xs) var(--ax-space-sm);
-}
-
-.ax-invoice-detail-page .ax-summary-actions {
-  max-inline-size: 100%;
-}
-
-.ax-invoice-detail-page .ax-detail-action-band {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-start;
-  gap: var(--ax-space-xs);
-}
-
 .ax-invoice-overview {
   display: grid;
+  flex-basis: 100%;
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: var(--ax-space-lg);
+  color: var(--ax-primary);
+  padding-block-start: var(--ax-space-md);
+  border-block-start: 1px solid var(--ax-border);
 }
 
 .ax-invoice-balance {

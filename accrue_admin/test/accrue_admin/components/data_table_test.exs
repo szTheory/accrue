@@ -1002,7 +1002,7 @@ defmodule AccrueAdmin.DataTableTest do
     assert html =~
              ~s(<div id="invoices-filter-secondary-content" class="ax-data-table-filter-secondary">)
 
-    assert html =~ "Filters"
+    assert Floki.text(hd(Floki.find(outer_disclosure, "summary"))) =~ "More filters"
 
     assert html =~
              ~s(<select id="invoices-filter-collection_method" name="collection_method" class="ax-select")
