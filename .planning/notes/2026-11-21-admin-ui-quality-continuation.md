@@ -62,15 +62,15 @@ Carry forward the existing first-pass review role, historical visual evidence li
 
 ## Canonical Admin UI catalog vocabulary
 
-Use this as the shared terminology in OpenGSD planning, Storybook navigation, design review, and future milestones. Keep the levels in this order:
+Use these terms in OpenGSD planning, Storybook navigation, design review, and future milestones.
 
 1. **Primitive** — a small reusable UI building block, such as a button, form field, or ID badge.
 2. **Pattern** — a recurring arrangement or interaction composed from primitives, such as a search/filter toolbar or table with empty, loading, error, and pagination states.
-3. **Area** — a domain/navigation grouping, such as Billing Records or Audit & Delivery.
-4. **Screen** — a destination where a user completes a focused job, such as Payment detail or Event collection.
+3. **Section** — a named part of one Screen, such as Refunds on Payment detail. A Section can use one or more Patterns.
+4. **Screen** — a destination where a user completes a focused job, such as Payment detail or Audit Events.
 5. **Flow** — a job followed through connected screens, decisions, actions, and outcomes, such as payment investigation.
 
-**Sections** are named regions within screens and are mapped separately. **Component** is a code-level implementation term, not another catalog level: a component can implement a primitive, a pattern, or a larger composition. Design tokens support these tiers. Reuse these names rather than inventing parallel terms; when an artifact drifts, reconcile it to this glossary.
+A **Billing domain** guides readers to related Screens and Flows, such as Invoices and payments. Existing catalog records and evidence use `Area` as the stored key for a Billing domain. **Component** is a code implementation term that can realize a Primitive, Pattern, or larger composition.
 
 Use Phoenix Storybook's native variations for Primitive stories. Show each example beside its code sample when the workbench has room for two panes, and put the code directly below the example at narrower widths. Reuse the shared layout and check the preview against its own pane edges. Keep overlays inside their isolated previews.
 
@@ -84,9 +84,9 @@ Keep the compact Display preferences pattern in Phoenix Storybook. Use the selec
 
 Use space below the sidebar preferences to separate them from navigation. Give global search a compact width on desktop. Pause stale actions immediately during a LiveView interruption, show one toast if the interruption persists, and clear it silently on reconnection.
 
-Order the Phoenix Storybook sidebar from Flow through Screen, Area, Pattern, and Primitive.
+Order the Phoenix Storybook sidebar as Flows, Screens, Billing domains, Patterns, and Primitives.
 
-Order primary Screen entries like the Admin navigation. Nest record detail examples under their owning destination. Use customer-facing Area names and group them by the Admin domain they serve. On each Area page, keep related screens and flows together and link directly to the dedicated Screen examples.
+Order primary Screen entries like the Admin navigation. Nest record detail examples under their owning destination. Put Section links on the Screen example and target the rendered region. List Billing domains as peers, with the same names and order in the sidebar and directory. Domain pages link directly to the applicable Screen and Flow examples.
 
 On subscription detail, identify the record as a subscription for the named customer. Lead with the current status, plan, quantity, next renewal or end, and available actions. Keep one route back to the originating list. Put authorization scope and supporting records behind the disclosure. Use a compact ID label and a specific accessible copy name.
 
@@ -101,7 +101,7 @@ On subscription detail, identify the record as a subscription for the named cust
 
 **Review method for every phase:** Start from the user’s job, then adversarially derive actual production actions, eligibility and authorization conditions, state transitions, outcomes and return routes. Verify those actions are visible and reachable in the right Storybook state; verify ordinary, error, pending/unknown, missing-evidence and boundary cases when source-applicable. A catalog action row, production renderer reference, or story route alone does not prove the control is shown. Use clearly inert static affordances where behavior must not run, and mounted checks for interaction/authorization. Review the job first, then its patterns and primitives. Consider removing, consolidating, or redesigning controls where that better serves the task. The existing 83-entry catalog and state matrix remain the map; expand captures only to answer a concrete question or verify an affected fix.
 
-**Program boundary:** This milestone begins the sustained Admin-wide improvement loop; it does not promise that every Admin screen is redesigned at once. Keep selecting the next highest-impact jobs across milestones until supported work reaches diminishing returns. Carry the shared vocabulary **Primitive → Pattern → Area → Screen → Flow** forward: sections are screen regions; “component” is an implementation term that may realize any of these layers.
+**Program boundary.** This milestone begins the sustained Admin-wide improvement loop. Keep selecting the next highest-impact jobs across milestones until supported work reaches diminishing returns. Use the vocabulary above throughout later milestones.
 
 ## Kickoff synthesis and tradeoffs
 

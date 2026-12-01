@@ -3,10 +3,10 @@ gsd_state_version: "1.0"
 milestone: v1.72
 status: Awaiting next milestone
 stopped_at: v1.72 audited and archived locally
-last_updated: "2026-11-30T17:47:46.628Z"
+last_updated: "2026-12-01T01:54:19.397Z"
 last_activity: 2026-11-29
 last_activity_desc: Milestone v1.72 completed and archived
-state_head: 2c570ef104d305b94284cde36be8c271637d39ed
+state_head: 6897a6946f03399536a84b82b8a278bf06c8747a
 progress:
   total_phases: 3
   completed_phases: 3
@@ -1031,6 +1031,7 @@ Last activity: 2026-11-29 — Milestone v1.72 completed and archived
 | 261130-h4w | Simplify main screen headers, order Storybook, and catalog display preferences | 2026-11-30 | c40181d0d | Verified | [261130-h4w-simplify-main-screen-headers-and-order-s](./quick/261130-h4w-simplify-main-screen-headers-and-order-s/) |
 | 261130-hfu | Clarify subscription details and organize Storybook screens and areas | 2026-11-30 | 98f4128a2 | Verified | [261130-hfu-bring-subscription-status-and-actions-ab](./quick/261130-hfu-bring-subscription-status-and-actions-ab/) |
 | 261130-hpo | Make Admin Areas easy to browse and link to focused screens | 2026-11-30 | 2c570ef10 | Verified | [261130-hpo-make-admin-areas-easy-to-browse-and-link](./quick/261130-hpo-make-admin-areas-easy-to-browse-and-link/) |
+| 261130-sua | Align the Storybook taxonomy and put sections under screens | 2026-11-30 | 6897a6946 | Verified | [261130-sua-align-the-storybook-taxonomy-and-put-sec](./quick/261130-sua-align-the-storybook-taxonomy-and-put-sec/) |
 
 ### Roadmap Evolution
 
