@@ -3460,8 +3460,9 @@ html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] .ax-button-pri
 }
 
 .ax-page-header {
+  --ax-page-header-gap: var(--ax-space-sm);
   display: grid;
-  gap: var(--ax-space-sm);
+  gap: var(--ax-page-header-gap);
   width: 100%;
   max-width: min(52rem, calc(100vw - 2.5rem));
   min-width: 0;
@@ -3469,7 +3470,7 @@ html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] .ax-button-pri
 }
 
 .ax-page-header-compact {
-  gap: var(--ax-space-xs);
+  --ax-page-header-gap: var(--ax-space-xs);
   max-width: min(64rem, calc(100vw - 2.5rem));
 }
 
@@ -3638,6 +3639,7 @@ html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] .ax-button-pri
 .ax-page-header-filter-toolbar {
   display: grid;
   gap: var(--ax-space-sm);
+  padding-block-start: calc(var(--ax-space-lg) - var(--ax-page-header-gap));
 }
 
 .ax-page-header-filter-toolbar .ax-data-table-filters {
@@ -4131,6 +4133,10 @@ html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] .ax-button-pri
 
 .ax-customer-page {
   gap: var(--ax-space-md);
+}
+
+.ax-invoice-list-page {
+  row-gap: var(--ax-space-lg);
 }
 
 .ax-customer-page .ax-data-table {

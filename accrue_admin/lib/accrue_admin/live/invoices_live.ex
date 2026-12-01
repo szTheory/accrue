@@ -131,7 +131,7 @@ defmodule AccrueAdmin.Live.InvoicesLive do
       current_owner_scope={assigns[:current_owner_scope]}
       active_organization_name={@active_organization_name}
     >
-      <section class="ax-page">
+      <section class="ax-page ax-invoice-list-page">
         <.page_header {assigns} />
 
         <FlashGroup.flash_group flashes={flash_messages(@flash)} />
