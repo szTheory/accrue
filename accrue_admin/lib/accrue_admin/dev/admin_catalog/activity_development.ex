@@ -24,7 +24,6 @@ if Mix.env() != :prod do
     @webhook_id "screen.development.webhook-fixtures"
     @kitchen_id "screen.development.component-kitchen"
     @inspect_id "screen.development.fake-inspect"
-    @dev_flow_id "flow.development-tool-inspection"
     @email_live "accrue_admin/lib/accrue_admin/dev/email_preview_live.ex"
     @webhook_live "accrue_admin/lib/accrue_admin/dev/webhook_fixture_live.ex"
     @kitchen_live "accrue_admin/lib/accrue_admin/dev/component_kitchen_live.ex"
@@ -32,7 +31,7 @@ if Mix.env() != :prod do
     @component_registry "accrue_admin/lib/accrue_admin/dev/component_registry.ex"
     @dev_state_names ~w(loading empty permission disabled failure success unknown_evidence stale_evidence boundary long_content unicode_hostile duplicate_labels)
 
-    @doc "Returns Recent Activity and its first development-tool source as an AdminCatalog fragment."
+    @doc "Returns the Recent activity flow and individual activity and development screens."
     def catalog_entries do
       [
         area_entry(),
@@ -42,8 +41,7 @@ if Mix.env() != :prod do
         webhook_entry(),
         kitchen_entry(),
         inspect_entry(),
-        review_flow_entry(),
-        development_flow_entry()
+        review_flow_entry()
       ]
     end
 
@@ -76,7 +74,7 @@ if Mix.env() != :prod do
         audience:
           "Admin billing operator and Phoenix app developer; job prevalence is not adopter-validated",
         job:
-          "Review recent billing activity, then inspect a deterministic development tool when local integration evidence is needed.",
+          "Review recent billing activity. Local development tools have separate screen examples.",
         workflow: [
           "Open Recent activity in the current owner scope",
           "Review a recorded event and open its source-backed detail when needed",
@@ -666,178 +664,6 @@ if Mix.env() != :prod do
               recovery:
                 "Event detail returns to this scoped Recent activity origin; this static composition does not execute navigation or prove mounted authorization.",
               evidence: "Nav.items/3 root destination and DashboardLive source route."
-            }
-          ],
-          return_context: %{
-            entry_id: @dashboard_id,
-            href: "/pages/activity_development?tab=screen_activity_development_dashboard_success",
-            source_href: "/billing",
-            label: "Back to Recent activity"
-          },
-          controls: []
-        }
-      }
-    end
-
-    defp development_flow_entry do
-      source_refs = [
-        source_ref(
-          "Current repository behavior",
-          @toolbar,
-          "DevToolbar.items/1: local tool links"
-        ),
-        source_ref(
-          "Current repository behavior",
-          @router,
-          "dev_routes? guarded Fake clock, email, webhook, component, and inspect routes"
-        ),
-        source_ref(
-          "Current repository behavior",
-          @clock_live,
-          "Fake processor clock screen and non-production action boundary"
-        ),
-        source_ref(
-          "Current repository behavior",
-          @email_live,
-          "Built-in email preview selection; no send event"
-        ),
-        source_ref(
-          "Current repository behavior",
-          @webhook_live,
-          "Fixture tab query navigation; no dispatch event"
-        ),
-        source_ref(
-          "Current repository behavior",
-          @kitchen_live,
-          "Static component specimens without LiveView event handlers"
-        ),
-        source_ref("Current repository behavior", @inspect_live, "Fake in-memory state display")
-      ]
-
-      %{
-        id: @dev_flow_id,
-        tier: "Flow",
-        parent_id: @area_id,
-        source_refs: source_refs,
-        route_keys: [],
-        nav_keys: [],
-        section_anchors: [],
-        registry_refs: component_registry_refs(),
-        audience:
-          "Phoenix app developer or Admin maintainer; observed tool-selection behavior is unknown",
-        job:
-          "Choose one non-production tool, inspect its deterministic example, and return to the Admin surface without dispatching an external action.",
-        workflow: [
-          "Open a development route in a local Fake processor session",
-          "Inspect the selected page's production renderer output",
-          "Return to Recent activity or the originating route"
-        ],
-        domain_language: [
-          "development tool",
-          "Fake processor",
-          "email preview",
-          "webhook fixture",
-          "component specimen",
-          "Fake state"
-        ],
-        ownership: ownership("development tool flow"),
-        evidence: [
-          evidence(
-            "Current repository behavior",
-            "The five tool routes are mounted behind the dev-route guard and the Fake-dependent pages expose an Unavailable branch.",
-            "high for current route/render behavior",
-            source_refs,
-            "A static render does not prove the host's selected processor, mount authorization, or any provider outcome."
-          ),
-          evidence(
-            "Synthetic Storybook scenario",
-            "Each alternative uses bounded deterministic assigns and invokes the existing production render/1 function.",
-            "high for the static composition",
-            [
-              source_ref(
-                "Synthetic Storybook scenario",
-                @scenario,
-                "assigns!/2 per development entry and state"
-              )
-            ],
-            "No email is sent, webhook dispatched, Fake clock advanced, or private host/customer payload included."
-          )
-        ],
-        confidence:
-          "High for the route and renderer composition; local tool usage, developer friction, and comprehension are unmeasured.",
-        unknowns: [
-          "The configured processor and host authorization are resolved only in the running application.",
-          "No adopter evidence establishes tool usage or setup friction.",
-          "320/321 CSS-pixel behavior and browser focus require browser evidence."
-        ],
-        state_matrix: [
-          state(
-            "journey",
-            true,
-            "The Flow story presents each development route as an alternative, renders each through its production renderer, and shows a scoped return.",
-            @toolbar,
-            @flow_story
-          )
-        ],
-        story_refs: [@flow_story],
-        audit_refs: [@audit_path],
-        production_renderer: "AccrueAdmin.Storybook.Flows.ActivityDevelopment.render/1",
-        scenario_provider: "AccrueAdmin.Storybook.AdminCatalogActivityDevelopmentScenarios",
-        flow_contract: %{
-          actor_roles: %{
-            actor:
-              "Phoenix app developer or Admin maintainer working in a local non-production environment.",
-            billed_customer:
-              "Not represented by the static examples; no customer identity or payload is included.",
-            billed_owner: "No real billed owner is present in a development-tool example.",
-            current_admin:
-              "Host identity and authorization are established at route mount, not by the Storybook fixture.",
-            event_actor: "No event actor is asserted by this tool-selection flow."
-          },
-          scope:
-            "One local dev-only route with deterministic assigns. The route's Fake processor precondition and host authorization are not established by this static flow.",
-          evidence:
-            "The Storybook uses the same production render/1 functions and static local examples. It does not run mount/3, send email, dispatch webhooks, mutate Fake state, or inspect live customer records.",
-          decisions: [
-            "Confirm the application is in a local non-production environment.",
-            "Choose one route matching the inspection question; the examples shown below are alternatives, not sequential actions.",
-            "Use the route's rendered evidence only for the claim it supports, then return through the host's scoped route."
-          ],
-          steps: [
-            %{
-              id: "select-one-development-tool",
-              order: 1,
-              entry_id: @clock_id,
-              state: "success",
-              decision:
-                "Choose one of the available development tools in a local Fake processor session.",
-              action:
-                "Inspect the selected tool's example; the other cards below are route alternatives.",
-              outcome: "The selected page displays only its deterministic example state.",
-              recovery:
-                "If a tool is unavailable, verify local processor configuration outside this static story; do not infer a live provider result.",
-              evidence:
-                "ClockLive, EmailPreviewLive, WebhookFixtureLive, ComponentKitchenLive, and FakeInspectLive render/1 functions.",
-              alternatives: [
-                %{entry_id: @email_id, state: "success", label: "Email preview"},
-                %{entry_id: @webhook_id, state: "success", label: "Webhook fixture"},
-                %{entry_id: @kitchen_id, state: "success", label: "Component kitchen"},
-                %{entry_id: @inspect_id, state: "success", label: "Fake processor state"}
-              ]
-            },
-            %{
-              id: "return-to-admin",
-              order: 2,
-              entry_id: @dashboard_id,
-              state: "success",
-              decision:
-                "Return to the host's scoped Admin route when the local inspection is complete.",
-              action:
-                "Follow the Recent activity destination or the route from which the tool was opened.",
-              outcome:
-                "The intended return route is identified without claiming the host's session was preserved.",
-              recovery: "Re-resolve host identity and owner scope on navigation.",
-              evidence: "DashboardLive.render/1, Nav.items/3, and the dev-route source links."
             }
           ],
           return_context: %{

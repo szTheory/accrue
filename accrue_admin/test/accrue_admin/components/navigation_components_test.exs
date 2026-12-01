@@ -9,10 +9,9 @@ defmodule AccrueAdmin.NavigationComponentsTest do
   alias AccrueAdmin.Components.{DropdownMenu, Input, Select, Sidebar, Tabs, WindowSelector}
 
   describe "Breadcrumbs" do
-    test "a navigation group is plain text while real list parents remain links" do
+    test "renders a scoped list link and the current record" do
       html =
         render_component(&Breadcrumbs.breadcrumbs/1, %{
-          group: "Billing",
           items: [
             %{label: "Customers", href: "/billing/customers?org=acme"},
             %{label: "Northwind"}
@@ -21,8 +20,7 @@ defmodule AccrueAdmin.NavigationComponentsTest do
 
       document = Floki.parse_fragment!(html)
 
-      assert document |> Floki.find(".ax-breadcrumbs-group") |> Floki.text() |> String.trim() ==
-               "Billing"
+      assert length(Floki.find(document, ".ax-breadcrumbs-item")) == 2
 
       assert document |> Floki.find("a") |> Floki.attribute("href") == [
                "/billing/customers?org=acme"
@@ -36,14 +34,14 @@ defmodule AccrueAdmin.NavigationComponentsTest do
       html =
         render_component(&Breadcrumbs.breadcrumbs/1, %{
           items: [
-            %{label: "Billing", href: "/billing"},
+            %{label: "Customers", href: "/billing/customers"},
             %{label: "Invoices", href: "/billing/invoices"},
             %{label: "INV-0001"}
           ]
         })
 
       assert html =~ ~s(aria-label="Breadcrumb")
-      assert html =~ ~s(href="/billing")
+      assert html =~ ~s(href="/billing/customers")
       assert html =~ "Invoices"
       assert html =~ ~s(aria-current="page")
       assert html =~ "INV-0001"
@@ -53,7 +51,7 @@ defmodule AccrueAdmin.NavigationComponentsTest do
       html =
         render_component(&Breadcrumbs.breadcrumbs/1, %{
           items: [
-            %{label: "Billing", href: "/billing"},
+            %{label: "Customers", href: "/billing/customers"},
             %{label: "Invoices", href: "/billing/invoices"},
             %{label: "INV-0001"}
           ]

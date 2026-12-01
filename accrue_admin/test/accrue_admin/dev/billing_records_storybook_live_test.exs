@@ -125,6 +125,54 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
     refute has_element?(flow_view, ".phx-server-error")
   end
 
+  test "group flow routes list the child stories and each child opens its own walkthrough", %{
+    conn: conn
+  } do
+    AdminCatalogTestFixtures.seed!()
+    conn = init_test_session(conn, %{admin_token: "admin"})
+    root = "/billing/dev/storybook/flows"
+
+    assert {:ok, overview, _html} = live(conn, root <> "/commercial", on_error: :warn)
+
+    assert has_element?(
+             overview,
+             ~s(nav[aria-label="Commercial flows"] a[href="commercial/coupon_review"]),
+             "Coupon review"
+           )
+
+    assert has_element?(
+             overview,
+             ~s(nav[aria-label="Commercial flows"] a[href="commercial/promotion_code_review"]),
+             "Promotion-code review"
+           )
+
+    refute has_element?(overview, "[data-flow-entry]")
+
+    for {slug, entry, return} <- [
+          {"coupon_review", "flow.coupon-review", "screen.coupon.collection"},
+          {"promotion_code_review", "flow.promotion-code-review",
+           "screen.promotion-code.collection"}
+        ] do
+      assert {:ok, child, _html} = live(conn, root <> "/commercial/" <> slug, on_error: :warn)
+      assert has_element?(child, ~s([data-flow-entry="#{entry}"] li[data-flow-step]))
+      assert has_element?(child, ~s([data-catalog-return="#{return}"][href^="../../pages/"]))
+    end
+
+    assert {:ok, old_tool, _html} =
+             live(
+               conn,
+               root <> "/activity_development?tab=development_tool_inspection",
+               on_error: :warn
+             )
+
+    assert has_element?(
+             old_tool,
+             ~s(nav[aria-label="Recent activity flows"] a[href="activity_development/invoice_payment"])
+           )
+
+    refute has_element?(old_tool, "[data-flow-entry]")
+  end
+
   @tag :phase264_handoff
   test "native activity Storybook flow mounts the matching invoice and scoped local return", %{
     conn: conn
@@ -343,7 +391,7 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
     refute Floki.text(entry_step) =~ "static sample"
     refute Floki.text(entry_step) =~ "Ownership and tax"
     refute Floki.text(entry_step) =~ "in_Q8mL3pV7kR2nT6"
-    assert Floki.text(flow) =~ "All invoices in this account"
+    refute Floki.text(flow) =~ "All invoices in this account"
     assert Floki.text(flow) =~ "Open3"
     assert Floki.text(flow) =~ "Paid1"
     refute Floki.text(flow) =~ "Sample data · controls are not connected"
@@ -440,7 +488,7 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
     assert Floki.text(collection) =~ "Showing 1 matching invoice"
     assert Floki.text(collection) =~ "INV-2026-0042"
     refute Floki.text(collection) =~ "INV-2026-0043"
-    assert Floki.text(collection) =~ "All invoices in this account"
+    refute Floki.text(collection) =~ "All invoices in this account"
     assert Floki.text(collection) =~ "Open3"
     assert Floki.find(collection, "nav[data-static-preview='view-nav'][inert]") != []
     assert Floki.find(collection, "form[data-static-preview='filter-toolbar'][inert]") != []

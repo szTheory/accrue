@@ -9,7 +9,6 @@ defmodule AccrueAdmin.Live.ChargeLive do
 
   alias AccrueAdmin.Components.{
     AppShell,
-    Breadcrumbs,
     Detail,
     DetailDrawer,
     Disclosure,
@@ -311,8 +310,6 @@ defmodule AccrueAdmin.Live.ChargeLive do
     payments_path =
       ScopedPath.build(assigns.admin_mount_path, "/payments", assigns[:current_owner_scope])
 
-    from_payments? = URI.parse(assigns.return_path).path == URI.parse(payments_path).path
-
     assigns =
       assigns
       |> assign_new(:storybook_static_preview?, fn -> false end)
@@ -321,11 +318,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
       |> assign_new(:step_up_error, fn -> nil end)
       |> assign_new(:refund_outcome, fn -> nil end)
       |> assign_new(:refund_dispatching?, fn -> false end)
-      |> assign(:show_contextual_return?, not from_payments?)
-      |> assign(
-        :payments_breadcrumb_href,
-        if(from_payments?, do: assigns.return_path, else: payments_path)
-      )
+      |> assign(:payments_path, payments_path)
       |> assign(:events_link, Enum.find(assigns.related_items, &(&1.label == "Charge events")))
 
     ~H"""
@@ -345,19 +338,13 @@ defmodule AccrueAdmin.Live.ChargeLive do
         phx-window-keydown={if @storybook_static_preview?, do: nil, else: "step_up_escape"}
         phx-key={if @storybook_static_preview?, do: nil, else: "escape"}
       >
-        <Breadcrumbs.breadcrumbs
-          group="Billing"
-          items={[
-            %{
-              label: "Payments",
-              href: @payments_breadcrumb_href
-            },
-            %{label: "Payment"}
-          ]}
+        <Detail.record_navigation
+          list_label="Payments"
+          list_path={@payments_path}
+          title="Payment"
+          return_path={@return_path}
+          return_label={@return_label}
         />
-        <p :if={@show_contextual_return?} class="ax-detail-back-link">
-          <a class="ax-link" href={@return_path}><%= @return_label %></a>
-        </p>
 
         <.payment_overview charge={@charge} customer={@customer} related_items={@related_items} id_suffix={@payment_dom_suffix}>
           <:action :if={
@@ -378,7 +365,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
               </a>
               <span
                 id={"refund-preview-note#{@payment_dom_suffix}"}
-                class="ax-muted"
+                class="ax-muted ax-type-body-sm"
                 data-role="storybook-refund-preview-note"
               ><%= Copy.charge_refund_preview_note() %></span>
             </div>
@@ -1195,57 +1182,55 @@ defmodule AccrueAdmin.Live.ChargeLive do
       |> assign(:customer_link, Enum.find(assigns.related_items, &(&1.label == "Customer")))
 
     ~H"""
-    <header class="ax-payment-overview" data-role="payment-overview" data-component-group="detail-header-metadata-actions">
-      <div class="ax-payment-overview-heading">
-        <div class="ax-payment-overview-identity">
-          <div class="ax-payment-overview-title">
-            <h1 class="ax-payment-heading">Payment</h1>
-            <StatusBadge.status_badge status={status_badge(@charge.status)} label={humanize(@charge.status)} />
+    <Detail.summary_card title="Payment" class="ax-payment-overview" data-role="payment-overview">
+      <:status>
+        <StatusBadge.status_badge status={status_badge(@charge.status)} label={humanize(@charge.status)} />
+      </:status>
+
+      <:facts>
+        <p class="ax-payment-overview-id">
+          <span>ID</span>
+          <%= if @charge.processor_id not in [nil, ""] do %>
+            <%= id_badge_value(@charge.processor_id, "charge-provider-id#{@id_suffix}", "Copy payment ID", "payment ID") %>
+          <% else %>
+            <span class="ax-payment-overview-id-missing">Not recorded</span>
+          <% end %>
+        </p>
+
+        <dl class="ax-payment-overview-facts">
+          <div>
+            <dt>Amount</dt>
+            <dd class="ax-payment-overview-amount">
+              <%= money_text(@charge.amount_cents, @charge.currency) %><span :if={@charge.currency} class="ax-payment-overview-currency"> (<%= String.upcase(@charge.currency) %>)</span>
+            </dd>
           </div>
-          <p class="ax-payment-overview-id">
-            <span>ID</span>
-            <%= if @charge.processor_id not in [nil, ""] do %>
-              <%= id_badge_value(@charge.processor_id, "charge-provider-id#{@id_suffix}", "Copy payment ID", "payment ID") %>
-            <% else %>
-              <span class="ax-payment-overview-id-missing">Not recorded</span>
-            <% end %>
-          </p>
-        </div>
-        <div :if={@action != []} class="ax-detail-action-band" data-ax-action-band>
-          <%= render_slot(@action) %>
-        </div>
-      </div>
-      <div class="ax-payment-overview-facts">
-        <dl>
-          <dt>Amount</dt>
-          <dd class="ax-payment-overview-amount">
-            <%= money_text(@charge.amount_cents, @charge.currency) %><span :if={@charge.currency} class="ax-payment-overview-currency"> (<%= String.upcase(@charge.currency) %>)</span>
-          </dd>
-        </dl>
-        <div class="ax-payment-overview-context">
-          <dl class="ax-payment-overview-customer-facts">
-            <div>
-              <dt>Customer</dt>
-              <dd>
-                <.link :if={@customer_link} class="ax-link" href={@customer_link.href}><%= customer_label(@customer) %></.link>
-                <span :if={!@customer_link}><%= customer_label(@customer) %></span>
-              </dd>
-            </div>
-            <div :if={@charge.inserted_at}>
-              <dt>Recorded (UTC)</dt>
-              <dd><time datetime={DateTime.to_iso8601(@charge.inserted_at)}><%= Calendar.strftime(@charge.inserted_at, "%b %d, %Y") %></time></dd>
-            </div>
-          </dl>
-          <dl :if={@invoice || invoice_reference(@charge)}>
+          <div>
+            <dt>Customer</dt>
+            <dd>
+              <.link :if={@customer_link} class="ax-link" href={@customer_link.href}><%= customer_label(@customer) %></.link>
+              <span :if={!@customer_link}><%= customer_label(@customer) %></span>
+            </dd>
+          </div>
+          <div :if={@invoice || invoice_reference(@charge)}>
             <dt>Invoice</dt>
             <dd>
               <.link :if={@invoice} class="ax-link" href={@invoice.href}><%= @invoice.value %></.link>
               <span :if={!@invoice}><%= invoice_reference(@charge) %></span>
             </dd>
-          </dl>
+          </div>
+          <div :if={@charge.inserted_at}>
+            <dt>Recorded (UTC)</dt>
+            <dd><time datetime={DateTime.to_iso8601(@charge.inserted_at)}><%= Calendar.strftime(@charge.inserted_at, "%b %d, %Y") %></time></dd>
+          </div>
+        </dl>
+      </:facts>
+
+      <:actions :if={@action != []}>
+        <div class="ax-detail-action-band" data-ax-action-band>
+          <%= render_slot(@action) %>
         </div>
-      </div>
-    </header>
+      </:actions>
+    </Detail.summary_card>
     """
   end
 

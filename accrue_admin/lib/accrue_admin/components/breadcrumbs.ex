@@ -6,12 +6,9 @@ defmodule AccrueAdmin.Components.Breadcrumbs do
   use Phoenix.Component
 
   attr(:items, :list, required: true)
-  attr(:group, :string, default: nil)
 
   def breadcrumbs(assigns) do
-    items = normalize_items(assigns.items)
-    items = if assigns.group && items != [], do: [%{label: assigns.group} | items], else: items
-    assigns = assign(assigns, :items, items)
+    assigns = assign(assigns, :items, normalize_items(assigns.items))
 
     ~H"""
     <nav class="ax-breadcrumbs" aria-label="Breadcrumb">
@@ -22,8 +19,8 @@ defmodule AccrueAdmin.Components.Breadcrumbs do
           </a>
           <span
             :if={!item[:href]}
-            class={if(index == length(@items) - 1, do: "ax-breadcrumbs-current", else: "ax-breadcrumbs-group")}
-            aria-current={if(index == length(@items) - 1, do: "page", else: nil)}
+            class="ax-breadcrumbs-current"
+            aria-current="page"
             title={item[:label]}
           >
             <%= item[:label] %>

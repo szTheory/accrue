@@ -2626,7 +2626,6 @@ a.ax-kpi-card--linked:focus-visible {
 }
 
 .ax-breadcrumbs-link,
-.ax-breadcrumbs-group,
 .ax-breadcrumbs-current,
 .ax-breadcrumbs-separator {
   /* ax-type-exception: component-local typography is documented until this selector is migrated to a composed role utility in markup. */
@@ -2637,7 +2636,6 @@ a.ax-kpi-card--linked:focus-visible {
 }
 
 .ax-breadcrumbs-link,
-.ax-breadcrumbs-group,
 .ax-breadcrumbs-separator {
   color: var(--ax-muted);
 }
@@ -7461,6 +7459,15 @@ details[open] > .ax-record-disclosure-summary .ax-record-disclosure-chevron {
   gap: var(--ax-space-md);
 }
 
+.ax-payment-overview.ax-summary-card {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ax-payment-overview .ax-detail-actions-row {
+  align-items: center;
+  gap: var(--ax-space-sm);
+}
+
 .ax-payment-overview,
 .ax-payment-fees,
 .ax-payment-diagnostics {
@@ -7472,8 +7479,6 @@ details[open] > .ax-record-disclosure-summary .ax-record-disclosure-chevron {
   font: var(--ax-type-heading-font);
 }
 
-.ax-payment-overview-heading,
-.ax-payment-overview-title,
 .ax-refund-confirm-panel__heading {
   display: flex;
   flex-wrap: wrap;
@@ -7481,16 +7486,9 @@ details[open] > .ax-record-disclosure-summary .ax-record-disclosure-chevron {
   gap: var(--ax-space-xs) var(--ax-space-sm);
 }
 
-.ax-payment-overview-heading {
-  align-items: flex-start;
-  justify-content: space-between;
-}
-
-.ax-payment-overview-identity {
+.ax-payment-overview .ax-summary-facts {
   display: grid;
-  gap: var(--ax-space-2xs);
-  min-inline-size: 0;
-  max-inline-size: 100%;
+  gap: var(--ax-space-sm);
 }
 
 :is(.ax-payment-overview-id, .ax-payment-refund-id) {
@@ -7517,20 +7515,17 @@ details[open] > .ax-record-disclosure-summary .ax-record-disclosure-chevron {
   font: var(--ax-type-body-sm-font);
 }
 
-.ax-payment-overview-customer-facts {
-  display: grid;
-  gap: var(--ax-space-sm);
-}
-
-/* Payment sections share their track widths and gutters at each content size. */
 .ax-payment-overview-facts,
-.ax-payment-overview-context,
 .ax-payment-fees .ax-field-list,
 .ax-payment-diagnostics .ax-field-list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: var(--ax-space-sm) var(--ax-space-lg);
+}
+
+.ax-payment-overview-facts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 :is(.ax-payment-overview-id, .ax-payment-refund-id) .ax-id-badge,
@@ -7542,7 +7537,6 @@ details[open] > .ax-record-disclosure-summary .ax-record-disclosure-chevron {
 }
 
 @container ax-payment-detail (min-width: 30rem) {
-  .ax-payment-overview-context,
   .ax-payment-fees .ax-field-list,
   .ax-payment-diagnostics .ax-field-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -7550,14 +7544,13 @@ details[open] > .ax-record-disclosure-summary .ax-record-disclosure-chevron {
 }
 
 @container ax-payment-detail (min-width: 44rem) {
-  .ax-payment-overview-facts,
+  .ax-payment-overview-facts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
   .ax-payment-fees .ax-field-list,
   .ax-payment-diagnostics .ax-field-list {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .ax-payment-overview-context {
-    grid-column: span 2;
   }
 }
 
@@ -7586,6 +7579,7 @@ details[open] > .ax-record-disclosure-summary .ax-record-disclosure-chevron {
 
 .ax-payment-overview dd {
   margin-top: var(--ax-space-2xs);
+  color: var(--ax-primary);
 }
 
 .ax-payment-overview .ax-payment-overview-amount {

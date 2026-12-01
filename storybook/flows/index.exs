@@ -6,5 +6,6 @@ defmodule AccrueAdmin.Storybook.Flows.Index do
   def folder_index, do: 1
   def folder_open?, do: true
 
+  def entry("activity_development"), do: [name: "Recent activity"]
   def entry(_), do: []
 end

@@ -47,6 +47,7 @@ export function initStorybookBreadcrumb() {
       ancestors.push(...labels.slice(1, -1).map((label) => ({ label })));
     }
 
+    if (ancestors.at(-1)?.path === window.location.pathname) ancestors.pop();
     const trail = [...ancestors, { label: current }];
     const signature = JSON.stringify(trail);
     const previous = title.parentElement.querySelector("[data-storybook-breadcrumb]");

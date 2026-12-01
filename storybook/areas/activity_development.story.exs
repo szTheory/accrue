@@ -61,11 +61,6 @@ defmodule AccrueAdmin.Storybook.Areas.ActivityDevelopment do
              "Fake processor state",
              "screen_development_fake_inspect_success",
              state: "success"
-           ),
-           area_link(
-             "flow.development-tool-inspection",
-             "Inspect a development tool",
-             "development_tool_inspection"
            )
          ]}
       ])

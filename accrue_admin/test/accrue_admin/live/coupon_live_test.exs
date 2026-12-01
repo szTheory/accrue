@@ -264,8 +264,7 @@ defmodule AccrueAdmin.CouponLiveTest do
     return_href =
       html
       |> Floki.parse_document!()
-      |> Floki.find("a")
-      |> Enum.find(&(Floki.text(&1) == "Back to coupons"))
+      |> Floki.find("nav.ax-breadcrumbs a")
       |> Floki.attribute("href")
       |> hd()
 
@@ -404,8 +403,7 @@ defmodule AccrueAdmin.CouponLiveTest do
     return_href =
       html
       |> Floki.parse_document!()
-      |> Floki.find("a")
-      |> Enum.find(&(Floki.text(&1) == "Back to coupons"))
+      |> Floki.find("nav.ax-breadcrumbs a")
       |> Floki.attribute("href")
       |> hd()
 
@@ -460,7 +458,7 @@ defmodule AccrueAdmin.CouponLiveTest do
 
   defp major_band_order(html) do
     [
-      summary_card: ~s(class="ax-card ax-summary-card"),
+      summary_card: ~s(data-component-group="detail-header-metadata-actions"),
       summary_list: "data-ax-summary-list",
       drill_section: ~s(class="ax-detail-section"),
       related_resources: "data-ax-related-resources",

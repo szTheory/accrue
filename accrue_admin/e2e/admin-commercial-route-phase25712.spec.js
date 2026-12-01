@@ -592,7 +592,7 @@ test("257.12 Commercial story route, job evidence, and native color-mode prefere
     await expect(storyPage.locator('[data-catalog-entry="area.commercial"]')).toBeVisible();
 
     await storyPage.locator('[data-catalog-child="flow.coupon-review"]').click();
-    await expect(storyPage).toHaveURL(new RegExp(`/flows/commercial\\?tab=coupon_review`));
+    await expect(storyPage).toHaveURL(/\/flows\/commercial\/coupon_review$/);
     const flow = storyPage.locator('[data-flow-entry="flow.coupon-review"]');
     await expect(flow).toBeVisible();
     const listStep = flow.locator('[data-flow-step="coupon-entry"] [data-catalog-entry="screen.coupon.collection"]');

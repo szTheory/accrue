@@ -421,7 +421,7 @@ test("@phase263-refund follows the static entry to its named review and result",
     clientWidth: element.clientWidth,
     scrollWidth: element.scrollWidth,
     customer: (() => {
-      const node = element.querySelector(".ax-payment-overview-customer-facts dd");
+      const node = Array.from(element.querySelectorAll(".ax-payment-overview-facts dt")).find(term => term.textContent.trim() === "Customer")?.nextElementSibling;
       const style = getComputedStyle(node);
       return { clientWidth: node.clientWidth, scrollWidth: node.scrollWidth, whiteSpace: style.whiteSpace };
     })(),
@@ -487,7 +487,7 @@ test("@phase263-refund follows the static entry to its named review and result",
   const describedBy = await entry.getAttribute("aria-describedby");
   expect(describedBy).toBeTruthy();
   const previewNote = payment.locator('[id="' + describedBy + '"]');
-  await expect(previewNote).toHaveText("Preview only — opens the static refund review. No refund will be submitted.");
+  await expect(previewNote).toHaveText("Preview only");
 
   const entryBox = await entry.boundingBox();
   expect(entryBox).not.toBeNull();

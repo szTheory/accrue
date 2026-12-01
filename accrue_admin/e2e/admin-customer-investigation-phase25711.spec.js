@@ -7,7 +7,7 @@ const { assertStorybookAssetsLoaded } = require("./phase200-storybook-helpers.js
 const { login, reset, seed } = require("./support/admin-visual-helpers.js");
 
 const STORY_ROUTE = "/billing/dev/storybook/pages/customer_billing";
-const FLOW_ROUTE = "/billing/dev/storybook/flows/customer_billing";
+const FLOW_ROUTE = "/billing/dev/storybook/flows/customer_billing/subscription_cancellation";
 const CUSTOMER_ID = "00660654-9a85-43ce-967f-a9fb0510b410";
 const SUBSCRIPTION_ID = "00eec6be-de64-472f-bdd0-0bb637cf08ac";
 const CUSTOMER_ORG = "storybook-customer-billing";

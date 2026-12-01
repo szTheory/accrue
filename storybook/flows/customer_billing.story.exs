@@ -64,6 +64,9 @@ defmodule AccrueAdmin.Storybook.Flows.CustomerBilling do
   def coverage_rows,
     do: AdminCatalogStory.coverage_rows("flow.customer-subscription-investigation")
 
+  def render(%{tab: nil} = assigns),
+    do: AccrueAdmin.Storybook.FlowStory.render_group(assigns, "customer_billing")
+
   def render(assigns) do
     contract = AdminCatalog.entry!("flow.customer-subscription-investigation").flow_contract
 

@@ -673,7 +673,8 @@ async function exerciseMountedPromotionJob(page, { runDir, captures }) {
     source_sha256: currentSourceHashes(),
   });
 
-  const returnLink = page.getByRole("link", { name: "Back to promotion codes", exact: true });
+  const returnLink = page.getByRole("navigation", { name: "Breadcrumb" })
+    .getByRole("link", { name: "Promotion codes", exact: true });
   await expect(returnLink).toHaveCount(1);
   const returnHref = await returnLink.getAttribute("href");
   const validatedReturn = new URL(returnHref, page.url());
@@ -990,7 +991,8 @@ async function exerciseMountedCouponJob(page, { captureStage: stage, expectCorre
   await page.goBack();
   await expect(page.locator(".ax-summary-card")).toContainText("Annual discount");
 
-  const returnLink = page.getByRole("link", { name: "Back to coupons", exact: true });
+  const returnLink = page.getByRole("navigation", { name: "Breadcrumb" })
+    .getByRole("link", { name: "Coupons", exact: true });
   await expect(returnLink).toHaveCount(1);
   const returnHref = await returnLink.getAttribute("href");
   const validatedReturn = new URL(returnHref, page.url());

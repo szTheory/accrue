@@ -33,6 +33,9 @@ defmodule AccrueAdmin.Storybook.Flows.Recovery do
 
   def coverage_rows, do: AdminCatalogStory.coverage_rows("flow.recovery-campaign-investigation")
 
+  def render(%{tab: nil} = assigns),
+    do: AccrueAdmin.Storybook.FlowStory.render_group(assigns, "recovery")
+
   def render(assigns) do
     flow_id = resolve_flow(assigns)
     contract = AdminCatalog.entry!(flow_id).flow_contract

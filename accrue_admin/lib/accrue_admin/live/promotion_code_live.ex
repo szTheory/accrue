@@ -8,7 +8,6 @@ defmodule AccrueAdmin.Live.PromotionCodeLive do
 
   alias AccrueAdmin.Components.{
     AppShell,
-    Breadcrumbs,
     Detail,
     JsonViewer,
     RelatedResources,
@@ -142,23 +141,14 @@ defmodule AccrueAdmin.Live.PromotionCodeLive do
           <p class="ax-body">This promotion code and its parent coupon could not be loaded. Their details are unknown until the read succeeds.</p>
           <button type="button" phx-click="retry_read" class="ax-button ax-button-secondary" data-role="retry-promotion-code-read">Retry</button>
         </div>
-        <Breadcrumbs.breadcrumbs
-          group="Catalog"
+        <Detail.record_navigation
           :if={@promotion_code}
-          items={[
-            %{
-              label: AccrueAdmin.Copy.promotion_codes_breadcrumb_index(),
-              href:
-                ScopedPath.build(
-                  @admin_mount_path,
-                  "/promotion-codes",
-                  @current_owner_scope
-                )
-            },
-            %{label: promotion_code_title(@promotion_code)}
-          ]}
+          list_label={AccrueAdmin.Copy.promotion_codes_breadcrumb_index()}
+          list_path={ScopedPath.build(@admin_mount_path, "/promotion-codes", @current_owner_scope)}
+          title={promotion_code_title(@promotion_code)}
+          return_path={@return_path}
+          return_label={@return_label}
         />
-        <p :if={@promotion_code} class="ax-body"><a class="ax-link" href={@return_path}><%= @return_label %></a></p>
 
         <Detail.summary_card
           :if={@promotion_code}

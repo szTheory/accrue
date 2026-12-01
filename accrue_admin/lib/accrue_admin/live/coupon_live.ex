@@ -10,7 +10,6 @@ defmodule AccrueAdmin.Live.CouponLive do
 
   alias AccrueAdmin.Components.{
     AppShell,
-    Breadcrumbs,
     Detail,
     JsonViewer,
     RelatedResources,
@@ -139,18 +138,14 @@ defmodule AccrueAdmin.Live.CouponLive do
           <p class="ax-body">This coupon and its related codes could not be loaded. Their details are unknown until the read succeeds.</p>
           <button :if={!@storybook_static_sample?} type="button" phx-click="retry_read" class="ax-button ax-button-secondary" data-role="retry-coupon-read">Retry</button>
         </div>
-        <Breadcrumbs.breadcrumbs
-          group="Catalog"
+        <Detail.record_navigation
           :if={@coupon}
-          items={[
-            %{
-              label: AccrueAdmin.Copy.coupon_breadcrumb_coupons(),
-              href: ScopedPath.build(@admin_mount_path, "/coupons", @current_owner_scope)
-            },
-            %{label: coupon_label(@coupon, @coupon_missing_fields)}
-          ]}
+          list_label={AccrueAdmin.Copy.coupon_breadcrumb_coupons()}
+          list_path={ScopedPath.build(@admin_mount_path, "/coupons", @current_owner_scope)}
+          title={coupon_label(@coupon, @coupon_missing_fields)}
+          return_path={@return_path}
+          return_label={@return_label}
         />
-        <p :if={@coupon} class="ax-body"><a class="ax-link" href={@return_path}><%= @return_label %></a></p>
 
         <Detail.summary_card
           :if={@coupon}

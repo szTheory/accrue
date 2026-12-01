@@ -713,6 +713,13 @@ if Mix.env() != :prod do
             if entry.id == entry_id, do: [story_path], else: []
           end)
 
+        standalone_refs =
+          if entry.tier == "Flow" do
+            [AccrueAdmin.Storybook.FlowStory.story_ref(entry.id) | standalone_refs]
+          else
+            standalone_refs
+          end
+
         Map.put(entry, :discovered_story_refs, Enum.uniq(entry.story_refs ++ standalone_refs))
       end)
     end

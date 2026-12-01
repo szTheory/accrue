@@ -1441,43 +1441,10 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       assert String.trim(disposition.reason) != ""
     end
 
-    assert Enum.any?(AdminCatalog.entries(), &(&1.id == "flow.development-tool-inspection"))
-    flow = AdminCatalog.entry!("flow.development-tool-inspection")
-    step_orders = Enum.map(flow.flow_contract.steps, & &1.order)
-    assert step_orders == Enum.to_list(1..length(step_orders))
-    assert flow.flow_contract.return_context.entry_id == "screen.activity-development.dashboard"
+    assert Enum.map(Enum.filter(entries, &(&1.tier == "Flow")), & &1.id) ==
+             ["flow.activity-development-review"]
 
-    assert flow.flow_contract.return_context.href ==
-             "/pages/activity_development?tab=screen_activity_development_dashboard_success"
-
-    flow_html =
-      Phoenix.LiveViewTest.__render_component__(
-        AccrueAdmin.Endpoint,
-        &AdminCatalogStory.render/1,
-        %{entry_id: flow.id, state: "journey"},
-        []
-      )
-
-    assert flow_html =~ ~s(data-catalog-return="screen.activity-development.dashboard")
-
-    assert flow_html =~
-             ~s(href="../pages/activity_development?tab=screen_activity_development_dashboard_success")
-
-    for id <- [
-          "screen.development.email-preview",
-          "screen.development.webhook-fixtures",
-          "screen.development.component-kitchen",
-          "screen.development.fake-inspect"
-        ] do
-      assert flow_html =~ ~s(data-flow-alternative="#{id}")
-      assert flow_html =~ ~s(data-catalog-entry="#{id}")
-    end
-
-    [kitchen_step] =
-      flow_html |> Floki.parse_document!() |> Floki.find("#development-component-kitchen")
-
-    assert Floki.find(kitchen_step, "[inert] #grp190-drawer-form-shell") != []
-    assert Floki.find(kitchen_step, "template[data-phx-portal]") == []
+    refute Enum.any?(AdminCatalog.entries(), &(&1.id == "flow.development-tool-inspection"))
 
     compact_preview_html =
       Phoenix.LiveViewTest.__render_component__(
@@ -5829,8 +5796,8 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
              "No refunds recorded."
 
     assert missing_document
-           |> Floki.find(".ax-payment-overview-customer-facts dt")
-           |> Enum.map(&Floki.text/1) == ["Customer", "Recorded (UTC)"]
+           |> Floki.find(".ax-payment-overview-facts dt")
+           |> Enum.map(&Floki.text/1) == ["Amount", "Customer", "Recorded (UTC)"]
 
     assert Floki.text(missing_document) =~
              "No activity has been recorded for this payment."

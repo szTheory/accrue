@@ -35,6 +35,9 @@ defmodule AccrueAdmin.Storybook.Flows.ConnectedAccounts do
 
   def coverage_rows, do: AdminCatalogStory.coverage_rows("flow.connected-account-investigation")
 
+  def render(%{tab: nil} = assigns),
+    do: AccrueAdmin.Storybook.FlowStory.render_group(assigns, "connected_accounts")
+
   def render(assigns) do
     flow_id = resolve_flow(assigns)
     contract = AdminCatalog.entry!(flow_id).flow_contract

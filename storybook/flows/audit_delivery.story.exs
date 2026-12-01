@@ -48,7 +48,6 @@ defmodule AccrueAdmin.Storybook.Flows.AuditDelivery do
   ]
 
   def function, do: &__MODULE__.render/1
-  def navigation, do: Enum.map(@flows, fn {id, label, _entry_id} -> {id, label, nil} end)
 
   def variations,
     do:
@@ -61,6 +60,9 @@ defmodule AccrueAdmin.Storybook.Flows.AuditDelivery do
       AdminCatalogStory.coverage_rows(entry_id)
     end)
   end
+
+  def render(%{tab: nil} = assigns),
+    do: AccrueAdmin.Storybook.FlowStory.render_group(assigns, "audit_delivery")
 
   def render(assigns) do
     flow_id = resolve_flow(assigns)

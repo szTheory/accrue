@@ -1,5 +1,5 @@
 defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
-  @moduledoc "Static activity and development journeys composed from production renderers."
+  @moduledoc "Follow a recorded payment from Recent activity to its invoice and back."
 
   use PhoenixStorybook.Story, :page
 
@@ -31,80 +31,38 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
        "Match the invoice number and customer, then check the amount paid and the remaining balance before replying to Riverside Dental."},
     "activity-return" =>
       {"Return to Riverside Dental’s activity",
-       "Use Back to Recent activity to pick up the investigation with Riverside Dental still selected."},
-    "select-one-development-tool" =>
-      {"Check a future billing date with the test clock",
-       "Start with the test clock if you need to check how a future billing date behaves locally. The other tools below answer different questions."},
-    "development-email-preview" =>
-      {"Review the billing email a customer would receive",
-       "Open a billing email to check what the customer would receive. Review the subject and message before sending from the host app."},
-    "development-webhook-fixtures" =>
-      {"Check the event before testing a webhook",
-       "Check the sample event type and payload before exercising the local webhook handler."},
-    "development-component-kitchen" =>
-      {"Check how shared controls render",
-       "Check how shared controls and messages look together before using them on an Admin screen."},
-    "development-fake-inspect" =>
-      {"Check what the test processor recorded",
-       "Find the billing record in the local test processor and check what the last test left behind."},
-    "return-to-admin" =>
-      {"Return to the organization’s Recent activity",
-       "Go back to Recent activity to continue in the organization you were reviewing."}
+       "Use Back to Recent activity to pick up the investigation with Riverside Dental still selected."}
   }
 
   @activity_flow_id "flow.activity-development-review"
   @activity_dashboard_id "screen.activity-development.dashboard"
   @event_detail_id "screen.event.detail"
   @invoice_detail_id "screen.invoice.detail"
-  @flow_ids ["flow.activity-development-review", "flow.development-tool-inspection"]
 
   def function, do: &__MODULE__.render/1
-
-  def navigation do
-    [
-      {:activity_development_review, "Review recent billing activity"},
-      {:development_tool_inspection, "Inspect a development tool"}
-    ]
-  end
 
   def variations do
     [
       %Variation{
         id: :activity_development_review,
-        description: "Review recent billing activity and identify its scoped return."
-      },
-      %Variation{
-        id: :development_tool_inspection,
-        description: "Inspect one development tool and identify its scoped return."
+        description: "Check whether a customer’s invoice was paid."
       }
     ]
   end
 
-  def coverage_rows, do: Enum.flat_map(@flow_ids, &AdminCatalogStory.coverage_rows/1)
+  def coverage_rows, do: AdminCatalogStory.coverage_rows(@activity_flow_id)
+
+  def render(%{tab: tab} = assigns) when tab in [nil, "development_tool_inspection"],
+    do: AccrueAdmin.Storybook.FlowStory.render_group(assigns, "activity_development")
 
   def render(assigns) do
-    flow_id = selected_flow(Map.get(assigns, :tab) || Map.get(assigns, :entry_id))
-    flow_entry = AdminCatalog.entry!(flow_id)
-    contract = flow_entry.flow_contract
-    activity_context = if flow_id == @activity_flow_id, do: activity_context(), else: nil
-    steps = Enum.map(contract.steps, &prepare_step(&1, flow_id, activity_context))
+    contract = AdminCatalog.entry!(@activity_flow_id).flow_contract
+    activity_context = activity_context()
+    steps = Enum.map(contract.steps, &prepare_step(&1, activity_context))
 
     assigns =
       Phoenix.Component.assign(assigns,
-        flow_id: flow_id,
-        activity_flow_id: @activity_flow_id,
-        flow_job:
-          if(flow_id == @activity_flow_id,
-            do: "Review recent billing activity",
-            else: "Inspect a development tool"
-          ),
-        intro:
-          if(flow_id == @activity_flow_id,
-            do:
-              "Riverside Dental asks whether its October invoice was paid. Find the payment event, check the invoice it refers to, then return to Recent activity.",
-            else:
-              "Choose a local tool to check billing behavior while developing your integration."
-          ),
+        flow_id: @activity_flow_id,
         contract: contract,
         steps: steps
       )
@@ -112,101 +70,36 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
     ~H"""
     <AdminCatalogStory.flow_walkthrough
       entry_id={@flow_id}
-      title={@flow_job}
-      intro={@intro}
-      steps_label={if(@flow_id == @activity_flow_id, do: "Activity investigation steps", else: "Development tool steps")}
+      title="Review recent billing activity"
+      intro="Riverside Dental asks whether its October invoice was paid. Find the payment event, check the invoice it refers to, then return to Recent activity."
+      steps_label="Activity investigation steps"
       steps={@steps}
       return_context={@contract.return_context}
     />
     """
   end
 
-  defp prepare_step(step, flow_id, activity_context) do
+  defp prepare_step(step, activity_context) do
     alternatives =
-      Map.get(step, :alternatives, [])
-      |> Enum.map(&prepare_target(&1, flow_id, activity_context))
+      step
+      |> Map.get(:alternatives, [])
+      |> Enum.map(fn target ->
+        target
+        |> AdminCatalogStory.describe_flow_step(@step_copy)
+        |> Map.put(:html, render_activity_unavailable(activity_context, target.id))
+      end)
 
     html =
-      case {flow_id, step.id} do
-        {@activity_flow_id, "activity-overview"} ->
-          render_activity_dashboard(activity_context, step.id)
-
-        {@activity_flow_id, "event-detail"} ->
-          render_activity_detail(activity_context)
-
-        {@activity_flow_id, "activity-invoice"} ->
-          render_activity_invoice(activity_context)
-
-        {@activity_flow_id, "activity-return"} ->
-          render_activity_dashboard(activity_context, step.id)
-
-        _ ->
-          render_target(step)
+      case step.id do
+        "activity-overview" -> render_activity_dashboard(activity_context, step.id)
+        "event-detail" -> render_activity_detail(activity_context)
+        "activity-invoice" -> render_activity_invoice(activity_context)
+        "activity-return" -> render_activity_dashboard(activity_context, step.id)
       end
 
     step
     |> AdminCatalogStory.describe_flow_step(@step_copy)
     |> Map.merge(%{html: html, alternatives: alternatives})
-  end
-
-  defp prepare_target(
-         %{entry_id: @event_detail_id, state: "unavailable"} = target,
-         @activity_flow_id,
-         activity_context
-       ) do
-    target
-    |> AdminCatalogStory.describe_flow_step(@step_copy)
-    |> Map.put(:html, render_activity_unavailable(activity_context, target.id))
-  end
-
-  defp prepare_target(target, _flow_id, _activity_context) do
-    target
-    |> Map.put_new_lazy(:id, fn ->
-      String.replace_prefix(target.entry_id, "screen.development.", "development-")
-    end)
-    |> AdminCatalogStory.describe_flow_step(@step_copy)
-    |> Map.put(:html, render_target(target))
-  end
-
-  defp render_target(%{entry_id: entry_id, state: state}) do
-    html =
-      Phoenix.LiveViewTest.__render_component__(
-        AccrueAdmin.Endpoint,
-        &AdminCatalogStory.render/1,
-        %{entry_id: entry_id, state: state, static_flow_step: true},
-        []
-      )
-
-    if entry_id == "screen.development.component-kitchen",
-      do: inline_kitchen_drawer(html),
-      else: html
-  end
-
-  defp inline_kitchen_drawer(html) do
-    html
-    |> Floki.parse_fragment!()
-    |> Floki.traverse_and_update(fn
-      {"template", attrs, children} = template ->
-        if {"data-phx-portal", "#ax-overlay-root"} in attrs do
-          static_drawer =
-            Floki.traverse_and_update(children, fn
-              {tag, attrs, children} when is_binary(tag) ->
-                {tag, Enum.reject(attrs, fn {name, _} -> String.starts_with?(name, "phx-") end),
-                 children}
-
-              node ->
-                node
-            end)
-
-          {"div", [{"inert", ""}], static_drawer}
-        else
-          template
-        end
-
-      node ->
-        node
-    end)
-    |> Floki.raw_html()
   end
 
   defp activity_context do
@@ -547,16 +440,4 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
     AdminCatalogStory.render_page(entry_id, state, body, compact?: true)
     |> Phoenix.HTML.safe_to_string()
   end
-
-  defp selected_flow(value) do
-    value = if is_atom(value), do: Atom.to_string(value), else: to_string(value || "")
-
-    case Enum.find(@flow_ids, fn id -> value in [id, tab_id(id)] end) do
-      nil -> hd(@flow_ids)
-      id -> id
-    end
-  end
-
-  defp tab_id("flow.activity-development-review"), do: "activity_development_review"
-  defp tab_id("flow.development-tool-inspection"), do: "development_tool_inspection"
 end

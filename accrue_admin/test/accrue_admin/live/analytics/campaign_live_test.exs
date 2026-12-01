@@ -33,9 +33,10 @@ defmodule AccrueAdmin.Live.Analytics.CampaignLiveTest do
   end
 
   describe "Dunning Timeline" do
-    test "direct and untrusted origins return through both Recovery links in current scope", %{
-      conn: conn
-    } do
+    test "direct and untrusted origins return through the Recovery breadcrumb in current scope",
+         %{
+           conn: conn
+         } do
       customer = insert_customer(%{owner_type: "Organization", owner_id: "org_allowed"})
       subscription_id = insert_subscription(customer).id
 
@@ -74,9 +75,6 @@ defmodule AccrueAdmin.Live.Analytics.CampaignLiveTest do
 
         expected = "/billing/analytics/recovery?org=allowed-org"
         assert length(Regex.scan(~r|href="#{Regex.escape(expected)}"|, html)) >= 2
-
-        assert html =~
-                 ~r|<a class="ax-link" href="#{Regex.escape(expected)}">Back to Recovery</a>|
 
         refute html =~ "evil.example"
       end)
@@ -117,7 +115,7 @@ defmodule AccrueAdmin.Live.Analytics.CampaignLiveTest do
         |> live("/billing/analytics/recovery/subscriptions/#{subscription_id}")
 
       assert heading_count(html, "h1") == 1
-      assert html =~ ~s(class="ax-card ax-summary-card")
+      assert html =~ ~s(data-component-group="detail-header-metadata-actions")
       assert data_attr_count(html, "data-ax-summary-list") == 1
 
       assert html =~ "Subscription"
@@ -150,7 +148,7 @@ defmodule AccrueAdmin.Live.Analytics.CampaignLiveTest do
         |> live("/billing/analytics/recovery/subscriptions/#{subscription_id}")
 
       assert heading_count(html, "h1") == 1
-      assert html =~ ~s(class="ax-card ax-summary-card")
+      assert html =~ ~s(data-component-group="detail-header-metadata-actions")
       assert data_attr_count(html, "data-ax-summary-list") == 1
       assert html =~ "No dunning history found"
       assert html =~ "ax-campaign-timeline"
@@ -191,7 +189,7 @@ defmodule AccrueAdmin.Live.Analytics.CampaignLiveTest do
 
       assert html =~ "In progress"
       assert html =~ "Step sent"
-      assert html =~ "Back to Recovery"
+      assert html =~ "Payment recovery"
       assert html =~ ~r|href="/billing/analytics/recovery\?window=7d"|
     end
 

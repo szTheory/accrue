@@ -533,7 +533,7 @@ test("@phase265-invoice follows the single scoped invoice action through its ope
     await setSettledThemeForScan(page, "light");
     await page.evaluate(() => document.fonts.ready);
     await expect(entry).toContainText(INVOICE_NUMBER);
-    await expect(entry).toContainText("All invoices in this account");
+    await expect(entry).not.toContainText("All invoices in this account");
     await expect(entry).toContainText("Showing 3 matching invoices");
     await expect(page.locator(invoiceRowSelector(viewport.width))).toBeVisible();
     const visibleRows = viewport.width <= 390
@@ -634,7 +634,7 @@ test("@phase265-invoice-search keeps account totals distinct from one matching r
   expect(profiles.every((profile) => profile === "accrue")).toBe(true);
 
   const story = page.locator("#psb-story-live");
-  await expect(story).toContainText("All invoices in this account");
+  await expect(story).not.toContainText("All invoices in this account");
   await expect(story).toContainText(/Open\s+3\s+Paid\s+1\s+Uncollectible\s+0/);
   await expect(story).toContainText("Showing 1 matching invoice");
   const matchingRows = story.locator("tbody tr[data-row-id]");

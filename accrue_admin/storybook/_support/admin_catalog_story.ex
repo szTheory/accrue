@@ -363,6 +363,13 @@ if Mix.env() != :prod do
       |> catalog_story_href(query_params)
     end
 
+    def catalog_story_href(%{id: id, tier: "Flow"}, query_params) do
+      id
+      |> AccrueAdmin.Storybook.FlowStory.path()
+      |> String.replace_prefix("/", "../")
+      |> with_query(Map.delete(query_params, "tab"))
+    end
+
     def catalog_story_href(%{story_refs: [story_ref | _]}, query_params)
         when is_binary(story_ref) and is_map(query_params) do
       unless String.starts_with?(story_ref, "storybook/pages/") or
@@ -381,14 +388,35 @@ if Mix.env() != :prod do
         |> String.replace_prefix("storybook/", "../")
         |> String.replace_suffix(".story.exs", "")
 
-      case Enum.to_list(query_params) do
-        [] -> href
-        params -> href <> "?" <> URI.encode_query(params)
-      end
+      with_query(href, query_params)
     end
 
     def catalog_story_href(%{id: entry_id}, _query_params) do
       raise ArgumentError, "catalog entry #{entry_id} does not declare a Storybook story"
+    end
+
+    defp with_query(href, query_params) when map_size(query_params) == 0, do: href
+    defp with_query(href, query_params), do: href <> "?" <> URI.encode_query(query_params)
+
+    @doc "Preserves preview links when a story renders one level deeper than its source page."
+    def nested_preview(rendered) do
+      rendered
+      |> Phoenix.HTML.Safe.to_iodata()
+      |> IO.iodata_to_binary()
+      |> Floki.parse_fragment!()
+      |> Floki.traverse_and_update(fn
+        {"a", attrs, children} ->
+          {"a",
+           Enum.map(attrs, fn
+             {"href", "../" <> _ = href} -> {"href", "../" <> href}
+             attr -> attr
+           end), children}
+
+        node ->
+          node
+      end)
+      |> Floki.raw_html()
+      |> Phoenix.HTML.raw()
     end
 
     @doc "Builds a mount-safe Storybook return link from a flow contract."
@@ -414,9 +442,9 @@ if Mix.env() != :prod do
     @doc "Builds a mount-safe relative link from an Area story to a catalog Screen or Flow."
     def area_child_href(entry, query_params \\ %{})
 
-    def area_child_href(%{story_refs: [story_ref | _]}, query_params)
+    def area_child_href(%{story_refs: [story_ref | _]} = entry, query_params)
         when is_binary(story_ref) and is_map(query_params) do
-      catalog_story_href(%{story_refs: [story_ref]}, query_params)
+      catalog_story_href(entry, query_params)
     end
 
     def area_child_href(%{id: entry_id}, _query_params) do
@@ -868,17 +896,6 @@ if Mix.env() != :prod do
           apply(AccrueAdmin.Storybook.Flows.ActivityDevelopment, :render, [assigns])
         end,
         %{},
-        []
-      )
-    end
-
-    defp render_story(%{tier: "Flow", id: "flow.development-tool-inspection"}, _state) do
-      Phoenix.LiveViewTest.__render_component__(
-        AccrueAdmin.Endpoint,
-        fn assigns ->
-          apply(AccrueAdmin.Storybook.Flows.ActivityDevelopment, :render, [assigns])
-        end,
-        %{entry_id: "flow.development-tool-inspection"},
         []
       )
     end

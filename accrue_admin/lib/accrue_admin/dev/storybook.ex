@@ -23,20 +23,43 @@ if Mix.env() != :prod do
     if PhoenixStorybook.enabled?() do
       @payment_sections ~w(payment_overview fee_breakdown refunds payment_activity payment_diagnostics payment_data)
       @registry_entries ~w(/components/component_registry /groups/component_groups)
-      defoverridable content_tree: 0, flat_list: 0, load_story: 1, find_entry_by_path: 1
+      alias AccrueAdmin.Storybook.FlowStory
+
+      defoverridable content_tree: 0,
+                     flat_list: 0,
+                     load_story: 1,
+                     find_entry_by_path: 1,
+                     storybook_path: 1
 
       def load_story("groups/payments/" <> slug) when slug in @payment_sections,
         do: super("sections/payment_detail/" <> slug)
 
-      def load_story(path), do: super(path)
+      def load_story(path), do: super(path |> FlowStory.source_path() |> String.trim_leading("/"))
+
+      def storybook_path(story), do: FlowStory.public_path(super(story))
 
       def find_entry_by_path("/groups/payments/" <> slug) when slug in @payment_sections,
         do: super("/sections/payment_detail/" <> slug)
 
+      def find_entry_by_path("/flows/" <> _ = path) do
+        case {super(FlowStory.source_path(path)), FlowStory.name(path)} do
+          {%PhoenixStorybook.StoryEntry{} = entry, name} when is_binary(name) ->
+            %{entry | path: path, name: name}
+
+          {entry, _name} ->
+            entry
+        end
+      end
+
       def find_entry_by_path(path), do: super(path)
 
       def flat_list do
-        Enum.reject(super(), fn entry ->
+        super()
+        |> Enum.map(fn entry ->
+          path = FlowStory.public_path(entry.path)
+          %{entry | path: path, name: FlowStory.name(path) || entry.name}
+        end)
+        |> Enum.reject(fn entry ->
           entry.path in @registry_entries or entry.path == "/areas" or
             String.starts_with?(entry.path, "/areas/")
         end)
@@ -55,6 +78,9 @@ if Mix.env() != :prod do
 
             %PhoenixStorybook.FolderEntry{path: "/pages"} = folder ->
               AccrueAdmin.Storybook.CatalogNavigation.screens(folder)
+
+            %PhoenixStorybook.FolderEntry{path: "/flows"} = folder ->
+              AccrueAdmin.Storybook.CatalogNavigation.flows(folder)
 
             entry ->
               entry

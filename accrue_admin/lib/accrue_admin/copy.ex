@@ -1040,8 +1040,7 @@ defmodule AccrueAdmin.Copy do
 
   def charge_prepare_refund_warning, do: "Prepare a refund before confirming."
 
-  def charge_refund_preview_note,
-    do: "Preview only — opens the static refund review. No refund will be submitted."
+  def charge_refund_preview_note, do: "Preview only"
 
   def charge_refund_result_example_label, do: "View refund result example"
 

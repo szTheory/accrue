@@ -30,13 +30,6 @@ defmodule AccrueAdmin.Storybook.Flows.Commercial do
 
   def function, do: &__MODULE__.render/1
 
-  def navigation do
-    [
-      {:coupon_review, "Coupon review", nil},
-      {:promotion_code_review, "Promotion-code review", nil}
-    ]
-  end
-
   def variations do
     [
       %Variation{id: :coupon_review, description: "Coupon review journey"},
@@ -48,6 +41,9 @@ defmodule AccrueAdmin.Storybook.Flows.Commercial do
     ["flow.coupon-review", "flow.promotion-code-review"]
     |> Enum.flat_map(&AdminCatalogStory.coverage_rows/1)
   end
+
+  def render(%{tab: nil} = assigns),
+    do: AccrueAdmin.Storybook.FlowStory.render_group(assigns, "commercial")
 
   def render(assigns) do
     flow_id = resolve_flow(assigns)

@@ -61,12 +61,6 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
 
   def function, do: &__MODULE__.render/1
 
-  def navigation,
-    do: [
-      {:invoice_journey, "Invoice investigation", nil},
-      {:payment_journey, "Payment and refund", nil}
-    ]
-
   def variations,
     do: [
       %Variation{id: :invoice_journey, description: "Invoice investigation journey"},
@@ -77,6 +71,9 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
     ["flow.invoice-investigation", "flow.payment-investigation"]
     |> Enum.flat_map(&AdminCatalogStory.coverage_rows/1)
   end
+
+  def render(%{tab: nil} = assigns),
+    do: AccrueAdmin.Storybook.FlowStory.render_group(assigns, "billing_records")
 
   def render(assigns) do
     flow_id = resolve_flow(assigns)

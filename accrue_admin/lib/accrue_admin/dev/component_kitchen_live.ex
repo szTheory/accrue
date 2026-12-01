@@ -1754,7 +1754,7 @@ if Mix.env() != :prod do
       assigns = %{current: props.current, __changed__: %{}}
 
       ~H"""
-      <Breadcrumbs.breadcrumbs group="Billing" items={[
+      <Breadcrumbs.breadcrumbs items={[
         %{label: "Customers", href: "/billing/customers"},
         %{label: @current}
       ]} />

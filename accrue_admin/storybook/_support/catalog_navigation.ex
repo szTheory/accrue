@@ -2,7 +2,48 @@ defmodule AccrueAdmin.Storybook.CatalogNavigation do
   @moduledoc false
 
   alias AccrueAdmin.Nav
+  alias AccrueAdmin.Storybook.FlowStory
   alias PhoenixStorybook.FolderEntry
+
+  def flows(folder) do
+    by_path = Map.new(folder.entries, &{&1.path, &1})
+
+    groups =
+      FlowStory.groups()
+      |> Enum.with_index(1)
+      |> Enum.map(fn {{slug, label, _renderer, flows}, index} ->
+        path = "/flows/" <> slug
+        group = Map.fetch!(by_path, FlowStory.source_folder(slug))
+        overview = Map.fetch!(by_path, path)
+        children = Map.new(group.entries, &{&1.path, &1})
+
+        stories =
+          flows
+          |> Enum.with_index(2)
+          |> Enum.map(fn {{_slug, title, id}, position} ->
+            child_path = FlowStory.path(id)
+            story = Map.fetch!(children, FlowStory.source_path(child_path))
+            %{story | name: title, index: position, path: child_path}
+          end)
+
+        %{
+          group
+          | path: path,
+            name: label,
+            index: index,
+            entries: [%{overview | name: "Overview", index: 1} | stories]
+        }
+      end)
+
+    group_paths =
+      Enum.flat_map(FlowStory.groups(), fn {slug, _, _, _} ->
+        ["/flows/" <> slug, FlowStory.source_folder(slug)]
+      end)
+
+    other = Enum.reject(folder.entries, &(&1.path in group_paths))
+
+    %{folder | entries: groups ++ other}
+  end
 
   def screens(folder) do
     entries = Map.new(folder.entries, &{&1.path, &1})
