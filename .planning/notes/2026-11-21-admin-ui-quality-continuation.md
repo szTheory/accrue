@@ -90,6 +90,8 @@ Order primary Screen entries like the Admin navigation. Nest record detail examp
 
 On subscription detail, identify the record as a subscription for the named customer. Lead with the current status, plan, quantity, next renewal or end, and available actions. Keep one route back to the originating list. Put authorization scope and supporting records behind the disclosure. Use a compact ID label and a specific accessible copy name.
 
+Use the same ID label on the payment overview whether the processor ID is present or missing. Show “Not recorded” when the local charge has no processor ID. The record ID remains available in diagnostics.
+
 ## Revised v1.71 proposal: adversarial Storybook slices
 
 **Status: approved 2026-11-21.** The owner approved the v1.71 direction and phase order after the kickoff review. v1.70 remains archived. The user’s direction keeps the Admin UI as an ongoing quality program: systematically inspect the existing job catalog in Phoenix Storybook, correct real task-flow misunderstandings, improve plain domain language and layout, and make shared primitives/patterns more coherent. Existing UI is clay to reshape. Do not call the interface complete because a milestone ends, and do not make a blanket screenshot count the goal.
