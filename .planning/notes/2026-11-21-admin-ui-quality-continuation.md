@@ -102,6 +102,14 @@ Give screen stories a clean starting state and linkable tabs for realistic outco
 
 Give collection filters one large spacing step below the heading or summary that precedes them. Align the filter group with the title and keep each label close to its field. Apply the same spacing to invoice controls rendered through the table.
 
+In Customers, keep the results focused on customer identity and the default payment method. Put Payment provider under More filters when the directory contains more than one provider category. Clear filters through their own controls. Use “Customer name, email, or ID” as the search hint. Give the default payment method choices the sidebar's borderless selected fill and match the search field's height. Label the copyable value “ID” under the customer's contact line and preserve the specific copy label. Show small and busy unfiltered directories as distinct Storybook cases. Match loading skeletons to the name, contact, ID, and payment-status layout of the loaded list. Use the shared empty-state layout for a failed read, explain the database connection issue, and show Retry.
+
+Use scenario tabs to move between full-screen examples. Keep generated section jump lists off screen stories. Put the catalog breadcrumb above the previews in Phoenix Storybook's styling. In Customer detail, make the Customers breadcrumb carry the scoped list return and its active filters. Keep a separate return link when the origin is a different screen.
+
+Use the shared detail breadcrumb and summary card for Customers, Subscriptions, and Invoices. Put subscription status, ID, plan, quantity, and renewal together under the customer name. Put invoice identity, balance, and collection together, with invoice actions immediately below the card.
+
+Use More filters for secondary collection controls. Start the shared results row with one count on the left, followed by active filter chips when present. Use the compact shape across collection chips, retaining resource-specific filters and preset choices. The Collection Controls pattern shows search, additional controls, active filters, and no matches. The Subscriptions Collection pattern shows the shared table and its loading, empty, error, and pagination states.
+
 ## Revised v1.71 proposal: adversarial Storybook slices
 
 **Status: approved 2026-11-21.** The owner approved the v1.71 direction and phase order after the kickoff review. v1.70 remains archived. The user’s direction keeps the Admin UI as an ongoing quality program: systematically inspect the existing job catalog in Phoenix Storybook, correct real task-flow misunderstandings, improve plain domain language and layout, and make shared primitives/patterns more coherent. Existing UI is clay to reshape. Do not call the interface complete because a milestone ends, and do not make a blanket screenshot count the goal.
