@@ -163,16 +163,21 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
           </ul>
         </details>
         <details :if={@payment?} class="psb psb:text-sm">
+          <summary class="psb psb:cursor-pointer psb:font-medium">Payment detail sections</summary>
+          <nav class="psb psb:mt-2 psb:flex psb:flex-wrap psb:gap-x-4 psb:gap-y-2" aria-label="Payment detail sections">
+            <a class={@storybook_link_classes} href="../sections/payment_detail/payment_overview">Payment overview</a>
+            <a class={@storybook_link_classes} href="../sections/payment_detail/fee_breakdown">Fee breakdown</a>
+            <a class={@storybook_link_classes} href="../sections/payment_detail/refunds">Refunds</a>
+            <a class={@storybook_link_classes} href="../sections/payment_detail/payment_activity">Payment activity</a>
+            <a class={@storybook_link_classes} href="../sections/payment_detail/payment_diagnostics">Payment diagnostics</a>
+            <a class={@storybook_link_classes} href="../sections/payment_detail/payment_data">Payment data (JSON)</a>
+          </nav>
+        </details>
+        <details :if={@payment?} class="psb psb:text-sm">
           <summary class="psb psb:cursor-pointer psb:font-medium">Payment patterns</summary>
           <nav class="psb psb:mt-2 psb:flex psb:flex-wrap psb:gap-x-4 psb:gap-y-2" aria-label="Payment patterns">
-            <a class={@storybook_link_classes} href="../groups/payments/payment_overview">Payment overview</a>
-            <a class={@storybook_link_classes} href="../groups/payments/fee_breakdown">Fee breakdown</a>
-            <a class={@storybook_link_classes} href="../groups/payments/refunds">Refunds</a>
             <a class={@storybook_link_classes} href="../groups/payments/refund_review">Refund review</a>
             <a class={@storybook_link_classes} href="../groups/payments/refund_outcome">Refund outcome</a>
-            <a class={@storybook_link_classes} href="../groups/payments/payment_activity">Payment activity</a>
-            <a class={@storybook_link_classes} href="../groups/payments/payment_diagnostics">Payment diagnostics</a>
-            <a class={@storybook_link_classes} href="../groups/payments/payment_data">Payment data (JSON)</a>
             <a class={@storybook_link_classes} href="../groups/payments/payment_views">Payment views</a>
             <a class={@storybook_link_classes} href="../groups/payments/active_filters">Active payment filters</a>
           </nav>

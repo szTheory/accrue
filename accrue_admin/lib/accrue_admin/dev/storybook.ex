@@ -21,14 +21,32 @@ if Mix.env() != :prod do
       color_mode_sandbox_dark_class: "ax-theme-dark-shim"
 
     if PhoenixStorybook.enabled?() do
-      # Keep the coverage reference accessible by URL while omitting it from navigation.
-      defoverridable content_tree: 0
+      @payment_sections ~w(payment_overview fee_breakdown refunds payment_activity payment_diagnostics payment_data)
+      defoverridable content_tree: 0, flat_list: 0, load_story: 1, find_entry_by_path: 1
+
+      def load_story("groups/payments/" <> slug) when slug in @payment_sections,
+        do: super("sections/payment_detail/" <> slug)
+
+      def load_story(path), do: super(path)
+
+      def find_entry_by_path("/groups/payments/" <> slug) when slug in @payment_sections,
+        do: super("/sections/payment_detail/" <> slug)
+
+      def find_entry_by_path(path), do: super(path)
+
+      def flat_list do
+        Enum.reject(super(), fn entry ->
+          entry.path == "/areas" or String.starts_with?(entry.path, "/areas/")
+        end)
+      end
 
       def content_tree do
         [root] = super()
 
         entries =
-          Enum.map(root.entries, fn
+          root.entries
+          |> Enum.reject(&(&1.path == "/areas"))
+          |> Enum.map(fn
             %PhoenixStorybook.FolderEntry{path: "/components"} = folder ->
               stories =
                 Enum.reject(folder.entries, &(&1.path == "/components/component_registry"))

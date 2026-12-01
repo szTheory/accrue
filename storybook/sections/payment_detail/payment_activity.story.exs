@@ -1,4 +1,4 @@
-defmodule AccrueAdmin.Storybook.Groups.Payments.PaymentActivity do
+defmodule AccrueAdmin.Storybook.Sections.PaymentDetail.PaymentActivity do
   @moduledoc false
   use PhoenixStorybook.Story, :page
 

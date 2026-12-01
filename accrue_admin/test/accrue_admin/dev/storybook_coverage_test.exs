@@ -1147,30 +1147,41 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert AccrueAdmin.Dev.Storybook.find_entry_by_path(registry_path)
   end
 
-  test "native Storybook navigation lists flows, screens, domains, patterns, and primitives" do
-    root = Path.expand("../../../../", __DIR__)
-
-    [storybook_root] =
-      PhoenixStorybook.Entries.content_tree(content_path: Path.join(root, "storybook"))
+  test "Storybook lists Sections under their screen and preserves the earlier links" do
+    alias AccrueAdmin.Dev.Storybook
+    [storybook_root] = Storybook.content_tree()
 
     folders = Enum.filter(storybook_root.entries, &is_struct(&1, PhoenixStorybook.FolderEntry))
     components = Enum.find(folders, &(&1.path == "/components"))
     groups = Enum.find(folders, &(&1.path == "/groups"))
-    area = Enum.find(folders, &(&1.path == "/areas"))
+    sections = Enum.find(folders, &(&1.path == "/sections"))
     pages = Enum.find(folders, &(&1.path == "/pages"))
     flows = Enum.find(folders, &(&1.path == "/flows"))
 
-    tiers = [flows, pages, area, groups, components]
+    tiers = [flows, pages, sections, groups, components]
 
     assert Enum.map(tiers, &{&1.name, &1.index}) == [
              {"Flows", 1},
              {"Screens", 2},
-             {"Billing domains", 3},
+             {"Sections", 3},
              {"Patterns", 4},
              {"Primitives", 5}
            ]
 
-    assert Enum.all?(area.entries, &is_struct(&1, PhoenixStorybook.StoryEntry))
+    assert [payment_detail] = sections.entries
+    assert payment_detail.name == "Payment detail"
+
+    for %{path: path} <- payment_detail.entries do
+      old_path = "/groups/payments/" <> Path.basename(path)
+      assert %{path: ^path} = Storybook.find_entry_by_path(old_path)
+      assert {:ok, story} = Storybook.load_story(String.trim_leading(old_path, "/"))
+      assert Storybook.storybook_path(story) == path
+    end
+
+    refute Enum.any?(folders, &(&1.path == "/areas"))
+    refute Enum.any?(Storybook.flat_list(), &String.starts_with?(&1.path, "/areas/"))
+    refute Storybook.find_entry_by_path("/areas/overview")
+    assert Storybook.find_entry_by_path("/areas/billing_records")
 
     component_groups = Enum.find(groups.entries, &(&1.path == "/groups/component_groups"))
     assert component_groups.name == "Pattern contracts"

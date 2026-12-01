@@ -87,13 +87,13 @@ if Mix.env() != :prod do
       "storybook/groups/sidebar.story.exs" => "pattern.group.page-header-actions-breadcrumbs",
       "storybook/groups/audit_event_filters.story.exs" =>
         "pattern.group.toolbar-search-filter-sort",
-      "storybook/groups/payments/payment_overview.story.exs" =>
-        "pattern.group.detail-header-metadata-actions",
-      "storybook/groups/payments/fee_breakdown.story.exs" => "screen.payment.detail",
-      "storybook/groups/payments/payment_diagnostics.story.exs" => "screen.payment.detail",
-      "storybook/groups/payments/payment_activity.story.exs" => "screen.payment.detail",
-      "storybook/groups/payments/payment_data.story.exs" => "screen.payment.detail",
-      "storybook/groups/payments/refunds.story.exs" => "screen.payment.detail",
+      "storybook/sections/payment_detail/payment_overview.story.exs" => "screen.payment.detail",
+      "storybook/sections/payment_detail/fee_breakdown.story.exs" => "screen.payment.detail",
+      "storybook/sections/payment_detail/payment_diagnostics.story.exs" =>
+        "screen.payment.detail",
+      "storybook/sections/payment_detail/payment_activity.story.exs" => "screen.payment.detail",
+      "storybook/sections/payment_detail/payment_data.story.exs" => "screen.payment.detail",
+      "storybook/sections/payment_detail/refunds.story.exs" => "screen.payment.detail",
       "storybook/groups/payments/refund_review.story.exs" => "screen.payment.detail",
       "storybook/groups/payments/refund_outcome.story.exs" => "screen.payment.detail",
       "storybook/groups/payments/payment_views.story.exs" =>

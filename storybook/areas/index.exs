@@ -6,7 +6,6 @@ defmodule AccrueAdmin.Storybook.Areas.Index do
   def folder_index, do: 3
   def folder_open?, do: true
 
-  def entry("overview"), do: [name: "Browse billing domains", index: 1]
   def entry("customer_billing"), do: [name: "Customers and subscriptions", index: 2]
   def entry("investigation"), do: [name: "Subscription investigation", index: 3]
   def entry("billing_records"), do: [name: "Invoices and payments", index: 4]

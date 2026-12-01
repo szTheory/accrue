@@ -1,4 +1,4 @@
-defmodule AccrueAdmin.Storybook.Groups.Payments.Refunds do
+defmodule AccrueAdmin.Storybook.Sections.PaymentDetail.Refunds do
   @moduledoc false
   use PhoenixStorybook.Story, :page
 
@@ -13,6 +13,7 @@ defmodule AccrueAdmin.Storybook.Groups.Payments.Refunds do
     {:pending, "Refund pending"},
     {:empty, "No refunds recorded"},
     {:fully_refunded, "Fully refunded"},
+    {:unsupported_processor, "Processor does not support refunds"},
     {:zero_refundable, "Zero-amount record"},
     {:multiple, "Two refunds with different statuses"}
   ]
@@ -36,6 +37,11 @@ defmodule AccrueAdmin.Storybook.Groups.Payments.Refunds do
     assigns = assign(assigns, sample: sample, refunds: refunds)
 
     ~H"""
+    <p class="psb psb:mb-4 psb:text-sm">
+      <a class="psb psb:font-medium psb:text-indigo-600 psb:dark:text-sky-400 psb:hover:underline" href="../../pages/payments/payment_detail">
+        Open Payment detail
+      </a>
+    </p>
     <PreviewSurface.preview_surface>
       <ChargeLive.payment_refunds charge={@sample.charge} customer={@sample.customer} refunds={@refunds} />
     </PreviewSurface.preview_surface>
@@ -45,6 +51,7 @@ defmodule AccrueAdmin.Storybook.Groups.Payments.Refunds do
   defp specimen("pending"), do: :result_pending
   defp specimen("empty"), do: :missing_evidence
   defp specimen("fully_refunded"), do: :fully_refunded
+  defp specimen("unsupported_processor"), do: :unsupported_processor
   defp specimen("zero_refundable"), do: :zero_refundable
   defp specimen("multiple"), do: :result_pending
   defp specimen(_), do: :questioned_payment
