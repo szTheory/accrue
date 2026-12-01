@@ -40,13 +40,21 @@ defmodule AccrueAdmin.Storybook.Components.FilterField do
 
     webhook = %{id: :source_webhook_event_id, label: "Linked webhook ID", placeholder: "evt_…"}
 
+    live_mode = %{
+      id: :livemode,
+      type: :segmented,
+      label: "Live mode",
+      options: [{"", "All"}, {"true", "Live"}, {"false", "Test"}]
+    }
+
     [
       example(:search, "Empty event search", search),
       example(:search_with_value, "Search by event type", search, "invoice.paid"),
       example(:actor, "Recorded by anyone", actor),
       example(:actor_selected, "Recorded by a webhook", actor, "webhook"),
       example(:record_type, "Invoice record type", record, "Invoice"),
-      example(:webhook_id, "Linked webhook ID", webhook, "evt_1Qv8Mn2Kp6Lr4Tx9")
+      example(:webhook_id, "Linked webhook ID", webhook, "evt_1Qv8Mn2Kp6Lr4Tx9"),
+      example(:live_mode, "Webhook test deliveries", live_mode, "false")
     ]
   end
 

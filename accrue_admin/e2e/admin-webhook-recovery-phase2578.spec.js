@@ -162,7 +162,7 @@ async function alignTargetBelowProductTopbar(page, selector) {
   return page.locator(selector).evaluate(async (target) => {
     const scroller = document.querySelector("#psb-live-container");
     if (!scroller) throw new Error("Webhook Storybook capture found no #psb-live-container scrollport");
-    const shell = target.closest("#accrue-admin-shell");
+    const shell = target.closest(".ax-shell[data-admin-profile]");
     const topbar = shell?.querySelector(".ax-topbar");
     const targetBefore = target.getBoundingClientRect();
     const scrollport = scroller.getBoundingClientRect();
@@ -233,9 +233,9 @@ async function inspectBrand(page, expectedTheme, expectedViewportWidth, { requir
     { timeout: 5_000, intervals: [50, 100, 200] }
   ).toBe(0);
   const result = await page.evaluate(() => {
-    const shell = document.querySelector("#accrue-admin-shell");
+    const shell = document.querySelector(".ax-shell[data-admin-profile]");
     const heading = document.querySelector("main h1");
-    const navigation = document.querySelector("#admin-navigation");
+    const navigation = shell?.querySelector('[id^="admin-navigation"]');
     const panel = document.querySelector(".ax-page") || document.querySelector("main");
     const selectedControl = document.querySelector('[data-theme-target][aria-checked="true"]');
     const lightMark = document.querySelector(".ax-sidebar-logo-profile-light");
@@ -358,7 +358,7 @@ async function capture(page, testInfo, captures, id, scenario, visibleRegions, f
       document.querySelector("#psb-colormode-dropdown")?.dataset.psbSelectedMode ||
       document.documentElement.dataset.theme ||
       null,
-    brandProfile: document.querySelector("#accrue-admin-shell")?.dataset.adminProfile || null
+    brandProfile: document.querySelector(".ax-shell[data-admin-profile]")?.dataset.adminProfile || null
   }));
   captures.push({
     id: `${captureStage}-${id}`,
@@ -413,12 +413,12 @@ test.describe("Phase 257.8 webhook recovery identity and replay review", () => {
     await expect(page.locator('[data-flow-entry="flow.webhook-recovery"]')).toBeVisible();
     await setSettledThemeForScan(page, "light");
     await expect(page.locator("#psb-colormode-dropdown")).toHaveAttribute("data-psb-selected-mode", "light");
-    await expect(page.locator("#accrue-admin-shell").first()).toHaveAttribute("data-admin-profile", "accrue");
+    await expect(page.locator(".ax-shell[data-admin-profile]").first()).toHaveAttribute("data-admin-profile", "accrue");
     const brandCheck = await inspectBrand(page, "light", 1280, { requireBrandMark: false });
 
     const steps = await page.locator('[data-flow-entry="flow.webhook-recovery"] [data-flow-step]')
       .evaluateAll((elements) => elements.map((element) => ({ id: element.id, text: element.innerText })));
-    const profiles = await page.locator("#accrue-admin-shell")
+    const profiles = await page.locator(".ax-shell[data-admin-profile]")
       .evaluateAll((elements) => elements.map((element) => element.dataset.adminProfile));
     expect(profiles).toEqual(Array(steps.length - 1).fill("accrue"));
     expect(steps.map((step) => step.id)).toEqual([
@@ -439,7 +439,7 @@ test.describe("Phase 257.8 webhook recovery identity and replay review", () => {
     const returnLink = page.locator(
       '[data-flow-entry="flow.webhook-recovery"] [aria-label="Recovery and return"] [data-catalog-return="screen.webhook.collection"]'
     );
-    await expect(confirmation.locator("#accrue-admin-shell")).toHaveCount(0);
+    await expect(confirmation.locator(".ax-shell")).toHaveCount(0);
     const eventId = "evt_1Qv8Mn2Kp6Lr4Tx9";
     const deliveryId = "9dfd4730-3b71-4c8f-8454-3a2214c1e2e4";
     const visibleEntryIds = await entry.locator("[data-row-id]:visible")
@@ -462,12 +462,11 @@ test.describe("Phase 257.8 webhook recovery identity and replay review", () => {
     await expect(outcome).toContainText("Dispatch result could not be confirmed.");
     await expect(outcome).toContainText(deliveryId);
     await expect(unavailable.locator("[data-role='webhook-unavailable']"))
-      .toContainText("current status and ownership are unknown");
+      .toContainText("Try again to check this delivery’s current status and attempt history.");
     await expect(returned).toContainText("Needs replay");
     await expect(returnLink)
       .toHaveAttribute("href", "../pages/audit_delivery?tab=webhook_collection_default");
-    await expect(page.locator('[data-flow-entry="flow.webhook-recovery"]'))
-      .toContainText("A queue request is not proof of provider receipt or processing.");
+    await expect(inspection).toContainText("Queue acceptance does not confirm processing.");
 
     const captureStep = async (id, locator, region) => {
       const scrollDiagnostic = await scrollLiveContainerTo(page, locator);

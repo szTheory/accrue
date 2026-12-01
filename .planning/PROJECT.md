@@ -39,6 +39,8 @@ v1.49 **Realistic Demo App & Adoption Evidence** shipped on **2026-06-02**. The 
 
 **Latest completed milestone:** v1.72 Admin Invoice Investigation and Storybook Reliability is archived locally. It restored composed walkthrough controls and reorganized invoice detail around the balance, collection terms, and line items. [Audit](milestones/v1.72-MILESTONE-AUDIT.md)
 
+**Active milestone:** v1.73 Admin UI Consistency. The owner approved mapping the shared Admin patterns, piloting the approach on failed webhook delivery, then applying the findings to collections and record details. Use role names such as support staff, billing admins, and engineers when they identify who does the work. Describe what that person is trying to do in Admin and Storybook. [Roadmap](ROADMAP.md#v173-admin-ui-consistency) · [Requirements](REQUIREMENTS.md)
+
 **Previous milestone: v1.68 — UI Storybook Stress Testing, completed 2026-11-04.** All 22 requirements remain complete across Phases 252–254 (34 plans). See the [v1.68 archive](milestones/v1.68-ROADMAP.md), [requirements](milestones/v1.68-REQUIREMENTS.md), and [phase evidence](milestones/v1.68-phases/).
 
 **Previous milestone: v1.67 — Integration & CI Green, shipped 2026-10-26, released as 1.7.0.** All 12 requirements are Complete across Phases 249–251 (32 plans). What it delivered:
@@ -61,7 +63,7 @@ v1.49 **Realistic Demo App & Adoption Evidence** shipped on **2026-06-02**. The 
 
 **Scope and evidence:** Existing Admin jobs and Phoenix Storybook, using the current JTBD inventory and v1.71 closeout evidence. Preserve the owner-scoped return path, static preview safety, and mounted behavior. Review the invoice explanation before choosing changes and preserve uncertainty where the record does not establish a reason. The work queue, CLI/API, Portal work, and new billing capabilities require separate scope. See the [archived roadmap](milestones/v1.72-ROADMAP.md), [requirements](milestones/v1.72-REQUIREMENTS.md), and [working priorities](notes/2026-11-21-admin-ui-quality-continuation.md#v172-kickoff-and-next-priorities).
 
-**Next milestone candidate:** Webhooks failed delivery and replay. Scope awaits the kickoff decision. [Ranking](milestones/v1.72-phases/268-seeded-storybook-review-and-next-admin-priority/268-NEXT-JOB.md)
+**Follow-up:** The failed webhook delivery review opens v1.73. [Ranking](milestones/v1.72-phases/268-seeded-storybook-review-and-next-admin-priority/268-NEXT-JOB.md)
 
 ## Completed Milestone: v1.71 Systematic Admin UI Quality
 
@@ -1270,4 +1272,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-29 after the v1.72 archive.*
+*Last updated: 2026-11-30 at the v1.73 kickoff.*

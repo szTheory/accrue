@@ -852,7 +852,8 @@ defmodule AccrueAdmin.Components.DataTable do
 
     ~H"""
     <div class={["ax-data-table-filter", filter_field_class(@field)]}>
-      <label :if={@type != :checkbox_group} for={@id} class="ax-label"><%= field_label(@field) %></label>
+      <label :if={@type not in [:checkbox_group, :segmented]} for={@id} class="ax-label"><%= field_label(@field) %></label>
+      <span :if={@type == :segmented} class="ax-label" aria-hidden="true"><%= field_label(@field) %></span>
       <div class={@type in [:search, :select] && "ax-filter-field-control"}>
         <Icon.icon :if={@type == :search} name={:search} size="sm" class="ax-filter-field-search-icon" />
         <.filter_input id={@id} field={@field} value={@value} focus_key={field_param(@field)} static_preview?={@static_preview?} />

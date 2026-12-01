@@ -6679,12 +6679,33 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
            ]
 
     [entry, inspection, confirmation, outcome, unavailable, returned] = steps
+    ids = Floki.attribute(document, "[id]", "id")
+    assert Enum.uniq(ids) == ids
+
+    for step <- steps,
+        attribute <- ~w(for list aria-controls),
+        target <- Floki.attribute(step, "[#{attribute}]", attribute) do
+      assert target in Floki.attribute(step, "[id]", "id"),
+             "expected #{attribute}=#{target} to resolve within its step"
+    end
+
     event_id = "evt_1Qv8Mn2Kp6Lr4Tx9"
     delivery_id = "9dfd4730-3b71-4c8f-8454-3a2214c1e2e4"
 
     assert Floki.text(entry) =~ event_id
     assert Floki.text(inspection) =~ event_id
     assert Floki.text(inspection) =~ delivery_id
+    assert Floki.text(inspection) =~ "Connection timed out while processing the event"
+
+    [replay_review] = Floki.find(inspection, "a[data-static-action='review-replay']")
+    assert Floki.attribute(replay_review, "href") == ["#webhook-confirmation"]
+    assert Floki.find(inspection, "button[phx-click='prepare_replay']") == []
+
+    assert entry
+           |> Floki.attribute("a[aria-label^='View webhook delivery']", "href")
+           |> Enum.uniq() ==
+             ["#webhook-review"]
+
     assert Floki.text(confirmation) =~ event_id
     assert Floki.text(confirmation) =~ delivery_id
     assert Floki.find(confirmation, "[data-static-flow-confirmation]") != []
@@ -6798,7 +6819,10 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
              "Inspect its current status and history before deciding what to do next."
 
     assert unavailable_html =~ ~s(data-role="webhook-unavailable")
-    assert unavailable_html =~ "Its current status and ownership are unknown."
+
+    assert unavailable_html =~
+             "Try again to check this delivery’s current status and attempt history."
+
     assert ambiguous_html =~ "Replay unavailable"
     refute ambiguous_html =~ ~s(data-role="replay-single")
     assert non_replayable_html =~ "Replay is unavailable while this webhook is Succeeded."

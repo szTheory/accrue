@@ -109,7 +109,7 @@ defmodule AccrueAdmin.WebhookLiveTest do
     refute html =~ "Replay eligibility"
     refute html =~ "Dispatch / retry lifecycle"
     refute html =~ "Derived ledger rows"
-    assert data_attr_count(html, "data-ax-summary-list") == 1
+    assert data_attr_count(html, "data-ax-summary-list") == 2
     assert data_attr_count(html, "data-ax-action-band") == 1
     assert data_attr_count(html, "data-ax-primary-action") == 1
     assert data_attr_count(html, "data-ax-related-resources") == 1
@@ -125,12 +125,20 @@ defmodule AccrueAdmin.WebhookLiveTest do
           "Endpoint",
           "Received / processed",
           "Livemode",
-          "Failure"
+          "Last error"
         ] do
       assert html =~ label
     end
 
     assert html =~ "processor timeout"
+
+    [facts, replay] =
+      html
+      |> Floki.parse_document!()
+      |> Floki.find(".ax-summary-list-compact, [data-ax-action-band]")
+
+    assert Floki.text(facts) =~ "processor timeout"
+    assert Floki.text(replay) =~ "Replay webhook"
     refute html =~ "data-role=\"webhook-payload\""
 
     assert has_element?(view, "[data-ax-primary-action]", "Replay webhook")
@@ -221,6 +229,7 @@ defmodule AccrueAdmin.WebhookLiveTest do
     assert activity_html =~ "Webhook attempt history"
     assert activity_html =~ "Derived event count"
     assert activity_html =~ "Attempts"
+    assert activity_html =~ ~r/>Attempts<\/dt>\s*<dd class="ax-summary-list-value">3<\/dd>/
     assert activity_html =~ "data-time-display"
     assert length(Floki.find(Floki.parse_document!(activity_html), "[data-time-display]")) >= 2
     assert activity_html =~ "Attempt 3/25"

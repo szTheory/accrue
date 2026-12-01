@@ -16,6 +16,7 @@ defmodule AccrueAdmin.Live.WebhookLive do
     Detail,
     DetailDrawer,
     Disclosure,
+    EmptyState,
     FlashGroup,
     IdBadge,
     JsonViewer,
@@ -222,11 +223,28 @@ defmodule AccrueAdmin.Live.WebhookLive do
 
         <FlashGroup.flash_group flashes={@flashes} />
 
-        <div :if={@detail_unavailable?} class="ax-card ax-data-table-unavailable" data-role="webhook-unavailable" role="alert">
-          <p class="ax-heading">Webhook history unavailable</p>
-          <p class="ax-body">This delivery and its local attempt history could not be loaded. Its current status and ownership are unknown.</p>
-          <button type="button" phx-click="retry_read" class="ax-button ax-button-secondary" data-role="retry-webhook-read">Retry read</button>
-        </div>
+        <EmptyState.empty_state
+          :if={@detail_unavailable?}
+          icon={:exclamation_triangle}
+          title="Webhook history unavailable"
+          body="Try again to check this delivery’s current status and attempt history."
+          class="ax-card ax-data-table-read-error"
+          data-role="webhook-unavailable"
+          role="alert"
+        >
+          <:actions>
+            <button type="button" phx-click="retry_read" class="ax-button ax-button-secondary" data-role="retry-webhook-read">Retry read</button>
+          </:actions>
+        </EmptyState.empty_state>
+
+        <Detail.summary_list
+          :if={@webhook}
+          class="ax-summary-list-compact"
+          rows={[
+            %{label: "Endpoint", value: humanize(@webhook.endpoint)},
+            %{label: "Last error", value: failure_summary(@attempt_history) || if(replayable?(@webhook), do: "No error recorded")}
+          ] |> Enum.reject(&is_nil(&1.value))}
+        />
 
         <section :if={@webhook} class="ax-detail-section" data-ax-action-band>
           <header class="ax-detail-section-head">
@@ -522,18 +540,19 @@ defmodule AccrueAdmin.Live.WebhookLive do
 
   defp summary_rows(webhook, attempts, derived_events, mount_path, owner_scope, loaded?) do
     [
-      %{label: "Endpoint", value: humanize(webhook.endpoint)},
       %{
         label: "Received / processed",
         value: timestamp_pair(webhook.received_at, webhook.processed_at, webhook.id)
       },
-      %{label: "Attempts", value: if(loaded?, do: Integer.to_string(length(attempts)))},
+      %{
+        label: "Attempts",
+        value: if(loaded?, do: Integer.to_string(Enum.reduce(attempts, 0, &(&1.attempt + &2))))
+      },
       %{
         label: "Event feed",
         value: events_href(mount_path, webhook.id, derived_events, owner_scope)
       },
       %{label: "Livemode", value: mode_label(webhook.livemode)},
-      %{label: "Failure", value: failure_summary(attempts)},
       %{
         label: "Derived event count",
         value: if(loaded?, do: Integer.to_string(length(derived_events)))

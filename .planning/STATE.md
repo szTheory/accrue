@@ -1,28 +1,25 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.72
-status: Awaiting next milestone
-stopped_at: v1.72 audited and archived locally
-last_updated: "2026-12-01T03:44:06.482Z"
-last_activity: 2026-11-29
-last_activity_desc: Milestone v1.72 completed and archived
-state_head: a476e4eaf90d502fcbb83ccb4fe6c4e1eba213a4
+milestone: v1.73
+milestone_name: Admin UI Consistency
+status: planning
+last_updated: "2026-12-01T04:33:06Z"
+last_activity: 2026-11-30
+current_phase: 270
+current_phase_name: Collection controls and results
 progress:
-  total_phases: 3
-  completed_phases: 3
-  total_plans: 4
-  completed_plans: 4
-  percent: 100
-milestone_name: Admin Invoice Investigation and Storybook Reliability
-current_phase: 268
-current_phase_name: Seeded Storybook review and next Admin priority
+  total_phases: 4
+  completed_phases: 1
+  total_plans: 1
+  completed_plans: 1
+  percent: 25
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-29)
+See: .planning/PROJECT.md (updated 2026-11-30)
 
 **Core value:** A Phoenix developer can install Accrue and its companion admin UI and launch a real SaaS with subscription billing on day one, without avoidable integration or release risk.
 **Cross-project knowledge:** [Scrypath handoff verification](notes/2026-11-18-scrypath-handoff-verification.md) records the locally verified UI, Storybook, and dependency lessons; its confirmed token-parity and dependency findings are tracked in the pending todos below.
@@ -33,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-29)
 **Previous Admin milestone:** v1.70 Admin UI Quality Continuation is archived locally. [Milestone audit](milestones/v1.70-MILESTONE-AUDIT.md)
 **Accepted evidence limit:** Phase 257.13 remains `gaps_found`: six of 142 assigned visual cases have exact current visual-region matches and 136 remain unassessed. The owner accepted this limit on 2026-11-20. Operator comprehension remains unmeasured and nonblocking under the approved automated-check and independent-review contract.
 **Delivery boundary:** Local implementation, verification and milestone archive. The mounted browser and refund checks used isolated test data and the Fake processor.
-**Next action:** Prepare the Webhooks failed-delivery and replay proposal for the next milestone kickoff. The [seeded invoice review](milestones/v1.72-phases/268-seeded-storybook-review-and-next-admin-priority/268-OWNER-REVIEW.md) is complete. The [ranked next job](milestones/v1.72-phases/268-seeded-storybook-review-and-next-admin-priority/268-NEXT-JOB.md) and [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md) carry forward. The [Phase 263 flags](milestones/v1.71-phases/263-payment-refund-action-visibility-and-flow-parity/263-VERIFICATION.md) retain their prior disposition.
+**Next action:** Use the [shared pattern inventory](phases/269-admin-pattern-inventory-and-webhook-replay/269-INVENTORY.md) to align collection controls in Phase 270. The [Webhooks pilot](phases/269-admin-pattern-inventory-and-webhook-replay/269-VERIFICATION.md) passed. The [Phase 263 flags](milestones/v1.71-phases/263-payment-refund-action-visibility-and-flow-parity/263-VERIFICATION.md) retain their prior disposition.
 
 [Pre-kickoff worktree checkpoint and wider verification findings](notes/2026-11-21-pre-milestone-worktree-checkpoint.md)
 
@@ -55,10 +52,10 @@ The owner accepted the specific visual-evidence deferral on 2026-11-20 to unbloc
 
 ## Current Position
 
-Phase: Milestone v1.72 complete
+Phase: 270 of 272 (Collection controls and results)
 Plan: —
-Status: Awaiting next milestone
-Last activity: 2026-11-29 — Milestone v1.72 completed and archived
+Status: Ready to plan
+Last activity: 2026-11-30 — Verified the Webhooks pilot
 
 ## Performance Metrics
 

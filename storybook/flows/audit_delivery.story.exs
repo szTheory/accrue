@@ -24,10 +24,10 @@ defmodule AccrueAdmin.Storybook.Flows.AuditDelivery do
        "Go back to the same filtered results to review the next invoice payment event."},
     "webhook-entry" =>
       {"Find the delivery that needs replay",
-       "Open Needs replay and use the processor event ID or delivery ID from the investigation to find the affected row."},
+       "In Needs replay, match the event ID on the row and open the delivery."},
     "webhook-review" =>
       {"Review the failure before replaying",
-       "Confirm the delivery ID and endpoint, then read the recorded failure and attempt history to decide whether replay is appropriate."},
+       "Check the endpoint and last recorded error, then open Activity if you need the attempt history."},
     "webhook-confirmation" =>
       {"Confirm the delivery and endpoint",
        "Confirm the delivery and endpoint before sending it back to the queue. The dialog shows the target and any verification required to proceed."},
@@ -161,18 +161,83 @@ defmodule AccrueAdmin.Storybook.Flows.AuditDelivery do
         []
       )
 
-    if entry_id in ["screen.event.collection", "screen.event.detail"] do
-      return_story_href = if entry_id == "screen.event.detail", do: "#event-return"
+    cond do
+      entry_id in ["screen.event.collection", "screen.event.detail"] ->
+        return_story_href = if entry_id == "screen.event.detail", do: "#event-return"
 
-      safe_story_links(
-        html,
-        "../pages/audit_delivery?tab=event_invoice_subject",
-        return_story_href
-      )
-    else
-      html
+        safe_story_links(
+          html,
+          "../pages/audit_delivery?tab=event_invoice_subject",
+          return_story_href
+        )
+
+      entry_id in ["screen.webhook.collection", "screen.webhook.detail"] ->
+        render_webhook_preview(html, step_id)
+
+      true ->
+        html
     end
   end
+
+  defp render_webhook_preview(html, step_id) do
+    document = Floki.parse_document!(html)
+    ids = Map.new(Floki.attribute(document, "[id]", "id"), &{&1, &1 <> "-" <> step_id})
+
+    document
+    |> Floki.traverse_and_update(fn {tag, attrs, children} ->
+      attrs = Enum.map(attrs, &scope_webhook_attribute(&1, ids))
+      webhook_preview_action(tag, attrs, children, step_id)
+    end)
+    |> Floki.raw_html()
+  end
+
+  defp scope_webhook_attribute({key, value}, ids)
+       when key in ~w(id for list form headers aria-controls aria-labelledby aria-describedby aria-details aria-owns aria-activedescendant data-overlay-panel-id) do
+    {key, value |> String.split() |> Enum.map_join(" ", &Map.get(ids, &1, &1))}
+  end
+
+  defp scope_webhook_attribute({key, "#" <> target}, ids)
+       when key in ~w(href phx-target data-focus-trap-fallback data-focus-trap-initial data-focus-trap-return-to),
+       do: {key, "#" <> Map.get(ids, target, target)}
+
+  defp scope_webhook_attribute({"name", "admin-time-preference" = name}, ids),
+    do: {"name", Map.get(ids, name, name)}
+
+  defp scope_webhook_attribute(attribute, _ids), do: attribute
+
+  defp webhook_preview_action("button", attrs, children, step_id) do
+    case List.keyfind(attrs, "data-role", 0) do
+      {"data-role", "replay-single"} when step_id == "webhook-review" ->
+        attrs = List.keydelete(attrs, "phx-click", 0) |> List.keydelete("type", 0)
+
+        {"a",
+         [{"href", "#webhook-confirmation"}, {"data-static-action", "review-replay"} | attrs],
+         children}
+
+      {"data-role", "retry-webhook-read"} ->
+        {"button", [{"disabled", "disabled"} | List.keydelete(attrs, "phx-click", 0)], children}
+
+      _ ->
+        {"button", attrs, children}
+    end
+  end
+
+  defp webhook_preview_action("a", attrs, children, step_id) do
+    case {List.keyfind(attrs, "aria-label", 0), List.keyfind(attrs, "href", 0)} do
+      {{"aria-label", "View webhook delivery: " <> _}, {"href", source_href}}
+      when step_id in ["webhook-entry", "webhook-return"] ->
+        {"a",
+         [
+           {"data-source-href", source_href}
+           | List.keyreplace(attrs, "href", 0, {"href", "#webhook-review"})
+         ], children}
+
+      _ ->
+        {"a", attrs, children}
+    end
+  end
+
+  defp webhook_preview_action(tag, attrs, children, _step_id), do: {tag, attrs, children}
 
   defp safe_story_links(html, invoice_story_href, return_story_href \\ nil) do
     html

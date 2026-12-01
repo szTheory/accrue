@@ -28,6 +28,20 @@
 - ✅ **v1.70 Admin UI Quality Continuation** — Phases 259–261 (completed locally 2026-11-21) — [archive](milestones/v1.70-ROADMAP.md)
 - ✅ **v1.71 Systematic Admin UI Quality** — Phases 262–265 (completed locally 2026-11-25) — [archive](milestones/v1.71-ROADMAP.md)
 - ✅ **v1.72 Admin Invoice Investigation and Storybook Reliability** — Phases 266–268 (completed locally 2026-11-29) — [archive](milestones/v1.72-ROADMAP.md)
+- **v1.73 Admin UI Consistency** — Phases 269–272 (active)
+
+## v1.73 Admin UI Consistency
+
+Start from the existing Admin inventory. Make shared patterns consistent when they serve the same job, and record the reason for any variant. Use realistic Storybook examples at each phase. Preserve scope, permissions, and uncertainty in mounted Admin.
+
+| Phase | Goal | Success criteria | Requirements |
+|---|---|---|---|
+| 269. Admin pattern inventory and Webhooks pilot | Find, inspect, and return from a failed delivery | Completed. [Shared patterns](phases/269-admin-pattern-inventory-and-webhook-replay/269-INVENTORY.md) · [Webhooks verification](phases/269-admin-pattern-inventory-and-webhook-replay/269-VERIFICATION.md) | CONS-01, CONS-02 |
+| 270. Collection controls and results | Find and narrow billing records consistently | Share the layout for search, More filters, results counts, and collection states. Preserve controls that serve different jobs, with representative examples in Storybook. | CONS-03 |
+| 271. Record details and actions | Identify a record and act with context | Align record navigation, summary cards, disclosures, and feedback. Verify the differences needed for payment, invoice, subscription, and webhook actions. | CONS-04 |
+| 272. Storybook consistency review | Browse and compare the actual Admin UI | Verify ordinary, failure, and stress specimens at relevant sizes. Refresh the seeded Storybook for owner feedback before audit and archive. | CONS-05 |
+
+**Scope:** Existing Accrue Admin tasks and Storybook. Start from the [current job inventory](milestones/v1.69-phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook/256.1-CATALOG.json) and the [failed-delivery recommendation](milestones/v1.72-phases/268-seeded-storybook-review-and-next-admin-priority/268-NEXT-JOB.md). New billing capabilities, CLI/API, and Portal work are outside this milestone.
 
 <details>
 <summary>✅ v1.69 Audience & Brand-Aligned Admin Experience — COMPLETED 2026-11-20</summary>
@@ -95,7 +109,7 @@ These are directional priorities, not approved future milestones. Refresh them a
 
 | Priority | Candidate horizon | Entry trigger |
 |---|---|---|
-| 1 | Review Webhooks failed delivery and replay. | The composed walkthrough repeats control IDs across steps. Start from the [ranked recommendation](milestones/v1.72-phases/268-seeded-storybook-review-and-next-admin-priority/268-NEXT-JOB.md) at the next milestone kickoff. |
+| 1 | Review Webhooks failed delivery and replay. | Active in Phase 269. The composed walkthrough repeats control IDs across steps. |
 | 2 | Continue through remaining Admin jobs, ranked by reproduced operator impact. | Phase 268 re-ranks Recovery, Webhooks, Connect, and coupons. A blocked decision, inaccessible action, shared regression, or new owner/adopter observation can reopen the affected job. Use the [realistic scenarios](notes/2026-11-21-admin-storybook-realistic-billing-scenarios.md) and [adversarial rubric](notes/2026-11-21-admin-storybook-adversarial-review.md). |
 | 3 | Reassess remaining visual evidence limits and curated stories after selected jobs improve. | New evidence can change a design decision or verify a selected fix; no screenshot-count target. |
 | 4 | Consider host-brand-aware Portal customer journeys. | Admin work has diminishing returns and a concrete adopter or host need authorizes a separate scope. |
@@ -104,4 +118,4 @@ Consider the [Needs attention queue seed](seeds/SEED-261121-td4-billing-operator
 
 ## Next
 
-Prepare a bounded Webhooks failed-delivery and replay proposal for the next milestone kickoff. [Ranked recommendation](milestones/v1.72-phases/268-seeded-storybook-review-and-next-admin-priority/268-NEXT-JOB.md) · [Completed invoice review](milestones/v1.72-phases/268-seeded-storybook-review-and-next-admin-priority/268-OWNER-REVIEW.md)
+Align the collection toolbars and results using the [shared pattern inventory](phases/269-admin-pattern-inventory-and-webhook-replay/269-INVENTORY.md#collections).

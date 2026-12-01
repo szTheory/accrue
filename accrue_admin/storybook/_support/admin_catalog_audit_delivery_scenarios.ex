@@ -477,11 +477,26 @@ if Mix.env() != :prod do
         requested_webhook_id: selected_id,
         webhook: webhook,
         return_destination: return_destination,
-        attempt_history: [],
+        attempt_history:
+          if(state == "default",
+            do: [
+              %Oban.Job{
+                id: 1042,
+                state: "discarded",
+                attempt: 25,
+                max_attempts: 25,
+                inserted_at: ~U[2026-04-15 10:00:03Z],
+                attempted_at: ~U[2026-04-28 10:21:00Z],
+                discarded_at: ~U[2026-04-28 10:21:30Z],
+                errors: [%{"error" => "Connection timed out while processing the event"}]
+              }
+            ],
+            else: []
+          ),
         derived_events: derived_events,
         related_items: related_items(mount_path, scope, derived_events),
         flashes: [],
-        timeline_events_loaded?: state == "activity_empty",
+        timeline_events_loaded?: state in ["default", "activity_empty"],
         raw_json_loaded?: state == "raw_payload",
         drawer_action_type: if(state == "replay_confirmation", do: "replay", else: nil),
         pending_replay:
