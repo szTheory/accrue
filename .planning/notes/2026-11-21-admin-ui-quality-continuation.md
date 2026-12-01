@@ -84,9 +84,9 @@ Keep the compact Display preferences pattern in Phoenix Storybook. Use the selec
 
 Use space below the sidebar preferences to separate them from navigation. Give global search a compact width on desktop. Pause stale actions immediately during a LiveView interruption, show one toast if the interruption persists, and clear it silently on reconnection.
 
-Order the Phoenix Storybook sidebar as Flows, Screens, Billing domains, Patterns, and Primitives.
+Order the Phoenix Storybook sidebar as Flows, Screens, Sections, Patterns, and Primitives.
 
-Order primary Screen entries like the Admin navigation. Nest record detail examples under their owning destination. Put Section links on the Screen example and target the rendered region. List Billing domains as peers, with the same names and order in the sidebar and directory. Domain pages link directly to the applicable Screen and Flow examples.
+Order primary Screen entries like the Admin navigation. Nest record detail examples under their owning destination. Put Section jump links on the Screen example. Group standalone Section stories by their owning Screen and render the actual region in meaningful states. Billing domain guides are supplemental references with stable URLs.
 
 On subscription detail, identify the record as a subscription for the named customer. Lead with the current status, plan, quantity, next renewal or end, and available actions. Keep one route back to the originating list. Put authorization scope and supporting records behind the disclosure. Use a compact ID label and a specific accessible copy name.
 
