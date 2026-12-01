@@ -5684,6 +5684,10 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert Floki.attribute(refund_entry, "phx-click") == []
 
     assert Floki.find(canonical_html, "button[data-role='storybook-static-refund-action']") == []
+
+    assert Floki.text(Floki.find(canonical_html, ".ax-payment-overview-id > span:first-child")) ==
+             "ID"
+
     assert Floki.text(canonical_html) =~ canonical.charge.processor_id
     assert Floki.text(canonical_html) =~ hd(canonical.refunds).processor_id
     assert Floki.text(Floki.find(canonical_html, ".ax-payment-refunds h2")) == "Refunds"
@@ -5746,7 +5750,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert Floki.find(missing_document, ".ax-payment-overview-id button") == []
 
     assert Floki.text(Floki.find(missing_document, ".ax-payment-overview-id > span:first-child")) ==
-             "Processor ID"
+             "ID"
 
     assert Floki.text(Floki.find(missing_document, ".ax-payment-refunds")) =~
              "No refunds recorded for this payment."

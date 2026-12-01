@@ -389,7 +389,7 @@ test("@phase263-refund follows the static entry to its named review and result",
   }
 
   for (const [tab, requiredText] of [
-    ["payment_detail_missing_evidence", "Processor ID"],
+    ["payment_detail_missing_evidence", "Not recorded"],
     ["payment_detail_braintree_capability", "Pre-settlement voids are separate."],
   ]) {
     const route = `${STORY_ROOT}/pages/billing_records?tab=${tab}`;

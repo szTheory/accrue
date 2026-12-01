@@ -1201,7 +1201,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
             <StatusBadge.status_badge status={status_badge(@charge.status)} label={humanize(@charge.status)} />
           </div>
           <p class="ax-payment-overview-id">
-            <span><%= if @charge.processor_id not in [nil, ""], do: "ID", else: "Processor ID" %></span>
+            <span>ID</span>
             <%= if @charge.processor_id not in [nil, ""] do %>
               <%= id_badge_value(@charge.processor_id, "charge-provider-id#{@id_suffix}", "Copy payment ID", "payment ID") %>
             <% else %>
