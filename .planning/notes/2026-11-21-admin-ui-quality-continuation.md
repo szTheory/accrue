@@ -82,7 +82,7 @@ Put a small icon and visible choice label inside each sidebar preference segment
 
 Keep the compact Display preferences pattern in Phoenix Storybook. Use the selection fill for the active segment and a text change on hover. Give each preview its own time-zone radio group so every preview visibly starts on Local and follows an explicit UTC choice.
 
-Use space below the sidebar preferences to separate them from navigation. Give global search a compact width on desktop. Pause stale actions immediately during a LiveView interruption, show one toast if the interruption persists, and clear it silently on reconnection.
+Pause stale actions immediately during a LiveView interruption, show one toast if the interruption persists, and clear it silently on reconnection.
 
 Order the Phoenix Storybook sidebar as Flows, Screens, Sections, Patterns, and Primitives.
 
@@ -91,6 +91,14 @@ Order primary Screen entries like the Admin navigation. Nest record detail examp
 On subscription detail, identify the record as a subscription for the named customer. Lead with the current status, plan, quantity, next renewal or end, and available actions. Keep one route back to the originating list. Put authorization scope and supporting records behind the disclosure. Use a compact ID label and a specific accessible copy name.
 
 Use the same ID label on the payment overview whether the processor ID is present or missing. Show “Not recorded” when the local charge has no processor ID. The record ID remains available in diagnostics.
+
+Keep each recorded refund's optional reason directly below its ID. Use realistic reason and status combinations in Storybook, including a duplicate payment and an omitted provider reason. For an ordinary empty history, show “No refunds recorded.” For an unavailable action, use the specific explanation once and keep any recorded refunds visible. In Payment activity, show the amount recorded with each payment or refund and link to the payment's scoped audit log.
+
+Keep internal registry and pattern contract documentation out of Storybook navigation and quick search. Use native Storybook styling for any direct documentation views. Place Global search above display preferences in the desktop sidebar and give the first navigation group space below preferences. Keep search reachable alongside the mobile menu. Use a compact recovery date-window selector with distinct selected and hover treatments and standalone Storybook states.
+
+Label the Customers list field “Search.” The screen title establishes which records it searches, and “Global search” identifies the sidebar control.
+
+Give screen stories a clean starting state and linkable tabs for realistic outcomes, failures, and boundaries. Keep the populated Customers directory free of prefilled searches and stress records. The customer detail breadcrumb starts with Customers.
 
 ## Revised v1.71 proposal: adversarial Storybook slices
 
