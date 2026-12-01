@@ -2,7 +2,7 @@ defmodule AccrueAdmin.Storybook.Groups.Index do
   @moduledoc false
   use PhoenixStorybook.Index
 
-  def folder_name, do: "Pattern"
+  def folder_name, do: "Patterns"
   def folder_index, do: 4
   def folder_open?, do: true
 

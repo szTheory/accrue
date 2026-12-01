@@ -50,7 +50,12 @@ if Mix.env() != :prod do
 
       ~H"""
       <section id={@id || @entry_id} class="psb psb:space-y-6 psb:text-slate-700 psb:dark:text-slate-300" data-catalog-entry={@entry_id} data-catalog-state="catalog" data-catalog-tier="Area">
-        <p class="psb psb:max-w-xl psb:text-sm psb:leading-6">{@intro}</p>
+        <div class="psb psb:space-y-2">
+          <a class="psb psb:text-sm psb:font-medium psb:text-indigo-600 psb:dark:text-sky-400 psb:hover:underline" href="../areas/overview">
+            All billing domains
+          </a>
+          <p class="psb psb:max-w-xl psb:text-sm psb:leading-6">{@intro}</p>
+        </div>
 
         <section :for={{heading, links} <- @groups} class="psb psb:space-y-2" aria-label={heading}>
           <h2 class="psb psb:text-base psb:font-semibold">{heading}</h2>
@@ -70,7 +75,7 @@ if Mix.env() != :prod do
         </section>
 
         <details :if={@reference != [] || @sections != []} class="psb psb:space-y-2 psb:text-sm" data-area-section-reference>
-          <summary class="psb psb:cursor-pointer psb:font-medium">Section reference</summary>
+          <summary class="psb psb:cursor-pointer psb:font-medium">Catalog reference</summary>
           <ul :if={@reference == []} role="list" class="psb psb:space-y-1 psb:pl-4">
             <li :for={section <- @sections} id={section.anchor} data-catalog-section={section.id} data-catalog-parent={section.parent_id} data-source-path={section.source_ref.path} data-source-anchor={Map.get(section, :source_anchor)}>
               {section.label}

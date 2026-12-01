@@ -135,3 +135,7 @@ header.psb\:fixed > div > div > a.psb[data-phx-link="patch"] > .fa-book-open {
 header.psb\:fixed > div > div > a.psb[data-phx-link="patch"] > span {
   margin-inline-start: 0;
 }
+
+[data-story-screen-section] {
+  scroll-margin-block-start: 8rem;
+}

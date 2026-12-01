@@ -1131,14 +1131,14 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert Enum.any?(result.missing, &(&1.key == unknown_key))
   end
 
-  test "Storybook lists Primitives first and keeps coverage off the sidebar" do
+  test "Storybook keeps coverage off the sidebar" do
     [storybook_root] = AccrueAdmin.Dev.Storybook.content_tree()
 
     folders = Enum.filter(storybook_root.entries, &is_struct(&1, PhoenixStorybook.FolderEntry))
     components = Enum.find(folders, &(&1.path == "/components"))
 
-    assert components.name == "Primitive"
-    assert components.index == 1
+    assert components.name == "Primitives"
+    assert components.index == 5
 
     registry_path = "/components/component_registry"
 
@@ -1147,7 +1147,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert AccrueAdmin.Dev.Storybook.find_entry_by_path(registry_path)
   end
 
-  test "native Storybook tiers expose Primitive through Flow in order" do
+  test "native Storybook navigation lists flows, screens, domains, patterns, and primitives" do
     root = Path.expand("../../../../", __DIR__)
 
     [storybook_root] =
@@ -1160,23 +1160,17 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     pages = Enum.find(folders, &(&1.path == "/pages"))
     flows = Enum.find(folders, &(&1.path == "/flows"))
 
-    tiers = [components, groups, area, pages, flows]
+    tiers = [flows, pages, area, groups, components]
 
     assert Enum.map(tiers, &{&1.name, &1.index}) == [
-             {"Primitive", 1},
-             {"Pattern", 2},
-             {"Area", 3},
-             {"Screen", 4},
-             {"Flow", 5}
+             {"Flows", 1},
+             {"Screens", 2},
+             {"Billing domains", 3},
+             {"Patterns", 4},
+             {"Primitives", 5}
            ]
 
-    assert Enum.map(tiers |> Enum.sort_by(& &1.index), & &1.name) == [
-             "Primitive",
-             "Pattern",
-             "Area",
-             "Screen",
-             "Flow"
-           ]
+    assert Enum.all?(area.entries, &is_struct(&1, PhoenixStorybook.StoryEntry))
 
     component_groups = Enum.find(groups.entries, &(&1.path == "/groups/component_groups"))
     assert component_groups.name == "Pattern contracts"

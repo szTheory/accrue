@@ -2,7 +2,7 @@ defmodule AccrueAdmin.Storybook.Flows.Index do
   @moduledoc false
   use PhoenixStorybook.Index
 
-  def folder_name, do: "Flow"
+  def folder_name, do: "Flows"
   def folder_index, do: 1
   def folder_open?, do: true
 

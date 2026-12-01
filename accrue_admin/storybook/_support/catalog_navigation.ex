@@ -4,15 +4,6 @@ defmodule AccrueAdmin.Storybook.CatalogNavigation do
   alias AccrueAdmin.Nav
   alias PhoenixStorybook.FolderEntry
 
-  @area_groups [
-    {"Customer billing", ~w(customer_billing investigation billing_records)},
-    {nil, ~w(activity_development)},
-    {nil, ~w(recovery)},
-    {nil, ~w(audit_delivery)},
-    {nil, ~w(commercial)},
-    {nil, ~w(connected_accounts)}
-  ]
-
   def screens(folder) do
     entries = Map.new(folder.entries, &{&1.path, &1})
 
@@ -43,31 +34,6 @@ defmodule AccrueAdmin.Storybook.CatalogNavigation do
       folder
       | entries: primary ++ [group(folder, "All screen states", other, length(primary) + 1)]
     }
-  end
-
-  def areas(folder) do
-    entries = Map.new(folder.entries, &{Path.basename(&1.path), &1})
-
-    groups =
-      Enum.with_index(@area_groups, 1)
-      |> Enum.map(fn {{label, stories}, index} ->
-        children =
-          stories
-          |> Enum.with_index(1)
-          |> Enum.map(fn {slug, child_index} ->
-            %{Map.fetch!(entries, slug) | index: child_index}
-          end)
-
-        case children do
-          [entry] -> %{entry | index: index}
-          children -> group(folder, label, children, index)
-        end
-      end)
-
-    grouped = Enum.flat_map(@area_groups, &elem(&1, 1))
-    other = Enum.reject(folder.entries, &(Path.basename(&1.path) in grouped))
-
-    %{folder | entries: groups ++ other}
   end
 
   defp group(folder, label, entries, index) do

@@ -2,7 +2,7 @@ defmodule AccrueAdmin.Storybook.Components.Index do
   @moduledoc false
   use PhoenixStorybook.Index
 
-  def folder_name, do: "Primitive"
+  def folder_name, do: "Primitives"
   def folder_index, do: 5
   def folder_open?, do: true
 

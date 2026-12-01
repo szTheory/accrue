@@ -38,9 +38,6 @@ if Mix.env() != :prod do
             %PhoenixStorybook.FolderEntry{path: "/pages"} = folder ->
               AccrueAdmin.Storybook.CatalogNavigation.screens(folder)
 
-            %PhoenixStorybook.FolderEntry{path: "/areas"} = folder ->
-              AccrueAdmin.Storybook.CatalogNavigation.areas(folder)
-
             entry ->
               entry
           end)
