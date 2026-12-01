@@ -100,6 +100,8 @@ Label the Customers list field “Search.” The screen title establishes which 
 
 Give screen stories a clean starting state and linkable tabs for realistic outcomes, failures, and boundaries. Keep the populated Customers directory free of prefilled searches and stress records. The customer detail breadcrumb starts with Customers.
 
+Give collection filters one large spacing step below the heading or summary that precedes them. Align the filter group with the title and keep each label close to its field. Apply the same spacing to invoice controls rendered through the table.
+
 ## Revised v1.71 proposal: adversarial Storybook slices
 
 **Status: approved 2026-11-21.** The owner approved the v1.71 direction and phase order after the kickoff review. v1.70 remains archived. The user’s direction keeps the Admin UI as an ongoing quality program: systematically inspect the existing job catalog in Phoenix Storybook, correct real task-flow misunderstandings, improve plain domain language and layout, and make shared primitives/patterns more coherent. Existing UI is clay to reshape. Do not call the interface complete because a milestone ends, and do not make a blanket screenshot count the goal.

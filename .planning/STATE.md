@@ -3,10 +3,10 @@ gsd_state_version: "1.0"
 milestone: v1.72
 status: Awaiting next milestone
 stopped_at: v1.72 audited and archived locally
-last_updated: "2026-12-01T02:35:18.674Z"
+last_updated: "2026-12-01T02:57:49.559Z"
 last_activity: 2026-11-29
 last_activity_desc: Milestone v1.72 completed and archived
-state_head: 1dcd1095f28d7ee3dcb0b4cbf19ce3867dc9c9c9
+state_head: 95545a31f85a747b7fcac93612570c248ac1fa16
 progress:
   total_phases: 3
   completed_phases: 3
@@ -1035,6 +1035,7 @@ Last activity: 2026-11-29 — Milestone v1.72 completed and archived
 | 261130-t53 | Catalog payment detail sections and remove the domain directory | 2026-11-30 | d90ec83b5 | Verified | [261130-t53-catalog-payment-detail-sections-and-remo](./quick/261130-t53-catalog-payment-detail-sections-and-remo/) |
 | 261130-tbc | Use the same ID label on payment overview states | 2026-11-30 | 5a8ba3a94 | Verified | [261130-tbc-use-the-same-id-label-on-payment-overvie](./quick/261130-tbc-use-the-same-id-label-on-payment-overvie/) |
 | 261130-tgu | Refine Admin payment history and Storybook screens | 2026-11-30 | 1dcd1095f | Verified | [261130-tgu-clarify-payment-refund-history-and-activ](./quick/261130-tgu-clarify-payment-refund-history-and-activ/) |
+| 261130-uga | Align Admin collection title and filter spacing | 2026-11-30 | 95545a31f | Verified | [261130-uga-unify-title-to-filter-spacing-across-adm](./quick/261130-uga-unify-title-to-filter-spacing-across-adm/) |
 
 ### Roadmap Evolution
 
