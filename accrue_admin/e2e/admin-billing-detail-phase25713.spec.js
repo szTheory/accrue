@@ -363,8 +363,8 @@ test("@phase263-refund follows the static entry to its named review and result",
       await expect(product.locator("[data-role='refund-unavailable']")).toContainText(
         "No refundable balance because the recorded payment amount is zero."
       );
-      await expect(product.locator(".ax-payment-refunds")).toContainText(
-        "No refunds recorded for this payment."
+      await expect(product.locator(".ax-payment-refunds")).not.toContainText(
+        "No refunds recorded"
       );
       await expect(product.locator("[data-role='storybook-static-refund-action']")).toHaveCount(0);
     } else if (alternative.state === "dispatching") {
@@ -634,8 +634,8 @@ test("@phase263-refund follows the static entry to its named review and result",
     await expect(zeroPage.locator("[data-role='refund-unavailable']")).toContainText(
       "No refundable balance because the recorded payment amount is zero."
     );
-    await expect(zeroPage.locator(".ax-payment-refunds")).toContainText(
-      "No refunds recorded for this payment."
+    await expect(zeroPage.locator(".ax-payment-refunds")).not.toContainText(
+      "No refunds recorded"
     );
     await zeroPage.locator(".ax-payment-refunds").scrollIntoViewIfNeeded();
     const zeroImage = await capture(page, evidenceDir, "zero-refund-history-after.png");

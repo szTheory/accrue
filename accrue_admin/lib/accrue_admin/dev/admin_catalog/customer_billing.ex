@@ -22,6 +22,13 @@ if Mix.env() != :prod do
           "AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios",
           [
             state(
+              "overview",
+              true,
+              "The customer list opens with no search or filters in a populated organization.",
+              "accrue_admin/lib/accrue_admin/live/customers_live.ex",
+              "storybook/pages/customers/overview.story.exs"
+            ),
+            state(
               "default",
               true,
               "The production list renders rows in the organization scope represented by the fixture.",
@@ -61,10 +68,12 @@ if Mix.env() != :prod do
               "Authorization is resolved by the mounted host/session boundary and this static render does not mount or impersonate it.",
               "accrue_admin/lib/accrue_admin/router.ex"
             ),
-            not_applicable_state(
+            state(
               "read_failure",
-              "The DataTable has retry UI for Repo read failures, but inducing a Repo outage is outside deterministic static rendering.",
-              "accrue_admin/lib/accrue_admin/components/data_table.ex"
+              true,
+              "The production list renders its Retry state after a simulated connection failure.",
+              "accrue_admin/lib/accrue_admin/components/data_table.ex",
+              "storybook/pages/customers/overview.story.exs"
             ),
             not_applicable_state(
               "stale_evidence",
@@ -514,7 +523,7 @@ if Mix.env() != :prod do
     defp state_dimensions("screen.customer.collection") do
       %{
         success: %{
-          states: ["default", "long_content", "duplicate_labels"],
+          states: ["overview", "default", "long_content", "duplicate_labels"],
           source: "accrue_admin/lib/accrue_admin/live/customers_live.ex"
         },
         empty: %{
@@ -532,9 +541,8 @@ if Mix.env() != :prod do
             "Mounted authorization is owned by the host session and is not fabricated in a static renderer."
         },
         failure: %{
-          applicable: false,
-          reason:
-            "Retry UI is source-backed, but a Repo read outage is not induced by the deterministic fixture."
+          states: ["read_failure"],
+          source: "accrue_admin/lib/accrue_admin/components/data_table.ex"
         },
         unknown_stale_evidence: %{
           applicable: false,

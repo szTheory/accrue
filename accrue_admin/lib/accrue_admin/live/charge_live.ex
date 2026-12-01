@@ -445,6 +445,8 @@ defmodule AccrueAdmin.Live.ChargeLive do
         <.payment_activity
           id_suffix={@payment_dom_suffix}
           events={@timeline_events}
+          refunds={@refunds}
+          customer={@customer}
           events_link={@events_link}
           loaded?={@timeline_events_loaded?}
           loading?={@timeline_events_loading?}
@@ -1253,24 +1255,29 @@ defmodule AccrueAdmin.Live.ChargeLive do
   attr(:id_suffix, :string, default: "")
 
   def payment_refunds(assigns) do
-    assigns = assign(assigns, :refundable, refundable_minor(assigns.charge, assigns.refunds))
+    refundable = refundable_minor(assigns.charge, assigns.refunds)
+
+    unavailable_copy =
+      cond do
+        refundable == 0 ->
+          exhausted_refund_balance_copy(assigns.charge, assigns.refunds)
+
+        is_integer(refundable) and refundable > 0 and
+            not refund_processor_supported?(assigns.charge.processor) ->
+          Copy.charge_refund_unsupported_processor_info()
+
+        true ->
+          nil
+      end
+
+    assigns = assign(assigns, :unavailable_copy, unavailable_copy)
 
     ~H"""
     <section class="ax-payment-refunds ax-stack-sm" data-ax-drill-section="refunds" aria-label="Refunds">
       <h2 class="ax-detail-section-title">Refunds</h2>
       <div class="ax-stack-sm">
-        <p
-          :if={
-            is_integer(@refundable) and @refundable > 0 and
-              not refund_processor_supported?(@charge.processor)
-          }
-          class="ax-body ax-measure"
-          data-role="refund-unavailable"
-        >
-          <%= Copy.charge_refund_unsupported_processor_info() %>
-        </p>
-        <p :if={@refundable == 0} class="ax-body ax-measure" data-role="refund-unavailable">
-          <%= exhausted_refund_balance_copy(@charge, @refunds) %>
+        <p :if={@unavailable_copy} class="ax-body ax-measure" data-role="refund-unavailable">
+          <%= @unavailable_copy %>
         </p>
         <div :if={@charge.processor == "braintree"} class="ax-stack-sm">
           <p class="ax-body ax-measure"><%= Copy.charge_refund_braintree_eligibility_info() %></p>
@@ -1288,14 +1295,28 @@ defmodule AccrueAdmin.Live.ChargeLive do
               <span><%= reference.label %></span>
               <%= reference.value %>
             </p>
-            <p :if={refund.reason} class="ax-body"><%= refund.reason |> to_string() |> String.replace("_", " ") |> String.capitalize() %></p>
+            <% reason = refund_reason_label(refund.reason) %>
+            <p :if={reason} class="ax-payment-refund-reason"><%= reason %></p>
             <Detail.detail_field_list :if={fees != []} class="ax-payment-refund-fees" fields={fees} />
           </li>
         </ul>
-        <p :if={@refunds == []} class="ax-body">No refunds recorded for this payment.</p>
+        <p :if={@refunds == [] and is_nil(@unavailable_copy)} class="ax-body">No refunds recorded.</p>
       </div>
     </section>
     """
+  end
+
+  defp refund_reason_label(nil), do: nil
+
+  defp refund_reason_label(reason) do
+    case String.trim(reason) do
+      "" -> nil
+      "requested_by_customer" -> "Requested by customer"
+      "duplicate" -> "Duplicate charge"
+      "fraudulent" -> "Reported as fraudulent"
+      "expired_uncaptured_charge" -> "Authorization expired before capture"
+      reason -> reason
+    end
   end
 
   defp exhausted_refund_balance_copy(%{amount_cents: 0}, _refunds),
@@ -1345,6 +1366,8 @@ defmodule AccrueAdmin.Live.ChargeLive do
 
   attr(:id_suffix, :string, default: "")
   attr(:events, :list, default: [])
+  attr(:refunds, :list, default: [])
+  attr(:customer, :map, default: nil)
   attr(:events_link, :map, default: nil)
   attr(:loaded?, :boolean, default: false)
   attr(:loading?, :boolean, default: false)
@@ -1372,13 +1395,13 @@ defmodule AccrueAdmin.Live.ChargeLive do
               class="ax-payment-timeline"
               label="Payment activity"
               empty_label="No activity has been recorded for this payment."
-              items={timeline_items(@events)}
+              items={timeline_items(@events, @refunds, @customer)}
             />
           <% true -> %>
             <p class="ax-body" role="status" aria-live="polite">Loading payment activity…</p>
         <% end %>
         <p :if={@events_link} class="ax-body ax-payment-audit-link">
-          <.link href={@events_link.href} class="ax-link">View payment events in Audit Events</.link>
+          <.link href={@events_link.href} class="ax-link">Payment audit log</.link>
         </p>
       </div>
     </section>
@@ -1773,8 +1796,21 @@ defmodule AccrueAdmin.Live.ChargeLive do
   defp refund_outcome_message(:declined), do: Copy.charge_refund_declined_info()
   defp refund_outcome_message(:unconfirmed), do: Copy.charge_refund_unconfirmed_info()
 
-  defp timeline_items(events) do
-    Enum.map(events, fn event ->
+  defp timeline_items(events, refunds, customer) do
+    refund_records =
+      Enum.map(refunds, fn refund ->
+        %{
+          type: "refund.created",
+          inserted_at: refund.inserted_at,
+          data: %{"amount_minor" => refund.amount_minor, "currency" => refund.currency}
+        }
+      end)
+
+    locale = customer && Map.get(customer, :preferred_locale)
+
+    (events ++ refund_records)
+    |> Enum.sort_by(& &1.inserted_at, DateTime)
+    |> Enum.map(fn event ->
       presentation = AccrueAdmin.EventPresentation.for(event.type)
 
       %{
@@ -1782,11 +1818,22 @@ defmodule AccrueAdmin.Live.ChargeLive do
         at: format_datetime(event.inserted_at),
         datetime: event.inserted_at && DateTime.to_iso8601(event.inserted_at),
         tone: presentation.tone,
+        body: timeline_amount(event, locale),
         details: if(presentation.family == :other, do: event.type),
         details_label: "Event type"
       }
     end)
   end
+
+  defp timeline_amount(%{type: type, data: data}, locale)
+       when type in ["charge.succeeded", "refund.created"] and is_map(data) do
+    amount = data["amount_minor"] || data["amount_cents"]
+    currency = supported_currency_code(data["currency"])
+
+    if is_integer(amount) and currency, do: MoneyFormatter.format_money(amount, currency, locale)
+  end
+
+  defp timeline_amount(_event, _locale), do: nil
 
   defp raw_payload(charge, refunds), do: charge_payload(charge, refunds)
 

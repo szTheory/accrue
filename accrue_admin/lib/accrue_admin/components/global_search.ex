@@ -12,6 +12,24 @@ defmodule AccrueAdmin.Components.GlobalSearch do
   @result_limit 5
   @groups [:customers, :invoices, :subscriptions]
 
+  attr(:id, :string, required: true)
+
+  def search_trigger(assigns) do
+    ~H"""
+    <button
+      id={@id}
+      type="button"
+      class="ax-search-trigger"
+      aria-label="Global search for customers, invoices, and subscriptions (Command or Control K)"
+      data-command-palette-trigger="true"
+    >
+      <Icon.icon name={:search} size="sm" class="ax-search-trigger-icon" />
+      <span class="ax-search-trigger-text">Global search</span>
+      <kbd class="ax-kbd">⌘K</kbd>
+    </button>
+    """
+  end
+
   @impl true
   def mount(socket) do
     {:ok,

@@ -144,6 +144,22 @@ if Mix.env() != :prod do
     @doc "Returns the exact webhook identifier paired with the event fixture."
     def webhook_id, do: @webhook_id
 
+    def payment_audit_assigns! do
+      charge = AccrueAdmin.Storybook.PaymentPageScenarios.payment_fixture()
+      scope = AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios.owner_scope()
+      params = %{"view" => "all", "subject_type" => "Charge", "subject_id" => charge.id}
+      path = ScopedPath.build("/billing", "/events", scope, params)
+
+      event_collection_assigns("default", "/billing", scope)
+      |> Map.merge(%{
+        current_path: path,
+        table_path: path,
+        params: params,
+        active_organization_name: scope.organization_display_name,
+        storybook_static_preview?: true
+      })
+    end
+
     @doc "Builds the canonical paid invoice using the existing static InvoiceLive assigns shape."
     def paid_invoice_assigns!(
           return_path \\ "../flows/audit_delivery?tab=event_investigation#event-return"

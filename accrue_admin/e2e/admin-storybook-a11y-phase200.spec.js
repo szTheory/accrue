@@ -1878,6 +1878,11 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
             ...regionFacts,
           };
         }
+        if (pair.tier === "Pattern" && pair.story_ref === PATTERN_CONTRACT_STORY) {
+          const slug = pair.entry_id.slice("pattern.group.".length);
+          await targetPage.locator(`details[data-component-group="${slug}"]:not([open]) > summary`).click();
+        }
+
         const facts = await targetPage.evaluate(({ family, patternSlug, state }) => {
           const profileElement = document.querySelector("[data-admin-profile]");
           const heading = document.querySelector("h1, h2, [role=heading]");
@@ -2040,28 +2045,14 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           if (facts.profile || facts.pattern_contract.state_marker !== pair.state) {
             throw new Error("pattern contract documentation unexpectedly claims a product profile or a different state token");
           }
-          const expectedThemeStyle = theme === "dark"
-            ? {
-                background_color: "rgb(31, 69, 56)",
-                color: "rgb(243, 238, 223)",
-                border_color: "rgba(242, 237, 222, 0.16)",
-              }
-            : {
-                background_color: "rgb(251, 248, 240)",
-                color: "rgb(23, 57, 45)",
-                border_color: "rgb(216, 208, 188)",
-              };
           if (
-            facts.pattern_contract.group.background_color !== expectedThemeStyle.background_color ||
-            facts.pattern_contract.group.color !== expectedThemeStyle.color ||
-            facts.pattern_contract.group.border_color !== expectedThemeStyle.border_color ||
-            facts.pattern_contract.heading.color !== expectedThemeStyle.color ||
-            facts.pattern_contract.state_style.color !== expectedThemeStyle.color ||
-            facts.pattern_contract.state_style.border_color !== expectedThemeStyle.color ||
-            facts.pattern_contract.state_style.background_color !== "rgba(0, 0, 0, 0)" ||
+            !facts.pattern_contract.group.class_name.split(/\s+/).includes("psb") ||
+            facts.pattern_contract.group.background_color !== "rgba(0, 0, 0, 0)" ||
+            facts.pattern_contract.heading?.color !== facts.pattern_contract.group.color ||
+            facts.pattern_contract.state_style.color !== facts.pattern_contract.group.color ||
             facts.pattern_contract.document_class_tokens.includes("psb:dark") !== (theme === "dark")
           ) {
-            throw new Error("pattern documentation settled theme classes and card/text colors do not match the exact source-defined light/dark cascade");
+            throw new Error("pattern documentation did not settle in the native Storybook theme");
           }
           for (const [name, value] of Object.entries({
             group_background: facts.pattern_contract.group?.background_color,
@@ -2079,10 +2070,9 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           }
           if (
             !facts.fonts_loaded ||
-            !facts.pattern_contract.group.font_family.includes("Public Sans") ||
-            !facts.pattern_contract.heading.font_family.includes("Public Sans")
+            facts.pattern_contract.group.font_family !== facts.pattern_contract.heading.font_family
           ) {
-            throw new Error("pattern documentation has not settled the source-confirmed Public Sans font cascade");
+            throw new Error("pattern documentation has not settled the shared workbench font");
           }
         }
         if (pair.tier === "Area" && !nativeAreaDocumentation) {

@@ -47,7 +47,7 @@ defmodule AccrueAdmin.Components.AppShellTest do
              ["local", "utc"]
   end
 
-  test "places organization and display controls in navigation beside a search-first topbar" do
+  test "places desktop search before display controls and provides a mobile search trigger" do
     html =
       render_component(
         fn assigns ->
@@ -75,6 +75,7 @@ defmodule AccrueAdmin.Components.AppShellTest do
 
     assert Floki.text(Floki.find(sidebar, ".ax-active-organization")) =~ "Acme Corp"
     assert Floki.find(sidebar, "[data-time-preference]") != []
+    assert Floki.find(sidebar, "#search-trigger + .ax-sidebar-preferences") != []
 
     assert Floki.attribute(
              sidebar,
@@ -82,7 +83,7 @@ defmodule AccrueAdmin.Components.AppShellTest do
              "aria-label"
            ) == ["Auto", "Light", "Dark"]
 
-    assert Floki.find(topbar, "[data-command-palette-trigger]") != []
+    assert Floki.find(topbar, "#mobile-search-trigger[data-command-palette-trigger]") != []
 
     assert Floki.find(
              topbar,

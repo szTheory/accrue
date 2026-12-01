@@ -64,8 +64,8 @@ test.describe("Phase 194 SPEC-OVERVIEW invariants", () => {
     // SC1 — one h1 per page
     await expect(page.locator("h1")).toHaveCount(1);
 
-    // SC2 — ⌘K trigger visible + focusable (3d7d949d: the shell topbar owns the trigger)
-    const kbd = page.locator("[data-command-palette-trigger]");
+    // SC2 — The current shell search trigger is visible and focusable.
+    const kbd = page.locator("[data-command-palette-trigger]:visible");
     await expect(kbd).toBeVisible();
     await kbd.focus();
     await assertFocusWithin(page, kbd, "command palette trigger");

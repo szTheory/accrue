@@ -166,7 +166,7 @@ const FLOATING_TARGETS = Object.freeze([
   {
     name: "Command palette",
     route: () => "/billing",
-    trigger: "[data-command-palette-trigger]",
+    trigger: "[data-command-palette-trigger]:visible",
     panel: ".ax-command-palette",
   },
 ]);
@@ -779,7 +779,7 @@ async function assertDismissalParity(page, target) {
 }
 
 async function openCommandPalette(page) {
-  await page.locator("[data-command-palette-trigger]").first().click();
+  await page.locator("[data-command-palette-trigger]:visible").click();
   const palette = page.locator(".ax-command-palette").first();
   await expect(palette, "command palette opens").toBeVisible();
   return palette;
@@ -821,7 +821,7 @@ test.describe("Phase 199 interaction and overlay contract", () => {
     test.skip(testInfo.project.name !== "chromium-desktop", "command palette overlay check runs once");
 
     await openPhase199Route(page, request, () => "/billing");
-    const trigger = page.locator("[data-command-palette-trigger]").first();
+    const trigger = page.locator("[data-command-palette-trigger]:visible");
     await trigger.focus();
     const palette = await openCommandPalette(page);
     await assertFloatingBounds(page, palette, "Command palette");
@@ -1403,9 +1403,9 @@ test.describe("Phase 199 interaction and overlay contract", () => {
       await page.setViewportSize({ width: 768, height: 1024 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(769);
       if (surface === "Home and shell" && coarsePointer) {
-        // 3d7d949d removed the Home header shortcut buttons; the shell search trigger is the remaining entry.
+        // This viewport uses the narrow shell's search trigger.
         const shortcutHeights = await page
-          .locator("[data-command-palette-trigger]")
+          .locator("[data-command-palette-trigger]:visible")
           .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().height));
         expect(shortcutHeights, "shell search trigger is mounted").toHaveLength(1);
         for (const height of shortcutHeights) {

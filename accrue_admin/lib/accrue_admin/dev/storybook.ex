@@ -22,6 +22,7 @@ if Mix.env() != :prod do
 
     if PhoenixStorybook.enabled?() do
       @payment_sections ~w(payment_overview fee_breakdown refunds payment_activity payment_diagnostics payment_data)
+      @registry_entries ~w(/components/component_registry /groups/component_groups)
       defoverridable content_tree: 0, flat_list: 0, load_story: 1, find_entry_by_path: 1
 
       def load_story("groups/payments/" <> slug) when slug in @payment_sections,
@@ -36,7 +37,8 @@ if Mix.env() != :prod do
 
       def flat_list do
         Enum.reject(super(), fn entry ->
-          entry.path == "/areas" or String.starts_with?(entry.path, "/areas/")
+          entry.path in @registry_entries or entry.path == "/areas" or
+            String.starts_with?(entry.path, "/areas/")
         end)
       end
 
@@ -47,11 +49,9 @@ if Mix.env() != :prod do
           root.entries
           |> Enum.reject(&(&1.path == "/areas"))
           |> Enum.map(fn
-            %PhoenixStorybook.FolderEntry{path: "/components"} = folder ->
-              stories =
-                Enum.reject(folder.entries, &(&1.path == "/components/component_registry"))
-
-              %{folder | entries: stories}
+            %PhoenixStorybook.FolderEntry{path: path} = folder
+            when path in ["/components", "/groups"] ->
+              %{folder | entries: Enum.reject(folder.entries, &(&1.path in @registry_entries))}
 
             %PhoenixStorybook.FolderEntry{path: "/pages"} = folder ->
               AccrueAdmin.Storybook.CatalogNavigation.screens(folder)

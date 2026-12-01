@@ -16,7 +16,7 @@ defmodule AccrueAdmin.Components.Sidebar do
 
   use Phoenix.Component
 
-  alias AccrueAdmin.Components.{Icon, ThemePicker}
+  alias AccrueAdmin.Components.{GlobalSearch, Icon, ThemePicker}
 
   attr(:brand, :map, required: true)
   attr(:current_path, :string, required: true)
@@ -68,6 +68,8 @@ defmodule AccrueAdmin.Components.Sidebar do
       </div>
 
       <.active_organization name={@active_organization_name} />
+
+      <GlobalSearch.search_trigger id={"search-trigger#{@dom_id_suffix}"} />
 
       <.display_preferences
         theme={@theme}

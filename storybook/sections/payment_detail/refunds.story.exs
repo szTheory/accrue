@@ -11,6 +11,8 @@ defmodule AccrueAdmin.Storybook.Sections.PaymentDetail.Refunds do
   @examples [
     {:recorded, "Partial refund"},
     {:pending, "Refund pending"},
+    {:failed, "Refund failed"},
+    {:reason_missing, "No reason recorded"},
     {:empty, "No refunds recorded"},
     {:fully_refunded, "Fully refunded"},
     {:unsupported_processor, "Processor does not support refunds"},
@@ -29,12 +31,7 @@ defmodule AccrueAdmin.Storybook.Sections.PaymentDetail.Refunds do
     tab = to_string(assigns[:tab])
     sample = tab |> specimen() |> PaymentPageScenarios.assigns!()
 
-    refunds =
-      if tab == "pending",
-        do: Enum.filter(sample.refunds, &(&1.status == :pending)),
-        else: sample.refunds
-
-    assigns = assign(assigns, sample: sample, refunds: refunds)
+    assigns = assign(assigns, sample: sample, refunds: refund_rows(tab, sample.refunds))
 
     ~H"""
     <p class="psb psb:mb-4 psb:text-sm">
@@ -48,7 +45,13 @@ defmodule AccrueAdmin.Storybook.Sections.PaymentDetail.Refunds do
     """
   end
 
+  defp refund_rows("pending", [refund | _]), do: [refund]
+  defp refund_rows("failed", [refund | _]), do: [%{refund | status: :failed}]
+  defp refund_rows("reason_missing", [refund | _]), do: [%{refund | reason: nil}]
+  defp refund_rows(_tab, refunds), do: refunds
+
   defp specimen("pending"), do: :result_pending
+  defp specimen("failed"), do: :result_pending
   defp specimen("empty"), do: :missing_evidence
   defp specimen("fully_refunded"), do: :fully_refunded
   defp specimen("unsupported_processor"), do: :unsupported_processor

@@ -913,7 +913,7 @@ button {
   --ax-sidebar-preference-height: 1.5rem;
   display: grid;
   gap: var(--ax-space-2xs);
-  margin-block-end: var(--ax-space-md);
+  margin-block-end: var(--ax-space-lg);
 }
 
 .ax-sidebar-preferences :is(.ax-theme-picker, .ax-time-preference) {
@@ -5142,8 +5142,8 @@ details[open].ax-dropdown .ax-dropdown-panel {
   overflow-wrap: anywhere;
 }
 
-.ax-window-selector {
-  margin-block-start: var(--ax-space-sm);
+.ax-recovery-outcomes > .ax-window-selector {
+  margin-block: var(--ax-space-sm) var(--ax-space-md);
 }
 
 .ax-recovery-currency-pair {
@@ -5602,6 +5602,10 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
     display: none;
   }
 
+  .ax-sidebar > .ax-search-trigger {
+    display: none;
+  }
+
   .ax-icon-button {
     display: inline-flex;
   }
@@ -5626,6 +5630,12 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
 
   html.accrue-admin.ax-shell-nav-open .ax-sidebar[data-sidebar-open] .ax-sidebar-mobile-close {
     display: inline-flex;
+  }
+}
+
+@container ax-shell-host (width > 64rem) {
+  .ax-topbar {
+    display: none;
   }
 }
 
@@ -5890,6 +5900,23 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
   background: transparent;
   color: var(--ax-muted);
   font-weight: 500; /* ax-type-exception: shortcut hint recedes below the control label */
+}
+
+.ax-sidebar > .ax-search-trigger {
+  width: 100%;
+  max-width: none;
+  min-height: 2rem;
+  margin-block-end: var(--ax-space-sm);
+  font: var(--ax-type-label-sm-font);
+}
+
+.ax-topbar .ax-search-trigger {
+  flex: 0 1 auto;
+  width: auto;
+}
+
+@media (pointer: coarse) {
+  .ax-sidebar > .ax-search-trigger { min-height: 44px; }
 }
 
 @media (max-width: 599.98px) { /* --ax-bp-sm ↓ */
@@ -7468,6 +7495,13 @@ details[open] > .ax-record-disclosure-summary .ax-record-disclosure-chevron {
   min-inline-size: 0;
 }
 
+@media (pointer: fine) {
+  .ax-payment-refund-id,
+  .ax-payment-refund-id .ax-id-badge {
+    min-block-size: 1.5rem;
+  }
+}
+
 .ax-payment-overview-id-missing {
   color: var(--ax-muted);
   font: var(--ax-type-body-sm-font);
@@ -7617,6 +7651,11 @@ details[open] > .ax-record-disclosure-summary .ax-record-disclosure-chevron {
   color: var(--ax-muted);
 }
 
+.ax-payment-refund-reason {
+  font: var(--ax-type-body-sm-font);
+  overflow-wrap: anywhere;
+}
+
 .ax-payment-refund .ax-payment-refund-fees {
   display: flex;
   flex-wrap: wrap;
@@ -7653,6 +7692,7 @@ details[open] > .ax-record-disclosure-summary .ax-record-disclosure-chevron {
 
 .ax-payment-timeline .ax-timeline-card,
 .ax-payment-timeline .ax-timeline-card:hover {
+  gap: var(--ax-space-2xs);
   padding: 0;
   background: transparent;
 }
@@ -7673,6 +7713,14 @@ details[open] > .ax-record-disclosure-summary .ax-record-disclosure-chevron {
 
 .ax-payment-timeline .ax-timeline-header .ax-label {
   min-block-size: 0;
+  font: var(--ax-type-label-md-font);
+}
+
+.ax-payment-timeline .ax-timeline-card > .ax-body {
+  margin: 0;
+  color: var(--ax-muted);
+  font: var(--ax-type-body-sm-font);
+  font-variant-numeric: tabular-nums;
 }
 
 .ax-payment-timeline .ax-timeline-details pre {
@@ -9153,20 +9201,39 @@ html.accrue-admin[data-admin-profile="accrue"] .ax-activity-event,
   width: fit-content;
   max-inline-size: 100%;
   flex-wrap: wrap;
-  gap: var(--ax-space-2xs);
-  padding: var(--ax-space-2xs);
-  border: 1px solid var(--ax-border);
-  border-radius: var(--ax-radius-md);
+  gap: 0;
+  padding: 0;
+  overflow: visible;
+  border-radius: var(--ax-radius-sm);
   background: var(--ax-sunken);
 }
-.ax-window-selector .ax-tab {
-  min-block-size: 44px;
-  padding: var(--ax-space-xs) var(--ax-space-md);
+.ax-window-selector > .ax-tab {
+  justify-content: center;
+  min-block-size: 2rem;
+  padding: 0 var(--ax-space-sm);
   border: 0;
   border-radius: var(--ax-radius-sm);
-  font: var(--ax-type-label-font);
+  background: transparent;
+  color: var(--ax-muted);
+  font: var(--ax-type-label-sm-font);
+  white-space: nowrap;
 }
-.ax-window-selector .ax-tab-active { background: var(--ax-elevated); color: var(--ax-primary); }
+.ax-window-selector > .ax-tab-active {
+  background: var(--ax-interactive-selected);
+  color: var(--ax-primary);
+}
+.ax-window-selector > .ax-tab:not(.ax-tab-active):hover {
+  color: var(--ax-primary);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.ax-window-selector > .ax-tab:focus-visible {
+  outline: 2px solid var(--ax-focus-ring);
+  outline-offset: -2px;
+}
+@media (pointer: coarse) {
+  .ax-window-selector > .ax-tab { min-block-size: 44px; }
+}
 .ax-kpi-value.ax-kpi-value-unavailable { color: var(--ax-muted); font: var(--ax-type-body-sm-font); }
 .ax-recovery-definition { max-inline-size: 75ch; margin-block: var(--ax-space-md) var(--ax-space-xl); color: var(--ax-muted); }
 .ax-json-tree { font: var(--ax-type-code-font); }
@@ -9232,8 +9299,6 @@ html.accrue-admin[data-admin-profile="accrue"] .ax-activity-event,
 .ax-command-palette-item code { display: block; }
 .ax-command-palette-item code { margin-block-start: var(--ax-space-xs); font: var(--ax-type-code-xs-font); color: var(--ax-muted); }
 
-.ax-window-selector .ax-tab { background: transparent; color: var(--ax-muted); }
-.ax-window-selector .ax-tab-active { background: var(--ax-elevated); color: var(--ax-primary); }
 .ax-at-risk-cards,
 .ax-at-risk-card { grid-template-columns: minmax(0, 1fr); max-inline-size: 100%; box-sizing: border-box; }
 .ax-at-risk-card-identity { flex: 1 1 0; max-inline-size: 100%; }

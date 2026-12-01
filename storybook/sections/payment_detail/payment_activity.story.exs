@@ -33,6 +33,7 @@ defmodule AccrueAdmin.Storybook.Sections.PaymentDetail.PaymentActivity do
 
     assigns =
       assign(assigns,
+        sample: sample,
         events: events(tab, sample),
         events_link: Enum.find(sample.related_items, &(&1.label == "Charge events")),
         loading?: tab == "loading",
@@ -43,6 +44,8 @@ defmodule AccrueAdmin.Storybook.Sections.PaymentDetail.PaymentActivity do
     <PreviewSurface.preview_surface>
       <ChargeLive.payment_activity
         events={@events}
+        refunds={@sample.refunds}
+        customer={@sample.customer}
         events_link={@events_link}
         loading?={@loading?}
         error?={@error?}

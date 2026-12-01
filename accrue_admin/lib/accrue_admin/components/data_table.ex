@@ -426,7 +426,7 @@ defmodule AccrueAdmin.Components.DataTable do
       <div :if={@read_error == :initial} class="ax-card ax-data-table-unavailable" data-role="unavailable-state" role="alert">
         <p class="ax-empty-title"><%= @unavailable_title %></p>
         <p class="ax-body"><%= @unavailable_copy %></p>
-        <button type="button" phx-click="retry-read" phx-target={@myself} class="ax-button ax-button-secondary" data-role="retry-read">
+        <button type="button" phx-click={if !@static_preview?, do: "retry-read"} phx-target={if !@static_preview?, do: @myself} disabled={@static_preview?} class="ax-button ax-button-secondary" data-role="retry-read">
           <%= @unavailable_action_label %>
         </button>
       </div>

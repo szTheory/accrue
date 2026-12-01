@@ -125,7 +125,8 @@ defmodule AccrueAdmin.Live.CustomersLive do
           row_label={Copy.customers_list_result_label_pair()}
           total_count={if !filter_active?(@params) && !@params["cursor"], do: @summary.customer_count}
           id="customers"
-          query_module={Customers}
+          query_module={assigns[:storybook_query_module] || Customers}
+          static_preview?={assigns[:storybook_query_module] != nil}
           current_owner_scope={@current_owner_scope}
           path={@table_path}
           params={@params}
@@ -134,6 +135,8 @@ defmodule AccrueAdmin.Live.CustomersLive do
           empty_reason={empty_reason(@params, @summary)}
           loading_fixture={phase197_loading_fixture?(@params)}
           loading_label={list_state_copy(:loading).heading}
+          unavailable_title="Customers unavailable"
+          unavailable_copy="Try again to load your customer list."
           render_filter_toolbar={false}
           show_pagination_summary={false}
           show_empty_clear={false}
@@ -272,7 +275,7 @@ defmodule AccrueAdmin.Live.CustomersLive do
     [
       %{
         id: :q,
-        label: "Search customers",
+        label: "Search",
         placeholder: "Email, name, owner ID, or processor ID"
       }
     ] ++

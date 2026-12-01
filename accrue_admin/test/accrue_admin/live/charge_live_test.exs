@@ -95,6 +95,15 @@ defmodule AccrueAdmin.ChargeLiveTest do
         }
       })
 
+    {:ok, source_event} =
+      Events.record(%{
+        type: "charge.succeeded",
+        subject_type: "Charge",
+        subject_id: charge.id,
+        actor_type: "system",
+        data: %{"amount_cents" => charge.amount_cents, "currency" => charge.currency}
+      })
+
     insert_refund(charge, %{
       stripe_id: "re_seeded_" <> Integer.to_string(System.unique_integer([:positive])),
       amount_minor: 2_500,
@@ -103,14 +112,6 @@ defmodule AccrueAdmin.ChargeLiveTest do
       stripe_fee_refunded_amount_minor: 75,
       merchant_loss_amount_minor: 25
     })
-
-    {:ok, source_event} =
-      Events.record(%{
-        type: "charge.succeeded",
-        subject_type: "Charge",
-        subject_id: charge.id,
-        actor_type: "system"
-      })
 
     {:ok, charge: charge, customer: customer, source_event: source_event}
   end
@@ -225,9 +226,10 @@ defmodule AccrueAdmin.ChargeLiveTest do
   end
 
   @tag :phase25713_payment_evidence
-  test "charge activity loads automatically on the payment page", %{
+  test "charge activity shows recorded amounts and opens the scoped audit log", %{
     conn: conn,
-    charge: charge
+    charge: charge,
+    source_event: source_event
   } do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
     assert {:ok, view, _html} = live(conn, "/billing/payments/#{charge.id}")
@@ -235,7 +237,26 @@ defmodule AccrueAdmin.ChargeLiveTest do
     loaded_html = render_async(view)
     loaded_doc = Floki.parse_document!(loaded_html)
     assert Floki.find(loaded_doc, ~s([data-ax-lazy-activity][aria-busy="false"])) != []
-    assert loaded_html =~ "Payment succeeded"
+    items = Floki.find(loaded_doc, ".ax-payment-timeline .ax-timeline-item")
+
+    assert Enum.map(items, &Floki.text(Floki.find(&1, ".ax-label"))) == [
+             "Payment succeeded",
+             "Refund recorded"
+           ]
+
+    assert Enum.map(items, &Floki.text(Floki.find(&1, ".ax-timeline-card > .ax-body"))) ==
+             ["$100.00", "$25.00"]
+
+    assert [audit_url] = Floki.attribute(loaded_doc, ".ax-payment-audit-link a", "href")
+    assert Floki.text(Floki.find(loaded_doc, ".ax-payment-audit-link a")) == "Payment audit log"
+
+    assert URI.decode_query(URI.parse(audit_url).query) == %{
+             "subject_type" => "Charge",
+             "subject_id" => charge.id
+           }
+
+    assert {:ok, audit, _html} = live(conn, audit_url)
+    assert has_element?(audit, "tr[data-row-id='#{source_event.id}']")
   end
 
   @tag :phase25713_payment_evidence

@@ -9,11 +9,13 @@ if Mix.env() != :prod do
     """
 
     alias AccrueAdmin.OwnerScope
+    alias AccrueAdmin.Queries.Customers
     alias AccrueAdmin.ScopedPath
     alias AccrueAdmin.Storybook.CustomerPageScenarios
     alias AccrueAdmin.Storybook.SubscriptionPageScenarios
 
     @org_id "2f552ed5-7e29-4052-9900-7031f3d4ea1d"
+    @directory_org_id "3b47a176-67dc-4d6d-b484-120b04e784f9"
     @ordinary_customer %{
       id: "00660654-9a85-43ce-967f-a9fb0510b410",
       owner_type: "Organization",
@@ -33,8 +35,10 @@ if Mix.env() != :prod do
       current_period_end: ~U[2025-02-01 00:00:00Z]
     }
     @customer_collection_states [
+      "overview",
       "default",
       "filtered_empty",
+      "read_failure",
       "loading",
       "long_content",
       "duplicate_labels"
@@ -96,6 +100,8 @@ if Mix.env() != :prod do
 
       case {entry_id, state} do
         {"screen.customer.collection", state} ->
+          scope = if state in ["overview", "read_failure"], do: directory_scope(), else: scope
+
           params =
             case state do
               "default" -> %{"q" => ordinary_investigation_fixture().customer.email}
@@ -109,10 +115,18 @@ if Mix.env() != :prod do
           base_assigns("Customers", "/customers", scope, params)
           |> Map.merge(%{
             table_path: ScopedPath.build("/billing", "/customers", scope),
-            summary: %{customer_count: 3},
+            summary: %{
+              customer_count:
+                if(state in ["overview", "read_failure"],
+                  do: length(directory_customers()),
+                  else: 3
+                )
+            },
             filter_counts: customer_filter_counts(state),
             owner_type_options: [{"", "All"}, {"Organization", "Organization"}],
-            owner_type_type: :segmented
+            owner_type_type: :segmented,
+            storybook_query_module:
+              if(state == "read_failure", do: __MODULE__.UnavailableCustomers)
           })
 
         {"screen.subscription.collection", state} ->
@@ -207,6 +221,48 @@ if Mix.env() != :prod do
     def ordinary_investigation_fixture do
       %{customer: @ordinary_customer, subscription: @ordinary_subscription}
     end
+
+    def directory_customers do
+      for {id, processor, processor_id, name, email} <- [
+            {"6e8ce9d1-6fa6-4efb-907c-ad64b5ee246d", "stripe", "cus_W6pK9xL4nR8tV2",
+             "Cedar Grove Dental", "billing@cedar-grove-dental.example"},
+            {"39b99206-2ad1-4961-b42e-5b3b26d29ccb", "braintree", "oakwood7k4n2",
+             "Oakwood Orthodontics", "accounts@oakwood-orthodontics.example"}
+          ] do
+        %{
+          id: id,
+          owner_type: "Organization",
+          owner_id: @directory_org_id,
+          processor: processor,
+          processor_id: processor_id,
+          name: name,
+          email: email
+        }
+      end
+    end
+
+    defp directory_scope do
+      %{
+        owner_scope()
+        | organization_id: @directory_org_id,
+          organization_slug: "cedar-dental-group",
+          organization_display_name: "Cedar Dental Group",
+          admin_org_ids: [@directory_org_id],
+          active_organization_id: @directory_org_id,
+          active_organization_slug: "cedar-dental-group"
+      }
+    end
+
+    defmodule UnavailableCustomers do
+      @moduledoc false
+      defdelegate decode_filter(params), to: Customers
+      defdelegate encode_filter(filter), to: Customers
+
+      def list(_opts), do: {:error, %DBConnection.ConnectionError{}}
+    end
+
+    defp customer_filter_counts(state) when state in ["overview", "read_failure"],
+      do: %{on_file: 0, missing: length(directory_customers())}
 
     defp customer_filter_counts("default"), do: %{on_file: 0, missing: 1}
     defp customer_filter_counts("filtered_empty"), do: %{on_file: 0, missing: 0}

@@ -113,7 +113,7 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
       refunds: refunds,
       refund_outcome: refund_outcome(scenario, charge, customer, refunds),
       flashes: [],
-      timeline_events: timeline_events(scenario, charge, refunds),
+      timeline_events: timeline_events(charge),
       timeline_events_loaded?: false,
       raw_json_loaded?: false,
       pending_refund: pending_refund,
@@ -267,6 +267,7 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
       refund(charge, "d54652dc-9164-48ad-bb3f-916b8874a9d0", %{
         processor_id: "re_3Q2mV8nP4xK6rL9aY5tB7cD",
         amount_minor: @payment_amount,
+        reason: "duplicate",
         status: :succeeded
       })
     ]
@@ -397,26 +398,20 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
     }
   end
 
-  defp timeline_events(_scenario, %{last_stripe_event_id: nil}, _refunds), do: []
+  defp timeline_events(%{last_stripe_event_id: nil}), do: []
 
-  defp timeline_events(_scenario, charge, refunds) do
-    payment = %{
-      id: charge.last_stripe_event_id,
-      type: "charge.succeeded",
-      inserted_at: @instant,
-      subject_type: "Charge",
-      subject_id: charge.id,
-      actor_type: "system"
-    }
-
-    refund_events =
-      refunds
-      |> Enum.sort_by(& &1.inserted_at, DateTime)
-      |> Enum.map(fn refund ->
-        %{payment | id: refund.id, type: "refund.created", inserted_at: refund.inserted_at}
-      end)
-
-    [payment | refund_events]
+  defp timeline_events(charge) do
+    [
+      %{
+        id: charge.last_stripe_event_id,
+        type: "charge.succeeded",
+        inserted_at: @instant,
+        subject_type: "Charge",
+        subject_id: charge.id,
+        actor_type: "webhook",
+        data: %{"amount_cents" => charge.amount_cents, "currency" => charge.currency}
+      }
+    ]
   end
 
   defp refund_drawer_open?(scenario),
@@ -457,15 +452,13 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
           })
       },
       invoice,
-      %{
-        icon: :events,
-        label: "Charge events",
-        href:
-          ScopedPath.build(mount_path, "/events", scope, %{
-            "subject_type" => "Charge",
-            "subject_id" => charge.id
-          })
-      }
+      if(charge.processor_id == payment_fixture().processor_id,
+        do: %{
+          icon: :events,
+          label: "Charge events",
+          href: "#{mount_path}/dev/storybook/pages/audit_delivery?tab=payment_audit"
+        }
+      )
     ]
     |> Enum.reject(&is_nil/1)
   end

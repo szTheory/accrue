@@ -9,6 +9,7 @@ defmodule AccrueAdmin.Storybook.Pages.AuditDelivery do
 
   @tabs [
     {:event_collection_default, "Event results", "screen.event.collection", "default"},
+    {:payment_audit, "Payment audit log", "screen.event.collection", "payment_audit"},
     {:event_collection_loading, "Event loading", "screen.event.collection", "loading"},
     {:event_collection_empty, "Event filtered empty", "screen.event.collection", "empty"},
     {:event_collection_unavailable, "Event summary unavailable", "screen.event.collection",
@@ -73,8 +74,26 @@ defmodule AccrueAdmin.Storybook.Pages.AuditDelivery do
     |> Enum.flat_map(&AdminCatalogStory.coverage_rows/1)
   end
 
+  def render(%{entry_id: "screen.event.collection", state: "payment_audit"}),
+    do: render(%{tab: :payment_audit})
+
   def render(%{entry_id: entry_id, state: state}) do
     AdminCatalogStory.render(%{entry_id: entry_id, state: to_string(state)})
+  end
+
+  def render(%{tab: tab}) when tab in [:payment_audit, "payment_audit"] do
+    Phoenix.LiveViewTest.__render_component__(
+      AccrueAdmin.Endpoint,
+      &AccrueAdmin.Live.EventsLive.render/1,
+      AdminCatalogAuditDeliveryScenarios.payment_audit_assigns!(),
+      []
+    )
+    |> safe_story_links(
+      AdminCatalogAuditDeliveryScenarios.paid_invoice_story_href(),
+      nil,
+      "../pages/payments/payment_detail"
+    )
+    |> Phoenix.HTML.raw()
   end
 
   def render(assigns) do
@@ -129,7 +148,7 @@ defmodule AccrueAdmin.Storybook.Pages.AuditDelivery do
     AdminCatalogStory.render_page("screen.invoice.detail", "success", html)
   end
 
-  defp safe_story_links(html, invoice_story_href, return_story_href \\ nil) do
+  defp safe_story_links(html, invoice_story_href, return_story_href \\ nil, payment_href \\ nil) do
     html
     |> Floki.parse_document!()
     |> Floki.traverse_and_update(fn
@@ -199,6 +218,10 @@ defmodule AccrueAdmin.Storybook.Pages.AuditDelivery do
               |> List.keystore("href", 0, {"href", invoice_story_href})
 
             {"a", attrs, children}
+
+          payment_href && String.ends_with?(label, "View payment") && is_binary(href) &&
+              String.starts_with?(href, "/billing/payments/") ->
+            {"a", List.keystore(attrs, "href", 0, {"href", payment_href}), children}
 
           label == "Return to Events" and is_binary(href) ->
             source_href =

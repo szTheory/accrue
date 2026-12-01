@@ -8,11 +8,19 @@ defmodule AccrueAdmin.Storybook.ScreenStory do
 
       @screen_entry Keyword.fetch!(opts, :entry)
       @screen_state Keyword.fetch!(opts, :state)
+      @screen_examples Keyword.get(opts, :examples, [])
 
       def screen_example, do: {@screen_entry, @screen_state}
 
-      def render(assigns),
-        do: AccrueAdmin.Storybook.ScreenStory.render_screen(assigns, @screen_entry, @screen_state)
+      def navigation, do: Enum.map(@screen_examples, fn {id, label} -> {id, label, nil} end)
+
+      def render(assigns) do
+        tab = to_string(assigns[:tab])
+        example = Enum.find(@screen_examples, fn {id, _label} -> to_string(id) == tab end)
+        state = if example, do: to_string(elem(example, 0)), else: @screen_state
+
+        AccrueAdmin.Storybook.ScreenStory.render_screen(assigns, @screen_entry, state)
+      end
     end
   end
 

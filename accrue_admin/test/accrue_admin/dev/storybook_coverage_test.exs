@@ -1183,9 +1183,9 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     refute Storybook.find_entry_by_path("/areas/overview")
     assert Storybook.find_entry_by_path("/areas/billing_records")
 
-    component_groups = Enum.find(groups.entries, &(&1.path == "/groups/component_groups"))
-    assert component_groups.name == "Pattern contracts"
-    assert component_groups.index == 1
+    refute Enum.any?(groups.entries, &(&1.path == "/groups/component_groups"))
+    refute Enum.any?(Storybook.flat_list(), &(&1.path == "/groups/component_groups"))
+    assert Storybook.find_entry_by_path("/groups/component_groups")
   end
 
   test "rendered Area anchors exactly match their declared section crosswalk" do
@@ -3763,10 +3763,48 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     customer_html = render_catalog("screen.customer.collection", "default")
     assert customer_html =~ "Riverside Dental"
-    assert customer_html =~ "Search customers"
+
+    assert customer_html
+           |> Floki.parse_document!()
+           |> Floki.find("[data-role='filter-primary'] label")
+           |> Enum.map(&(Floki.text(&1) |> String.trim()))
+           |> Enum.member?("Search")
+
     refute customer_html =~ "hostile-text@example.test"
     assert customer_html =~ ~s(data-admin-profile="accrue")
     assert customer_html =~ AccrueAdmin.Assets.hashed_path(:profile_symbol_32_light, "/billing")
+
+    alias AccrueAdmin.Storybook.Pages.CustomersOverview
+
+    overview =
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &CustomersOverview.render/1,
+        %{},
+        []
+      )
+      |> Floki.parse_document!()
+
+    assert Floki.attribute(overview, "input[name='q']", "value") in [[], [""]]
+    assert Floki.text(overview) =~ "Cedar Grove Dental"
+    assert Floki.text(overview) =~ "Oakwood Orthodontics"
+    refute Floki.text(overview) =~ "hostile-text@example.test"
+
+    unavailable =
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &CustomersOverview.render/1,
+        %{tab: :read_failure},
+        []
+      )
+      |> Floki.parse_document!()
+
+    assert Floki.find(
+             unavailable,
+             "[data-role='unavailable-state'] [data-role='retry-read'][disabled]"
+           ) != []
+
+    assert Floki.find(unavailable, "table tbody tr") == []
 
     subscription_html = render_catalog("screen.subscription.collection", "default")
     assert subscription_html =~ "Riverside Dental"
@@ -3776,7 +3814,8 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert area_html =~ ~s(data-catalog-child="screen.customer.collection")
     assert area_html =~ ~s(data-catalog-child="screen.subscription.detail")
     assert area_html =~ ~s(data-catalog-child="flow.customer-subscription-investigation")
-    assert area_html =~ "Screens"
+    assert area_html =~ ~s(aria-label="Customers")
+    assert area_html =~ ~s(aria-label="Subscriptions")
     assert area_html =~ "Customer list"
     assert area_html =~ "Subscription details"
     assert area_html =~ "Customer to subscription investigation"
@@ -5328,7 +5367,11 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
              scope.organization_slug
 
     event_link = Enum.find(assigns.related_items, &(&1.label == "Charge events"))
-    assert URI.decode_query(URI.parse(event_link.href).query)["subject_id"] == assigns.charge.id
+    assert event_link.href == "/billing/dev/storybook/pages/audit_delivery?tab=payment_audit"
+
+    audit = AccrueAdmin.Storybook.AdminCatalogAuditDeliveryScenarios.payment_audit_assigns!()
+    assert audit.params["subject_id"] == assigns.charge.id
+    assert audit.current_owner_scope == scope
 
     html =
       Payment.render(%{tab: :questioned_payment})
@@ -5382,6 +5425,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     html = Floki.parse_document!(rendered_html)
 
     assert Floki.text(html) =~ "Refunds are not available for this payment processor."
+    refute Floki.text(html) =~ "No refunds recorded"
     assert Floki.find(html, "[data-role='refund-unavailable']") != []
     assert Floki.find(html, "[data-role='storybook-static-refund-action']") == []
     assert rendered_events(rendered_html) == MapSet.new()
@@ -5417,11 +5461,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       assert Floki.find(html, "[data-role='refund-unavailable']") != []
       assert Floki.text(html) =~ explanation
 
-      if scenario == :zero_refundable do
-        assert Floki.text(html) =~ "No refunds recorded for this payment."
-      else
-        refute Floki.text(html) =~ "No refunds recorded for this payment."
-      end
+      refute Floki.text(html) =~ "No refunds recorded"
 
       assert Floki.find(html, "[data-role='storybook-static-refund-review']") == []
       assert Floki.find(html, "[data-role='refund-form']") == []
@@ -5753,7 +5793,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
              "ID"
 
     assert Floki.text(Floki.find(missing_document, ".ax-payment-refunds")) =~
-             "No refunds recorded for this payment."
+             "No refunds recorded."
 
     assert missing_document
            |> Floki.find(".ax-payment-overview-customer-facts dt")

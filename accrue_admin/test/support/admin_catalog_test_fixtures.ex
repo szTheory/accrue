@@ -12,13 +12,17 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
   }
 
   alias Accrue.Connect.Account
+  alias AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios
   alias AccrueAdmin.Storybook.PaymentPageScenarios
   alias AccrueAdmin.TestRepo
 
   @doc false
   def seed! do
-    investigation_fixture =
-      AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios.ordinary_investigation_fixture()
+    investigation_fixture = AdminCatalogCustomerBillingScenarios.ordinary_investigation_fixture()
+
+    for %{id: id} = facts <- AdminCatalogCustomerBillingScenarios.directory_customers() do
+      TestRepo.insert!(Customer.changeset(%Customer{id: id}, facts))
+    end
 
     customer_attributes = investigation_fixture.customer
     subscription_attributes = investigation_fixture.subscription
@@ -261,8 +265,8 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
       accounts: 9,
       charges: 4,
       coupons: 6,
-      customers: 3,
-      events: 7,
+      customers: 3 + length(AdminCatalogCustomerBillingScenarios.directory_customers()),
+      events: 8,
       invoices: 5,
       promotion_codes: 7,
       subscriptions: 3,
@@ -331,6 +335,18 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
       |> Ecto.Changeset.put_change(:inserted_at, facts.inserted_at)
       |> TestRepo.insert!()
     end
+
+    %{
+      type: "charge.succeeded",
+      actor_type: "webhook",
+      actor_id: payment.last_stripe_event_id,
+      subject_type: "Charge",
+      subject_id: payment.id,
+      data: %{"amount_cents" => payment.amount_cents, "currency" => payment.currency}
+    }
+    |> Accrue.Events.Event.changeset()
+    |> Ecto.Changeset.put_change(:inserted_at, recorded_at)
+    |> TestRepo.insert!()
 
     %{
       type: "invoice.paid",
