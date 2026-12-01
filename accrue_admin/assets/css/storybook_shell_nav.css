@@ -4,6 +4,50 @@
   z-index: auto;
 }
 
+#psb-story-live [data-storybook-breadcrumb] {
+  flex-basis: 100%;
+  min-width: 0;
+}
+
+#psb-story-live [data-storybook-breadcrumb] ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+  margin: 0;
+  padding: 0;
+}
+
+#psb-story-live [data-storybook-breadcrumb] li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#psb-story-live [data-storybook-breadcrumb] button {
+  cursor: pointer;
+}
+
+#psb-story-live [data-storybook-breadcrumb] button:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+#psb-story-live [data-storybook-breadcrumb] + h2 {
+  position: absolute;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 63.999rem) {
+  #psb-story-live [data-storybook-breadcrumb] {
+    display: none;
+  }
+}
+
 /* Phoenix Storybook places the Admin shell inside a narrow native preview.
    Reuse the mounted drawer geometry without changing the document or host rail. */
 @container ax-shell-host (max-width: 64rem) {

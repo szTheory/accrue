@@ -263,7 +263,7 @@ test.describe("Phase 257.4 identity Customer", () => {
     const copyButton = identity.getByRole("button", { name: "Copy Processor customer ID" });
     await expect(copyButton).toHaveAttribute("data-clipboard-label", "Processor customer ID");
     await expect(copyButton).toHaveAttribute("data-clipboard-text", "cus_N8rQ4tY6mK2pL9");
-    await expect(identity).toContainText("Processor customer ID");
+    await expect(identity.locator(".ax-customer-id .ax-label")).toHaveText("ID");
     const routeBeforeCopy = page.url();
     await copyButton.focus();
     await page.keyboard.press("Enter");
@@ -287,7 +287,8 @@ test.describe("Phase 257.4 identity Customer", () => {
 
     await customerLink.click();
     await expect(page).toHaveURL(new RegExp(`/billing/customers/${fixture.customer_id}\\?`));
-    const returnLink = page.getByRole("link", { name: "Back to customers" });
+    const returnLink = page.getByRole("navigation", { name: "Breadcrumb" })
+      .getByRole("link", { name: "Customers", exact: true });
     await expect(returnLink).toHaveAttribute("href", new RegExp(`^/billing/customers\\?org=${org}`));
     await expect(returnLink).toHaveAttribute("href", /q=Northstar\+Research/);
     await returnLink.click();

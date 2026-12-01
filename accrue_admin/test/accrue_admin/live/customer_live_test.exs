@@ -773,7 +773,7 @@ defmodule AccrueAdmin.CustomerLiveTest do
 
       href =
         view
-        |> element("a", "Back to customers")
+        |> element(".ax-breadcrumbs a", "Customers")
         |> render()
         |> Floki.parse_document!()
         |> Floki.find("a")
@@ -783,6 +783,7 @@ defmodule AccrueAdmin.CustomerLiveTest do
       assert URI.parse(href).path == "/billing/customers"
       refute href =~ "evil.example"
       refute href =~ foreign_id
+      refute has_element?(view, ".ax-detail-back-link")
     end
   end
 
@@ -796,10 +797,10 @@ defmodule AccrueAdmin.CustomerLiveTest do
     for {origin, expected_label, expected_path, expected_tab} <- [
           {"/billing/customers/#{customer.id}?tab=payments", "Back to customer payments",
            "/billing/customers/#{customer.id}", "payments"},
-          {"/billing/customers/#{foreign_id}?tab=payments", "Back to customers",
-           "/billing/customers", nil},
-          {"/billing/customers?q=Detail%20Customer&owner_type=User&has_default_payment_method=true&sort=unsafe",
-           "Back to customers", "/billing/customers", nil}
+          {"/billing/customers/#{foreign_id}?tab=payments", "Customers", "/billing/customers",
+           nil},
+          {"/billing/customers?q=Detail%20Customer&owner_type=User&has_default_payment_method=true&provider=stripe&sort=unsafe",
+           "Customers", "/billing/customers", nil}
         ] do
       assert {:ok, view, _html} =
                live(
@@ -807,9 +808,11 @@ defmodule AccrueAdmin.CustomerLiveTest do
                  "/billing/customers/#{customer.id}?return_to=#{URI.encode_www_form(origin)}"
                )
 
+      link_selector = if expected_label == "Customers", do: ".ax-breadcrumbs a", else: "a"
+
       href =
         view
-        |> element("a", expected_label)
+        |> element(link_selector, expected_label)
         |> render()
         |> Floki.parse_document!()
         |> Floki.find("a")
@@ -820,6 +823,7 @@ defmodule AccrueAdmin.CustomerLiveTest do
       query = if URI.parse(href).query, do: URI.decode_query(URI.parse(href).query), else: %{}
       assert query["tab"] == expected_tab
       assert query["sort"] == nil
+      if origin =~ "provider=stripe", do: assert(query["provider"] == "stripe")
 
       if expected_path == "/billing/customers/#{customer.id}" do
         assert {:ok, returned_view, returned_html} = live(conn, href)

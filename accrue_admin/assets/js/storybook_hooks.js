@@ -12,8 +12,8 @@ import { initTimeDisplayPreference, TimeDisplay } from "./hooks/time_display";
 import { initThemeControls } from "./hooks/accrue_theme";
 import { JsonViewerTabs } from "./hooks/json_viewer_tabs";
 import { Pagination } from "./hooks/pagination";
-import { StoryScreenSections } from "./hooks/story_screen_sections";
 import { initShellNav } from "./hooks/accrue_shell_nav";
+import { initStorybookBreadcrumb } from "./hooks/storybook_breadcrumb";
 import shellNavStyles from "../css/storybook_shell_nav.css";
 
 // Phoenix Storybook's root script and inline styles share the active CSP nonce.
@@ -30,6 +30,7 @@ if (!document.getElementById("ax-storybook-shell-nav")) {
 initShellNav();
 initThemeControls({ preview: true });
 initTimeDisplayPreference();
+initStorybookBreadcrumb();
 
 const overlayRoot = document.getElementById("ax-overlay-root") || document.createElement("div");
 overlayRoot.id = "ax-overlay-root";
@@ -256,6 +257,5 @@ window.storybook.Hooks = {
   PreserveDisclosure,
   TimeDisplay,
   JsonViewerTabs,
-  Pagination,
-  StoryScreenSections
+  Pagination
 };

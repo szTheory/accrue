@@ -36,6 +36,8 @@ if Mix.env() != :prod do
     }
     @customer_collection_states [
       "overview",
+      "busy",
+      "by_payment_provider",
       "default",
       "filtered_empty",
       "read_failure",
@@ -100,11 +102,27 @@ if Mix.env() != :prod do
 
       case {entry_id, state} do
         {"screen.customer.collection", state} ->
-          scope = if state in ["overview", "read_failure"], do: directory_scope(), else: scope
+          scope =
+            case state do
+              "busy" ->
+                %OwnerScope{
+                  mode: :global,
+                  platform_admin?: true,
+                  current_admin: scope.current_admin,
+                  admin_org_ids: []
+                }
+
+              state when state in ["overview", "by_payment_provider", "read_failure"] ->
+                directory_scope()
+
+              _ ->
+                scope
+            end
 
           params =
             case state do
               "default" -> %{"q" => ordinary_investigation_fixture().customer.email}
+              "by_payment_provider" -> %{"provider" => "braintree"}
               "filtered_empty" -> %{"q" => "jamie@riverside-dental.example"}
               "loading" -> %{"phase197_state" => "loading-skeleton"}
               "long_content" -> %{"q" => "phase257-customer"}
@@ -115,18 +133,12 @@ if Mix.env() != :prod do
           base_assigns("Customers", "/customers", scope, params)
           |> Map.merge(%{
             table_path: ScopedPath.build("/billing", "/customers", scope),
-            summary: %{
-              customer_count:
-                if(state in ["overview", "read_failure"],
-                  do: length(directory_customers()),
-                  else: 3
-                )
-            },
+            summary: %{customer_count: customer_total(state)},
             filter_counts: customer_filter_counts(state),
+            available_providers: customer_providers(state),
             owner_type_options: [{"", "All"}, {"Organization", "Organization"}],
             owner_type_type: :segmented,
-            storybook_query_module:
-              if(state == "read_failure", do: __MODULE__.UnavailableCustomers)
+            storybook_query_module: customer_query_module(state)
           })
 
         {"screen.subscription.collection", state} ->
@@ -241,6 +253,53 @@ if Mix.env() != :prod do
       end
     end
 
+    def busy_customers do
+      [
+        "Alder Creek Dental",
+        "Ashford Family Dentistry",
+        "Bayview Orthodontics",
+        "Briarwood Dental Arts",
+        "Brookline Pediatric Dentistry",
+        "Canyon Creek Dental",
+        "Cedar Point Periodontics",
+        "Cloverfield Dental Studio",
+        "Eastgate Family Dentistry",
+        "Fairview Oral Surgery",
+        "Harbor Dental Partners",
+        "Hillside Dental Care",
+        "Juniper Family Dentistry",
+        "Lakewood Orthodontics",
+        "Maple Street Dental",
+        "Meadowbrook Dental Group",
+        "Northfield Dental Arts",
+        "Orchard Park Dentistry",
+        "Parkside Pediatric Dentistry",
+        "Pine Ridge Prosthodontics",
+        "Redwood Family Dental",
+        "Seaview Dental Studio",
+        "Summit Oral Health",
+        "Westhaven Dental Group"
+      ]
+      |> Enum.with_index(1)
+      |> Enum.map(fn {name, index} ->
+        slug = name |> String.downcase() |> String.replace(" ", "-")
+
+        reference =
+          :sha256 |> :crypto.hash(name) |> Base.url_encode64(padding: false) |> binary_part(0, 16)
+
+        facts = %{
+          owner_type: "Organization",
+          owner_id: slug,
+          processor: "stripe",
+          processor_id: "cus_" <> reference,
+          name: name,
+          email: "billing@" <> slug <> ".example"
+        }
+
+        {facts, rem(index, 5) != 0}
+      end)
+    end
+
     defp directory_scope do
       %{
         owner_scope()
@@ -261,14 +320,58 @@ if Mix.env() != :prod do
       def list(_opts), do: {:error, %DBConnection.ConnectionError{}}
     end
 
+    defmodule BusyCustomers do
+      @moduledoc false
+      import Ecto.Query
+      alias Accrue.Billing.Customer
+      alias AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios
+
+      defdelegate decode_filter(params), to: Customers
+      defdelegate encode_filter(filter), to: Customers
+
+      def list(opts) do
+        references =
+          Enum.map(AdminCatalogCustomerBillingScenarios.busy_customers(), fn {facts, _} ->
+            facts.processor_id
+          end)
+
+        Customers.list_from(
+          from(customer in Customer, where: customer.processor_id in ^references),
+          opts
+        )
+      end
+    end
+
+    defp customer_query_module("read_failure"), do: UnavailableCustomers
+    defp customer_query_module("busy"), do: BusyCustomers
+    defp customer_query_module(_state), do: nil
+
+    defp customer_total("busy"), do: length(busy_customers())
+
+    defp customer_total(state) when state in ["overview", "by_payment_provider", "read_failure"],
+      do: length(directory_customers())
+
+    defp customer_total(_state), do: 3
+
+    defp customer_filter_counts("busy") do
+      {on_file, missing} = Enum.split_with(busy_customers(), fn {_, saved?} -> saved? end)
+      %{on_file: length(on_file), missing: length(missing)}
+    end
+
     defp customer_filter_counts(state) when state in ["overview", "read_failure"],
       do: %{on_file: 0, missing: length(directory_customers())}
 
+    defp customer_filter_counts("by_payment_provider"), do: %{on_file: 0, missing: 1}
     defp customer_filter_counts("default"), do: %{on_file: 0, missing: 1}
     defp customer_filter_counts("filtered_empty"), do: %{on_file: 0, missing: 0}
     defp customer_filter_counts("loading"), do: %{on_file: 0, missing: 3}
     defp customer_filter_counts("long_content"), do: %{on_file: 0, missing: 1}
     defp customer_filter_counts("duplicate_labels"), do: %{on_file: 0, missing: 2}
+
+    defp customer_providers(state) when state in ["overview", "by_payment_provider", "read_failure"],
+      do: Enum.map(directory_customers(), & &1.processor)
+
+    defp customer_providers(_state), do: ["stripe"]
 
     defp subscription_attributes(:active), do: SubscriptionPageScenarios.attributes(:active)
 

@@ -237,7 +237,7 @@ async function assertStorybookAssetsLoaded(page, storyUrl = page.url()) {
   );
 
   expect(await cssResponse.text(), `${storyUrl}: CSS committed-bundle marker`).toContain("committed");
-  expect(await jsResponse.text(), `${storyUrl}: JS committed-bundle marker`).toContain("committed");
+  expect(await jsResponse.text(), `${storyUrl}: Storybook hook bundle`).toContain("window.storybook.Hooks");
 
   return { cssHref, jsHref };
 }

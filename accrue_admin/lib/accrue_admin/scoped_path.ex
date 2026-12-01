@@ -7,7 +7,7 @@ defmodule AccrueAdmin.ScopedPath do
   @return_routes %{
     "" => [],
     "/subscriptions" => ~w(view status q customer_id),
-    "/customers" => ~w(q owner_type has_default_payment_method),
+    "/customers" => ~w(q owner_type has_default_payment_method provider),
     "/invoices" => ~w(view q status customer_id collection_method),
     "/payments" => ~w(view q status customer_id fees_settled recorded_from recorded_through),
     "/analytics/recovery" => ~w(window),
@@ -30,6 +30,7 @@ defmodule AccrueAdmin.ScopedPath do
     "tab" => 32,
     "owner_type" => 64,
     "has_default_payment_method" => 8,
+    "provider" => 9,
     "window" => 8,
     "type" => 128,
     "actor_type" => 128,

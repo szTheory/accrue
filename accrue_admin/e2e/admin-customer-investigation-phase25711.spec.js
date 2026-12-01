@@ -72,7 +72,7 @@ test.describe("Phase 257.11 customer investigation", () => {
     await reset(request);
     const seeded = await seed(request, "admin-catalog-storybook");
     expect(seeded.ok).toBe(true);
-    expect(seeded.counts.customers).toBe(3);
+    expect(seeded.counts.customers).toBe(29);
 
     const route = `${STORY_ROUTE}?tab=customers_default`;
     const marker = await openCatalogState(page, route, "default");
@@ -114,7 +114,7 @@ test.describe("Phase 257.11 customer investigation", () => {
     // Only after confirming the empty reset state do we add the disposable catalog rows.
     const seeded = await seed(request, "admin-catalog-storybook");
     expect(seeded.ok).toBe(true);
-    expect(seeded.counts.customers).toBe(3);
+    expect(seeded.counts.customers).toBe(29);
 
     marker = await openCatalogState(
       page,
@@ -164,7 +164,7 @@ test.describe("Phase 257.11 customer investigation", () => {
     await reset(request);
     const seeded = await seed(request, "admin-catalog-storybook");
     expect(seeded.ok).toBe(true);
-    expect(seeded.counts.customers).toBe(3);
+    expect(seeded.counts.customers).toBe(29);
 
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.emulateMedia({ colorScheme: "light" });
@@ -293,7 +293,8 @@ test.describe("Phase 257.11 customer investigation", () => {
       await expect(dispatchPreview).toBeVisible();
       await expect(dispatchPreview).toHaveAttribute("data-target-subscription-id", SUBSCRIPTION_ID);
       await expect(dispatchPreview).toHaveAttribute("data-target-organization-id", CUSTOMER_ORG_ID);
-      await expect(dispatching).toContainText("does not send a request or contact a billing provider");
+      await expect(dispatching.getByRole("heading", {name: "Wait for the cancellation result"})).toBeVisible();
+      await expect(dispatchPreview.locator("form[phx-submit]")).toHaveCount(0);
 
       const confirmedResult = flow.locator('[data-flow-step="confirmed-result"]');
       await expect(confirmedResult).toContainText("Riverside Dental");

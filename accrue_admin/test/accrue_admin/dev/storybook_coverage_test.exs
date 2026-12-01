@@ -3789,6 +3789,37 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert Floki.text(overview) =~ "Cedar Grove Dental"
     assert Floki.text(overview) =~ "Oakwood Orthodontics"
     refute Floki.text(overview) =~ "hostile-text@example.test"
+    assert Floki.find(overview, "details#customers-filter-secondary:not([open])") != []
+
+    by_payment_provider =
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &CustomersOverview.render/1,
+        %{tab: :by_payment_provider},
+        []
+      )
+      |> Floki.parse_document!()
+
+    assert Floki.find(by_payment_provider, "details[open] option[value='braintree'][selected]") !=
+             []
+
+    assert Floki.text(by_payment_provider) =~ "Oakwood Orthodontics"
+    refute Floki.text(by_payment_provider) =~ "Cedar Grove Dental"
+
+    busy =
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &CustomersOverview.render/1,
+        %{tab: :busy},
+        []
+      )
+      |> Floki.parse_document!()
+
+    assert length(Floki.find(busy, "table tbody tr[data-row-id]")) == 24
+    assert Floki.text(busy) =~ "On file (20)"
+    assert Floki.text(busy) =~ "Missing (4)"
+    assert Floki.find(busy, "select[name='provider']") == []
+    refute Floki.text(busy) =~ "hostile-text@example.test"
 
     unavailable =
       Phoenix.LiveViewTest.__render_component__(
@@ -3805,6 +3836,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
            ) != []
 
     assert Floki.find(unavailable, "table tbody tr") == []
+    assert Floki.text(unavailable) =~ "The billing database didn’t respond."
 
     subscription_html = render_catalog("screen.subscription.collection", "default")
     assert subscription_html =~ "Riverside Dental"
@@ -3930,6 +3962,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     customer_loading = render_catalog("screen.customer.collection", "loading")
     assert customer_loading =~ ~s(data-role="loading-skeleton")
+    assert customer_loading =~ "ax-customer-loading-identity"
     subscription_loading = render_catalog("screen.subscription.collection", "loading")
     assert subscription_loading =~ ~s(data-role="loading-skeleton")
 

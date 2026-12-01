@@ -18,13 +18,27 @@ if Mix.env() != :prod do
           "screen.customer.collection",
           "/customers",
           "AccrueAdmin.Live.CustomersLive.render/1",
-          "find a customer by name, contact, owner, or processor ID",
+          "find a customer by name, email, or ID and check their default payment method",
           "AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios",
           [
             state(
               "overview",
               true,
               "The customer list opens with no search or filters in a populated organization.",
+              "accrue_admin/lib/accrue_admin/live/customers_live.ex",
+              "storybook/pages/customers/overview.story.exs"
+            ),
+            state(
+              "busy",
+              true,
+              "An operator browses an unfiltered directory of established dental practices with mixed payment-method states.",
+              "accrue_admin/lib/accrue_admin/live/customers_live.ex",
+              "storybook/pages/customers/overview.story.exs"
+            ),
+            state(
+              "by_payment_provider",
+              true,
+              "An operator narrows a mixed directory to its Braintree customer records.",
               "accrue_admin/lib/accrue_admin/live/customers_live.ex",
               "storybook/pages/customers/overview.story.exs"
             ),
@@ -38,14 +52,14 @@ if Mix.env() != :prod do
             state(
               "filtered_empty",
               true,
-              "A real search query finds no matching customer rows while the list shell and reset control remain visible.",
+              "A search query finds no matching customer rows and the editable filters remain visible.",
               "accrue_admin/lib/accrue_admin/live/customers_live.ex",
               @page_story
             ),
             state(
               "loading",
               true,
-              "The existing test-only loading fixture selects the production DataTable skeleton.",
+              "The loading view mirrors the name, email, ID, and payment-method shape of the customer rows.",
               "accrue_admin/lib/accrue_admin/live/customers_live.ex",
               @page_story
             ),
@@ -71,7 +85,7 @@ if Mix.env() != :prod do
             state(
               "read_failure",
               true,
-              "The production list renders its Retry state after a simulated connection failure.",
+              "A simulated database read connection error shows why the list couldn’t load and how to retry.",
               "accrue_admin/lib/accrue_admin/components/data_table.ex",
               "storybook/pages/customers/overview.story.exs"
             ),
@@ -523,7 +537,14 @@ if Mix.env() != :prod do
     defp state_dimensions("screen.customer.collection") do
       %{
         success: %{
-          states: ["overview", "default", "long_content", "duplicate_labels"],
+          states: [
+            "overview",
+            "busy",
+            "by_payment_provider",
+            "default",
+            "long_content",
+            "duplicate_labels"
+          ],
           source: "accrue_admin/lib/accrue_admin/live/customers_live.ex"
         },
         empty: %{

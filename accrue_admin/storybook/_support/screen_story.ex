@@ -30,24 +30,7 @@ defmodule AccrueAdmin.Storybook.ScreenStory do
     assigns = assign(assigns, section_id: "story-screen-" <> entry_id, preview: preview)
 
     ~H"""
-    <div id={@section_id} phx-hook="StoryScreenSections" class="psb psb:space-y-4">
-      <details
-        id={@section_id <> "-sections"}
-        phx-update="ignore"
-        data-story-screen-sections
-        hidden
-        class="psb psb:space-y-2 psb:text-sm psb:text-slate-700 psb:dark:text-slate-300"
-      >
-        <summary class="psb psb:cursor-pointer psb:font-semibold">Sections</summary>
-        <nav aria-label="Screen sections" class="psb psb:pl-4">
-          <ul role="list" class="psb psb:space-y-1"></ul>
-        </nav>
-        <template>
-          <li>
-            <a class="psb psb:font-medium psb:text-indigo-600 psb:dark:text-sky-400 psb:hover:underline"></a>
-          </li>
-        </template>
-      </details>
+    <div id={@section_id}>
       {@preview}
     </div>
     """

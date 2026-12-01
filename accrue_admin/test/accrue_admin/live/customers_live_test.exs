@@ -69,7 +69,7 @@ defmodule AccrueAdmin.CustomersLiveTest do
   test "filters customer rows through the shared query layer", %{conn: conn} do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
 
-    assert {:ok, _view, html} =
+    assert {:ok, view, html} =
              live(
                conn,
                "/billing/customers?q=Captain&owner_type=Team&has_default_payment_method=true"
@@ -97,10 +97,12 @@ defmodule AccrueAdmin.CustomersLiveTest do
     # Owner-type totals do not belong in the customer lookup header.
     refute html =~ "Distinct host billable types"
 
-    # owner_type filter renders from the derived distinct types. With <= 3 seeded
-    # owner types it is a segmented toggle (radiogroup), not a free-text input or select.
-    assert html =~ ~s(name="owner_type")
-    assert html =~ ~s(class="ax-segmented")
+    assert has_element?(view, "[name='owner_type']")
+
+    assert has_element?(
+             view,
+             ".ax-segmented-flat[aria-label='Default payment method'] input[value='true'][checked]"
+           )
 
     # Copyable ID chip rendered via the registered Clipboard hook.
     assert html =~ "ax-id-badge"
@@ -175,11 +177,12 @@ defmodule AccrueAdmin.CustomersLiveTest do
 
         identity_secondary =
           document
-          |> Floki.find(".ax-data-table-identity-secondary")
+          |> Floki.find(".ax-data-table-identity-secondary .ax-customer-id")
           |> Enum.find(&(Floki.find(&1, "#ax-id-badge-customer-#{surface}-#{customer.id}") != []))
 
         assert identity_secondary
-        assert Floki.text(identity_secondary) =~ label
+        assert Floki.text(Floki.find(identity_secondary, ".ax-label")) == "ID"
+        assert Floki.attribute(identity_secondary, ".ax-label", "title") == [label]
       end
     end
 
@@ -336,24 +339,64 @@ defmodule AccrueAdmin.CustomersLiveTest do
     render_patch(view, "/billing/customers?org=customer-filter-scope&owner_type=User")
     assert has_element?(view, "input[name='owner_type'][value='User'][checked]")
     refute has_element?(view, "[data-ax-result-count]")
-    assert has_element?(view, "[data-role='list-status'] [data-role='clear-filters']")
-    refute has_element?(view, "[data-role='filter-form'] [data-role='clear-filters']")
+    refute has_element?(view, "[data-role='clear-filters']")
 
-    assert length(
-             view
-             |> render()
-             |> Floki.parse_document!()
-             |> Floki.find("[data-role='clear-filters']")
-           ) == 1
-
-    view |> element("[data-role='list-status'] [data-role='clear-filters']") |> render_click()
+    render_change(element(view, "[data-role='filter-form']"), %{"owner_type" => ""})
     assert_patch(view, "/billing/customers?org=customer-filter-scope")
     refute has_element?(view, "[name='owner_type']")
     refute has_element?(view, "[data-role='clear-filters']")
     assert has_element?(view, "[data-ax-result-count]", "Showing 1 customer")
   end
 
-  test "Customer reset is singular and preserves the one-result organization scope", %{conn: conn} do
+  test "provider choices and results stay in the active organization", %{conn: conn} do
+    org_id = Ecto.UUID.generate()
+    route = "/billing/customers?org=customer-filter-scope"
+
+    conn =
+      Phoenix.ConnTest.init_test_session(conn,
+        admin_token: "admin",
+        active_organization_id: org_id,
+        active_organization_slug: "customer-filter-scope",
+        admin_organization_ids: [org_id]
+      )
+
+    for {processor, name} <- [
+          {"stripe", "Riverside Dental"},
+          {"braintree", "Oakwood Orthodontics"},
+          {"custom", "Cedar Grove Dental"}
+        ] do
+      identity_customer(%{
+        owner_type: "Organization",
+        owner_id: org_id,
+        processor: processor,
+        name: name
+      })
+    end
+
+    identity_customer(%{processor: "custom", name: "Outside Practice"})
+
+    {:ok, view, _html} = live_list(conn, route <> "&provider=other")
+
+    assert has_element?(view, "details[open] summary", "More filters")
+    assert has_element?(view, "select[name='provider'] option[value='stripe']", "Stripe")
+    assert has_element?(view, "select[name='provider'] option[value='braintree']", "Braintree")
+    assert has_element?(view, "select[name='provider'] option[value='other'][selected]", "Other")
+    assert has_element?(view, "[data-ax-result-count]", "Showing 1 customer")
+    assert has_element?(view, "td a", "Cedar Grove Dental")
+    refute has_element?(view, "td a", "Riverside Dental")
+    refute has_element?(view, "td a", "Outside Practice")
+
+    render_change(element(view, "[data-role='filter-form']"), %{"provider" => "braintree"})
+    assert_patch(view, route <> "&provider=braintree")
+    assert has_element?(view, "td a", "Oakwood Orthodontics")
+    refute has_element?(view, "td a", "Cedar Grove Dental")
+
+    render_change(element(view, "[data-role='filter-form']"), %{"provider" => ""})
+    assert_patch(view, route)
+    assert has_element?(view, "[data-ax-result-count]", "Showing 3 customers")
+  end
+
+  test "choosing All clears the payment-method filter in the same organization", %{conn: conn} do
     org_id = Ecto.UUID.generate()
     foreign_org_id = Ecto.UUID.generate()
 
@@ -413,14 +456,12 @@ defmodule AccrueAdmin.CustomersLiveTest do
     assert has_element?(view, "[data-row-id='#{scoped_customer.id}']")
     refute has_element?(view, "[data-row-id='#{foreign_customer.id}']")
     assert has_element?(view, "[data-ax-result-count][role='status']", "Showing 1 customer")
-    assert has_element?(view, "[data-role='list-status'] [data-role='clear-filters']")
+    refute has_element?(view, "[data-role='clear-filters']")
 
-    rendered = view |> render() |> Floki.parse_document!()
-    assert length(Floki.find(rendered, "[data-ax-result-count]")) == 1
-    assert length(Floki.find(rendered, "[data-role='clear-filters']")) == 1
-    refute has_element?(view, "[data-role='filter-form'] [data-role='clear-filters']")
+    render_change(element(view, "[data-role='filter-form']"), %{
+      "has_default_payment_method" => ""
+    })
 
-    view |> element("[data-role='list-status'] [data-role='clear-filters']") |> render_click()
     assert_patch(view, route)
     assert has_element?(view, "[data-row-id='#{scoped_customer.id}']")
     refute has_element?(view, "[data-row-id='#{foreign_customer.id}']")
@@ -428,7 +469,7 @@ defmodule AccrueAdmin.CustomersLiveTest do
     refute has_element?(view, "[data-role='clear-filters']")
   end
 
-  test "customer search guidance matches email, name, owner ID, and processor ID predicates", %{
+  test "customer search uses customer-facing labels and accepts exact owner references", %{
     conn: conn
   } do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
@@ -436,8 +477,7 @@ defmodule AccrueAdmin.CustomersLiveTest do
     parsed = Floki.parse_document!(html)
     search = Floki.find(parsed, "#customers-filter-q") |> hd()
 
-    assert Floki.attribute(search, "placeholder") ==
-             ["Email, name, owner ID, or processor ID"]
+    assert Floki.attribute(search, "placeholder") == ["Customer name, email, or ID"]
 
     assert html =~ "Captain Customer"
     refute html =~ "Other Customer"
@@ -521,7 +561,7 @@ defmodule AccrueAdmin.CustomersLiveTest do
     refute has_element?(view, "tbody", "Captain Customer")
   end
 
-  test "customer clear-all preserves organization scope and removes removable filters", %{
+  test "customer search and payment method can both be cleared in the same organization", %{
     conn: conn
   } do
     org_id = Ecto.UUID.generate()
@@ -535,17 +575,22 @@ defmodule AccrueAdmin.CustomersLiveTest do
         admin_organization_ids: [org_id]
       )
 
-    assert {:ok, _view, html} =
+    assert {:ok, view, html} =
              live_list(
                conn,
                "/billing/customers?org=allowed-org&q=Captain&has_default_payment_method=false"
              )
 
-    assert html =~ ~s(data-ax-clear-all)
-    assert html =~ ~s(href="/billing/customers?org=allowed-org")
-    refute html =~ "has_default_payment_method=false&amp;q=Captain"
+    refute html =~ ~s(data-ax-clear-all)
     assert html =~ "On file (0)"
     assert html =~ "Missing (0)"
+
+    render_change(element(view, "[data-role='filter-form']"), %{
+      "q" => "",
+      "has_default_payment_method" => ""
+    })
+
+    assert_patch(view, "/billing/customers?org=allowed-org")
   end
 
   test "distinguishes customer populated, first-run-empty, filtered-empty, and loading states",
@@ -595,7 +640,7 @@ defmodule AccrueAdmin.CustomersLiveTest do
 
     assert_list_state(filtered_html, contract, "filtered-empty")
     assert filtered_html =~ contract.states.filtered_empty
-    assert filtered_html =~ ~s(data-ax-clear-all)
+    refute filtered_html =~ ~s(data-ax-clear-all)
     assert Floki.find(Floki.parse_document!(filtered_html), "[data-ax-result-count]") == []
 
     loading_conn =

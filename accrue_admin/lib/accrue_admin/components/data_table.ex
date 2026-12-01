@@ -5,7 +5,7 @@ defmodule AccrueAdmin.Components.DataTable do
 
   use Phoenix.LiveComponent
 
-  alias AccrueAdmin.Components.Icon
+  alias AccrueAdmin.Components.{EmptyState, Icon}
   alias AccrueAdmin.Copy
 
   attr(:layout, :string, values: ["stacked", "inline"], default: "stacked")
@@ -64,6 +64,7 @@ defmodule AccrueAdmin.Components.DataTable do
       |> assign_new(:selected_ids, fn -> MapSet.new() end)
       |> assign_new(:filter_fields, fn -> [] end)
       |> assign_new(:list_status, fn -> [] end)
+      |> assign_new(:loading_identity, fn -> [] end)
       |> assign_new(:show_list_status_on_initial_error, fn -> false end)
       |> assign_new(:card_fields, fn -> [] end)
       |> assign_new(:card_title, fn -> nil end)
@@ -356,6 +357,7 @@ defmodule AccrueAdmin.Components.DataTable do
   end
 
   slot(:list_status)
+  slot(:loading_identity)
   attr(:show_list_status_on_initial_error, :boolean, default: false)
 
   @impl true
@@ -423,13 +425,21 @@ defmodule AccrueAdmin.Components.DataTable do
         }) %>
       </div>
 
-      <div :if={@read_error == :initial} class="ax-card ax-data-table-unavailable" data-role="unavailable-state" role="alert">
-        <p class="ax-empty-title"><%= @unavailable_title %></p>
-        <p class="ax-body"><%= @unavailable_copy %></p>
-        <button type="button" phx-click={if !@static_preview?, do: "retry-read"} phx-target={if !@static_preview?, do: @myself} disabled={@static_preview?} class="ax-button ax-button-secondary" data-role="retry-read">
-          <%= @unavailable_action_label %>
-        </button>
-      </div>
+      <EmptyState.empty_state
+        :if={@read_error == :initial}
+        icon={:exclamation_triangle}
+        title={@unavailable_title}
+        body={@unavailable_copy}
+        class="ax-card ax-data-table-read-error"
+        data-role="unavailable-state"
+        role="alert"
+      >
+        <:actions>
+          <button type="button" phx-click={if !@static_preview?, do: "retry-read"} phx-target={if !@static_preview?, do: @myself} disabled={@static_preview?} class="ax-button ax-button-secondary" data-role="retry-read">
+            <%= @unavailable_action_label %>
+          </button>
+        </:actions>
+      </EmptyState.empty_state>
 
       <div :if={@read_error == :partial} class="ax-data-table-partial-alert" data-role="partial-read-error" role="alert">
         <p class="ax-body"><%= @partial_load_copy %></p>
@@ -460,7 +470,11 @@ defmodule AccrueAdmin.Components.DataTable do
                   <span class="ax-skeleton ax-data-table-skeleton-check" aria-hidden="true"></span>
                 </td>
                 <td :for={{_column, column_index} <- Enum.with_index(@columns)}>
-                  <span class={["ax-skeleton ax-data-table-skeleton-cell", skeleton_width_class(column_index)]} aria-hidden="true"></span>
+                  <%= if column_index == 0 and @loading_identity != [] do %>
+                    <%= render_slot(@loading_identity) %>
+                  <% else %>
+                    <span class={["ax-skeleton ax-data-table-skeleton-cell", skeleton_width_class(column_index)]}></span>
+                  <% end %>
                 </td>
               </tr>
             </tbody>
@@ -471,15 +485,26 @@ defmodule AccrueAdmin.Components.DataTable do
           <article :for={row_index <- 1..2} class="ax-card ax-data-table-card ax-data-table-skeleton-card" data-skeleton-card={row_index}>
             <header class="ax-data-table-card-header">
               <div>
-                <span class="ax-skeleton ax-data-table-skeleton-eyebrow" aria-hidden="true"></span>
-                <span class="ax-skeleton ax-data-table-skeleton-title" aria-hidden="true"></span>
+                <%= if @loading_identity == [] do %>
+                  <span class="ax-skeleton ax-data-table-skeleton-eyebrow"></span>
+                  <span class="ax-skeleton ax-data-table-skeleton-title"></span>
+                <% else %>
+                  <%= render_slot(@loading_identity) %>
+                <% end %>
               </div>
             </header>
             <dl class="ax-data-table-card-fields">
-              <div :for={field_index <- 1..3} class="ax-data-table-card-field">
-                <dt><span class="ax-skeleton ax-data-table-skeleton-label" aria-hidden="true"></span></dt>
-                <dd><span class="ax-skeleton ax-data-table-skeleton-value" aria-hidden="true"></span></dd>
-              </div>
+              <%= if @loading_identity == [] do %>
+                <div :for={_ <- 1..3} class="ax-data-table-card-field">
+                  <dt><span class="ax-skeleton ax-data-table-skeleton-label"></span></dt>
+                  <dd><span class="ax-skeleton ax-data-table-skeleton-value"></span></dd>
+                </div>
+              <% else %>
+                <div :for={field <- card_fields(@card_fields, @columns, @card_title)} class="ax-data-table-card-field">
+                  <dt class="ax-label"><%= column_label(field) %></dt>
+                  <dd class="ax-body"><span class="ax-skeleton ax-data-table-skeleton-value"></span></dd>
+                </div>
+              <% end %>
             </dl>
           </article>
         </div>
@@ -694,11 +719,13 @@ defmodule AccrueAdmin.Components.DataTable do
   attr(:clear_href, :string, default: nil)
   attr(:clear_filters_patch, :string, default: nil)
   attr(:clear_visible, :any, default: nil)
+  attr(:show_clear?, :boolean, default: true)
   attr(:clear_label, :string, default: nil)
   attr(:preserve_params, :map, default: %{})
   attr(:secondary_label, :string, default: "Filters")
   attr(:static_preview?, :boolean, default: false)
   attr(:compact, :boolean, default: false)
+  attr(:class, :any, default: nil)
   attr(:filters_open, :boolean, default: nil)
 
   def filter_toolbar(assigns) do
@@ -731,7 +758,7 @@ defmodule AccrueAdmin.Components.DataTable do
       phx-submit={if @static_preview?, do: nil, else: "data_table_filter"}
       inert={@static_preview?}
       data-static-preview={if @static_preview?, do: "filter-toolbar"}
-      class={["ax-data-table-filters", @compact && "ax-data-table-filters-compact"]}
+      class={["ax-data-table-filters", @compact && "ax-data-table-filters-compact", @class]}
       data-role="filter-form"
       data-phase191-focus="filter-form"
     >
@@ -744,7 +771,7 @@ defmodule AccrueAdmin.Components.DataTable do
           static_preview?={@static_preview?}
         />
         <.link
-          :if={@clear_visible}
+          :if={@show_clear? && @clear_visible}
           patch={@clear_href}
           class="ax-button ax-button-ghost ax-data-table-filter-clear"
           data-ax-clear-all
@@ -754,7 +781,7 @@ defmodule AccrueAdmin.Components.DataTable do
           <%= @clear_label || "Reset filters" %>
         </.link>
         <span
-          :if={!@clear_visible}
+          :if={@show_clear? && !@clear_visible}
           class="ax-button ax-button-ghost ax-data-table-filter-clear ax-data-table-filter-clear-placeholder"
           aria-hidden="true"
           role="presentation"
@@ -880,7 +907,12 @@ defmodule AccrueAdmin.Components.DataTable do
     assigns = assign(assigns, :options, Map.get(field, :options, []))
 
     ~H"""
-    <div class="ax-segmented" role="radiogroup" aria-label={field_label(@field)} data-phase191-focus={"filter-#{@focus_key}"}>
+    <div
+      class={if(@field[:variant] == :flat, do: "ax-segmented ax-segmented-flat", else: "ax-segmented")}
+      role="radiogroup"
+      aria-label={field_label(@field)}
+      data-phase191-focus={"filter-#{@focus_key}"}
+    >
       <label :for={option <- @options} class={["ax-segmented-option", option_selected?(@value, option) && "ax-segmented-option-active"]}>
         <input
           type="radio"

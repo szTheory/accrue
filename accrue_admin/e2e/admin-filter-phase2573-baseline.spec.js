@@ -320,7 +320,7 @@ test.describe("Phase 257.3 Customer result stability", () => {
     await reset(request);
   });
 
-  test("257.3 filter Customer: keeps primary and result anchors stable through Reset", async ({ page, request }, testInfo) => {
+  test("257.3 filter Customer: keeps primary and result anchors stable when choosing All", async ({ page, request }, testInfo) => {
     const phase191 = await seed(request, "phase191-matrix");
     const investigation = await seed(request, "customer-investigation");
     const repoRoot = path.resolve(__dirname, "..");
@@ -340,7 +340,7 @@ test.describe("Phase 257.3 Customer result stability", () => {
       })
     );
     const captures = [];
-    const manifestPath = testInfo.outputPath("customer-reset-anchor-manifest.json");
+    const manifestPath = testInfo.outputPath("customer-filter-anchor-manifest.json");
     const route = `/billing/customers?org=${encodeURIComponent(investigation.organization.slug)}`;
     const widths = [1280, 320, 321];
     const themes = ["light", "dark"];
@@ -351,7 +351,7 @@ test.describe("Phase 257.3 Customer result stability", () => {
         if (document.fonts) await document.fonts.ready;
         await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       });
-      const imagePath = testInfo.outputPath(`customer-reset-${state}-${theme}-${width}x900.png`);
+      const imagePath = testInfo.outputPath(`customer-filter-${state}-${theme}-${width}x900.png`);
       await page.screenshot({ path: imagePath, fullPage: true });
       const imageHash = crypto.createHash("sha256").update(fs.readFileSync(imagePath)).digest("hex");
       const anchors = await page.evaluate(() => {
@@ -360,7 +360,6 @@ test.describe("Phase 257.3 Customer result stability", () => {
           payment_method: ".ax-segmented:has([name='has_default_payment_method'])",
           results: ".ax-data-table-list-status",
           result_count: "[data-ax-result-count]",
-          reset: "[data-role='clear-filters']",
           first_result: "[data-ax-list='customers'] [data-row-id]",
         };
         return Object.fromEntries(
@@ -418,25 +417,26 @@ test.describe("Phase 257.3 Customer result stability", () => {
         await expect.poll(() => new URL(page.url()).searchParams.get("has_default_payment_method")).toBe("true");
         await expect(page.getByRole("radio", { name: /^On file/ })).toBeChecked();
         await expect(page.locator("[data-ax-result-count]")).toHaveCount(1);
-        await expect(page.locator("[data-role='clear-filters']")).toHaveCount(1);
+        await expect(page.locator("[data-role='clear-filters']")).toHaveCount(0);
         await expect(visibleRows).toHaveCount(1);
         await expect(visibleRows.first()).toHaveAttribute("data-row-id", String(investigation.customer_id));
         const onFileAnchors = await capture(theme, width, "on-file");
 
-        await page.getByRole("link", { name: "Reset filters" }).click();
+        await page.getByRole("radiogroup", { name: "Default payment method" })
+          .getByText("All", { exact: true }).click();
         await expect(page).toHaveURL(route);
         await expect(page.getByRole("radio", { name: /^All/ })).toBeChecked();
         await expect(page.locator("[data-ax-result-count]")).toHaveCount(1);
         await expect(page.locator("[data-role='clear-filters']")).toHaveCount(0);
         await expect(visibleRows).toHaveCount(1);
         await expect(visibleRows.first()).toHaveAttribute("data-row-id", String(investigation.customer_id));
-        const resetAnchors = await capture(theme, width, "reset");
+        const returnedAnchors = await capture(theme, width, "back-to-all");
 
         for (const anchor of stableAnchors) {
-          for (const state of ["on-file", "reset"]) {
+          for (const state of ["on-file", "back-to-all"]) {
             for (const coordinate of ["x", "y", "width", "height"]) {
               expect(
-                Math.abs(allAnchors[anchor][coordinate] - (state === "on-file" ? onFileAnchors : resetAnchors)[anchor][coordinate]),
+                Math.abs(allAnchors[anchor][coordinate] - (state === "on-file" ? onFileAnchors : returnedAnchors)[anchor][coordinate]),
                 `${theme} ${width}px ${anchor}.${coordinate} changed between All and ${state}`
               ).toBeLessThanOrEqual(1);
             }

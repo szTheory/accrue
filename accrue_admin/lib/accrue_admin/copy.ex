@@ -48,7 +48,7 @@ defmodule AccrueAdmin.Copy do
       queue: "No customers need billing follow-up.",
       queue_next: "Open the customers list to inspect the full customer ledger.",
       filtered_heading: "No customers found.",
-      filtered_body: "Try a different search or reset the filters.",
+      filtered_body: "Try a different search or change the filters.",
       loading_heading: "Loading customers.",
       loading_body: "Loading customers from the local billing projection."
     },
@@ -862,7 +862,7 @@ defmodule AccrueAdmin.Copy do
   def customers_list_filtered_empty_title, do: "No customers found."
 
   def customers_list_filtered_empty_body,
-    do: "Try a different search or reset the filters."
+    do: "Try a different search or change the filters."
 
   def customers_list_loading_label, do: "Loading customers."
 

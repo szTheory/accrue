@@ -2083,7 +2083,8 @@ test.describe("Phase 257.3 Customer filter history", () => {
     await expect.poll(() => new URL(page.url()).searchParams.get("has_default_payment_method")).toBe("true");
     await page.getByRole("link", { name: "Northstar Research" }).click();
     await expect(page).toHaveURL(new RegExp(`/billing/customers/${investigation.customer_id}`));
-    const returnLink = page.getByRole("link", { name: "Back to customers" });
+    const returnLink = page.getByRole("navigation", { name: "Breadcrumb" })
+      .getByRole("link", { name: "Customers", exact: true });
     await expect(returnLink).toHaveAttribute("href", new RegExp(`(?:\\?|&)org=${org}(?:&|$)`));
     await expect(returnLink).toHaveAttribute("href", /q=Northstar\+Research(?:&|$)/);
     await expect(returnLink).toHaveAttribute("href", /has_default_payment_method=true(?:&|$)/);

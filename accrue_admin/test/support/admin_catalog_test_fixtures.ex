@@ -7,6 +7,7 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
     Customer,
     Invoice,
     InvoiceItem,
+    PaymentMethod,
     PromotionCode,
     Subscription
   }
@@ -22,6 +23,32 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
 
     for %{id: id} = facts <- AdminCatalogCustomerBillingScenarios.directory_customers() do
       TestRepo.insert!(Customer.changeset(%Customer{id: id}, facts))
+    end
+
+    busy_customers = AdminCatalogCustomerBillingScenarios.busy_customers()
+
+    for {facts, saved?} <- busy_customers do
+      customer = TestRepo.insert!(Customer.changeset(%Customer{}, facts))
+
+      if saved? do
+        method =
+          PaymentMethod.changeset(%PaymentMethod{}, %{
+            customer_id: customer.id,
+            processor: customer.processor,
+            processor_id: String.replace_prefix(customer.processor_id, "cus_", "pm_"),
+            type: "card",
+            is_default: true,
+            card_brand: "visa",
+            card_last4: "1285",
+            exp_month: 9,
+            exp_year: 2029
+          })
+          |> TestRepo.insert!()
+
+        customer
+        |> Customer.changeset(%{default_payment_method_id: method.id})
+        |> TestRepo.update!()
+      end
     end
 
     customer_attributes = investigation_fixture.customer
@@ -265,7 +292,9 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
       accounts: 9,
       charges: 4,
       coupons: 6,
-      customers: 3 + length(AdminCatalogCustomerBillingScenarios.directory_customers()),
+      customers:
+        3 + length(AdminCatalogCustomerBillingScenarios.directory_customers()) +
+          length(busy_customers),
       events: 8,
       invoices: 5,
       promotion_codes: 7,
