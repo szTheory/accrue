@@ -156,6 +156,8 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
       assert {:ok, child, _html} = live(conn, root <> "/commercial/" <> slug, on_error: :warn)
       assert has_element?(child, ~s([data-flow-entry="#{entry}"] li[data-flow-step]))
       assert has_element?(child, ~s([data-catalog-return="#{return}"][href^="../../pages/"]))
+      assert has_element?(child, ~s(#psb-sidebar a[href="#{root}/commercial/#{slug}"]))
+      refute has_element?(child, ~s(#psb-sidebar a[href="#{root}/commercial"]))
     end
 
     assert {:ok, old_tool, _html} =

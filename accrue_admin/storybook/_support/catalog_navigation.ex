@@ -14,12 +14,11 @@ defmodule AccrueAdmin.Storybook.CatalogNavigation do
       |> Enum.map(fn {{slug, label, _renderer, flows}, index} ->
         path = "/flows/" <> slug
         group = Map.fetch!(by_path, FlowStory.source_folder(slug))
-        overview = Map.fetch!(by_path, path)
         children = Map.new(group.entries, &{&1.path, &1})
 
         stories =
           flows
-          |> Enum.with_index(2)
+          |> Enum.with_index(1)
           |> Enum.map(fn {{_slug, title, id}, position} ->
             child_path = FlowStory.path(id)
             story = Map.fetch!(children, FlowStory.source_path(child_path))
@@ -31,7 +30,7 @@ defmodule AccrueAdmin.Storybook.CatalogNavigation do
           | path: path,
             name: label,
             index: index,
-            entries: [%{overview | name: "Overview", index: 1} | stories]
+            entries: stories
         }
       end)
 
