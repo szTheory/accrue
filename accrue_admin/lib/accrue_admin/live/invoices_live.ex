@@ -185,58 +185,42 @@ defmodule AccrueAdmin.Live.InvoicesLive do
           filtered_empty_copy={empty_copy(@params, @summary)}
         >
           <:list_status :let={status}>
-            <div :if={@storybook_static_preview?} class="ax-stack-sm">
-              <DataTable.view_nav
-                label="Invoice view"
-                items={invoice_view_items(@params, @table_path)}
-                static_preview?={true}
-              />
+            <div
+              class="ax-stack-sm"
+              role={if !@storybook_static_preview?, do: "group"}
+              aria-label={if !@storybook_static_preview?, do: "Invoice filters, view, and results"}
+              data-ax-page-filter-toolbar={!@storybook_static_preview?}
+            >
               <DataTable.filter_toolbar
-                id="invoices-preview"
+                id={if @storybook_static_preview?, do: "invoices-preview", else: "invoices"}
                 filter_fields={invoice_filter_fields()}
                 filter_params={@filters}
                 path={@table_path}
-                clear_href={@table_path}
-                clear_visible={false}
                 preserve_params={preserved_params(@params)}
-                static_preview?={true}
-              />
+                clear_href={@table_path}
+                clear_visible={!@storybook_static_preview? && filter_active?(@params)}
+                static_preview?={@storybook_static_preview?}
+              >
+                <:primary_controls>
+                  <div class="ax-data-table-filter">
+                    <span class="ax-label" aria-hidden="true">View</span>
+                    <DataTable.view_nav
+                      label="Invoice view"
+                      items={invoice_view_items(@params, @table_path)}
+                      variant={:segmented}
+                      static_preview?={@storybook_static_preview?}
+                    />
+                  </div>
+                </:primary_controls>
+              </DataTable.filter_toolbar>
               <FilterChipBar.filter_chip_bar
                 compact={true}
-                items={preview_filter_chips(@params, @table_path)}
-                label="Matching invoices"
+                items={if @storybook_static_preview?, do: preview_filter_chips(@params, @table_path), else: work_queue_chips(@params, @table_path)}
+                label={if @storybook_static_preview?, do: "Matching invoices", else: "Invoice view"}
                 result_count={status.result_count}
                 result_label={Copy.invoices_list_matching_result_label_pair()}
+                clear_all_label={Copy.data_table_clear_filters_label()}
               />
-            </div>
-            <div
-              :if={!@storybook_static_preview?}
-              class="ax-stack-sm"
-              role="group"
-              aria-label="Invoice filters, view, and results"
-              data-ax-page-filter-toolbar
-            >
-              <DataTable.view_nav
-                label="Invoice view"
-                items={invoice_view_items(@params, @table_path)}
-              />
-              <DataTable.filter_toolbar
-                id="invoices"
-                filter_fields={invoice_filter_fields()}
-                filter_params={@filters}
-                path={@table_path}
-                preserve_params={preserved_params(@params)}
-                clear_href={@table_path}
-                clear_visible={filter_active?(@params)}
-              />
-            <FilterChipBar.filter_chip_bar
-              compact={true}
-              items={work_queue_chips(@params, @table_path)}
-              label="Invoice view"
-              result_count={status.result_count}
-              result_label={Copy.invoices_list_matching_result_label_pair()}
-              clear_all_label={Copy.data_table_clear_filters_label()}
-            />
             </div>
           </:list_status>
         </.live_component>

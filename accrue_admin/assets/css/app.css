@@ -1736,14 +1736,25 @@ a.ax-kpi-card--linked:focus-visible {
   outline-offset: 2px;
 }
 
-.ax-data-table-filter-disclosure summary {
+.ax-data-table-filter-disclosure > summary {
   min-block-size: 2.75rem;
   display: flex;
+  inline-size: fit-content;
   align-items: center;
   color: var(--ax-accent-readable);
   font: var(--ax-type-label-font);
   cursor: pointer;
-  gap: var(--ax-space-sm);
+  gap: var(--ax-space-xs);
+  list-style: none;
+}
+
+.ax-data-table-filter-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.ax-data-table-filter-disclosure > summary:focus-visible {
+  outline: 2px solid var(--ax-focus-ring);
+  outline-offset: 2px;
 }
 
 .ax-data-table-filter-disclosure[open] .ax-filter-disclosure-chevron { transform: rotate(180deg); }
@@ -1753,17 +1764,16 @@ a.ax-kpi-card--linked:focus-visible {
   display: flex;
   flex-wrap: wrap;
   gap: var(--ax-space-md);
-  padding-block-start: var(--ax-space-sm);
+  padding-block-start: var(--ax-space-xs);
 }
 
-.ax-invoice-view-nav {
+.ax-list-view-nav:not(.ax-segmented) {
   display: flex;
   flex-wrap: wrap;
   gap: var(--ax-space-sm);
 }
 
-.ax-invoice-view-nav a,
-.ax-invoice-view-nav [data-view-item] {
+.ax-list-view-nav:not(.ax-segmented) :is(a, [data-view-item]) {
   min-block-size: 2.75rem;
   display: inline-flex;
   align-items: center;
@@ -1772,12 +1782,15 @@ a.ax-kpi-card--linked:focus-visible {
   color: var(--ax-text);
 }
 
-.ax-invoice-view-nav a[aria-current="page"],
-.ax-invoice-view-nav [data-view-item][aria-current="page"] {
+.ax-list-view-nav:not(.ax-segmented) [aria-current="page"] {
   background: color-mix(in srgb, var(--ax-accent) 10%, var(--ax-elevated));
   color: var(--ax-accent-readable);
   /* ax-type-exception: component-local typography is documented until this selector is migrated to a composed role utility in markup. */
   font-weight: 600;
+}
+
+.ax-data-table-filter .ax-list-view-nav.ax-segmented-flat .ax-segmented-option {
+  font: var(--ax-type-body-sm-font);
 }
 
 .ax-kpi-card {
@@ -4145,10 +4158,6 @@ html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] .ax-button-pri
   font: var(--ax-type-body-sm-font);
 }
 
-.ax-page-header-filter-toolbar .ax-customer-filters {
-  gap: var(--ax-space-xs);
-}
-
 .ax-customer-page .ax-data-table-identity-secondary {
   display: grid;
   justify-items: start;
@@ -4260,7 +4269,6 @@ html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] .ax-button-pri
 @media (min-width: 768px) { /* --ax-bp-md ↑ */
   .ax-data-table-filters {
     align-items: stretch;
-    gap: var(--ax-space-md);
   }
 
   .ax-data-table-filter-primary {
@@ -4322,7 +4330,6 @@ html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] .ax-button-pri
 
 .ax-data-table-filters-compact {
   container: compact-filters / inline-size;
-  gap: var(--ax-space-2xs);
 }
 
 .ax-data-table-filters-compact .ax-data-table-filter-primary {
@@ -4360,26 +4367,11 @@ html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] .ax-button-pri
   opacity: 1;
 }
 
-.ax-data-table-filters-compact .ax-data-table-filter-disclosure > summary {
-  width: fit-content;
-  gap: var(--ax-space-xs);
-  list-style: none;
-}
-
-.ax-data-table-filters-compact .ax-data-table-filter-disclosure > summary::-webkit-details-marker {
-  display: none;
-}
-
-.ax-data-table-filters-compact .ax-filter-disclosure-chevron {
-  transition: transform var(--ax-dur-1) var(--ax-ease-out);
-}
-
 .ax-data-table-filters-compact .ax-data-table-filter-secondary {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.75rem), 1fr));
   align-items: end;
   gap: var(--ax-space-sm);
-  padding-block-start: 0;
 }
 
 .ax-filter-chip-bar-compact .ax-filter-chip {
@@ -4405,7 +4397,7 @@ html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] .ax-button-pri
 
 @media (hover: hover) {
   .ax-event-filter-toolbar .ax-list-view-nav a:hover,
-  .ax-data-table-filters-compact .ax-data-table-filter-disclosure > summary:hover {
+  .ax-data-table-filter-disclosure > summary:hover {
     color: var(--ax-primary);
   }
 
@@ -4797,10 +4789,6 @@ html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] .ax-button-pri
 }
 
 .ax-data-table-grid tbody tr:last-child td { border-bottom: 0; }
-
-.ax-page-header-compact .ax-data-table-filters {
-  gap: var(--ax-space-sm);
-}
 
 .ax-page-header-compact .ax-input,
 .ax-page-header-compact .ax-select {

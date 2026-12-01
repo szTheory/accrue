@@ -308,6 +308,11 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
     refute Floki.text(Floki.find(entry_step, ".ax-page")) =~ "Preview only"
 
     [view_nav] = Floki.find(entry_step, "nav[data-static-preview='view-nav'][inert]")
+
+    assert Floki.find(filter_toolbar, "[data-role='filter-primary'] nav.ax-segmented-flat") == [
+             view_nav
+           ]
+
     assert Floki.text(view_nav) =~ "Needs collection"
     assert Floki.text(view_nav) =~ "All invoices"
     assert Floki.find(view_nav, "a[href]") == []

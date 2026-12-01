@@ -110,6 +110,8 @@ Use the shared detail breadcrumb and summary card for Customers, Subscriptions, 
 
 Use More filters for secondary collection controls. Start the shared results row with one count on the left, followed by active filter chips when present. Use the compact shape across collection chips, retaining resource-specific filters and preset choices. The Collection Controls pattern shows search, additional controls, active filters, and no matches. The Subscriptions Collection pattern shows the shared table and its loading, empty, error, and pagination states.
 
+Keep the More filters trigger 4 px below the primary filter controls at desktop and phone widths. The standard and compact toolbars share the trigger and focus treatment. Put the invoice view switch in the same primary row as Search and Status using the segmented view variant, shown in Collection Controls.
+
 ## Revised v1.71 proposal: adversarial Storybook slices
 
 **Status: approved 2026-11-21.** The owner approved the v1.71 direction and phase order after the kickoff review. v1.70 remains archived. The user’s direction keeps the Admin UI as an ongoing quality program: systematically inspect the existing job catalog in Phoenix Storybook, correct real task-flow misunderstandings, improve plain domain language and layout, and make shared primitives/patterns more coherent. Existing UI is clay to reshape. Do not call the interface complete because a milestone ends, and do not make a blanket screenshot count the goal.

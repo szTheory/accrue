@@ -23,6 +23,7 @@ defmodule AccrueAdmin.Storybook.Groups.CollectionControls do
   def navigation do
     [
       {:search, "Search only", nil},
+      {:views, "View switch", nil},
       {:more, "More filters", nil},
       {:filtered, "Active filter", nil},
       {:no_matches, "No matches", nil}
@@ -30,10 +31,18 @@ defmodule AccrueAdmin.Storybook.Groups.CollectionControls do
   end
 
   def render(assigns) do
-    {fields, params, items, count, open?} = specimen(to_string(assigns[:tab]))
+    tab = to_string(assigns[:tab])
+    {fields, params, items, count, open?} = specimen(tab)
 
     assigns =
-      assign(assigns, fields: fields, params: params, items: items, count: count, open?: open?)
+      assign(assigns,
+        fields: fields,
+        params: params,
+        items: items,
+        count: count,
+        open?: open?,
+        show_views?: tab == "views"
+      )
 
     ~H"""
     <PreviewSurface.preview_surface>
@@ -46,7 +55,19 @@ defmodule AccrueAdmin.Storybook.Groups.CollectionControls do
           filters_open={@open?}
           show_clear?={false}
           static_preview?
-        />
+        >
+          <:primary_controls :if={@show_views?}>
+            <div class="ax-data-table-filter">
+              <span class="ax-label" aria-hidden="true">View</span>
+              <DataTable.view_nav
+                label="Invoice view"
+                items={[%{label: "Needs collection", current: false}, %{label: "All invoices", current: true}]}
+                variant={:segmented}
+                static_preview?
+              />
+            </div>
+          </:primary_controls>
+        </DataTable.filter_toolbar>
         <FilterChipBar.filter_chip_bar
           :if={@count || @items != []}
           label="Invoice results"

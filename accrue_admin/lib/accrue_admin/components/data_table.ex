@@ -668,12 +668,13 @@ defmodule AccrueAdmin.Components.DataTable do
 
   attr(:label, :string, required: true)
   attr(:items, :list, required: true)
+  attr(:variant, :atom, values: [:tabs, :segmented], default: :tabs)
   attr(:static_preview?, :boolean, default: false)
 
   def view_nav(assigns) do
     ~H"""
     <nav
-      class="ax-list-view-nav ax-invoice-view-nav"
+      class={["ax-list-view-nav", @variant == :segmented && "ax-segmented ax-segmented-flat"]}
       aria-label={@label}
       data-ax-view-nav
       data-static-preview={if @static_preview?, do: "view-nav"}
@@ -683,6 +684,7 @@ defmodule AccrueAdmin.Components.DataTable do
         :for={item <- @items}
         :if={@static_preview?}
         data-view-item
+        class={view_item_class(@variant, item)}
         aria-current={if item.current, do: "page"}
       >
         <%= item.label %>
@@ -691,6 +693,7 @@ defmodule AccrueAdmin.Components.DataTable do
         :for={item <- @items}
         :if={!@static_preview?}
         patch={item.href}
+        class={view_item_class(@variant, item)}
         aria-current={if item.current, do: "page"}
       >
         <%= item.label %>
@@ -698,6 +701,11 @@ defmodule AccrueAdmin.Components.DataTable do
     </nav>
     """
   end
+
+  defp view_item_class(:segmented, item),
+    do: ["ax-segmented-option", item.current && "ax-segmented-option-active"]
+
+  defp view_item_class(:tabs, _item), do: nil
 
   attr(:value, :string, required: true)
   attr(:detail, :string, default: nil)
@@ -727,6 +735,7 @@ defmodule AccrueAdmin.Components.DataTable do
   attr(:compact, :boolean, default: false)
   attr(:class, :any, default: nil)
   attr(:filters_open, :boolean, default: nil)
+  slot(:primary_controls)
 
   def filter_toolbar(assigns) do
     assigns =
@@ -770,6 +779,7 @@ defmodule AccrueAdmin.Components.DataTable do
           value={Map.get(@filter_params, field_param(field))}
           static_preview?={@static_preview?}
         />
+        <%= render_slot(@primary_controls) %>
         <.link
           :if={@show_clear? && @clear_visible}
           patch={@clear_href}
