@@ -88,7 +88,7 @@ Deferred StoreKit, Crosswake physical-device, and Admin UI ratchet work must be 
 
 ## Separate Maintenance Candidate — GSD Quick
 
-**HIGH:** `accrue_events.inserted_at` still depends on the Postgres session timezone. This is a separate, bounded correctness change for `$gsd-quick`; fixed Storybook clocks do not resolve it. Do not expand it into v1.71 or let UI work make it disappear from the roadmap. The remaining v1.67 future items stay recorded in [its requirements archive](milestones/v1.67-REQUIREMENTS.md#future-requirements).
+The Event timestamp correction was completed and verified in a [separate Quick task](quick/261203-ggm-fix-event-timestamp-timezone-dependence/SUMMARY.md). Existing hosts apply the migration to correct new writes. The remaining v1.67 future items stay recorded in [its requirements archive](milestones/v1.67-REQUIREMENTS.md#future-requirements).
 
 ## Rolling UI Roadmap
 
@@ -107,4 +107,4 @@ Consider the [Needs attention queue seed](seeds/SEED-261121-td4-billing-operator
 
 ## Next
 
-v1.73 is archived. The next recommended work is the bounded Event timestamp correction above. At the next milestone kickoff, consider release readiness for the accepted Admin baseline. Start by scoping the release candidate, checking its exact revision in CI, and resolving confirmed release blockers. Review the release decision at that milestone's closeout.
+v1.73 is archived and the Event timestamp correction is ready for release review. At the next milestone kickoff, consider release readiness for the accepted Admin baseline and the timestamp migration. Start by scoping the release candidate, checking its exact revision in CI, and resolving confirmed release blockers. Review the release decision at that milestone's closeout.

@@ -41,7 +41,7 @@ v1.49 **Realistic Demo App & Adoption Evidence** shipped on **2026-06-02**. The 
 
 **Previous milestone:** v1.72 Admin Invoice Investigation and Storybook Reliability restored composed walkthrough controls and reorganized invoice detail around the balance, collection terms, and line items. [Audit](milestones/v1.72-MILESTONE-AUDIT.md)
 
-**Next planning priority:** The accepted Admin baseline is ready for a separately scoped release-readiness proposal. Reopen UI work for a reproduced operational blocker or adopter need. Keep the Event insertion timestamp correction as a bounded maintenance task. [Rolling roadmap](ROADMAP.md#rolling-ui-roadmap)
+**Next planning priority:** The accepted Admin baseline and verified Event timestamp correction are ready for a separately scoped release-readiness proposal. Reopen UI work for a reproduced operational blocker or adopter need. [Rolling roadmap](ROADMAP.md#rolling-ui-roadmap)
 
 **Previous milestone: v1.68 — UI Storybook Stress Testing, completed 2026-11-04.** All 22 requirements remain complete across Phases 252–254 (34 plans). See the [v1.68 archive](milestones/v1.68-ROADMAP.md), [requirements](milestones/v1.68-REQUIREMENTS.md), and [phase evidence](milestones/v1.68-phases/).
 
@@ -147,7 +147,7 @@ This direction from the owner is now scoped into v1.69. The durable [brand, lang
 
 The next UI and language effort should first establish audience jobs, personas, flows and content hierarchy, then align the demo, documentation and selected product surfaces to `brandbook-v2`. Treat the book as the quality north star for visual design, voice and microcopy while preserving technical accuracy and host branding boundaries. Keep Phoenix Storybook as the active tool until Fablebook's written readiness criteria are met. This is planning direction, not a committed phase sequence; the detailed note is [here](notes/2026-11-04-brand-language-ui-direction.md).
 
-**HIGH, separate correctness candidate:** `accrue_events.inserted_at` session-timezone dependence still needs a migration or app-side timestamps. Story clocks do not fix it, and the UI milestone does not justify indefinite deferral. Preserve the remaining v1.67 future items: broader `_build` cache, helper awareness of provider-proof `should_run`, and smaller deferred v1.66 fixes. See [prior future requirements](milestones/v1.67-REQUIREMENTS.md#future-requirements).
+The [Event timestamp correction](quick/261203-ggm-fix-event-timestamp-timezone-dependence/SUMMARY.md) gives new writes a UTC database default after migration. The remaining v1.67 future items are the broader `_build` cache, helper awareness of provider-proof `should_run`, and smaller deferred v1.66 fixes. [Prior future requirements](milestones/v1.67-REQUIREMENTS.md#future-requirements)
 
 ## Shipped Milestone: v1.67 Integration & CI Green (**shipped 2026-10-26, released 1.7.0**)
 

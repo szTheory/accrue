@@ -1,19 +1,19 @@
 ---
 gsd_state_version: "1.0"
 milestone: v1.73
-milestone_name: Admin UI Consistency
 status: Awaiting next milestone
 stopped_at: v1.73 audited and archived locally
-last_updated: "2026-12-03T16:41:48.055Z"
+last_updated: "2026-12-03T16:54:32.558Z"
 last_activity: 2026-12-03
-last_activity_desc: Milestone v1.73 completed and archived
-state_head: 77a9c96ba30933f072acee9df1f7aeaea21744e7
+last_activity_desc: Event timestamp UTC migration verified
+state_head: 913596e4436d646078fc2cae51676f80bd7d5044
 progress:
   total_phases: 4
   completed_phases: 4
   total_plans: 4
   completed_plans: 4
   percent: 100
+milestone_name: Admin UI Consistency
 current_phase: 272
 current_phase_name: Storybook consistency review
 ---
@@ -34,7 +34,7 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 **Previous Admin milestone:** v1.70 Admin UI Quality Continuation is archived locally. [Milestone audit](milestones/v1.70-MILESTONE-AUDIT.md)
 **Accepted evidence limit:** Phase 257.13 remains `gaps_found`: six of 142 assigned visual cases have exact current visual-region matches and 136 remain unassessed. The owner accepted this limit on 2026-11-20. Operator comprehension remains unmeasured and nonblocking under the approved automated-check and independent-review contract.
 **Delivery boundary:** Local implementation, verification and milestone archive. The mounted browser and refund checks used isolated test data and the Fake processor.
-**Next action:** Propose release readiness for the accepted Admin baseline at the next kickoff. The bounded Event timestamp correction is a separate [maintenance candidate](ROADMAP.md#separate-maintenance-candidate--gsd-quick). The [Phase 263 flags](milestones/v1.71-phases/263-payment-refund-action-visibility-and-flow-parity/263-VERIFICATION.md) retain their prior disposition.
+**Next action:** Propose release readiness for the accepted Admin baseline and the verified [Event timestamp correction](quick/261203-ggm-fix-event-timestamp-timezone-dependence/SUMMARY.md). The [Phase 263 flags](milestones/v1.71-phases/263-payment-refund-action-visibility-and-flow-parity/263-VERIFICATION.md) retain their prior disposition.
 
 [Pre-kickoff worktree checkpoint and wider verification findings](notes/2026-11-21-pre-milestone-worktree-checkpoint.md)
 
@@ -61,7 +61,7 @@ The owner accepted the specific visual-evidence deferral on 2026-11-20 to unbloc
 Phase: Milestone v1.73 complete
 Plan: —
 Status: Awaiting next milestone
-Last activity: 2026-12-03 — Milestone v1.73 completed and archived
+Last activity: 2026-12-03 — Verified the Event timestamp UTC migration in Quick task 261203-ggm
 
 ## Performance Metrics
 
@@ -1043,6 +1043,7 @@ Last activity: 2026-12-03 — Milestone v1.73 completed and archived
 | 261130-tgu | Refine Admin payment history and Storybook screens | 2026-11-30 | 1dcd1095f | Verified | [261130-tgu-clarify-payment-refund-history-and-activ](./quick/261130-tgu-clarify-payment-refund-history-and-activ/) |
 | 261130-uga | Align Admin collection title and filter spacing | 2026-11-30 | 95545a31f | Verified | [261130-uga-unify-title-to-filter-spacing-across-adm](./quick/261130-uga-unify-title-to-filter-spacing-across-adm/) |
 | 261130-ukz | Refine Customers and shared detail and collection layouts | 2026-11-30 | 775d29734 | Verified | [261130-ukz-polish-customers-filters-and-copyable-id](./quick/261130-ukz-polish-customers-filters-and-copyable-id/) |
+| 261203-ggm | Fix Event timestamp timezone dependence | 2026-12-03 | 913596e44 | Verified | [261203-ggm-fix-event-timestamp-timezone-dependence](./quick/261203-ggm-fix-event-timestamp-timezone-dependence/) |
 
 ### Roadmap Evolution
 
@@ -1096,7 +1097,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 | deferred_items | 257.7/deferred-items.md: existing unused-variable warnings in source and test | acknowledged | 2026-11-20 | v1.69 |
 | deferred_items | 257.9/deferred-items.md: existing unused `resource` compiler warning | acknowledged | 2026-11-20 | v1.69 |
 | deferred_items | 252/deferred-items.md: Deferred Items  - The guarded host integration run still prints the existing ExMoney warning that automatic exchange-rate service startup is deprecated. It originates from the test runtime, is already tracked in `.planning/REQUIREMENTS.md` under preserved prior backlog, and is outside 252-04's source and acceptance scope. | acknowledged | 2026-11-04 | v1.68 |
-| requirement | `accrue_events.inserted_at` session-timezone dependence (`timestamp without time zone` DEFAULT now(); non-UTC adopter DB mislabels local time as UTC) — needs migration or app-side timestamps; found by Phase 250 research, deferred per D2 | deferred (HIGH, v1.68) | 2026-10-25 | v1.67 |
+| requirement | `accrue_events.inserted_at` session-timezone dependence, found by Phase 250 research | resolved by [Quick task 261203-ggm](quick/261203-ggm-fix-event-timestamp-timezone-dependence/SUMMARY.md) for new writes after migration | 2026-12-03 | v1.67 |
 | deferred_items | 240/deferred-items.md: Admin asset build reports unavailable development Storybook CSS/JS asset paths while completing the package build successfully | acknowledged | 2026-10-10 | v1.64 |
 | deferred_items | 240/deferred-items.md: ExMoney reports deprecated automatic exchange-rate service startup during the Admin ExUnit suite | acknowledged | 2026-10-10 | v1.64 |
 | requirement | HOST-01..03 | Deferred at v1.60 override closeout | — | v1.60 |
