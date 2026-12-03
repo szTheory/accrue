@@ -2,35 +2,39 @@
 gsd_state_version: "1.0"
 milestone: v1.73
 milestone_name: Admin UI Consistency
-status: planning
-last_updated: "2026-12-01T04:33:06Z"
-last_activity: 2026-11-30
-current_phase: 270
-current_phase_name: Collection controls and results
+status: Awaiting next milestone
+stopped_at: v1.73 audited and archived locally
+last_updated: "2026-12-03T16:41:48.055Z"
+last_activity: 2026-12-03
+last_activity_desc: Milestone v1.73 completed and archived
+state_head: 77a9c96ba30933f072acee9df1f7aeaea21744e7
 progress:
   total_phases: 4
-  completed_phases: 1
-  total_plans: 1
-  completed_plans: 1
-  percent: 25
+  completed_phases: 4
+  total_plans: 4
+  completed_plans: 4
+  percent: 100
+current_phase: 272
+current_phase_name: Storybook consistency review
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-30)
+See: .planning/PROJECT.md (updated 2026-12-03)
 
 **Core value:** A Phoenix developer can install Accrue and its companion admin UI and launch a real SaaS with subscription billing on day one, without avoidable integration or release risk.
 **Cross-project knowledge:** [Scrypath handoff verification](notes/2026-11-18-scrypath-handoff-verification.md) records the locally verified UI, Storybook, and dependency lessons; its confirmed token-parity and dependency findings are tracked in the pending todos below.
 
 **Previous milestone:** v1.69 Audience & Brand-Aligned Admin Experience is archived locally with a `tech_debt` override closeout. The audit records 16/16 requirements, 17/18 phase verifications, 5/5 integration seams, and 5/5 end-to-end flows. See [the v1.69 milestone audit](milestones/v1.69-MILESTONE-AUDIT.md).
-**Latest completed milestone:** v1.72 Admin Invoice Investigation and Storybook Reliability passed its audit and is archived locally. [Audit](milestones/v1.72-MILESTONE-AUDIT.md) · [Roadmap](milestones/v1.72-ROADMAP.md) · [Requirements](milestones/v1.72-REQUIREMENTS.md)
+**Latest completed milestone:** v1.73 Admin UI Consistency passed its audit and is archived locally. [Audit](milestones/v1.73-MILESTONE-AUDIT.md) · [Roadmap](milestones/v1.73-ROADMAP.md) · [Requirements](milestones/v1.73-REQUIREMENTS.md)
+**Previous milestone:** v1.72 Admin Invoice Investigation and Storybook Reliability passed its audit and is archived locally. [Audit](milestones/v1.72-MILESTONE-AUDIT.md)
 **Previous milestone:** v1.71 Systematic Admin UI Quality is archived locally. [Audit](milestones/v1.71-MILESTONE-AUDIT.md)
 **Previous Admin milestone:** v1.70 Admin UI Quality Continuation is archived locally. [Milestone audit](milestones/v1.70-MILESTONE-AUDIT.md)
 **Accepted evidence limit:** Phase 257.13 remains `gaps_found`: six of 142 assigned visual cases have exact current visual-region matches and 136 remain unassessed. The owner accepted this limit on 2026-11-20. Operator comprehension remains unmeasured and nonblocking under the approved automated-check and independent-review contract.
 **Delivery boundary:** Local implementation, verification and milestone archive. The mounted browser and refund checks used isolated test data and the Fake processor.
-**Next action:** Use the [shared pattern inventory](phases/269-admin-pattern-inventory-and-webhook-replay/269-INVENTORY.md) to align collection controls in Phase 270. The [Webhooks pilot](phases/269-admin-pattern-inventory-and-webhook-replay/269-VERIFICATION.md) passed. The [Phase 263 flags](milestones/v1.71-phases/263-payment-refund-action-visibility-and-flow-parity/263-VERIFICATION.md) retain their prior disposition.
+**Next action:** Propose release readiness for the accepted Admin baseline at the next kickoff. The bounded Event timestamp correction is a separate [maintenance candidate](ROADMAP.md#separate-maintenance-candidate--gsd-quick). The [Phase 263 flags](milestones/v1.71-phases/263-payment-refund-action-visibility-and-flow-parity/263-VERIFICATION.md) retain their prior disposition.
 
 [Pre-kickoff worktree checkpoint and wider verification findings](notes/2026-11-21-pre-milestone-worktree-checkpoint.md)
 
@@ -40,7 +44,9 @@ Four historical working directories remain under `.planning/phases` (200, 233, 2
 
 v1.71 continued at Phase 262 from the authoritative v1.70 archive. The installed GSD init query's v1.67 completion/archive pointer is stale. The kickoff used GSD's scoped milestone state writer and skipped the stock unscoped `phases.clear` to preserve those four folders; no global GSD installation change is required for planning. [Integrity note](notes/2026-11-21-admin-ui-quality-continuation.md#gsd-kickoff-integrity-note-21-november-2026)
 
-v1.72 continued at Phase 266 from the v1.71 archive and moved only Phases 266–268 at close. The GSD milestone index now identifies v1.72.
+v1.72 continued at Phase 266 from the v1.71 archive and moved only Phases 266–268 at close.
+
+v1.73 moved only Phases 269–272 into its archive. The retained historical phase directories remain in their original paths.
 
 ## Deferred Verification
 
@@ -52,16 +58,16 @@ The owner accepted the specific visual-evidence deferral on 2026-11-20 to unbloc
 
 ## Current Position
 
-Phase: 270 of 272 (Collection controls and results)
+Phase: Milestone v1.73 complete
 Plan: —
-Status: Ready to plan
-Last activity: 2026-11-30 — Verified the Webhooks pilot
+Status: Awaiting next milestone
+Last activity: 2026-12-03 — Milestone v1.73 completed and archived
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 270
+- Total plans completed: 273
 - Average duration: —
 - Total execution time: —
 
@@ -122,6 +128,9 @@ Last activity: 2026-11-30 — Verified the Webhooks pilot
 | 266 | 1 | - | - |
 | 267 | 1 | - | - |
 | 268 | 2 | - | - |
+| 270 | 1 | - | - |
+| 271 | 1 | - | - |
+| 272 | 1 | - | - |
 **Per-Plan Metrics:**
 
 | Plan | Duration | Tasks | Files |
@@ -1132,7 +1141,7 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 ## Session Continuity
 
 Last session: 2026-11-26T02:02:43.716Z
-Stopped at: v1.72 audited and archived locally
+Stopped at: v1.73 audited and archived locally
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):

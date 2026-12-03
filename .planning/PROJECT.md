@@ -37,9 +37,11 @@ v1.49 **Realistic Demo App & Adoption Evidence** shipped on **2026-06-02**. The 
 
 **Previous milestone: v1.69 — Audience & Brand-Aligned Admin Experience, completed and archived locally 2026-11-20.** It delivered 16 verified requirements across 18 phases, 101 plans, and 101 summaries. Seventeen phase reports passed; Phase 257.13 retains an owner-accepted bounded visual-evidence gap: six of 142 assigned cases have exact current visual-region matches and 136 remain unassessed. Operator comprehension, live-provider outcomes, remote CI, deployment, and publication are not claimed. The source-bound integration audit found all five intended flows wired with no cross-phase blocker. See the [v1.69 archive](milestones/v1.69-ROADMAP.md), [audit](milestones/v1.69-MILESTONE-AUDIT.md), [requirements](milestones/v1.69-REQUIREMENTS.md), and [phase records](milestones/v1.69-phases/).
 
-**Latest completed milestone:** v1.72 Admin Invoice Investigation and Storybook Reliability is archived locally. It restored composed walkthrough controls and reorganized invoice detail around the balance, collection terms, and line items. [Audit](milestones/v1.72-MILESTONE-AUDIT.md)
+**Latest completed milestone:** v1.73 Admin UI Consistency was verified and archived locally on 2026-12-03. It aligned collection controls, record summaries, and guarded action feedback, then verified the composed Storybook and resolved the owner's refund result feedback. [Audit](milestones/v1.73-MILESTONE-AUDIT.md) · [Roadmap](milestones/v1.73-ROADMAP.md)
 
-**Active milestone:** v1.73 Admin UI Consistency. The owner approved mapping the shared Admin patterns, piloting the approach on failed webhook delivery, then applying the findings to collections and record details. Use role names such as support staff, billing admins, and engineers when they identify who does the work. Describe what that person is trying to do in Admin and Storybook. [Roadmap](ROADMAP.md#v173-admin-ui-consistency) · [Requirements](REQUIREMENTS.md)
+**Previous milestone:** v1.72 Admin Invoice Investigation and Storybook Reliability restored composed walkthrough controls and reorganized invoice detail around the balance, collection terms, and line items. [Audit](milestones/v1.72-MILESTONE-AUDIT.md)
+
+**Next planning priority:** The accepted Admin baseline is ready for a separately scoped release-readiness proposal. Reopen UI work for a reproduced operational blocker or adopter need. Keep the Event insertion timestamp correction as a bounded maintenance task. [Rolling roadmap](ROADMAP.md#rolling-ui-roadmap)
 
 **Previous milestone: v1.68 — UI Storybook Stress Testing, completed 2026-11-04.** All 22 requirements remain complete across Phases 252–254 (34 plans). See the [v1.68 archive](milestones/v1.68-ROADMAP.md), [requirements](milestones/v1.68-REQUIREMENTS.md), and [phase evidence](milestones/v1.68-phases/).
 
@@ -890,6 +892,10 @@ The v1.50→v1.54 arc (Admin UI Foundation → Depth Pass → Brand System → D
 The agent leads first-pass whole-job design review and implementation from the canonical JTBD map, checks source-derived actions against the controls actually visible and reachable in Storybook, catches basic defects before asking the owner to inspect, groups fixes at shared owners, and shares matched before/after screenshots with route/scenario/viewport/theme/zoom/source identity. The owner steers priorities and taste; the owner is not the primary defect detector. At each milestone boundary, show the concrete next proposal and update the rolling roadmap. For an owner-approved final Storybook review, pause Autonomous before lifecycle, collect feedback, iterate within scope, then run audit/archive. The canonical hierarchy and definitions live in [the kickoff note](notes/2026-11-21-admin-ui-quality-continuation.md#canonical-admin-ui-catalog-vocabulary); the [full review procedure and evidence limits](notes/2026-11-21-admin-ui-quality-continuation.md) and [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md) carry forward.
 
 ## Requirements
+
+### Validated v1.73 — Admin UI Consistency
+
+All five requirements passed across shared pattern mapping, Webhook recovery, collection controls, record details and actions, and the seeded Storybook owner checkpoint. [Requirements and traceability](milestones/v1.73-REQUIREMENTS.md)
 
 ### Validated v1.72 — Admin Invoice Investigation and Storybook Reliability
 

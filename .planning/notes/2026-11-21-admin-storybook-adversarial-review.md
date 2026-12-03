@@ -25,6 +25,8 @@ Start from the JTBD actor, trigger, question, and decision. Use ordinary busines
 
 Browser checks can prove layout and interactions under their tested conditions. Expert review can judge whether the visual and content decisions serve the stated job. Operator comprehension and live processor outcomes require their own evidence. Measure the pilot's time, duplicate checks, and useful findings before adding a recurring runner or expanding coverage.
 
+For a Journey with a consequential action, put the visible entry, guard, expected next state, and the operator's stopping point in the existing review packet. Use one linked handoff for the evidence and open decisions. When a preview is embedded, check for expected content inside the frame. Verify theme propagation through the actual workbench control when it is part of the claim. [December Fablebook handoff and proposed efficiency comparison](2026-12-03-fablebook-admin-review-efficiency.md)
+
 ## Payment pilot closeout rules
 
 - Review the decision in context. An inline confirmation or result can use the payment identity already above it. A standalone panel identifies its target. Place the primary action in the specimen and keep it close to the facts needed to confirm it.

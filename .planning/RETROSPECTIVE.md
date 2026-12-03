@@ -2119,3 +2119,10 @@ related comments so public docs read as product documentation rather than
 planning appendices. Follow-up: deeper editorial pass on remaining `lib/`
 section comments and any straggling requirement shorthand if it resurfaces in
 ExDoc output.
+
+## Milestone v1.73 — Admin UI Consistency
+
+Completed locally on 2026-12-03. [Milestone audit](milestones/v1.73-MILESTONE-AUDIT.md)
+
+- Check what the operator sees immediately after confirming an action. The original refund check proved the new row existed, but the owner had to scroll past the still-available Refund charge button to find it. The shared detail now shows the result near the top and links directly to the row. [Refund feedback evidence](milestones/v1.73-phases/272-storybook-consistency-review/evidence/2026-12-03-refund-feedback/README.md)
+- Verify unique IDs and local label targets across the complete walkthrough. Separate step previews can pass while their composed controls still conflict. Keep the browser walkthrough and mounted fake-processor checks for the different claims they establish. [Review and verification notes](notes/2026-12-03-fablebook-admin-review-efficiency.md)

@@ -1,5 +1,15 @@
 # Milestones
 
+## v1.73 Admin UI Consistency (Completed locally: 2026-12-03)
+
+**Outcome:** Shared list controls, record summaries, and action feedback are consistent across Admin. The Webhooks replay and Payment refund walkthroughs show what happens next. Composed previews keep their controls within each step. The owner accepted the seeded Storybook baseline after the refund result was made visible on entry.
+
+**Verification:** All five requirements and four phases passed. The closeout checked the current renderer and seeded walkthroughs against the recorded mounted evidence.
+
+**Archive:** [Roadmap](milestones/v1.73-ROADMAP.md) · [Requirements](milestones/v1.73-REQUIREMENTS.md) · [Audit](milestones/v1.73-MILESTONE-AUDIT.md) · [Phase records](milestones/v1.73-phases/)
+
+---
+
 ## v1.72 Admin Invoice Investigation and Storybook Reliability (Shipped: 2026-11-29)
 
 **Outcome:** Event and Recent activity walkthrough controls stay within their intended steps. Invoice detail groups the recorded balance and collection facts, puts line items and applicable tax recovery up front, and preserves the filtered return. The seeded owner review confirmed the revised hierarchy.
