@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* New events are recorded in UTC regardless of the PostgreSQL session time zone. Existing hosts can copy `20261203000000_set_accrue_event_timestamps_to_utc.exs` from Accrue's `priv/repo/migrations` into their migration directory and run `mix ecto.migrate`. The migration updates the column default. Events previously written in a non-UTC session may still have shifted timestamps.
+
 ## [1.7.0](https://github.com/szTheory/accrue/compare/accrue-v1.6.0...accrue-v1.7.0) (2026-10-26)
 
 ### Release highlights
