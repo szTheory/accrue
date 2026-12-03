@@ -66,9 +66,8 @@ test.describe("Phase 7 browser UAT", () => {
     const data = await seed(request, "operator-flows");
 
     await login(page, `/billing/webhooks/${data.single_webhook_id}`);
-    // e6f39cef: the page title is the delivery's event id; the type is the header description.
-    await expect(page.getByRole("heading", { name: "evt_e2e_single", level: 1 })).toBeVisible();
-    await expect(page.locator("[data-role='webhook-page-header']")).toContainText("invoice.payment_failed");
+    await expect(page.getByRole("heading", { name: "Invoice payment failed", level: 1 })).toBeVisible();
+    await expect(page.locator("[aria-label='Breadcrumb'] [aria-current='page']")).toHaveText("Webhook evt_e2e_single");
     await page.getByRole("button", { name: "Replay webhook" }).click();
     const replayDialog = page.getByRole("dialog", { name: "Confirm webhook replay" });
     await expect(replayDialog).toBeVisible({ timeout: 15_000 });
@@ -92,7 +91,7 @@ test.describe("Phase 7 browser UAT", () => {
     // Bulk replay is selection-driven (h72): select the visible failed rows, then
     // the bulk-action button appears and opens the confirm panel. The old
     // prepare-bulk-replay / confirm-bulk-replay roles were removed.
-    await page.locator("[data-role='toggle-all']").click();
+    await page.locator("[data-role='toggle-all']:visible, [data-role='toggle-all-mobile']:visible").click();
     await page.locator("[data-role='bulk-action']").click();
     await expect(page.locator("[data-role='bulk-replay-confirm']")).toBeVisible();
     const review = page.locator("[data-role='bulk-replay-confirm']");
@@ -121,19 +120,14 @@ test.describe("Phase 7 browser UAT", () => {
     await expect(page.locator("#charge-provider-id")).toHaveText("ch_e2e_refund");
 
     await page.getByRole("button", { name: /refund charge/i }).click();
-    const refundDrawer = page.getByRole("dialog", { name: "Confirm refund" });
+    const refundDrawer = page.locator("#charge-refund-drawer [role='dialog']");
     await expect(refundDrawer).toBeVisible();
-    await expect(refundDrawer).toContainText(/Existing fee fields surface after\s+the refund is created/i);
+    await expect(refundDrawer).toContainText("available to refund");
+    await expect(refundDrawer.locator("input[name='amount']")).not.toHaveValue("");
 
-    await refundDrawer.locator("[data-role='refund-form'] input[name='amount_minor']").fill("4000");
-    await refundDrawer.locator("[data-role='refund-form'] input[name='reason']").fill("requested_by_customer");
-    await refundDrawer.locator("[data-role='refund-form'] select[name='source_event_id']").selectOption(
-      String(data.source_event_id)
-    );
-    await refundDrawer.locator("[data-role='refund-form']").evaluate((form) => form.requestSubmit());
-
-    await expect(refundDrawer.locator("[data-role='confirm-panel']")).toContainText("Requested refund");
-    await refundDrawer.locator("[data-role='confirm-refund']").click();
+    await refundDrawer.locator("[data-role='refund-form'] input[name='amount']").fill("40.00");
+    await refundDrawer.locator("[data-role='refund-form'] select[name='reason']").selectOption("requested_by_customer");
+    await refundDrawer.getByRole("button", { name: "Confirm refund", exact: true }).click();
     const stepUp = page.locator("#accrue-admin-step-up-dialog");
     await expect(stepUp).toBeVisible();
     await expect(stepUp.getByRole("heading", { name: "Verify your identity" })).toBeVisible();
@@ -143,9 +137,9 @@ test.describe("Phase 7 browser UAT", () => {
     await stepUp.locator("form[phx-submit='step_up_submit']").evaluate((form) => form.requestSubmit());
 
     const outcome = page.locator("[data-role='refund-outcome']");
-    await expect(outcome.getByRole("heading", { name: "Refund result" })).toBeVisible();
+    await expect(outcome).toHaveAttribute("data-new-refund", "");
     await expect(outcome.locator(".ax-status-badge")).toHaveText("Succeeded");
-    await expect(outcome).toContainText("reported this refund as successful");
+    await expect(outcome).toContainText("Just submitted");
 
     const countsResponse = await request.get("/__e2e__/counts");
     const counts = await countsResponse.json();

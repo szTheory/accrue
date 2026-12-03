@@ -1030,7 +1030,7 @@ test.describe("Phase 191 page-flow regression harness", () => {
     // button appears, which opens the confirm panel. The old prepare-bulk-replay /
     // confirm-bulk-replay roles and the "failed or dead webhook rows" / scope /
     // audit-event copy were removed in the redesign.
-    await page.locator('[data-role="toggle-all"]').click();
+    await page.locator('[data-role="toggle-all"]:visible, [data-role="toggle-all-mobile"]:visible').click();
     await page.locator('[data-role="bulk-action"]').click();
     const bulkReplayConfirm = page.locator('[data-role="bulk-replay-confirm"]');
     await expect(bulkReplayConfirm).toBeVisible();

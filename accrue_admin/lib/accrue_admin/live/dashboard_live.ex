@@ -31,7 +31,6 @@ defmodule AccrueAdmin.Live.DashboardLive do
       theme={@theme}
       current_owner_scope={assigns[:current_owner_scope]}
       active_organization_name={@active_organization_name}
-      nav_attention_counts={assigns[:nav_attention_counts] || %{}}
     >
       <section class="ax-page ax-home">
         <.page_header {assigns} />

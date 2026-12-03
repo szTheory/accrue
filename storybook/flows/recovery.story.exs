@@ -9,11 +9,11 @@ defmodule AccrueAdmin.Storybook.Flows.Recovery do
 
   @step_copy %{
     "recovery-overview" =>
-      {"Find payments still in the retry queue",
-       "Start with payments still in the retry queue. Choose a reporting window if you also need to look up earlier recovery outcomes."},
+      {"Find Riverside Dental’s payment in retry",
+       "The $125 subscription payment is past due after a card decline. Check the next retry, then open its campaign history."},
     "campaign-history" =>
-      {"Check past attempts for the subscription",
-       "Confirm the subscription, then read its recorded attempts and outcomes to see what has already happened."},
+      {"Check the recorded retry attempt",
+       "Confirm the subscription and open invoice amount, then review when the campaign started and its recorded email attempt."},
     "recovery-return" =>
       {"Return to the same reporting window",
        "Go back to the overview in the same reporting window to continue comparing subscriptions."}
@@ -58,7 +58,7 @@ defmodule AccrueAdmin.Storybook.Flows.Recovery do
     <AdminCatalogStory.flow_walkthrough
       entry_id={@flow_id}
       title="Investigate a payment retry"
-      intro="When a subscription payment fails, check what’s still waiting for a retry and what has already happened."
+      intro="Riverside Dental asks why its $125 subscription payment is still past due. Check the retry queue, review the stored campaign history, then return to the same reporting window."
       steps={@steps}
       return_context={@contract.return_context}
     />
@@ -74,12 +74,15 @@ defmodule AccrueAdmin.Storybook.Flows.Recovery do
 
   defp resolve_flow(_assigns), do: "flow.recovery-campaign-investigation"
 
-  defp render_step(%{entry_id: entry_id, state: state}) do
+  defp render_step(%{id: step_id, entry_id: entry_id, state: state}) do
     Phoenix.LiveViewTest.__render_component__(
       AccrueAdmin.Endpoint,
       &AdminCatalogStory.render/1,
       %{entry_id: entry_id, state: state, static_flow_step: true},
       []
     )
+    |> Floki.parse_fragment!()
+    |> AdminCatalogStory.scope_preview_ids(step_id)
+    |> Floki.raw_html()
   end
 end

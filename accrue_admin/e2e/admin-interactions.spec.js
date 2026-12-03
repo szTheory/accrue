@@ -339,32 +339,25 @@ async function openChargeStepUp(page, recorder, chargeId) {
     interaction_class: "step-up-auth-modal",
     surface: "charge refund",
     target_selector: "button:has-text('Refund charge')",
-    expected: "Refund action opens the current action drawer.",
+    expected: "Refund action opens the refund modal.",
     overlay_tags: ["actionability"],
   });
 
-  const drawer = page.locator("#ax-overlay-root [data-presentation='drawer']").first();
+  const drawer = page.locator("#charge-refund-drawer [data-ax-overlay-panel]");
   const refundForm = drawer.locator('[data-role="refund-form"]').first();
   await expect(drawer).toBeVisible();
   await expect(refundForm).toBeVisible();
-  await refundForm.locator('input[name="amount_minor"]').fill("4000");
-  await refundForm.locator('input[name="reason"]').fill("requested_by_customer");
+  await refundForm.locator('input[name="amount"]').fill("40.00");
+  await refundForm.locator('select[name="reason"]').selectOption("requested_by_customer");
   expect(await clickOrObserve(refundForm.locator('[data-role="prepare-refund"]'), recorder, {
     interaction_class: "step-up-auth-modal",
     surface: "charge refund",
     target_selector: '[data-role="refund-form"]',
-    expected: "Refund form stages a confirmation panel.",
+    expected: "Confirm refund opens StepUpAuthModal.",
     overlay_tags: ["actionability"],
   })).toBeTruthy();
 
-  await expect(drawer.locator('[data-role="confirm-panel"]')).toBeVisible();
-  await clickOrObserve(drawer.locator('[data-role="confirm-refund"]').first(), recorder, {
-    interaction_class: "step-up-auth-modal",
-    surface: "charge refund",
-    target_selector: '[data-role="confirm-panel"] [data-role="confirm-refund"]',
-    expected: "Confirm refund opens StepUpAuthModal.",
-    overlay_tags: ["actionability"],
-  });
+  await expect(page.locator("#accrue-admin-step-up-dialog")).toBeVisible();
 }
 
 async function probeStepUp(page, recorder, fixtureData) {
@@ -1409,7 +1402,7 @@ test.describe("D-29 mounted keyboard journey", () => {
     await expect(visibleRowLink).toBeVisible();
     const customerName = (await visibleRowLink.innerText()).trim();
     expect(customerName.length).toBeGreaterThan(0);
-    const search = page.getByLabel("Search subscriptions");
+    const search = page.getByLabel("Search");
     await search.focus();
     await page.keyboard.type(customerName);
     await page.keyboard.press("Enter");
@@ -2118,7 +2111,7 @@ test.describe("Phase 257.3 Connect filter history", () => {
     const presets = page.getByRole("navigation", { name: "Connect presets" });
     await expect(presets).toHaveCount(1);
     await expect(presets.getByRole("link", { name: "Needs attention" })).toHaveAttribute("aria-current", "page");
-    await expect(presets.getByRole("link", { name: "All accounts" })).not.toHaveAttribute("aria-current", "page");
+    await expect(presets.getByRole("link", { name: /^All accounts \(\d+\)$/ })).not.toHaveAttribute("aria-current", "page");
 
     const search = page.locator("#connect-accounts-filter-q");
     await search.fill("acct");
@@ -2128,10 +2121,10 @@ test.describe("Phase 257.3 Connect filter history", () => {
     await expect(search).toBeFocused();
     expect(await page.evaluate(() => document.activeElement.matches(":focus-visible"))).toBe(true);
 
-    await presets.getByRole("link", { name: "All accounts" }).click();
+    await presets.getByRole("link", { name: /^All accounts \(\d+\)$/ }).click();
     await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe("all");
     await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe(null);
-    await expect(presets.getByRole("link", { name: "All accounts" })).toHaveAttribute("aria-current", "page");
+    await expect(presets.getByRole("link", { name: /^All accounts \(\d+\)$/ })).toHaveAttribute("aria-current", "page");
     await expect(presets.getByRole("link", { name: "Needs attention" })).not.toHaveAttribute("aria-current", "page");
     await expect(rows).toHaveCount(1);
     await expect(rows.first()).toHaveAttribute("data-row-id", String(fixture.phase191_connect_account_id));
@@ -2170,7 +2163,7 @@ test.describe("Phase 257.3 Connect filter history", () => {
     await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe("all");
     await expect.poll(() => new URL(page.url()).searchParams.get("charges_enabled")).toBe("false");
     await expect.poll(() => new URL(page.url()).searchParams.get("deauthorized")).toBe("false");
-    await expect(presets.getByRole("link", { name: "All accounts" })).toHaveAttribute("aria-current", "page");
+    await expect(presets.getByRole("link", { name: /^All accounts \(\d+\)$/ })).toHaveAttribute("aria-current", "page");
     await expect(rows).toHaveCount(0);
     await page.goForward({ waitUntil: "commit", timeout: 10_000 });
     await expect.poll(() => new URL(page.url()).searchParams.get("needs_attention")).toBe("true");
@@ -2199,24 +2192,31 @@ test.describe("Phase 257.3 Webhooks filter history", () => {
     await reset(request);
   });
 
-  test("257.3 filter Webhooks: keeps queue, All, criteria, Reset and replay availability aligned", async ({ page, request }) => {
+  test("257.3 filter Webhooks: defaults to Live and keeps Test, reset and replay aligned", async ({ page, request }) => {
     const fixture = await seed(request, "phase191-matrix");
     await login(page, "/billing/webhooks");
     await page.waitForFunction(() => Boolean(window.liveSocket && window.liveSocket.isConnected()), null, { timeout: 15_000 });
-    await expect.poll(() => new URL(page.url()).searchParams.get("status")).toBe("failed,dead");
+    await expect.poll(() => new URL(page.url()).searchParams.get("status")).toBe(null);
 
     const rows = page.locator('[data-ax-list="webhooks"] tr[data-row-id]:visible, [data-ax-list="webhooks"] article[data-row-id]:visible');
     const row = rows.filter({ has: page.getByText("evt_e2e_phase191_dead", { exact: true }) });
-    const presets = page.getByRole("navigation", { name: "Webhook presets" });
-    const queue = presets.getByRole("link", { name: "Needs replay" });
-    const all = presets.getByRole("link", { name: "All deliveries" });
     const replayAction = page.getByRole("button", { name: "Replay selected deliveries" });
+    const liveMode = page.getByRole("radio", { name: "Live", exact: true });
+    const testMode = page.getByRole("radio", { name: "Test", exact: true });
 
-    await expect(presets).toHaveCount(1);
-    await expect(queue).toHaveAttribute("aria-current", "page");
-    await expect(all).not.toHaveAttribute("aria-current", "page");
-    await expect(rows).toHaveCount(1);
-    await expect(rows.first()).toHaveAttribute("data-row-id", String(fixture.phase191_webhook_id));
+    await expect(page.getByRole("navigation", { name: "Webhook presets" })).toHaveCount(0);
+    await expect(row).toHaveCount(0);
+
+    const moreFilters = page.locator("#webhooks-filter-secondary");
+    await expect(moreFilters).not.toHaveAttribute("open", "");
+    await moreFilters.locator("summary").click();
+    await expect(liveMode).toBeChecked();
+    await expect(page.getByRole("radio", { name: "All", exact: true })).toHaveCount(0);
+    await page.locator('[data-phase191-focus="filter-livemode"]').getByText("Test", { exact: true }).click();
+    await expect.poll(() => new URL(page.url()).searchParams.get("livemode")).toBe("false");
+    await expect(testMode).toBeChecked();
+    await expect(testMode).toBeFocused();
+    await expect(row).toHaveAttribute("data-row-id", String(fixture.phase191_webhook_id));
 
     const verifyReplayAvailabilityWithoutInvoking = async () => {
       const checkbox = row.locator('[data-role="toggle-row"]');
@@ -2229,65 +2229,50 @@ test.describe("Phase 257.3 Webhooks filter history", () => {
 
     await verifyReplayAvailabilityWithoutInvoking();
 
-    await all.click();
-    await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe("all");
-    await expect.poll(() => new URL(page.url()).searchParams.get("status")).toBe(null);
-    await expect(all).toHaveAttribute("aria-current", "page");
-    await expect(queue).not.toHaveAttribute("aria-current", "page");
-    await expect(row).toHaveAttribute("data-row-id", String(fixture.phase191_webhook_id));
-
     const status = page.locator("#webhooks-filter-status");
     await status.focus();
     await status.selectOption("dead");
     await expect.poll(() => new URL(page.url()).searchParams.get("status")).toBe("dead");
-    await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe("all");
+    await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe(null);
     await expect(status).toHaveValue("dead");
     await expect(status).toBeFocused();
 
     const type = page.locator("#webhooks-filter-type");
     await type.fill("invoice.payment_failed");
     await expect.poll(() => new URL(page.url()).searchParams.get("type")).toBe("invoice.payment_failed");
-    await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe("all");
+    await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe(null);
     await expect(type).toHaveValue("invoice.payment_failed");
     await expect(type).toBeFocused();
 
-    const testMode = page.getByRole("radio", { name: "Test" });
-    await page.locator('[data-phase191-focus="filter-livemode"]').getByText("Test", { exact: true }).click();
     await expect.poll(() => new URL(page.url()).searchParams.get("livemode")).toBe("false");
-    await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe("all");
+    await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe(null);
     await expect(testMode).toBeChecked();
-    await expect(testMode).toBeFocused();
     await expect(row).toHaveAttribute("data-row-id", String(fixture.phase191_webhook_id));
     await verifyReplayAvailabilityWithoutInvoking();
 
     await page.locator('[data-role="filter-form"] [data-role="clear-filters"]').click();
-    await expect.poll(() => new URL(page.url()).searchParams.get("status")).toBe("failed,dead");
+    await expect.poll(() => new URL(page.url()).searchParams.get("status")).toBe(null);
     await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe(null);
     await expect.poll(() => new URL(page.url()).searchParams.get("type")).toBe(null);
     await expect.poll(() => new URL(page.url()).searchParams.get("livemode")).toBe(null);
-    await expect(queue).toHaveAttribute("aria-current", "page");
-    await expect(all).not.toHaveAttribute("aria-current", "page");
-    await expect(rows).toHaveCount(1);
-    await expect(rows.first()).toHaveAttribute("data-row-id", String(fixture.phase191_webhook_id));
+    await expect(liveMode).toBeChecked();
+    await expect(row).toHaveCount(0);
 
     await page.goBack({ waitUntil: "commit", timeout: 10_000 });
     await expect.poll(() => new URL(page.url()).searchParams.get("status")).toBe("dead");
-    await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe("all");
+    await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe(null);
     await expect.poll(() => new URL(page.url()).searchParams.get("type")).toBe("invoice.payment_failed");
     await expect.poll(() => new URL(page.url()).searchParams.get("livemode")).toBe("false");
-    await expect(all).toHaveAttribute("aria-current", "page");
-    await expect(rows).toHaveCount(1);
-    await expect(rows.first()).toHaveAttribute("data-row-id", String(fixture.phase191_webhook_id));
+    await expect(row).toHaveAttribute("data-row-id", String(fixture.phase191_webhook_id));
     await expect(status).toHaveValue("dead");
     await expect(type).toHaveValue("invoice.payment_failed");
     await expect(testMode).toBeChecked();
 
     await page.goForward({ waitUntil: "commit", timeout: 10_000 });
-    await expect.poll(() => new URL(page.url()).searchParams.get("status")).toBe("failed,dead");
+    await expect.poll(() => new URL(page.url()).searchParams.get("status")).toBe(null);
     await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe(null);
-    await expect(queue).toHaveAttribute("aria-current", "page");
-    await expect(rows).toHaveCount(1);
-    await expect(rows.first()).toHaveAttribute("data-row-id", String(fixture.phase191_webhook_id));
+    await expect(liveMode).toBeChecked();
+    await expect(row).toHaveCount(0);
   });
 });
 

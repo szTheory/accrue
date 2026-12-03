@@ -18,7 +18,7 @@ defmodule AccrueAdmin.Storybook.Pages.Payment do
     zero_refundable: "Zero-amount record",
     fully_refunded: "Fully refunded",
     unsupported_processor: "Unsupported processor",
-    review_refund: "Refund review",
+    review_refund: "Refund request",
     awaiting_step_up: "Verify identity",
     dispatching: "Dispatch boundary",
     result_confirmed: "Refund result sample",
@@ -38,7 +38,7 @@ defmodule AccrueAdmin.Storybook.Pages.Payment do
     fully_refunded: "A stored full refund leaves no refundable amount",
     unsupported_processor:
       "A succeeded payment from an unsupported processor shows why a refund cannot be started.",
-    review_refund: "Exact charge, customer, owner, actor and amount remain in the staged review",
+    review_refund: "Enter the refund amount and confirm it in the payment dialog.",
     awaiting_step_up:
       "A billing operator has confirmed Riverside Dental’s refund and must enter an authenticator code before it can be sent.",
     dispatching:

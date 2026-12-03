@@ -520,7 +520,7 @@ function assertRectInside(rect, outer, label) {
 
 function verifyPlan16SampleRegions(bundleDir, catalog, snapshot, receipt, measurements, capturesByCase) {
   const verified = new Map();
-  for (const [caseId, spec] of Object.entries(plan16SampleRegionSpecs)) {
+  for (const [caseId, originalSpec] of Object.entries(plan16SampleRegionSpecs)) {
     const capture = capturesByCase.get(caseId);
     assert.ok(capture, `required Plan 16 source-region capture is missing: ${caseId}`);
     const row = measurements.rows.find((item) => `${item.entry_id}::${item.state}::${item.theme}::${item.width}` === caseId);
@@ -556,6 +556,19 @@ function verifyPlan16SampleRegions(bundleDir, catalog, snapshot, receipt, measur
     let actualRoute;
     try { actualRoute = new URL(record.route).pathname; } catch { throw new Error(`Plan 16 recorded route is invalid: ${caseId}`); }
     assert.equal(actualRoute, expectedRoute, `Plan 16 capture route differs from source-defined story: ${caseId}`);
+    // Earlier receipts recorded an opened disclosure. Current captures use the
+    // same stored JSON with a visible page section and an explicit code panel.
+    const inlinePayload = originalSpec.disclosure_selector && record.capture_region?.payload;
+    const spec = inlinePayload ? {
+      ...originalSpec,
+      disclosure_selector: undefined,
+      landmarks: originalSpec.landmarks.map((landmark) => {
+        if (landmark.id === "raw-payload-summary") {
+          return { ...landmark, id: "payload-heading", selector: "#webhook-payload-heading", label: "Webhook payload heading" };
+        }
+        return landmark.id === "payload-content" ? { ...landmark, label: "Webhook payload content" } : landmark;
+      }),
+    } : originalSpec;
     const sourcePaths = [...new Set([...(entry.source_refs || []).map((reference) => reference.path), ...spec.landmarks.map((landmark) => landmark.source_path)])];
     assert.deepEqual(record.source_paths, sourcePaths, `Plan 16 source path set differs: ${caseId}`);
     const sourceBindings = sourcePaths.map((sourcePath) => ({ path: sourcePath, sha256: snapshot.source_files[sourcePath] || actualHash(sourcePath) }));
@@ -607,6 +620,10 @@ function verifyPlan16SampleRegions(bundleDir, catalog, snapshot, receipt, measur
       assert.equal(region.disclosure?.selector, spec.disclosure_selector, `Plan 16 webhook disclosure selector differs: ${caseId}`);
       assert.equal(region.disclosure?.open, true, `Plan 16 webhook disclosure is not recorded open: ${caseId}`);
       assert.ok(typeof region.disclosure?.visible_json_text === "string" && region.disclosure.visible_json_text.trim(), `Plan 16 webhook JSON text is missing: ${caseId}`);
+    }
+    if (inlinePayload) {
+      assert.equal(inlinePayload.selector, "#webhook-payload-raw-panel", `Plan 16 webhook payload selector differs: ${caseId}`);
+      assert.ok(typeof inlinePayload.visible_json_text === "string" && inlinePayload.visible_json_text.trim(), `Plan 16 webhook JSON text is missing: ${caseId}`);
     }
     verified.set(caseId, record);
   }

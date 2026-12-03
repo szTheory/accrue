@@ -12,9 +12,9 @@ defmodule AccrueAdmin.Live.EventsLive do
     DataTable,
     EventIcon,
     FilterChipBar,
+    FlashGroup,
     IdBadge,
     PageHeader,
-    StatStrip,
     Timestamp
   }
 
@@ -104,18 +104,25 @@ defmodule AccrueAdmin.Live.EventsLive do
       <section class="ax-page ax-event-list-page">
         <.page_header {assigns} />
 
-        <div :if={@summary == :unavailable} class="ax-card ax-data-table-unavailable" data-role="event-summary-unavailable" role="alert">
-          <p class="ax-heading">Event summary unavailable</p>
-          <p class="ax-body">The event history summary could not be loaded. Current evidence may be incomplete.</p>
-          <button type="button" phx-click="retry_summary" class="ax-button ax-button-secondary" data-role="retry-event-summary">
-            Retry summary
-          </button>
-        </div>
+        <FlashGroup.notice
+          :if={@summary == :unavailable}
+          kind={:warning}
+          role="alert"
+          title="Event summary unavailable"
+          message="The event history summary could not be loaded. Current evidence may be incomplete."
+          data-role="event-summary-unavailable"
+        >
+          <:actions>
+            <button type="button" phx-click={if !@storybook_static_preview?, do: "retry_summary"} disabled={@storybook_static_preview?} class="ax-button ax-button-secondary ax-button-sm" data-role="retry-event-summary">
+              Retry summary
+            </button>
+          </:actions>
+        </FlashGroup.notice>
 
         <.live_component
           module={DataTable}
           id={@events_dom_id}
-          query_module={Events}
+          query_module={assigns[:storybook_query_module] || Events}
           current_owner_scope={@current_owner_scope}
           path={@table_path}
           params={@params}
@@ -168,7 +175,7 @@ defmodule AccrueAdmin.Live.EventsLive do
           filtered_empty_copy={empty_copy(@params, @summary)}
         >
           <:list_status :let={status}>
-            <.event_filter_results path={@table_path} params={@params} count={status.result_count} />
+            <.event_filter_results count={status.result_count} />
           </:list_status>
         </.live_component>
       </section>
@@ -181,41 +188,34 @@ defmodule AccrueAdmin.Live.EventsLive do
   attr(:params, :map, default: %{})
   attr(:static_preview?, :boolean, default: false)
   attr(:filters_open, :boolean, default: nil)
+  attr(:summary, :any, default: nil)
 
   def event_filters(assigns) do
     ~H"""
-    <div class="ax-event-filter-toolbar">
-      <DataTable.view_nav label="Event view" items={event_views(@params, @path)} static_preview?={@static_preview?} />
-      <DataTable.filter_toolbar
-        id={@id}
-        compact
-        static_preview?={@static_preview?}
-        filters_open={@filters_open}
-        filter_fields={event_filter_fields()}
-        filter_params={filter_params(@params)}
-        path={@path}
-        preserve_params={Map.take(@params, ["view"])}
-        clear_href={clear_all_href(@params, @path)}
-        clear_visible={filter_active?(@params)}
-      />
-    </div>
+    <DataTable.filter_toolbar
+      id={@id}
+      compact
+      static_preview?={@static_preview?}
+      filters_open={@filters_open}
+      filter_fields={event_filter_fields()}
+      filter_params={filter_params(@params)}
+      path={@path}
+      preserve_params={Map.take(@params, ["view"])}
+      clear_href={clear_all_href(@params, @path)}
+      clear_visible={filter_active?(@params)}
+    >
+      <:primary_controls>
+        <DataTable.view_filter label="Event view" items={event_views(@params, @path, @summary)} static_preview?={@static_preview?} />
+      </:primary_controls>
+    </DataTable.filter_toolbar>
     """
   end
 
-  attr(:params, :map, required: true)
-  attr(:path, :string, required: true)
   attr(:count, :integer, required: true)
 
   def event_filter_results(assigns) do
     ~H"""
-    <FilterChipBar.filter_chip_bar
-      items={event_filter_chips(@params, @path)}
-      label="Event results"
-      compact
-      class="ax-event-filter-results"
-      result_count={@count}
-      result_label={Copy.events_list_result_label_pair()}
-    />
+    <FilterChipBar.result_count count={@count} labels={Copy.events_list_result_label_pair()} />
     """
   end
 
@@ -235,38 +235,19 @@ defmodule AccrueAdmin.Live.EventsLive do
   defp event_summary(owner_scope) do
     try do
       raise_fixture_read_failure!(:events_summary)
-      day_ago = DateTime.add(DateTime.utc_now(), -86_400, :second)
       base_query = Events.scoped_base_query(owner_scope)
 
       %{
         total_count: Repo.aggregate(base_query, :count, :id),
-        webhook_linked_count:
-          base_query
-          |> where(
-            [event],
-            not is_nil(event.caused_by_webhook_event_id) or event.subject_type == "WebhookEvent"
-          )
-          |> Repo.aggregate(:count, :id),
         admin_count:
           base_query
           |> where([event], event.actor_type == "admin")
-          |> Repo.aggregate(:count, :id),
-        last_day_count:
-          base_query
-          |> where([event], event.inserted_at >= ^day_ago)
-          |> Repo.aggregate(:count, :id),
-        unique_subject_types:
-          base_query
-          |> select([event], count(fragment("distinct ?", event.subject_type)))
-          |> Repo.one()
+          |> Repo.aggregate(:count, :id)
       }
     rescue
       _error in DBConnection.ConnectionError -> :unavailable
     end
   end
-
-  defp summary_value(:unavailable, _key), do: "Unavailable"
-  defp summary_value(summary, key), do: summary |> Map.fetch!(key) |> Integer.to_string()
 
   defp raise_fixture_read_failure!(source) do
     if Application.get_env(:accrue_admin, :env) == :test and
@@ -280,8 +261,8 @@ defmodule AccrueAdmin.Live.EventsLive do
       %{
         id: :q,
         type: :search,
-        label: "Search events",
-        placeholder: "Event type or ID"
+        label: "Search",
+        placeholder: "Event type or record ID"
       },
       %{id: :type, label: Copy.billing_events_filter_label_event_type(), secondary: true},
       %{
@@ -321,17 +302,18 @@ defmodule AccrueAdmin.Live.EventsLive do
     |> Map.new(fn {key, value} -> {to_string(key), to_string(value)} end)
   end
 
-  defp event_views(params, table_path) do
+  defp event_views(params, table_path, summary) do
+    counts = if is_map(summary), do: summary, else: %{}
     admin_active? = Map.get(params, "actor_type") == "admin"
 
     [
       %{
-        label: Copy.events_list_all_lens_label(),
+        label: Copy.counted_filter_label(Copy.events_list_all_lens_label(), counts[:total_count]),
         current: not admin_active?,
         href: clear_all_href(params, table_path)
       },
       %{
-        label: Copy.events_list_admin_changes_label(),
+        label: Copy.counted_filter_label(Copy.events_list_admin_changes_label(), counts[:admin_count]),
         current: admin_active?,
         href:
           AccrueAdmin.DataTableNav.merge_query(table_path, %{
@@ -342,36 +324,6 @@ defmodule AccrueAdmin.Live.EventsLive do
       }
     ]
   end
-
-  defp event_filter_chips(params, table_path) do
-    active = filter_params(params)
-
-    for key <- ~w(q type actor_type subject_type subject_id source_webhook_event_id),
-        value = active[key],
-        value do
-      %{
-        id: key,
-        label: filter_chip_label(key),
-        value: if(key == "actor_type", do: Copy.billing_event_actor_label(value), else: value),
-        tone: :slate,
-        remove_href:
-          AccrueAdmin.DataTableNav.merge_query(table_path, %{
-            key => nil,
-            "cursor" => nil,
-            "phase197_state" => nil
-          })
-      }
-    end
-  end
-
-  defp filter_chip_label("q"), do: "Search"
-  defp filter_chip_label("type"), do: Copy.billing_events_filter_label_event_type()
-  defp filter_chip_label("actor_type"), do: Copy.billing_events_filter_label_actor_type()
-  defp filter_chip_label("subject_type"), do: Copy.billing_events_filter_label_subject_type()
-  defp filter_chip_label("subject_id"), do: "Record ID"
-
-  defp filter_chip_label("source_webhook_event_id"),
-    do: Copy.billing_events_filter_label_source_webhook_id()
 
   defp clear_all_href(_params, table_path) do
     AccrueAdmin.DataTableNav.merge_query(table_path, %{
@@ -615,29 +567,13 @@ defmodule AccrueAdmin.Live.EventsLive do
       title={Copy.events_list_heading()}
     >
 
-      <:stat_strip>
-        <StatStrip.stat_strip label={Copy.billing_events_kpi_section_aria_label()}>
-          <:stat
-            label={Copy.billing_events_kpi_label_ledger_rows()}
-            value={summary_value(@summary, :total_count)}
-          />
-          <:stat
-            label={Copy.billing_events_kpi_label_webhook_sourced()}
-            value={summary_value(@summary, :webhook_linked_count)}
-          />
-          <:stat
-            label={Copy.billing_events_kpi_label_last_24h()}
-            value={summary_value(@summary, :last_day_count)}
-          />
-        </StatStrip.stat_strip>
-      </:stat_strip>
-
       <:filter_toolbar>
         <.event_filters
           id={@events_dom_id}
           path={@table_path}
           params={@params}
           static_preview?={@storybook_static_preview?}
+          summary={@summary}
         />
       </:filter_toolbar>
     </PageHeader.page_header>

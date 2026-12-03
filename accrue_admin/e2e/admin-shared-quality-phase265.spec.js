@@ -675,7 +675,7 @@ test("@phase265-payment follows the inert refund preview through its own specime
   expect(new Set(documentIds).size, "every ID across the composed Payment document is unique").toBe(documentIds.length);
   const initialIds = await flow.locator("[id]").evaluateAll((elements) => elements.map((element) => element.id));
   expect(initialIds.every((id) => id.length > 0)).toBe(true);
-  expect(new Set(initialIds).size, "every ID in the five-step Payment flow is unique").toBe(initialIds.length);
+  expect(new Set(initialIds).size, "every ID in the composed Payment flow is unique").toBe(initialIds.length);
   const previewActions = flow.locator(
     "[data-role='storybook-static-refund-action'], [data-role='storybook-refund-result-example']",
   );
@@ -692,7 +692,7 @@ test("@phase265-payment follows the inert refund preview through its own specime
     {
       role: "storybook-static-refund-action",
       step: "payment-review",
-      href: "#refund-review",
+      href: "#refund-request",
       label: "Refund charge",
       dispatches: false,
     },
@@ -707,7 +707,7 @@ test("@phase265-payment follows the inert refund preview through its own specime
       role: "storybook-refund-result-example",
       step: "refund-review",
       href: "#refund-result",
-      label: "View refund result example",
+      label: "Confirm refund",
       dispatches: false,
     },
     {
@@ -724,7 +724,7 @@ test("@phase265-payment follows the inert refund preview through its own specime
   ];
   expect(handoffCounts).toEqual([1, 1]);
 
-  for (const stepId of ["payment-entry", "payment-review", "refund-review", "refund-result", "payment-return"]) {
+  for (const stepId of ["payment-entry", "payment-review", "refund-request", "refund-review", "refund-result"]) {
     await expect(flow.locator(`#accrue-admin-shell-${stepId}`)).toHaveAttribute("data-admin-profile", "accrue");
   }
 
@@ -766,9 +766,11 @@ test("@phase265-payment follows the inert refund preview through its own specime
 
   const refundAction = flow.locator("#payment-review [data-role='storybook-static-refund-action']");
   await expect(refundAction).toBeVisible();
-  await expect(refundAction).toHaveAttribute("href", "#refund-review");
+  await expect(refundAction).toHaveAttribute("href", "#refund-request");
   await expect(refundAction).not.toHaveAttribute("phx-click", /.+/);
   await refundAction.click();
+  await expect.poll(() => new URL(page.url()).hash).toBe("#refund-request");
+  await flow.locator("#refund-request [data-role='storybook-refund-request-review']").click();
   await expect.poll(() => new URL(page.url()).hash).toBe("#refund-review");
   await expect(flow.locator("#refund-review [data-role='storybook-static-refund-review']")).toBeVisible();
 
@@ -780,11 +782,12 @@ test("@phase265-payment follows the inert refund preview through its own specime
   await expect.poll(() => new URL(page.url()).hash).toBe("#refund-result");
   await expect(flow.locator("#refund-result [data-role='refund-outcome']")).toContainText("$31.60");
 
-  const returnLink = flow.locator("nav[aria-label='Payment investigation steps'] a[href='#payment-return']");
+  const returnLink = flow.locator("#refund-result .ax-breadcrumbs a");
+  await expect(returnLink).toHaveAttribute("href", "#payment-entry");
   await returnLink.click();
-  await expect.poll(() => new URL(page.url()).hash).toBe("#payment-return");
-  await expect(flow.locator("#payment-return")).toContainText("Riverside Dental");
-  await expect(flow.locator("#payment-return")).toContainText("$126.40");
+  await expect.poll(() => new URL(page.url()).hash).toBe("#payment-entry");
+  await expect(flow.locator("#payment-entry")).toContainText("Riverside Dental");
+  await expect(flow.locator("#payment-entry")).toContainText("$126.40");
 });
 
 test("@phase265-anchors reaches billing failure states and their distinct returns through Storybook navigation", async ({
@@ -1125,7 +1128,7 @@ test("@phase265-composed-shell-ids namespaces invoice queue and shell references
   }
 
   const invoiceCollection = page.locator('[data-flow-step="invoice-entry"] .ax-page');
-  const invoiceFilters = invoiceCollection.locator('form[data-static-preview="filter-toolbar"][inert]');
+  const invoiceFilters = invoiceCollection.locator('form[data-static-preview="filter-toolbar"]');
   await expect(invoiceFilters).toHaveCount(1);
   await expect(invoiceFilters.locator("#invoices-preview-filter-q")).toHaveValue("");
   await expect(invoiceCollection.locator("[data-ax-result-count]")).toContainText("Showing 3 matching invoices");

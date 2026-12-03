@@ -359,7 +359,6 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
 
     assert {:ok, _view, html} = live(conn, "/billing/subscriptions?status=past_due,canceling")
 
-    # FilterChipBar renders queue chip (cobalt) and All chip (slate)
     assert html =~ "Past due or ending"
     assert html =~ "All subscriptions"
     assert html =~ "?view=all"
@@ -413,9 +412,9 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
 
     cases = [
-      {"/billing/subscriptions?status=past_due,canceling", ["Past due or ending"],
+      {"/billing/subscriptions?status=past_due,canceling", ["Past due or ending (1)"],
        ["canceling", "past_due"]},
-      {"/billing/subscriptions?view=all", ["All subscriptions"], []},
+      {"/billing/subscriptions?view=all", ["All subscriptions (2)"], []},
       {"/billing/subscriptions?view=all&status=active,paused", [], ["active", "paused"]}
     ]
 
@@ -429,8 +428,8 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
       links = Floki.find(nav, "a")
 
       assert Enum.map(links, &(Floki.text(&1) |> String.trim())) == [
-               "Past due or ending",
-               "All subscriptions"
+               "Past due or ending (1)",
+               "All subscriptions (2)"
              ]
 
       current_links = Enum.filter(links, &(Floki.attribute(&1, "aria-current") != []))
@@ -444,6 +443,11 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
         |> Enum.sort()
 
       assert selected_statuses == expected_statuses
+      assert Floki.find(document, ".ax-stat-strip") == []
+      assert Floki.text(Floki.find(document, "[data-filter-group='status'] label:has(input[value='past_due'])"))
+             |> String.trim() == "Past due (0)"
+      assert Floki.text(Floki.find(document, "[data-filter-group='status'] label:has(input[value='canceling'])"))
+             |> String.trim() == "Canceling (1)"
     end)
   end
 
@@ -571,7 +575,7 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
 
     refute html =~ Copy.subscriptions_route_line()
 
-    assert html =~ Copy.subscriptions_kpi_section_aria_label()
+    assert html =~ "All subscriptions (2)"
     assert html =~ "Past due"
     refute html =~ "Open invoices"
     refute html =~ "Webhooks: debug failed deliveries"
@@ -598,7 +602,7 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
 
     assert {:ok, _view, html} = live(conn, "/billing/subscriptions")
 
-    assert html =~ ~s(data-ax-filter-chips)
+    refute html =~ ~s(data-ax-filter-chips)
     assert html =~ "Past due or ending"
     assert html =~ "All"
     refute html =~ "Open invoice queue workspace"
@@ -607,7 +611,7 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
     refute html =~ "No subscriptions yet."
   end
 
-  test "default queue chip clears to view all while preserving organization scope", %{conn: conn} do
+  test "All subscriptions preserves organization scope", %{conn: conn} do
     org_id = Ecto.UUID.generate()
 
     conn =
@@ -628,12 +632,12 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
     assert html =~ "All"
   end
 
-  test "renders chip row result count and clear-all markers for active filters", %{conn: conn} do
+  test "shows the result count and reset control for active filters", %{conn: conn} do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
 
     assert {:ok, _view, html} = live(conn, "/billing/subscriptions?status=canceling")
 
-    assert html =~ ~s(data-ax-filter-chips)
+    refute html =~ ~s(data-ax-filter-chips)
     assert html =~ ~s(data-ax-result-count)
     assert html =~ "Showing"
     assert html =~ "subscriptions"

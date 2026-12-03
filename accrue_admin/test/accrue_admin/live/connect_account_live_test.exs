@@ -335,7 +335,7 @@ defmodule AccrueAdmin.ConnectAccountLiveTest do
     assert html =~ "Current local override:"
     assert html =~ "No override saved"
     assert html =~ "Proposed local override:"
-    assert html =~ "1.9% percent · 30 fixed"
+    assert html =~ "1.9%, 30 fixed"
 
     assert {:ok, expected_fee} =
              Accrue.Connect.platform_fee(Money.new(10_000, :usd),
@@ -365,7 +365,7 @@ defmodule AccrueAdmin.ConnectAccountLiveTest do
     html = render_submit(view, "step_up_submit", %{"code" => "123456"})
 
     assert html =~ "Platform fee override saved."
-    assert html =~ "1.9% percent"
+    assert html =~ "1.9%"
 
     updated = TestRepo.get!(Account, account.id)
     assert updated.data["platform_fee_override"] == %{"percent" => "1.9", "fixed_cents" => "30"}

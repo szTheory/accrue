@@ -32,10 +32,9 @@ if Mix.env() != :prod do
         entry_id: entry_id,
         state: state,
         job: job(entry_id),
-        proof_lane:
-          "Deterministic assigns rendered by the existing production render/1 function; no mount or event handler runs.",
+        proof_lane: proof_lane(entry_id, state),
         evidence_limit:
-          "Static examples establish neither host authorization nor provider state, customer records, email delivery, webhook delivery, clock mutation, or operator comprehension."
+          "Static examples establish only local fixture facts; they do not establish host authorization, live provider state or freshness, live customer facts, delivery, clock mutation, or operator comprehension."
       }
     end
 
@@ -66,6 +65,9 @@ if Mix.env() != :prod do
     defp dashboard_assigns(fixture) do
       rows =
         case fixture.state do
+          "success" ->
+            recent_dashboard_events()
+
           "empty" ->
             []
 
@@ -99,13 +101,43 @@ if Mix.env() != :prod do
           rows
         end
 
-      Map.merge(shell_assigns("Recent activity", "/billing"), %{
+      shell = shell_assigns("Recent activity", "/billing")
+
+      shell =
+        if fixture.state == "success" do
+          scope = AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios.owner_scope()
+
+          Map.merge(shell, %{
+            current_path: AccrueAdmin.ScopedPath.build("/billing", "", scope),
+            current_owner_scope: scope,
+            active_organization_name: scope.organization_display_name,
+            current_admin: scope.current_admin
+          })
+        else
+          shell
+        end
+
+      Map.merge(shell, %{
         flash: %{},
         nav_attention_counts: %{},
         recent_events: rows,
         scenario_state: fixture.state
       })
     end
+
+    defp recent_dashboard_events do
+      scope = AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios.owner_scope()
+      {events, _cursor} = AccrueAdmin.Queries.Events.list(limit: 6, owner_scope: scope)
+      AccrueAdmin.Live.DashboardLive.activity_items(events, scope, "/billing")
+    end
+
+    defp proof_lane(@dashboard_id, "success"),
+      do:
+        "Seeded local billing events formatted by DashboardLive.activity_items/3 and rendered by render/1; no LiveView mount or event handler runs."
+
+    defp proof_lane(_entry_id, _state),
+      do:
+        "Deterministic assigns rendered by the existing production render/1 function; no mount or event handler runs."
 
     defp event(title, index) do
       {event_type, subject_type, subject_prefix} =

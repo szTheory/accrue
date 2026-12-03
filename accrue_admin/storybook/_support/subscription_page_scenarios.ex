@@ -5,6 +5,7 @@ defmodule AccrueAdmin.Storybook.SubscriptionPageScenarios do
   @moduledoc false
 
   alias AccrueAdmin.Copy
+  alias AccrueAdmin.Live.SubscriptionLive
   alias AccrueAdmin.ScopedPath
   alias AccrueAdmin.Storybook.CustomerBillingInvestigationRecords
   alias AccrueAdmin.Storybook.SubscriptionScenarios
@@ -79,8 +80,8 @@ defmodule AccrueAdmin.Storybook.SubscriptionPageScenarios do
           scope.organization_display_name || scope.organization_slug || "selected organization",
         return_path: destination.path,
         return_label: destination.label,
-        related_items: related_items(subscription, mount_path, scope, destination.path),
-        timeline_events: [],
+        related_items: SubscriptionLive.related_items(subscription, mount_path, scope, destination.path),
+        timeline_events: if(scenario == :incomplete_evidence, do: [], else: [creation_event(subscription)]),
         timeline_events_loaded?: true,
         raw_json_loaded?: false,
         proration_options: proration_options(),
@@ -132,8 +133,8 @@ defmodule AccrueAdmin.Storybook.SubscriptionPageScenarios do
         current_path: ScopedPath.build(mount_path, "/subscriptions/#{subscription.id}", scope),
         return_path: return_path,
         return_label: "Back to Riverside Dental subscriptions",
-        related_items: related_items(subscription, mount_path, scope, return_path),
-        timeline_events: [],
+        related_items: SubscriptionLive.related_items(subscription, mount_path, scope, return_path),
+        timeline_events: [creation_event(subscription)],
         timeline_events_loaded?: true,
         raw_json_loaded?: false,
         drawer_action_type: nil,
@@ -239,15 +240,35 @@ defmodule AccrueAdmin.Storybook.SubscriptionPageScenarios do
     })
   end
 
-  defp put_result(page, kind) do
+  defp put_result(page, :confirmed) do
+    ended_at = ~U[2026-11-23 15:44:00Z]
+    subscription = %{page.subscription | status: :canceled, ended_at: ended_at, cancel_at_period_end: false}
+
+    event = %{
+      id: "48306",
+      type: "subscription.canceled",
+      actor_type: "admin",
+      actor_id: nil,
+      inserted_at: ended_at
+    }
+
+    page
+    |> Map.put(:subscription, subscription)
+    |> Map.update!(:timeline_events, &[event | &1])
+    |> show_result(:confirmed)
+  end
+
+  defp put_result(page, kind), do: show_result(page, kind)
+
+  defp show_result(page, kind) do
     subscription = page.subscription
     scope = page.current_owner_scope
 
     result = %{
       kind: kind,
-      message: AccrueAdmin.Live.SubscriptionLive.action_result_message(kind),
+      message: SubscriptionLive.action_result_message(kind),
       href:
-        AccrueAdmin.Live.SubscriptionLive.action_activity_path(
+        SubscriptionLive.action_activity_path(
           page.admin_mount_path,
           scope,
           subscription.id
@@ -275,73 +296,13 @@ defmodule AccrueAdmin.Storybook.SubscriptionPageScenarios do
     ]
   end
 
-  defp related_items(subscription, mount_path, scope, return_path) do
-    customer = subscription.customer
-    label = customer.name || customer.email || customer.id
-
-    customer_items = [
-      %{
-        icon: :users,
-        label: "Customer",
-        value: label,
-        href: ScopedPath.build(mount_path, "/customers/#{subscription.customer_id}", scope)
-      }
-    ]
-
-    invoice_scope =
-      if scope.mode == :organization do
-        "All open invoices for #{scope.organization_display_name || scope.organization_slug || "selected organization"}"
-      else
-        "All open invoices in global scope"
-      end
-
-    customer_items ++
-      [
-        %{
-          icon: :invoices,
-          label: "Open invoices for this customer",
-          value: "Customer-wide results; open status",
-          href:
-            ScopedPath.build(mount_path, "/invoices", scope, %{
-              "customer_id" => subscription.customer_id,
-              "status" => "open",
-              "return_to" => return_path
-            })
-        },
-        %{
-          icon: :invoices,
-          label: invoice_scope,
-          value: "All authorized open invoices",
-          href:
-            ScopedPath.build(mount_path, "/invoices", scope, %{
-              "status" => "open",
-              "return_to" => return_path
-            })
-        },
-        %{
-          icon: :payments,
-          label: Copy.subscription_drill_link_charges_for_customer(),
-          href:
-            ScopedPath.build(mount_path, "/payments", scope, %{
-              "customer_id" => subscription.customer_id,
-              "return_to" => return_path
-            })
-        },
-        %{
-          icon: :events,
-          label: Copy.subscription_drill_link_events_for_subscription(),
-          value: "Filtered subscription event log with actor and source context",
-          href:
-            ScopedPath.build(mount_path, "/events", scope, %{
-              "subject_type" => "Subscription",
-              "subject_id" => subscription.id
-            })
-        },
-        %{
-          icon: :events,
-          label: Copy.subscription_drill_link_events_index(),
-          href: ScopedPath.build(mount_path, "/events", scope)
-        }
-      ]
+  defp creation_event(subscription) do
+    %{
+      id: "48112",
+      type: "subscription.created",
+      actor_type: "webhook",
+      actor_id: nil,
+      inserted_at: subscription.inserted_at || subscription.current_period_start
+    }
   end
 end

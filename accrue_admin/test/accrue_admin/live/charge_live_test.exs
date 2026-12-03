@@ -226,29 +226,40 @@ defmodule AccrueAdmin.ChargeLiveTest do
   end
 
   @tag :phase25713_payment_evidence
-  test "charge activity shows recorded amounts and opens the scoped audit log", %{
-    conn: conn,
-    charge: charge,
-    source_event: source_event
-  } do
+  test "charge activity shows newest amounts first and links diagnostics to scoped audit events",
+       %{
+         conn: conn,
+         charge: charge,
+         source_event: source_event
+       } do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
     assert {:ok, view, _html} = live(conn, "/billing/payments/#{charge.id}")
 
     loaded_html = render_async(view)
     loaded_doc = Floki.parse_document!(loaded_html)
     assert Floki.find(loaded_doc, ~s([data-ax-lazy-activity][aria-busy="false"])) != []
-    items = Floki.find(loaded_doc, ".ax-payment-timeline .ax-timeline-item")
+    items = Floki.find(loaded_doc, ".ax-timeline-compact .ax-timeline-item")
 
     assert Enum.map(items, &Floki.text(Floki.find(&1, ".ax-label"))) == [
-             "Payment succeeded",
-             "Refund recorded"
+             "Refund recorded",
+             "Payment succeeded"
            ]
 
-    assert Enum.map(items, &Floki.text(Floki.find(&1, ".ax-timeline-card > .ax-body"))) ==
-             ["$100.00", "$25.00"]
+    assert Enum.map(items, &Floki.text(Floki.find(&1, ".ax-timeline-heading > .ax-body"))) ==
+             ["$25.00", "$100.00"]
 
-    assert [audit_url] = Floki.attribute(loaded_doc, ".ax-payment-audit-link a", "href")
-    assert Floki.text(Floki.find(loaded_doc, ".ax-payment-audit-link a")) == "Payment audit log"
+    assert length(Floki.find(items, "[data-time-display][data-time-show-zone='false']")) == 2
+
+    assert Floki.find(
+             loaded_doc,
+             "[data-role='payment-activity'] [data-role='payment-audit-link']"
+           ) == []
+
+    assert [audit_link] =
+             Floki.find(loaded_doc, "#payment-diagnostics [data-role='payment-audit-link']")
+
+    assert Floki.text(audit_link) == "Audit events for this payment"
+    assert [audit_url] = Floki.attribute(audit_link, "href")
 
     assert URI.decode_query(URI.parse(audit_url).query) == %{
              "subject_type" => "Charge",
@@ -423,7 +434,8 @@ defmodule AccrueAdmin.ChargeLiveTest do
     render_click(element(view, "[data-ax-primary-action]", "Refund charge"))
 
     render_submit(
-      element(view, "[data-ax-action-drawer-form][data-role='refund-form']"),
+      view,
+      "prepare_refund",
       %{"amount_minor" => "4000", "reason" => "requested_by_customer"}
     )
 
@@ -564,7 +576,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
     end
   end
 
-  test "D-09 D-11 D-12 D-13 charge refund opens drawer after intent and requires step-up",
+  test "D-09 D-11 D-12 D-13 charge refund opens modal after intent and requires step-up",
        %{
          conn: conn,
          charge: charge,
@@ -577,12 +589,13 @@ defmodule AccrueAdmin.ChargeLiveTest do
     html = render_click(element(view, "[data-ax-primary-action]", "Refund charge"))
 
     assert has_element?(view, "[data-ax-action-drawer-form][data-role='refund-form']")
-    assert has_element?(view, "[data-ax-action-drawer-prepare]", "Review refund")
-    assert html =~ "Confirm refund"
+    assert has_element?(view, "[data-ax-action-drawer-prepare]", "Confirm refund")
+    assert html =~ "Refund payment"
 
     html =
       render_submit(
-        element(view, "[data-ax-action-drawer-form][data-role='refund-form']"),
+        view,
+        "prepare_refund",
         %{
           "amount_minor" => "4000",
           "reason" => "requested_by_customer",
@@ -593,10 +606,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
     assert html =~ "Confirm refund"
     assert has_element?(view, "[data-role='confirm-refund']")
 
-    assert has_element?(
-             view,
-             ~s(#refund-review-mirror-source-event[data-clipboard-text="#{source_event.id}"])
-           )
+    refute has_element?(view, "[data-role='refund-technical-references']")
 
     html = render_click(element(view, "[data-ax-action-drawer-confirm]", "Confirm refund"))
     assert html =~ Copy.charge_refund_verification_title()
@@ -612,7 +622,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
 
     assert html =~ "Account type"
     assert html =~ "Platform fee"
-    assert html =~ "Merchant loss"
+    assert html =~ "Processing fee not returned"
     assert html =~ "fee refunded"
 
     assert has_element?(
@@ -654,7 +664,8 @@ defmodule AccrueAdmin.ChargeLiveTest do
 
     html =
       render_submit(
-        element(view, "[data-ax-action-drawer-form][data-role='refund-form']"),
+        view,
+        "prepare_refund",
         %{
           "amount_minor" => "4000",
           "reason" => "requested_by_customer",
@@ -672,14 +683,19 @@ defmodule AccrueAdmin.ChargeLiveTest do
 
     html = render_submit(view, "step_up_submit", %{"code" => "123456"})
 
-    assert html =~ Copy.charge_refund_created_info()
-    assert html =~ "Refund result"
+    assert html =~ "Just submitted"
+    refute html =~ "Refund result"
     refute html =~ Copy.charge_refund_pending_info()
-    assert html =~ "reported this refund as successful"
-    assert html =~ "settlement updates"
     refute html =~ "fee-aware fields"
     refute html =~ "billing facade"
     assert has_element?(view, "[data-role='refund-outcome'][data-status='succeeded']")
+
+    assert has_element?(
+             view,
+             ".ax-payment-refund-list > li:first-child[data-refund-status='succeeded']",
+             "$40.00"
+           )
+
     assert_payment_result_order(html)
     refute html =~ ~s(id="charge-data")
 
@@ -739,7 +755,8 @@ defmodule AccrueAdmin.ChargeLiveTest do
     open_refund_drawer(view)
 
     render_submit(
-      element(view, "[data-ax-action-drawer-form][data-role='refund-form']"),
+      view,
+      "prepare_refund",
       %{
         "amount_minor" => "4000",
         "reason" => "requested_by_customer",
@@ -750,7 +767,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
     render_click(element(view, "[data-ax-action-drawer-confirm]", "Confirm refund"))
     html = render_submit(view, "step_up_submit", %{"code" => "123456"})
 
-    assert html =~ "Refund result"
+    refute html =~ "Refund result"
 
     assert html =~ Copy.charge_refund_unconfirmed_info()
     assert html =~ "may have reached the payment processor"
@@ -779,7 +796,8 @@ defmodule AccrueAdmin.ChargeLiveTest do
     open_refund_drawer(view)
 
     render_submit(
-      element(view, "[data-ax-action-drawer-form][data-role='refund-form']"),
+      view,
+      "prepare_refund",
       %{"amount_minor" => "4000", "reason" => "requested_by_customer"}
     )
 
@@ -811,7 +829,6 @@ defmodule AccrueAdmin.ChargeLiveTest do
   test "pending refund outcome stays pending and remains tied to reviewed payment context", %{
     conn: conn,
     charge: charge,
-    customer: customer,
     source_event: source_event
   } do
     refund_id = "re_scripted_pending_#{System.unique_integer([:positive])}"
@@ -834,7 +851,8 @@ defmodule AccrueAdmin.ChargeLiveTest do
     open_refund_drawer(view)
 
     render_submit(
-      element(view, "[data-ax-action-drawer-form][data-role='refund-form']"),
+      view,
+      "prepare_refund",
       %{
         "amount_minor" => "4000",
         "reason" => "requested_by_customer",
@@ -846,20 +864,13 @@ defmodule AccrueAdmin.ChargeLiveTest do
     html = render_submit(view, "step_up_submit", %{"code" => "123456"})
 
     assert has_element?(view, "[data-role='refund-outcome']")
-    assert html =~ Copy.charge_refund_pending_info()
+    assert html =~ "Just submitted"
     refute html =~ "Refund created with fee-aware fields from the billing facade."
-
-    outcome_html = view |> element("[data-role='refund-outcome']") |> render()
-    assert outcome_html =~ charge.id
-    assert outcome_html |> Floki.parse_fragment!() |> Floki.text() =~ "$40.00 (USD)"
-    assert outcome_html =~ customer.owner_id
-    refute outcome_html =~ charge.processor_id
-    refute outcome_html =~ customer.name
 
     assert has_element?(
              view,
-             "[data-role='refund-outcome'] a[href='#charge-activity']",
-             "View payment activity"
+             ".ax-payment-refund-list > li:first-child[data-new-refund][data-status='pending']",
+             "$40.00"
            )
 
     assert_payment_result_order(html)
@@ -868,6 +879,13 @@ defmodule AccrueAdmin.ChargeLiveTest do
       TestRepo.one!(from(refund in Refund, where: refund.processor_id == ^refund_id))
 
     assert persisted_refund.status == :pending
+
+    assert has_element?(
+             view,
+             ".ax-payment-refund-list > li:first-child[data-refund-status='pending']",
+             "$40.00"
+           )
+
     assert persisted_refund.amount_minor == 4_000
     assert persisted_refund.currency == "usd"
     assert Accrue.Processor.Fake.call_count(:create_refund) == 1
@@ -887,7 +905,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
         []
       )
 
-    assert html =~ Copy.charge_refund_pending_info()
+    assert html =~ "Just submitted"
     refute html =~ "Refund created with fee-aware fields from the billing facade."
   end
 
@@ -904,7 +922,8 @@ defmodule AccrueAdmin.ChargeLiveTest do
 
     _ =
       render_submit(
-        element(view, "[data-ax-action-drawer-form][data-role='refund-form']"),
+        view,
+        "prepare_refund",
         %{
           "amount_minor" => "4000",
           "reason" => "requested_by_customer",
@@ -937,7 +956,8 @@ defmodule AccrueAdmin.ChargeLiveTest do
 
     _ =
       render_submit(
-        element(view, "[data-ax-action-drawer-form][data-role='refund-form']"),
+        view,
+        "prepare_refund",
         %{
           "amount_minor" => "4000",
           "reason" => "requested_by_customer",
@@ -963,7 +983,8 @@ defmodule AccrueAdmin.ChargeLiveTest do
     open_refund_drawer(view)
 
     render_submit(
-      element(view, "[data-ax-action-drawer-form][data-role='refund-form']"),
+      view,
+      "prepare_refund",
       %{"amount_minor" => "4000", "reason" => "requested_by_customer"}
     )
 
@@ -975,14 +996,15 @@ defmodule AccrueAdmin.ChargeLiveTest do
     open_refund_drawer(view)
 
     render_submit(
-      element(view, "[data-ax-action-drawer-form][data-role='refund-form']"),
+      view,
+      "prepare_refund",
       %{"amount_minor" => "4000", "reason" => "requested_by_customer"}
     )
 
     render_click(element(view, "[data-ax-action-drawer-confirm]"))
     html = render_submit(view, "step_up_submit", %{"code" => "wrong"})
 
-    assert html =~ "invalid_code"
+    assert html =~ Copy.step_up_error(:invalid_code)
     assert Accrue.Processor.Fake.call_count(:create_refund) == 0
 
     assert TestRepo.aggregate(
@@ -1035,7 +1057,8 @@ defmodule AccrueAdmin.ChargeLiveTest do
 
     _html =
       render_submit(
-        element(view, "[data-ax-action-drawer-form][data-role='refund-form']"),
+        view,
+        "prepare_refund",
         %{
           "amount_minor" => "4000",
           "reason" => "requested_by_customer"
@@ -1046,7 +1069,8 @@ defmodule AccrueAdmin.ChargeLiveTest do
 
     html = render_submit(view, "step_up_submit", %{"code" => "123456"})
 
-    assert html =~ Copy.charge_refund_created_info()
+    assert html =~ "Just submitted"
+    assert has_element?(view, "[data-new-refund][data-status='succeeded']", "$40.00")
   end
 
   test "applies ax-measure to Braintree eligibility and warning prose", %{conn: conn} do
@@ -1089,7 +1113,8 @@ defmodule AccrueAdmin.ChargeLiveTest do
     # Submit refund to trigger pending_refund state
     html =
       render_submit(
-        element(view, "[data-ax-action-drawer-form][data-role='refund-form']"),
+        view,
+        "prepare_refund",
         %{
           "amount_minor" => "4000",
           "reason" => "requested_by_customer",
@@ -1117,7 +1142,8 @@ defmodule AccrueAdmin.ChargeLiveTest do
 
     html =
       render_submit(
-        element(view, "[data-ax-action-drawer-form][data-role='refund-form']"),
+        view,
+        "prepare_refund",
         %{"amount_minor" => "3000", "reason" => "requested_by_customer"}
       )
 
@@ -1128,7 +1154,8 @@ defmodule AccrueAdmin.ChargeLiveTest do
 
     html =
       render_submit(
-        element(view, "[data-ax-action-drawer-form][data-role='refund-form']"),
+        view,
+        "prepare_refund",
         %{"amount_minor" => "8000", "reason" => "requested_by_customer"}
       )
 
@@ -1137,7 +1164,7 @@ defmodule AccrueAdmin.ChargeLiveTest do
   end
 
   @tag :phase25713_payment_evidence
-  test "refund review shows exact payment, customer, owner, state, requested and remaining money",
+  test "refund review shows the payment, customer, requested and remaining money",
        %{
          conn: conn,
          charge: charge,
@@ -1149,30 +1176,20 @@ defmodule AccrueAdmin.ChargeLiveTest do
 
     html =
       render_submit(
-        element(view, "[data-ax-action-drawer-form][data-role='refund-form']"),
+        view,
+        "prepare_refund",
         %{"amount_minor" => "4321", "reason" => "requested_by_customer"}
       )
 
-    assert html =~ "Payment record ID"
-    assert html =~ charge.id
-    assert html =~ charge.processor_id
-    assert html =~ customer.id
-    assert html =~ customer.name
-    assert html =~ "Billing account"
-    refute has_element?(view, "#refund-review-mirror-admin")
-
-    assert has_element?(
-             view,
-             ~s(#refund-review-mirror-owner[data-clipboard-text="#{customer.owner_id}"])
-           )
+    refute html =~ "Awaiting confirmation"
+    refute has_element?(view, "[data-role='refund-technical-references']")
+    assert has_element?(view, "[data-role='refund-target']", customer.name)
 
     assert has_element?(
              view,
              ~s(#refund-review-mirror-payment[data-clipboard-text="#{charge.processor_id}"])
            )
 
-    assert html =~ customer.owner_id
-    assert html =~ "succeeded"
     assert html =~ "Refund amount"
     assert html =~ "43.21"
     assert html =~ "Available to refund"
@@ -1183,8 +1200,69 @@ defmodule AccrueAdmin.ChargeLiveTest do
     refute html =~ "Back to payment"
   end
 
+  test "Confirm refund submits the form and requires verification before dispatch", %{
+    conn: conn,
+    charge: charge
+  } do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    {:ok, view, _html} = live(conn, "/billing/payments/#{charge.id}")
+    open_refund_drawer(view)
+
+    refund_form = form(view, "#charge-refund-form-mirror", %{"amount" => "31.60"})
+    html = render_submit(refund_form)
+    assert html =~ Copy.charge_refund_verification_title()
+    refute html =~ "Awaiting confirmation"
+    refute has_element?(view, "[data-role='refund-feedback']")
+    refute has_element?(view, "[data-role='confirm-panel']")
+    assert Accrue.Processor.Fake.call_count(:create_refund) == 0
+
+    render_click(view, "step_up_dismiss")
+    assert has_element?(view, "#refund-amount-mirror[value='31.60']")
+    assert Accrue.Processor.Fake.call_count(:create_refund) == 0
+
+    html = render_submit(refund_form)
+    assert html =~ Copy.charge_refund_verification_title()
+    render_submit(view, "step_up_submit", %{"code" => "123456"})
+
+    assert has_element?(view, "[data-role='refund-feedback'][role='status']", "$31.60 refund succeeded.")
+    assert has_element?(view, "[data-role='refund-feedback'] a[href='#charge-refunds']", "View refunds")
+    assert has_element?(view, "#charge-refunds .ax-payment-refund-list")
+
+    assert has_element?(
+             view,
+             ".ax-payment-refund-list > li:first-child[data-new-refund][data-status='succeeded']",
+             "$31.60"
+           )
+
+    assert Accrue.Processor.Fake.call_count(:create_refund) == 1
+    render_submit(view, "submit_refund", %{"amount" => "31.60"})
+    assert Accrue.Processor.Fake.call_count(:create_refund) == 1
+  end
+
   @tag :phase25713_payment_guard
-  test "refund amount boundaries preserve blank remaining intent and reject zero, negative, and excess",
+  test "refund modal validates currency amounts and an optional Stripe reason", %{
+    conn: conn,
+    charge: charge
+  } do
+    charge = charge |> Ecto.Changeset.change(processor: "stripe") |> TestRepo.update!()
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    {:ok, view, _html} = live(conn, "/billing/payments/#{charge.id}")
+    open_refund_drawer(view)
+
+    form = element(view, "[data-ax-action-drawer-form][data-role='refund-form']")
+    assert render_submit(form, %{"amount" => "31.605"}) =~ "valid decimal places for USD"
+
+    assert render_submit(form, %{"amount" => "31.60", "reason" => "other"}) =~
+             "available refund reasons"
+
+    review = render_submit(form, %{"amount" => "31,60", "reason" => "fraudulent"})
+    assert review =~ "$31.60"
+    assert review =~ "block lists"
+    assert Accrue.Processor.Fake.call_count(:create_refund) == 0
+  end
+
+  @tag :phase25713_payment_guard
+  test "refund prefills the remaining balance and requires an explicit amount",
        %{
          conn: conn,
          charge: charge
@@ -1192,26 +1270,33 @@ defmodule AccrueAdmin.ChargeLiveTest do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
     {:ok, view, _html} = live(conn, "/billing/payments/#{charge.id}")
 
-    for amount <- ["", "1", "0", "-1", "7500", "7501"] do
+    for amount <- ["", "0.01", "0", "-1", "75.00", "75.01"] do
       open_refund_drawer(view)
+
+      assert has_element?(view, "#refund-amount-mirror[required][value='75.00']")
+      refute has_element?(view, "[data-role='refund-form'] select[name='source_event_id']")
 
       html =
         render_submit(
-          element(view, "[data-ax-action-drawer-form][data-role='refund-form']"),
-          %{"amount_minor" => amount, "reason" => "requested_by_customer"}
+          view,
+          "prepare_refund",
+          %{"amount" => amount, "reason" => "requested_by_customer"}
         )
 
-      if amount in ["", "1", "7500"] do
-        expected_amount = if amount == "1", do: "$0.01", else: "$75.00"
-        assert html =~ expected_amount
+      if amount in ["0.01", "75.00"] do
+        assert html =~ "$#{amount}"
+        assert html =~ "Full available refund" == (amount == "75.00")
         assert has_element?(view, "[data-role='confirm-refund']")
         render_click(view, "cancel_pending_refund", %{})
       else
-        assert html =~
-                 if(amount == "7501",
-                   do: "Refund amount cannot exceed the remaining refundable balance.",
-                   else: "Refund amount must be greater than zero."
-                 )
+        error =
+          case amount do
+            "" -> "Enter a refund amount."
+            "75.01" -> "Refund amount cannot exceed the remaining refundable balance."
+            _ -> "Refund amount must be greater than zero."
+          end
+
+        assert html =~ error
 
         refute has_element?(view, "[data-role='confirm-refund']")
       end
@@ -1285,7 +1370,8 @@ defmodule AccrueAdmin.ChargeLiveTest do
     open_refund_drawer(view)
 
     render_submit(
-      element(view, "[data-ax-action-drawer-form][data-role='refund-form']"),
+      view,
+      "prepare_refund",
       %{"amount_minor" => "4000", "reason" => "requested_by_customer"}
     )
 
@@ -1325,7 +1411,8 @@ defmodule AccrueAdmin.ChargeLiveTest do
 
     html =
       render_submit(
-        element(view, "[data-ax-action-drawer-form][data-role='refund-form']"),
+        view,
+        "prepare_refund",
         %{"amount_minor" => "2147483000", "reason" => "requested_by_customer"}
       )
 
@@ -1348,7 +1435,8 @@ defmodule AccrueAdmin.ChargeLiveTest do
 
     _html =
       render_submit(
-        element(view, "[data-ax-action-drawer-form][data-role='refund-form']"),
+        view,
+        "prepare_refund",
         %{"amount_minor" => "4000", "reason" => "requested_by_customer"}
       )
 
@@ -1399,7 +1487,8 @@ defmodule AccrueAdmin.ChargeLiveTest do
       open_refund_drawer(view)
 
       render_submit(
-        element(view, "[data-ax-action-drawer-form][data-role='refund-form']"),
+        view,
+        "prepare_refund",
         %{"amount_minor" => "4000", "reason" => "requested_by_customer"}
       )
 
@@ -1446,7 +1535,8 @@ defmodule AccrueAdmin.ChargeLiveTest do
     open_refund_drawer(view)
 
     render_submit(
-      element(view, "[data-ax-action-drawer-form][data-role='refund-form']"),
+      view,
+      "prepare_refund",
       %{"amount_minor" => "4000", "reason" => "requested_by_customer"}
     )
 
@@ -1495,7 +1585,8 @@ defmodule AccrueAdmin.ChargeLiveTest do
     open_refund_drawer(view)
 
     render_submit(
-      element(view, "[data-ax-action-drawer-form][data-role='refund-form']"),
+      view,
+      "prepare_refund",
       %{"amount_minor" => "4000", "reason" => "requested_by_customer"}
     )
 
@@ -1520,7 +1611,8 @@ defmodule AccrueAdmin.ChargeLiveTest do
     open_refund_drawer(view)
 
     render_submit(
-      element(view, "[data-ax-action-drawer-form][data-role='refund-form']"),
+      view,
+      "prepare_refund",
       %{"amount_minor" => "4000", "reason" => "requested_by_customer"}
     )
 
@@ -1784,9 +1876,8 @@ defmodule AccrueAdmin.ChargeLiveTest do
     markers = [
       ~s(data-component-group="detail-header-metadata-actions"),
       ~s(data-ax-drill-section="fee-breakdown"),
-      ~s(data-role="refund-outcome"),
-      ~s(data-role="refund-outcome-amount"),
       ~s(data-ax-drill-section="refunds"),
+      ~s(data-role="refund-outcome"),
       "data-ax-lazy-activity",
       ~s(data-ax-drill-section="related-references"),
       "data-ax-lazy-json"

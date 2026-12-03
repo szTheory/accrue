@@ -16,15 +16,11 @@ defmodule AccrueAdmin.Queries.Charges do
 
   @impl true
   def list(opts \\ []) do
-    filter = Keyword.get(opts, :filter, %{})
     limit = Behaviour.normalize_limit(opts)
     cursor = Behaviour.decode_cursor(opts)
-    owner_scope = Keyword.get(opts, :owner_scope)
 
-    Charge
-    |> join(:inner, [charge], customer in Customer, on: customer.id == charge.customer_id)
-    |> scope_query(owner_scope)
-    |> filter_query(filter)
+    opts
+    |> filtered_charges()
     |> Behaviour.apply_cursor(@time_field, cursor)
     |> order_by([charge, _customer], desc: charge.inserted_at, desc: charge.id)
     |> limit(^Enum.max([limit + 1, 2]))
@@ -52,16 +48,32 @@ defmodule AccrueAdmin.Queries.Charges do
 
   @impl true
   def count_newer_than(opts \\ []) do
-    filter = Keyword.get(opts, :filter, %{})
     cursor = Behaviour.decode_cursor(opts)
-    owner_scope = Keyword.get(opts, :owner_scope)
 
-    Charge
-    |> join(:inner, [charge], customer in Customer, on: customer.id == charge.customer_id)
-    |> scope_query(owner_scope)
-    |> filter_query(filter)
+    opts
+    |> filtered_charges()
     |> Behaviour.count_newer(@time_field, cursor)
     |> Repo.aggregate(:count)
+  end
+
+  @doc "Counts payments by recorded status within the given scope."
+  def status_summary(opts) do
+    status_counts =
+      opts
+      |> filtered_charges()
+      |> group_by([charge, _customer], charge.status)
+      |> select([charge, _customer], {charge.status, count(charge.id)})
+      |> Repo.all()
+      |> Map.new()
+
+    %{status_counts: status_counts, total_count: status_counts |> Map.values() |> Enum.sum()}
+  end
+
+  defp filtered_charges(opts) do
+    Charge
+    |> join(:inner, [charge], customer in Customer, on: customer.id == charge.customer_id)
+    |> scope_query(Keyword.get(opts, :owner_scope))
+    |> filter_query(Keyword.get(opts, :filter, %{}))
   end
 
   def detail(id, owner_scope) when is_binary(id) do
@@ -120,6 +132,7 @@ defmodule AccrueAdmin.Queries.Charges do
           dynamic(
             [charge, customer],
             ilike(charge.processor_id, ^pattern) or
+              ilike(customer.processor_id, ^pattern) or
               ilike(customer.email, ^pattern) or
               ilike(customer.name, ^pattern)
           )

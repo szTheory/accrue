@@ -249,7 +249,7 @@ defmodule AccrueAdmin.PromotionCodesLiveTest do
     refute html =~ ~s(data-ax-result-count)
   end
 
-  test "catalog totals describe stored code populations independently of result state", %{
+  test "status option counts describe the catalog independently of matching results", %{
     conn: conn
   } do
     coupon = TestRepo.get_by!(Coupon, processor_id: "coupon_bundle")
@@ -267,22 +267,14 @@ defmodule AccrueAdmin.PromotionCodesLiveTest do
              live(conn, "/billing/promotion-codes?view=all&active=true&q=BUNDLE")
 
     filtered_document = Floki.parse_document!(filtered_html)
-    [catalog] = Floki.find(filtered_document, "dl.ax-stat-strip")
-    assert Floki.attribute(catalog, "aria-label") == ["Catalog totals"]
+    assert Floki.find(filtered_document, "dl.ax-stat-strip") == []
 
-    catalog_totals =
-      catalog
-      |> Floki.find(".ax-stat")
-      |> Enum.map(fn stat ->
-        label = stat |> Floki.find("dt") |> Floki.text() |> String.trim()
-        value = stat |> Floki.find("dd") |> Floki.text() |> String.trim()
-        {label, value}
-      end)
-
-    assert catalog_totals == [
-             {"All catalog promotion codes", "3"},
-             {"Codes marked active", "1"},
-             {"Codes with an expiry not in the past", "1"}
+    assert filtered_document
+           |> Floki.find(".ax-segmented-flat[aria-label='Status'] label span")
+           |> Enum.map(&(Floki.text(&1) |> String.trim())) == [
+             "All (3)",
+             "Active (1)",
+             "Inactive (2)"
            ]
 
     assert filtered_document
@@ -306,7 +298,8 @@ defmodule AccrueAdmin.PromotionCodesLiveTest do
     assert filtered_empty_html =~ ~s(data-ax-state="filtered-empty")
     assert filtered_empty_html =~ ~s(data-ax-clear-all)
     refute filtered_empty_html =~ "Showing 0 promotion codes"
-    assert filtered_empty_html =~ ~s(aria-label="Catalog totals")
+    refute filtered_empty_html =~ ~s(data-ax-filter-chips)
+    assert filtered_empty_html =~ "Inactive (2)"
 
     insert_promotion_code(coupon, %{
       code: "Boundary redemption",
@@ -371,10 +364,10 @@ defmodule AccrueAdmin.PromotionCodesLiveTest do
     queue_totals =
       queue_html
       |> Floki.parse_document!()
-      |> Floki.find(".ax-stat")
-      |> Enum.map(fn stat -> stat |> Floki.find("dd") |> Floki.text() |> String.trim() end)
+      |> Floki.find(".ax-segmented-flat[aria-label=Status] label span")
+      |> Enum.map(&(Floki.text(&1) |> String.trim()))
 
-    assert queue_totals == ["1", "0", "0"]
+    assert queue_totals == ["All (1)", "Active (0)", "Inactive (1)"]
 
     TestRepo.delete_all(PromotionCode)
     TestRepo.delete_all(Coupon)
@@ -559,13 +552,14 @@ defmodule AccrueAdmin.PromotionCodesLiveTest do
 
     assert {:ok, _view, html} = live(conn, contract.route)
 
-    assert html =~ ~s(data-ax-filter-chips)
-    assert html =~ contract.default_lens.label
-    assert html =~ "All promotion codes"
-    assert html =~ ~s(data-ax-result-count)
-    assert html =~ "Showing"
-    assert html =~ "promotion codes"
-    assert html =~ ~s(data-ax-clear-all)
+    refute html =~ ~s(data-ax-filter-chips)
+
+    document = Floki.parse_document!(html)
+    assert Floki.find(document, ~s(input[name="active"][value="true"][checked])) != []
+    assert Floki.find(document, "details.ax-data-table-filter-disclosure[open]") == []
+    [result_count] = Floki.find(document, "[data-ax-result-count]")
+    assert Floki.text(result_count) =~ ~r/Showing \d+ promotion codes?\b/
+    refute html =~ ~s(data-ax-clear-all)
   end
 
   test "promotion-code clear-all routes to All while preserving organization scope", %{conn: conn} do
@@ -677,8 +671,8 @@ defmodule AccrueAdmin.PromotionCodesLiveTest do
 
     assert_table_headings_in_order(html, [
       "Promotion code",
-      "Status",
       "Coupon",
+      "Status",
       "Expires",
       "Redemptions"
     ])

@@ -41,12 +41,7 @@ const LIST_CONTRACTS = Object.freeze([
     route: "/billing/payments",
     listId: "payments",
     resourceLabel: "payments",
-    viewNav: ["Failed payments", "All payments"],
-    defaultParams: { status: "failed" },
-    rowParams: { view: "all" },
-    mobileParams: { view: "all" },
-    allowQueueEmpty: true,
-    queueEmptyText: "No failed payments.",
+    defaultParams: {},
     resetOnDefault: false,
     loadingText: "Loading payments.",
   },
@@ -75,8 +70,8 @@ const LIST_CONTRACTS = Object.freeze([
     route: "/billing/webhooks",
     listId: "webhooks",
     resourceLabel: "webhook deliveries",
-    chips: ["Needs replay", "All deliveries"],
-    defaultParams: { status: "failed,dead" },
+    chips: [],
+    defaultParams: {},
     resetOnDefault: false,
     loadingText: "Loading webhook deliveries.",
   },
@@ -181,8 +176,7 @@ async function assertListChrome(page, contract, label) {
     await expect(list, `${label}: queue empty copy`).toContainText(contract.queueEmptyText);
   }
 
-  // 66d5b3ce/b4a7eeac: list views are either a "view" nav (invoices, payments) or
-  // the shared chip row (applied filters plus an All escape hatch).
+  // Check extra view navigation on lists that provide it.
   if (contract.viewNav) {
     const viewNav = page.locator("[data-ax-view-nav]").first();
     await expect(viewNav, `${label}: view nav`).toBeVisible();
@@ -195,13 +189,7 @@ async function assertListChrome(page, contract, label) {
     }
   }
 
-  if (contract.chips) {
-    const chips = page.locator("[data-ax-filter-chips]").first();
-    await expect(chips, `${label}: filter chip row`).toBeVisible();
-    for (const chip of contract.chips) {
-      await expect(chips, `${label}: chip ${chip}`).toContainText(chip);
-    }
-  }
+  await expect(page.locator("[data-ax-filter-chips]"), `${label}: applied filter pills`).toHaveCount(0);
 
   const resultLabelPattern =
     contract.resultLabelPattern ||
@@ -307,8 +295,7 @@ test.describe("Phase 197 propagated LIST contract", () => {
     await seedScenario(request, "dashboard");
     await login(page, "/billing/customers");
 
-    await expect(page.locator("[data-ax-filter-chips]")).toContainText("All customers");
-    await expect(page.locator("[data-ax-filter-chips] a")).toContainText("Missing default method");
+    await expect(page.locator("[data-ax-filter-chips]")).toHaveCount(0);
     await expect(page.locator("[data-ax-clear-all]")).toHaveCount(0);
     await expect(listLocator(page, LIST_CONTRACTS[0])).toContainText("E2E Dashboard Customer");
   });
@@ -338,9 +325,9 @@ test.describe("Phase 197 propagated LIST contract", () => {
 
     await reset(request);
     await seedScenario(request, "operator-flows");
-    await login(page, targetWithQuery(webhooks.route, webhooks.defaultParams));
+    await login(page, targetWithQuery(webhooks.route, { status: "failed,dead" }));
 
-    await expect(page.locator("[data-ax-filter-chips]")).toContainText("Needs replay");
+    await expect(page.locator("#webhooks-filter-status")).toHaveValue("failed,dead");
     await expect(listLocator(page, webhooks)).toContainText("evt_e2e_bulk");
     await expect(listLocator(page, webhooks)).toContainText("evt_e2e_single");
     await page.locator('[data-role="toggle-all"]').click();
@@ -363,8 +350,8 @@ test.describe("Phase 197 propagated LIST contract", () => {
     await login(page, events.route);
 
     const views = page.getByRole("navigation", { name: "Event view" });
-    await expect(views.getByRole("link", { name: "All events" })).toHaveAttribute("aria-current", "page");
-    await expect(views.getByRole("link", { name: "Admin actions" })).toBeVisible();
+    await expect(views.getByRole("link", { name: /^All events \(\d+\)$/ })).toHaveAttribute("aria-current", "page");
+    await expect(views.getByRole("link", { name: /^Admin actions \(\d+\)$/ })).toBeVisible();
     await expect(listLocator(page, events)).toContainText("Customer updated"); // 66d5b3ce: known event keys render as labels
   });
 
@@ -378,7 +365,7 @@ test.describe("Phase 197 propagated LIST contract", () => {
     await login(page, connect.route);
 
     await assertDefaultParams(page, connect, "Connect attention");
-    await expect(page.locator("[data-ax-filter-chips]")).toContainText("Needs attention");
+    await expect(page.locator("[data-ax-view-nav]")).toContainText("Needs attention");
     await expect(listLocator(page, connect)).toContainText("acct_e2e_phase191");
   });
 

@@ -104,7 +104,7 @@ defmodule AccrueAdmin.Storybook.FlowStory do
   end
 
   def render_flow(assigns, entry_id) do
-    {_group, _slug, renderer} = Map.fetch!(@flows, entry_id)
+    {group, _slug, renderer} = Map.fetch!(@flows, entry_id)
 
     body =
       assigns
@@ -113,7 +113,16 @@ defmodule AccrueAdmin.Storybook.FlowStory do
       |> renderer.render()
       |> AccrueAdmin.Storybook.AdminCatalogStory.nested_preview()
 
-    assigns = assign(assigns, body: body)
-    ~H"{@body}"
+    assigns =
+      assign(assigns,
+        body: body,
+        group_href: "../" <> group,
+        group_label: name("/flows/" <> group)
+      )
+
+    ~H"""
+    <template data-storybook-parent-href={@group_href} data-storybook-parent-label={@group_label}></template>
+    {@body}
+    """
   end
 end

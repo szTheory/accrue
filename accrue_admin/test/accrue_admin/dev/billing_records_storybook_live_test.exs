@@ -48,16 +48,56 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
     stage_links = Floki.find(flow_html, "nav[aria-label='Payment investigation steps'] a")
 
     assert Floki.attribute(stage_links, "href") ==
-             ~w(#payment-entry #payment-review #refund-review #refund-result #payment-return)
+             ~w(#payment-browse #payment-entry #payment-review #refund-request #refund-result)
 
-    for step <- ["payment-entry", "payment-return"] do
-      entry = Floki.find(flow_html, "##{step}") |> Floki.text(sep: " ")
-      assert entry =~ "$126.40"
-      assert entry =~ "$94.80"
-      refute entry =~ "ch_duplicate_customer_label"
-      refute entry =~ "phase257-payment"
-    end
+    browse = Floki.find(flow_html, "#payment-browse")
+    assert Floki.find(browse, "[aria-label='Payment summary']") == []
 
+    assert Floki.text(Floki.find(browse, "label[for='payments-payment-browse-filter-q']")) ==
+             "Search"
+
+    assert Floki.text(Floki.find(browse, "select[name='status'] option[value='succeeded']")) =~
+             "Succeeded (36)"
+
+    assert Floki.find(browse, "select[name='status'] option[selected]") == []
+    assert length(Floki.find(browse, "table tbody tr")) == 25
+    assert Floki.text(browse) =~ "25 of 37 payments loaded"
+    assert Floki.text(browse) =~ "Alder Creek Dental"
+    assert Floki.text(browse) =~ "Failed"
+    refute Floki.text(browse) =~ "ch_T5nR8kM2pV6qL9"
+    assert Floki.find(browse, "[data-role='load-more']") == []
+    refute Floki.text(browse) =~ "ch_duplicate_customer_label"
+    refute Floki.text(browse) =~ "phase257-payment"
+
+    specimen = Floki.find(flow_html, "#payment-entry")
+
+    assert Floki.text(Floki.find(specimen, "select[name='status'] option[value='']")) =~
+             "All statuses (37)"
+
+    entry = Floki.text(specimen, sep: " ")
+    assert length(Floki.find(specimen, "table tbody tr")) == 5
+    assert entry =~ "Showing 5 payments"
+    assert entry =~ "$126.40"
+    assert entry =~ "$94.80"
+    refute entry =~ "Alder Creek Dental"
+
+    assert [_] =
+             Floki.find(
+               specimen,
+               "table a[data-role='payment-detail-link'][href='#payment-review']"
+             )
+
+    history = AccrueAdmin.Storybook.PaymentInvestigationHistory
+    {first_page, cursor} = history.list(limit: 25)
+    {remaining, nil} = history.list(limit: 25, cursor: cursor)
+    assert length(first_page) == 25
+    assert length(remaining) == 12
+    assert Enum.any?(remaining, &(&1.processor_id == "ch_T5nR8kM2pV6qL9"))
+    refute entry =~ "ch_duplicate_customer_label"
+    refute entry =~ "phase257-payment"
+
+    refute has_element?(flow_view, "#payment-review [data-role='refund-feedback']")
+    assert has_element?(flow_view, "#refund-result [data-role='refund-feedback']", "$31.60 refund succeeded.")
     assert has_element?(flow_view, "#refund-result [data-role='refund-outcome']", "$31.60")
 
     flow_html = flow_view |> render() |> Floki.parse_document!()
@@ -65,17 +105,45 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
     [refund_entry] =
       Floki.find(flow_html, "#payment-review a[data-role='storybook-static-refund-action']")
 
-    assert Floki.attribute(refund_entry, "href") == ["#refund-review"]
+    assert Floki.attribute(refund_entry, "href") == ["#refund-request"]
+
+    [request] =
+      Floki.find(flow_html, "#refund-request [data-role='storybook-static-refund-request']")
+
+    assert [_] =
+             Floki.find(
+               request,
+               "dialog[data-preview-fragment='#refund-request'][data-preview-staged][inert]:not([open])"
+             )
+
+    assert Floki.attribute(request, "input[name='amount'][readonly]", "value") == ["31.60"]
+
+    assert Floki.attribute(request, "select[name='reason'][disabled] option[selected]", "value") ==
+             [
+               "requested_by_customer"
+             ]
+
+    assert Floki.find(request, "form, [phx-submit]") == []
+
+    assert Floki.attribute(request, "a[data-role='storybook-refund-request-confirm']", "href") ==
+             ["#refund-result"]
+
+    assert Floki.find(request, "button[aria-label='Close'] svg") != []
     assert Floki.attribute(refund_entry, "phx-click") == []
+    assert Floki.find(flow_html, "#refund-review, [aria-label='Payment patterns']") == []
 
-    [review_result_link] =
-      Floki.find(flow_html, "#refund-review a[data-role='storybook-refund-result-example']")
+    assert Floki.find(
+             flow_html,
+             "#refund-result .ax-payment-refund-list > li:first-child[data-new-refund]"
+           ) != []
 
-    assert Floki.attribute(review_result_link, "href") == ["#refund-result"]
-    assert Floki.attribute(review_result_link, "phx-click") == []
-    assert Floki.text(Floki.find(flow_html, "#refund-review")) =~ "$31.60"
     assert Floki.text(Floki.find(flow_html, "#refund-result")) =~ "$31.60"
-    assert Floki.text(Floki.find(flow_html, "#payment-return")) =~ "Riverside Dental"
+
+    assert Floki.attribute(flow_html, "#refund-result .ax-breadcrumbs a", "href") == [
+             "#payment-entry"
+           ]
+
+    assert Floki.find(flow_html, "#payment-return") == []
 
     payment_detail_events =
       Floki.find(
@@ -106,21 +174,11 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
       |> Floki.attribute("id")
 
     assert stage_ids ==
-             ~w(payment-entry payment-review refund-review refund-result payment-return)
+             ~w(payment-browse payment-entry payment-review refund-request refund-result)
 
     assert length(stage_ids) == length(Enum.uniq(stage_ids))
 
-    assert has_element?(
-             flow_view,
-             "a[href='../pages/payment?tab=dispatching']",
-             "One-cent refund"
-           )
-
-    assert has_element?(
-             flow_view,
-             "a[href='../pages/payment?tab=result_pending']",
-             "Refund pending"
-           )
+    refute has_element?(flow_view, "a[href='../pages/payment?tab=dispatching']")
 
     refute has_element?(flow_view, ".phx-server-error")
   end
@@ -148,14 +206,52 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
 
     refute has_element?(overview, "[data-flow-entry]")
 
-    for {slug, entry, return} <- [
-          {"coupon_review", "flow.coupon-review", "screen.coupon.collection"},
-          {"promotion_code_review", "flow.promotion-code-review",
-           "screen.promotion-code.collection"}
+    for {slug, entry, prefix, query} <- [
+          {"coupon_review", "flow.coupon-review", "coupon", "Annual discount"},
+          {"promotion_code_review", "flow.promotion-code-review", "promotion-code", "ANNUAL15"}
         ] do
       assert {:ok, child, _html} = live(conn, root <> "/commercial/" <> slug, on_error: :warn)
       assert has_element?(child, ~s([data-flow-entry="#{entry}"] li[data-flow-step]))
-      assert has_element?(child, ~s([data-catalog-return="#{return}"][href^="../../pages/"]))
+      refute has_element?(child, "[data-catalog-return]")
+
+      document = child |> render() |> Floki.parse_document!()
+      steps = Floki.attribute(document, "[data-flow-step]", "id")
+      assert Enum.take(steps, 2) == ["#{prefix}-browse", "#{prefix}-entry"]
+
+      [search] = Floki.find(document, ~s(##{prefix}-browse input[name="q"]))
+      assert Floki.attribute(search, "value") in [[], [""]]
+      assert has_element?(child, ~s(##{prefix}-entry input[name="q"][value="#{query}"]))
+
+      if prefix == "coupon" do
+        assert steps == ~w(coupon-browse coupon-entry coupon-review)
+      else
+        active_codes =
+          document
+          |> Floki.find("#promotion-code-browse table tbody tr td:first-child a")
+          |> Enum.map(&(Floki.text(&1) |> String.trim()))
+
+        assert Enum.sort(active_codes) == ~w(LOCATION2 PRACTICE25 TEAMSETUP)
+
+        assert has_element?(
+                 child,
+                 "#promotion-code-browse [data-ax-result-count]",
+                 "Showing 3 promotion codes"
+               )
+
+        assert steps == ~w(promotion-code-browse promotion-code-entry promotion-code-review)
+        assert has_element?(child, "#promotion-code-browse .ax-data-table-filter-disclosure")
+
+        refute has_element?(
+                 child,
+                 "#promotion-code-browse .ax-data-table-filter-disclosure[open]"
+               )
+      end
+
+      assert has_element?(
+               child,
+               ~s(template[data-storybook-parent-href="../commercial"][data-storybook-parent-label="Commercial"])
+             )
+
       assert has_element?(child, ~s(#psb-sidebar a[href="#{root}/commercial/#{slug}"]))
       refute has_element?(child, ~s(#psb-sidebar a[href="#{root}/commercial"]))
     end
@@ -333,8 +429,8 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
     [flow] = Floki.find(flow_html, flow_selector)
 
     assert Enum.any?(Floki.find(flow, "header > p"), fn flow_intro ->
-             Floki.text(flow_intro) =~
-               "Riverside Dental asks why INV-2026-0042 still has a balance."
+             intro = Floki.text(flow_intro)
+             intro =~ "Riverside Dental" and intro =~ "INV-2026-0042" and intro =~ "$125.00 balance"
            end)
 
     assert Floki.attribute(Floki.find(flow, "li[data-flow-step]"), "id") ==
@@ -352,7 +448,7 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
     invoice_step = Floki.find(flow, "#invoice-review") |> hd()
 
     [filter_toolbar] =
-      Floki.find(entry_step, "form[data-static-preview='filter-toolbar'][inert]")
+      Floki.find(entry_step, "form[data-static-preview='filter-toolbar']")
 
     assert Floki.find(entry_step, "[data-role='invoice-filter-preview-label']") == []
     refute Floki.text(Floki.find(entry_step, ".ax-page")) =~ "Preview only"
@@ -363,24 +459,51 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
              view_nav
            ]
 
-    assert Floki.text(view_nav) =~ "Needs collection"
-    assert Floki.text(view_nav) =~ "All invoices"
+    assert Floki.text(view_nav) =~ "Needs collection (3)"
+    assert Floki.text(view_nav) =~ "All invoices (6)"
     assert Floki.find(view_nav, "a[href]") == []
 
-    assert Floki.find(filter_toolbar, "#invoices-preview-filter-q") != []
+    [search_label] = Floki.find(filter_toolbar, "label[for='invoices-preview-filter-q']")
+    assert String.trim(Floki.text(search_label)) == "Search"
+
+    assert Floki.find(filter_toolbar, ".ax-data-table-filter[inert] #invoices-preview-filter-q") !=
+             []
+
+    assert Floki.find(filter_toolbar, "details.ax-data-table-filter-disclosure:not([open])") != []
+    assert Floki.find(filter_toolbar, "#invoices-preview-filter-secondary-content:not([inert]) .ax-data-table-filter[inert]") != []
+    assert Floki.find(entry_step, "[data-ax-filter-chips]") == []
 
     assert Floki.attribute(
              Floki.find(filter_toolbar, "#invoices-preview-filter-q") |> hd(),
              "value"
            ) == []
 
-    assert Floki.find(filter_toolbar, "#invoices-preview-filter-status-picker:not([open])") != []
+    [status_picker] =
+      Floki.find(filter_toolbar, "#invoices-preview-filter-status-picker:not([open])")
+
+    assert Floki.text(status_picker) =~ "Open (3)"
+    assert Floki.text(status_picker) =~ "Paid (1)"
+    assert Floki.text(status_picker) =~ "Draft (1)"
+    assert Floki.find(status_picker, "fieldset[inert]") != []
     assert Floki.find(filter_toolbar, "#invoices-preview-filter-collection_method") != []
     refute Floki.find(filter_toolbar, "#invoices-preview-filter-customer_id") != []
     refute Floki.text(filter_toolbar) =~ "Customer id"
     assert Floki.attribute(filter_toolbar, "phx-change") == []
     assert Floki.attribute(filter_toolbar, "phx-submit") == []
     refute Floki.find(filter_toolbar, "a[data-ax-clear-all]") != []
+
+    assert Floki.find(invoice_step, ".ax-invoice-collection h2") == []
+    assert Floki.find(invoice_step, "[data-ax-action-overflow-menu]") == []
+
+    assert length(
+             Floki.find(invoice_step, "[data-ax-action-band] button.ax-button-danger[disabled]")
+           ) == 2
+
+    [hint] = Floki.find(invoice_step, ".ax-invoice-action-hint[tabindex='0']")
+    [tooltip] = Floki.find(hint, "[role='tooltip']")
+    assert Floki.attribute(hint, "aria-describedby") == Floki.attribute(tooltip, "id")
+    assert Floki.text(tooltip) =~ "Payments are disabled in Storybook."
+    assert Floki.find(hint, "button[disabled][phx-click]") == []
 
     assert Floki.text(entry_step) =~ "No due date"
     refute Floki.text(entry_step) =~ "Due date unavailable"
@@ -394,8 +517,7 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
     refute Floki.text(entry_step) =~ "Ownership and tax"
     refute Floki.text(entry_step) =~ "in_Q8mL3pV7kR2nT6"
     refute Floki.text(flow) =~ "All invoices in this account"
-    assert Floki.text(flow) =~ "Open3"
-    assert Floki.text(flow) =~ "Paid1"
+    assert Floki.find(entry_step, ".ax-stat-strip") == []
     refute Floki.text(flow) =~ "Sample data · controls are not connected"
 
     assert Floki.find(
@@ -449,15 +571,7 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
     assert Floki.attribute(invoice_return, "data-source-href") == [expected_origin]
     assert has_element?(flow_view, "#invoice-entry", "INV-2026-0042")
 
-    alternate_tabs =
-      Floki.find(flow, "details[aria-label='Other invoice states'] a")
-      |> Enum.map(&(Floki.attribute(&1, "href") |> hd()))
-
-    assert length(alternate_tabs) == 10
-    assert Enum.any?(alternate_tabs, &String.ends_with?(&1, "invoice_detail_partial_payment"))
-    assert Enum.any?(alternate_tabs, &String.ends_with?(&1, "invoice_collection_search"))
-    assert Enum.any?(alternate_tabs, &String.ends_with?(&1, "invoice_collection_send_invoice"))
-    assert Enum.all?(alternate_tabs, &String.starts_with?(&1, "../pages/billing_records?tab="))
+    assert Floki.find(flow, "details[aria-label='Other invoice states']") == []
 
     detail_controls =
       Floki.find(invoice_step, "[phx-click], [phx-submit], [phx-change], [phx-window-keydown]")
@@ -491,9 +605,10 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
     assert Floki.text(collection) =~ "INV-2026-0042"
     refute Floki.text(collection) =~ "INV-2026-0043"
     refute Floki.text(collection) =~ "All invoices in this account"
-    assert Floki.text(collection) =~ "Open3"
+    [status_picker] = Floki.find(collection, "#invoices-preview-filter-status-picker")
+    assert Floki.text(status_picker) =~ "Open (3)"
     assert Floki.find(collection, "nav[data-static-preview='view-nav'][inert]") != []
-    assert Floki.find(collection, "form[data-static-preview='filter-toolbar'][inert]") != []
+    assert Floki.find(collection, "form[data-static-preview='filter-toolbar']") != []
     refute Floki.find(collection, "#invoices-preview-filter-customer_id") != []
   end
 
@@ -589,7 +704,7 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
            end)
 
     assert Enum.any?(AccrueAdmin.Storybook.Pages.BillingRecords.navigation(), fn
-             {:payment_detail_unsupported_processor, "Payment · unsupported processor", _icon} ->
+             {:payment_detail_unsupported_processor, "Payment (unsupported processor)", _icon} ->
                true
 
              _ ->
@@ -597,15 +712,15 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
            end)
 
     assert Enum.any?(AccrueAdmin.Storybook.Pages.BillingRecords.navigation(), fn
-             {:payment_detail_result_failed, "Refund · declined", _icon} -> true
+             {:payment_detail_result_failed, "Refund (declined)", _icon} -> true
              _ -> false
            end)
 
     for {page, tab, selector, message} <- [
           {"payment", "unsupported_processor", "[data-role='refund-unavailable']",
            "Refunds are not available for this payment processor."},
-          {"payment", "result_pending", "[data-role='refund-outcome-message']",
-           "The payment processor is still processing this refund."},
+          {"payment", "result_pending", "[data-new-refund][data-status='pending']", "Pending"},
+          {"payment", "result_pending", "[data-role='refund-feedback']", "is still processing"},
           {"payment", "result_failed", "[data-role='refund-outcome-message']",
            "The payment processor declined this refund. No refund was accepted."},
           {"payment", "result_unconfirmed", "[data-role='refund-outcome-message']",
@@ -699,7 +814,8 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
       end
     end
 
-    for step_id <- ~w(payment-entry payment-review refund-review refund-result payment-return) do
+    for step_id <-
+          ~w(payment-browse payment-entry payment-review refund-request refund-result) do
       [step] = Floki.find(document, "li[data-flow-step='#{step_id}']")
       step_ids = step |> Floki.find("[id]") |> Floki.attribute("id")
       suffix = "-#{step_id}"

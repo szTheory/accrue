@@ -149,16 +149,16 @@ defmodule AccrueAdmin.InvoicesLiveTest do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
     assert {:ok, view, html} = live(conn, "/billing/invoices")
 
-    open_value = fn html ->
+    open_filter_label = fn html ->
       html
       |> Floki.parse_document!()
-      |> Floki.find(".ax-stat")
-      |> Enum.find(&(Floki.text(Floki.find(&1, "dt")) == "Open"))
-      |> Floki.find(".ax-stat-value-text")
+      |> Floki.find("[data-filter-group='status'] label:has(input[value='open'])")
       |> Floki.text()
+      |> String.trim()
     end
 
-    assert open_value.(html) == "1"
+    assert open_filter_label.(html) == "Open (1)"
+    refute html =~ "ax-stat-strip"
 
     insert_invoice(customer, subscription, %{
       number: "INV-NEWER-OPEN",
@@ -172,7 +172,7 @@ defmodule AccrueAdmin.InvoicesLiveTest do
     render_click(element(view, "[data-role='load-newer']"))
     html = render(view)
     assert html =~ "INV-NEWER-OPEN"
-    assert open_value.(html) == "2"
+    assert open_filter_label.(html) == "Open (2)"
   end
 
   test "auto-charge collection filter includes the stored automatic enum", %{conn: conn} do
@@ -793,9 +793,8 @@ defmodule AccrueAdmin.InvoicesLiveTest do
 
     assert {:ok, _view, html} = live(conn, contract.route)
 
-    assert html =~ ~s(data-ax-filter-chips)
-    assert html =~ contract.default_lens.label
-    assert html =~ "All invoices"
+    assert html =~ contract.default_lens.label <> " (1)"
+    assert html =~ "All invoices (2)"
     assert html =~ ~s(data-ax-result-count)
     assert html =~ "Showing"
     assert html =~ "invoices"
@@ -803,8 +802,7 @@ defmodule AccrueAdmin.InvoicesLiveTest do
 
     document = Floki.parse_document!(html)
 
-    assert length(Floki.find(document, "[data-ax-page-filter-toolbar] [data-ax-filter-chips]")) ==
-             1
+    assert Floki.find(document, "[data-ax-filter-chips]") == []
 
     assert length(Floki.find(document, "[data-role='list-status'] [data-ax-page-filter-toolbar]")) ==
              1
@@ -815,7 +813,7 @@ defmodule AccrueAdmin.InvoicesLiveTest do
     assert Floki.find(document, "[data-role='clear-filters']") == []
   end
 
-  test "invoice filters, lens, active constraints, count, and clear share one hierarchy", %{
+  test "invoice filters share one toolbar with a result count and reset", %{
     conn: conn
   } do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
@@ -824,13 +822,7 @@ defmodule AccrueAdmin.InvoicesLiveTest do
 
     document = Floki.parse_document!(html)
 
-    assert length(Floki.find(document, "[data-ax-page-filter-toolbar] [data-ax-filter-chips]")) ==
-             1
-
-    assert length(Floki.find(document, "[data-ax-page-filter-toolbar] [data-filter='status']")) ==
-             1
-
-    assert length(Floki.find(document, "[data-ax-page-filter-toolbar] [data-filter='q']")) == 1
+    assert Floki.find(document, "[data-ax-filter-chips]") == []
 
     assert length(Floki.find(document, "[data-ax-page-filter-toolbar] [data-ax-result-count]")) ==
              1
@@ -843,7 +835,7 @@ defmodule AccrueAdmin.InvoicesLiveTest do
     assert Floki.find(document, "[data-role='row-count']") == []
   end
 
-  test "invoice view is separate from labeled constraints and remove links retain scope and query",
+  test "invoice controls show selected filters and changing views retains scope and query",
        %{conn: conn} do
     conn =
       conn
@@ -866,19 +858,26 @@ defmodule AccrueAdmin.InvoicesLiveTest do
              "Status"
 
     assert length(Floki.find(document, "label[for='invoices-filter-q']")) == 1
-    assert length(Floki.find(document, "details.ax-data-table-filter-disclosure")) == 1
-    assert length(Floki.find(document, "[data-ax-view-nav] a[aria-current='page']")) == 1
-    refute Floki.find(document, "[data-ax-filter-chips] [data-filter='view_all']") != []
-    assert Floki.text(Floki.find(document, "[data-ax-filter-chips]")) =~ "Atelier Café"
 
-    remove_links = Floki.find(document, "[data-ax-filter-chips] a[aria-label^='Remove']")
-    assert Enum.any?(remove_links, &(Floki.attribute(&1, "href") |> hd() =~ "org=allowed-org"))
-    assert Enum.any?(remove_links, &(Floki.attribute(&1, "href") |> hd() =~ "view=all"))
+    assert length(Floki.find(document, "details.ax-data-table-filter-disclosure:not([open])")) ==
+             1
 
-    assert Enum.any?(
-             remove_links,
-             &(Floki.attribute(&1, "href") |> hd() =~ "q=Atelier+Caf%C3%A9")
-           )
+    assert [view] = Floki.find(document, "[data-ax-view-nav] a[aria-current='page']")
+    assert String.trim(Floki.text(view)) == "All invoices (0)"
+    assert Floki.find(document, "[data-ax-filter-chips]") == []
+
+    assert Floki.attribute(Floki.find(document, "#invoices-filter-q"), "value") == [
+             "Atelier Café"
+           ]
+
+    [queue_link] = Floki.find(document, "[data-ax-view-nav] a:not([aria-current])")
+    [href] = Floki.attribute(queue_link, "href")
+
+    assert URI.decode_query(URI.parse(href).query) == %{
+             "org" => "allowed-org",
+             "q" => "Atelier Café",
+             "status" => "open,uncollectible"
+           }
 
     assert length(Floki.find(document, "[data-ax-page-filter-toolbar] [data-ax-clear-all]")) == 1
   end

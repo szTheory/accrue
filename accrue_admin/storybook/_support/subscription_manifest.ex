@@ -1703,7 +1703,7 @@ if Mix.env() != :prod do
           "Subscription actions section",
           "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
           "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
-          "data-ax-action-band",
+          ~s(actions_label="Subscription actions"),
           "section",
           "reachable",
           manifest_keys: manifest_keys,

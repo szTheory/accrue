@@ -8,6 +8,7 @@ defmodule AccrueAdmin.Components.JsonViewer do
   attr(:id, :string, required: true)
   attr(:payload, :any, required: true)
   attr(:active_tab, :string, default: "tree")
+  attr(:raw_only, :boolean, default: false)
   attr(:label, :string, default: "Payload")
   attr(:show_heading, :boolean, default: true)
   attr(:show_root, :boolean, default: true)
@@ -22,21 +23,21 @@ defmodule AccrueAdmin.Components.JsonViewer do
       assigns
       |> assign(:normalized_payload, normalized)
       |> assign(:raw_json, raw_json)
-      |> assign(:active_tab, normalize_tab(assigns.active_tab))
+      |> assign(:active_tab, if(assigns.raw_only, do: "raw", else: normalize_tab(assigns.active_tab)))
 
     ~H"""
     <section
       id={@id}
-      class="ax-card ax-json-viewer"
+      class={["ax-json-viewer", if(@raw_only, do: "ax-json-viewer-inline", else: "ax-card")]}
       aria-labelledby={@id <> "-title"}
-      phx-hook="JsonViewerTabs"
+      phx-hook={if !@raw_only, do: "JsonViewerTabs"}
     >
       <header class="ax-json-viewer-header">
         <div>
           <h3 id={@id <> "-title"} class={if(@show_heading, do: "ax-heading", else: "ax-visually-hidden")}><%= @label %></h3>
         </div>
 
-        <nav class="ax-tabs" role="tablist" aria-label="Payload views" data-json-tabs>
+        <nav :if={!@raw_only} class="ax-tabs" role="tablist" aria-label="Payload views" data-json-tabs>
           <button
             :for={tab <- ["tree", "raw"]}
             id={@id <> "-" <> tab <> "-tab"}
@@ -55,7 +56,7 @@ defmodule AccrueAdmin.Components.JsonViewer do
         <button
           id={@id <> "-copy"}
           type="button"
-          class="ax-button ax-button-secondary"
+          class={["ax-button ax-button-secondary", @raw_only && "ax-button-sm"]}
           phx-hook="Clipboard"
           data-clipboard-text={@raw_json}
           data-clipboard-label={String.downcase(@label)}
@@ -66,6 +67,7 @@ defmodule AccrueAdmin.Components.JsonViewer do
       </header>
 
       <div
+        :if={!@raw_only}
         id={@id <> "-tree-panel"}
         role="tabpanel"
         aria-labelledby={@id <> "-tree-tab"}
@@ -91,8 +93,8 @@ defmodule AccrueAdmin.Components.JsonViewer do
 
       <pre
         id={@id <> "-raw-panel"}
-        role="tabpanel"
-        aria-labelledby={@id <> "-raw-tab"}
+        role={if !@raw_only, do: "tabpanel"}
+        aria-labelledby={if !@raw_only, do: @id <> "-raw-tab"}
         tabindex="0"
         class="ax-json-raw"
         hidden={@active_tab != "raw"}

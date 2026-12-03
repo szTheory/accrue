@@ -190,7 +190,7 @@ defmodule AccrueAdmin.Components.GlobalSearch do
     )
   end
 
-  defp search_metadata(values), do: values |> Enum.reject(&(&1 in [nil, ""])) |> Enum.join(" · ")
+  defp search_metadata(values), do: values |> Enum.reject(&(&1 in [nil, ""])) |> Enum.join(", ")
 
   defp empty_results, do: %{customers: [], invoices: [], subscriptions: []}
 
@@ -395,7 +395,7 @@ defmodule AccrueAdmin.Components.GlobalSearch do
                     <li :for={sub <- @results.subscriptions} class="ax-command-palette-list-item">
                       <a id={"global-search-option-subscriptions-#{sub.id}"} role="option" aria-selected="false" class="ax-command-palette-item" href={scoped_path(@mount_path, "/subscriptions/#{sub.id}", @current_owner_scope)} data-path={scoped_path(@mount_path, "/subscriptions/#{sub.id}", @current_owner_scope)}>
                         <span><strong title={sub.customer_name || sub.customer_email || sub.id}><%= sub.customer_name || sub.customer_email || sub.id %></strong>
-                          <small><%= sub.status %><%= if sub.customer_email, do: " · #{sub.customer_email}" %><%= if sub.processor_id, do: " · #{sub.processor_id}" %></small>
+                          <small><%= search_metadata([sub.status, sub.customer_email, sub.processor_id]) %></small>
                           <code>Subscription ID: <%= sub.id %></code>
                         </span>
                       </a>

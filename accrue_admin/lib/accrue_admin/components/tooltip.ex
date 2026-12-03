@@ -22,6 +22,7 @@ defmodule AccrueAdmin.Components.Tooltip do
   use Phoenix.Component
 
   attr(:content, :string, required: true)
+  attr(:content_id, :string, default: nil)
   attr(:position, :string, default: "above", values: ~w(above below))
   attr(:class, :string, default: nil)
 
@@ -33,7 +34,7 @@ defmodule AccrueAdmin.Components.Tooltip do
     ~H"""
     <span class={["ax-tooltip-wrapper", "ax-tooltip-#{@position}", @class]} {@rest}>
       <%= render_slot(@inner_block) %>
-      <span role="tooltip" class="ax-tooltip-content"><%= @content %></span>
+      <span id={@content_id} role="tooltip" class="ax-tooltip-content"><%= @content %></span>
     </span>
     """
   end

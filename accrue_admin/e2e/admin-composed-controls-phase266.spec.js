@@ -4,7 +4,7 @@ const { reset, seed } = require("./support/admin-visual-helpers.js");
 const routes = [
   {
     path: "/billing/dev/storybook/flows/audit_delivery?tab=event_investigation",
-    steps: ["event-entry", "event-review", "event-billing-subject", "event-return"],
+    steps: ["event-browse", "event-entry", "event-review", "event-billing-subject", "event-return"],
     link: '[data-flow-step="event-billing-subject"] a[data-static-action="event-return"]',
     target: "event-return",
   },
@@ -86,9 +86,13 @@ test("composed Event and Recent activity controls resolve within their own speci
   await page.goto(routes[0].path);
   for (const stepId of ["event-entry", "event-return"]) {
     const step = page.locator("#" + stepId);
-    const filters = step.locator('form[data-static-preview="filter-toolbar"][inert]');
+    const filters = step.locator('form[data-static-preview="filter-toolbar"]:not([inert])');
     await expect(filters).toHaveCount(1);
     await expect(filters.locator("[phx-change], [phx-submit]")).toHaveCount(0);
+    const disclosure = filters.locator("details.ax-data-table-filter-disclosure");
+    const wasOpen = await disclosure.evaluate((element) => element.open);
+    await disclosure.getByText("More filters", { exact: true }).click();
+    await expect(disclosure).toHaveJSProperty("open", !wasOpen);
   }
 
   await page.goto(routes[1].path);

@@ -14,6 +14,9 @@ import { JsonViewerTabs } from "./hooks/json_viewer_tabs";
 import { Pagination } from "./hooks/pagination";
 import { initShellNav } from "./hooks/accrue_shell_nav";
 import { initStorybookBreadcrumb } from "./hooks/storybook_breadcrumb";
+import { initStorybookVariationNav } from "./hooks/storybook_variation_nav";
+import { StorybookDialog } from "./hooks/storybook_dialog";
+import { StorybookPaymentFilters } from "./hooks/storybook_payment_filters";
 import shellNavStyles from "../css/storybook_shell_nav.css";
 
 // Phoenix Storybook's root script and inline styles share the active CSP nonce.
@@ -31,6 +34,27 @@ initShellNav();
 initThemeControls({ preview: true });
 initTimeDisplayPreference();
 initStorybookBreadcrumb();
+initStorybookVariationNav();
+
+// Component previews are rendered in separate documents. Size the frame from
+// this nonce-loaded bundle so the preview works with inline handlers blocked.
+const previewFrame = window.frameElement;
+if (previewFrame?.matches('iframe[id^="iframe-"]')) {
+  const resizePreview = () => {
+    const content = document.body;
+    const observer = new ResizeObserver(() => {
+      previewFrame.height = Math.ceil(content.getBoundingClientRect().height);
+    });
+    observer.observe(content);
+    window.addEventListener("pagehide", () => observer.disconnect(), { once: true });
+  };
+  if (document.body) {
+    resizePreview();
+  } else {
+    document.addEventListener("DOMContentLoaded", resizePreview, { once: true });
+  }
+}
+
 
 const overlayRoot = document.getElementById("ax-overlay-root") || document.createElement("div");
 overlayRoot.id = "ax-overlay-root";
@@ -257,5 +281,7 @@ window.storybook.Hooks = {
   PreserveDisclosure,
   TimeDisplay,
   JsonViewerTabs,
+  StorybookDialog,
+  StorybookPaymentFilters,
   Pagination
 };

@@ -23,9 +23,11 @@ if Mix.env() != :prod do
     @promotion_collection "screen.promotion-code.collection"
     @promotion_detail "screen.promotion-code.detail"
     @promotion_flow "flow.promotion-code-review"
-    @coupon_collection_states ~w(default queue_empty filtered_empty loading boundary long_content duplicate_labels)
+    @coupon_collection_states ~w(default browse first_run_empty queue_empty filtered_empty loading failure boundary long_content duplicate_labels)
+    @ordinary_coupon_states ~w(browse default)
     @coupon_detail_states ~w(default no_promotion_codes read_unavailable missing_evidence boundary long_content)
-    @promotion_collection_states ~w(default queue_empty filtered_empty loading boundary long_content duplicate_labels)
+    @promotion_collection_states ~w(default browse queue_empty filtered_empty loading boundary long_content duplicate_labels)
+    @ordinary_promotion_states ~w(browse default queue_empty filtered_empty loading)
     @promotion_detail_states ~w(default no_coupon read_unavailable missing_evidence boundary long_content)
 
     @doc "Validates a supported entry/state pair without creating atoms from input."
@@ -93,8 +95,8 @@ if Mix.env() != :prod do
             current_owner_scope: scope,
             params: collection_params(state),
             table_path: path,
-            promotion_codes_path: ScopedPath.build(mount_path, "/promotion-codes", scope),
-            summary: coupon_summary(),
+            summary: coupon_summary(state),
+            storybook_query_module: coupon_query_module(state),
             flash: %{}
           }
 
@@ -106,6 +108,7 @@ if Mix.env() != :prod do
 
         {@promotion_collection, state} ->
           path = ScopedPath.build(mount_path, "/promotion-codes", scope)
+          ordinary? = state in @ordinary_promotion_states
 
           %{
             brand: default_brand(),
@@ -117,7 +120,8 @@ if Mix.env() != :prod do
             current_owner_scope: scope,
             params: promotion_collection_params(state),
             table_path: path,
-            summary: promotion_code_summary(),
+            storybook_query_module: if(ordinary?, do: __MODULE__.OrdinaryPromotionCodes),
+            summary: promotion_code_summary(state),
             flash: %{}
           }
 
@@ -145,6 +149,83 @@ if Mix.env() != :prod do
     def duplicate_promotion_code_id, do: "4d4248aa-5021-4f5a-ad2a-16ed5f505dac"
     def duplicate_promotion_code_peer_id, do: "519491d4-c2a6-4339-b600-7e2b3dd58ac9"
 
+    @doc false
+    def active_promotion_offers do
+      [
+        %{
+          coupon: %{
+            id: "5e7a3012-29a7-4f43-9d4b-fe09f6735fd3",
+            name: "New practice setup",
+            processor_id: "new-practice-setup",
+            amount_off_minor: 2_500,
+            duration: "once"
+          },
+          code: %{
+            id: "5d7bfda6-e681-49bc-a110-3c5c94f82ab1",
+            code: "PRACTICE25",
+            processor_id: "promo_1Tj6R7nH2pLq4VxD",
+            times_redeemed: 18
+          }
+        },
+        %{
+          coupon: %{
+            id: "3a4babe5-0734-4ec9-b899-c273399580cd",
+            name: "Team onboarding credit",
+            processor_id: "team-onboarding-credit",
+            amount_off_minor: 5_000,
+            duration: "once"
+          },
+          code: %{
+            id: "6c1da34a-4f6e-4a21-ae21-3f14c3a5cb02",
+            code: "TEAMSETUP",
+            processor_id: "promo_1Tk4L3mF8tVc2NpQ",
+            max_redemptions: 50,
+            times_redeemed: 6,
+            expires_at: ~U[2027-03-01 17:00:00Z]
+          }
+        },
+        %{
+          coupon: %{
+            id: "cb72bfa2-28ae-4521-a425-cf47255be029",
+            name: "Second location credit",
+            processor_id: "second-location-credit",
+            amount_off_minor: 4_000,
+            duration: "repeating",
+            duration_in_months: 3
+          },
+          code: %{
+            id: "d22a7840-6f3e-4f74-b853-5a5aac140faf",
+            code: "LOCATION2",
+            processor_id: "promo_1Tj9G5mP3wLs7XnB",
+            times_redeemed: 9
+          }
+        }
+      ]
+    end
+
+    defmodule OrdinaryPromotionCodes do
+      @moduledoc false
+      @behaviour AccrueAdmin.Queries.Behaviour
+
+      alias AccrueAdmin.Queries.PromotionCodes
+      alias AccrueAdmin.Storybook.AdminCatalogCommercialScenarios, as: Commercial
+
+      defdelegate decode_filter(params), to: PromotionCodes
+      defdelegate encode_filter(filter), to: PromotionCodes
+
+      def list(opts), do: PromotionCodes.list_from(source(), opts)
+      def count_newer_than(opts), do: PromotionCodes.count_newer_than_from(source(), opts)
+
+      def source do
+        ids = [
+          Commercial.annual_promotion_code_id()
+          | Enum.map(Commercial.active_promotion_offers(), & &1.code.id)
+        ]
+
+        from(code in PromotionCode, where: code.id in ^ids)
+      end
+    end
+
     @doc "Returns the synthetic organization context used only for navigation in this story."
     def owner_scope do
       %OwnerScope{
@@ -160,42 +241,47 @@ if Mix.env() != :prod do
       }
     end
 
-    defp coupon_summary do
+    defp coupon_summary("first_run_empty"),
+      do: %{total_count: 0, valid_count: 0, invalid_count: 0}
+
+    defp coupon_summary("queue_empty") do
+      summary = coupon_summary("browse")
+      %{summary | total_count: summary.invalid_count, valid_count: 0}
+    end
+
+    defp coupon_summary(state) when state in @ordinary_coupon_states do
+      ordinary_coupon_ids =
+        [annual_coupon_id(), empty_codes_coupon_id()] ++
+          Enum.map(active_promotion_offers(), & &1.coupon.id)
+
+      from(coupon in Coupon, where: coupon.id in ^ordinary_coupon_ids)
+      |> coupon_summary_from_source()
+    end
+
+    defp coupon_summary(_state), do: coupon_summary_from_source(Coupon)
+
+    defp coupon_summary_from_source(source) do
       %{
-        total_count: TestRepo.aggregate(Coupon, :count, :id),
+        total_count: TestRepo.aggregate(source, :count, :id),
         valid_count:
-          TestRepo.aggregate(from(coupon in Coupon, where: coupon.valid == true), :count, :id),
+          TestRepo.aggregate(from(coupon in source, where: coupon.valid == true), :count, :id),
         invalid_count:
-          TestRepo.aggregate(from(coupon in Coupon, where: coupon.valid == false), :count, :id),
-        promotion_code_count: TestRepo.aggregate(PromotionCode, :count, :id),
-        redeemed_count:
-          TestRepo.one(from(coupon in Coupon, select: coalesce(sum(coupon.times_redeemed), 0))) ||
-            0
+          TestRepo.aggregate(from(coupon in source, where: coupon.valid == false), :count, :id)
       }
     end
 
-    defp promotion_code_summary do
-      now = DateTime.utc_now()
+    defp promotion_code_summary(state) do
+      source =
+        if state in @ordinary_promotion_states,
+          do: __MODULE__.OrdinaryPromotionCodes.source(),
+          else: PromotionCode
 
       %{
-        total_count: TestRepo.aggregate(PromotionCode, :count, :id),
+        total_count: TestRepo.aggregate(source, :count, :id),
         active_count:
-          TestRepo.aggregate(
-            from(code in PromotionCode, where: code.active == true),
-            :count,
-            :id
-          ),
-        expiring_count:
-          TestRepo.aggregate(
-            from(code in PromotionCode,
-              where: not is_nil(code.expires_at) and code.expires_at >= ^now
-            ),
-            :count,
-            :id
-          ),
-        redeemed_count:
-          TestRepo.one(from(code in PromotionCode, select: coalesce(sum(code.times_redeemed), 0))) ||
-            0
+          TestRepo.aggregate(from(code in source, where: code.active == true), :count, :id),
+        inactive_count:
+          TestRepo.aggregate(from(code in source, where: code.active == false), :count, :id)
       }
     end
 
@@ -206,9 +292,6 @@ if Mix.env() != :prod do
       |> Map.merge(%{
         promotion_code_id: annual_promotion_code_id(),
         promotion_code: nil,
-        related_items: [],
-        activity_loaded?: false,
-        raw_json_loaded?: false,
         read_unavailable?: true,
         return_path: return.path,
         return_label: return.label,
@@ -240,9 +323,6 @@ if Mix.env() != :prod do
         promotion_code_id: promotion_code.id,
         promotion_code: promotion_code,
         missing_fields: Map.get(promotion_code, :missing_fields, MapSet.new()),
-        related_items: promotion_code_related_items(promotion_code, mount_path, scope),
-        activity_loaded?: false,
-        raw_json_loaded?: false,
         read_unavailable?: false,
         return_path: return.path,
         return_label: return.label,
@@ -290,37 +370,6 @@ if Mix.env() != :prod do
       }
     end
 
-    defp promotion_code_related_items(code, mount_path, scope) do
-      coupon_items =
-        if code.coupon_id && match?(%{id: id} when id == code.coupon_id, code.coupon) do
-          label = code.coupon.name || code.coupon.processor_id || code.coupon.id
-
-          [
-            %{
-              icon: :coupons,
-              label: "Coupon",
-              value: label,
-              href: ScopedPath.build(mount_path, "/coupons/#{code.coupon_id}", scope)
-            }
-          ]
-        else
-          []
-        end
-
-      coupon_items ++
-        [
-          %{
-            icon: :events,
-            label: "Events",
-            href:
-              ScopedPath.build(mount_path, "/events", scope, %{
-                "subject_type" => "PromotionCode",
-                "subject_id" => code.id
-              })
-          }
-        ]
-    end
-
     defp detail_assigns("read_unavailable" = state, mount_path, scope) do
       return = ScopedPath.return_destination(mount_path, nil, scope, nil, "/coupons")
 
@@ -330,8 +379,6 @@ if Mix.env() != :prod do
         coupon: nil,
         promotion_codes: [],
         related_items: [],
-        activity_loaded?: false,
-        raw_json_loaded?: false,
         read_unavailable?: true,
         return_path: return.path,
         return_label: return.label,
@@ -371,9 +418,6 @@ if Mix.env() != :prod do
         coupon_id: coupon.id,
         coupon: coupon,
         promotion_codes: codes,
-        related_items: related_items(coupon, mount_path, scope),
-        activity_loaded?: false,
-        raw_json_loaded?: false,
         read_unavailable?: false,
         coupon_missing_fields: coupon_missing_fields(state),
         return_path: return.path,
@@ -420,11 +464,32 @@ if Mix.env() != :prod do
 
     defp detail_coupon(coupon, _state), do: coupon
 
-    defp collection_params("queue_empty"),
-      do: %{"valid" => "true", "q" => "coupon_storybook_boundary"}
+    defmodule EmptyCoupons do
+      @moduledoc false
+      defdelegate decode_filter(params), to: AccrueAdmin.Queries.Coupons
+      defdelegate encode_filter(filter), to: AccrueAdmin.Queries.Coupons
+      def list(_opts), do: {[], nil}
+    end
+
+    defmodule UnavailableCoupons do
+      @moduledoc false
+      defdelegate decode_filter(params), to: AccrueAdmin.Queries.Coupons
+      defdelegate encode_filter(filter), to: AccrueAdmin.Queries.Coupons
+      def list(_opts), do: {:error, %DBConnection.ConnectionError{}}
+    end
+
+    defp coupon_query_module(state) when state in ["first_run_empty", "queue_empty"],
+      do: EmptyCoupons
+
+    defp coupon_query_module("failure"), do: UnavailableCoupons
+    defp coupon_query_module(_state), do: nil
+
+    defp collection_params(state)
+         when state in ["browse", "first_run_empty", "queue_empty", "failure"],
+         do: %{"valid" => "true"}
 
     defp collection_params("filtered_empty"),
-      do: %{"view" => "all", "q" => "no-commercial-coupon-match-顧客"}
+      do: %{"valid" => "true", "q" => "Spring renewal"}
 
     defp collection_params("loading"),
       do: %{"view" => "all", "phase197_state" => "loading-skeleton"}
@@ -439,14 +504,16 @@ if Mix.env() != :prod do
 
     defp collection_params("default"), do: %{"view" => "all", "q" => "Annual discount"}
 
+    defp promotion_collection_params("browse"), do: %{"active" => "true"}
+
     defp promotion_collection_params("default"),
-      do: %{"active" => "true", "q" => "ANNUAL15"}
+      do: %{"view" => "all", "q" => "ANNUAL15"}
 
     defp promotion_collection_params("queue_empty"),
-      do: %{"active" => "true", "q" => "INACTIVE20"}
+      do: %{"active" => "true", "q" => "ANNUAL15"}
 
     defp promotion_collection_params("filtered_empty"),
-      do: %{"view" => "all", "q" => "no-commercial-code-match-顧客"}
+      do: %{"view" => "all", "q" => "WINTER20"}
 
     defp promotion_collection_params("loading"),
       do: %{"view" => "all", "phase197_state" => "loading-skeleton"}
@@ -488,26 +555,6 @@ if Mix.env() != :prod do
     end
 
     defp coupon_missing_fields(_state), do: MapSet.new()
-
-    defp related_items(coupon, mount_path, scope) do
-      [
-        %{
-          icon: :promotions,
-          label: "Promotion codes",
-          href:
-            ScopedPath.build(mount_path, "/promotion-codes", scope, %{"coupon_id" => coupon.id})
-        },
-        %{
-          icon: :events,
-          label: "Events",
-          href:
-            ScopedPath.build(mount_path, "/events", scope, %{
-              "subject_type" => "Coupon",
-              "subject_id" => coupon.id
-            })
-        }
-      ]
-    end
 
     defp default_brand do
       AccrueAdmin.Storybook.PreviewBrand.brand()

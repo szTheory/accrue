@@ -711,7 +711,7 @@ async function assertDrawerStepUp(page, flow, step) {
   }
 
   if (!modalOpened) {
-    await expect(drawer, `${flow.name}: staged confirmation`).toContainText(/Confirm action|Step-up required/i);
+    await expect(drawer, `${flow.name}: staged confirmation`).toContainText(/Review |Step-up required/i);
     confirm = await drawerPrimaryAction(drawer, { confirm: /Confirm|Replay|Void invoice|Save|Update/i });
     await expect(confirm, `${flow.name}: staged drawer confirm action`).toBeVisible();
     await confirm.click();
@@ -869,15 +869,10 @@ test.describe("Phase 199 interaction and overlay contract", () => {
     await setPhase191Theme(page, "light");
     await page.emulateMedia({ reducedMotion: "reduce" });
 
+    const voidButton = page.locator("[data-ax-action-band]").getByRole("button", { name: /Void invoice/i });
     const openInvoiceReview = async () => {
-      const menu = page.locator("[data-ax-action-overflow-menu]").first();
-      await expect(menu, "invoice action menu trigger").toBeVisible();
-      await expect(menu, "invoice action menu is closed before Enter toggles it open").toHaveJSProperty("open", false);
-      await menu.locator("summary").focus();
-      await page.keyboard.press("Enter");
-      const item = page.getByRole("menuitem", { name: /Void invoice/i }).first();
-      await expect(item, "Void invoice review option").toBeVisible();
-      await item.focus();
+      await expect(voidButton).toBeVisible();
+      await voidButton.focus();
       await page.keyboard.press("Enter");
       const drawer = page.locator("#ax-overlay-root [data-presentation='drawer']").first();
       await expect(drawer, "invoice review drawer").toBeVisible();
@@ -896,12 +891,7 @@ test.describe("Phase 199 interaction and overlay contract", () => {
 
     await page.keyboard.press("Escape");
     await assertNoStaleOverlayState(page, "rapid reduced-motion invoice review dismissal");
-    // 254-12 (A11Y-254-29): the review opener lived in an action menu that closed with the drawer, so
-    // focus returns to the menu button that owns it (WAI-ARIA menu button), not to the page container.
-    await expect(
-      page.locator("[data-ax-action-overflow-menu]").first().locator("summary"),
-      "the removed review opener returns focus to its owning menu button",
-    ).toBeFocused();
+    await expect(voidButton, "focus returns to the invoice action").toBeFocused();
     await assertTopPointerTarget(page.locator("[data-theme-target='system']"), "theme control after drawer teardown");
 
     const reopened = await openInvoiceReview();
@@ -1127,12 +1117,12 @@ test.describe("Phase 199 interaction and overlay contract", () => {
       {
         name: "invoice",
         route: `/billing/invoices/${fixtures.edgeStates.jpy_invoice_id}`,
-        selector: ".ax-detail-action-band .ax-page-actions",
+        selector: ".ax-summary-actions",
       },
       {
         name: "subscription action band",
         route: `/billing/subscriptions/${fixtures.dashboard.subscription_id}`,
-        selector: ".ax-detail-action-band .ax-page-actions",
+        selector: ".ax-summary-actions",
         checkHitTargets: true,
       },
       {

@@ -23,14 +23,12 @@ const PAYMENT_DUPLICATE_ROWS = [
     id: "1ccf269a-1c2c-4824-819c-ca3b29e693f5",
     processor_id: "ch_T5nR8kM2pV6qL9",
     amount: "$126.40",
-    fee: "$3.97",
     email: "billing@riverside-dental.example",
   },
   {
     id: "1d9392b9-fae0-4ed6-9464-3e87f8957348",
     processor_id: "ch_duplicate_customer_label",
     amount: "$50.00",
-    fee: "Not recorded",
     email: "accounts@riverside-labs.example",
   },
 ];
@@ -467,7 +465,6 @@ test.describe("Phase 257.4 record identity", () => {
       await expect(row).toContainText(expected.processor_id);
       await expect(row).toContainText("Succeeded");
       await expect(row).toContainText(expected.amount);
-      await expect(row).toContainText(expected.fee);
       await expect(row).toContainText(expected.email);
     }
 
@@ -485,7 +482,7 @@ test.describe("Phase 257.4 record identity", () => {
       side: "before",
     });
 
-    const facts = rows.map((row) => row.locator("[data-clipboard-text]").first());
+    const facts = rows.map((row) => row.locator(".ax-id-badge-plain[data-clipboard-text]").first());
     for (let index = 0; index < facts.length; index += 1) {
       const expected = PAYMENT_DUPLICATE_ROWS[index];
       await expect(facts[index], `${expected.processor_id}: visible source-kind label`).toHaveAttribute(
@@ -499,10 +496,10 @@ test.describe("Phase 257.4 record identity", () => {
       );
 
       const paymentLink = rows[index].locator('[data-role="payment-detail-link"]');
-      await expect(paymentLink).toHaveText(expected.processor_id);
+      await expect(paymentLink).toHaveText(expected.amount);
       await expect(paymentLink).toHaveAttribute(
         "aria-label",
-        `Payment details for Riverside Dental, payment ${expected.processor_id}`
+        `View ${expected.amount} payment for Riverside Dental, ID ${expected.processor_id}`
       );
       const paymentUrl = new URL(await paymentLink.getAttribute("href"), page.url());
       expect(paymentUrl.pathname).toBe(`/billing/payments/${expected.id}`);

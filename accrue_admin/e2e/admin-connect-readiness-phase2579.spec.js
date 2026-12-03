@@ -39,7 +39,6 @@ const sourcePaths = [
   "accrue_admin/lib/accrue_admin/components/id_badge.ex",
   "accrue_admin/lib/accrue_admin/components/page_header.ex",
   "accrue_admin/lib/accrue_admin/components/sidebar.ex",
-  "accrue_admin/lib/accrue_admin/components/stat_strip.ex",
   "accrue_admin/lib/accrue_admin/components/theme_picker.ex",
   "accrue_admin/lib/accrue_admin/components/topbar.ex",
   "accrue_admin/assets/css/app.css",
@@ -363,7 +362,7 @@ async function prepareSearchedCollection(page, view) {
   expect(route.pathname).toBe("/billing/connect");
   if (view === "all") {
     expectSameFilteredCollection(page.url());
-    await expect(page.locator("nav[data-ax-view-nav] a[aria-current='page']")).toHaveText("All accounts");
+    await expect(page.locator("nav[data-ax-view-nav] a[aria-current='page']")).toHaveText(/^All accounts \(\d+\)$/);
   } else {
     expect(route.searchParams.get("needs_attention")).toBe("true");
     expect(route.searchParams.has("org")).toBe(false);
@@ -532,7 +531,7 @@ test.describe("Phase 257.9 connected account mounted pilot", () => {
     } else {
       await settledPilotContext(page, "/billing/connect");
       await expect(page).toHaveURL(/\/billing\/connect\?needs_attention=true(?:&|$)/);
-      await page.getByRole("link", { name: "All accounts", exact: true }).click();
+      await page.getByRole("link", { name: /^All accounts \(\d+\)$/ }).click();
       await expect(page).toHaveURL(/\/billing\/connect\?view=all(?:&|$)/);
       const search = page.locator('input[name="q"]').first();
       await expect(search).toBeVisible();
@@ -585,7 +584,7 @@ test.describe("Phase 257.9 connected account mounted pilot", () => {
       await expect(feeDrawer).toHaveCount(0);
       const feePolicySection = page.locator('details[data-ax-drill-section="platform-fee-policy"]');
       await feePolicySection.locator("summary").click();
-      await expect(feePolicySection).toContainText("1.5% percent");
+      await expect(feePolicySection).toContainText("1.5%");
       const breadcrumbReturn = page.locator('[aria-label="Breadcrumb"] a').first();
       const breadcrumbHref = await breadcrumbReturn.getAttribute("href");
       expectSameFilteredCollection(new URL(breadcrumbHref, page.url()).toString());

@@ -354,7 +354,7 @@ defmodule AccrueAdmin.DashboardLiveTest do
 
     assert String.starts_with?(group_label_text, "Customer billing")
 
-    assert Floki.find(billing_group, ".ax-badge") == []
+    assert Floki.find(document, "#admin-navigation .ax-badge") == []
     refute html =~ ~s(aria-label="1 open invoices")
 
     assert Floki.find(
@@ -376,7 +376,7 @@ defmodule AccrueAdmin.DashboardLiveTest do
            ) == [invoice.id]
   end
 
-  test "organization Home hides the Customer billing badge when its invoice count is zero", %{
+  test "organization Home highlights Recent activity when there are no invoices", %{
     conn: conn
   } do
     org_id = Ecto.UUID.generate()
@@ -393,7 +393,7 @@ defmodule AccrueAdmin.DashboardLiveTest do
     document = Floki.parse_document!(html)
     [billing_group] = Floki.find(document, "#sidebar-group-section-customer-billing")
 
-    assert Floki.find(billing_group, ".ax-badge") == []
+    assert Floki.find(document, "#admin-navigation .ax-badge") == []
     assert html =~ "Recent activity"
     assert html =~ "No recent billing activity in this scope."
     assert html =~ ~s(href="/billing?org=zero-invoice-home-org")
@@ -402,44 +402,6 @@ defmodule AccrueAdmin.DashboardLiveTest do
              billing_group,
              "a[href='/billing?org=zero-invoice-home-org'].ax-sidebar-link-active"
            ) != []
-  end
-
-  test "organization-scoped Home excludes foreign webhook attention counts", %{conn: conn} do
-    org_id = Ecto.UUID.generate()
-    foreign_org_id = Ecto.UUID.generate()
-    own_customer = customer_for_org(org_id)
-    foreign_customer = customer_for_org(foreign_org_id)
-
-    for {customer, event_id} <- [
-          {own_customer, "evt_org_badge_own"},
-          {foreign_customer, "evt_org_badge_foreign"}
-        ] do
-      WebhookEvent.ingest_changeset(%{
-        processor: "stripe",
-        processor_event_id: event_id,
-        type: "invoice.payment_failed",
-        data: %{"object" => %{"customer" => customer.processor_id}},
-        received_at: ~U[2026-04-15 18:00:00Z]
-      })
-      |> Ecto.Changeset.put_change(:status, :dead)
-      |> TestRepo.insert!()
-    end
-
-    conn =
-      Phoenix.ConnTest.init_test_session(conn,
-        admin_token: "admin",
-        active_organization_id: org_id,
-        active_organization_slug: "badge-org",
-        admin_organization_ids: [org_id]
-      )
-
-    assert {:ok, _view, html} = live(conn, "/billing?org=badge-org")
-    document = Floki.parse_document!(html)
-    [developer_group] = Floki.find(document, "#sidebar-group-section-developer")
-    [webhook_badge] = Floki.find(developer_group, ".ax-badge")
-
-    assert Floki.attribute(webhook_badge, "aria-label") == ["1 webhooks need attention"]
-    assert webhook_badge |> Floki.text() |> String.trim() == "1"
   end
 
   test "organization Home keeps the activity empty state distinct from scoped destinations", %{

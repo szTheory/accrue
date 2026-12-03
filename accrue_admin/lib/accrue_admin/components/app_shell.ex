@@ -17,7 +17,6 @@ defmodule AccrueAdmin.Components.AppShell do
   attr(:theme, :string, default: "system")
   attr(:current_owner_scope, :any, default: nil)
   attr(:active_organization_name, :any, default: nil)
-  attr(:nav_attention_counts, :map, default: %{})
   slot(:inner_block, required: true)
 
   def app_shell(assigns) do
@@ -25,7 +24,7 @@ defmodule AccrueAdmin.Components.AppShell do
       assign(
         assigns,
         :nav_items,
-        Nav.items(assigns.mount_path, assigns.current_path, assigns.nav_attention_counts)
+        Nav.items(assigns.mount_path, assigns.current_path)
       )
       |> assign(
         :stale_disable_selector,

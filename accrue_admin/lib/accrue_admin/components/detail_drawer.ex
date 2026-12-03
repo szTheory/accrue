@@ -9,6 +9,9 @@ defmodule AccrueAdmin.Components.DetailDrawer do
 
   attr(:id, :string, default: "detail-drawer")
   attr(:open, :boolean, default: false)
+  attr(:preview_fragment, :string, default: nil)
+  attr(:preview_return, :string, default: nil)
+  attr(:preview_staged, :boolean, default: false)
   attr(:title, :string, required: true)
   attr(:subtitle, :string, default: nil)
   attr(:eyebrow, :string, default: "Details")
@@ -32,6 +35,9 @@ defmodule AccrueAdmin.Components.DetailDrawer do
     <Overlay.overlay
       id={@id}
       open={@open}
+      preview_fragment={@preview_fragment}
+      preview_return={@preview_return}
+      preview_staged={@preview_staged}
       presentation={:drawer}
       title={@title}
       subtitle={@subtitle}

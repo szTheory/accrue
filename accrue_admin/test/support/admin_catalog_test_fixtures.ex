@@ -9,7 +9,8 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
     InvoiceItem,
     PaymentMethod,
     PromotionCode,
-    Subscription
+    Subscription,
+    SubscriptionItem
   }
 
   alias Accrue.Connect.Account
@@ -53,6 +54,7 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
 
     customer_attributes = investigation_fixture.customer
     subscription_attributes = investigation_fixture.subscription
+    related_subscription_attributes = investigation_fixture.related_subscriptions
     customer_id = customer_attributes.id
     subscription_id = subscription_attributes.id
     owner_id = customer_attributes.owner_id
@@ -62,13 +64,26 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
         Customer.changeset(%Customer{id: customer_id}, Map.delete(customer_attributes, :id))
       )
 
-    {:ok, _subscription} =
-      TestRepo.insert(
-        Subscription.changeset(
-          %Subscription{id: subscription_id},
-          Map.delete(subscription_attributes, :id)
+    for attributes <- [subscription_attributes | related_subscription_attributes] do
+      item_attributes = attributes.items
+
+      {:ok, _subscription} =
+        TestRepo.insert(
+          Subscription.changeset(
+            %Subscription{id: attributes.id},
+            Map.drop(attributes, [:id, :items])
+          )
         )
-      )
+
+      for item <- item_attributes do
+        TestRepo.insert!(
+          SubscriptionItem.changeset(
+            %SubscriptionItem{id: item.id},
+            Map.delete(item, :id)
+          )
+        )
+      end
+    end
 
     finalized_at = ~U[2026-11-24 15:00:00.000000Z]
 
@@ -103,7 +118,7 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
           %Invoice{id: "285cf403-b34a-42d1-bfe3-40502b1d537f"},
           %{
             customer_id: customer_id,
-            subscription_id: subscription_id,
+            subscription_id: related_subscription_attributes |> hd() |> Map.fetch!(:id),
             processor: "stripe",
             processor_id: "in_J4pN8vR3mT6qL2",
             number: "INV-2026-0043",
@@ -130,7 +145,7 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
           },
           %{
             customer_id: customer_id,
-            subscription_id: subscription_id,
+            subscription_id: related_subscription_attributes |> Enum.at(1) |> Map.fetch!(:id),
             processor: "stripe",
             processor_id: "in_H8mP3vN9qL2rK5",
             number: "INV-2026-0044",
@@ -150,22 +165,26 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
         )
       )
 
-    for {record, description, quantity, price_ref} <- [
-          {invoice, "Practice scheduling subscription · November 2026", 1,
-           "price_1Qv7Km4Np8Lt2Rc6"},
-          {send_invoice, "Scheduling setup for four clinic locations", 4,
-           "price_1Qv7Km4Np8Lt2Rc7"},
+    for {record, description, quantity, amount_minor, price_ref, period_start, period_end} <- [
+          {invoice, "November 2026 scheduling seats", 4, 10_000,
+           "price_1Qv7Km4Np8Lt2Rc6", ~U[2026-11-01 00:00:00Z], ~U[2026-12-01 00:00:00Z]},
+          {invoice, "November 2026 online booking and reminders", 1, 2_500,
+           "price_1Qv7Km4Np8Lt2Rc9", ~U[2026-11-01 00:00:00Z], ~U[2026-12-01 00:00:00Z]},
+          {send_invoice, "Scheduling setup for four clinic locations", 4, send_invoice.total_minor,
+           "price_1Qv7Km4Np8Lt2Rc7", nil, nil},
           {partially_paid_invoice, "Annual online booking and appointment reminders", 1,
-           "price_1Qv7Km4Np8Lt2Rc8"}
+           partially_paid_invoice.total_minor, "price_1Qv7Km4Np8Lt2Rc8", nil, nil}
         ] do
       TestRepo.insert!(
         InvoiceItem.changeset(%InvoiceItem{}, %{
           invoice_id: record.id,
           description: description,
           quantity: quantity,
-          amount_minor: record.total_minor,
+          amount_minor: amount_minor,
           currency: record.currency,
-          price_ref: price_ref
+          price_ref: price_ref,
+          period_start: period_start,
+          period_end: period_end
         })
       )
     end
@@ -298,7 +317,7 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
       events: 8,
       invoices: 5,
       promotion_codes: 7,
-      subscriptions: 3,
+      subscriptions: 3 + length(related_subscription_attributes),
       webhooks: 5
     }
   end
@@ -331,7 +350,7 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
     TestRepo.insert!(
       InvoiceItem.changeset(%InvoiceItem{}, %{
         invoice_id: invoice_id,
-        description: "Team seats · October 2026",
+        description: "October 2026 team seats",
         quantity: 4,
         amount_minor: payment.amount_cents,
         currency: payment.currency,
@@ -341,20 +360,7 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
       })
     )
 
-    previous_at = ~U[2026-09-28 14:12:13.000000Z]
-
-    previous_payment = %{
-      payment
-      | id: "fa55dba3-c727-478a-90b2-c90115745206",
-        processor_id: "ch_3Q7cH6pL2mV9rK8sT4nD",
-        amount_cents: 9_480,
-        data: %{"created" => DateTime.to_unix(previous_at)},
-        inserted_at: previous_at,
-        stripe_fee_amount_minor: 305,
-        fees_settled_at: ~U[2026-09-29 12:00:00Z],
-        last_stripe_event_ts: previous_at,
-        last_stripe_event_id: "evt_1R8mK4pQ7vL2nT6hC9dN"
-    }
+    previous_payment = PaymentPageScenarios.previous_payment_fixture()
 
     for facts <- [payment, previous_payment] do
       %Charge{id: facts.id}
@@ -415,79 +421,236 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
     ids = scenario.webhook_fixture_ids()
 
     fixture_rows = [
-      {ids.default, "fixture", "evt_1Qv8Mn2Kp6Lr4Tx9", "invoice.payment_failed", :dead, :default},
-      {ids.succeeded, "fixture", "evt_1Qv9Lp4Kn8Mr2Tx6", "invoice.paid", :succeeded, :default},
-      {ids.long, "fixture", scenario.long_processor_event_id(), scenario.long_webhook_type(),
-       :failed, :connect},
-      {ids.duplicate_a, "fixture-duplicate-a", scenario.duplicate_processor_event_id(),
-       scenario.duplicate_webhook_type(), :dead, :default},
-      {ids.duplicate_b, "fixture-duplicate-b", scenario.duplicate_processor_event_id(),
-       scenario.duplicate_webhook_type(), :failed, :connect}
+      {ids.default, "stripe", "evt_1Qv8Mn2Kp6Lr4Tx9", "invoice.payment_failed", :dead, :default,
+       true, ~U[2026-04-15 10:00:00.000000Z], "in_1Qv8Rx4Mn2Kp6Lt9", "open"},
+      {ids.succeeded, "stripe", "evt_1Qv9Lp4Kn8Mr2Tx6", "invoice.paid", :succeeded, :default,
+       true, ~U[2026-04-15 10:14:51.000000Z], "in_1Qv8Sg2Lm9Kr3Td7", "paid"},
+      {ids.finalized, "stripe", "evt_1Qv9Fg7Ns3Km2Rx4", "invoice.finalized", :failed, :default,
+       true, ~U[2026-04-15 09:48:12.000000Z], "in_1Qv9Fr6Kh2Mr7Tp4", "open"},
+      {ids.long, "stripe", scenario.long_processor_event_id(), scenario.long_webhook_type(),
+       :failed, :connect, false, ~U[2026-04-14 15:26:38.000000Z], "in_1Qv6Rc8Mx3Kt5Hp9", "draft"},
+      # The test store deduplicates event IDs per processor. Separate fixture keys
+      # let us review two deliveries with the same source event ID.
+      {ids.duplicate_a, "fixture-default", scenario.duplicate_processor_event_id(),
+       scenario.duplicate_webhook_type(), :dead, :default, false, ~U[2026-04-16 13:42:09.000000Z],
+       "in_1Qw2KrM6Tx3N8Zv5", "open"},
+      {ids.duplicate_b, "fixture-connect", scenario.duplicate_processor_event_id(),
+       scenario.duplicate_webhook_type(), :failed, :connect, false,
+       ~U[2026-04-16 13:42:11.000000Z], "in_1Qw2KrM6Tx3N8Zv5", "open"}
     ]
 
-    Enum.each(fixture_rows, fn {id, processor, processor_event_id, type, status, endpoint} ->
-      payload = %{
-        "id" => processor_event_id,
-        "type" => type,
-        "data" => %{
-          "object" => %{
-            "id" => if(id == ids.default, do: "in_1Qv8Rx4Mn2Kp6Lt9", else: "")
+    Enum.each(fixture_rows, fn
+      {id, processor, processor_event_id, type, status, endpoint, live?, received_at, invoice_id,
+       invoice_status} ->
+        payload = %{
+          "id" => processor_event_id,
+          "object" => "event",
+          "type" => type,
+          "livemode" => live?,
+          "data" => %{
+            "object" => %{"id" => invoice_id, "object" => "invoice", "status" => invoice_status}
           }
         }
-      }
 
-      raw_body =
-        if id == ids.long do
-          Jason.encode!(
-            Map.put(payload, "note", "<script>顧客🧾" <> String.duplicate("契約🧾", 12) <> "</script>")
-          )
-        else
-          Jason.encode!(payload)
-        end
-
-      TestRepo.insert!(%Accrue.Webhook.WebhookEvent{
-        id: id,
-        processor: processor,
-        processor_event_id: processor_event_id,
-        type: type,
-        status: status,
-        endpoint: endpoint,
-        livemode: false,
-        received_at: ~U[2026-04-15 10:00:00.000000Z],
-        processed_at: if(status == :succeeded, do: ~U[2026-04-15 10:00:02.000000Z]),
-        raw_body: raw_body,
-        data: %{"payload" => payload}
-      })
+        TestRepo.insert!(%Accrue.Webhook.WebhookEvent{
+          id: id,
+          processor: processor,
+          processor_event_id: processor_event_id,
+          type: type,
+          status: status,
+          endpoint: endpoint,
+          livemode: live?,
+          received_at: received_at,
+          processed_at: if(status == :succeeded, do: DateTime.add(received_at, 2)),
+          raw_body: Jason.encode!(payload),
+          data: %{"payload" => payload}
+        })
     end)
+
+    insert_routine_webhook_deliveries()
+    insert_routine_billing_events()
 
     event_rows = [
       {scenario.event_type(), "evt_1Qv8Mn2Kp6Lr4Tx9", ids.default,
        %{
          "event_type" => "admin.audit.delivery_observed",
-         "evidence" => "stored local event fixture"
+         "invoice_number" => "INV-2026-0042",
+         "delivery_status" => "dead"
        }},
       {scenario.long_event_type(), scenario.long_processor_event_id(), ids.long,
-       %{"payload" => "<script>顧客🧾" <> String.duplicate("契約🧾", 12) <> "</script>"}},
-      {scenario.event_type(), "evt_storybook_duplicate_actor", ids.duplicate_a,
-       %{"evidence" => "duplicate display label fixture A"}},
-      {scenario.event_type(), "evt_storybook_duplicate_actor", ids.duplicate_b,
-       %{"evidence" => "duplicate display label fixture B"}}
+       %{"error" => "Invoice tax location could not be determined"}},
+      {scenario.event_type(), scenario.duplicate_processor_event_id(), ids.duplicate_a,
+       %{"endpoint" => "default", "mode" => "test"}},
+      {scenario.event_type(), scenario.duplicate_processor_event_id(), ids.duplicate_b,
+       %{"endpoint" => "connect", "mode" => "test"}}
     ]
 
     Enum.each(event_rows, fn {type, actor_id, webhook_id, data} ->
-      {:ok, _event} =
-        TestRepo.insert(
-          Accrue.Events.Event.changeset(%{
-            type: type,
-            actor_type: "webhook",
-            actor_id: actor_id,
-            subject_type: "WebhookEvent",
-            subject_id: webhook_id,
-            caused_by_webhook_event_id: webhook_id,
-            data: %{"payload" => data}
-          })
-        )
+      delivery = TestRepo.get!(Accrue.Webhook.WebhookEvent, webhook_id)
+
+      Accrue.Events.Event.changeset(%{
+        type: type,
+        actor_type: "webhook",
+        actor_id: actor_id,
+        subject_type: "WebhookEvent",
+        subject_id: webhook_id,
+        caused_by_webhook_event_id: webhook_id,
+        data: %{"payload" => data}
+      })
+      |> Ecto.Changeset.put_change(:inserted_at, DateTime.add(delivery.received_at, 30))
+      |> TestRepo.insert!()
     end)
+  end
+
+  defp insert_routine_billing_events do
+    invoices = [
+      {AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios.invoice_id(),
+       ~U[2026-11-24 14:59:12.000000Z]},
+      {AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios.partial_invoice_id(),
+       ~U[2026-11-05 11:51:32.000000Z]},
+      {PaymentPageScenarios.invoice_id(), ~U[2026-10-28 13:57:47.000000Z]}
+    ]
+
+    for {id, created_at} <- invoices do
+      invoice = TestRepo.get!(Invoice, id)
+
+      insert_sample_event(
+        %{
+          type: "invoice.created",
+          actor_type: "system",
+          subject_type: "Invoice",
+          subject_id: id,
+          data: %{
+            "invoice_number" => invoice.number,
+            "amount_due_minor" => invoice.amount_due_minor,
+            "currency" => invoice.currency
+          }
+        },
+        created_at
+      )
+    end
+
+    partial_id = AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios.partial_invoice_id()
+    partial = TestRepo.get!(Invoice, partial_id)
+
+    insert_sample_event(
+      %{
+        type: "invoice.finalized",
+        actor_type: "system",
+        subject_type: "Invoice",
+        subject_id: partial_id,
+        data: %{
+          "invoice_number" => partial.number,
+          "amount_due_minor" => partial.amount_due_minor,
+          "currency" => partial.currency
+        }
+      },
+      partial.finalized_at
+    )
+
+    previous = PaymentPageScenarios.previous_payment_fixture()
+
+    insert_sample_event(
+      %{
+        type: "charge.succeeded",
+        actor_type: "webhook",
+        actor_id: previous.last_stripe_event_id,
+        subject_type: "Charge",
+        subject_id: previous.id,
+        data: %{"amount_cents" => previous.amount_cents, "currency" => previous.currency}
+      },
+      previous.inserted_at
+    )
+  end
+
+  defp insert_sample_event(attrs, recorded_at) do
+    attrs
+    |> Accrue.Events.Event.changeset()
+    |> Ecto.Changeset.put_change(:inserted_at, recorded_at)
+    |> TestRepo.insert!()
+  end
+
+  defp insert_routine_webhook_deliveries do
+    # Seven renewals around Riverside Dental's incident. Each Stripe event
+    # follows the same invoice from finalization through settlement.
+    renewals = [
+      {37, 9_900, ~U[2026-04-14 13:18:56.000000Z], 44},
+      {38, 14_900, ~U[2026-04-14 14:55:27.000000Z], 36},
+      {39, 18_900, ~U[2026-04-14 18:11:06.000000Z], 58},
+      {40, 12_500, ~U[2026-04-15 09:26:42.000000Z], 39},
+      {44, 16_900, ~U[2026-04-15 13:22:17.000000Z], 51},
+      {45, 24_900, ~U[2026-04-16 12:44:29.000000Z], 42},
+      {46, 9_900, ~U[2026-04-16 15:06:13.000000Z], 66}
+    ]
+
+    Enum.each(renewals, fn {number, amount, starts_at, settlement_seconds} ->
+      invoice_number = "INV-2026-" <> String.pad_leading(Integer.to_string(number), 4, "0")
+      invoice_ref = webhook_fixture_reference("in", invoice_number)
+
+      lifecycle = [
+        {"invoice.created", "draft", 0},
+        {"invoice.finalized", "open", 11}
+      ]
+
+      collection =
+        if number == 40 do
+          [
+            {"invoice.payment_failed", "open", settlement_seconds},
+            {"invoice.paid", "paid", 2_240}
+          ]
+        else
+          [{"invoice.paid", "paid", settlement_seconds}]
+        end
+
+      for {type, invoice_status, offset} <- lifecycle ++ collection do
+        seed_key = "#{invoice_number}:#{type}"
+        reference = webhook_fixture_reference("evt", seed_key)
+        received_at = DateTime.add(starts_at, offset, :second)
+
+        payload = %{
+          "id" => reference,
+          "object" => "event",
+          "type" => type,
+          "livemode" => true,
+          "data" => %{
+            "object" => %{
+              "id" => invoice_ref,
+              "number" => if(invoice_status != "draft", do: invoice_number),
+              "object" => "invoice",
+              "status" => invoice_status,
+              "currency" => "usd",
+              "billing_reason" => "subscription_cycle",
+              "amount_due" => amount,
+              "amount_paid" => if(invoice_status == "paid", do: amount, else: 0)
+            }
+          }
+        }
+
+        TestRepo.insert!(%Accrue.Webhook.WebhookEvent{
+          id: :crypto.hash(:sha256, seed_key) |> binary_part(0, 16) |> Ecto.UUID.load!(),
+          processor: "stripe",
+          processor_event_id: reference,
+          type: type,
+          status: :succeeded,
+          endpoint: :default,
+          livemode: true,
+          received_at: received_at,
+          processed_at: DateTime.add(received_at, 2, :second),
+          raw_body: Jason.encode!(payload),
+          data: %{"payload" => payload}
+        })
+      end
+    end)
+  end
+
+  defp webhook_fixture_reference(prefix, key) do
+    suffix =
+      :crypto.hash(:sha256, "#{prefix}:#{key}")
+      |> Base.encode64(padding: false)
+      |> String.replace(["+", "/"], "")
+      |> binary_part(0, 18)
+
+    prefix <> "_" <> suffix
   end
 
   defp insert_commercial_fixtures do
@@ -495,7 +658,7 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
 
     fixtures = [
       {commercial.annual_coupon_id(), "Annual discount", "annual-plan-15", 1_500},
-      {commercial.empty_codes_coupon_id(), "Coupon without codes", "new-practice-welcome", nil},
+      {commercial.empty_codes_coupon_id(), "New practice welcome", "new-practice-welcome", 2_500},
       {commercial.boundary_coupon_id(), "One minor unit", "coupon_storybook_boundary", 1},
       {commercial.long_coupon_id(),
        "<script>phase256-commercial-coupon 顧客🧾" <> String.duplicate("契約🧾", 14) <> "</script>",
@@ -518,8 +681,8 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
             duration: "repeating",
             duration_in_months: 12,
             max_redemptions: nil,
-            times_redeemed: 0,
-            valid: false,
+            times_redeemed: if(id == commercial.annual_coupon_id(), do: 3, else: 0),
+            valid: id == commercial.empty_codes_coupon_id(),
             metadata: %{},
             data: %{},
             lock_version: 1
@@ -534,7 +697,7 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
           processor_id: "promo_1Rq9T2Km4Nv7Lp8X",
           code: "ANNUAL15",
           coupon_id: commercial.annual_coupon_id(),
-          active: true,
+          active: false,
           max_redemptions: nil,
           times_redeemed: 3,
           expires_at: nil,
@@ -543,6 +706,28 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
           lock_version: 1
         })
       )
+
+    for %{coupon: coupon, code: code} <- commercial.active_promotion_offers() do
+      coupon_attributes =
+        Map.merge(
+          %{
+            processor: "stripe",
+            currency: "usd",
+            valid: true,
+            times_redeemed: code.times_redeemed
+          },
+          coupon
+        )
+
+      {:ok, _coupon} =
+        TestRepo.insert(Coupon.changeset(%Coupon{id: coupon.id}, coupon_attributes))
+
+      code_attributes =
+        Map.merge(%{processor: "stripe", coupon_id: coupon.id, active: true}, code)
+
+      {:ok, _code} =
+        TestRepo.insert(PromotionCode.changeset(%PromotionCode{id: code.id}, code_attributes))
+    end
 
     extra_codes = [
       {"3cb9d588-e6fc-4a5f-8da0-2f1d570ca844", "INACTIVE20", "promo_storybook_inactive",

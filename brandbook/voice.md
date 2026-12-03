@@ -153,7 +153,7 @@ CTAs are literal next-actions (D-11). Dev-tool norm: "Get started" reads as a do
 
 ### Sub-CTA spec string
 
-`MIT · Elixir 1.17+ · Phoenix 1.8+`
+`MIT license. Requires Elixir 1.17+ and Phoenix 1.8+.`
 
 ### Banned CTAs
 

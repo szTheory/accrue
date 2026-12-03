@@ -9,18 +9,21 @@ defmodule AccrueAdmin.Storybook.Flows.CustomerBilling do
   alias PhoenixStorybook.Stories.Variation
 
   @step_copy %{
+    "customer-browse" =>
+      {"Open Customers",
+       "Open the Stripe billing account in the selected organization, then check its billing contact against the support request."},
     "customer-entry" =>
       {"Find Riverside Dental’s customer record",
-       "Search for Riverside Dental and match the billing contact before opening the customer record."},
+       "Search by billing@riverside-dental.example and confirm the provider customer ID before opening the record."},
     "customer-review" =>
       {"Confirm the customer’s billing owner",
-       "Check the billing owner and related records so the subscription you open belongs to the customer who contacted you."},
+       "Check the selected organization and the customer’s three subscriptions. Keep each provider ID with its own status and billing period."},
     "subscription-queue" =>
-      {"Find the subscription from the request",
-       "Open the subscription list for this customer and match the plan and status to the support request."},
+      {"Match the requested subscription",
+       "Open this customer’s subscription list and find the past-due provider subscription named in the request. Compare its price and current period with the other services."},
     "action-review" =>
       {"Review which subscription will end now",
-       "Check the subscription, customer and timing before canceling. This action ends the subscription immediately once it succeeds."},
+       "On the subscription, choose More actions, then Cancel immediately. Confirm that the request names the right subscription and customer before ending access."},
     "step-up" =>
       {"Verify your identity to cancel",
        "The host asks you to verify your identity before the cancellation can be sent. Check that the request still names the intended subscription."},
@@ -98,7 +101,7 @@ defmodule AccrueAdmin.Storybook.Flows.CustomerBilling do
       entry_id="flow.customer-subscription-investigation"
       id="flow-customer-subscription"
       title="Investigate a subscription cancellation"
-      intro="Riverside Dental asks to cancel a subscription. Match the request to the right plan, then see how to handle each possible outcome."
+      intro="Riverside Dental asks to cancel provider subscription sub_P4mV8kL2qR6nT9. Match it to the past-due record among the customer’s other services, then review each possible outcome."
       return_id="flow-customer-subscription-return"
       return_href={@return_href}
       return_label="Return to Riverside Dental subscriptions"
@@ -108,7 +111,11 @@ defmodule AccrueAdmin.Storybook.Flows.CustomerBilling do
     """
   end
 
-  defp render_step(%{entry_id: entry_id, state: state}, investigation_context, queue_projection)
+  defp render_step(
+         %{id: step_id, entry_id: entry_id, state: state},
+         investigation_context,
+         queue_projection
+       )
        when entry_id in @flow_catalog_entries do
     step_context =
       if entry_id == queue_projection.entry_id and to_string(state) == queue_projection.state do
@@ -129,6 +136,9 @@ defmodule AccrueAdmin.Storybook.Flows.CustomerBilling do
       },
       []
     )
+    |> Floki.parse_fragment!()
+    |> AdminCatalogStory.scope_preview_ids(step_id)
+    |> Floki.raw_html()
   end
 
   defp render_step(%{entry_id: entry_id}, _investigation_context, _queue_projection),

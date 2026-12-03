@@ -279,8 +279,8 @@ defmodule AccrueAdmin.CopyTest do
           Copy.webhooks_list_loading_label()
         ],
         labels: [
-          Copy.webhooks_list_default_lens_label(),
-          Copy.webhooks_list_all_lens_label()
+          Copy.webhook_endpoint_label(:default, "stripe"),
+          Copy.webhook_endpoint_label(:connect, "stripe")
         ],
         result_label: Copy.webhooks_list_result_label_pair()
       },
@@ -476,7 +476,8 @@ defmodule AccrueAdmin.CopyTest do
 
       assert Enum.uniq(headings) == headings
       assert Enum.uniq(bodies) == bodies
-      assert copies.filtered_empty.body =~ "reset the filters"
+      next_step = if resource == :customers, do: "change the filters", else: "reset the filters"
+      assert copies.filtered_empty.body =~ next_step
       assert copies.permission_denied.body =~ "organization org_phase199"
       assert copies.loading.heading =~ "Loading"
       assert copies.error.heading =~ "could not load"
@@ -560,8 +561,8 @@ defmodule AccrueAdmin.CopyTest do
         "Copy.resource_state_copy(:dunning"
       ],
       "lib/accrue_admin/live/coupon_live.ex" => [
-        "AccrueAdmin.Copy.resource_state_copy(:coupons",
-        "AccrueAdmin.Copy.resource_state_copy(:promotion_codes"
+        "AccrueAdmin.Copy.coupon_detail_promotion_codes_description()",
+        "AccrueAdmin.Copy.coupon_detail_promotion_codes_empty()"
       ],
       "lib/accrue_admin/live/promotion_code_live.ex" => [
         "AccrueAdmin.Copy.resource_state_copy(:promotion_codes",

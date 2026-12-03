@@ -6,7 +6,9 @@ if Mix.env() != :prod do
 
     alias Accrue.Billing.Invoice
     alias Accrue.Events.Event
-    alias AccrueAdmin.{OwnerScope, ScopedPath, TestRepo}
+    alias AccrueAdmin.{Copy, OwnerScope, ScopedPath, TestRepo}
+    alias AccrueAdmin.Live.WebhooksLive
+    alias AccrueAdmin.Queries.{Events, Webhooks}
     alias AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios
     alias AccrueAdmin.Storybook.PaymentPageScenarios
 
@@ -19,6 +21,7 @@ if Mix.env() != :prod do
     @paid_invoice_story_href "../pages/audit_delivery?tab=event_invoice_subject"
     @webhook_id "9dfd4730-3b71-4c8f-8454-3a2214c1e2e4"
     @webhook_succeeded_id "a4f66a77-68ec-4348-910e-a6949254f032"
+    @webhook_finalized_id "dceb28d3-9630-4d94-8ebc-0933fc2d5123"
     @webhook_long_id "a82e1c73-6330-41a9-b274-cd3a93f4541c"
     @webhook_duplicate_a_id "ab2e0dec-6b89-49eb-a4d4-45ac2bea290c"
     @webhook_duplicate_b_id "b6e71778-c6a0-40f9-b7e3-673d33daf0ae"
@@ -29,6 +32,69 @@ if Mix.env() != :prod do
     @webhook_flow_id "flow.webhook-recovery"
     @event_long_type "admin.audit.delivery_observed.顧客🧾" <> String.duplicate("契約🧾", 8)
     @owner_id "4472027c-6022-476b-b41d-3d79a994578f"
+
+    defmodule OrdinaryWebhooks do
+      @moduledoc false
+      @behaviour AccrueAdmin.Queries.Behaviour
+
+      alias AccrueAdmin.Queries.Webhooks
+      alias AccrueAdmin.Storybook.AdminCatalogAuditDeliveryScenarios
+
+      @impl true
+      defdelegate decode_filter(params), to: Webhooks
+
+      @impl true
+      defdelegate encode_filter(filter), to: Webhooks
+
+      @impl true
+      def list(opts), do: Webhooks.list(with_ordinary_filter(opts))
+
+      @impl true
+      def count_newer_than(opts), do: Webhooks.count_newer_than(with_ordinary_filter(opts))
+
+      def distinct_types(scope, filter), do: Webhooks.distinct_types(scope, ordinary_filter(filter))
+      def status_counts(scope, filter), do: Webhooks.status_counts(scope, ordinary_filter(filter))
+
+      defp with_ordinary_filter(opts),
+        do: Keyword.update(opts, :filter, ordinary_filter(%{}), &ordinary_filter/1)
+
+      defp ordinary_filter(filter) do
+        Map.put(filter, :exclude_ids, AdminCatalogAuditDeliveryScenarios.stress_webhook_ids())
+      end
+    end
+
+    defmodule OrdinaryEvents do
+      @moduledoc false
+      @behaviour AccrueAdmin.Queries.Behaviour
+
+      alias AccrueAdmin.Queries.Events
+      alias AccrueAdmin.Storybook.AdminCatalogAuditDeliveryScenarios
+
+      @impl true
+      defdelegate decode_filter(params), to: Events
+
+      @impl true
+      defdelegate encode_filter(filter), to: Events
+
+      @impl true
+      def list(opts), do: Events.list(with_ordinary_filter(opts))
+
+      @impl true
+      def count_newer_than(opts), do: Events.count_newer_than(with_ordinary_filter(opts))
+
+      def scoped_base_query(scope), do: Events.scoped_base_query(scope, ordinary_filter(%{}))
+
+      defp with_ordinary_filter(opts),
+        do: Keyword.update(opts, :filter, ordinary_filter(%{}), &ordinary_filter/1)
+
+      defp ordinary_filter(filter),
+        do:
+          Map.put(
+            filter,
+            :exclude_webhook_delivery_ids,
+            AdminCatalogAuditDeliveryScenarios.stress_webhook_ids()
+          )
+    end
 
     @doc "Validates one catalog entry and state without granting authority or triggering effects."
     def attributes(entry_id, state) when is_binary(entry_id) do
@@ -44,6 +110,7 @@ if Mix.env() != :prod do
 
         {@event_collection_id, state}
         when state in [
+               "browse",
                "loading",
                "empty",
                "summary_unavailable",
@@ -73,6 +140,8 @@ if Mix.env() != :prod do
 
         {@webhook_collection_id, state}
         when state in [
+               "all",
+               "browse",
                "default",
                "loading",
                "empty",
@@ -92,6 +161,8 @@ if Mix.env() != :prod do
         when state in [
                "default",
                "replay_confirmation",
+               "replay_verification",
+               "replay_queued",
                "non_replayable",
                "unavailable",
                "ambiguous",
@@ -197,7 +268,6 @@ if Mix.env() != :prod do
         drawer_action_type: nil,
         pending_action: nil,
         pending_remove_item: nil,
-        raw_json_loaded?: false,
         related_items: paid_invoice_related_items(invoice, mount_path, scope, origin),
         return_label: "Return to Events",
         return_path: return_path,
@@ -229,11 +299,15 @@ if Mix.env() != :prod do
       %{
         default: @webhook_id,
         succeeded: @webhook_succeeded_id,
+        finalized: @webhook_finalized_id,
         long: @webhook_long_id,
         duplicate_a: @webhook_duplicate_a_id,
         duplicate_b: @webhook_duplicate_b_id
       }
     end
+
+    @doc false
+    def stress_webhook_ids, do: [@webhook_long_id, @webhook_duplicate_a_id, @webhook_duplicate_b_id]
 
     @doc "Returns the organization reference used only by the synthetic fixture."
     def fixture_owner_id, do: @owner_id
@@ -244,12 +318,11 @@ if Mix.env() != :prod do
     @doc "Long Unicode event type reserved for escaped-content coverage."
     def long_event_type, do: @event_long_type
 
-    @doc "Long Unicode processor event ID reserved for escaped-content coverage."
-    def long_processor_event_id,
-      do: "evt_<script>顧客🧾" <> String.duplicate("contract-契約🧾-", 12) <> "</script>"
+    @doc "Full-length Stripe event ID used for narrow screen review."
+    def long_processor_event_id, do: "evt_1Qv6TZk7Rx4Mn2KpJ9Nc5BaX"
 
-    @doc "Shared processor event label for distinct duplicate-label fixtures."
-    def duplicate_processor_event_id, do: "evt_duplicate_display_label"
+    @doc "Shared event ID for deliveries to different endpoints."
+    def duplicate_processor_event_id, do: "evt_1Qw2XpK7Rm3Bn9Lc"
 
     @doc "Event type reserved for the named long-content webhook fixture."
     def long_webhook_type, do: @webhook_long_type
@@ -272,8 +345,13 @@ if Mix.env() != :prod do
     end
 
     defp event_collection_assigns(state, mount_path, scope) do
+      query = if state in ["long_content", "duplicate_labels"], do: Events, else: OrdinaryEvents
+
       params =
         case state do
+          "browse" ->
+            %{}
+
           "loading" ->
             %{"view" => "all", "type" => @event_type, "phase197_state" => "loading-skeleton"}
 
@@ -306,7 +384,8 @@ if Mix.env() != :prod do
         current_owner_scope: scope,
         params: params,
         table_path: path,
-        summary: if(state == "summary_unavailable", do: :unavailable, else: event_summary(scope))
+        storybook_query_module: query,
+        summary: if(state == "summary_unavailable", do: :unavailable, else: event_summary(scope, query))
       }
     end
 
@@ -388,7 +467,9 @@ if Mix.env() != :prod do
     end
 
     defp webhook_collection_assigns(state, mount_path, scope) do
-      params = webhook_params(state)
+      params = state |> webhook_params() |> WebhooksLive.collection_params()
+      filters = Webhooks.decode_filter(params)
+      query = if state in ["long_content", "duplicate_labels"], do: Webhooks, else: OrdinaryWebhooks
 
       path =
         ScopedPath.build(
@@ -410,7 +491,9 @@ if Mix.env() != :prod do
         current_owner_scope: scope,
         params: params,
         table_path: path,
-        summary: webhook_summary(scope),
+        storybook_query_module: query,
+        storybook_event_types: query.distinct_types(scope, Map.take(filters, [:livemode])),
+        status_counts: query.status_counts(scope, filters),
         flashes: [],
         bulk_replay_result:
           if(state == "replay_result_unknown",
@@ -445,19 +528,27 @@ if Mix.env() != :prod do
 
     defp webhook_detail_assigns(state, mount_path, scope) do
       ids = webhook_fixture_ids()
+    verifying? = state == "replay_verification"
 
       selected_id =
         case state do
-          "non_replayable" -> ids.succeeded
+          state when state in ["non_replayable", "activity_empty"] -> ids.succeeded
           "long_content" -> ids.long
           "duplicate_labels" -> ids.duplicate_a
           _ -> ids.default
         end
 
       webhook =
-        if state in ["unavailable", "ambiguous"],
-          do: nil,
-          else: TestRepo.get!(Accrue.Webhook.WebhookEvent, selected_id)
+        cond do
+          state in ["unavailable", "ambiguous"] ->
+            nil
+
+          state == "replay_queued" ->
+            %{TestRepo.get!(Accrue.Webhook.WebhookEvent, selected_id) | status: :received}
+
+          true ->
+            TestRepo.get!(Accrue.Webhook.WebhookEvent, selected_id)
+        end
 
       derived_events = if webhook, do: derived_events(webhook.id), else: []
       return_params = %{"status" => "failed,dead", "type" => "invoice.payment_failed"}
@@ -477,33 +568,28 @@ if Mix.env() != :prod do
         requested_webhook_id: selected_id,
         webhook: webhook,
         return_destination: return_destination,
-        attempt_history:
-          if(state == "default",
-            do: [
-              %Oban.Job{
-                id: 1042,
-                state: "discarded",
-                attempt: 25,
-                max_attempts: 25,
-                inserted_at: ~U[2026-04-15 10:00:03Z],
-                attempted_at: ~U[2026-04-28 10:21:00Z],
-                discarded_at: ~U[2026-04-28 10:21:30Z],
-                errors: [%{"error" => "Connection timed out while processing the event"}]
-              }
-            ],
+        attempt_history: webhook_attempts(state),
+        derived_events: derived_events,
+        flashes:
+          if(state == "replay_queued",
+            do: [Copy.webhook_replay_queued_notice()],
             else: []
           ),
-        derived_events: derived_events,
-        related_items: related_items(mount_path, scope, derived_events),
-        flashes: [],
-        timeline_events_loaded?: state in ["default", "activity_empty"],
-        raw_json_loaded?: state == "raw_payload",
         drawer_action_type: if(state == "replay_confirmation", do: "replay", else: nil),
         pending_replay:
           if(state == "replay_confirmation", do: %{webhook_id: selected_id}, else: nil),
-        step_up_pending: false,
-        step_up_challenge: nil,
+        step_up_pending: verifying?,
+        step_up_challenge: if(verifying?, do: %{kind: :totp}),
         step_up_error: nil,
+        replay_verification_preview:
+          if(verifying?,
+            do: %{
+              fragment: "#webhook-verification",
+              return_to: "#webhook-confirmation",
+              next: "#webhook-outcome",
+              code: "123456"
+            }
+          ),
         detail_unavailable?: state == "unavailable",
         replay_state:
           cond do
@@ -514,6 +600,38 @@ if Mix.env() != :prod do
           end
       }
     end
+
+    defp webhook_attempts("replay_queued") do
+      webhook_attempts("default") ++
+        [
+          %Oban.Job{
+            id: 1043,
+            state: "available",
+            attempt: 0,
+            max_attempts: 25,
+            inserted_at: ~U[2026-04-28 10:28:00Z]
+          }
+        ]
+    end
+
+    defp webhook_attempts(state) when state in ["default", "replay_confirmation"] do
+      [
+        %Oban.Job{
+          id: 1042,
+          state: "discarded",
+          attempt: 25,
+          max_attempts: 25,
+          inserted_at: ~U[2026-04-15 10:00:03Z],
+          attempted_at: ~U[2026-04-28 10:21:00Z],
+          discarded_at: ~U[2026-04-28 10:21:30Z],
+          errors: [%{"error" => "Connection timed out while processing the event"}]
+        }
+      ]
+    end
+
+    defp webhook_attempts(_state), do: []
+
+    defp webhook_params("all"), do: %{}
 
     defp webhook_params(state) do
       case state do
@@ -534,24 +652,17 @@ if Mix.env() != :prod do
           %{"status" => "failed,dead", "type" => "invoice.payment_failed"}
 
         "long_content" ->
-          %{"view" => "all", "type" => @webhook_long_type}
+          %{"livemode" => "false", "type" => @webhook_long_type}
 
         "duplicate_labels" ->
-          %{"view" => "all", "type" => @webhook_duplicate_type}
+          %{"livemode" => "false", "type" => @webhook_duplicate_type}
+
+        "browse" ->
+          %{"status" => "failed,dead", "livemode" => "true"}
 
         _ ->
           %{"status" => "failed,dead"}
       end
-    end
-
-    defp webhook_summary(scope) do
-      %{
-        received_count: AccrueAdmin.Queries.Webhooks.count(scope),
-        blocked_count: AccrueAdmin.Queries.Webhooks.count(scope, %{status: [:failed, :dead]}),
-        dead_count: AccrueAdmin.Queries.Webhooks.count(scope, %{status: :dead}),
-        replayed_count: AccrueAdmin.Queries.Webhooks.count(scope, %{status: :replayed}),
-        livemode_count: AccrueAdmin.Queries.Webhooks.count(scope, %{livemode: true})
-      }
     end
 
     defp derived_events(webhook_id) do
@@ -561,17 +672,6 @@ if Mix.env() != :prod do
           order_by: [asc: event.inserted_at, asc: event.id]
         )
       )
-    end
-
-    defp related_items(mount_path, scope, events) do
-      Enum.map(events, fn event ->
-        %{
-          icon: :events,
-          label: "Event",
-          value: event.type,
-          href: ScopedPath.build(mount_path, "/events/#{event.id}", scope)
-        }
-      end)
     end
 
     defp event_record!("long_content") do
@@ -646,31 +746,15 @@ if Mix.env() != :prod do
       ]
     end
 
-    defp event_summary(scope) do
-      base = AccrueAdmin.Queries.Events.scoped_base_query(scope)
-      day_ago = DateTime.add(DateTime.utc_now(), -86_400, :second)
+    defp event_summary(scope, query) do
+      base = query.scoped_base_query(scope)
 
       %{
         total_count: TestRepo.aggregate(base, :count, :id),
-        webhook_linked_count:
-          base
-          |> where(
-            [event],
-            not is_nil(event.caused_by_webhook_event_id) or event.subject_type == "WebhookEvent"
-          )
-          |> TestRepo.aggregate(:count, :id),
         admin_count:
           base
           |> where([event], event.actor_type == "admin")
-          |> TestRepo.aggregate(:count, :id),
-        last_day_count:
-          base
-          |> where([event], event.inserted_at >= ^day_ago)
-          |> TestRepo.aggregate(:count, :id),
-        unique_subject_types:
-          TestRepo.one(
-            from(event in base, select: count(fragment("distinct ?", event.subject_type)))
-          )
+          |> TestRepo.aggregate(:count, :id)
       }
     end
 

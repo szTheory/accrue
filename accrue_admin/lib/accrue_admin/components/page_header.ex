@@ -19,7 +19,6 @@ defmodule AccrueAdmin.Components.PageHeader do
   attr(:rest, :global)
 
   slot(:description)
-  slot(:stat_strip)
   slot(:actions)
   slot(:filter_toolbar)
 
@@ -44,10 +43,6 @@ defmodule AccrueAdmin.Components.PageHeader do
             <%= render_slot(@actions) %>
           </div>
         </div>
-      </div>
-
-      <div :if={@stat_strip != []} class="ax-page-header-stat-strip">
-        <%= render_slot(@stat_strip) %>
       </div>
 
       <div :if={@filter_toolbar != []} class="ax-page-header-filter-toolbar" data-ax-page-filter-toolbar>

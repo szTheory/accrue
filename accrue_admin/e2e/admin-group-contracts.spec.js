@@ -498,11 +498,10 @@ async function assertRepresentativeRoute(page, route) {
   }
 
   if (route.category === "overlay-path") {
-    // Webhook detail moved to the shared PageHeader with its own group id (e6f39cef, 247-04).
-    await expect(groupLocator(page, "webhook-detail-header").first()).toBeVisible();
+    await expect(groupLocator(page, "detail-header-metadata-actions").first()).toBeVisible();
     await expect(page.locator('[data-role="webhook-observed-status"]').first()).toBeVisible();
     await expect(page.locator('[data-role="replay-single"]').first()).toBeVisible();
-    await expect(page.getByText(/Queues another delivery attempt\. Queue acceptance does not confirm processing\.|Replay is unavailable/i).first()).toBeVisible();
+    await expect(page.locator('[data-role="webhook-page-header"]')).toContainText("Last error");
     return;
   }
 

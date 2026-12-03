@@ -15,7 +15,7 @@ defmodule AccrueAdmin.Storybook.Groups.SubscriptionsCollection do
 
   def component, do: SubscriptionCollection
 
-  def template, do: PreviewSurface.variation_template()
+  def template, do: PreviewSurface.variation_template(width: :full)
 
   def attributes do
     [
@@ -57,52 +57,52 @@ defmodule AccrueAdmin.Storybook.Groups.SubscriptionsCollection do
     [
       %Variation{
         id: :new_host_empty,
-        description: "New-host first-run empty collection.",
+        description: "First subscription has yet to be created",
         attributes: %{collection_state: :new_host_empty}
       },
       %Variation{
         id: :filtered_empty,
-        description: "Filtered collection with no matching source rows.",
+        description: "Search returns no subscriptions",
         attributes: %{collection_state: :filtered_empty}
       },
       %Variation{
         id: :queue_empty,
-        description: "Empty production risk queue with its view-all recovery.",
+        description: "No past-due or ending subscriptions",
         attributes: %{collection_state: :queue_empty}
       },
       %Variation{
         id: :one_row,
-        description: "One launch-derived subscription row in the production collection.",
+        description: "A research team has one subscription",
         attributes: %{scenario: :launch, collection_state: :one_row}
       },
       %Variation{
         id: :multiple_rows,
-        description: "Multiple source-derived subscriptions in production order.",
+        description: "Browse the subscriptions for two research teams",
         attributes: %{collection_state: :multiple_rows}
       },
       %Variation{
         id: :page_boundary,
-        description: "A real one-row page with the production cursor continuation.",
+        description: "Continue to the next page",
         attributes: %{collection_state: :page_boundary}
       },
       %Variation{
         id: :loading,
-        description: "The existing settled loading-skeleton fixture.",
+        description: "Wait for subscriptions to load",
         attributes: %{collection_state: :loading}
       },
       %Variation{
         id: :unavailable,
-        description: "Initial list read failure with production recovery.",
+        description: "Retry when subscriptions fail to load",
         attributes: %{collection_state: :unavailable}
       },
       %Variation{
         id: :partial_cursor_error,
-        description: "A next-page read failure with retained rows and retry.",
+        description: "Retry the next page while keeping loaded subscriptions",
         attributes: %{collection_state: :partial_cursor_error}
       },
       %Variation{
         id: :incomplete_projection,
-        description: "A source projection with unavailable amount evidence.",
+        description: "A subscription is missing billing details",
         attributes: %{collection_state: :incomplete_projection}
       }
     ]

@@ -275,7 +275,7 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
     refute row_text =~ "Harbor Market"
     assert row_text =~ "charges enabled"
     assert row_text =~ "Override saved"
-    assert row_text =~ "US · owner@example.com"
+    assert row_text =~ "US, owner@example.com"
 
     assert length(
              Floki.find(
@@ -420,7 +420,7 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
     all_document = Floki.parse_document!(all_html)
     [all_current] = Floki.find(all_document, "nav[data-ax-view-nav] a[aria-current='page']")
 
-    assert Floki.text(all_current) |> String.trim() == "All accounts"
+    assert Floki.text(all_current) |> String.trim() == "All accounts (2)"
     refute all_html =~ "Review all connected accounts and their stored readiness."
 
     willow_row = Floki.find(all_document, "tr[data-row-id='#{willow.id}']") |> List.first()
@@ -528,9 +528,9 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
 
     assert {:ok, _view, html} = live(conn, contract.route)
 
-    assert html =~ ~s(data-ax-filter-chips)
+    refute html =~ ~s(data-ax-filter-chips)
     assert html =~ contract.default_lens.label
-    assert html =~ "All accounts"
+    assert html =~ "All accounts ("
     assert html =~ ~s(data-ax-result-count)
     assert html =~ "Showing"
     assert html =~ "connected accounts"
@@ -553,7 +553,7 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
 
     assert {:ok, _view, html} = live(conn, contract.route <> "?view=all")
 
-    assert html =~ "All accounts"
+    assert html =~ "All accounts ("
     assert html =~ "acct_match"
     assert html =~ "acct_other"
   end
@@ -579,26 +579,10 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
     assert {:ok, _view, html} = live(conn, "/billing/connect")
 
-    stats =
-      html
-      |> Floki.parse_document!()
-      |> Floki.find(".ax-stat")
-      |> Enum.map(fn stat ->
-        {
-          stat |> Floki.find(".ax-stat-label") |> Floki.text() |> String.trim(),
-          stat |> Floki.find(".ax-stat-value") |> Floki.text() |> String.trim()
-        }
-      end)
-      |> Map.new()
-
     assert html =~ contract.states.queue_empty
-    assert html =~ "Current-scope stored account context"
-    assert html =~ Copy.connect_accounts_kpi_meta_all_accounts()
-    assert html =~ Copy.connect_accounts_kpi_meta_capability_onboarding()
-    assert html =~ Copy.connect_accounts_kpi_meta_platform_fee_override()
-    assert stats[Copy.connect_accounts_kpi_label_accounts()] == "1"
-    assert stats[Copy.connect_accounts_kpi_label_charges_enabled()] == "1"
-    assert stats[Copy.connect_accounts_kpi_label_overrides()] == "0"
+    refute html =~ "ax-stat-strip"
+    assert html =~ "All accounts (1)"
+    assert charges_enabled_label(html) == "Enabled (1)"
     refute html =~ "Showing 0 connected accounts"
   end
 
@@ -636,7 +620,7 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
     assert reset_params == %{"needs_attention" => "true", "org" => "allowed-org"}
   end
 
-  test "connect organization scope limits rows and KPI counts", %{conn: conn} do
+  test "connect organization scope limits rows and filter counts", %{conn: conn} do
     org_id = Ecto.UUID.generate()
 
     allowed =
@@ -680,21 +664,8 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
     refute html =~ "acct_org_denied"
     assert html =~ "/billing/connect/#{allowed.id}?org=allowed-org"
 
-    stats =
-      html
-      |> Floki.parse_document!()
-      |> Floki.find(".ax-stat")
-      |> Enum.map(fn stat ->
-        {
-          stat |> Floki.find(".ax-stat-label") |> Floki.text() |> String.trim(),
-          stat |> Floki.find(".ax-stat-value") |> Floki.text() |> String.trim()
-        }
-      end)
-      |> Map.new()
-
-    assert stats[Copy.connect_accounts_kpi_label_accounts()] == "1"
-    assert stats[Copy.connect_accounts_kpi_label_charges_enabled()] == "1"
-    assert stats[Copy.connect_accounts_kpi_label_overrides()] == "1"
+    assert html =~ "All accounts (1)"
+    assert charges_enabled_label(html) == "Enabled (1)"
   end
 
   test "distinguishes connect populated, first-run-empty, filtered-empty, queue-empty, and loading states",
@@ -807,7 +778,7 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
     form = Floki.find(parsed, "[data-role='filter-form']") |> hd()
 
     [search_label] = Floki.find(form, "label[for='connect-accounts-filter-q']")
-    assert Floki.text(search_label) |> String.trim() == "Search connected accounts"
+    assert Floki.text(search_label) |> String.trim() == "Search"
     assert html =~ "Charges"
     assert html =~ "Payouts"
     assert html =~ "Account type"
@@ -829,14 +800,14 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
 
     assert Enum.map(Floki.find(nav, "a"), &(Floki.text(&1) |> String.trim())) == [
              "Needs attention",
-             "All accounts"
+             "All accounts (2)"
            ]
 
     [current_preset] = Floki.find(nav, "a[aria-current='page']")
-    assert Floki.text(current_preset) |> String.trim() == "All accounts"
+    assert Floki.text(current_preset) |> String.trim() == "All accounts (2)"
 
     assert Floki.attribute(hd(Floki.find(form, "#connect-accounts-filter-q")), "placeholder") == [
-             "Stripe account ID, email, or owner ID"
+             "Stripe account ID or email"
            ]
 
     assert Floki.attribute(hd(Floki.find(form, "#connect-accounts-filter-type")), "value") == [
@@ -874,7 +845,7 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
 
     for {path, expected_current} <- [
           {"/billing/connect", "Needs attention"},
-          {"/billing/connect?view=all", "All accounts"}
+          {"/billing/connect?view=all", "All accounts (2)"}
         ] do
       assert {:ok, _view, html} = live(conn, path)
       document = Floki.parse_document!(html)
@@ -884,7 +855,7 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
 
       assert Enum.map(Floki.find(nav, "a"), &(Floki.text(&1) |> String.trim())) == [
                "Needs attention",
-               "All accounts"
+               "All accounts (2)"
              ]
 
       [current] = Floki.find(nav, "a[aria-current='page']")
@@ -985,7 +956,7 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
            }
   end
 
-  test "provider boolean filters and KPI counts use observations stored in account data", %{
+  test "provider boolean filters and their counts use observations stored in account data", %{
     conn: conn
   } do
     insert_account(%{
@@ -1014,19 +985,7 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
 
     assert {:ok, _view, all_html} = live(all_conn, "/billing/connect?view=all")
 
-    stats =
-      all_html
-      |> Floki.parse_document!()
-      |> Floki.find(".ax-stat")
-      |> Enum.map(fn stat ->
-        {
-          stat |> Floki.find(".ax-stat-label") |> Floki.text() |> String.trim(),
-          stat |> Floki.find(".ax-stat-value") |> Floki.text() |> String.trim()
-        }
-      end)
-      |> Map.new()
-
-    assert stats[Copy.connect_accounts_kpi_label_charges_enabled()] == "1"
+    assert charges_enabled_label(all_html) == "Enabled (1)"
   end
 
   test "connect list labels the stored Stripe snapshot separately from the local fee override", %{
@@ -1058,12 +1017,12 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
       {
         "acct_mixed_false_unknown",
         %{"charges_enabled" => false},
-        "Last stored Stripe snapshot: charges disabled · Unknown · Unknown"
+        "Last stored Stripe snapshot: charges disabled, Unknown, Unknown"
       },
       {
         "acct_mixed_true_unknown",
         %{"charges_enabled" => true},
-        "Last stored Stripe snapshot: charges enabled · Unknown · Unknown"
+        "Last stored Stripe snapshot: charges enabled, Unknown, Unknown"
       },
       {"acct_all_observations_missing", %{}, "Last stored Stripe snapshot: unknown"}
     ]
@@ -1157,6 +1116,14 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
 
   defp assert_one_h1(html) do
     assert html |> Floki.parse_document!() |> Floki.find("h1") |> length() == 1
+  end
+
+  defp charges_enabled_label(html) do
+    html
+    |> Floki.parse_document!()
+    |> Floki.find("select[name='charges_enabled'] option[value='true']")
+    |> Floki.text()
+    |> String.trim()
   end
 
   defp insert_account(attrs) do

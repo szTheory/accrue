@@ -53,7 +53,7 @@ if Mix.env() != :prod do
         source_ref(
           "Current repository behavior",
           "accrue_admin/lib/accrue_admin/nav.ex",
-          "Nav.items/3: Billing group"
+          "Nav.items/2: Billing group"
         )
 
       router =
@@ -920,8 +920,8 @@ if Mix.env() != :prod do
         section(
           "section.billing-records.payment-refunds",
           @area_id,
-          "Refund review",
-          "Review the fresh charge target, exact minor-unit amount and processor capability.",
+          "Refunds",
+          "Review recorded refunds and their status for this payment.",
           "accrue_admin/lib/accrue_admin/live/charge_live.ex",
           @area_story
         ),
@@ -1050,6 +1050,13 @@ if Mix.env() != :prod do
           "Operator comprehension and adopter preference are unmeasured."
         ],
         state_matrix: [
+          state(
+            "browse",
+            true,
+            "Payments opens with All statuses before searching for the customer.",
+            renderer.path,
+            @page_story
+          ),
           state(
             "default",
             true,
@@ -1315,25 +1322,19 @@ if Mix.env() != :prod do
         supported_controls: [
           control(
             "open_refund_drawer",
-            "Open refund review",
+            "Open the refund dialog",
             "accrue_admin/lib/accrue_admin/live/charge_live.ex",
             "handle_event/3"
           ),
           control(
-            "prepare_refund",
-            "Stage an exact minor-unit refund for review",
-            "accrue_admin/lib/accrue_admin/live/charge_live.ex",
-            "handle_event/3"
-          ),
-          control(
-            "confirm_refund",
-            "Confirm after the fresh charge and balance check",
+            "submit_refund",
+            "Confirm the amount and complete identity verification if required",
             "accrue_admin/lib/accrue_admin/live/charge_live.ex",
             "handle_event/3"
           ),
           control(
             "cancel_pending_refund",
-            "Cancel staged refund review",
+            "Close the refund dialog",
             "accrue_admin/lib/accrue_admin/live/charge_live.ex",
             "handle_event/3"
           ),
@@ -1370,11 +1371,11 @@ if Mix.env() != :prod do
         ],
         storybook_preview_controls: [
           preview_control(
-            "refund_charge_review_preview",
+            "refund_charge_request_preview",
             "Refund charge",
-            "../pages/payment?tab=review_refund",
+            "../pages/payment?tab=review_refund#refund-request",
             "storybook/pages/payment.story.exs",
-            "static preview anchor; this route shows the review example without dispatching"
+            "Shows the refund request dialog using the scenario amount."
           )
         ],
         excluded_controls: [
@@ -1430,19 +1431,23 @@ if Mix.env() != :prod do
           "section.billing-records.payment-return"
         ],
         registry_refs: [],
-        audience: "Vendor billing support operator",
-        job: "answer a payment question with source-linked facts and a truthful refund outcome",
+        audience: "Support staff who handle billing questions",
+        job:
+          "explain a payment, refund the extra amount when eligible, and tell the customer what happened",
         workflow: [
           "Enter from payments or a legacy charges bookmark",
           "Confirm owner scope and local/provider target",
           "Review current stored payment evidence and provider capability",
-          "Stage exact minor-unit refund and inspect the review target",
-          "Revalidate the fresh charge and balance before a mounted confirmation",
-          "Classify result, recover from uncertainty, and return to the scoped list"
+          "Open Refund charge, enter the amount and reason, and review the request",
+          "Confirm the refund and wait for the processor’s reply",
+          "Check the outcome and reply to the customer"
         ],
         domain_language: [
           "payment",
           "refund",
+          "refund request",
+          "submitting refund",
+          "refund pending",
           "minor unit",
           "processor capability",
           "current Admin",
@@ -1507,43 +1512,43 @@ if Mix.env() != :prod do
         flow_contract: %{
           steps: [
             %{
-              id: "payment-entry",
+              id: "payment-browse",
               order: 1,
+              entry_id: @payment_collection_id,
+              state: "browse",
+              decision: "Open Payments from the sidebar."
+            },
+            %{
+              id: "payment-entry",
+              order: 2,
               entry_id: @payment_collection_id,
               state: "default",
               decision: "Find the payment"
             },
             %{
               id: "payment-review",
-              order: 2,
+              order: 3,
               entry_id: @payment_detail_id,
               state: "questioned_payment",
               decision: "Check the amount and invoice"
             },
             %{
-              id: "refund-review",
-              order: 3,
+              id: "refund-request",
+              order: 4,
               entry_id: @payment_detail_id,
-              state: "review_refund",
-              decision: "Review the refund"
+              state: "questioned_payment",
+              decision: "Enter the refund amount and reason"
             },
             %{
               id: "refund-result",
-              order: 4,
+              order: 5,
               entry_id: @payment_detail_id,
               state: "result_confirmed",
               decision: "Check the refund status"
-            },
-            %{
-              id: "payment-return",
-              order: 5,
-              entry_id: @payment_collection_id,
-              state: "default",
-              decision: "Return to the customer’s payments"
             }
           ],
           actor_roles: %{
-            actor: "vendor billing support operator",
+            actor: "support staff",
             billed_customer: "customer represented by the charge",
             billed_owner: "customer owner_type and owner_id; host identity unknown",
             current_admin: "synthetic actor; mounted authorization unverified",
@@ -1584,12 +1589,12 @@ if Mix.env() != :prod do
             },
             %{
               screen_id: @payment_detail_id,
-              event: "prepare_refund",
+              event: "submit_refund",
               source: "accrue_admin/lib/accrue_admin/live/charge_live.ex"
             },
             %{
               screen_id: @payment_detail_id,
-              event: "confirm_refund",
+              event: "step_up_submit",
               source: "accrue_admin/lib/accrue_admin/live/charge_live.ex"
             }
           ]
@@ -1619,7 +1624,7 @@ if Mix.env() != :prod do
         "The source rejects this processor for refunds; the full payment shows the exact unavailability reason."
 
     defp payment_state_reason("review_refund"),
-      do: "Staged refund review shows target, customer, owner, actor and exact integer amount."
+      do: "Refund request with the customer and the amount in the payment currency."
 
     defp payment_state_reason("awaiting_step_up"),
       do: "Existing host-owned step-up challenge is shown without submitting it."

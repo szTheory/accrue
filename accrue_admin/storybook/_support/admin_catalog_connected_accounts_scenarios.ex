@@ -226,10 +226,6 @@ if Mix.env() != :prod do
         charges_enabled_count:
           accounts
           |> where([account], fragment("?->>'charges_enabled' = 'true'", account.data))
-          |> TestRepo.aggregate(:count, :id),
-        override_count:
-          accounts
-          |> where([account], fragment("?->'platform_fee_override' IS NOT NULL", account.data))
           |> TestRepo.aggregate(:count, :id)
       }
     end

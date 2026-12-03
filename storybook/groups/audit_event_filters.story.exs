@@ -5,6 +5,8 @@ defmodule AccrueAdmin.Storybook.Groups.AuditEventFilters do
   alias AccrueAdmin.Live.EventsLive
   alias AccrueAdmin.Storybook.PreviewSurface
 
+  @summary %{total_count: 7, admin_count: 2}
+
   def navigation do
     [
       {:default, "All events", nil},
@@ -18,7 +20,7 @@ defmodule AccrueAdmin.Storybook.Groups.AuditEventFilters do
 
   def render(assigns) do
     {params, count, open?} = example(to_string(assigns[:tab]))
-    assigns = assign(assigns, params: params, count: count, open?: open?)
+    assigns = assign(assigns, params: params, count: count, open?: open?, summary: @summary)
 
     ~H"""
     <PreviewSurface.preview_surface>
@@ -29,8 +31,9 @@ defmodule AccrueAdmin.Storybook.Groups.AuditEventFilters do
           params={@params}
           static_preview?
           filters_open={@open?}
+          summary={@summary}
         />
-        <EventsLive.event_filter_results path="?tab=default" params={@params} count={@count} />
+        <EventsLive.event_filter_results count={@count} />
       </div>
     </PreviewSurface.preview_surface>
     """

@@ -48,6 +48,14 @@ export function initStorybookBreadcrumb() {
     }
 
     if (ancestors.at(-1)?.path === window.location.pathname) ancestors.pop();
+
+    const parent = document.querySelector("#psb-story-live [data-storybook-parent-href]")?.dataset;
+    if (parent) {
+      const parentCrumb = { label: parent.storybookParentLabel, href: parent.storybookParentHref };
+      if (ancestors.at(-1)?.label === parentCrumb.label) ancestors.pop();
+      ancestors.push(parentCrumb);
+    }
+
     const trail = [...ancestors, { label: current }];
     const signature = JSON.stringify(trail);
     const previous = title.parentElement.querySelector("[data-storybook-breadcrumb]");
@@ -60,7 +68,7 @@ export function initStorybookBreadcrumb() {
 
     const list = document.createElement("ol");
     list.setAttribute("role", "list");
-    trail.forEach(({ label, path }, index) => {
+    trail.forEach(({ label, path, href }, index) => {
       const item = document.createElement("li");
       if (index > 0) {
         const slash = document.createElement("span");
@@ -70,9 +78,14 @@ export function initStorybookBreadcrumb() {
         item.append(slash);
       }
 
-      const crumb = document.createElement(path ? "button" : "span");
+      const crumb = document.createElement(href ? "a" : path ? "button" : "span");
       crumb.textContent = label;
-      if (path) {
+      if (href) {
+        crumb.href = href;
+        crumb.dataset.phxLink = "patch";
+        crumb.dataset.phxLinkState = "push";
+        crumb.className = "psb psb:hover:text-indigo-600 psb:dark:hover:text-sky-400";
+      } else if (path) {
         crumb.type = "button";
         crumb.setAttribute("aria-label", `Browse ${label} in the sidebar`);
         crumb.className = "psb psb:hover:text-indigo-600 psb:dark:hover:text-sky-400";

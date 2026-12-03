@@ -125,7 +125,7 @@ defmodule AccrueAdmin.InvoiceLiveTest do
     assert data_attr_count(html, "data-ax-summary-list") == 1
     assert data_attr_count(html, "data-ax-action-band") == 1
     assert data_attr_count(html, "data-ax-primary-action") <= 2
-    assert data_attr_count(html, "data-ax-action-overflow-menu") == 1
+    refute has_element?(view, "[data-ax-action-overflow-menu]")
     assert data_attr_count(html, "data-ax-related-resources") == 1
     assert data_attr_count(html, "data-ax-lazy-activity") == 1
     assert data_attr_count(html, "data-ax-lazy-json") == 1
@@ -359,7 +359,7 @@ defmodule AccrueAdmin.InvoiceLiveTest do
     assert review =~ "Customer ID"
     assert review =~ invoice.customer_id
     assert review =~ "Owner target"
-    assert review =~ "#{customer.owner_type} · #{customer.owner_id}"
+    assert review =~ "#{customer.owner_type} #{customer.owner_id}"
     assert review =~ "Owner scope"
     assert review =~ "global owner scope"
     assert review =~ invoice.id
@@ -410,7 +410,7 @@ defmodule AccrueAdmin.InvoiceLiveTest do
     assert {:ok, view, _html} =
              live(conn, "/billing/invoices/#{invoice.id}?org=reviewed-invoice-org")
 
-    render_click(element(view, "button[role='menuitem']", Copy.Invoice.invoice_action_void()))
+    render_click(element(view, "button.ax-button-danger", Copy.Invoice.invoice_action_void()))
 
     render_submit(
       element(view, "form[data-action-type='void']"),
@@ -834,7 +834,12 @@ defmodule AccrueAdmin.InvoiceLiveTest do
     assert destination_html =~ matching_invoice.number
     refute destination_html =~ excluded_invoice.number
     refute destination_html =~ invoice.number
-    assert has_element?(destination_view, ".ax-filter-chip[data-filter='status']", "Open")
+    assert has_element?(destination_view, "#invoices-filter-status-selection", "Open (")
+
+    assert has_element?(
+             destination_view,
+             "#invoices-filter-collection_method option[value='send_invoice'][selected]"
+           )
 
     assert {:ok, query_free_view, _query_free_html} =
              live(
@@ -855,7 +860,7 @@ defmodule AccrueAdmin.InvoiceLiveTest do
              "/billing/invoices?org=invoice-return-org"
   end
 
-  test "D-10 D-11 D-12 D-13 invoice danger actions stay overflow-owned and step-up gated",
+  test "visible invoice danger actions remain step-up gated",
        %{
          conn: conn,
          invoice: invoice
@@ -867,10 +872,14 @@ defmodule AccrueAdmin.InvoiceLiveTest do
 
     assert has_element?(view, "[data-ax-primary-action]", Copy.Invoice.invoice_action_finalize())
     assert data_attr_count(html, "data-ax-primary-action") <= 2
-    assert html =~ "Danger zone"
+    refute has_element?(view, "[data-ax-action-overflow-menu]")
+
+    assert has_element?(
+             view,
+             "[data-ax-action-band] .ax-button-danger[phx-value-action_type='void']"
+           )
 
     assert_text_order(html, [
-      "Danger zone",
       Copy.Invoice.invoice_action_void(),
       Copy.Invoice.invoice_action_mark_uncollectible()
     ])
@@ -879,7 +888,7 @@ defmodule AccrueAdmin.InvoiceLiveTest do
     refute has_element?(view, "[data-ax-action-band] [data-role='mark-uncollectible-form']")
 
     html =
-      render_click(element(view, "button[role='menuitem']", Copy.Invoice.invoice_action_void()))
+      render_click(element(view, "button.ax-button-danger", Copy.Invoice.invoice_action_void()))
 
     refute TestRepo.get!(Invoice, invoice.id).status == :void
     assert html =~ Copy.step_up_title()
@@ -894,7 +903,7 @@ defmodule AccrueAdmin.InvoiceLiveTest do
 
     assert {:ok, view, _html} = live(conn, "/billing/invoices/#{invoice.id}")
 
-    render_click(element(view, "button[role='menuitem']", Copy.Invoice.invoice_action_void()))
+    render_click(element(view, "button.ax-button-danger", Copy.Invoice.invoice_action_void()))
 
     render_submit(
       element(view, "form[data-action-type='void']"),
@@ -912,7 +921,7 @@ defmodule AccrueAdmin.InvoiceLiveTest do
     assert render_click(element(view, "[data-role='confirm-action']")) =~ Copy.step_up_title()
   end
 
-  test "D-13 collectible invoices prioritize pay and keep danger actions in overflow", %{
+  test "collectible invoices show pay and the two danger actions directly", %{
     conn: conn,
     invoice: invoice
   } do
@@ -936,16 +945,17 @@ defmodule AccrueAdmin.InvoiceLiveTest do
     assert data_attr_count(html, "data-ax-primary-action") <= 2
     assert html =~ "Pay invoice"
     refute html =~ Copy.Invoice.invoice_action_add_line_item()
-    assert data_attr_count(html, "data-ax-action-overflow-menu") == 1
+    refute html =~ "More actions"
+    assert data_attr_count(html, "data-ax-action-overflow-menu") == 0
+    assert html =~ "ax-button ax-button-danger"
 
     assert_text_order(html, [
-      "Danger zone",
       Copy.Invoice.invoice_action_void(),
       Copy.Invoice.invoice_action_mark_uncollectible()
     ])
   end
 
-  test "D-10 invoice overflow is absent when no valid overflow actions exist", %{
+  test "paid invoices without documents have no invoice actions", %{
     conn: conn,
     invoice: invoice
   } do
@@ -967,7 +977,7 @@ defmodule AccrueAdmin.InvoiceLiveTest do
     assert {:ok, _view, html} = live(conn, "/billing/invoices/#{paid_invoice.id}")
 
     assert data_attr_count(html, "data-ax-primary-action") == 0
-    assert data_attr_count(html, "data-ax-action-overflow-menu") == 0
+    assert data_attr_count(html, "data-ax-action-band") == 0
   end
 
   test "renders invoice line items and can open the shared PDF render path", %{
@@ -1013,7 +1023,7 @@ defmodule AccrueAdmin.InvoiceLiveTest do
 
     {:ok, view, _html} = live(conn, "/billing/invoices/#{invoice.id}")
 
-    render_click(element(view, "button[role='menuitem']", Copy.Invoice.invoice_action_void()))
+    render_click(element(view, "button.ax-button-danger", Copy.Invoice.invoice_action_void()))
 
     assert has_element?(
              view,
@@ -1045,7 +1055,7 @@ defmodule AccrueAdmin.InvoiceLiveTest do
     assert review =~ invoice.id
     assert review =~ "Invoice Detail"
     assert review =~ invoice.customer_id
-    assert review =~ "#{customer.owner_type} · #{customer.owner_id}"
+    assert review =~ "#{customer.owner_type} #{customer.owner_id}"
     assert review =~ "global owner scope"
     assert review =~ "Current status"
     assert review =~ "Draft"
@@ -1212,7 +1222,7 @@ defmodule AccrueAdmin.InvoiceLiveTest do
     assert html =~ ~s(class="ax-body ax-measure")
   end
 
-  test "keeps eligible actions below the invoice summary", %{conn: conn, invoice: invoice} do
+  test "groups eligible actions below the facts in the invoice summary", %{conn: conn, invoice: invoice} do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
 
     {:ok, view, _html} = live(conn, "/billing/invoices/#{invoice.id}")
@@ -1221,7 +1231,7 @@ defmodule AccrueAdmin.InvoiceLiveTest do
 
     assert has_element?(
              view,
-             ".ax-invoice-detail-page > [data-ax-action-band][aria-label='Invoice actions'] button",
+             ".ax-summary-card > .ax-summary-facts + [data-ax-action-band][aria-label='Invoice actions'] button",
              "Finalize invoice"
            )
 

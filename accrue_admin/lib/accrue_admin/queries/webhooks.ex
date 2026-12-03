@@ -100,14 +100,6 @@ defmodule AccrueAdmin.Queries.Webhooks do
     match?({:ok, _webhook}, prove_row_scope(webhook, owner_scope, true))
   end
 
-  def bulk_replay_count(owner_scope, filter) when is_map(filter) do
-    WebhookEvent
-    |> filter_query(filter)
-    |> Repo.all()
-    |> scope_rows(owner_scope)
-    |> Enum.count(fn webhook -> webhook.status in [:failed, :dead] end)
-  end
-
   def count(owner_scope, filter \\ %{}) when is_map(filter) do
     WebhookEvent
     |> filter_query(filter)
@@ -120,11 +112,12 @@ defmodule AccrueAdmin.Queries.Webhooks do
   Distinct webhook event types visible in the active owner scope, sorted.
 
   Post-fetch distinct (after `scope_rows/2`) keeps owner scoping correct — consistent
-  with `count/2` and `bulk_replay_count/2`. Do NOT push DISTINCT into SQL: ownership is
+  with `count/2`. Do NOT push DISTINCT into SQL: ownership is
   proven per-row in Elixir, not expressible in the base query.
   """
-  def distinct_types(owner_scope) do
+  def distinct_types(owner_scope, filter \\ %{}) do
     WebhookEvent
+    |> filter_query(filter)
     |> Repo.all()
     |> scope_rows(owner_scope)
     |> Enum.map(& &1.type)
@@ -139,8 +132,9 @@ defmodule AccrueAdmin.Queries.Webhooks do
   Post-fetch frequency (after `scope_rows/2`), same owner-scoping rationale as
   `distinct_types/1`.
   """
-  def status_counts(owner_scope) do
+  def status_counts(owner_scope, filter \\ %{}) do
     WebhookEvent
+    |> filter_query(Map.delete(filter, :status))
     |> Repo.all()
     |> scope_rows(owner_scope)
     |> Enum.frequencies_by(& &1.status)
@@ -174,6 +168,9 @@ defmodule AccrueAdmin.Queries.Webhooks do
 
       {:livemode, livemode}, query ->
         where(query, [event], event.livemode == ^livemode)
+
+      {:exclude_ids, ids}, query ->
+        where(query, [event], event.id not in ^ids)
 
       {_unknown, _value}, query ->
         query

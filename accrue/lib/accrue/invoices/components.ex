@@ -159,7 +159,7 @@ defmodule Accrue.Invoices.Components do
     >
       <tr>
         <td style={brand_style(:footer_line, @context.branding)}>
-          <%= @context.branding[:business_name] %> &middot;
+          <div><%= @context.branding[:business_name] %></div>
           <a
             href={"mailto:" <> to_string(@context.branding[:support_email])}
             style={brand_style(:footer_line, @context.branding)}

@@ -8,24 +8,23 @@ defmodule AccrueAdmin.Storybook.Flows.Commercial do
   alias PhoenixStorybook.Stories.Variation
 
   @step_copy %{
+    "coupon-browse" =>
+      {"Open Coupons", "Choose Coupons in the sidebar. The list opens on valid coupons."},
     "coupon-entry" =>
       {"Find the annual-plan coupon",
-       "Open Annual discount from the search results for Cedar Practice Software’s annual-plan offer."},
+       "Choose All under Validity and search for Annual discount. The list shows it’s invalid. Open the coupon to check how long the discount lasts."},
     "coupon-review" =>
       {"Check the discount and when it applies",
-       "Check the $15 discount, its duration and the coupon’s current status before replying to the customer."},
-    "coupon-return" =>
-      {"Return to the same coupon results",
-       "Go back to the results for Annual discount to keep the offer in view."},
+       "The coupon is invalid for new redemptions. The $15 discount lasts for 12 months after it’s applied."},
+    "promotion-code-browse" =>
+      {"Open Promotion codes",
+       "Choose Promotion codes in the sidebar. The list opens on active codes."},
     "promotion-code-entry" =>
       {"Find the code the customer entered",
-       "Search for ANNUAL15 and check the result against the code the customer used at checkout."},
+       "Choose All under Status, then search for ANNUAL15 and match the code the customer entered at checkout."},
     "promotion-code-review" =>
       {"Check whether ANNUAL15 can still be used",
-       "Check whether the code is active, when it expires and how often it has been used. Open the linked coupon to check the discount terms."},
-    "promotion-code-return" =>
-      {"Return to the same promotion-code results",
-       "Go back to the results for ANNUAL15 to continue the checkout investigation."}
+       "ANNUAL15 is inactive. The linked coupon shows the $15 discount the customer expected."}
   }
 
   def function, do: &__MODULE__.render/1
@@ -61,23 +60,17 @@ defmodule AccrueAdmin.Storybook.Flows.Commercial do
         do: "Check an annual-plan discount",
         else: "Investigate the ANNUAL15 code"
 
-    return_label =
-      if flow_id == "flow.coupon-review",
-        do: "Open the coupon results",
-        else: "Open the promotion-code results"
-
     assigns =
       Phoenix.Component.assign(assigns,
         flow_id: flow_id,
         title: title,
-        return_label: return_label,
         contract: contract,
         intro:
           if(flow_id == "flow.coupon-review",
             do:
-              "A Cedar Practice Software customer asks whether the annual-plan discount still applies.",
+              "A Cedar Practice Software customer asks if they can still use the annual-plan discount and how long it lasts once applied.",
             else:
-              "A customer tried ANNUAL15 at checkout. Check the code and the coupon that sets its discount."
+              "A customer entered ANNUAL15 at checkout and the discount didn’t apply. Check the code’s status and which discount it belongs to."
           ),
         steps: steps
       )
@@ -87,7 +80,7 @@ defmodule AccrueAdmin.Storybook.Flows.Commercial do
       entry_id={@flow_id}
       title={@title}
       intro={@intro}
-      return_label={@return_label}
+      show_return_link?={false}
       steps={@steps}
       return_context={@contract.return_context}
     />
@@ -106,12 +99,15 @@ defmodule AccrueAdmin.Storybook.Flows.Commercial do
 
   defp resolve_flow(_assigns), do: "flow.coupon-review"
 
-  defp render_step(%{entry_id: entry_id, state: state}) do
+  defp render_step(%{id: step_id, entry_id: entry_id, state: state}) do
     Phoenix.LiveViewTest.__render_component__(
       AccrueAdmin.Endpoint,
       &AdminCatalogStory.render/1,
-      %{entry_id: entry_id, state: state, static_flow_step: true},
+      %{entry_id: entry_id, state: state, static_flow_step: true, preview_step_id: step_id},
       []
     )
+    |> Floki.parse_fragment!()
+    |> AdminCatalogStory.scope_preview_ids(step_id)
+    |> Floki.raw_html()
   end
 end

@@ -108,12 +108,12 @@ if Mix.env() != :prod do
     attr(:steps, :list, required: true)
     attr(:steps_label, :string, default: "Walkthrough steps")
     attr(:return_context, :map, required: true)
+    attr(:show_return_link?, :boolean, default: true)
     attr(:return_id, :string, default: nil)
     attr(:return_label, :string, default: nil)
     attr(:return_href, :string, default: nil)
     attr(:return_source_href, :string, default: nil)
     attr(:recovery, :string, default: nil)
-    slot(:examples)
 
     def flow_walkthrough(assigns) do
       ~H"""
@@ -125,26 +125,36 @@ if Mix.env() != :prod do
           <li :for={step <- @steps} id={step.id} class="psb psb:space-y-2 psb:min-w-0" aria-label={step.title} data-flow-step={step.id} data-flow-order={step.order} data-catalog-child={step.entry_id}>
             <h2 class="psb psb:text-base psb:font-semibold">{step.title}</h2>
             <.flow_step_description text={step.description} />
-            {Phoenix.HTML.raw(step.html)}
+            <.flow_preview title={step.title} html={step.html} />
             <section :if={Map.get(step, :alternatives, []) != []} class="psb psb:space-y-4" aria-label="Other examples for this step">
               <article :for={alternative <- step.alternatives} id={alternative.id} class="psb psb:space-y-2" data-flow-alternative={alternative.entry_id} data-flow-state={alternative.state}>
                 <h3 class="psb psb:text-base psb:font-semibold">{alternative.title}</h3>
                 <.flow_step_description text={alternative.description} />
-                {Phoenix.HTML.raw(alternative.html)}
+                <.flow_preview title={alternative.title} html={alternative.html} />
               </article>
             </section>
           </li>
         </ol>
 
-        <section id={@return_id} class="psb psb:space-y-2 psb:text-sm" aria-label="Recovery and return">
+        <section :if={@recovery || @show_return_link?} id={@return_id} class="psb psb:space-y-2 psb:text-sm" aria-label="Recovery and return">
           <p :if={@recovery}>{@recovery}</p>
-          <a class="psb psb:font-medium psb:text-indigo-600 psb:dark:text-sky-400" href={@return_href || return_story_href(@return_context)} data-catalog-return={@return_context.entry_id} data-source-href={@return_source_href}>
+          <a :if={@show_return_link?} class="psb psb:font-medium psb:text-indigo-600 psb:dark:text-sky-400" href={@return_href || return_story_href(@return_context)} data-catalog-return={@return_context.entry_id} data-source-href={@return_source_href}>
             {@return_label || @return_context.label}
           </a>
         </section>
 
-        {render_slot(@examples)}
       </section>
+      """
+    end
+
+    attr(:title, :string, required: true)
+    attr(:html, :string, required: true)
+
+    defp flow_preview(assigns) do
+      ~H"""
+      <div class="ax-storybook-flow-preview" role="region" aria-label={@title <> " preview"} tabindex="0">
+        {Phoenix.HTML.raw(@html)}
+      </div>
       """
     end
 
@@ -398,6 +408,29 @@ if Mix.env() != :prod do
     defp with_query(href, query_params) when map_size(query_params) == 0, do: href
     defp with_query(href, query_params), do: href <> "?" <> URI.encode_query(query_params)
 
+    @doc "Scopes IDs and their references within a composed static preview."
+    def scope_preview_ids(document, step_id) do
+      ids = Map.new(Floki.attribute(document, "[id]", "id"), &{&1, &1 <> "-" <> step_id})
+
+      Floki.traverse_and_update(document, fn {tag, attrs, children} ->
+        {tag, Enum.map(attrs, &scope_preview_attribute(&1, ids)), children}
+      end)
+    end
+
+    defp scope_preview_attribute({key, value}, ids)
+         when key in ~w(id for list form headers aria-controls aria-labelledby aria-describedby aria-details aria-owns aria-activedescendant data-overlay-panel-id) do
+      {key, value |> String.split() |> Enum.map_join(" ", &Map.get(ids, &1, &1))}
+    end
+
+    defp scope_preview_attribute({key, "#" <> target}, ids)
+         when key in ~w(href phx-target data-focus-trap-fallback data-focus-trap-initial data-focus-trap-return-to),
+         do: {key, "#" <> Map.get(ids, target, target)}
+
+    defp scope_preview_attribute({"name", "admin-time-preference" = name}, ids),
+      do: {"name", Map.get(ids, name, name)}
+
+    defp scope_preview_attribute(attribute, _ids), do: attribute
+
     @doc "Preserves preview links when a story renders one level deeper than its source page."
     def nested_preview(rendered) do
       rendered
@@ -560,15 +593,19 @@ if Mix.env() != :prod do
            true,
            context
          ) do
-      assigns =
-        AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios.assigns!(entry.id, state)
-        |> Map.put(:storybook_global_search_id, Map.fetch!(context, :global_search_id))
-        |> Map.put(:payment_dom_suffix, "-#{context.step_id}")
+      scenarios = AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios
 
       assigns =
-        if context.step_id == "payment-return",
-          do: put_in(assigns.summary.refunded_count, 1),
-          else: assigns
+        if context.step_id in ["payment-browse", "payment-entry"] do
+          scenarios.payment_investigation_collection!(state)
+        else
+          scenarios.assigns!(entry.id, state)
+        end
+
+      assigns =
+        assigns
+        |> Map.put(:storybook_global_search_id, Map.fetch!(context, :global_search_id))
+        |> Map.put(:payment_dom_suffix, "-#{context.step_id}")
 
       Phoenix.LiveViewTest.__render_component__(
         AccrueAdmin.Endpoint,
@@ -590,12 +627,26 @@ if Mix.env() != :prod do
         |> Map.put(:payment_dom_suffix, "-#{context.step_id}")
 
       assigns =
+        assigns
+        |> Map.put(:storybook_payment_list_href, "#payment-entry")
+        |> Map.put(:return_path, "#payment-entry")
+
+      assigns =
         case context.step_id do
           "payment-review" ->
-            Map.put(assigns, :storybook_refund_action_href, "#refund-review")
+            Map.put(assigns, :storybook_refund_action_href, "#refund-request")
 
-          "refund-review" ->
-            Map.put(assigns, :storybook_refund_result_example_href, "#refund-result")
+          "refund-request" ->
+            scenarios = AccrueAdmin.Storybook.PaymentPageScenarios
+            refund = scenarios.assigns!(:review_refund).pending_refund
+
+            assigns
+            |> Map.put(:storybook_refund_action_href, nil)
+            |> Map.put(:storybook_refund_return_fragment, "#payment-review")
+            |> Map.put(
+              :storybook_refund_request,
+              scenarios.refund_request_preview(refund, :partial_refund, "#refund-result")
+            )
 
           _ ->
             assigns
@@ -648,6 +699,10 @@ if Mix.env() != :prod do
         []
       )
     end
+
+    defp render_story(%{id: entry_id}, state, _static_flow_step?, %{preview_step_id: _step_id})
+         when entry_id in ["screen.coupon.collection", "screen.promotion-code.collection"],
+         do: render_commercial_collection(entry_id, state, true)
 
     defp render_story(%{id: entry_id}, state, _static_flow_step?, %{preview_step_id: step_id})
          when entry_id in ["screen.event.collection", "screen.event.detail"],
@@ -1129,18 +1184,8 @@ if Mix.env() != :prod do
              scenario_provider: "AccrueAdmin.Storybook.AdminCatalogCommercialScenarios"
            } = entry,
            state
-         ) do
-      assigns =
-        AccrueAdmin.Storybook.AdminCatalogCommercialScenarios.assigns!(entry.id, state)
-        |> Map.put(:storybook_static_sample?, true)
-
-      Phoenix.LiveViewTest.__render_component__(
-        AccrueAdmin.Endpoint,
-        &AccrueAdmin.Live.CouponsLive.render/1,
-        assigns,
-        []
-      )
-    end
+         ),
+         do: render_commercial_collection(entry.id, state, true)
 
     defp render_screen(
            %{
@@ -1169,16 +1214,8 @@ if Mix.env() != :prod do
              scenario_provider: "AccrueAdmin.Storybook.AdminCatalogCommercialScenarios"
            } = entry,
            state
-         ) do
-      assigns = AccrueAdmin.Storybook.AdminCatalogCommercialScenarios.assigns!(entry.id, state)
-
-      Phoenix.LiveViewTest.__render_component__(
-        AccrueAdmin.Endpoint,
-        &AccrueAdmin.Live.PromotionCodesLive.render/1,
-        assigns,
-        []
-      )
-    end
+         ),
+         do: render_commercial_collection(entry.id, state, state == "browse")
 
     defp render_screen(
            %{
@@ -1429,6 +1466,21 @@ if Mix.env() != :prod do
     defp render_screen(entry, _state) do
       raise ArgumentError,
             "catalog screen #{inspect(entry.id)} does not match a known story reference and scenario provider"
+    end
+
+    defp render_commercial_collection(entry_id, state, static_preview?) do
+      coupon? = entry_id == "screen.coupon.collection"
+
+      assigns =
+        AccrueAdmin.Storybook.AdminCatalogCommercialScenarios.assigns!(entry_id, state)
+        |> Map.put(:storybook_header_preview?, static_preview?)
+
+      renderer =
+        if coupon?,
+          do: &AccrueAdmin.Live.CouponsLive.render/1,
+          else: &AccrueAdmin.Live.PromotionCodesLive.render/1
+
+      Phoenix.LiveViewTest.__render_component__(AccrueAdmin.Endpoint, renderer, assigns, [])
     end
 
     @doc "Applies the composed specimen's scope to renderer-owned control IDs."

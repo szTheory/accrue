@@ -12,8 +12,7 @@ defmodule AccrueAdmin.DisplayComponentsTest do
     DetailDrawer,
     FilterChipBar,
     JsonViewer,
-    KpiCard,
-    StatStrip
+    KpiCard
   }
 
   alias AccrueAdmin.Components.{MoneyFormatter, RelatedResources, Timeline}
@@ -162,7 +161,7 @@ defmodule AccrueAdmin.DisplayComponentsTest do
       assert html =~ ~s(aria-describedby="step-up-description")
       assert html =~ ~s(id="step-up-title")
       assert html =~ ~s(id="step-up-description")
-      assert html =~ ~s(<label class="ax-visually-hidden" for="step-up-code">)
+      assert html =~ ~s(<label class="ax-label" for="step-up-code">Password</label>)
       assert html =~ ~s(id="step-up-code")
       assert html =~ ~s(aria-invalid="false")
       assert html =~ ~s(aria-describedby="step-up-description")
@@ -188,8 +187,7 @@ defmodule AccrueAdmin.DisplayComponentsTest do
       assert html =~ "The verification code expired."
       assert html =~ ~s(aria-invalid="true")
       assert html =~ ~s(aria-describedby="step-up-description step-up-error")
-      assert html =~ ~s(<label class="ax-visually-hidden" for="step-up-code">)
-      assert html =~ "Verification code"
+      assert html =~ ~s(<label class="ax-label" for="step-up-code">Verification code</label>)
     end
 
     test "keeps Phase 191 dismissal and page-flow behavior out of this phase" do
@@ -260,47 +258,6 @@ defmodule AccrueAdmin.DisplayComponentsTest do
       assert html =~ "Recovered MRR"
       assert html =~ "Money saved"
       assert html =~ "<svg"
-    end
-  end
-
-  describe "StatStrip" do
-    test "renders an inline metric dl with values, tone class, and group locator" do
-      html =
-        render_component(fn assigns ->
-          assigns = assigns
-
-          ~H"""
-          <StatStrip.stat_strip label="Customer summary" component_group="kpi-chart-table">
-            <:stat label="Customers" value="1,284" />
-            <:stat label="With payment method" value="972" tone="moss" />
-          </StatStrip.stat_strip>
-          """
-        end)
-
-      assert html =~ "<dl"
-      assert html =~ "ax-stat-strip"
-      assert html =~ ~s(aria-label="Customer summary")
-      assert html =~ "Customers"
-      assert html =~ "1,284"
-      assert html =~ "ax-stat-value--moss"
-      assert html =~ ~s(data-component-group="kpi-chart-table")
-    end
-
-    test "wraps a stat in a link when href is provided" do
-      html =
-        render_component(fn assigns ->
-          assigns = assigns
-
-          ~H"""
-          <StatStrip.stat_strip label="Webhook summary">
-            <:stat label="Blocked" value="3" tone="amber" href="/billing/webhooks?status=blocked" />
-          </StatStrip.stat_strip>
-          """
-        end)
-
-      assert html =~ ~s(class="ax-stat-link")
-      assert html =~ ~s(href="/billing/webhooks?status=blocked")
-      assert html =~ "ax-stat-value--amber"
     end
   end
 

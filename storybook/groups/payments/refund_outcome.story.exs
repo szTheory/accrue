@@ -37,7 +37,9 @@ defmodule AccrueAdmin.Storybook.Groups.Payments.RefundOutcome do
 
     ~H"""
     <PreviewSurface.preview_surface>
-      <ChargeLive.payment_refund_outcome
+      <ChargeLive.payment_refunds
+        charge={@sample.charge}
+        refunds={@sample.refunds}
         refund_outcome={@sample.refund_outcome}
         customer={@sample.customer}
         activity_href={@activity_href}

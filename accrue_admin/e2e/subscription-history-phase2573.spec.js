@@ -42,7 +42,7 @@ test.describe("Phase 257.3 Subscription preset history", () => {
     const presetLinks = presetNav.getByRole("link");
     const expectCurrentPreset = async (name) => {
       const current = presetNav.locator('a[aria-current="page"]');
-      if (name) await expect(current).toHaveText(name);
+      if (name) await expect(current).toHaveText(new RegExp(`^${name} \\(\\d+\\)$`));
       else await expect(current).toHaveCount(0);
     };
     const visibleRows = page.locator('[data-ax-list="subscriptions"] [data-row-id]:visible');

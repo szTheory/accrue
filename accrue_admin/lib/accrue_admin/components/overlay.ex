@@ -8,14 +8,21 @@ defmodule AccrueAdmin.Components.Overlay do
 
   use Phoenix.Component
 
+  alias AccrueAdmin.Components.Icon
+
   attr(:id, :string, required: true)
   attr(:open, :boolean, default: false)
+  attr(:preview_fragment, :string, default: nil)
+  attr(:preview_return, :string, default: nil)
+  attr(:preview_staged, :boolean, default: false)
+  attr(:scroll_body, :boolean, default: false)
   attr(:presentation, :atom, default: :modal)
   attr(:title, :string, required: true)
   attr(:title_id, :string, default: nil)
   attr(:subtitle, :string, default: nil)
   attr(:description_id, :string, default: nil)
   attr(:close_label, :string, default: "Close")
+  attr(:close_icon?, :boolean, default: false)
   attr(:close_event, :string, default: nil)
   attr(:close_target, :string, default: nil)
   attr(:initial_focus, :string, default: nil)
@@ -53,7 +60,21 @@ defmodule AccrueAdmin.Components.Overlay do
       |> assign(:show_backdrop, backdrop?(assigns.presentation))
 
     ~H"""
-    <.portal :if={@open} id={@portal_id} target="#ax-overlay-root">
+    <dialog
+      :if={@preview_fragment}
+      id={@id}
+      class={["ax-storybook-dialog", @presentation == :drawer && "ax-storybook-drawer", @class]}
+      phx-hook="StorybookDialog"
+      data-preview-fragment={@preview_fragment}
+      data-preview-return={@preview_return}
+      data-preview-staged={@preview_staged}
+      inert={@preview_staged}
+      aria-labelledby={@resolved_title_id}
+      aria-describedby={@resolved_description_id}
+    >
+      <.panel {assigns} />
+    </dialog>
+    <.portal :if={@open and is_nil(@preview_fragment)} id={@portal_id} target="#ax-overlay-root">
       <section
         id={@id}
         class={@shell_class}
@@ -80,19 +101,27 @@ defmodule AccrueAdmin.Components.Overlay do
         >
         </div>
 
+        <.panel {assigns} />
+      </section>
+    </.portal>
+    """
+  end
+
+  defp panel(assigns) do
+    ~H"""
         <.dynamic_tag
           tag_name={@panel_tag}
           class={@panel_class}
           data-ax-overlay-panel
           data-presentation={@presentation_name}
-          role={@role}
-          aria-modal={@aria_modal}
-          aria-labelledby={@resolved_title_id}
-          aria-describedby={@resolved_description_id}
+          role={if !@preview_fragment, do: @role}
+          aria-modal={if !@preview_fragment, do: @aria_modal}
+          aria-labelledby={if !@preview_fragment, do: @resolved_title_id}
+          aria-describedby={if !@preview_fragment, do: @resolved_description_id}
         >
           <header class={@header_class}>
             <div>
-              <h2 id={@resolved_title_id} class="ax-heading" tabindex="-1" data-focus-trap-fallback>
+              <h2 id={@resolved_title_id} class="ax-heading" tabindex={if !@preview_fragment, do: "-1"} data-focus-trap-fallback={!@preview_fragment}>
                 <%= @title %>
               </h2>
               <p :if={@subtitle} id={@resolved_description_id} class="ax-body"><%= @subtitle %></p>
@@ -103,11 +132,14 @@ defmodule AccrueAdmin.Components.Overlay do
               <button
                 :if={close_label?(@close_label)}
                 type="button"
-                class="ax-button ax-button-ghost"
+                class={["ax-button ax-button-ghost", @close_icon? && "ax-overlay-close-icon"]}
+                aria-label={if @close_icon?, do: @close_label}
                 phx-click={@focus_trap_close_event}
                 phx-target={@focus_trap_close_target}
+                data-storybook-dialog-close={not is_nil(@preview_fragment)}
               >
-                <%= @close_label %>
+                <Icon.icon :if={@close_icon?} name={:x_mark} />
+                <%= unless @close_icon?, do: @close_label %>
               </button>
             </div>
           </header>
@@ -120,8 +152,6 @@ defmodule AccrueAdmin.Components.Overlay do
             <%= render_slot(@footer) %>
           </footer>
         </.dynamic_tag>
-      </section>
-    </.portal>
     """
   end
 
@@ -192,15 +222,14 @@ defmodule AccrueAdmin.Components.Overlay do
   defp body_class(:modal), do: "ax-step-up-modal-body"
   defp body_class(_presentation), do: "ax-overlay-popover-body"
 
-  # The drawer body scrolls on its own (overflow auto), so it must be reachable by keyboard
-  # (axe scrollable-region-focusable): a labelled, focusable region. Modal and popover bodies do
-  # not scroll independently and keep their plain markup.
-  defp body_scroll_attrs(:drawer, assigns),
-    do: %{
-      tabindex: "0",
-      role: "region",
-      "aria-labelledby": assigns.title_id || "#{assigns.id}-title"
-    }
+  # Independently scrolling bodies must be reachable by keyboard.
+  defp body_scroll_attrs(presentation, %{scroll_body: scroll_body} = assigns)
+       when presentation == :drawer or scroll_body,
+       do: %{
+         tabindex: "0",
+         role: "region",
+         "aria-labelledby": assigns.title_id || "#{assigns.id}-title"
+       }
 
   defp body_scroll_attrs(_presentation, _assigns), do: %{}
 

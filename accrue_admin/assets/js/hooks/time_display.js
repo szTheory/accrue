@@ -2,7 +2,7 @@ export const TIME_DISPLAY_KEY = "accrue_admin_time_display";
 let activePreference = null;
 let initializedDocument = null;
 
-export function formatTimestamp(iso, { locale, timeZone, mode, dateOnly = false } = {}) {
+export function formatTimestamp(iso, { locale, timeZone, mode, dateOnly = false, showZone = true } = {}) {
   if (typeof iso !== "string") return null;
   const parts = iso.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(Z|[+-]\d{2}:\d{2})$/);
   if (!parts) return null;
@@ -20,7 +20,7 @@ export function formatTimestamp(iso, { locale, timeZone, mode, dateOnly = false 
     const zone = timeZone || (mode === "utc" ? "UTC" : null) || Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
     const text = new Intl.DateTimeFormat(locale, {
       year: "numeric", month: "short", day: "2-digit",
-      ...(dateOnly ? {} : { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZoneName: "short" }),
+      ...(dateOnly ? {} : { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZoneName: showZone ? "short" : undefined }),
       timeZone: zone
     }).format(date);
     return { text, timeZone: zone };
@@ -39,7 +39,11 @@ function renderAllTimestamps(documentRef) {
 
 function renderTimestampElement(element) {
   const time = element.querySelector("time");
-  const result = formatTimestamp(element.dataset.iso, { mode: selectedMode(), dateOnly: element.dataset.timeFormat === "date" });
+  const result = formatTimestamp(element.dataset.iso, {
+    mode: selectedMode(),
+    dateOnly: element.dataset.timeFormat === "date",
+    showZone: element.dataset.timeShowZone !== "false"
+  });
   if (!time || !result) return;
   time.textContent = result.text;
   const zone = element.querySelector("[data-time-zone]");

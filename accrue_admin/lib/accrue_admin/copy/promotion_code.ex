@@ -139,7 +139,7 @@ defmodule AccrueAdmin.Copy.PromotionCode do
 
   def promotion_codes_status_inactive, do: "Inactive"
 
-  def promotion_codes_status_active_expires_separator, do: "Active · expires "
+  def promotion_codes_status_active_expires_separator, do: "Active until "
 
   def promotion_code_redeem_by_no_expiry, do: "No expiry"
 
@@ -147,7 +147,7 @@ defmodule AccrueAdmin.Copy.PromotionCode do
 
   def promotion_code_kpi_meta_unlimited_cap, do: "Limit not recorded"
 
-  def promotion_code_status_unknown, do: "Activity state not recorded"
+  def promotion_code_status_unknown, do: "Status not recorded"
 
   def promotion_code_not_found,
     do:

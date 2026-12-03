@@ -13,24 +13,28 @@ defmodule AccrueAdmin.Live.WebhookLive do
 
   alias AccrueAdmin.Components.{
     AppShell,
+    Button,
+    Breadcrumbs,
     Detail,
     DetailDrawer,
-    Disclosure,
     EmptyState,
     FlashGroup,
     IdBadge,
     JsonViewer,
-    PageHeader,
-    RelatedResources,
+    StatusBadge,
     StepUpAuthModal,
     Timeline,
-    Timestamp
+    Timestamp,
+    WebhookEndpoint
   }
 
   alias AccrueAdmin.Copy
   alias AccrueAdmin.Queries.Webhooks
   alias AccrueAdmin.ScopedPath
   alias AccrueAdmin.StepUp
+
+  @active_attempt_refresh_ms 2_000
+  @waiting_attempt_refresh_ms 15_000
 
   @impl true
   def mount(%{"id" => webhook_id} = params, session, socket) do
@@ -55,7 +59,6 @@ defmodule AccrueAdmin.Live.WebhookLive do
          |> assign(:webhook, nil)
          |> assign(:attempt_history, [])
          |> assign(:derived_events, [])
-         |> assign(:related_items, [])
          |> assign(:flashes, [])
          |> assign_detail_state()
          |> assign(:detail_unavailable?, true)
@@ -89,7 +92,6 @@ defmodule AccrueAdmin.Live.WebhookLive do
          |> assign(:webhook, nil)
          |> assign(:attempt_history, [])
          |> assign(:derived_events, [])
-         |> assign(:related_items, [])
          |> assign(:flashes, [])
          |> assign_detail_state()
          |> assign(:replay_state, {:ambiguous, proof_context})
@@ -183,14 +185,6 @@ defmodule AccrueAdmin.Live.WebhookLive do
     end
   end
 
-  def handle_event("load_activity", _params, socket) do
-    {:noreply, assign(socket, :timeline_events_loaded?, true)}
-  end
-
-  def handle_event("load_raw_json", _params, socket) do
-    {:noreply, assign(socket, :raw_json_loaded?, true)}
-  end
-
   def handle_event("step_up_submit", params, socket) do
     case StepUp.verify(socket, params) do
       {:ok, socket} -> {:noreply, socket}
@@ -207,7 +201,21 @@ defmodule AccrueAdmin.Live.WebhookLive do
   end
 
   @impl true
+  def handle_info(:refresh_webhook_activity, socket) do
+    {:noreply,
+     socket
+     |> assign(:activity_refresh_timer, nil)
+     |> refresh_webhook(socket.assigns.requested_webhook_id)}
+  end
+
+  @impl true
   def render(assigns) do
+    assigns =
+      assigns
+      |> assign_new(:replay_preview?, fn -> false end)
+      |> assign_new(:replay_verification_preview, fn -> nil end)
+    assigns = assign(assigns, :payload, if(assigns.webhook, do: payload_for(assigns.webhook)))
+
     ~H"""
     <AppShell.app_shell
       brand={@brand}
@@ -221,12 +229,11 @@ defmodule AccrueAdmin.Live.WebhookLive do
       <section class="ax-page" phx-window-keydown="step_up_escape" phx-key="escape">
         <.page_header {assigns} />
 
-        <FlashGroup.flash_group flashes={@flashes} />
-
         <EmptyState.empty_state
           :if={@detail_unavailable?}
           icon={:exclamation_triangle}
           title="Webhook history unavailable"
+          title_tag="h1"
           body="Try again to check this delivery’s current status and attempt history."
           class="ax-card ax-data-table-read-error"
           data-role="webhook-unavailable"
@@ -237,130 +244,69 @@ defmodule AccrueAdmin.Live.WebhookLive do
           </:actions>
         </EmptyState.empty_state>
 
-        <Detail.summary_list
-          :if={@webhook}
-          class="ax-summary-list-compact"
-          rows={[
-            %{label: "Endpoint", value: humanize(@webhook.endpoint)},
-            %{label: "Last error", value: failure_summary(@attempt_history) || if(replayable?(@webhook), do: "No error recorded")}
-          ] |> Enum.reject(&is_nil(&1.value))}
+        <EmptyState.empty_state
+          :if={match?({:ambiguous, _}, @replay_state)}
+          icon={:exclamation_triangle}
+          title="Replay unavailable"
+          title_tag="h1"
+          body={ambiguous_replay_blocked()}
+          class="ax-card"
+          data-role="replay-blocked-copy"
         />
 
-        <section :if={@webhook} class="ax-detail-section" data-ax-action-band>
-          <header class="ax-detail-section-head">
-            <h2 class="ax-detail-section-title">Replay webhook</h2>
-          </header>
-
-          <div class="ax-stack">
-            <p class="ax-body"><%= replay_copy(assigns) %></p>
-
-            <button
-              :if={replayable?(@webhook)}
-              type="button"
-              phx-click="prepare_replay"
-              class="ax-button ax-button-primary"
-              data-ax-primary-action
-              data-role="replay-single"
-            >
-              Replay webhook
-            </button>
-          </div>
+        <section :if={@webhook} class="ax-stack-sm" data-role="webhook-activity" aria-labelledby="webhook-activity-heading">
+          <h2 id="webhook-activity-heading" class="ax-detail-section-title">Webhook activity</h2>
+          <Timeline.timeline
+            variant={:compact}
+            label="Delivery history"
+            empty_label="No activity has been recorded for this webhook."
+            items={activity_items(@attempt_history, @derived_events, @admin_mount_path, @current_owner_scope)}
+            show_zone={false}
+          >
+            <:details :let={item}>
+              <.webhook_activity_evidence id={item.id <> "-evidence"} evidence={item.details} />
+            </:details>
+          </Timeline.timeline>
         </section>
 
-        <Detail.detail_section :if={match?({:ambiguous, _}, @replay_state)} title="Replay unavailable">
-          <p class="ax-body" data-role="replay-blocked-copy">
-            <%= ambiguous_replay_blocked() %>
-          </p>
-        </Detail.detail_section>
-
-        <Detail.summary_list
-          :if={@webhook}
-          rows={
-            summary_rows(
-              @webhook,
-              @attempt_history,
-              @derived_events,
-              @admin_mount_path,
-              @current_owner_scope,
-              @timeline_events_loaded?
-            )
-          }
-        />
-
-        <div :if={@webhook} data-ax-related-resources>
-          <RelatedResources.related_resources items={@related_items} />
-        </div>
-
-        <details :if={@webhook} id={"webhook-activity-#{@webhook.id}"} class="ax-detail-section" data-ax-lazy-activity phx-hook="PreserveDisclosure" phx-click="load_activity">
-          <Disclosure.summary label="Activity" aria-controls="webhook-activity-content" />
-
-          <section id="webhook-activity-content">
-            <p
-              :if={@timeline_events_loaded? and @attempt_history == [] and @derived_events == []}
-              class="ax-body"
-              data-role="webhook-activity-empty"
-            >
-              No dispatch attempts or derived billing events are recorded for this webhook yet.
-            </p>
-
-            <div
-              :if={@timeline_events_loaded? and (@attempt_history != [] or @derived_events != [])}
-              class="ax-grid ax-grid-2"
-            >
-              <Timeline.timeline
-                label="Webhook attempt history"
-                empty_label="No dispatch attempts recorded yet"
-                items={attempt_timeline(@attempt_history)}
-              />
-
-              <Timeline.timeline
-                label="Derived events"
-                empty_label="No derived event rows linked to this webhook yet"
-                items={derived_event_timeline(@derived_events, @admin_mount_path, @current_owner_scope)}
-              />
-            </div>
-          </section>
-
-          <p :if={!@timeline_events_loaded?} class="ax-body">
-            Open Activity to review processing attempts and linked billing events.
-          </p>
-        </details>
-
-        <details :if={@webhook} id="webhook-raw-payload" class="ax-detail-section" data-ax-lazy-json phx-hook="PreserveDisclosure" phx-click="load_raw_json">
-          <Disclosure.summary label="Raw payload" aria-controls="webhook-payload-content" />
-
-          <section id="webhook-payload-content">
+        <section :if={@webhook} id="webhook-raw-payload" class="ax-detail-section ax-webhook-payload ax-stack-sm" aria-labelledby="webhook-payload-heading">
+          <h2 id="webhook-payload-heading" class="ax-detail-section-title">Webhook payload</h2>
+          <div id="webhook-payload-content">
             <JsonViewer.json_viewer
-              :if={@raw_json_loaded?}
+              :if={@payload != nil}
               id="webhook-payload"
               label="Webhook payload"
               show_heading={false}
-              payload={payload_for(@webhook)}
+              active_tab="raw"
+              payload={@payload}
             />
-
-            <p :if={!@raw_json_loaded?} class="ax-body">
-              Open Raw payload to inspect the stored processor event body.
-            </p>
-          </section>
-        </details>
+            <p :if={@payload == nil} class="ax-body">No payload was recorded for this delivery.</p>
+          </div>
+        </section>
 
         <DetailDrawer.detail_drawer
           id="webhook-replay-drawer"
+          class="ax-replay-drawer"
           open={drawer_open?(@drawer_action_type, @pending_replay)}
+          preview_fragment={if @replay_preview?, do: "#webhook-confirmation"}
+          preview_return={if @replay_preview?, do: "#webhook-review"}
+          preview_staged={@replay_preview?}
           title={Copy.webhook_replay_drawer_title()}
-          subtitle="Replay stays scoped to this delivery row and is confirmed with step-up authentication."
-          close_event="cancel_replay"
+          subtitle={Copy.webhook_replay_consequence()}
+          close_event={if !@replay_preview?, do: "cancel_replay"}
           close_label="Cancel replay"
           show_close_button={false}
         >
           <.replay_drawer_form
             webhook={@webhook}
             current_owner_scope={@current_owner_scope}
+            preview?={@replay_preview?}
+            confirm_href={if @replay_preview?, do: "#webhook-verification"}
           />
         </DetailDrawer.detail_drawer>
 
         <div
-          :if={drawer_open?(@drawer_action_type, @pending_replay)}
+          :if={!@replay_preview? && drawer_open?(@drawer_action_type, @pending_replay)}
           hidden
           aria-hidden="true"
           data-role="webhook-replay-drawer-test-mirror"
@@ -377,9 +323,10 @@ defmodule AccrueAdmin.Live.WebhookLive do
           pending={@step_up_pending}
           challenge={@step_up_challenge}
           error={@step_up_error}
+          preview={@replay_verification_preview}
         />
 
-        <div :if={@step_up_pending} hidden aria-hidden="true" data-role="step-up-test-mirror">
+        <div :if={@step_up_pending && !@replay_verification_preview} hidden aria-hidden="true" data-role="step-up-test-mirror">
           <form phx-submit="step_up_submit">
             <input type="text" name="code" value="" />
             <button type="submit" data-role="step-up-submit"><%= Copy.step_up_submit_label() %></button>
@@ -408,8 +355,6 @@ defmodule AccrueAdmin.Live.WebhookLive do
 
   defp assign_detail_state(socket) do
     socket
-    |> assign(:timeline_events_loaded?, false)
-    |> assign(:raw_json_loaded?, false)
     |> assign(:drawer_action_type, nil)
     |> assign(:pending_replay, nil)
     |> assign(:step_up_pending, false)
@@ -434,16 +379,27 @@ defmodule AccrueAdmin.Live.WebhookLive do
     )
     |> assign(:attempt_history, attempts)
     |> assign(:derived_events, events)
-    |> assign(
-      :related_items,
-      related_items(
-        webhook,
-        events,
-        socket.assigns.admin_mount_path,
-        socket.assigns.current_owner_scope
-      )
-    )
     |> assign(:replay_state, replay_state_for(webhook))
+    |> schedule_activity_refresh(attempts)
+  end
+
+  defp schedule_activity_refresh(socket, attempts) do
+    if connected?(socket) and is_nil(socket.assigns[:activity_refresh_timer]) do
+      delay =
+        case List.last(attempts) do
+          %{state: state} when state in ["available", "executing"] -> @active_attempt_refresh_ms
+          %{state: state} when state in ["scheduled", "retryable"] -> @waiting_attempt_refresh_ms
+          _terminal_or_missing -> nil
+        end
+
+      if delay do
+        assign(socket, :activity_refresh_timer, Process.send_after(self(), :refresh_webhook_activity, delay))
+      else
+        socket
+      end
+    else
+      socket
+    end
   end
 
   defp clear_webhook_evidence(socket) do
@@ -451,10 +407,9 @@ defmodule AccrueAdmin.Live.WebhookLive do
     |> assign(:webhook, nil)
     |> assign(:attempt_history, [])
     |> assign(:derived_events, [])
-    |> assign(:related_items, [])
   end
 
-  defp refresh_webhook_after_replay(socket, webhook_id) do
+  defp refresh_webhook(socket, webhook_id) do
     case fetch_webhook(webhook_id, socket.assigns.current_owner_scope) do
       {:ok, webhook, attempts, events} ->
         socket
@@ -463,6 +418,8 @@ defmodule AccrueAdmin.Live.WebhookLive do
 
       _unavailable_or_inaccessible ->
         socket
+        |> dismiss_step_up_if_pending()
+        |> clear_replay_drawer()
         |> clear_webhook_evidence()
         |> assign(:detail_unavailable?, true)
         |> assign(:replay_state, :unavailable)
@@ -501,8 +458,11 @@ defmodule AccrueAdmin.Live.WebhookLive do
     _error in DBConnection.ConnectionError -> :unavailable
   end
 
-  defp webhook_heading(%{webhook: nil}), do: "Webhook unavailable"
-  defp webhook_heading(%{webhook: _webhook}), do: "Webhook"
+  defp webhook_heading(webhook) do
+    webhook.type
+    |> String.replace([".", "_"], " ")
+    |> String.capitalize()
+  end
 
   defp processor_event_id_available?(%WebhookEvent{processor_event_id: value}),
     do: is_binary(value) and value != ""
@@ -514,21 +474,20 @@ defmodule AccrueAdmin.Live.WebhookLive do
   defp webhook_breadcrumbs(assigns) do
     [
       %{label: "Webhooks", href: assigns.return_destination.path},
-      %{label: "Webhook"}
+      %{label: webhook_breadcrumb_label(assigns.webhook, assigns[:requested_webhook_id])}
     ]
   end
 
-  defp replay_copy(%{webhook: nil, replay_state: :unavailable}),
-    do: "Replay is unavailable while delivery history cannot be loaded. Retry the read first."
+  defp webhook_breadcrumb_label(nil, requested_id) when is_binary(requested_id),
+    do: "Webhook #{requested_id}"
 
-  defp replay_copy(%{webhook: nil}), do: Copy.Locked.ambiguous_replay_blocked()
+  defp webhook_breadcrumb_label(nil, _requested_id), do: "Webhook"
 
-  defp replay_copy(%{webhook: webhook}) do
-    if replayable?(webhook) do
-      "Queues another delivery attempt. Queue acceptance does not confirm processing."
-    else
-      Copy.webhook_replay_unavailable_status(webhook.status)
-    end
+  defp webhook_breadcrumb_label(webhook, _requested_id) do
+    id =
+      if processor_event_id_available?(webhook), do: webhook.processor_event_id, else: webhook.id
+
+    "Webhook #{id}"
   end
 
   defp replay_state_for(webhook) do
@@ -538,37 +497,11 @@ defmodule AccrueAdmin.Live.WebhookLive do
   defp replayable?(%WebhookEvent{status: status}), do: status in [:failed, :dead]
   defp replayable?(_webhook), do: false
 
-  defp summary_rows(webhook, attempts, derived_events, mount_path, owner_scope, loaded?) do
-    [
-      %{
-        label: "Received / processed",
-        value: timestamp_pair(webhook.received_at, webhook.processed_at, webhook.id)
-      },
-      %{
-        label: "Attempts",
-        value: if(loaded?, do: Integer.to_string(Enum.reduce(attempts, 0, &(&1.attempt + &2))))
-      },
-      %{
-        label: "Event feed",
-        value: events_href(mount_path, webhook.id, derived_events, owner_scope)
-      },
-      %{label: "Livemode", value: mode_label(webhook.livemode)},
-      %{
-        label: "Derived event count",
-        value: if(loaded?, do: Integer.to_string(length(derived_events)))
-      }
-    ]
-    |> Enum.reject(&is_nil(&1.value))
-  end
-
   defp failure_summary(attempts) do
     case List.last(attempts) do
       %{errors: [_ | _] = errors} ->
-        case List.last(errors) do
-          %{"error" => message} when is_binary(message) and message != "" -> message
-          %{error: message} when is_binary(message) and message != "" -> message
-          _error -> "A dispatch attempt failed; inspect Activity for its recorded error."
-        end
+        error_message(List.last(errors)) ||
+          "A dispatch attempt failed. Check Webhook activity for details."
 
       _ ->
         nil
@@ -581,28 +514,6 @@ defmodule AccrueAdmin.Live.WebhookLive do
   defp owner_scope_label(%{mode: :organization}), do: "Active organization"
   defp owner_scope_label(_owner_scope), do: "Global admin"
 
-  defp events_href(mount_path, webhook_id, derived_events, owner_scope) do
-    source_id =
-      case derived_events do
-        [event | _events] -> event.caused_by_webhook_event_id || webhook_id
-        [] -> webhook_id
-      end
-
-    assigns = %{
-      href:
-        scoped_mount_path(mount_path, "/events", owner_scope, %{
-          "source_webhook_event_id" => source_id
-        })
-    }
-
-    ~H"""
-    <a href={@href}>Open related events</a>
-    """
-    |> Phoenix.HTML.Safe.to_iodata()
-    |> IO.iodata_to_binary()
-    |> Phoenix.HTML.raw()
-  end
-
   defp execute_replay(socket, webhook_id) do
     owner_scope = socket.assigns.current_owner_scope
 
@@ -611,7 +522,7 @@ defmodule AccrueAdmin.Live.WebhookLive do
          {:ok, replayed} <- requeue_delivery(webhook.id, owner_scope) do
       socket
       |> record_single_replay(replayed)
-      |> refresh_webhook_after_replay(replayed.id)
+      |> refresh_webhook(replayed.id)
       |> clear_replay_drawer()
       |> push_replay_outcome(owner_scope)
     else
@@ -681,41 +592,58 @@ defmodule AccrueAdmin.Live.WebhookLive do
   defp drawer_open?("replay", %{webhook_id: _webhook_id}), do: true
   defp drawer_open?(_action_type, _pending_replay), do: false
 
+  attr(:webhook, :map, required: true)
+  attr(:current_owner_scope, :any, required: true)
+  attr(:preview?, :boolean, default: false)
+  attr(:confirm_href, :string, default: nil)
+
   defp replay_drawer_form(assigns) do
     ~H"""
-    <section data-ax-action-drawer-form data-role="replay-confirm" class="ax-stack-xl">
-      <div class="ax-stack-sm" data-role="webhook-replay-identifiers">
-        <div class="ax-data-table-value">
-          <span class="ax-label" data-role="webhook-replay-processor-event-label">Processor event ID</span>
-          <span data-role="webhook-replay-processor-event-id"><%= @webhook.processor_event_id %></span>
-        </div>
-
-        <div class="ax-data-table-value">
-          <span class="ax-label" data-role="webhook-replay-delivery-label">Webhook delivery ID</span>
-          <span data-role="webhook-replay-delivery-id"><%= @webhook.id %></span>
-        </div>
+    <section data-ax-action-drawer-form data-role="replay-confirm" class="ax-stack-md">
+      <div class="ax-replay-context">
+        <h3 class="ax-detail-section-title"><%= webhook_heading(@webhook) %></h3>
+        <p class="ax-body-sm">
+          <WebhookEndpoint.endpoint webhook={@webhook} />
+        </p>
       </div>
 
-      <p class="ax-body">
-        <%= Copy.webhook_single_replay_confirmation(
-          @webhook.processor_event_id,
-          owner_scope: owner_scope_label(@current_owner_scope)
-        ) %>
-      </p>
+      <dl class="ax-field-list ax-replay-target" data-role="webhook-replay-identifiers">
+        <div class="ax-field">
+          <dt class="ax-label" data-role="webhook-replay-processor-event-label">Processor event ID</dt>
+          <dd class="ax-field-value" data-role="webhook-replay-processor-event-id"><code><%= @webhook.processor_event_id %></code></dd>
+        </div>
 
-      <div class="ax-page-header">
-        <button
-          type="button"
-          phx-click="confirm_replay"
-          class="ax-button ax-button-primary"
-          data-ax-action-drawer-confirm
-          data-role="confirm-replay"
-        >
-          Confirm replay
-        </button>
-        <button type="button" phx-click="cancel_replay" class="ax-button ax-button-ghost">
-          Cancel replay
-        </button>
+        <div class="ax-field">
+          <dt class="ax-label">Replay scope</dt>
+          <dd class="ax-field-value" data-role="webhook-replay-scope"><%= owner_scope_label(@current_owner_scope) %></dd>
+        </div>
+
+        <div class="ax-field ax-col-span-full">
+          <dt class="ax-label" data-role="webhook-replay-delivery-label">Webhook delivery ID</dt>
+          <dd class="ax-field-value" data-role="webhook-replay-delivery-id"><code><%= @webhook.id %></code></dd>
+        </div>
+      </dl>
+
+      <div class="ax-replay-controls">
+        <p class="ax-body-sm">You may need to verify your identity.</p>
+        <div class="ax-page-header-actions">
+          <a :if={@confirm_href} href={@confirm_href} data-static-action="confirm-replay" class="ax-button ax-button-primary">
+            Confirm replay
+          </a>
+          <button
+            :if={!@confirm_href}
+            type="button"
+            phx-click={if !@preview?, do: "confirm_replay"}
+            class="ax-button ax-button-primary"
+            data-ax-action-drawer-confirm
+            data-role="confirm-replay"
+          >
+            Confirm replay
+          </button>
+          <button type="button" phx-click={if !@preview?, do: "cancel_replay"} data-storybook-dialog-close={@preview?} autofocus={@preview?} class="ax-button ax-button-ghost">
+            Cancel replay
+          </button>
+        </div>
       </div>
     </section>
     """
@@ -731,8 +659,6 @@ defmodule AccrueAdmin.Live.WebhookLive do
   end
 
   defp ambiguous_replay_blocked, do: Copy.Locked.ambiguous_replay_blocked()
-  defp replay_success(%{mode: :organization}), do: Copy.Locked.replay_success_organization()
-  defp replay_success(_owner_scope), do: Copy.Locked.replay_success_global_webhook()
 
   defp push_replay_outcome(%{assigns: %{detail_unavailable?: true}} = socket, _owner_scope) do
     push_flash(
@@ -742,12 +668,9 @@ defmodule AccrueAdmin.Live.WebhookLive do
     )
   end
 
-  defp push_replay_outcome(socket, owner_scope) do
-    push_flash(
-      socket,
-      :info,
-      "Replay request accepted. Processing has not been confirmed. #{replay_success(owner_scope)}"
-    )
+  defp push_replay_outcome(socket, _owner_scope) do
+    notice = Copy.webhook_replay_queued_notice()
+    assign(socket, :flashes, [notice | socket.assigns.flashes])
   end
 
   defp attempt_history(webhook_id) do
@@ -758,17 +681,6 @@ defmodule AccrueAdmin.Live.WebhookLive do
       order_by: [asc: job.inserted_at, asc: job.id]
     )
     |> Repo.all()
-  end
-
-  defp related_items(_webhook, derived_events, mount_path, scope) do
-    Enum.map(Enum.take(derived_events, 3), fn event ->
-      %{
-        icon: :events,
-        label: "Event",
-        value: event.type,
-        href: ScopedPath.build(mount_path, "/events/#{event.id}", scope)
-      }
-    end)
   end
 
   defp derived_events(webhook_id) do
@@ -806,42 +718,50 @@ defmodule AccrueAdmin.Live.WebhookLive do
     socket
   end
 
-  defp attempt_timeline(jobs) do
-    Enum.map(jobs, fn job ->
-      %{
-        id: "webhook-attempt-#{job.id}",
-        title: "Attempt #{job.attempt || 1}/#{job.max_attempts || 25}",
-        at: job.inserted_at,
-        body: humanize(job.state || "available"),
-        status: job.state || "available",
-        tone: attempt_tone(job.state),
-        details: attempt_details(job),
-        meta: attempt_meta(job)
-      }
-    end)
+  defp activity_items(jobs, events, mount_path, owner_scope) do
+    (Enum.map(jobs, &attempt_item/1) ++ derived_event_timeline(events, mount_path, owner_scope))
+    |> Enum.sort_by(& &1.at, {:desc, DateTime})
+  end
+
+  defp attempt_item(job) do
+    queued? = job.attempt in [0, nil] and job.state in ["available", "scheduled"]
+
+    %{
+      id: "webhook-attempt-#{job.id}",
+      title: if(queued?, do: "Delivery queued", else: "Attempt #{job.attempt || 1} of #{job.max_attempts || 25}"),
+      at: job.discarded_at || job.completed_at || job.cancelled_at || job.attempted_at || job.inserted_at,
+      body: if(queued?, do: "Waiting to run", else: humanize(job.state || "available")),
+      tone: attempt_tone(job.state),
+      details_label: "Attempt details",
+      details: attempt_details(job)
+    }
   end
 
   defp attempt_details(job) do
-    case List.last(job.errors || []) do
-      nil -> nil
-      error -> Jason.encode!(error, pretty: true)
-    end
+    error = List.last(job.errors || [])
+
+    %{
+      label: "Attempt JSON",
+      message: error_message(error),
+      fields: [{"Queued", job.inserted_at}, {"Started", job.attempted_at}],
+      json: %{
+        attempt: job.attempt,
+        max_attempts: job.max_attempts,
+        state: job.state,
+        queued_at: job.inserted_at,
+        started_at: job.attempted_at,
+        completed_at: job.completed_at,
+        discarded_at: job.discarded_at,
+        cancelled_at: job.cancelled_at,
+        error: error
+      }
+    }
   end
 
-  defp attempt_meta(job) do
-    if Enum.any?([job.attempted_at, job.completed_at, job.discarded_at], &match?(%DateTime{}, &1)) do
-      assigns = %{job: job}
-
-      ~H"""
-      <span :if={match?(%DateTime{}, @job.attempted_at)}>attempted <Timestamp.timestamp value={@job.attempted_at} id={"webhook-attempted-#{@job.id}"} /></span>
-      <span :if={match?(%DateTime{}, @job.completed_at)}> · completed <Timestamp.timestamp value={@job.completed_at} id={"webhook-completed-#{@job.id}"} /></span>
-      <span :if={match?(%DateTime{}, @job.discarded_at)}> · discarded <Timestamp.timestamp value={@job.discarded_at} id={"webhook-discarded-#{@job.id}"} /></span>
-      """
-      |> Phoenix.HTML.Safe.to_iodata()
-      |> IO.iodata_to_binary()
-      |> Phoenix.HTML.raw()
-    end
-  end
+  defp error_message(%{"error" => message}), do: error_message(message)
+  defp error_message(%{error: message}), do: error_message(message)
+  defp error_message(message) when is_binary(message) and message != "", do: message
+  defp error_message(_error), do: nil
 
   defp derived_event_timeline(events, mount_path, owner_scope) do
     Enum.map(events, fn event ->
@@ -849,11 +769,9 @@ defmodule AccrueAdmin.Live.WebhookLive do
         id: "webhook-derived-event-#{event.id}",
         title: Copy.billing_event_label(event.type),
         at: event.inserted_at,
-        body: "#{event.subject_type} #{event.subject_id}",
         tone: if(event.actor_type == "admin", do: :cobalt, else: :slate),
-        details_label: "Inspect event evidence",
+        details_label: "Audit event details",
         details: event_evidence(event),
-        meta: "Actor: #{event.actor_type || "Unavailable"} · event ##{event.id}",
         href: ScopedPath.build(mount_path, "/events/#{event.id}", owner_scope),
         href_label: "Open event"
       }
@@ -861,34 +779,48 @@ defmodule AccrueAdmin.Live.WebhookLive do
   end
 
   defp event_evidence(event) do
-    [
-      "Stored event key: #{event.type || "Unavailable"}",
-      "Event ID: #{event.id || "Unavailable"}",
-      "Actor ID: #{event.actor_id || "Unavailable"}",
-      "Subject: #{event.subject_type || "Unavailable"} #{event.subject_id || "Unavailable"}",
-      "Webhook delivery ID: #{event.caused_by_webhook_event_id || "Unavailable"}",
-      "Recorded: #{exact_datetime(event.inserted_at)}"
-    ]
-    |> Enum.join("\n")
+    subject_id =
+      if event.subject_id != event.caused_by_webhook_event_id, do: event.subject_id
+
+    %{
+      label: "Audit event JSON",
+      fields: [
+        {"Event type", event.type},
+        {"Event ID", event.id},
+        {"Actor", Copy.billing_event_actor_label(event.actor_type)},
+        {"Actor ID", event.actor_id},
+        {"Subject ID", subject_id}
+      ],
+      json: Map.take(event, [:id, :type, :actor_type, :actor_id, :subject_type, :subject_id, :caused_by_webhook_event_id, :inserted_at])
+    }
   end
 
-  defp exact_datetime(%DateTime{} = value), do: DateTime.to_iso8601(value)
-  defp exact_datetime(_value), do: "Unavailable"
-
-  defp timestamp_pair(received_at, processed_at, webhook_id) do
-    assigns = %{
-      received_at: received_at,
-      processed_at: processed_at,
-      webhook_id: webhook_id
-    }
-
+  defp webhook_activity_evidence(assigns) do
     ~H"""
-    <span>Received <Timestamp.timestamp value={@received_at} id={"webhook-summary-received-#{@webhook_id}"} /></span>
-    <span> · Processed <Timestamp.timestamp value={@processed_at} id={"webhook-summary-processed-#{@webhook_id}"} /></span>
+    <div class="ax-timeline-evidence">
+      <p :if={@evidence[:message]} class="ax-body"><%= @evidence.message %></p>
+      <dl class="ax-field-list ax-field-list-compact">
+        <div :for={{field, value} <- @evidence.fields} :if={!is_nil(value)} class="ax-field">
+          <dt class="ax-field-label"><%= field %></dt>
+          <dd class="ax-field-value">
+            <Timestamp.timestamp :if={match?(%DateTime{}, value)} value={value} id={"#{@id}-#{String.downcase(field)}"} show_zone={false} />
+            <span :if={!match?(%DateTime{}, value)}><%= value %></span>
+          </dd>
+        </div>
+      </dl>
+      <details>
+        <summary>View JSON</summary>
+        <JsonViewer.json_viewer
+          id={@id <> "-json"}
+          payload={Map.reject(@evidence.json, fn {_key, value} -> is_nil(value) end)}
+          raw_only={true}
+          label={@evidence.label}
+          show_heading={false}
+          copy_button_label="Copy JSON"
+        />
+      </details>
+    </div>
     """
-    |> Phoenix.HTML.Safe.to_iodata()
-    |> IO.iodata_to_binary()
-    |> Phoenix.HTML.raw()
   end
 
   defp scoped_mount_path(
@@ -908,7 +840,11 @@ defmodule AccrueAdmin.Live.WebhookLive do
   defp scoped_mount_path(mount_path, suffix, _owner_scope, _params), do: mount_path <> suffix
 
   defp payload_for(%WebhookEvent{raw_body: raw_body, data: data}) do
-    decode_raw_body(raw_body) || data || %{}
+    case decode_raw_body(raw_body) do
+      nil when data in [nil, %{}] -> nil
+      nil -> data
+      decoded -> decoded
+    end
   end
 
   defp decode_raw_body(raw_body) when is_binary(raw_body) do
@@ -942,9 +878,6 @@ defmodule AccrueAdmin.Live.WebhookLive do
     assign(socket, :flashes, [%{kind: kind, message: message} | socket.assigns.flashes])
   end
 
-  defp mode_label(true), do: "live mode"
-  defp mode_label(false), do: "test mode"
-
   defp humanize(value) when is_atom(value), do: value |> Atom.to_string() |> humanize()
 
   defp humanize(value) when is_binary(value) do
@@ -970,42 +903,70 @@ defmodule AccrueAdmin.Live.WebhookLive do
 
   @doc false
   def page_header(assigns) do
+    assigns = assign(assigns, :last_error, failure_summary(assigns.attempt_history))
+
     ~H"""
-    <PageHeader.page_header
-      breadcrumbs={webhook_breadcrumbs(assigns)}
-      title={webhook_heading(assigns)}
-      component_group="webhook-detail-header"
+    <Breadcrumbs.breadcrumbs items={webhook_breadcrumbs(assigns)} />
+    <FlashGroup.flash_group flashes={assigns[:flashes] || []} />
+
+    <Detail.summary_card
+      :if={@webhook}
+      title={webhook_heading(@webhook)}
+      class="ax-webhook-summary"
+      actions_label="Webhook actions"
+      id={"webhook-summary-#{@webhook.id}"}
       data-role="webhook-page-header"
     >
-      <:description :if={@webhook}>
-        <p class="ax-body">
-          <span><%= @webhook.type %></span>
-          <span aria-hidden="true"> · </span>
-          <span data-role="webhook-observed-status"><%= humanize(@webhook.status) %></span>
-        </p>
-
-        <div class="ax-stack-sm" data-role="webhook-identity">
-          <div class="ax-data-table-value">
-            <span class="ax-label" data-role="webhook-processor-event-label">Processor event ID</span>
-            <IdBadge.id_badge
-              :if={processor_event_id_available?(@webhook)}
-              id={"ax-id-badge-webhook-event-#{@webhook.id}"}
-              id_value={@webhook.processor_event_id}
-              label={"Copy " <> processor_event_copy_label(@webhook)}
-              copy_label={processor_event_copy_label(@webhook)}
-              variant="plain"
-              data-role="webhook-processor-event-id"
-            />
-            <span :if={!processor_event_id_available?(@webhook)} data-role="webhook-processor-event-unavailable">Unavailable</span>
-          </div>
-
-          <div class="ax-data-table-value">
-            <span class="ax-label" data-role="webhook-local-delivery-label">Webhook delivery ID</span>
-            <span data-role="webhook-local-delivery-id"><%= @webhook.id %></span>
-          </div>
+      <:status>
+        <span data-role="webhook-observed-status">
+          <StatusBadge.status_badge status={@webhook.status} label={Copy.webhook_delivery_status_label(@webhook.status)} tone={if replayable?(@webhook), do: "amber"} />
+        </span>
+      </:status>
+      <:facts>
+        <div class="ax-webhook-identity" data-role="webhook-identity">
+          <span :if={processor_event_id_available?(@webhook)} class="ax-label" data-role="webhook-processor-event-label">Event ID</span>
+          <IdBadge.id_badge
+            :if={processor_event_id_available?(@webhook)}
+            id={"ax-id-badge-webhook-event-#{@webhook.id}"}
+            id_value={@webhook.processor_event_id}
+            label={"Copy " <> processor_event_copy_label(@webhook)}
+            copy_label={processor_event_copy_label(@webhook)}
+            variant="plain"
+            data-role="webhook-processor-event-id"
+          />
+          <span :if={!processor_event_id_available?(@webhook)} class="ax-body" data-role="webhook-processor-event-unavailable">Event ID unavailable</span>
         </div>
-      </:description>
-    </PageHeader.page_header>
+
+        <div :if={@last_error || replayable?(@webhook)} class="ax-field ax-webhook-delivery-error">
+          <p class="ax-label">Last error</p>
+          <p class="ax-body"><%= @last_error || "No error recorded" %></p>
+        </div>
+
+        <dl class="ax-webhook-delivery-facts">
+          <div class="ax-field">
+            <dt class="ax-label">Endpoint</dt>
+            <dd><WebhookEndpoint.endpoint webhook={@webhook} /></dd>
+          </div>
+          <div class="ax-field">
+            <dt class="ax-label">Received</dt>
+            <dd><Timestamp.timestamp value={@webhook.received_at} id={"webhook-summary-received-#{@webhook.id}"} show_zone={false} /></dd>
+          </div>
+          <div :if={@webhook.processed_at} class="ax-field">
+            <dt class="ax-label">Processed</dt>
+            <dd><Timestamp.timestamp value={@webhook.processed_at} id={"webhook-summary-processed-#{@webhook.id}"} show_zone={false} /></dd>
+          </div>
+        </dl>
+
+        <p :if={match?({:blocked, _}, @replay_state)} class="ax-body">
+          <%= Copy.webhook_replay_unavailable_status(@webhook.status) %>
+        </p>
+      </:facts>
+      <:actions :if={@replay_state == :allowed}>
+        <Button.button phx-click="prepare_replay" data-ax-primary-action data-role="replay-single">
+          Replay webhook
+        </Button.button>
+      </:actions>
+    </Detail.summary_card>
     """
   end
 end

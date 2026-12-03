@@ -16,7 +16,6 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
     FlashGroup,
     IdBadge,
     PageHeader,
-    StatStrip,
     Timestamp
   }
 
@@ -201,7 +200,7 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
           render: &billing_signals_cell(&1, @admin_mount_path, @current_owner_scope)
         }
       ]}
-      filter_fields={subscription_filter_fields()}
+      filter_fields={subscription_filter_fields(@summary)}
       empty_action_href={if empty_reason(@params, @summary) == "queue", do: clear_all_href(@params, @table_path), else: @table_path}
       empty_action_label={if empty_reason(@params, @summary) == "queue", do: "View all " <> elem(Copy.subscriptions_list_result_label_pair(), 1), else: "Reset filters"}
       empty_title={empty_title(@params, @summary)}
@@ -210,19 +209,9 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
       filtered_empty_copy={empty_copy(@params, @summary)}
     >
       <:list_status :let={status}>
-        <div class="ax-subscription-presets">
-          <span class="ax-label">Subscription presets</span>
-          <DataTable.view_nav label="Subscription presets" items={[
-            %{label: "Past due or ending", current: queue_active?(@params), href: view_href(@params, @table_path, default_queue_status())},
-            %{label: "All subscriptions", current: is_nil(@params["status"]), href: view_href(@params, @table_path, nil)}
-          ]} />
-        </div>
-        <FilterChipBar.filter_chip_bar
-          items={work_queue_chips(@params, @table_path, @summary)}
-          label="Work queue" compact={true}
-          result_count={status.result_count}
-          result_label={Copy.subscriptions_list_result_label_pair()}
-          clear_all_label={Copy.data_table_clear_filters_label()}
+        <FilterChipBar.result_count
+          count={status.result_count}
+          labels={Copy.subscriptions_list_result_label_pair()}
         />
       </:list_status>
     </.live_component>
@@ -248,9 +237,7 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
     subscriptions = scoped_subscriptions(owner_scope)
 
     %{
-      active_count: subscriptions |> Query.active() |> Repo.aggregate(:count, :id),
       canceling_count: subscriptions |> Query.canceling() |> Repo.aggregate(:count, :id),
-      paused_count: subscriptions |> Query.paused() |> Repo.aggregate(:count, :id),
       past_due_count: subscriptions |> Query.past_due() |> Repo.aggregate(:count, :id),
       total_count: subscriptions |> Repo.aggregate(:count, :id)
     }
@@ -421,7 +408,7 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
     |> Enum.reject(&is_nil/1)
     |> case do
       [] -> nil
-      context -> Enum.join(context, " · ")
+      context -> Enum.join(context, ", ")
     end
   end
 
@@ -446,7 +433,7 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
        do: timestamp_cell("Ends", ends_at, row.id, surface)
 
   defp time_cell(%{cancel_at_period_end: true}, _surface),
-    do: "Cancellation scheduled · end date not shown"
+    do: "Cancellation scheduled (end date not shown)"
 
   defp time_cell(%{current_period_end: %DateTime{} = renews_at} = row, surface),
     do: timestamp_cell("Renews", renews_at, row.id, surface)
@@ -471,12 +458,12 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
   defp integerish(value) when is_integer(value), do: value
   defp integerish(_value), do: nil
 
-  defp subscription_filter_fields do
+  defp subscription_filter_fields(summary) do
     [
       %{
         id: :q,
-        label: "Search subscriptions",
-        placeholder: "Customer name, email, or ID"
+        label: "Search",
+        placeholder: "Customer name, email, or subscription ID"
       },
       {
         :status,
@@ -486,9 +473,9 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
           options: [
             {"active", "Active"},
             {"trialing", "Trialing"},
-            {"canceling", "Canceling"},
+            {"canceling", Copy.counted_filter_label("Canceling", summary.canceling_count)},
             {"paused", "Paused"},
-            {"past_due", "Past due"},
+            {"past_due", Copy.counted_filter_label("Past due", summary.past_due_count)},
             {"canceled", "Canceled"}
           ]
         ]
@@ -545,37 +532,6 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
       end
     end)
   end
-
-  defp work_queue_chips(params, table_path, _summary) do
-    queue_active = Map.get(params, "status") == @default_queue_status
-
-    filters =
-      params
-      |> filter_params()
-      |> Enum.reject(fn {key, _} -> key == "status" and queue_active end)
-      |> Enum.map(fn {key, value} ->
-        %{
-          id: String.to_atom(key),
-          label: filter_chip_label(key),
-          value: filter_chip_value(key, value),
-          tone: :slate,
-          active: true,
-          remove_href: AccrueAdmin.DataTableNav.merge_query(table_path, %{key => nil})
-        }
-      end)
-
-    filters
-  end
-
-  defp filter_chip_label("q"), do: "Search"
-  defp filter_chip_label("status"), do: "Status"
-  defp filter_chip_label("customer_id"), do: "Customer"
-  defp filter_chip_label(key), do: humanize(key)
-
-  defp filter_chip_value("status", value),
-    do: value |> String.split(",") |> Enum.map_join(", ", &humanize/1)
-
-  defp filter_chip_value(_key, value), do: value
 
   defp clear_all_href(_params, table_path) do
     AccrueAdmin.DataTableNav.merge_query(table_path, %{
@@ -704,23 +660,35 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
     <PageHeader.page_header
       title={Copy.subscriptions_index_breadcrumb()}
     >
-      <:stat_strip>
-        <StatStrip.stat_strip label={Copy.subscriptions_kpi_section_aria_label()}>
-          <:stat label="Subscriptions" value={to_string(@summary.total_count)} />
-          <:stat label="Past due" value={to_string(@summary.past_due_count)} tone={if @summary.past_due_count > 0, do: "amber"} />
-          <:stat label="Ending" value={to_string(@summary.canceling_count)} />
-        </StatStrip.stat_strip>
-      </:stat_strip>
       <:filter_toolbar>
         <DataTable.filter_toolbar
           static_preview?={assigns[:storybook_header_preview?] == true}
           id="subscriptions"
-          filter_fields={subscription_filter_fields()}
+          filter_fields={subscription_filter_fields(@summary)}
           filter_params={filter_params(@params)}
           path={@table_path}
           clear_href={@table_path}
           clear_visible={reset_visible?(@params, @summary)}
-        />
+        >
+          <:primary_controls>
+            <DataTable.view_filter
+              static_preview?={assigns[:storybook_header_preview?] == true}
+              label="Subscription presets"
+              items={[
+                %{
+                  label: Copy.counted_filter_label("Past due or ending", @summary.past_due_count + @summary.canceling_count),
+                  current: queue_active?(@params),
+                  href: view_href(@params, @table_path, default_queue_status())
+                },
+                %{
+                  label: Copy.counted_filter_label("All subscriptions", @summary.total_count),
+                  current: is_nil(@params["status"]),
+                  href: view_href(@params, @table_path, nil)
+                }
+              ]}
+            />
+          </:primary_controls>
+        </DataTable.filter_toolbar>
       </:filter_toolbar>
     </PageHeader.page_header>
     """

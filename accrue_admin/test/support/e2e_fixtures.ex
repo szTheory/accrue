@@ -412,6 +412,7 @@ defmodule AccrueAdmin.E2E.Fixtures do
     charge =
       insert_charge(customer, subscription, %{
         processor_id: "ch_e2e_refund",
+        processor: "stripe",
         status: "succeeded",
         amount_cents: 10_000,
         stripe_fee_amount_minor: 320,

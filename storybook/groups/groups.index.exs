@@ -7,5 +7,7 @@ defmodule AccrueAdmin.Storybook.Groups.Index do
   def folder_open?, do: true
 
   def entry("component_groups"), do: [name: "Pattern contracts", index: 1]
+  def entry("detail_summary"), do: [name: "Detail summary", index: 2]
+  def entry("identity_verification"), do: [name: "Identity verification", index: 3]
   def entry(_), do: []
 end

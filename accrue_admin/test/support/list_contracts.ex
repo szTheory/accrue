@@ -65,9 +65,8 @@ defmodule AccrueAdmin.ListContracts do
       owner: AccrueAdmin.ChargesLiveTest,
       live_view: AccrueAdmin.ChargesLive,
       list_id: "payments",
-      default_lens: %{label: "Failed payments", params: %{"status" => "failed"}},
+      default_lens: %{label: "All statuses", params: %{}},
       all_target: %{
-        "view" => "all",
         "q" => nil,
         "status" => nil,
         "customer_id" => nil,
@@ -75,7 +74,7 @@ defmodule AccrueAdmin.ListContracts do
         "cursor" => nil,
         @loading_fixture_key => nil
       },
-      quick_lenses: [%{label: "All payments", params: %{"view" => "all"}}],
+      quick_lenses: [],
       result_label: {"payment", "payments"},
       page_header: %{
         title: "Payments",
@@ -87,7 +86,7 @@ defmodule AccrueAdmin.ListContracts do
         filtered_empty: "No payments match these filters.",
         loading: "Loading payments."
       },
-      clear_all_on_default?: true
+      clear_all_on_default?: false
     },
     %{
       id: :coupons,
@@ -152,20 +151,13 @@ defmodule AccrueAdmin.ListContracts do
       owner: AccrueAdmin.WebhooksLiveTest,
       live_view: AccrueAdmin.WebhooksLive,
       list_id: "webhooks",
-      default_lens: %{label: "Needs replay", params: %{"status" => "failed,dead"}},
-      all_target: %{
-        "view" => "all",
-        "type" => nil,
-        "status" => nil,
-        "livemode" => nil,
-        "cursor" => nil,
-        @loading_fixture_key => nil
-      },
-      quick_lenses: [%{label: "All deliveries", params: %{"view" => "all"}}],
+      default_lens: %{label: "Live deliveries", params: %{}},
+      all_target: %{"type" => nil, "status" => nil, "livemode" => nil, "cursor" => nil, @loading_fixture_key => nil},
+      quick_lenses: [],
       result_label: {"webhook delivery", "webhook deliveries"},
       page_header: %{title: "Webhooks", description_key: :webhooks_index_subtitle},
       states: %{
-        first_run_empty: "No webhook deliveries yet.",
+        first_run_empty: "No webhook deliveries in this mode.",
         queue_empty: "No webhook deliveries need replay.",
         filtered_empty: "No webhook deliveries match these filters.",
         loading: "Loading webhook deliveries."

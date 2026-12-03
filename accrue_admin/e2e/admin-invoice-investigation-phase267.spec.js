@@ -98,7 +98,7 @@ test("investigates the open invoice balance, evidence and scoped queue return", 
   await expect(detail).toContainText("This invoice does not show why a balance is still due.");
   const activity = detail.locator("[data-ax-lazy-activity]");
   await expect(detail.getByRole("heading", { name: "Line items" })).toBeVisible();
-  await expect(detail.getByText("Practice scheduling subscription · November 2026")).toBeVisible();
+  await expect(detail.getByText("November 2026 scheduling seats")).toBeVisible();
   const recordDetails = detail.locator('[data-ax-drill-section="record-details"]');
   await expect(recordDetails).not.toHaveAttribute("open");
   await expect(detail.locator("#invoice-raw-json")).not.toHaveAttribute("open");
@@ -119,12 +119,21 @@ test("investigates the open invoice balance, evidence and scoped queue return", 
   const pay = detail.getByRole("button", { name: "Pay invoice", exact: true });
   await expect(pay).toBeDisabled();
   await expect(pay).not.toHaveAttribute("phx-click");
-  const moreActions = detail.locator("[data-ax-action-overflow-menu]");
-  await moreActions.locator("summary").click();
-  const voidInvoice = moreActions.getByRole("menuitem", { name: /Void invoice/ });
-  await expect(voidInvoice).toBeDisabled();
-  await expect(voidInvoice).not.toHaveAttribute("phx-click");
-  await expect(moreActions.getByRole("menuitem", { name: /Mark uncollectible/ })).toBeDisabled();
+  const hint = detail.locator(".ax-invoice-action-hint");
+  await hint.hover();
+  await expect(hint.getByRole("tooltip")).toHaveText("Payments are disabled in Storybook.");
+  await expect(hint.getByRole("tooltip")).toHaveCSS("opacity", "1");
+  await page.mouse.move(1, 1);
+  await hint.focus();
+  await expect(hint.getByRole("tooltip")).toHaveCSS("opacity", "1");
+
+  await expect(detail.locator("[data-ax-action-overflow-menu]")).toHaveCount(0);
+  for (const name of ["Void invoice", "Mark uncollectible"]) {
+    const action = detail.getByRole("button", { name, exact: true });
+    await expect(action).toBeDisabled();
+    await expect(action).toHaveClass(/ax-button-danger/);
+    await expect(action).not.toHaveAttribute("phx-click");
+  }
 
   const back = detail.locator('a[data-static-action="invoice-return"]');
   assertOpenQueue(new URL(await back.getAttribute("data-source-href"), page.url()));
@@ -144,14 +153,14 @@ test("investigates the open invoice balance, evidence and scoped queue return", 
   await expect(story.locator(".ax-invoice-collection time[datetime^='2026-12-05']").first()).toBeVisible();
   await expect(story.locator("[data-ax-lazy-activity]")).toContainText("No invoice-scoped events yet");
 
-  await page.getByRole("link", { name: "Invoice · missing evidence", exact: true }).click();
+  await page.getByRole("link", { name: "Invoice (missing evidence)", exact: true }).click();
   await expect(story.locator(".ax-invoice-collection")).toContainText("Due date unavailable");
   await expect(story.locator("[data-ax-lazy-activity]")).toContainText("Invoice activity has not loaded.");
   await page.getByRole("link", { name: "Invoice tax failure", exact: true }).click();
   await expect(story.getByRole("heading", { name: "Invoice finalization needs tax-location recovery" })).toBeVisible();
   await expect(story.locator("[data-role=tax-risk-panel]")).toContainText("customer_tax_location_invalid");
 
-  await page.getByRole("link", { name: "Invoice · long content", exact: true }).click();
+  await page.getByRole("link", { name: "Invoice (long content)", exact: true }).click();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(story.getByRole("heading", { name: "RD-NORTH-COUNTY-SPECIALTY-2026-0042" })).toBeVisible();
   await expect(story.getByRole("link", { name: "Riverside Dental and Maxillofacial Surgery Associates — North County Specialty Center" }).first()).toBeVisible();

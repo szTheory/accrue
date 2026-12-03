@@ -15,7 +15,6 @@ defmodule AccrueAdmin.Live.PromotionCodesLive do
     FlashGroup,
     IdBadge,
     PageHeader,
-    StatStrip,
     Timestamp
   }
 
@@ -138,7 +137,7 @@ defmodule AccrueAdmin.Live.PromotionCodesLive do
           role="alert"
         >
           <p class="ax-empty-title">Promotion codes unavailable</p>
-          <p class="ax-body">Promotion-code catalog totals could not be loaded. Retry to continue.</p>
+          <p class="ax-body">Try again to load the promotion code list.</p>
           <button
             type="button"
             phx-click="retry-promotion-code-summary"
@@ -156,7 +155,7 @@ defmodule AccrueAdmin.Live.PromotionCodesLive do
           unavailable_title="Promotion codes unavailable"
           unavailable_copy="Promotion-code records could not be loaded. Try again."
           id="promotion-codes"
-          query_module={PromotionCodes}
+          query_module={assigns[:storybook_query_module] || PromotionCodes}
           current_owner_scope={@current_owner_scope}
           path={@table_path}
           params={@params}
@@ -169,20 +168,20 @@ defmodule AccrueAdmin.Live.PromotionCodesLive do
           clear_href={@table_path}
           columns={[
             %{label: Copy.promotion_codes_table_column_code(), render: &promotion_code_link(&1, @admin_mount_path, @current_owner_scope, @params, :table)},
-            %{label: Copy.promotion_codes_table_column_status(), render: &status_summary(&1, :table)},
             %{label: Copy.promotion_codes_table_column_coupon(), render: &coupon_link(&1, @admin_mount_path, @current_owner_scope)},
+            %{label: Copy.promotion_codes_table_column_status(), render: &status_summary(&1, :table)},
             %{label: Copy.promotion_codes_table_column_expires(), render: &expires_summary(&1, :table)},
             %{label: Copy.promotion_codes_table_column_redemptions(), render: &redemption_summary/1}
           ]}
           card_title={&promotion_code_link(&1, @admin_mount_path, @current_owner_scope, @params, :card)}
           card_fields={[
-            %{label: Copy.promotion_codes_table_column_status(), render: &status_summary(&1, :card)},
             %{label: Copy.promotion_codes_table_column_coupon(), render: &coupon_label/1},
+            %{label: Copy.promotion_codes_table_column_status(), render: &status_summary(&1, :card)},
             %{label: Copy.promotion_codes_table_column_expires(), render: &expires_summary(&1, :card)},
             %{label: "Redemption count", render: &redemption_count_summary/1},
             %{label: "Redemption limit", render: &max_redemptions_summary/1}
           ]}
-          filter_fields={promotion_code_filter_fields()}
+          filter_fields={promotion_code_filter_fields(@summary)}
           empty_action_href={if empty_reason(@params, @summary) == "queue", do: clear_all_href(@params, @table_path), else: @table_path}
           empty_action_label={if empty_reason(@params, @summary) == "queue", do: "View all " <> elem(Copy.promotion_codes_list_result_label_pair(), 1), else: "Reset filters"}
           empty_title={empty_title(@params, @summary)}
@@ -191,14 +190,7 @@ defmodule AccrueAdmin.Live.PromotionCodesLive do
           filtered_empty_copy={empty_copy(@params, @summary)}
         >
           <:list_status :let={status}>
-            <FilterChipBar.filter_chip_bar
-              compact={true}
-              items={promotion_code_lens_chips(@params, @table_path)}
-              label="Promotion code view"
-              result_count={status.result_count}
-              result_label={Copy.promotion_codes_list_result_label_pair()}
-              clear_all_label={Copy.data_table_clear_filters_label()}
-            />
+            <FilterChipBar.result_count count={status.result_count} labels={Copy.promotion_codes_list_result_label_pair()} />
           </:list_status>
         </.live_component>
       </section>
@@ -220,8 +212,6 @@ defmodule AccrueAdmin.Live.PromotionCodesLive do
   end
 
   defp promotion_code_summary do
-    now = DateTime.utc_now()
-
     %{
       total_count: Repo.aggregate(PromotionCode, :count, :id),
       active_count:
@@ -231,19 +221,7 @@ defmodule AccrueAdmin.Live.PromotionCodesLive do
       inactive_count:
         PromotionCode
         |> where([promotion_code], promotion_code.active == false)
-        |> Repo.aggregate(:count, :id),
-      expiring_count:
-        PromotionCode
-        |> where(
-          [promotion_code],
-          not is_nil(promotion_code.expires_at) and promotion_code.expires_at >= ^now
-        )
-        |> Repo.aggregate(:count, :id),
-      redeemed_count:
-        PromotionCode
-        |> select([promotion_code], coalesce(sum(promotion_code.times_redeemed), 0))
-        |> Repo.one()
-        |> Kernel.||(0)
+        |> Repo.aggregate(:count, :id)
     }
   end
 
@@ -257,14 +235,8 @@ defmodule AccrueAdmin.Live.PromotionCodesLive do
     %{
       total_count: 0,
       active_count: 0,
-      inactive_count: 0,
-      expiring_count: 0,
-      redeemed_count: 0
+      inactive_count: 0
     }
-  end
-
-  defp catalog_totals_present?(summary) do
-    summary.total_count > 0 or summary.active_count > 0 or summary.expiring_count > 0
   end
 
   defp promotion_code_link(row, mount_path, owner_scope, params, surface) do
@@ -390,21 +362,23 @@ defmodule AccrueAdmin.Live.PromotionCodesLive do
 
   defp expires_summary(_row, _surface), do: Copy.promotion_codes_expires_summary_no_expiry()
 
-  defp promotion_code_filter_fields do
+  defp promotion_code_filter_fields(summary) do
     [
       %{
         id: :q,
-        label: "Search promotion codes",
-        placeholder: "Code, processor ID, or coupon name"
+        label: Copy.promotion_codes_filter_label_search(),
+        placeholder: "Code, coupon name, or code ID"
       },
       %{
         id: :active,
         label: Copy.promotion_codes_filter_label_status(),
         type: :segmented,
         options: [
-          {"", "All"},
-          {"true", Copy.promotion_codes_filter_option_active()},
-          {"false", Copy.promotion_codes_filter_option_inactive()}
+          {"", status_option("All", summary, :total_count)},
+          {"true",
+           status_option(Copy.promotion_codes_filter_option_active(), summary, :active_count)},
+          {"false",
+           status_option(Copy.promotion_codes_filter_option_inactive(), summary, :inactive_count)}
         ]
       },
       %{
@@ -416,59 +390,15 @@ defmodule AccrueAdmin.Live.PromotionCodesLive do
     ]
   end
 
+  defp status_option(label, nil, _key), do: label
+  defp status_option(label, summary, key), do: "#{label} (#{Map.fetch!(summary, key)})"
+
   defp filter_params(params) do
     params
     |> PromotionCodes.decode_filter()
     |> PromotionCodes.encode_filter()
     |> Map.new(fn {key, value} -> {to_string(key), to_string(value)} end)
   end
-
-  defp promotion_code_lens_chips(params, table_path) do
-    active_default? = default_active?(params)
-    all_active? = Map.get(params, "view") == "all"
-    clear_href = clear_all_href(params, table_path)
-
-    filter_chips =
-      params
-      |> filter_params()
-      |> Enum.reject(fn {key, value} -> key == "active" and value == @default_active end)
-      |> Enum.map(fn {key, value} ->
-        %{
-          id: String.to_atom(key),
-          label: filter_chip_label(key),
-          value: filter_chip_value(key, value),
-          tone: :slate,
-          active: true,
-          remove_href: AccrueAdmin.DataTableNav.merge_query(table_path, %{key => nil})
-        }
-      end)
-
-    [
-      %{
-        id: :active_codes,
-        label: Copy.promotion_codes_list_default_lens_label(),
-        tone: :cobalt,
-        active: active_default?,
-        remove_href: if(active_default?, do: clear_href)
-      },
-      %{
-        id: :view_all,
-        label: Copy.promotion_codes_list_all_lens_label(),
-        tone: :slate,
-        active: active_default? or all_active?,
-        href: if(active_default?, do: clear_href)
-      }
-    ] ++ filter_chips
-  end
-
-  defp filter_chip_label("q"), do: Copy.promotion_codes_filter_label_search()
-  defp filter_chip_label("active"), do: Copy.promotion_codes_filter_label_status()
-  defp filter_chip_label("coupon_id"), do: Copy.promotion_codes_filter_label_coupon_id()
-  defp filter_chip_label(key), do: humanize(key)
-
-  defp filter_chip_value("active", "true"), do: Copy.promotion_codes_filter_option_active()
-  defp filter_chip_value("active", "false"), do: Copy.promotion_codes_filter_option_inactive()
-  defp filter_chip_value(_key, value), do: value
 
   defp clear_all_href(_params, table_path) do
     AccrueAdmin.DataTableNav.merge_query(table_path, %{
@@ -480,6 +410,9 @@ defmodule AccrueAdmin.Live.PromotionCodesLive do
       "phase197_state" => nil
     })
   end
+
+  defp clear_filters_visible?(params),
+    do: filter_params(params) not in [%{}, %{"active" => @default_active}]
 
   defp filter_active?(params), do: filter_params(params) != %{}
 
@@ -570,13 +503,6 @@ defmodule AccrueAdmin.Live.PromotionCodesLive do
 
   defp escape(value), do: value |> Phoenix.HTML.html_escape() |> Phoenix.HTML.safe_to_string()
 
-  defp humanize(value) when is_binary(value) do
-    value
-    |> String.replace("_", " ")
-    |> String.split()
-    |> Enum.map_join(" ", &String.capitalize/1)
-  end
-
   defp default_brand do
     %{app_name: "Billing", logo_url: nil, accent_hex: "#5D79F6", accent_contrast_hex: "#FAFBFC"}
   end
@@ -588,36 +514,17 @@ defmodule AccrueAdmin.Live.PromotionCodesLive do
       title={Copy.promotion_codes_list_heading()}
     >
 
-      <:stat_strip>
-        <StatStrip.stat_strip
-          :if={!@summary_error? and catalog_totals_present?(@summary)}
-          label={Copy.promotion_codes_index_kpi_section_aria_label()}
-        >
-          <:stat
-            label={Copy.promotion_codes_kpi_label_codes()}
-            value={Integer.to_string(@summary.total_count)}
-          />
-          <:stat
-            label={Copy.promotion_codes_kpi_label_active()}
-            value={Integer.to_string(@summary.active_count)}
-          />
-          <:stat
-            label={Copy.promotion_codes_kpi_label_expiring()}
-            value={Integer.to_string(@summary.expiring_count)}
-          />
-        </StatStrip.stat_strip>
-      </:stat_strip>
-
       <:filter_toolbar>
         <DataTable.filter_toolbar
           static_preview?={assigns[:storybook_header_preview?] == true}
           id="promotion-codes"
-          filter_fields={promotion_code_filter_fields()}
+          filter_fields={promotion_code_filter_fields(if @summary_error?, do: nil, else: @summary)}
           filter_params={filter_params(@params)}
           path={@table_path}
           preserve_params={Map.take(@params, ["view"])}
-          clear_href={@table_path}
-          clear_visible={filter_active?(@params)}
+          clear_href={clear_all_href(@params, @table_path)}
+          clear_visible={clear_filters_visible?(@params)}
+          filters_open={Map.has_key?(filter_params(@params), "coupon_id")}
         />
       </:filter_toolbar>
     </PageHeader.page_header>

@@ -121,12 +121,10 @@ defmodule AccrueAdmin.SubscriptionStorySliceTest do
 
     assert Floki.text(Floki.find(document, "h1")) =~ "Alder Basin Research"
     assert text =~ "Active"
-    assert text =~ "Lifecycle state"
     assert text =~ "Billed customer"
-    assert text =~ "Plan / price"
+    assert text =~ "Price ID"
     assert text =~ "Current period"
-    assert text =~ "Subscription actions"
-    assert text =~ "No cancellation scheduled"
+    assert Floki.find(document, "[data-ax-action-band][aria-label='Subscription actions']") != []
     assert text =~ "Unavailable"
 
     assert Floki.attribute(
@@ -135,30 +133,11 @@ defmodule AccrueAdmin.SubscriptionStorySliceTest do
            ) ==
              ["sub_1R6xK9pQ3vM2aT7cW8hN"]
 
-    assert Floki.find(document, "[data-ax-summary-list] dt")
-           |> Enum.map(&Floki.text/1) == [
-             "Active authorization scope",
-             "Billed customer",
-             "Billed owner",
-             "Current period",
-             "Renews / ends",
-             "Subscription record ID",
-             "Lifecycle state",
-             "Provider status",
-             "Subscription recurring amount (MRR)",
-             "Billing evidence",
-             "Plan / price",
-             "Cancellation",
-             "Seats / quantity",
-             "Provider",
-             "Provider-created time",
-             "Recorded in Accrue",
-             "Billed owner record"
-           ]
+    assert Floki.find(document, ".ax-subscription-summary dt")
+           |> Enum.map(&Floki.text/1) == ["Current period ends", "Price ID", "Quantity"]
 
     assert Floki.attribute(Floki.find(document, "dl a"), "href") == [
-             "/billing/customers/3a632d30-37d1-4c08-a5bf-2b14f2862520?org=cadence-demo",
-             "/billing/events?org=cadence-demo&subject_id=ea26f232-b276-42bb-b862-d5c1b7d9d457&subject_type=Subscription"
+             "/billing/customers/3a632d30-37d1-4c08-a5bf-2b14f2862520?org=cadence-demo"
            ]
 
     assert Floki.attribute(

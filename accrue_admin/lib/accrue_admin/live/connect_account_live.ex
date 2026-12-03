@@ -9,6 +9,7 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
 
   alias AccrueAdmin.Components.{
     AppShell,
+    Button,
     Breadcrumbs,
     Detail,
     DetailDrawer,
@@ -173,15 +174,26 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
           ]}
         />
 
+        <FlashGroup.flash_group flashes={@flashes} />
+
         <Detail.summary_card
-          eyebrow={AccrueAdmin.Copy.connect_account_eyebrow()}
           title="Connected account"
+          actions_label="Connected account actions"
         >
           <:facts>
             <.account_identity_badge account={@account} />
             <span><%= @account.type |> humanize() %></span>
             <span><%= ConnectCopy.connect_accounts_table_column_owner() %>: <%= owner_summary(@account) %></span>
           </:facts>
+          <:actions>
+            <Button.button
+              phx-click="open_override_drawer"
+              data-ax-primary-action
+              aria-label={AccrueAdmin.Copy.action_hidden_context("Change", resource: "platform fee override", object: @account.stripe_account_id || @account.id)}
+            >
+              <%= AccrueAdmin.Copy.connect_account_action_edit_platform_fee_override() %>
+            </Button.button>
+          </:actions>
         </Detail.summary_card>
 
         <p class="ax-body" data-role="connect-provider-snapshot-note">
@@ -189,29 +201,6 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
         </p>
 
         <Detail.summary_list rows={summary_rows(@account, @admin_mount_path, @current_owner_scope)} />
-
-        <FlashGroup.flash_group flashes={@flashes} />
-
-        <section class="ax-card ax-detail-action-band" data-ax-action-band>
-          <header class="ax-page-header">
-            <div>
-              <p class="ax-eyebrow"><%= AccrueAdmin.Copy.connect_account_actions_eyebrow() %></p>
-              <h2 class="ax-heading"><%= AccrueAdmin.Copy.connect_account_actions_heading() %></h2>
-            </div>
-            <div class="ax-page-actions">
-              <button
-                type="button"
-                class="ax-button ax-button-primary"
-                phx-click="open_override_drawer"
-                data-ax-primary-action
-                aria-label={AccrueAdmin.Copy.action_hidden_context("Change", resource: "platform fee override", object: @account.stripe_account_id || @account.id)}
-              >
-                <%= AccrueAdmin.Copy.connect_account_action_edit_platform_fee_override() %>
-              </button>
-            </div>
-          </header>
-          <p class="ax-body ax-measure"><%= AccrueAdmin.Copy.connect_account_actions_body() %></p>
-        </section>
 
         <section class="ax-stack-xl" aria-label={AccrueAdmin.Copy.connect_account_drills_aria_label()}>
           <details class="ax-detail-section" data-ax-drill-section="capabilities-requirements" open>
@@ -225,6 +214,7 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
             <summary class="ax-detail-section-head">
               <span class="ax-detail-section-title"><%= AccrueAdmin.Copy.connect_account_section_effective_fee_heading() %></span>
             </summary>
+            <p class="ax-body ax-measure"><%= AccrueAdmin.Copy.connect_account_actions_body() %></p>
             <Detail.detail_field_list fields={platform_fee_policy_fields(@account, @override_preview, @default_fee_config)} />
             <p :if={@override_preview.error} class="ax-body"><%= @override_preview.error %></p>
           </details>
@@ -1030,13 +1020,13 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
 
   defp describe_override_payload(override) do
     [
-      override["percent"] && "#{override["percent"]}% percent",
+      override["percent"] && "#{override["percent"]}%",
       override["fixed_cents"] && "#{override["fixed_cents"]} fixed",
       override["min_cents"] && "#{override["min_cents"]} min",
       override["max_cents"] && "#{override["max_cents"]} max"
     ]
     |> Enum.reject(&is_nil/1)
-    |> Enum.join(" · ")
+    |> Enum.join(", ")
   end
 
   defp describe_config(config) when config in [nil, []],
@@ -1162,7 +1152,7 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
       requirement_list(requirements["currently_due"] || requirements[:currently_due])
     ]
     |> Enum.reject(&is_nil/1)
-    |> Enum.join(" · ")
+    |> Enum.join(", ")
   end
 
   defp requirements_summary(_requirements), do: "Unavailable"

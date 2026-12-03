@@ -25,6 +25,15 @@ test("date-only table display follows Local or UTC without changing the copied i
   assert.equal(iso, "2026-10-19T00:30:00.123456Z");
 });
 
+test("a timestamp can omit the zone label in either display mode", () => {
+  const iso = "2026-10-11T15:04:05Z";
+  const local = formatTimestamp(iso, { locale: "en-US", mode: "local", showZone: false });
+  const utc = formatTimestamp(iso, { locale: "en-US", mode: "utc", showZone: false });
+
+  assert.equal(local.text, "Oct 11, 2026, 08:04:05 AM");
+  assert.equal(utc.text, "Oct 11, 2026, 03:04:05 PM");
+});
+
 test("invalid values and date-only strings are excluded", () => {
   assert.equal(formatTimestamp("not a date"), null);
   assert.equal(formatTimestamp("2026-02-30T12:00:00Z"), null);

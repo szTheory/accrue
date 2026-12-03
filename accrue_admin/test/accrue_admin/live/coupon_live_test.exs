@@ -36,6 +36,7 @@ defmodule AccrueAdmin.CouponLiveTest do
         processor_id: "coupon_annual",
         amount_off_minor: 1_500,
         currency: "usd",
+        duration: "once",
         max_redemptions: 100,
         metadata: %{"channel" => "sales"},
         data: %{"remote" => "coupon_annual"}
@@ -61,26 +62,23 @@ defmodule AccrueAdmin.CouponLiveTest do
     assert {:ok, _view, html} = live(conn, "/billing/coupons/#{coupon.id}")
 
     assert heading_count(html, "h1") == 1
-    assert data_attr_count(html, "data-ax-summary-list") == 1
+    assert data_attr_count(html, "data-ax-summary-list") == 0
     assert data_attr_count(html, "data-ax-related-resources") == 1
-    assert data_attr_count(html, "data-ax-lazy-activity") == 1
-    assert data_attr_count(html, "data-ax-lazy-json") == 1
+    assert data_attr_count(html, "data-ax-lazy-activity") == 0
+    assert data_attr_count(html, "data-ax-lazy-json") == 0
     assert data_attr_count(html, "data-ax-action-band") == 0
     assert data_attr_count(html, "data-ax-action-overflow-menu") == 0
 
     assert html =~ "Annual discount"
-    assert html =~ "Valid state"
-    assert html =~ "Discount"
-    assert html =~ "Duration"
-    assert html =~ "Redeem by"
-    assert html =~ Copy.coupon_redeem_by_no_expiry()
-    assert html =~ "Max redemptions"
-    assert html =~ "Current redemptions"
+    assert html =~ "data-coupon-status"
+    assert html =~ "$15.00 off"
+    assert html =~ "Applies to the first invoice"
+    assert html =~ "No redemption deadline"
     assert html =~ "Promotion codes"
     assert html =~ Copy.coupon_detail_section_codes_heading()
     assert html =~ "ANNUAL15"
     assert html =~ "/billing/promotion-codes/"
-    assert html =~ "Open this section to load"
+    refute html =~ "Record details"
 
     refute html =~ ~s(class="ax-kpi-grid")
     refute html =~ "channel"
@@ -88,11 +86,9 @@ defmodule AccrueAdmin.CouponLiveTest do
 
     assert major_band_order(html) == [
              :summary_card,
-             :summary_list,
+             :offer,
              :drill_section,
-             :related_resources,
-             :lazy_activity,
-             :lazy_json
+             :related_resources
            ]
   end
 
@@ -108,10 +104,9 @@ defmodule AccrueAdmin.CouponLiveTest do
 
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
     assert {:ok, _view, html} = live(conn, "/billing/coupons/#{coupon.id}")
-    assert html =~ "Limit not recorded"
-    assert html =~ "Current redemptions"
-    assert html =~ ">0</dd>"
-    assert html =~ "Provider restrictions not recorded"
+    refute html =~ "Limit not recorded"
+    assert html =~ "0 redemptions"
+    refute html =~ "Provider restrictions not recorded"
 
     zero_coupon =
       insert_coupon(%{
@@ -123,7 +118,7 @@ defmodule AccrueAdmin.CouponLiveTest do
       })
 
     assert {:ok, _view, zero_html} = live(conn, "/billing/coupons/#{zero_coupon.id}")
-    assert zero_html =~ "0 max"
+    assert zero_html =~ "0 of 0"
   end
 
   test "fixed discount with unsupported currency is never shown as USD", %{conn: conn} do
@@ -156,21 +151,15 @@ defmodule AccrueAdmin.CouponLiveTest do
     refute html =~ "$15.00"
   end
 
-  test "renders RelatedResources card with promotion codes and events links", %{
-    conn: conn,
-    coupon: coupon
-  } do
+  test "global coupon detail links to Audit Events for this coupon", %{conn: conn, coupon: coupon} do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    assert {:ok, view, _html} = live(conn, "/billing/coupons/#{coupon.id}")
 
-    assert {:ok, _view, html} = live(conn, "/billing/coupons/#{coupon.id}")
-
-    # Related resources card must be present
-    assert html =~ ~s(class="ax-card ax-related ax-related-resources")
-    # Promotion codes link
-    assert html =~ "/billing/promotion-codes"
-    # Events filtered by Coupon subject
-    assert html =~ "subject_type=Coupon"
-    assert html =~ "subject_id=#{coupon.id}"
+    assert has_element?(
+             view,
+             ~s(a[data-ax-related-resources][href*="subject_type=Coupon"][href*="subject_id=#{coupon.id}"]),
+             "View coupon events"
+           )
   end
 
   test "renders Detail.summary_card hero not a hand-rolled page header", %{
@@ -181,28 +170,19 @@ defmodule AccrueAdmin.CouponLiveTest do
 
     assert {:ok, _view, html} = live(conn, "/billing/coupons/#{coupon.id}")
 
-    # Detail.summary_card renders ax-summary-card class
-    assert html =~ "ax-summary-card"
-    # Should NOT have a hand-rolled ax-page-header as the main coupon hero
-    # (the summary_card replaces it; ax-page-header may still appear in KPI section)
-    # Verify the eyebrow comes from the summary_card hero area
-    assert html =~ Copy.coupon_detail_eyebrow()
+    document = Floki.parse_document!(html)
+    [card] = Floki.find(document, ".ax-summary-card")
+    assert Floki.find(card, ".ax-coupon-offer") != []
+    assert Floki.find(card, ".ax-eyebrow") == []
+    assert Floki.find(card, "[data-coupon-status]") != []
   end
 
-  test "renders projection section as Detail.detail_section with semantic dl field list", %{
-    conn: conn,
-    coupon: coupon
-  } do
+  test "coupon ID and duration are available in the summary card", %{conn: conn, coupon: coupon} do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
-
-    assert {:ok, _view, html} = live(conn, "/billing/coupons/#{coupon.id}")
-
-    # Detail.detail_section renders ax-detail-section class
-    assert html =~ "ax-detail-section"
-    # Detail.detail_field_list renders ax-field-list class (semantic dl)
-    assert html =~ "ax-field-list"
-    # Projection section heading should be present
-    assert html =~ Copy.coupon_detail_section_projection_heading()
+    assert {:ok, view, html} = live(conn, "/billing/coupons/#{coupon.id}")
+    assert has_element?(view, ~s(.ax-summary-card button[data-clipboard-text="coupon_annual"]))
+    assert html =~ "Applies to the first invoice"
+    refute html =~ "Record details"
   end
 
   test "promotion codes section rendered in Detail.detail_section wrapper", %{
@@ -240,6 +220,7 @@ defmodule AccrueAdmin.CouponLiveTest do
     assert html =~
              ~s(href="/billing/promotion-codes/#{promotion_code.id}?org=allowed-org&amp;return_to=)
 
+    refute html =~ "View coupon events"
     refute html =~ ~s(href="/billing?org=allowed-org")
     assert html =~ ~s(href="/billing/coupons?org=allowed-org")
   end
@@ -285,42 +266,6 @@ defmodule AccrueAdmin.CouponLiveTest do
     assert child_href =~ "return_to=%2Fbilling%2Fpromotion-codes%3Fcoupon_id%3D#{coupon.id}"
     refute html =~ "OTHER-CODE"
     refute html =~ other_code.id
-  end
-
-  test "lazy activity expands to quiet empty state when no coupon activity exists", %{
-    conn: conn,
-    coupon: coupon
-  } do
-    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
-
-    assert {:ok, view, html} = live(conn, "/billing/coupons/#{coupon.id}")
-    assert html =~ "Open this section to load activity."
-
-    refute html =~
-             "This record has no recorded activity yet. Core details remain available above."
-
-    html = render_click(view, "load_activity", %{})
-
-    assert html =~ "No activity yet"
-
-    assert html =~
-             "This record has no recorded activity yet. Core details remain available above."
-  end
-
-  test "raw coupon payload renders only after the lazy raw data event", %{
-    conn: conn,
-    coupon: coupon
-  } do
-    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
-
-    assert {:ok, view, html} = live(conn, "/billing/coupons/#{coupon.id}")
-    refute html =~ "remote"
-
-    html = render_click(view, "load_raw_json", %{})
-
-    assert html =~ Copy.coupon_json_payload_label()
-    assert html =~ "remote"
-    assert html =~ "coupon_annual"
   end
 
   test "redirects with flash when coupon id is not found", %{conn: conn} do
@@ -459,11 +404,9 @@ defmodule AccrueAdmin.CouponLiveTest do
   defp major_band_order(html) do
     [
       summary_card: ~s(data-component-group="detail-header-metadata-actions"),
-      summary_list: "data-ax-summary-list",
-      drill_section: ~s(class="ax-detail-section"),
+      offer: ~s(class="ax-coupon-offer"),
+      drill_section: ~s(data-ax-drill-section="promotion-codes"),
       related_resources: "data-ax-related-resources",
-      lazy_activity: "data-ax-lazy-activity",
-      lazy_json: "data-ax-lazy-json",
       kpi_grid: ~s(class="ax-kpi-grid")
     ]
     |> Enum.flat_map(fn {band, marker} ->

@@ -165,12 +165,18 @@ async function assertLazyBottom(page, label) {
 async function assertInitialDetailInvariants(page, target) {
   const label = target.name;
   await expect(page.locator("h1"), `${label}: exactly one h1`).toHaveCount(1);
-  await expect(page.locator("[data-ax-summary-list]"), `${label}: summary list`).toHaveCount(1);
-  await expect(page.locator("[data-ax-related-resources]"), `${label}: one related strip`).toHaveCount(1);
-  if (target.inlinePayload) {
-    await assertInlinePayloadBottom(page, label);
+  if (target.name === "Webhook") {
+    await expect(page.locator('[data-role="webhook-page-header"]')).toBeVisible();
+    await expect(page.locator('[data-role="webhook-activity"] .ax-timeline-compact')).toBeVisible();
+    await expect(page.locator("[data-ax-lazy-json] pre:visible")).toHaveCount(0);
   } else {
-    await assertLazyBottom(page, label);
+    await expect(page.locator("[data-ax-summary-list]"), `${label}: summary list`).toHaveCount(1);
+    await expect(page.locator("[data-ax-related-resources]"), `${label}: one related strip`).toHaveCount(1);
+    if (target.inlinePayload) {
+      await assertInlinePayloadBottom(page, label);
+    } else {
+      await assertLazyBottom(page, label);
+    }
   }
 
   const actionBand = page.locator("[data-ax-action-band]");
@@ -330,28 +336,29 @@ async function assertDrawerFlow(page, flow) {
 
   await clickActionTrigger(page, flow);
 
-  let drawer = page.locator("#ax-overlay-root [data-presentation='drawer']").first();
+  const presentation = flow.prepare === "refund" ? "modal" : "drawer";
+  const panel = `#ax-overlay-root [data-ax-overlay-panel][data-presentation='${presentation}']`;
+  const drawer = page.locator(panel).first();
   await expect(drawer, `${flow.name}: drawer opens after intent`).toBeVisible();
 
   if (flow.prepare === "refund") {
     const refundForm = drawer.locator("form[data-role='refund-form']").first();
     await expect(refundForm, `${flow.name}: refund preparation form`).toBeVisible();
-    await refundForm.locator("input[name='amount_minor']").fill("1000");
-    await refundForm.locator("input[name='reason']").fill("requested_by_customer");
+    await refundForm.locator("input[name='amount']").fill("10.00");
     await refundForm.getByRole("button", { name: /review refund|continue/i }).click();
     await expect(
-      page.locator("#ax-overlay-root [data-presentation='drawer'] [data-role='confirm-panel']").first(),
+      drawer.locator("[data-role='confirm-panel']"),
       `${flow.name}: refund confirmation panel after preparation`
     ).toBeVisible();
-    drawer = page.locator("#ax-overlay-root [data-presentation='drawer']").first();
   }
 
   let confirm = drawer.getByRole("button", { name: flow.confirm }).first();
   await expect(confirm, `${flow.name}: drawer confirm action`).toBeVisible();
-  await drawer.locator(".ax-detail-drawer-body").evaluate((body) => {
-    body.scrollTop = body.scrollHeight;
-  });
-  confirm = page.locator("#ax-overlay-root [data-presentation='drawer']").getByRole("button", { name: flow.confirm }).first();
+  if (presentation === "drawer") {
+    await drawer.locator(".ax-detail-drawer-body").evaluate((body) => {
+      body.scrollTop = body.scrollHeight;
+    });
+  }
   await confirm.scrollIntoViewIfNeeded();
   const clickMode = await confirmPointerClickMode(confirm, flow);
   await confirm.focus();

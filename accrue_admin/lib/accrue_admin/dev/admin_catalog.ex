@@ -84,6 +84,7 @@ if Mix.env() != :prod do
         "pattern.group.page-header-actions-breadcrumbs",
       "storybook/groups/active_organization.story.exs" =>
         "pattern.group.page-header-actions-breadcrumbs",
+      "storybook/groups/identity_verification.story.exs" => "pattern.group.modal-confirm",
       "storybook/groups/sidebar.story.exs" => "pattern.group.page-header-actions-breadcrumbs",
       "storybook/groups/audit_event_filters.story.exs" =>
         "pattern.group.toolbar-search-filter-sort",
@@ -94,10 +95,8 @@ if Mix.env() != :prod do
       "storybook/sections/payment_detail/payment_activity.story.exs" => "screen.payment.detail",
       "storybook/sections/payment_detail/payment_data.story.exs" => "screen.payment.detail",
       "storybook/sections/payment_detail/refunds.story.exs" => "screen.payment.detail",
-      "storybook/groups/payments/refund_review.story.exs" => "screen.payment.detail",
+      "storybook/groups/payments/refund_request.story.exs" => "screen.payment.detail",
       "storybook/groups/payments/refund_outcome.story.exs" => "screen.payment.detail",
-      "storybook/groups/payments/payment_views.story.exs" =>
-        "pattern.group.table-empty-loading-error-pagination",
       "storybook/groups/payments/active_filters.story.exs" =>
         "pattern.group.table-empty-loading-error-pagination",
       "storybook/groups/subscription_detail.story.exs" =>
@@ -619,7 +618,7 @@ if Mix.env() != :prod do
       do: %{
         type: "navigation",
         path: "accrue_admin/lib/accrue_admin/nav.ex",
-        locator: "Nav.items/3"
+        locator: "Nav.items/2"
       }
 
     defp source_reference(:registry, _value),
@@ -950,7 +949,7 @@ if Mix.env() != :prod do
             %{
               type: "Current repository behavior",
               path: source,
-              locator: "Nav.items/3: Subscriptions and Customers group"
+              locator: "Nav.items/2: Subscriptions and Customers group"
             }
           ],
           route_keys: [],

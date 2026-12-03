@@ -10,9 +10,9 @@ defmodule AccrueAdmin.Live.InvoiceLive do
 
   alias AccrueAdmin.Components.{
     AppShell,
+    Button,
     Detail,
     DetailDrawer,
-    DropdownMenu,
     FlashGroup,
     IdBadge,
     Input,
@@ -23,7 +23,8 @@ defmodule AccrueAdmin.Live.InvoiceLive do
     StatusBadge,
     StepUpAuthModal,
     Timeline,
-    Timestamp
+    Timestamp,
+    Tooltip
   }
 
   alias AccrueAdmin.Copy
@@ -344,8 +345,7 @@ defmodule AccrueAdmin.Live.InvoiceLive do
     assigns =
       assigns
       |> assign_new(:storybook_static_preview?, fn -> false end)
-      |> assign(:primary_actions, primary_actions(assigns.invoice))
-      |> assign(:action_menu_groups, action_menu_groups(assigns.invoice))
+      |> assign(:invoice_actions, invoice_actions(assigns.invoice))
 
     ~H"""
     <AppShell.app_shell
@@ -372,7 +372,9 @@ defmodule AccrueAdmin.Live.InvoiceLive do
           return_label={@return_label}
         />
 
-        <Detail.summary_card title={invoice_label(@invoice)}>
+        <FlashGroup.flash_group flashes={@flashes} />
+
+        <Detail.summary_card title={invoice_label(@invoice)} actions_label="Invoice actions">
           <:status>
             <StatusBadge.status_badge status={@invoice.status} />
             <StatusBadge.status_badge :if={overdue_invoice?(@invoice)} status={:past_due} label="Overdue" />
@@ -402,7 +404,6 @@ defmodule AccrueAdmin.Live.InvoiceLive do
               </dl>
 
               <div class="ax-invoice-collection">
-                <h2 class="ax-heading">Collection</h2>
                 <dl>
                   <div>
                     <dt>Collection method</dt>
@@ -417,32 +418,15 @@ defmodule AccrueAdmin.Live.InvoiceLive do
               </div>
             </section>
           </:facts>
+          <:actions :if={@invoice_actions != []}>
+            <.invoice_action_button
+              :for={action <- @invoice_actions}
+              action={action}
+              static_preview?={@storybook_static_preview?}
+              hint_id={"invoice-pay-preview-hint" <> (assigns[:storybook_dom_id_suffix] || "")}
+            />
+          </:actions>
         </Detail.summary_card>
-
-        <FlashGroup.flash_group flashes={@flashes} />
-
-        <div :if={@primary_actions != [] || @action_menu_groups != []} class="ax-detail-actions-row" role="group" aria-label="Invoice actions" data-ax-action-band>
-          <button
-            :for={action <- @primary_actions}
-            type="button"
-            class="ax-button ax-button-primary"
-            phx-click={if @storybook_static_preview?, do: nil, else: "open_action_drawer"}
-            phx-value-action_type={if @storybook_static_preview?, do: nil, else: action.value}
-            data-ax-primary-action={if @storybook_static_preview?, do: nil, else: true}
-            data-static-action={if @storybook_static_preview?, do: "invoice-primary-action"}
-            disabled={@storybook_static_preview?}
-            aria-label={if @storybook_static_preview?, do: nil, else: action.hidden_context}
-          >
-            <%= action.label %>
-          </button>
-          <DropdownMenu.action_menu
-            :if={@action_menu_groups != []}
-            label="More actions"
-            groups={@action_menu_groups}
-            id={"invoice-action-menu" <> (assigns[:storybook_dom_id_suffix] || "")}
-            static_preview?={@storybook_static_preview?}
-          />
-        </div>
 
         <section :if={tax_failure_visible?(@invoice)} class="ax-invoice-tax-notice ax-stack-xs" data-role="tax-risk-panel">
           <h2 class="ax-heading"><%= Copy.invoice_tax_risk_heading() %></h2>
@@ -839,7 +823,7 @@ defmodule AccrueAdmin.Live.InvoiceLive do
           %{label: Copy.Invoice.invoice_review_customer_id_label(), value: @invoice.customer_id},
           %{
             label: Copy.Invoice.invoice_review_owner_label(),
-            value: "#{@customer.owner_type} · #{@customer.owner_id}"
+            value: "#{@customer.owner_type} #{@customer.owner_id}"
           },
           %{
             label: Copy.Invoice.invoice_review_owner_scope_label(),
@@ -1067,86 +1051,69 @@ defmodule AccrueAdmin.Live.InvoiceLive do
     ]
   end
 
-  defp primary_actions(invoice) do
-    cond do
-      action_available?(invoice, "finalize") ->
-        [
-          invoice_action_item(invoice, "finalize", primary?: true),
-          invoice_action_item(invoice, "add_line_item", primary?: true)
-        ]
+  attr(:action, :map, required: true)
+  attr(:static_preview?, :boolean, required: true)
+  attr(:hint_id, :string, required: true)
 
-      action_available?(invoice, "pay") ->
-        [invoice_action_item(invoice, "pay", primary?: true)]
-
-      true ->
-        []
-    end
+  defp invoice_action_button(%{static_preview?: true, action: %{value: "pay"}} = assigns) do
+    ~H"""
+    <Tooltip.tooltip
+      class="ax-invoice-action-hint"
+      content="Payments are disabled in Storybook."
+      content_id={@hint_id}
+      aria-describedby={@hint_id}
+      tabindex="0"
+    >
+      <Button.button variant={@action.variant} disabled data-static-action="invoice-primary-action">
+        <%= @action.label %>
+      </Button.button>
+    </Tooltip.tooltip>
+    """
   end
 
-  defp action_menu_groups(invoice) do
-    if valid_invoice_action_count(invoice) <= 2 do
-      []
-    else
-      invoice_action_menu_groups(invoice)
-    end
+  defp invoice_action_button(assigns) do
+    ~H"""
+    <Button.button
+      variant={@action.variant}
+      phx-click={if !@static_preview?, do: "open_action_drawer"}
+      phx-value-action_type={if !@static_preview?, do: @action.value}
+      data-ax-primary-action={if !@static_preview? && @action.variant == "primary", do: true}
+      data-static-action={if @static_preview?, do: if(@action.variant == "primary", do: "invoice-primary-action", else: "invoice-action")}
+      disabled={@static_preview?}
+      aria-label={if !@static_preview?, do: @action.hidden_context}
+    >
+      <%= @action.label %>
+    </Button.button>
+    """
   end
 
-  defp invoice_action_menu_groups(invoice) do
-    primary_values = Enum.map(primary_actions(invoice), & &1.value)
-    invoice_label = invoice_label(invoice)
-
+  defp invoice_actions(invoice) do
     [
-      %{
-        label: "Collection",
-        items:
-          ["finalize", "pay", "add_line_item"]
-          |> Enum.reject(&(&1 in primary_values))
-          |> Enum.filter(&action_available?(invoice, &1))
-          |> Enum.map(&invoice_action_item(invoice, &1))
-      },
-      %{
-        label: "Documents",
-        items:
-          if action_available?(invoice, "documents") do
-            [invoice_action_item(invoice, "documents")]
-          else
-            []
-          end
-      },
-      %{
-        label: "Danger zone",
-        items:
-          ["void", "mark_uncollectible"]
-          |> Enum.filter(&action_available?(invoice, &1))
-          |> Enum.map(&invoice_action_item(invoice, &1, danger?: true))
-      }
+      {"finalize", "primary"},
+      {"add_line_item", "primary"},
+      {"pay", "primary"},
+      {"documents", "secondary"},
+      {"void", "danger"},
+      {"mark_uncollectible", "danger"}
     ]
-    |> Enum.map(fn group ->
-      update_in(group.items, fn items ->
-        Enum.map(items, &Map.put_new(&1, :hidden_context, "for invoice #{invoice_label}"))
-      end)
+    |> Enum.filter(fn {action, _variant} ->
+      action_available?(invoice, action) &&
+        (action != "documents" || invoice_status(invoice) in ["draft", "open"])
     end)
-    |> Enum.reject(&(Map.get(&1, :items) == []))
-  end
+    |> Enum.map(fn {action, variant} ->
+      label = invoice_action_label(action)
 
-  defp valid_invoice_action_count(invoice) do
-    ["finalize", "pay", "add_line_item", "documents", "void", "mark_uncollectible"]
-    |> Enum.count(&action_available?(invoice, &1))
-  end
-
-  defp invoice_action_item(invoice, action_type, opts \\ []) do
-    %{
-      label: invoice_action_label(action_type),
-      event: "open_action_drawer",
-      value: action_type,
-      danger?: Keyword.get(opts, :danger?, false),
-      primary?: Keyword.get(opts, :primary?, false),
-      hidden_context:
-        Copy.action_hidden_context("Run",
-          resource: String.downcase(invoice_action_label(action_type)),
-          object: "invoice #{invoice_label(invoice)}"
-        )
-    }
+      %{
+        label: label,
+        value: action,
+        variant: variant,
+        hidden_context:
+          Copy.action_hidden_context("Run",
+            resource: String.downcase(label),
+            object: "invoice #{invoice_label(invoice)}"
+          )
+      }
+    end)
   end
 
   defp action_available?(invoice, "finalize"), do: invoice_status(invoice) == "draft"

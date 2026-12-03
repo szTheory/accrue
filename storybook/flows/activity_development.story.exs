@@ -19,7 +19,7 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
   @step_copy %{
     "activity-overview" =>
       {"Find the October invoice payment",
-       "Match INV-2026-1048 and its recorded date to Riverside Dental’s October invoice, then open the Invoice paid event."},
+       "Match INV-2026-1048 and its recorded date to Riverside Dental’s October invoice. The earlier Invoice finalized event is context; open Invoice paid to follow this investigation."},
     "event-detail" =>
       {"Find the invoice linked to the event",
        "Use the invoice link on the event to open the bill associated with this payment."},
@@ -128,7 +128,6 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
 
     dashboard_events =
       invoice_events
-      |> Enum.filter(&(&1.id == event.id))
       |> DashboardLive.activity_items(scope, mount_path)
 
     dashboard_assigns =
@@ -222,18 +221,22 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
       detail_assigns: detail_assigns,
       invoice_assigns: invoice_assigns,
       unavailable_assigns: unavailable_assigns,
-      dashboard_origin: dashboard_origin
+      dashboard_origin: dashboard_origin,
+      selected_event_id: event.id
     }
   end
 
-  defp render_activity_dashboard(%{dashboard_assigns: assigns}, step_id) do
+  defp render_activity_dashboard(
+         %{dashboard_assigns: assigns, selected_event_id: selected_event_id},
+         step_id
+       ) do
     render_custom_target(
       @activity_dashboard_id,
       "success",
       &AccrueAdmin.Live.DashboardLive.render/1,
       AdminCatalogStory.scope_preview_assigns(assigns, step_id)
     )
-    |> safe_activity_links()
+    |> safe_activity_links(selected_event_id)
   end
 
   defp render_activity_detail(%{detail_assigns: assigns}) do
@@ -357,7 +360,7 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
     ]
   end
 
-  defp safe_activity_links(html) do
+  defp safe_activity_links(html, selected_event_id \\ nil) do
     html
     |> Floki.parse_document!()
     |> Floki.traverse_and_update(fn
@@ -415,13 +418,23 @@ defmodule AccrueAdmin.Storybook.Flows.ActivityDevelopment do
 
         case target do
           {action, local_href} ->
-            attrs =
-              attrs
-              |> List.keystore("data-source-href", 0, {"data-source-href", href})
-              |> List.keystore("data-static-action", 0, {"data-static-action", action})
-              |> List.keystore("href", 0, {"href", local_href})
+            if action == "activity-event-handoff" and selected_event_id &&
+                 URI.parse(href).path != "/billing/events/#{selected_event_id}" do
+              {"span",
+               [
+                 {"class", "ax-activity-neighbor-event"},
+                 {"data-static-inert-action", action},
+                 {"data-source-href", href}
+               ], children}
+            else
+              attrs =
+                attrs
+                |> List.keystore("data-source-href", 0, {"data-source-href", href})
+                |> List.keystore("data-static-action", 0, {"data-static-action", action})
+                |> List.keystore("href", 0, {"href", local_href})
 
-            {"a", attrs, children}
+              {"a", attrs, children}
+            end
 
           nil ->
             node

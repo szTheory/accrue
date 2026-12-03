@@ -141,7 +141,7 @@ test("@phase263-refund follows the static entry to its named review and result",
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
 
-  const flowRoute = STORY_ROOT + "/flows/billing_records?tab=payment_journey";
+  const flowRoute = STORY_ROOT + "/flows/billing_records/payment_investigation";
   const paymentRoute = STORY_ROOT + "/pages/payment?tab=questioned_payment";
 
   if (captureStage === "before") {
@@ -157,7 +157,7 @@ test("@phase263-refund follows the static entry to its named review and result",
     await expect(flow.locator("#payment-review")).toContainText("Riverside Dental");
     await expect(flow.locator("#payment-review")).toContainText("$126.40");
     await expect(flow.locator("#refund-result")).toContainText("$31.60");
-    await expect(flow.locator("#payment-return")).toContainText("Return to the customer’s payments");
+    await expect(flow.locator("#refund-request")).toContainText("Enter the amount and reason");
     const brand = await page.locator("#accrue-admin-shell").evaluateAll((shells) =>
       shells.map((shell) => ({
         profile: shell.getAttribute("data-admin-profile"),
@@ -171,9 +171,8 @@ test("@phase263-refund follows the static entry to its named review and result",
 
     const baselineRegions = [
       { selector: "#payment-review", filename: "payment-journey-before-payment-review.png" },
-      { selector: "#refund-review", filename: "payment-journey-before-refund-review.png" },
       { selector: "#refund-result", filename: "payment-journey-before-refund-result.png" },
-      { selector: "#payment-return", filename: "payment-journey-before-payment-return.png" },
+      { selector: "#refund-request", filename: "payment-journey-before-refund-request.png" },
     ];
     for (const region of baselineRegions) {
       const section = flow.locator(region.selector);
@@ -229,7 +228,7 @@ test("@phase263-refund follows the static entry to its named review and result",
   expect(paymentTypography.bodySize).toBe("14px");
   expect(paymentTypography.labelSize).toBe("11px");
   expect(paymentTypography.labelWeight).toBe("600");
-  expect(paymentTypography.paymentAmountSize).toBe("14px");
+  expect(paymentTypography.paymentAmountSize).toBe("24px");
   expect(paymentTypography.paymentAmountWeight).toBe("400");
   expect(paymentTypography.paymentAmountFamily).toContain("IBM Plex Mono");
   expect(paymentTypography.refundAmountSize).toBe("14px");
@@ -237,32 +236,25 @@ test("@phase263-refund follows the static entry to its named review and result",
   expect(paymentTypography.refundAmountFamily).toContain("IBM Plex Mono");
 
   const composedEntry = ordinaryFlow.locator('#payment-review a[data-role="storybook-static-refund-action"]');
-  await expect(composedEntry).toHaveAttribute("href", "#refund-review");
+  await expect(composedEntry).toHaveAttribute("href", "#refund-request");
   expect(await composedEntry.getAttribute("phx-click")).toBeNull();
   await composedEntry.click();
-  await expect(page).toHaveURL(/#refund-review$/);
-  const composedReview = ordinaryFlow.locator("#refund-review [data-role='storybook-static-refund-review']");
-  await expect(composedReview).toBeVisible();
-  await expect(composedReview).toContainText("$31.60");
-  await expect(composedReview).toContainText("Payment record ID");
-  const reviewAmount = composedReview.locator(".ax-refund-confirm-panel__amount .ax-field-value").first();
-  await expect(reviewAmount).toHaveCSS("font-size", "14px");
-  await expect(reviewAmount).toHaveCSS("font-weight", "400");
-  await expect(reviewAmount).toHaveCSS("font-family", /IBM Plex Mono/);
-  expect(await composedReview.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(
-    "rgb(251, 248, 240)"
-  );
-  await expect(ordinaryFlow.locator("#payment-review .ax-payment-page")).toContainText("Riverside Dental");
-  await expect(ordinaryFlow.locator("#payment-review .ax-payment-page")).toContainText("INV-2026-1048");
-
-  const composedResultLink = ordinaryFlow.locator("#refund-review a[data-role='storybook-refund-result-example']");
+  await expect(page).toHaveURL(/#refund-request$/);
+  const requestStep = ordinaryFlow.locator("#refund-request [data-role='storybook-static-refund-request']");
+  await expect(requestStep.locator("dialog:modal")).toBeVisible();
+  await expect(requestStep.locator("input[name='amount']")).toHaveValue("31.60");
+  const composedResultLink = requestStep.getByRole("link", { name: "Confirm refund", exact: true });
   await expect(composedResultLink).toHaveAttribute("href", "#refund-result");
   expect(await composedResultLink.getAttribute("phx-click")).toBeNull();
+  await expect(requestStep.getByRole("button", { name: "Close", exact: true })).toBeVisible();
+  await expect(requestStep.locator("details")).toHaveCount(0);
   await composedResultLink.click();
   await expect(page).toHaveURL(/#refund-result$/);
   const composedOutcome = ordinaryFlow.locator("#refund-result [data-role='refund-outcome']");
   await expect(composedOutcome).toContainText("$31.60");
-  const outcomeAmount = composedOutcome.locator(".ax-refund-confirm-panel__amount .ax-field-value").first();
+  await expect(composedOutcome).toHaveAttribute("data-new-refund", "");
+  await expect(composedOutcome).toContainText("Just submitted");
+  const outcomeAmount = composedOutcome.locator(".ax-money").first();
   await expect(outcomeAmount).toHaveCSS("font-size", "14px");
   await expect(outcomeAmount).toHaveCSS("font-weight", "400");
   await expect(outcomeAmount).toHaveCSS("font-family", /IBM Plex Mono/);
@@ -274,15 +266,12 @@ test("@phase263-refund follows the static entry to its named review and result",
     "rgb(31, 69, 56)"
   );
   await setSettledThemeForScan(page, "light");
-  await expect(ordinaryFlow.locator("#refund-return, #payment-return")).toHaveCount(1);
+  await expect(ordinaryFlow.locator("#payment-return")).toHaveCount(0);
 
-  const composedReturn = ordinaryFlow.locator('[aria-label="Recovery and return"] a[data-catalog-return]');
-  const composedReturnUrl = new URL(await composedReturn.getAttribute("href"), page.url());
-  expect(composedReturnUrl.pathname).toBe(`${STORY_ROOT}/pages/billing_records`);
-  expect(composedReturnUrl.searchParams.has("tab")).toBe(true);
+  const composedReturn = ordinaryFlow.locator("#refund-result .ax-breadcrumbs a");
+  await expect(composedReturn).toHaveAttribute("href", "#payment-entry");
   await composedReturn.click();
-  await expect(page).toHaveURL(/\/pages\/billing_records\?tab=payment_collection_default(?:#.*)?$/);
-  await waitForStorybook(page);
+  await expect(page).toHaveURL(/#payment-entry$/);
 
   await page.goto(flowRoute);
   await waitForStorybook(page);
@@ -292,7 +281,7 @@ test("@phase263-refund follows the static entry to its named review and result",
     {
       state: "result_pending",
       label: "Refund pending",
-      message: "The payment processor is still processing this refund. This refund is not settled yet.",
+      message: "Pending",
     },
     {
       state: "result_failed",
@@ -328,14 +317,7 @@ test("@phase263-refund follows the static entry to its named review and result",
 
   for (let index = 0; index < alternativeStates.length; index += 1) {
     const alternative = alternativeStates[index];
-    const flow = page.locator('#psb-story-live [data-flow-entry="flow.payment-investigation"]');
-    const statesDisclosure = flow.locator("details").filter({ hasText: "Other payment and refund states" });
-    await statesDisclosure.locator("summary").click();
-    const link = statesDisclosure.locator(`a[href="../pages/payment?tab=${alternative.state}"]`);
-    await expect(link).toHaveText(alternative.label);
-    expect(await link.getAttribute("phx-click")).toBeNull();
-    await link.click();
-    await expect(page).toHaveURL(new RegExp(`/pages/payment\\?tab=${alternative.state}(?:#.*)?$`));
+    await page.goto(`${STORY_ROOT}/pages/payment?tab=${alternative.state}`);
     await waitForStorybook(page);
 
     const product = page.locator("#psb-story-live .psb-sandbox.accrue-admin .ax-page").first();
@@ -345,9 +327,7 @@ test("@phase263-refund follows the static entry to its named review and result",
     ).toBe(0);
 
     if (alternative.state === "result_pending") {
-      await expect(product.locator("[data-role='refund-outcome-message']")).toContainText(
-        "Accrue will not retry automatically."
-      );
+      await expect(product.locator("[data-new-refund][data-status='pending']")).toBeVisible();
     } else if (alternative.state === "result_failed") {
       await expect(product.locator("[data-role='refund-outcome-message']")).toContainText(
         "Review the refund amount and reason. If the decline persists, contact the processor before trying again."
@@ -368,7 +348,7 @@ test("@phase263-refund follows the static entry to its named review and result",
       );
       await expect(product.locator("[data-role='storybook-static-refund-action']")).toHaveCount(0);
     } else if (alternative.state === "dispatching") {
-      await expect(product.locator("[data-role='refund-request-status']")).toContainText("Submitting");
+      await expect(product.locator("[data-role='refund-dispatch-status']")).toContainText("Wait here");
       await expect(product.locator("[data-role='refund-dispatch-status']")).toContainText(
         "Wait here for the outcome of this request."
       );
@@ -484,10 +464,7 @@ test("@phase263-refund follows the static entry to its named review and result",
   expect(reviewUrl.pathname).toBe(STORY_ROOT + "/pages/payment");
   expect(reviewUrl.searchParams.get("tab")).toBe("review_refund");
   expect(href).not.toBe("#");
-  const describedBy = await entry.getAttribute("aria-describedby");
-  expect(describedBy).toBeTruthy();
-  const previewNote = payment.locator('[id="' + describedBy + '"]');
-  await expect(previewNote).toHaveText("Preview only");
+  await expect(payment.locator('[data-role="storybook-refund-preview-note"]')).toHaveCount(0);
 
   const entryBox = await entry.boundingBox();
   expect(entryBox).not.toBeNull();
@@ -519,14 +496,11 @@ test("@phase263-refund follows the static entry to its named review and result",
   await expect(page).toHaveURL(/\/pages\/payment\?tab=review_refund(?:#.*)?$/);
   await waitForStorybook(page);
 
-  const review = page.locator('#psb-story-live .psb-sandbox.accrue-admin [data-role="storybook-static-refund-review"]');
-  await expect(review).toBeVisible();
-  await expect(review).toContainText("$31.60");
+  const requestDialog = page.locator("#psb-story-live .psb-sandbox.accrue-admin dialog:modal");
+  await expect(requestDialog).toBeVisible();
+  await expect(requestDialog.locator("input[name='amount']")).toHaveValue("31.60");
   await expect(page.locator("#psb-story-live .psb-sandbox.accrue-admin .ax-page")).toContainText("Riverside Dental");
-  await expect(page.locator("#psb-story-live .psb-sandbox.accrue-admin #charge-refund-drawer")).toHaveCount(0);
-  await expect(page.locator("#psb-story-live .psb-sandbox.accrue-admin button[data-role='confirm-refund']")).toHaveCount(0);
-  const resultLink = page.locator("#psb-story-live .psb-sandbox.accrue-admin .ax-refund-review-preview-footer a");
-  await expect(resultLink).toHaveText("View refund result example");
+  const resultLink = requestDialog.getByRole("link", { name: "Confirm refund", exact: true });
   expect(await resultLink.getAttribute("phx-click")).toBeNull();
   const resultUrl = new URL(await resultLink.getAttribute("href"), page.url());
   expect(resultUrl.pathname).toBe(STORY_ROOT + "/pages/payment");
@@ -554,7 +528,7 @@ test("@phase263-refund follows the static entry to its named review and result",
     await setSettledThemeForScan(page, "light");
     const afterFlow = page.locator('#psb-story-live [data-flow-entry="flow.payment-investigation"]');
     await expect(afterFlow.locator("#refund-result")).toContainText("$31.60");
-    await expect(afterFlow.locator("#payment-return")).toContainText("Riverside Dental");
+    await expect(afterFlow.locator("#refund-request")).toContainText("Refund payment");
 
     await afterFlow.locator("#payment-review").scrollIntoViewIfNeeded();
     const reviewImage = await capture(page, evidenceDir, "payment-review-after.png");
@@ -593,9 +567,7 @@ test("@phase263-refund follows the static entry to its named review and result",
     await waitForStorybook(page);
     await setSettledThemeForScan(page, "light");
     const pendingPage = page.locator("#psb-story-live .psb-sandbox.accrue-admin .ax-page").first();
-    await expect(pendingPage.locator("[data-role='refund-outcome-message']")).toContainText(
-      "This refund is not settled yet."
-    );
+    await expect(pendingPage.locator("[data-new-refund][data-status='pending']")).toBeVisible();
     await pendingPage.locator("[data-role='refund-outcome']").scrollIntoViewIfNeeded();
     const pendingImage = await capture(page, evidenceDir, "refund-pending-after.png");
     console.log(`Phase 263 pending-outcome after image: ${JSON.stringify({
@@ -656,7 +628,7 @@ test("@phase263-refund follows the static entry to its named review and result",
     const mobilePayment = page.locator("#psb-story-live .psb-sandbox.accrue-admin .ax-page").first();
     const mobileEntry = mobilePayment.locator('[data-role="storybook-static-refund-action"]');
     await expect(mobileEntry).toBeVisible();
-    await expect(mobilePayment.locator('[data-role="storybook-refund-preview-note"]')).toBeVisible();
+    await expect(mobilePayment.locator('[data-role="storybook-refund-preview-note"]')).toHaveCount(0);
     await mobileEntry.scrollIntoViewIfNeeded();
     const mobileMetrics = await page.evaluate(() => ({
       viewport: { width: window.innerWidth, height: window.innerHeight },
@@ -688,9 +660,8 @@ test("@phase263-refund follows the static entry to its named review and result",
     await setSettledThemeForScan(page, "light");
     const regionFlow = page.locator('#psb-story-live [data-flow-entry="flow.payment-investigation"]');
     const regions = [
-      ["refund-review", "payment-journey-after-refund-review.png"],
       ["refund-result", "payment-journey-after-refund-result.png"],
-      ["payment-return", "payment-journey-after-payment-return.png"],
+      ["refund-request", "payment-journey-after-refund-request.png"],
     ];
     for (const [selector, filename] of regions) {
       const section = regionFlow.locator(`#${selector}`);
@@ -718,7 +689,7 @@ test("@phase263-refund follows the static entry to its named review and result",
     await setSettledThemeForScan(page, "light");
     const dispatchingPage = page.locator("#psb-story-live .psb-sandbox.accrue-admin .ax-page").first();
     await expect(dispatchingPage.locator("[data-role='payment-overview'] h1")).toHaveText("Payment");
-    await expect(dispatchingPage.locator("[data-role='refund-request-status']")).toContainText("Submitting");
+    await expect(dispatchingPage.locator("[data-role='refund-dispatch-status']")).toContainText("Wait here");
     await expect(dispatchingPage.locator("[data-role='storybook-static-refund-action']")).toHaveCount(0);
     await page.evaluate(() => {
       window.scrollTo(0, 0);
@@ -1191,26 +1162,9 @@ test("@phase25713-fresh rechecks current payment and invoice Storybook claims", 
   });
   await expect(page.locator('[data-role="refund-outcome"]')).toBeVisible();
   await expect(page.locator('[data-role="refund-outcome"]')).toHaveAttribute("data-status", "succeeded");
-  await expect(page.locator('[data-role="refund-outcome"]').getByRole("heading")).toHaveText("Refund result");
+  await expect(page.locator('[data-role="refund-outcome"]')).toContainText("Just submitted");
   await expect(page.locator(".ax-page")).toContainText("re_3Q5vN2pK8xM4rL7aY9tB6cD");
   await captureRegion("payment-result-confirmed", '[data-role="refund-outcome"]', firstPaymentRoute);
-  await page.locator('[data-role="refund-outcome"] summary').click();
-  await captureRegion("payment-result-confirmed-details", '[data-role="refund-outcome"] details', firstPaymentRoute);
-  await page.locator('[data-role="refund-outcome"] a[href="#charge-activity-content"]').click();
-  const activityAnchor = await page.evaluate(() => {
-    const target = document.querySelector("#charge-activity-content").getBoundingClientRect();
-    const sticky = document.querySelector("#psb-story-live .ax-topbar")?.getBoundingClientRect();
-    return {
-      target_top: Math.round(target.top * 100) / 100,
-      sticky_bottom: sticky ? Math.round(sticky.bottom * 100) / 100 : 0,
-    };
-  });
-  expect(
-    activityAnchor.target_top,
-    `payment Activity heading should clear sticky top bar: ${JSON.stringify(activityAnchor)}`
-  ).toBeGreaterThanOrEqual(activityAnchor.sticky_bottom + 8);
-  observations.push({ route: firstPaymentRoute, claim: "payment Activity anchor clears sticky top bar", ...activityAnchor });
-  await captureRegion("payment-result-activity-anchor", "#charge-activity", firstPaymentRoute);
   observations.push({
     route: firstPaymentRoute,
     status: "connected",
@@ -1250,9 +1204,9 @@ test("@phase25713-fresh rechecks current payment and invoice Storybook claims", 
   await expect(page.locator(".ax-page")).toContainText("re_3Q2mV8nP4xK6rL9aY5tB7cD");
   await expect(page.locator("#charge-refund-drawer")).toHaveCount(0);
 
-  const reviewRoute = paymentRoute("review_refund");
-  await visitStory(reviewRoute);
-  await expect(page.locator("[data-role='storybook-static-refund-review']")).toBeVisible();
+  const refundRequestRoute = `${paymentRoute("review_refund")}#refund-request`;
+  await visitStory(refundRequestRoute);
+  await expect(page.locator("dialog:modal input[name='amount']")).toHaveValue("31.60");
   await expect(page.locator("#charge-refund-drawer")).toHaveCount(0);
 
   const stepUpRoute = paymentRoute("awaiting_step_up");

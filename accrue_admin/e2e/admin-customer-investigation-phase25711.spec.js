@@ -194,9 +194,9 @@ test.describe("Phase 257.11 customer investigation", () => {
       }
     }
 
-    const customerRecord = flow.locator('[data-flow-step="customer-review"] #customer-record-id');
+    const customerRecord = flow.locator('[data-flow-step="customer-review"] #customer-record-id-customer-review');
     const subscriptionIdentity = flow.locator(
-      '[data-flow-step="action-review"] #subscription-summary-id'
+      '[data-flow-step="action-review"] #subscription-summary-id-action-review'
     );
     const confirmedActivity = flow.locator(
       '[data-flow-step="confirmed-result"] [data-role="subscription-action-result"] a'
@@ -243,7 +243,7 @@ test.describe("Phase 257.11 customer investigation", () => {
       await expect(subscriptionQueue).toContainText("Showing 1 subscription");
       await expect(
         subscriptionQueue.locator('[data-ax-view-nav] a[aria-current="page"]')
-      ).toHaveText("All subscriptions");
+      ).toHaveText(/^All subscriptions \(\d+\)$/);
       await expect(subscriptionQueue.locator('input[name="q"]')).toHaveValue(ORDINARY_EMAIL);
       await expect(subscriptionQueue.locator('input[name="customer_id"]')).toHaveValue(CUSTOMER_ID);
       const subscriptionRows = subscriptionQueue.locator("table tbody tr[data-row-id]:visible");
@@ -374,7 +374,7 @@ test.describe("Phase 257.11 customer investigation", () => {
       await expect(returnedQueue).toBeVisible();
       await expect(
         returnedQueue.locator('[data-ax-view-nav] a[aria-current="page"]')
-      ).toHaveText("All subscriptions");
+      ).toHaveText(/^All subscriptions \(\d+\)$/);
       await expect(returnedQueue.locator('input[name="q"]')).toHaveValue(ORDINARY_EMAIL);
       await expect(returnedQueue.locator('input[name="customer_id"]')).toHaveValue(CUSTOMER_ID);
       const returnedRows = returnedQueue.locator("table tbody tr[data-row-id]:visible");

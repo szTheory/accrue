@@ -5,7 +5,7 @@ defmodule AccrueAdmin.Components.DataTable do
 
   use Phoenix.LiveComponent
 
-  alias AccrueAdmin.Components.{EmptyState, Icon}
+  alias AccrueAdmin.Components.{EmptyState, FlashGroup, Icon}
   alias AccrueAdmin.Copy
 
   attr(:layout, :string, values: ["stacked", "inline"], default: "stacked")
@@ -405,17 +405,25 @@ defmodule AccrueAdmin.Components.DataTable do
         </button>
       </div>
 
-      <div :if={@poll_error?} class="ax-data-table-partial-alert" data-role="poll-read-error" role="alert">
-        <p class="ax-body">Could not check for newer rows. The rows shown remain available, and polling will retry automatically.</p>
-        <button type="button" phx-click="retry-poll" phx-target={@myself} class="ax-button ax-button-secondary" data-role="retry-poll">
-          Retry check
-        </button>
-      </div>
+      <FlashGroup.notice
+        :if={@poll_error?}
+        kind={:warning}
+        role="alert"
+        data-role="poll-read-error"
+        message="Could not check for newer rows. The rows shown remain available, and polling will retry automatically."
+      >
+        <:actions>
+          <button type="button" phx-click="retry-poll" phx-target={@myself} class="ax-button ax-button-secondary ax-button-sm" data-role="retry-poll">
+            Retry check
+          </button>
+        </:actions>
+      </FlashGroup.notice>
 
       <div
-        :if={@list_status != [] and
-          (@read_error != :initial or @show_list_status_on_initial_error)}
-        class="ax-data-table-list-status"
+        :if={(@list_status != [] and
+          (@read_error != :initial or @show_list_status_on_initial_error)) or
+          (@render_rows and @selectable)}
+        class={["ax-data-table-list-status", (@render_rows and @selectable) && "ax-data-table-list-status-with-selection"]}
         data-role="list-status"
       >
         <%= render_slot(@list_status, %{
@@ -423,6 +431,33 @@ defmodule AccrueAdmin.Components.DataTable do
           result_count: @result_count,
           list_state: @list_state
         }) %>
+        <div :if={@render_rows and @selectable} class="ax-data-table-selection" data-role="selection-bar">
+          <div class="ax-data-table-selection-count">
+            <.select_visible_checkbox
+              mobile
+              checked={all_visible_selected?(assigns)}
+              label={toggle_all_label(assigns)}
+              target={@myself}
+            />
+            <p
+              class={["ax-body-sm", MapSet.size(@selected_ids) == 0 && "ax-visually-hidden"]}
+              data-phase191-focus="selection-status"
+              role="status"
+              aria-live="polite"
+              data-role="selected-count"
+            ><%= "#{MapSet.size(@selected_ids)} selected" %></p>
+          </div>
+          <button
+            :if={@bulk_action_event && MapSet.size(@selected_ids) > 0}
+            type="button"
+            phx-click="bulk-action"
+            phx-target={@myself}
+            class="ax-button ax-button-primary"
+            data-role="bulk-action"
+          >
+            <%= @bulk_action_label %>
+          </button>
+        </div>
       </div>
 
       <EmptyState.empty_state
@@ -441,12 +476,19 @@ defmodule AccrueAdmin.Components.DataTable do
         </:actions>
       </EmptyState.empty_state>
 
-      <div :if={@read_error == :partial} class="ax-data-table-partial-alert" data-role="partial-read-error" role="alert">
-        <p class="ax-body"><%= @partial_load_copy %></p>
-        <button type="button" phx-click="retry-read" phx-target={@myself} class="ax-button ax-button-secondary" data-role="retry-read">
-          Retry loading remaining rows
-        </button>
-      </div>
+      <FlashGroup.notice
+        :if={@read_error == :partial}
+        kind={:warning}
+        role="alert"
+        data-role="partial-read-error"
+        message={@partial_load_copy}
+      >
+        <:actions>
+          <button type="button" phx-click="retry-read" phx-target={@myself} class="ax-button ax-button-secondary ax-button-sm" data-role="retry-read">
+            Retry loading remaining rows
+          </button>
+        </:actions>
+      </FlashGroup.notice>
 
       <div :if={@render_loading_fixture} class="ax-data-table-loading" data-role="loading-skeleton">
         <p class="ax-visually-hidden" role="status"><%= @loading_label %></p>
@@ -460,13 +502,13 @@ defmodule AccrueAdmin.Components.DataTable do
             <caption :if={@table_caption} class="ax-visually-hidden"><%= @table_caption %></caption>
             <thead>
               <tr>
-                <th :if={@selectable} scope="col" class="ax-label"><span class="ax-visually-hidden">Select</span></th>
+                <th :if={@selectable} scope="col" class="ax-label ax-data-table-select-cell"><span class="ax-visually-hidden">Select</span></th>
                 <th :for={column <- @columns} scope="col" class="ax-label"><%= column_label(column) %></th>
               </tr>
             </thead>
             <tbody>
               <tr :for={row_index <- 1..3} data-skeleton-row={row_index}>
-                <td :if={@selectable}>
+                <td :if={@selectable} class="ax-data-table-select-cell">
                   <span class="ax-skeleton ax-data-table-skeleton-check" aria-hidden="true"></span>
                 </td>
                 <td :for={{_column, column_index} <- Enum.with_index(@columns)}>
@@ -527,39 +569,6 @@ defmodule AccrueAdmin.Components.DataTable do
         </div>
       </div>
 
-      <div :if={@render_rows and @selectable} class="ax-data-table-selection" data-role="selection-bar">
-        <p
-          class="ax-body"
-          data-phase191-focus="selection-status"
-          role="status"
-          aria-live="polite"
-          data-role="selected-count"
-        ><%= "#{MapSet.size(@selected_ids)} selected" %></p>
-        <label class="ax-field-inline">
-          <input
-            type="checkbox"
-            class="ax-checkbox"
-            phx-click="toggle-all"
-            phx-target={@myself}
-            checked={all_visible_selected?(assigns)}
-            data-role="toggle-all"
-            data-phase191-focus="toggle-all"
-            aria-label={toggle_all_label(assigns)}
-          />
-          <span><%= if all_visible_selected?(assigns), do: "Clear visible", else: "Select visible" %></span>
-        </label>
-        <button
-          :if={@bulk_action_event && MapSet.size(@selected_ids) > 0}
-          type="button"
-          phx-click="bulk-action"
-          phx-target={@myself}
-          class="ax-button ax-button-primary"
-          data-role="bulk-action"
-        >
-          <%= @bulk_action_label %>
-        </button>
-      </div>
-
       <div
         :if={@render_rows}
         class="ax-card ax-data-table-shell"
@@ -572,24 +581,24 @@ defmodule AccrueAdmin.Components.DataTable do
           <caption :if={@table_caption} class="ax-visually-hidden"><%= @table_caption %></caption>
           <thead>
             <tr>
-              <th :if={@selectable} scope="col" class="ax-label"><span class="ax-visually-hidden">Select</span></th>
+              <th :if={@selectable} scope="col" class="ax-label ax-data-table-select-cell">
+                <.select_visible_checkbox
+                  checked={all_visible_selected?(assigns)}
+                  label={toggle_all_label(assigns)}
+                  target={@myself}
+                />
+              </th>
               <th :for={column <- @columns} scope="col" class="ax-label"><%= column_label(column) %></th>
             </tr>
           </thead>
           <tbody>
             <tr :for={row <- @rows} id={row_dom_id(@id, row, @row_id)} data-row-id={row_identity(row, @row_id)}>
-              <td :if={@selectable}>
-                <input
-                  type="checkbox"
-                  class="ax-checkbox"
-                  phx-click="toggle-row"
-                  phx-value-id={row_identity(row, @row_id)}
-                  phx-target={@myself}
-                  checked={selected?(@selected_ids, row_identity(row, @row_id))}
-                  data-role="toggle-row"
-                  data-row-id={row_identity(row, @row_id)}
-                  data-phase191-focus="toggle-row"
-                  aria-label={selection_label(@selected_ids, row, @row_id, @card_title, @columns)}
+              <td :if={@selectable} class="ax-data-table-select-cell">
+                <.selection_checkbox
+                  id={row_identity(row, @row_id)}
+                  selected={selected?(@selected_ids, row_identity(row, @row_id))}
+                  target={@myself}
+                  label={selection_label(@selected_ids, row, @row_id, @card_title, @columns)}
                 />
               </td>
               <td :for={column <- @columns}><%= cell_value(column, row) %></td>
@@ -604,18 +613,12 @@ defmodule AccrueAdmin.Components.DataTable do
             <div>
               <p class="ax-heading"><%= card_title(@card_title, row, @columns) %></p>
             </div>
-            <input
+            <.selection_checkbox
               :if={@selectable}
-              type="checkbox"
-              class="ax-checkbox"
-              phx-click="toggle-row"
-              phx-value-id={row_identity(row, @row_id)}
-              phx-target={@myself}
-              checked={selected?(@selected_ids, row_identity(row, @row_id))}
-              data-role="toggle-row"
-              data-row-id={row_identity(row, @row_id)}
-              data-phase191-focus="toggle-row"
-              aria-label={selection_label(@selected_ids, row, @row_id, @card_title, @columns)}
+              id={row_identity(row, @row_id)}
+              selected={selected?(@selected_ids, row_identity(row, @row_id))}
+              target={@myself}
+              label={selection_label(@selected_ids, row, @row_id, @card_title, @columns)}
             />
           </header>
 
@@ -640,7 +643,7 @@ defmodule AccrueAdmin.Components.DataTable do
         <p class="ax-data-table-pagination-status" data-role="pagination-status" role="status" aria-live="polite" aria-atomic="true">
           <span :if={@render_pagination_summary} data-role="pagination-progress"><%= pagination_progress(length(@rows), @row_label, @total_count) %></span>
           <span :if={@render_pagination_summary && !@next_cursor} data-role="end-of-list">End of list</span>
-          <span :if={@next_cursor && !@read_error} class="ax-data-table-scroll-hint">Scroll for more</span>
+          <span :if={@next_cursor && !@read_error && !@static_preview?} class="ax-data-table-scroll-hint">Scroll for more</span>
           <span class="ax-data-table-pagination-loading">Loading more <%= elem(@row_label, 1) %>…</span>
         </p>
         <button
@@ -663,6 +666,61 @@ defmodule AccrueAdmin.Components.DataTable do
         />
       </footer>
     </section>
+    """
+  end
+
+  attr(:mobile, :boolean, default: false)
+  attr(:checked, :boolean, required: true)
+  attr(:label, :string, required: true)
+  attr(:target, :any, required: true)
+
+  defp select_visible_checkbox(assigns) do
+    ~H"""
+    <label class={if @mobile, do: "ax-field-inline ax-data-table-card-selection", else: "ax-data-table-row-selection"}>
+      <input
+        type="checkbox"
+        class="ax-checkbox ax-checkbox-compact"
+        phx-click="toggle-all"
+        phx-target={@target}
+        checked={@checked}
+        data-role={if @mobile, do: "toggle-all-mobile", else: "toggle-all"}
+        data-phase191-focus={if @mobile, do: "toggle-all-mobile", else: "toggle-all"}
+        aria-label={@label}
+      />
+      <span :if={@mobile}><%= if @checked, do: "Clear visible", else: "Select visible" %></span>
+    </label>
+    """
+  end
+
+  defp selection_checkbox(assigns) do
+    ~H"""
+    <label class="ax-data-table-row-selection">
+      <input
+        type="checkbox"
+        class="ax-checkbox ax-checkbox-compact"
+        phx-click="toggle-row"
+        phx-value-id={@id}
+        phx-target={@target}
+        checked={@selected}
+        data-role="toggle-row"
+        data-row-id={@id}
+        data-phase191-focus="toggle-row"
+        aria-label={@label}
+      />
+    </label>
+    """
+  end
+
+  attr(:label, :string, required: true)
+  attr(:items, :list, required: true)
+  attr(:static_preview?, :boolean, default: false)
+
+  def view_filter(assigns) do
+    ~H"""
+    <div class="ax-data-table-filter">
+      <span class="ax-label" aria-hidden="true">View</span>
+      <.view_nav label={@label} items={@items} variant={:segmented} static_preview?={@static_preview?} />
+    </div>
     """
   end
 
@@ -722,6 +780,7 @@ defmodule AccrueAdmin.Components.DataTable do
   attr(:id, :string, required: true)
   attr(:filter_fields, :list, default: [])
   attr(:filter_params, :map, default: %{})
+  attr(:filter_event, :any, default: "data_table_filter")
   attr(:filter_submit_label, :string, default: nil)
   attr(:path, :string, required: true)
   attr(:clear_href, :string, default: nil)
@@ -763,9 +822,8 @@ defmodule AccrueAdmin.Components.DataTable do
 
     ~H"""
     <form
-      phx-change={if @static_preview?, do: nil, else: "data_table_filter"}
-      phx-submit={if @static_preview?, do: nil, else: "data_table_filter"}
-      inert={@static_preview?}
+      phx-change={unless @static_preview?, do: @filter_event}
+      phx-submit={unless @static_preview?, do: @filter_event}
       data-static-preview={if @static_preview?, do: "filter-toolbar"}
       class={["ax-data-table-filters", @compact && "ax-data-table-filters-compact", @class]}
       data-role="filter-form"
@@ -783,6 +841,7 @@ defmodule AccrueAdmin.Components.DataTable do
         <.link
           :if={@show_clear? && @clear_visible}
           patch={@clear_href}
+          inert={@static_preview?}
           class="ax-button ax-button-ghost ax-data-table-filter-clear"
           data-ax-clear-all
           data-role="clear-filters"
@@ -832,6 +891,7 @@ defmodule AccrueAdmin.Components.DataTable do
             and the data-phase191-focus contract. --%>
       <button
         type="submit"
+        disabled={@static_preview?}
         class="ax-visually-hidden"
         data-phase191-focus="filter-submit"
         tabindex="-1"
@@ -848,10 +908,15 @@ defmodule AccrueAdmin.Components.DataTable do
   attr(:static_preview?, :boolean, default: false)
 
   def filter_field(assigns) do
-    assigns = assign(assigns, :type, Map.get(assigns.field, :type, :text))
+    default_type = if field_param(assigns.field) == "q", do: :search, else: :text
+    field = Map.put_new(assigns.field, :type, default_type)
+    assigns = assign(assigns, field: field, type: field.type)
 
     ~H"""
-    <div class={["ax-data-table-filter", filter_field_class(@field)]}>
+    <div
+      class={["ax-data-table-filter", filter_field_class(@field)]}
+      inert={@static_preview? && @type != :checkbox_group}
+    >
       <label :if={@type not in [:checkbox_group, :segmented]} for={@id} class="ax-label"><%= field_label(@field) %></label>
       <span :if={@type == :segmented} class="ax-label" aria-hidden="true"><%= field_label(@field) %></span>
       <div class={@type in [:search, :select] && "ax-filter-field-control"}>
@@ -903,6 +968,7 @@ defmodule AccrueAdmin.Components.DataTable do
       name={field_param(@field)}
       value={@value}
       list={@list_id}
+      placeholder={@field[:placeholder]}
       class="ax-input"
       autocomplete="off"
       phx-debounce="300"
@@ -919,7 +985,7 @@ defmodule AccrueAdmin.Components.DataTable do
 
     ~H"""
     <div
-      class={if(@field[:variant] == :flat, do: "ax-segmented ax-segmented-flat", else: "ax-segmented")}
+      class="ax-segmented ax-segmented-flat"
       role="radiogroup"
       aria-label={field_label(@field)}
       data-phase191-focus={"filter-#{@focus_key}"}
@@ -985,7 +1051,7 @@ defmodule AccrueAdmin.Components.DataTable do
         <span id={@id <> "-selection"}><%= @selection_label %></span>
         <Icon.icon name={:chevron_down} size="sm" />
       </summary>
-      <fieldset class="ax-data-table-checkbox-group" data-filter-group={field_param(@field)}>
+      <fieldset class="ax-data-table-checkbox-group" data-filter-group={field_param(@field)} inert={@static_preview?}>
         <legend class="ax-visually-hidden"><%= field_label(@field) %></legend>
         <label :for={{option, index} <- Enum.with_index(@options)} class="ax-field-inline">
           <input

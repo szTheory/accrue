@@ -9,14 +9,14 @@ defmodule AccrueAdmin.Storybook.Flows.ConnectedAccounts do
 
   @step_copy %{
     "connected-account-entry" =>
-      {"Match the account to the support case",
-       "Match the connected-account ID and owner reference to the support case before opening the account."},
+      {"Find Harbor Market’s Stripe account",
+       "Match the Stripe account ID and Harbor Market owner to the case before opening the account."},
     "connected-account-evidence" =>
-      {"Check what the account needs",
-       "Read the stored capabilities and outstanding requirements to see what needs attention. Check the local fee policy if the case also involves a fee."},
+      {"Check why charges are disabled",
+       "Payouts are enabled, but charges are not. Confirm the outstanding external account requirement and the stored fee policy before replying."},
     "connected-account-review-override" =>
       {"Review the fee override for this account",
-       "Confirm which account the override would apply to, the fee in effect, and the default fee it would replace."},
+       "Confirm the 1.5% override applies to this Stripe account, then compare its $100.00 fee preview with the default before proposing a change."},
     "connected-account-return" =>
       {"Return to the same Connect results",
        "Go back to the same Connect results so you can continue reviewing accounts in that list."}
@@ -60,7 +60,7 @@ defmodule AccrueAdmin.Storybook.Flows.ConnectedAccounts do
     <AdminCatalogStory.flow_walkthrough
       entry_id={@flow_id}
       title="Check a connected account"
-      intro="When a seller asks why their account needs attention, look up the account and check its capabilities, requirements and fee settings."
+      intro="Harbor Market asks why it can receive payouts but cannot accept charges. Match its Stripe account, review the outstanding bank-account requirement and fee policy, then return to the same Connect results."
       return_label="Open the Connect results"
       steps={@steps}
       return_context={@contract.return_context}
@@ -77,12 +77,15 @@ defmodule AccrueAdmin.Storybook.Flows.ConnectedAccounts do
 
   defp resolve_flow(_assigns), do: "flow.connected-account-investigation"
 
-  defp render_step(%{entry_id: entry_id, state: state}) do
+  defp render_step(%{id: step_id, entry_id: entry_id, state: state}) do
     Phoenix.LiveViewTest.__render_component__(
       AccrueAdmin.Endpoint,
       &AdminCatalogStory.render/1,
       %{entry_id: entry_id, state: state, static_flow_step: true},
       []
     )
+    |> Floki.parse_fragment!()
+    |> AdminCatalogStory.scope_preview_ids(step_id)
+    |> Floki.raw_html()
   end
 end

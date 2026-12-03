@@ -8,12 +8,12 @@ if Mix.env() != :prod do
     LiveView or submit an action.
     """
 
-    import Ecto.Query
-
     alias Accrue.Billing.Invoice
     alias Accrue.Events
+    alias AccrueAdmin.Queries.Charges
     alias AccrueAdmin.ScopedPath
     alias AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios
+    alias AccrueAdmin.Storybook.PaymentInvestigationHistory
     alias AccrueAdmin.Storybook.PaymentPageScenarios
     alias AccrueAdmin.TestRepo
 
@@ -28,7 +28,7 @@ if Mix.env() != :prod do
 
     @invoice_collection_states ~w(default search send_invoice filtered_empty loading long_content duplicate_labels)
     @invoice_detail_states ~w(default partial_payment action_review tax_failure missing_evidence boundary success long_content step_up)
-    @payment_collection_states ~w(default filtered_empty loading long_content duplicate_labels)
+    @payment_collection_states ~w(browse default filtered_empty loading long_content duplicate_labels)
     @payment_detail_scenarios %{
       "questioned_payment" => :questioned_payment,
       "missing_evidence" => :missing_evidence,
@@ -102,7 +102,7 @@ if Mix.env() != :prod do
             current_owner_scope: scope,
             params: params,
             table_path: table_path,
-            summary: invoice_summary(scope),
+            summary: AccrueAdmin.Live.InvoicesLive.invoice_summary(scope, TestRepo),
             flash: %{}
           }
 
@@ -184,28 +184,10 @@ if Mix.env() != :prod do
           %{}
 
         {@payment_collection, state} when state in @payment_collection_states ->
-          path = ScopedPath.build(mount_path, "/payments", scope)
-          total_count = if state == "default", do: 2, else: 4
+          query_module =
+            if state in ["browse", "default"], do: __MODULE__.OrdinaryPayments, else: Charges
 
-          %{
-            brand: default_brand(),
-            current_path: path,
-            admin_mount_path: mount_path,
-            page_title: "Payments",
-            theme: "system",
-            storybook_query_module: if(state == "default", do: __MODULE__.OrdinaryPayments),
-            active_organization_name: scope.organization_display_name,
-            current_owner_scope: scope,
-            params: collection_params(state, "payments"),
-            table_path: path,
-            summary: %{
-              succeeded_count: total_count,
-              fees_settled_count: 2,
-              refunded_count: 0,
-              total_count: total_count
-            },
-            flash: %{}
-          }
+          payment_collection_assigns(state, scope, query_module)
 
         {@payment_detail, state} when state in @payment_detail_states ->
           PaymentPageScenarios.assigns!(payment_scenario(state))
@@ -219,24 +201,31 @@ if Mix.env() != :prod do
     def invoice_id, do: @invoice_id
     def partial_invoice_id, do: @partial_invoice_id
 
-    defp invoice_summary(scope) do
-      counts =
-        from(invoice in Invoice,
-          join: customer in assoc(invoice, :customer),
-          where:
-            customer.owner_type == "Organization" and
-              customer.owner_id == ^scope.organization_id,
-          group_by: invoice.status,
-          select: {invoice.status, count(invoice.id)}
-        )
-        |> TestRepo.all()
-        |> Map.new()
+    def payment_investigation_collection!(state) when state in ["browse", "default"] do
+      scope = PaymentInvestigationHistory.owner_scope()
+
+      state
+      |> payment_collection_assigns(scope, PaymentInvestigationHistory)
+      |> Map.put(:storybook_static_preview?, true)
+    end
+
+    defp payment_collection_assigns(state, scope, query_module) do
+      mount_path = "/billing"
+      path = ScopedPath.build(mount_path, "/payments", scope)
 
       %{
-        open_count: Map.get(counts, :open, 0),
-        paid_count: Map.get(counts, :paid, 0),
-        uncollectible_count: Map.get(counts, :uncollectible, 0),
-        total_count: Enum.reduce(counts, 0, fn {_status, count}, total -> total + count end)
+        brand: default_brand(),
+        current_path: path,
+        admin_mount_path: mount_path,
+        page_title: "Payments",
+        theme: "system",
+        storybook_query_module: query_module,
+        active_organization_name: scope.organization_display_name,
+        current_owner_scope: scope,
+        params: collection_params(state, "payments"),
+        table_path: path,
+        summary: query_module.status_summary(owner_scope: scope),
+        flash: %{}
       }
     end
 
@@ -262,9 +251,11 @@ if Mix.env() != :prod do
 
     defp collection_params("default", "invoices"), do: %{"status" => "open"}
 
+    defp collection_params("browse", "payments"), do: %{}
+
     defp collection_params("default", "payments") do
       name = AdminCatalogCustomerBillingScenarios.ordinary_investigation_fixture().customer.name
-      %{"view" => "all", "q" => name}
+      %{"q" => name}
     end
 
     defmodule OrdinaryPayments do
@@ -277,6 +268,7 @@ if Mix.env() != :prod do
       defdelegate decode_filter(params), to: Charges
       defdelegate encode_filter(filter), to: Charges
 
+      def status_summary(opts), do: opts |> for_sample_customer() |> Charges.status_summary()
       def list(opts), do: opts |> for_sample_customer() |> Charges.list()
       def count_newer_than(opts), do: opts |> for_sample_customer() |> Charges.count_newer_than()
 

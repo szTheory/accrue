@@ -11,11 +11,10 @@ defmodule AccrueAdmin.Storybook.Groups.Sidebar do
 
   @examples [
     {:payments, "Payments selected"},
-    {:active_organization, "Active organization"},
-    {:attention, "Recovery and webhook alerts"}
+    {:active_organization, "Active organization"}
   ]
 
-  def doc, do: "Admin navigation with the active destination, organization, and attention counts."
+  def doc, do: "Admin navigation with the active destination and organization."
   def function, do: &__MODULE__.render/1
   def navigation, do: Enum.map(@examples, fn {id, label} -> {id, label, nil} end)
 
@@ -23,24 +22,21 @@ defmodule AccrueAdmin.Storybook.Groups.Sidebar do
     do: Enum.map(@examples, fn {id, label} -> %Variation{id: id, description: label} end)
 
   def render(assigns) do
-    {path, counts, organization_name} =
+    {path, organization_name} =
       case to_string(assigns[:tab]) do
         "active_organization" ->
           scope = AdminCatalogCustomerBillingScenarios.owner_scope()
-          {ScopedPath.build("/billing", "/payments", scope), %{}, scope.organization_display_name}
-
-        "attention" ->
-          {"/billing/webhooks", %{recovery: 2, developer: 3}, nil}
+          {ScopedPath.build("/billing", "/payments", scope), scope.organization_display_name}
 
         _ ->
-          {"/billing/payments", %{}, nil}
+          {"/billing/payments", nil}
       end
 
     assigns =
       assign(assigns,
         path: path,
         brand: PreviewBrand.brand(),
-        items: Nav.items("/billing", path, counts),
+        items: Nav.items("/billing", path),
         organization_name: organization_name
       )
 

@@ -158,7 +158,7 @@ if Mix.env() != :prod do
         route,
         [
           renderer,
-          source_ref("Current repository behavior", @nav, "Nav.items/3 Recent activity href"),
+          source_ref("Current repository behavior", @nav, "Nav.items/2 Recent activity href"),
           source_ref(
             "Current repository behavior",
             @phase_255,
@@ -663,7 +663,7 @@ if Mix.env() != :prod do
               outcome: "The flow identifies the original owner-scoped activity destination.",
               recovery:
                 "Event detail returns to this scoped Recent activity origin; this static composition does not execute navigation or prove mounted authorization.",
-              evidence: "Nav.items/3 root destination and DashboardLive source route."
+              evidence: "Nav.items/2 root destination and DashboardLive source route."
             }
           ],
           return_context: %{

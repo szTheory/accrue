@@ -156,10 +156,11 @@ defmodule AccrueAdmin.Live.EventLive do
           ]}
         />
 
-        <header :if={@event} class="ax-event-header">
-          <h1 class="ax-display"><%= Copy.billing_event_label(@event.type) %></h1>
-        </header>
-        <Detail.summary_list :if={@event} rows={summary_rows(@event, @storybook_dom_id_suffix)} class="ax-event-facts" />
+        <Detail.summary_card :if={@event} title={Copy.billing_event_label(@event.type)}>
+          <:facts>
+            <Detail.summary_list rows={summary_rows(@event, @storybook_dom_id_suffix)} class="ax-event-facts" />
+          </:facts>
+        </Detail.summary_card>
 
         <div :if={@event} data-ax-related-resources>
           <RelatedResources.related_resources items={@related_items} />

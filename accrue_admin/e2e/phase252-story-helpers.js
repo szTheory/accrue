@@ -236,7 +236,7 @@ async function assertUiPredicateContract(page, preview, story, entry, testCase) 
         outsideViewport: rect.left < -1 || rect.right > viewportWidth + 1,
       };
     };
-    const summaryRows = [...element.querySelectorAll(".ax-summary-list-row")];
+    const summaryRows = [...element.querySelectorAll(".ax-subscription-summary .ax-summary-list-row")];
     const summary = element.querySelector(".ax-summary-card");
     const idButton = element.querySelector('button[aria-label="Copy provider subscription ID"]');
     const menu = element.querySelector("#subscription-action-menu");
@@ -251,8 +251,7 @@ async function assertUiPredicateContract(page, preview, story, entry, testCase) 
       : [];
     const primaryAction = [...element.querySelectorAll("[data-ax-action-band] [data-ax-primary-action]")]
       .find((action) => (action.getAttribute("aria-label") || "").startsWith("Change plan"));
-    const planRow = summaryRows.find((row) => row.querySelector("dt")?.textContent.replace(/\s+/g, " ").trim() === "Plan / price");
-    const changeRowAction = planRow?.querySelector(".ax-summary-list-actions a, .ax-summary-list-actions button");
+    const customerLink = element.querySelector("[data-ax-drill-section='provider-record-details'] a.ax-summary-list-action");
     const grid = summaryRows[0] ? getComputedStyle(summaryRows[0]) : null;
     const root = document.documentElement;
     const body = document.body;
@@ -326,7 +325,7 @@ async function assertUiPredicateContract(page, preview, story, entry, testCase) 
             root.style.setProperty("--ax-accent", "#26428b");
             return {
               resolvedAccent: getComputedStyle(element).getPropertyValue("--ax-accent").trim().toLowerCase(),
-              rowChangeColor: changeRowAction ? getComputedStyle(changeRowAction).color : "",
+              rowChangeColor: customerLink ? getComputedStyle(customerLink).color : "",
               accentReadable: resolveTokenColor("--ax-accent-readable"),
             };
           } finally {
@@ -382,7 +381,7 @@ async function assertUiPredicateContract(page, preview, story, entry, testCase) 
         ).toLowerCase(),
         accentReadable: resolveTokenColor("--ax-accent-readable"),
       },
-      actionPaint: primaryAction && changeRowAction
+      actionPaint: primaryAction && customerLink
         ? {
             primaryText: primaryAction.innerText.replace(/\s+/g, " ").trim(),
             primaryBackground: getComputedStyle(primaryAction).backgroundColor,
@@ -390,9 +389,9 @@ async function assertUiPredicateContract(page, preview, story, entry, testCase) 
             primaryEffectiveBackground: effectiveBackground(primaryAction),
             primaryColor: getComputedStyle(primaryAction).color,
             primaryContrast: ratio(getComputedStyle(primaryAction).color, effectiveBackground(primaryAction)),
-            rowChangeColor: getComputedStyle(changeRowAction).color,
-            rowChangeEffectiveBackground: effectiveBackground(changeRowAction),
-            rowChangeContrast: ratio(getComputedStyle(changeRowAction).color, effectiveBackground(changeRowAction)),
+            rowChangeColor: getComputedStyle(customerLink).color,
+            rowChangeEffectiveBackground: effectiveBackground(customerLink),
+            rowChangeContrast: ratio(getComputedStyle(customerLink).color, effectiveBackground(customerLink)),
           }
         : null,
       typography: {
@@ -420,13 +419,14 @@ async function assertUiPredicateContract(page, preview, story, entry, testCase) 
   expect(ui.story.outsideViewport, "production summary remains within the browser viewport").toBe(false);
   expect(ui.story.width, "the subscription preview keeps usable width at each viewport").toBeGreaterThanOrEqual(testCase.width === 1280 ? 640 : 250);
   expect(ui.required.filter((item) => item.outsideViewport || item.textClipped || item.clippingAncestor), "required title, IDs, facts, labels, and menu content are not clipped").toEqual([]);
-  expect(ui.summaryColumns, "summary rows use the agreed responsive column count").toBe(testCase.width < 600 ? 1 : 3);
+  expect(ui.summaryColumns, "fact labels stack above their values").toBe(1);
   expect(ui.summaryRowCount).toBeGreaterThan(0);
   expect(previewWidth, "the Storybook preview column uses the story's full-width layout").toBeGreaterThanOrEqual(testCase.width === 1280 ? 680 : 250);
   expect(ui.actionTargets.length).toBeGreaterThan(0);
   expect(ui.actionTargets.filter((target) => target.height < 44), "UI action targets retain a 44px minimum at both widths").toEqual([]);
-  expect(ui.headings).toMatchObject({ h1: 1, h2: 1, h2Text: "Subscription actions" });
-  expect(ui.definitionLists).toBe(1);
+  expect(ui.headings.h1).toBe(1);
+  expect(ui.headings.h2).toBe(entry.variation_id === "dunning_active" ? 1 : 0);
+  expect(ui.definitionLists).toBe(2);
   expect(ui.terms).toBeGreaterThan(0);
   expect(ui.definitions).toBeGreaterThanOrEqual(ui.terms);
   expect(ui.loadingArtifacts, "settled stories do not fabricate loading state").toBe(0);
@@ -452,12 +452,12 @@ async function assertUiPredicateContract(page, preview, story, entry, testCase) 
     expect(ui.actionPaint?.primaryOpaque, "light primary action has a painted background").toBe(true);
     expect(ui.actionPaint?.primaryBackground, "light primary action differs from its light card surface").not.toBe(ui.themeTokens.surfaceBackground);
     expect(ui.actionPaint?.primaryContrast, "light primary action text contrasts its effective painted background").toBeGreaterThanOrEqual(4.5);
-    expect(ui.actionPaint?.rowChangeColor, "the Change row action uses the resolved readable accent token").toBe(ui.themeTokens.accentReadable);
-    expect(ui.actionPaint?.rowChangeContrast, "the Change row action remains readable on its effective surface").toBeGreaterThanOrEqual(4.5);
+    expect(ui.actionPaint?.rowChangeColor, "the View customer link uses the resolved readable accent token").toBe(ui.themeTokens.accentReadable);
+    expect(ui.actionPaint?.rowChangeContrast, "the View customer link remains readable on its effective surface").toBeGreaterThanOrEqual(4.5);
   }
   if (ui.hostAccentMutation) {
     expect(ui.hostAccentMutation.resolvedAccent, "an inline host accent override flows into the Storybook sandbox").toBe("#26428b");
-    expect(ui.hostAccentMutation.rowChangeColor, "row actions follow the host-overridden readable accent").toBe(ui.hostAccentMutation.accentReadable);
+    expect(ui.hostAccentMutation.rowChangeColor, "the customer link follows the host-overridden readable accent").toBe(ui.hostAccentMutation.accentReadable);
     expect(ui.hostAccentMutation.rowChangeColor).not.toBe(ui.actionPaint?.rowChangeColor);
   }
 
@@ -505,6 +505,7 @@ async function assertHeldOutLongText(page, ordinaryStory, theme) {
     const longName = "Acme Research Cooperative for Federated Interoperability and International Subscription Operations";
     const longId = `sub_${"held_out_identifier_segment_".repeat(4)}end`;
     clone.querySelector("h1").textContent = longName;
+    clone.querySelector("[data-ax-drill-section=provider-record-details]").open = true;
     const customerRow = [...clone.querySelectorAll(".ax-summary-list-row")].find((row) =>
       row.querySelector("dt")?.textContent.trim() === "Billed customer"
     );
@@ -646,14 +647,6 @@ async function captureCanonicalScreenshot(page, preview, testCase) {
   }
 }
 
-function expectedCaveats(entry) {
-  const caveats = [];
-  if (!entry.expected.lifecycle.current_period_end) caveats.push("Renewal date unavailable");
-  if (!(entry.expected.facts.price_ids || []).some(Boolean)) caveats.push("Price unavailable");
-  caveats.push("Charge amount unavailable");
-  return caveats;
-}
-
 async function assertStoryFacts(story, entry) {
   const expected = entry.expected;
   const identity = expected.identity;
@@ -661,7 +654,8 @@ async function assertStoryFacts(story, entry) {
   const fact = (label) => facts.find((row) => row.label === label);
 
   await expect(story.locator("h1").first()).toContainText(identity.customer_name);
-  await expect(story.locator(".ax-status-badge").first()).toContainText(statusLabel(expected.lifecycle.status));
+  const status = expected.lifecycle.cancel_at_period_end ? "Cancellation scheduled" : statusLabel(expected.lifecycle.status);
+  await expect(story.locator(".ax-status-badge").first()).toContainText(status);
 
   const copyButton = story.locator('button[aria-label="Copy provider subscription ID"]');
   await expect(copyButton).toBeVisible();
@@ -674,9 +668,9 @@ async function assertStoryFacts(story, entry) {
   expect(customer?.actions.some((action) => action.href?.includes(`/customers/${identity.customer_id}`))).toBe(true);
 
   const prices = (expected.facts.price_ids || []).filter(Boolean);
-  const plan = fact("Plan / price");
+  const plan = fact("Price ID");
   expect(plan, "production summary must retain its required plan/price fact").toBeTruthy();
-  expect(plan.value).toBe(prices[0] || "Price unavailable");
+  expect(plan.value).toBe(prices[0] || "Unavailable");
 
   const period = fact("Current period");
   expect(period, "production summary must retain its required current-period fact").toBeTruthy();
@@ -689,46 +683,25 @@ async function assertStoryFacts(story, entry) {
     expect(period.value).toBe("Current period unavailable");
   }
 
-  const cancellation = fact("Cancellation");
-  expect(cancellation, "production summary must retain its required cancellation fact").toBeTruthy();
-  if (expected.lifecycle.cancel_at_period_end && expected.lifecycle.current_period_end) {
-    expect(cancellation.value).toContain("Scheduled for");
-    expect(cancellation.times.map(normalizeTimestamp)).toContain(normalizeTimestamp(expected.lifecycle.current_period_end));
-  } else if (expected.lifecycle.cancel_at_period_end) {
-    expect(cancellation.value).toBe("Scheduled; effective date not shown");
-  } else {
-    expect(cancellation.value).toBe("No cancellation scheduled");
-  }
-
-  const renewal = fact("Renews / ends");
-  expect(renewal, "production summary must retain its required renewal fact").toBeTruthy();
+  const periodEnd = fact(expected.lifecycle.cancel_at_period_end ? "Ends on" : "Current period ends");
   if (expected.lifecycle.current_period_end) {
-    expect(renewal.times.map(normalizeTimestamp)).toContain(normalizeTimestamp(expected.lifecycle.current_period_end));
+    expect(periodEnd?.times.map(normalizeTimestamp)).toContain(normalizeTimestamp(expected.lifecycle.current_period_end));
   } else {
-    expect(renewal.value).toBe("Renewal date unavailable");
+    expect(periodEnd?.value).toBe("Unavailable");
   }
-
-  expect(fact("Subscription recurring amount (MRR)")?.value).toBe("Unavailable");
-  const caveats = expectedCaveats(entry);
-  const evidence = fact("Billing evidence");
-  if (caveats.length) expect(evidence?.value).toBe(caveats.join(", "));
-  else expect(evidence).toBeUndefined();
 
   const quantities = expected.facts.quantities || [];
-  const seats = fact("Seats / quantity");
-  if (quantities.length) expect(seats?.value).toBe(String(quantities[0]));
-  else expect(seats).toBeUndefined();
+  if (quantities.length === 1) expect(fact("Quantity")?.value).toBe(String(quantities[0]));
+  else expect(fact("Quantity")).toBeUndefined();
 
-  if (entry.variation_id === "dunning_active") {
-    expect(fact("Dunning")).toBeTruthy();
-  } else {
-    expect(fact("Dunning")).toBeUndefined();
-  }
+  await expect(story.getByRole("region", { name: "Payment recovery" })).toHaveCount(
+    entry.variation_id === "dunning_active" ? 1 : 0,
+  );
 
   return {
     facts,
     displayed_subscription_id: displayedSubscriptionId,
-    status_label: statusLabel(expected.lifecycle.status),
+    status_label: status,
   };
 }
 
@@ -748,10 +721,8 @@ async function assertActionAvailability(story, entry) {
   }
   if (entry.variation_id === "scheduled_cancellation") {
     expect(primary).not.toContain("Cancel renewal");
-    expect(itemStartsWith("Resume subscription")).toBe(true);
-    const renewal = await readFactRows(story).then((facts) => facts.find((row) => row.label === "Renews / ends"));
-    expect(renewal?.actions.some((action) => action.text.startsWith("Change") && action.name ===
-      `Change renewal for subscription ${entry.expected.identity.subscription_processor_id}`)).toBe(true);
+    expect(primary).toContain("Resume subscription");
+    expect(itemStartsWith("Resume subscription")).toBe(false);
   }
   if (entry.variation_id === "braintree_pruned") {
     expect(primary).not.toContain("Change plan");

@@ -119,12 +119,12 @@ test.describe("Phase 196 Subscriptions LIST contract", () => {
     // b4a7eeac: the default queue and its All escape hatch are the "Subscription view" nav.
     const viewNav = page.locator("[data-ax-view-nav]").first();
     await expect(viewNav).toBeVisible();
-    await expect(viewNav.getByRole("link", { name: "Past due or ending" })).toHaveAttribute(
+    await expect(viewNav.getByRole("link", { name: /^Past due or ending \(\d+\)$/ })).toHaveAttribute(
       "aria-current",
       "page"
     );
 
-    const allView = viewNav.getByRole("link", { name: "All subscriptions" });
+    const allView = viewNav.getByRole("link", { name: /^All subscriptions \(\d+\)$/ });
     await expect(allView, "All view should be one action away").toBeVisible();
     await expect(allView).toHaveAttribute("href", /\/billing\/subscriptions\?view=all$/);
   });

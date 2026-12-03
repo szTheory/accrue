@@ -39,7 +39,7 @@ defmodule AccrueAdmin.Storybook.Pages.ActivityDevelopment do
 
   def navigation do
     Enum.map(tabs(), fn {id, entry, state} ->
-      {String.to_atom(id), "#{Map.fetch!(@titles, entry)} · #{String.replace(state, "_", " ")}"}
+      {String.to_atom(id), "#{Map.fetch!(@titles, entry)} (#{String.replace(state, "_", " ")})"}
     end)
   end
 
@@ -49,7 +49,7 @@ defmodule AccrueAdmin.Storybook.Pages.ActivityDevelopment do
 
       %Variation{
         id: String.to_atom(id),
-        description: "#{entry_id} · #{String.replace(state, "_", " ")}",
+        description: "#{entry_id} (#{String.replace(state, "_", " ")})",
         attributes: attributes
       }
     end)

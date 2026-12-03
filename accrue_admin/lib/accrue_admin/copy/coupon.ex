@@ -18,7 +18,7 @@ defmodule AccrueAdmin.Copy.Coupon do
   def coupons_list_first_run_empty_title, do: "No coupons yet."
 
   def coupons_list_first_run_empty_body,
-    do: "Coupons appear after discount definitions sync locally."
+    do: "Coupons from your payment provider will appear here once they sync."
 
   def coupons_list_queue_empty_title, do: "No valid coupons."
 
@@ -28,7 +28,7 @@ defmodule AccrueAdmin.Copy.Coupon do
   def coupons_list_filtered_empty_title, do: "No coupons match these filters."
 
   def coupons_list_filtered_empty_body,
-    do: "Try a different search or reset the filters."
+    do: "Check the name or ID, or reset the filters."
 
   def coupons_list_loading_label, do: "Loading coupons."
 
@@ -94,37 +94,23 @@ defmodule AccrueAdmin.Copy.Coupon do
 
   def coupon_detail_section_promotion_codes_eyebrow, do: "Promotion codes"
 
-  def coupon_detail_section_codes_heading, do: "Codes linked to this coupon"
+  def coupon_detail_section_codes_heading, do: "Promotion codes"
+
+  def coupon_detail_promotion_codes_description,
+    do: "Codes customers enter to redeem this coupon’s discount."
 
   def coupon_detail_promotion_codes_empty,
     do: "No promotion codes currently reference this coupon."
 
   def coupon_detail_section_projection_eyebrow, do: "Projection details"
 
-  def coupon_detail_section_projection_heading, do: "Coupon metadata and processor mirror"
+  def coupon_detail_section_projection_heading, do: "Record details"
 
   def coupon_detail_label_duration, do: "Duration:"
 
   def coupon_detail_label_currency, do: "Currency:"
 
   def coupon_detail_label_processor, do: "Processor:"
-
-  def coupon_json_payload_label, do: "Coupon payload"
-
-  def coupon_lazy_activity_heading, do: "Activity"
-
-  def coupon_lazy_activity_label, do: "Coupon activity"
-
-  def coupon_lazy_activity_prompt, do: "Open this section to load activity."
-
-  def coupon_lazy_activity_empty_label, do: "No activity yet"
-
-  def coupon_lazy_activity_empty_body,
-    do: "This record has no recorded activity yet. Core details remain available above."
-
-  def coupon_lazy_raw_data_heading, do: "Raw data"
-
-  def coupon_lazy_raw_data_prompt, do: "Open this section to load the escaped coupon payload."
 
   def coupon_kpi_meta_redemptions_cap, do: "Limit not recorded"
 
@@ -166,4 +152,86 @@ defmodule AccrueAdmin.Copy.Coupon do
 
   def coupon_not_found,
     do: "Coupon not found. Open the coupons list and confirm owner scope before retrying."
+
+  def discount_summary(coupon, missing_fields \\ MapSet.new())
+
+  def discount_summary(coupon, missing_fields) do
+    if Enum.any?(
+         [:amount_off_minor, :amount_off_cents, :percent_off],
+         &Enum.member?(missing_fields, &1)
+       ) do
+      "Discount not recorded"
+    else
+      discount_summary_from_record(coupon)
+    end
+  end
+
+  defp discount_summary_from_record(%{amount_off_minor: amount, currency: currency})
+       when is_integer(amount) and amount > 0,
+       do: format_minor(amount, currency)
+
+  defp discount_summary_from_record(%{amount_off_cents: amount, currency: currency})
+       when is_integer(amount) and amount > 0,
+       do: format_minor(amount, currency)
+
+  defp discount_summary_from_record(%{percent_off: %Decimal{} = percent}),
+    do: Decimal.to_string(percent, :normal) <> "% off"
+
+  defp discount_summary_from_record(_coupon),
+    do: coupon_discount_processor_defined()
+
+  def duration_summary(%{duration: "once"}), do: "Applies to the first invoice"
+  def duration_summary(%{duration: "forever"}), do: "Applies with no end date"
+
+  def duration_summary(%{duration: "repeating", duration_in_months: 1}),
+    do: "For 1 month after it’s applied"
+
+  def duration_summary(%{duration: "repeating", duration_in_months: months})
+      when is_integer(months) and months > 1,
+      do: "For #{months} months after it’s applied"
+
+  def duration_summary(_coupon), do: "Duration not recorded"
+
+  defp format_minor(amount_minor, currency) when is_integer(amount_minor) do
+    case normalize_currency(currency) do
+      {:ok, currency_atom} ->
+        Accrue.Invoices.Render.format_money(
+          amount_minor,
+          currency_atom,
+          Accrue.Config.default_locale()
+        ) <> " off"
+
+      {:error, :missing} ->
+        "Amount unavailable (currency missing)"
+
+      {:error, {:unsupported, code}} ->
+        "Amount unavailable (unsupported currency: #{code})"
+
+      {:error, :unknown} ->
+        "Amount unavailable (currency unknown)"
+    end
+  end
+
+  defp normalize_currency(nil), do: {:error, :missing}
+
+  defp normalize_currency(currency) when is_atom(currency) do
+    case Money.Currency.currency_for_code(Atom.to_string(currency)) do
+      {:ok, _currency} -> {:ok, currency}
+      _unknown -> {:error, {:unsupported, Atom.to_string(currency)}}
+    end
+  end
+
+  defp normalize_currency(currency) when is_binary(currency) do
+    code = String.downcase(currency)
+
+    try do
+      code
+      |> String.to_existing_atom()
+      |> normalize_currency()
+    rescue
+      ArgumentError -> {:error, {:unsupported, currency}}
+    end
+  end
+
+  defp normalize_currency(_currency), do: {:error, :unknown}
 end

@@ -1050,7 +1050,8 @@ defmodule AccrueAdmin.DataTableTest do
     assert html =~ "Reset filters"
     assert html =~ ~s(aria-label="Select visible fixture rows")
 
-    html = render_click(element(view, "[data-role='toggle-all']"))
+    assert has_element?(view, "thead th [data-role='toggle-all']")
+    html = render_click(element(view, "[data-role='toggle-all-mobile']"))
     assert html =~ ~s(data-role="selected-count">2 selected<)
     assert html =~ ~s(aria-label="Selected Newest open")
     assert html =~ ~s(aria-label="Clear visible fixture rows")
@@ -1099,7 +1100,7 @@ defmodule AccrueAdmin.DataTableTest do
     assert html =~ ~s(<option value="open" disabled="")
 
     # :segmented — radiogroup of segments using the shared .ax-segmented* classes.
-    assert html =~ ~s(class="ax-segmented")
+    assert html =~ ~s(class="ax-segmented ax-segmented-flat")
     assert html =~ "ax-segmented-option"
     assert html =~ ~s(role="radiogroup")
   end

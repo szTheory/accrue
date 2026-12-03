@@ -109,7 +109,7 @@ defmodule AccrueAdmin.Storybook.SubscriptionCollection do
   defp params_for(:new_host_empty), do: %{"view" => "all"}
 
   defp params_for(:filtered_empty),
-    do: %{"view" => "all", "q" => "phase253-no-matching-subscriptions"}
+    do: %{"view" => "all", "q" => "marina@westfield-research.example"}
 
   defp params_for(:queue_empty), do: %{"status" => "past_due,canceling"}
 

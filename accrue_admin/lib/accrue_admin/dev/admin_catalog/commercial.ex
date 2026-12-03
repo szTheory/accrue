@@ -90,7 +90,7 @@ if Mix.env() != :prod do
               source_ref(
                 "Current repository behavior",
                 "accrue_admin/lib/accrue_admin/live/coupon_live.ex",
-                "render/1 and summary_rows/2"
+                "render/1 coupon offer summary"
               )
             ],
             "Repository behavior does not establish commercial-job frequency, priorities, authority, freshness, or comprehension."
@@ -317,7 +317,7 @@ if Mix.env() != :prod do
         workflow: [
           "Open a coupon from the list or a source-linked route",
           "Review summary facts and parent/child relationships",
-          "Inspect optional activity or raw payload only when needed",
+          "Open coupon events from a global Admin view if the customer needs a record of the change",
           "Return through the validated list destination"
         ],
         domain_language: [
@@ -327,13 +327,13 @@ if Mix.env() != :prod do
           "redeem by",
           "redemption limit",
           "promotion code",
-          "processor projection"
+          "coupon ID"
         ],
         ownership: ownership(),
         evidence: [
           evidence(
             "Current repository behavior",
-            "CouponLive renders the read-only coupon projection, related promotion codes, empty child state, activity/raw-data affordances, and retryable unavailable state.",
+            "CouponLive renders the read-only coupon projection, linked promotion codes, an empty code state, and a retryable unavailable state.",
             "high for rendered behavior",
             [route, renderer],
             "The record does not contain an owner identity and the renderer does not establish provider freshness or mounted authorization."
@@ -343,7 +343,7 @@ if Mix.env() != :prod do
             "The story supplies deterministic coupon and related-code assigns to CouponLive.render/1.",
             "high for static output",
             [scenario, renderer],
-            "The fixture is not a provider response and lazy events are not submitted by the story."
+            "The fixture represents stored billing records from a local review database."
           ),
           evidence(
             "Phase 255 journey evidence",
@@ -395,22 +395,16 @@ if Mix.env() != :prod do
             "handle_event/3"
           ),
           control(
-            "load_activity",
-            "Expand the coupon activity section",
-            renderer.path,
-            "handle_event/3 and data-ax-lazy-activity"
-          ),
-          control(
-            "load_raw_json",
-            "Expand the stored coupon payload",
-            renderer.path,
-            "handle_event/3 and data-ax-lazy-json"
-          ),
-          control(
             "promotion_code_link",
             "Open a related stored promotion code",
             renderer.path,
             "render/1 promotion-codes drill section"
+          ),
+          control(
+            "coupon_events_link",
+            "Find audit events for this coupon in the global Admin view",
+            renderer.path,
+            "coupon_events_path/3"
           )
         ],
         excluded_controls: [
@@ -430,9 +424,9 @@ if Mix.env() != :prod do
             @router
           ),
           exclusion(
-            "load_activity_data",
-            "The current activity_items/1 owner returns an empty list; no activity events are loaded by this story.",
-            renderer.path
+            "coupon_events_link_in_organization_scope",
+            "The organization-scoped Audit Events query does not match Coupon subjects.",
+            "accrue_admin/lib/accrue_admin/queries/events.ex"
           )
         ]
       }
@@ -469,32 +463,29 @@ if Mix.env() != :prod do
         nav_keys: ["/coupons"],
         section_anchors: [
           "section.commercial.coupons.work-queue",
-          "section.commercial.coupon.terms",
-          "section.commercial.coupon.return"
+          "section.commercial.coupon.terms"
         ],
         registry_refs: [],
         audience:
           "Admin billing operator; the coupon review job remains a repository-derived hypothesis.",
         job:
-          "Trace a coupon from the list to its stored terms and related-code projection, then return with the same story scope.",
+          "Answer whether a customer can still use a coupon and how long its discount applies after use.",
         workflow: [
           "Enter through the coupon list",
-          "Match the stored definition",
-          "Review terms and related-code evidence",
-          "Return to the list context"
+          "Find the coupon and check its status in the list",
+          "Open the coupon to confirm the duration and discount amount"
         ],
         domain_language: [
           "coupon",
           "discount",
           "promotion code",
-          "stored projection",
-          "return context"
+          "duration"
         ],
         ownership: ownership(),
         evidence: [
           evidence(
             "Current repository behavior",
-            "The story composes CouponsLive.render/1 and CouponLive.render/1 and reuses the rendered return destination.",
+            "The story shows the coupon status in the list and its discount terms in detail.",
             "high for static composition",
             [source, scenario],
             "The flow does not mount authentication, revalidate scope, dispatch an action, or establish provider state."
@@ -517,7 +508,7 @@ if Mix.env() != :prod do
           state(
             "journey",
             true,
-            "Ordered collection and detail compositions show source-supported entry, review, and return without submitting events.",
+            "The flow opens Coupons, finds the matching offer, and ends on the terms needed to answer the customer.",
             source.path,
             @flow_story
           )
@@ -530,27 +521,26 @@ if Mix.env() != :prod do
         flow_contract: %{
           steps: [
             %{
-              id: "coupon-entry",
+              id: "coupon-browse",
               order: 1,
               entry_id: @coupon_collection_id,
+              state: "browse",
+              decision: "Open Coupons in the sidebar to see the valid coupon list."
+            },
+            %{
+              id: "coupon-entry",
+              order: 2,
+              entry_id: @coupon_collection_id,
               state: "default",
-              decision: "Open the coupon queue and select a definition using its stored identity."
+              decision:
+                "Read the coupon’s status in the results and open it to check the discount duration."
             },
             %{
               id: "coupon-review",
-              order: 2,
+              order: 3,
               entry_id: @coupon_detail_id,
               state: "default",
-              decision:
-                "Compare the stored discount, validity, duration, expiry, and redemption fields."
-            },
-            %{
-              id: "coupon-return",
-              order: 3,
-              entry_id: @coupon_collection_id,
-              state: "default",
-              decision:
-                "Return to the coupon list while preserving the synthetic scope and list destination."
+              decision: "Confirm how long the discount lasts after it’s applied."
             }
           ],
           actor_roles: %{
@@ -570,8 +560,7 @@ if Mix.env() != :prod do
             "Treat missing values as unknown rather than infer provider restrictions"
           ],
           outcomes: [
-            "Stored coupon terms are available for review",
-            "Related codes are listed or the source-backed empty child state is shown",
+            "Support staff can answer whether the coupon is valid and how long the discount lasts.",
             "Record unavailable remains unknown until a read succeeds"
           ],
           recovery:
@@ -589,16 +578,6 @@ if Mix.env() != :prod do
             %{
               screen_id: @coupon_detail_id,
               event: "retry_read",
-              source: "accrue_admin/lib/accrue_admin/live/coupon_live.ex"
-            },
-            %{
-              screen_id: @coupon_detail_id,
-              event: "load_activity",
-              source: "accrue_admin/lib/accrue_admin/live/coupon_live.ex"
-            },
-            %{
-              screen_id: @coupon_detail_id,
-              event: "load_raw_json",
               source: "accrue_admin/lib/accrue_admin/live/coupon_live.ex"
             }
           ]
@@ -804,14 +783,13 @@ if Mix.env() != :prod do
         section_anchors: Enum.drop(Enum.map(sections, & &1.id), 3),
         registry_refs: ["group:detail-header-metadata-actions", "group:tabs-subviews"],
         audience:
-          "Admin operator reviewing one customer-facing code and its recorded coupon relationship; role remains unvalidated.",
+          "Support staff or billing admins investigating a promotion code that did not apply at checkout.",
         job:
-          "Understand the stored active flag, expiry, redemption count and limit, customer restriction, and parent-coupon projection.",
+          "Check the code’s recorded status and terms and confirm which discount it would apply.",
         workflow: [
           "Open a code from search results or a source-linked route",
-          "Compare the code's stored state and redemption boundaries with its parent-coupon identity",
-          "Inspect activity or raw local payload only when the summary leaves a question",
-          "Return through the validated promotion-code destination"
+          "Check its status, redemptions, expiry, and any recorded customer restriction",
+          "Confirm the linked coupon’s discount and duration"
         ],
         domain_language: [
           "promotion code",
@@ -827,7 +805,7 @@ if Mix.env() != :prod do
         evidence: [
           evidence(
             "Current repository behavior",
-            "PromotionCodeLive renders a read-only summary, parent-coupon section, redemption boundary fields, related-resource links, and lazy activity/raw-payload sections; an unlinked code has an explicit no-coupon state.",
+            "PromotionCodeLive shows code status and redemption terms in a summary card, followed by one link to the coupon and its terms. Unlinked, missing and unverified coupon states are distinct.",
             "high for rendered fields and read-only boundary",
             [route, renderer],
             "A PromotionCode and its optional coupon do not carry billed-owner identity; static rendering does not authorize an actor or establish effective provider eligibility."
@@ -837,7 +815,7 @@ if Mix.env() != :prod do
             "The story passes deterministic PromotionCode and preloaded Coupon projections to PromotionCodeLive.render/1.",
             "high for static output",
             [scenario, renderer],
-            "No LiveView mount, lazy event, provider operation, or freshness check occurs in this story."
+            "The story does not mount the LiveView, call a provider, or verify freshness."
           ),
           evidence(
             "Phase 255 journey evidence",
@@ -889,20 +867,8 @@ if Mix.env() != :prod do
             "handle_event/3"
           ),
           control(
-            "load_activity",
-            "Expand the code activity section",
-            renderer.path,
-            "handle_event/3 and data-ax-lazy-activity"
-          ),
-          control(
-            "load_raw_json",
-            "Expand the stored code payload",
-            renderer.path,
-            "handle_event/3 and data-ax-lazy-json"
-          ),
-          control(
             "parent_coupon_link",
-            "Open the recorded parent coupon when present",
+            "Open the linked coupon when its identity is confirmed",
             renderer.path,
             "render/1 parent-coupon section"
           )
@@ -922,11 +888,6 @@ if Mix.env() != :prod do
             "authorize_scope",
             "Host-owned mount authorization is outside the static render contract.",
             @router
-          ),
-          exclusion(
-            "load_activity_data",
-            "The current activity owner returns an empty list; this story does not load external events.",
-            renderer.path
           )
         ]
       }
@@ -964,36 +925,33 @@ if Mix.env() != :prod do
         section_anchors: [
           "section.commercial.promotion-codes.work-queue",
           "section.commercial.promotion-code.parent-coupon",
-          "section.commercial.promotion-code.redemption-boundaries",
-          "section.commercial.promotion-code.return"
+          "section.commercial.promotion-code.redemption-boundaries"
         ],
         registry_refs: [],
         audience:
-          "Admin billing operator; this promotion-code review job remains a repository-derived hypothesis.",
+          "Support staff answering a customer’s question about a promotion code that did not apply.",
         job:
-          "Trace a customer-facing code from its active/all-code list to the stored state, optional coupon, and recorded redemption boundaries.",
+          "Find the exact code the customer entered and check its status and the discount it points to.",
         workflow: [
           "Enter through promotion-code results",
           "Match the exact stored code",
-          "Review code and parent-coupon facts",
-          "Return to the same result context"
+          "Check the code’s status and confirm its linked discount"
         ],
         domain_language: [
           "promotion code",
           "coupon",
           "active",
           "redemption limit",
-          "customer restriction",
-          "return context"
+          "customer restriction"
         ],
         ownership: promotion_code_ownership(),
         evidence: [
           evidence(
             "Current repository behavior",
-            "The flow composes PromotionCodesLive.render/1 and PromotionCodeLive.render/1 with the detail's validated return destination.",
+            "The flow composes PromotionCodesLive.render/1 and PromotionCodeLive.render/1 and ends once the code and coupon have been reviewed.",
             "high for static composition",
             [renderer, scenario],
-            "The flow does not mount authentication, submit lazy events, authorize a customer, or establish provider eligibility or freshness."
+            "The flow does not mount authentication, authorize a customer, or establish provider eligibility or freshness."
           ),
           evidence(
             "Phase 255 journey evidence",
@@ -1013,7 +971,7 @@ if Mix.env() != :prod do
           state(
             "journey",
             true,
-            "Ordered list and detail compositions show source-backed entry, review, and return without submitting events.",
+            "The walkthrough opens the active list, finds the exact code, and ends on the detail that answers the checkout question.",
             renderer.path,
             @flow_story
           )
@@ -1026,31 +984,30 @@ if Mix.env() != :prod do
         flow_contract: %{
           steps: [
             %{
-              id: "promotion-code-entry",
+              id: "promotion-code-browse",
               order: 1,
+              entry_id: @promotion_code_collection_id,
+              state: "browse",
+              decision: "Open Promotion codes in the sidebar to see the active code list."
+            },
+            %{
+              id: "promotion-code-entry",
+              order: 2,
               entry_id: @promotion_code_collection_id,
               state: "default",
               decision: "Search the stored code and preserve the active or all-code list lens."
             },
             %{
               id: "promotion-code-review",
-              order: 2,
+              order: 3,
               entry_id: @promotion_code_detail_id,
               state: "default",
               decision:
-                "Compare the active flag, parent coupon, expiry, recorded limit/count, and explicitly unknown customer restrictions."
-            },
-            %{
-              id: "promotion-code-return",
-              order: 3,
-              entry_id: @promotion_code_collection_id,
-              state: "default",
-              decision:
-                "Return through the detail's validated list destination with the synthetic story scope."
+                "Confirm ANNUAL15 is inactive and check the discount on its linked coupon."
             }
           ],
           actor_roles: %{
-            actor: "Admin operator inferred from the route; not validated with an adopter",
+            actor: "Support staff in a fictional checkout investigation",
             billed_customer: "not identified by PromotionCode or its optional Coupon relation",
             billed_owner: "not represented on these records; the host identity is unknown",
             current_admin: "synthetic story actor; mounted authorization is unverified",
@@ -1086,16 +1043,6 @@ if Mix.env() != :prod do
               screen_id: @promotion_code_detail_id,
               event: "retry_read",
               source: "accrue_admin/lib/accrue_admin/live/promotion_code_live.ex"
-            },
-            %{
-              screen_id: @promotion_code_detail_id,
-              event: "load_activity",
-              source: "accrue_admin/lib/accrue_admin/live/promotion_code_live.ex"
-            },
-            %{
-              screen_id: @promotion_code_detail_id,
-              event: "load_raw_json",
-              source: "accrue_admin/lib/accrue_admin/live/promotion_code_live.ex"
             }
           ]
         }
@@ -1112,16 +1059,30 @@ if Mix.env() != :prod do
           @page_story
         ),
         state(
+          "browse",
+          true,
+          "The Valid view on arrival with no search applied.",
+          source,
+          @page_story
+        ),
+        state(
+          "first_run_empty",
+          true,
+          "The coupon catalog has no records when Coupons opens.",
+          source,
+          @page_story
+        ),
+        state(
           "queue_empty",
           true,
-          "The Valid lens excludes the known invalid boundary fixture even when its processor ID is searched.",
+          "The catalog has coupons, but no rows are marked valid.",
           source,
           @page_story
         ),
         state(
           "filtered_empty",
           true,
-          "A search with no result preserves the list filter context and reset affordance.",
+          "A search with no result in Valid keeps the entered query and offers a reset.",
           source,
           @page_story
         ),
@@ -1162,8 +1123,8 @@ if Mix.env() != :prod do
         ),
         state(
           "failure",
-          false,
-          "CouponsLive has no source-backed collection failure assign or error markup.",
+          true,
+          "The coupon list read fails while leaving the filters and retry visible.",
           source,
           @page_story
         ),
@@ -1250,7 +1211,14 @@ if Mix.env() != :prod do
         state(
           "default",
           true,
-          "The active lens shows the stored annual code and its recorded coupon name.",
+          "A search across all statuses shows the inactive annual code and its linked coupon.",
+          source,
+          @page_story
+        ),
+        state(
+          "browse",
+          true,
+          "The Active view on arrival with no search applied.",
           source,
           @page_story
         ),
@@ -1447,7 +1415,7 @@ if Mix.env() != :prod do
           "Coupon terms and redemption limits",
           "Review the locally projected discount, duration, expiry, and redemption limit without inferring unrecorded provider restrictions.",
           "accrue_admin/lib/accrue_admin/live/coupon_live.ex",
-          "summary_rows/2"
+          "render/1 coupon offer summary"
         ),
         section(
           "section.commercial.coupon.promotion-codes",
@@ -1457,32 +1425,11 @@ if Mix.env() != :prod do
           "data-ax-drill-section=promotion-codes"
         ),
         section(
-          "section.commercial.coupon.projection",
-          "Coupon projection details",
-          "Inspect the stored duration, currency, and processor fields, including unavailable values.",
-          "accrue_admin/lib/accrue_admin/live/coupon_live.ex",
-          "data-ax-drill-section=projection-details"
-        ),
-        section(
           "section.commercial.coupon.related-resources",
-          "Related codes and events",
-          "Open the scoped promotion-code list or coupon-related event view when those records are useful.",
+          "Coupon events",
+          "Find recorded coupon changes in Audit Events from the global Admin view.",
           "accrue_admin/lib/accrue_admin/live/coupon_live.ex",
-          "related_items/3"
-        ),
-        section(
-          "section.commercial.coupon.activity",
-          "Coupon activity",
-          "Request the source-owned activity section and keep an empty activity result distinct from missing coupon facts.",
-          "accrue_admin/lib/accrue_admin/live/coupon_live.ex",
-          "data-ax-lazy-activity and handle_event(load_activity)"
-        ),
-        section(
-          "section.commercial.coupon.raw-data",
-          "Stored coupon payload",
-          "Open the local metadata and processor payload only when the summarized projection does not answer the question.",
-          "accrue_admin/lib/accrue_admin/live/coupon_live.ex",
-          "data-ax-lazy-json and handle_event(load_raw_json)"
+          "coupon_events_path/3"
         ),
         section(
           "section.commercial.coupon.return",
@@ -1519,38 +1466,17 @@ if Mix.env() != :prod do
         ),
         section(
           "section.commercial.promotion-code.parent-coupon",
-          "Parent coupon relationship",
-          "Follow the recorded coupon relation when present and retain the explicit no-coupon state when absent.",
+          "Linked coupon",
+          "Show the discount and its duration and link to the confirmed coupon. Explain when a coupon cannot be shown.",
           "accrue_admin/lib/accrue_admin/live/promotion_code_live.ex",
           "data-ax-drill-section=parent-coupon"
         ),
         section(
           "section.commercial.promotion-code.redemption-boundaries",
-          "Redemption boundaries and customer restriction",
-          "Compare recorded count and limit and keep missing customer restriction data unknown.",
+          "Code status and redemption terms",
+          "Show status, redemption count and any recorded limit, expiry, and customer restriction in the summary card.",
           "accrue_admin/lib/accrue_admin/live/promotion_code_live.ex",
-          "summary_rows/2 and redemption_boundary_fields/1"
-        ),
-        section(
-          "section.commercial.promotion-code.related-resources",
-          "Related coupon and events",
-          "Open only the stored parent coupon and the PromotionCode-filtered event destination.",
-          "accrue_admin/lib/accrue_admin/live/promotion_code_live.ex",
-          "related_items/3"
-        ),
-        section(
-          "section.commercial.promotion-code.activity",
-          "Promotion-code activity",
-          "Request the source-owned activity section without treating an empty event list as missing code facts.",
-          "accrue_admin/lib/accrue_admin/live/promotion_code_live.ex",
-          "data-ax-lazy-activity and handle_event(load_activity)"
-        ),
-        section(
-          "section.commercial.promotion-code.raw-data",
-          "Stored promotion-code payload",
-          "Inspect local metadata and processor payload only when the summary leaves a question.",
-          "accrue_admin/lib/accrue_admin/live/promotion_code_live.ex",
-          "data-ax-lazy-json and handle_event(load_raw_json)"
+          "render/1: summary card and redemption terms"
         ),
         section(
           "section.commercial.promotion-code.return",

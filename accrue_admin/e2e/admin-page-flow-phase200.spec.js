@@ -243,17 +243,16 @@ test.describe("Phase 200 page-flow final evidence", () => {
     await openPhase200Route(page, subscriptionPath);
     const subscription = page.locator(".ax-subscription-detail-page");
     const primaryFacts = subscription.locator(".ax-summary-list").first();
-    await expect(primaryFacts).toContainText("Active authorization scope");
-    await expect(primaryFacts).toContainText("Billed customer");
-    await expect(primaryFacts).toContainText("Billed owner");
-    await expect(primaryFacts).toContainText(/User · Human identity unavailable/);
+    await expect(primaryFacts).toContainText("Current period ends");
+    await expect(primaryFacts).not.toContainText("Active authorization scope");
+    await expect(primaryFacts).not.toContainText("Billed owner");
     await expect(subscription.locator(".ax-summary-card .ax-status-badge")).toBeVisible();
     await expect(primaryFacts).not.toContainText("Provider status");
     await expect(primaryFacts).not.toContainText("Subscription record ID");
 
     const providerDetails = subscription.locator('[data-ax-drill-section="provider-record-details"]');
     await expect(providerDetails).not.toHaveAttribute("open", "");
-    await expect(providerDetails.locator("summary")).toHaveAccessibleName(/Billing and record details.*Plan, quantity, provider data and exact records/);
+    await expect(providerDetails.locator("summary")).toHaveAccessibleName("Billing and record details");
     const subscriptionOrder = await subscription.evaluate((root) =>
       [
         root.querySelector(".ax-summary-card"),
@@ -270,6 +269,7 @@ test.describe("Phase 200 page-flow final evidence", () => {
     await expectVisibleKeyboardFocus(page, providerSummary, "provider details disclosure");
     await page.keyboard.press("Enter");
     await expect(providerDetails).toHaveAttribute("open", "");
+    await expect(providerDetails).toContainText(/User \(Human identity unavailable\)/);
   });
 
   test("ordinary business investigation names its billed organization and retains exact review context", async ({ page, request }) => {
@@ -289,11 +289,12 @@ test.describe("Phase 200 page-flow final evidence", () => {
     await expect(page.locator(".ax-summary-list")).toContainText("active access grants");
     await page.getByRole("link", { name: "sub_N8rQ4tY6mK2pL9", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/subscriptions/${fixture.subscription_id}`));
+    await page.locator('[data-ax-drill-section="provider-record-details"] summary').click();
     const ownerRow = page.locator(".ax-summary-list-row").filter({ has: page.locator("dt", { hasText: /^Billed owner$/ }) });
     await expect(ownerRow).toContainText("Northstar Research");
     await expect(ownerRow).not.toContainText("Human identity unavailable");
     const renewal = page.locator(".ax-summary-list").first().locator(".ax-summary-list-row")
-      .filter({ has: page.locator("dt", { hasText: "Renews / ends" }) });
+      .filter({ has: page.locator("dt", { hasText: "Current period ends" }) });
     const renewalDate = await renewal.locator("time[datetime]").getAttribute("datetime");
     expect(Date.parse(renewalDate), "ordinary data has a future renewal at capture time").toBeGreaterThan(Date.now());
     if (page.viewportSize().width >= 1280) {
@@ -385,29 +386,23 @@ test.describe("Phase 200 page-flow final evidence", () => {
 
     const refundDrawer = page.locator("#charge-refund-drawer [data-ax-overlay-panel]");
     await expect(refundDrawer).toBeVisible();
+    await expect(refundDrawer).toHaveAttribute("data-presentation", "modal");
     const refundForm = refundDrawer.locator("[data-role='refund-form']");
-    const amountField = refundForm.locator("[name='amount_minor']");
-    const reasonField = refundForm.locator("[name='reason']");
-    const sourceEventField = refundForm.locator("[name='source_event_id']");
+    const amountField = refundForm.locator("[name='amount']");
     const prepareButton = refundForm.locator("[data-role='prepare-refund']");
     await expect(amountField).toBeVisible();
     await amountField.focus();
     await page.keyboard.press("Tab");
-    await expect(reasonField, "refund fields follow amount in keyboard order").toBeFocused();
-    await page.keyboard.press("Tab");
-    await expect(sourceEventField, "source event follows refund reason").toBeFocused();
-    await page.keyboard.press("Tab");
-    await expect(prepareButton, "review action follows refund fields").toBeFocused();
-    await expectVisibleKeyboardFocus(page, prepareButton, "refund review preparation");
+    await expect(prepareButton, "confirm action follows the refund amount").toBeFocused();
+    await expectVisibleKeyboardFocus(page, prepareButton, "refund confirmation");
     await page.keyboard.press("Enter");
 
-    const confirmPanel = refundDrawer.locator("[data-role='confirm-panel']");
-    const confirmButton = refundDrawer.locator("[data-role='confirm-refund']");
-    await expect(confirmPanel).toBeVisible();
-    await expect(confirmPanel).toContainText(fixtures.phase191.charge_id);
-    await expect(confirmButton).toBeVisible();
-    await confirmButton.focus();
-    await expectVisibleKeyboardFocus(page, confirmButton, "refund review confirmation");
+    const verification = page.locator("#accrue-admin-step-up-dialog");
+    await expect(verification).toBeVisible();
+    await expect(verification).toContainText("Refund amount");
+
+    await page.keyboard.press("Escape");
+    await expect(verification).toBeHidden();
 
     await page.keyboard.press("Escape");
     await expect(refundDrawer).toBeHidden();
@@ -572,7 +567,7 @@ async function assertDetailContentFits(page, surfaceName, surface, label) {
     const rootRect = element.getBoundingClientRect();
     const essential = [
       ...element.querySelectorAll(
-        ".ax-summary-card, .ax-summary-list, .ax-detail-action-band, [data-ax-drill-section] > summary, [data-ax-lazy-json] > summary"
+        ".ax-summary-card, .ax-summary-list, .ax-summary-actions, [data-ax-drill-section] > summary, [data-ax-lazy-json] > summary"
       ),
     ];
     const outside = essential

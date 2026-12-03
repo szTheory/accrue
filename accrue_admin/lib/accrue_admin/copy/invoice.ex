@@ -117,7 +117,7 @@ defmodule AccrueAdmin.Copy.Invoice do
   def invoices_balance_word_due, do: "due"
   def invoices_balance_word_paid, do: "paid"
   def invoices_balance_word_remaining, do: "remaining"
-  def invoices_balance_sep, do: " · "
+  def invoices_balance_sep, do: ", "
 
   def invoices_balance_summary(due, paid, remaining) do
     sep = invoices_balance_sep()
@@ -282,7 +282,7 @@ defmodule AccrueAdmin.Copy.Invoice do
 
   def invoice_line_item_qty_prefix, do: "qty "
 
-  def invoice_line_item_proration_suffix, do: " · proration"
+  def invoice_line_item_proration_suffix, do: "(proration)"
 
   def invoice_line_item_period_separator, do: " to "
 

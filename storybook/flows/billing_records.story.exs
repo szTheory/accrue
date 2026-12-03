@@ -12,52 +12,24 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
       {"Find INV-2026-0042 in invoices needing collection",
        "Start with the Open queue and match the invoice number and customer. Open Riverside Dental’s row to check the balance."},
     "invoice-review" =>
-      {"Explain Riverside Dental’s $125.00 open balance",
-       "Check the amount remaining, what was paid and how collection is set up. Line items explain the bill, and Activity shows any recorded attempts you need to follow up on."},
+      {"Review Riverside Dental’s $125.00 open balance",
+       "Confirm the amount remaining and what was paid. The line items show the scheduling and booking charges; check Activity for any recorded collection attempt."},
+    "payment-browse" =>
+      {"Open Payments",
+       "Choose Payments in the sidebar to see the latest payments across practices."},
     "payment-entry" =>
       {"Find Riverside Dental’s October payment",
-       "Use Riverside Dental’s name and the recorded date to find the October payment for $126.40. Open the payment record to check the charge."},
+       "Search for Riverside Dental. Match the October date and $126.40 amount before opening the payment."},
     "payment-review" =>
       {"Check why the October payment was $126.40",
-       "Match the payment to the October invoice and confirm the customer and amount. The invoice explains the four seats billed at $31.60 each."},
-    "refund-review" =>
-      {"Review the refund for the extra seat",
-       "Check that the refund targets the October payment and covers one $31.60 seat. Review the reason and the amount available to refund before proceeding."},
+       "Match the payment to the October invoice. It shows four seats at $31.60 each. Once you’ve confirmed the extra seat, choose Refund charge."},
+    "refund-request" =>
+      {"Enter the amount and reason",
+       "Replace the $101.40 available balance with $31.60 for the extra seat. Select Requested by customer and choose Confirm refund. If asked, verify your identity."},
     "refund-result" =>
       {"Check whether the refund went through",
-       "Read the recorded refund status and the updated payment amounts before telling Maya whether the refund went through."},
-    "payment-return" =>
-      {"Return to the customer’s payments",
-       "Go back to Riverside Dental’s payment results to check the October row alongside the customer’s other payments."}
+       "Read the confirmation, then choose View refunds to see the new entry before replying to Maya."}
   }
-
-  @storybook_link_classes "psb psb:font-medium psb:text-indigo-600 psb:dark:text-sky-400"
-
-  @payment_alternates [
-    {"result_pending", "Refund pending"},
-    {"result_failed", "Refund declined"},
-    {"result_unconfirmed", "Not confirmed"},
-    {"unsupported_processor", "Unsupported processor"},
-    {"missing_evidence", "Missing payment evidence"},
-    {"zero_refundable", "No refundable balance"},
-    {"dispatching", "One-cent refund"}
-  ]
-  @payment_collection_examples [
-    {"payment_collection_duplicate_labels", "Customers with the same name"},
-    {"payment_collection_long_content", "Long payment and customer labels"}
-  ]
-  @invoice_alternates [
-    {"invoice_detail_partial_payment", "Partially paid invoice"},
-    {"invoice_detail_tax_failure", "Tax location needs attention"},
-    {"invoice_detail_missing_evidence", "Invoice evidence missing"},
-    {"invoice_collection_search", "Search for INV-2026-0042"},
-    {"invoice_collection_send_invoice", "Invoice with a payment deadline"},
-    {"invoice_collection_filtered_empty", "No matching invoices"},
-    {"invoice_collection_loading", "Invoice queue loading"},
-    {"invoice_collection_long_content", "Long invoice labels"},
-    {"invoice_collection_duplicate_labels", "Customers with the same name"},
-    {"invoice_detail_long_content", "Long invoice detail labels"}
-  ]
 
   def function, do: &__MODULE__.render/1
 
@@ -92,18 +64,14 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
       Phoenix.Component.assign(assigns,
         flow_id: flow_id,
         payment?: payment?,
-        storybook_link_classes: @storybook_link_classes,
-        payment_alternates: @payment_alternates,
-        payment_collection_examples: @payment_collection_examples,
-        invoice_alternates: @invoice_alternates,
         title:
           if(payment?, do: "Payment and refund investigation", else: "Invoice investigation"),
         intro:
           if(payment?,
             do:
-              "Maya Patel, Riverside Dental’s billing admin, reports that a seat removed before renewal was still on the October invoice. Find the October payment, check the four seats billed at $31.60 each, and review the refund for the extra seat.",
+              "Maya Patel, Riverside Dental’s billing admin, reports that a seat removed before renewal was still on the October invoice. Find the October payment, check the four seats billed at $31.60 each, and refund the extra seat.",
             else:
-              "Riverside Dental asks why INV-2026-0042 still has a balance. Open the invoice, check what was paid, then return to the queue."
+              "Riverside Dental asks what makes up the $125.00 balance on INV-2026-0042. Open the invoice, check its line items and collection method, then return to the queue."
           ),
         recovery:
           if(payment?,
@@ -113,7 +81,7 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
           ),
         return_label:
           if(payment?,
-            do: "Back to Riverside Dental’s payments",
+            do: nil,
             else: "Back to Riverside Dental’s invoice queue"
           ),
         steps: steps,
@@ -133,54 +101,9 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
       return_href={@return_href}
       return_label={@return_label}
       return_source_href={@return_source_href}
+      show_return_link?={!@payment?}
       recovery={@recovery}
-    >
-      <:examples>
-        <details :if={!@payment?} aria-label="Other invoice states" class="psb psb:text-sm psb:leading-6">
-          <summary class="psb psb:cursor-pointer psb:font-semibold psb:text-slate-700 psb:dark:text-slate-300">
-            Other invoice states
-          </summary>
-          <ul class="psb psb:pl-4">
-            <li :for={{tab, label} <- @invoice_alternates}>
-              <a class={@storybook_link_classes} href={invoice_story_href(tab)}>{label}</a>
-            </li>
-          </ul>
-        </details>
-        <details :if={@payment?} class="psb psb:text-sm psb:leading-6">
-          <summary class="psb psb:cursor-pointer psb:font-semibold psb:text-slate-700 psb:dark:text-slate-300">
-            Other payment and refund states
-          </summary>
-          <ul class="psb psb:pl-4">
-            <li :for={{state, label} <- @payment_alternates}>
-              <a class={@storybook_link_classes} href={payment_story_href(state)}>{label}</a>
-            </li>
-            <li :for={{tab, label} <- @payment_collection_examples}>
-              <a class={@storybook_link_classes} href={collection_story_href(tab)}>{label}</a>
-            </li>
-          </ul>
-        </details>
-        <details :if={@payment?} class="psb psb:text-sm">
-          <summary class="psb psb:cursor-pointer psb:font-medium">Payment detail sections</summary>
-          <nav class="psb psb:mt-2 psb:flex psb:flex-wrap psb:gap-x-4 psb:gap-y-2" aria-label="Payment detail sections">
-            <a class={@storybook_link_classes} href="../sections/payment_detail/payment_overview">Payment overview</a>
-            <a class={@storybook_link_classes} href="../sections/payment_detail/fee_breakdown">Fee breakdown</a>
-            <a class={@storybook_link_classes} href="../sections/payment_detail/refunds">Refunds</a>
-            <a class={@storybook_link_classes} href="../sections/payment_detail/payment_activity">Payment activity</a>
-            <a class={@storybook_link_classes} href="../sections/payment_detail/payment_diagnostics">Payment diagnostics</a>
-            <a class={@storybook_link_classes} href="../sections/payment_detail/payment_data">Payment data (JSON)</a>
-          </nav>
-        </details>
-        <details :if={@payment?} class="psb psb:text-sm">
-          <summary class="psb psb:cursor-pointer psb:font-medium">Payment patterns</summary>
-          <nav class="psb psb:mt-2 psb:flex psb:flex-wrap psb:gap-x-4 psb:gap-y-2" aria-label="Payment patterns">
-            <a class={@storybook_link_classes} href="../groups/payments/refund_review">Refund review</a>
-            <a class={@storybook_link_classes} href="../groups/payments/refund_outcome">Refund outcome</a>
-            <a class={@storybook_link_classes} href="../groups/payments/payment_views">Payment views</a>
-            <a class={@storybook_link_classes} href="../groups/payments/active_filters">Active payment filters</a>
-          </nav>
-        </details>
-      </:examples>
-    </AdminCatalogStory.flow_walkthrough>
+    />
     """
   end
 
@@ -190,28 +113,6 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
   defp resolve_flow(%{tab: :payment_journey}), do: "flow.payment-investigation"
   defp resolve_flow(%{tab: "payment_journey"}), do: "flow.payment-investigation"
   defp resolve_flow(_assigns), do: "flow.invoice-investigation"
-
-  defp payment_story_href(state) do
-    AdminCatalogStory.catalog_story_href(%{story_refs: ["storybook/pages/payment.story.exs"]}, %{
-      "tab" => state
-    })
-  end
-
-  defp collection_story_href(tab) do
-    AdminCatalogStory.catalog_story_href(
-      %{story_refs: ["storybook/pages/billing_records.story.exs"]},
-      %{
-        "tab" => tab
-      }
-    )
-  end
-
-  defp invoice_story_href(tab) do
-    AdminCatalogStory.catalog_story_href(
-      %{story_refs: ["storybook/pages/billing_records.story.exs"]},
-      %{"tab" => tab}
-    )
-  end
 
   defp invoice_collection_origin do
     owner_scope =
@@ -241,10 +142,48 @@ defmodule AccrueAdmin.Storybook.Flows.BillingRecords do
       )
 
     case {flow_id, step_id} do
-      {"flow.invoice-investigation", "invoice-entry"} -> static_invoice_entry_links(html)
-      {"flow.invoice-investigation", "invoice-review"} -> static_invoice_return_link(html)
-      _ -> html
+      {"flow.invoice-investigation", "invoice-entry"} ->
+        static_invoice_entry_links(html)
+
+      {"flow.invoice-investigation", "invoice-review"} ->
+        static_invoice_return_link(html)
+
+      {"flow.payment-investigation", step} when step in ["payment-browse", "payment-entry"] ->
+        static_payment_rows(html)
+
+      _ ->
+        html
     end
+  end
+
+  defp static_payment_rows(html) do
+    payment_path =
+      "/billing/payments/#{AccrueAdmin.Storybook.PaymentPageScenarios.payment_fixture().id}"
+
+    html
+    |> Floki.parse_document!()
+    |> Floki.traverse_and_update(fn
+      {"a", attrs, children} = node ->
+        role = List.keyfind(attrs, "data-role", 0)
+        {"href", href} = List.keyfind(attrs, "href", 0, {"href", ""})
+
+        cond do
+          role == {"data-role", "payment-detail-link"} and URI.parse(href).path == payment_path ->
+            {"a", List.keystore(attrs, "href", 0, {"href", "#payment-review"}), children}
+
+          role in [{"data-role", "payment-detail-link"}, {"data-role", "payment-customer-link"}] ->
+            {"span",
+             Enum.reject(attrs, fn {key, _} -> key in ["href", "class", "aria-label"] end),
+             children}
+
+          true ->
+            node
+        end
+
+      node ->
+        node
+    end)
+    |> Floki.raw_html()
   end
 
   defp static_invoice_entry_links(html) do

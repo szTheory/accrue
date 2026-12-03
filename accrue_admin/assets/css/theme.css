@@ -16,7 +16,8 @@
 /* Bind semantic tokens to the same element that carries theme state. The Storybook
    backend assigns `accrue-admin` to each sandbox and `ax-theme-dark-shim` through its
    supported color-mode option, so the production token set can serve that real scope
-   without copying values into the Storybook bundle. */
+   without copying values into the Storybook bundle. In iframe previews, Phoenix
+   applies the mode class inside the sandbox body, on the preview wrapper. */
 .psb-sandbox.accrue-admin,
 html.accrue-admin {
   --ax-font-sans: "Geist", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -262,6 +263,7 @@ html.accrue-admin {
    Must contain the FULL dark token set — no subset. */
 html.accrue-admin[data-theme="dark"],
 .psb-sandbox.accrue-admin.ax-theme-dark-shim,
+body.psb-sandbox.accrue-admin:has(> .ax-theme-dark-shim, > [data-phx-main] > .ax-theme-dark-shim),
 html.psb[class~="psb:dark"] .psb-sandbox.accrue-admin,
 html.accrue-admin [data-theme="dark"]:not(.ax-shell),
 .accrue-admin [data-theme="dark"]:not(.ax-shell) {
@@ -461,6 +463,7 @@ html.accrue-admin[data-admin-profile="accrue"][data-theme="system"],
 
 html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"],
 .psb-sandbox.accrue-admin.ax-theme-dark-shim,
+body.psb-sandbox.accrue-admin:has(> .ax-theme-dark-shim, > [data-phx-main] > .ax-theme-dark-shim),
 html.psb[class~="psb:dark"] .psb-sandbox.accrue-admin,
 .psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"][data-theme="dark"],
 .psb-sandbox.accrue-admin.ax-theme-dark-shim .ax-shell[data-admin-profile="accrue"],

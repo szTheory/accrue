@@ -232,6 +232,13 @@ if Mix.env() != :prod do
         ],
         state_matrix: [
           state(
+            "browse",
+            true,
+            "Audit Events opens without search or secondary filters.",
+            @events_live,
+            @page_story
+          ),
+          state(
             "default",
             true,
             "The canonical invoice.paid row is rendered with Invoice and subject-type filters through EventsLive.render/1.",
@@ -575,15 +582,22 @@ if Mix.env() != :prod do
             "The operator can identify the stored event and linked records, or retain an explicit unknown when the read is unavailable.",
           steps: [
             %{
-              id: "event-entry",
+              id: "event-browse",
               order: 1,
+              entry_id: @event_collection_id,
+              state: "browse",
+              decision: "Open Audit Events from the sidebar."
+            },
+            %{
+              id: "event-entry",
+              order: 2,
               entry_id: @event_collection_id,
               state: "default",
               decision: "Find the source-matching event in its results."
             },
             %{
               id: "event-review",
-              order: 2,
+              order: 3,
               entry_id: @event_detail_id,
               state: "default",
               decision:
@@ -591,7 +605,7 @@ if Mix.env() != :prod do
             },
             %{
               id: "event-billing-subject",
-              order: 3,
+              order: 4,
               entry_id: "screen.invoice.detail",
               state: "success",
               decision:
@@ -599,7 +613,7 @@ if Mix.env() != :prod do
             },
             %{
               id: "event-return",
-              order: 4,
+              order: 5,
               entry_id: @event_collection_id,
               state: "default",
               decision: "Return to the event results in the same source scope."
@@ -663,7 +677,7 @@ if Mix.env() != :prod do
         job:
           "Find the delivery record that matches a reported webhook outcome, inspect its stored status and endpoint, and review replay outcomes without claiming provider processing.",
         workflow: [
-          "Open /webhooks in the current Admin scope; the default view is the failed/dead Needs replay queue",
+          "Open Webhooks to see all deliveries in the current Admin scope",
           "Search or filter by delivery status, event type, and test/live mode",
           "Open the matching delivery record and compare its stored endpoint, timestamps, attempts, and payload",
           "Review the exact selected IDs and current eligibility before a replay request",
@@ -684,7 +698,7 @@ if Mix.env() != :prod do
         evidence: [
           evidence(
             "Current repository behavior",
-            "WebhooksLive renders delivery summary counts, status/type/live-mode filters, Needs replay and All deliveries views, selectable rows, and an explicit reviewed bulk-replay confirmation flow.",
+            "WebhooksLive shows all deliveries by default, places counts in Status options, and supports filtered results, row selection, and reviewed bulk replay.",
             "high for current routes, controls, and stored row rendering",
             [route, renderer],
             "The current Admin identity and owner authorization are decided by the mounted host boundary; queue acceptance does not prove provider receipt or processing."
@@ -721,9 +735,23 @@ if Mix.env() != :prod do
         ],
         state_matrix: [
           state(
+            "all",
+            true,
+            "Webhooks opens in Live mode with every delivery status in scope.",
+            @webhooks_live,
+            @page_story
+          ),
+          state(
+            "browse",
+            true,
+            "The incident scenario filters to failed or exhausted live deliveries.",
+            @webhooks_live,
+            @page_story
+          ),
+          state(
             "default",
             true,
-            "The default Needs replay queue is rendered with local dead/failed delivery rows.",
+            "The invoice investigation narrows the results to invoice.payment_failed.",
             @webhooks_live,
             @page_story
           ),
@@ -744,7 +772,7 @@ if Mix.env() != :prod do
           state(
             "queue_empty",
             true,
-            "The Needs replay queue with no matching failed/dead rows renders its queue-specific empty copy.",
+            "A replay-status filter with no matching rows explains that no deliveries need replay.",
             @webhooks_live,
             @page_story
           ),
@@ -786,7 +814,7 @@ if Mix.env() != :prod do
             control:
               "Search and submit the source-supported status, event type, and live-mode filters",
             source: @webhooks_live,
-            source_anchor: "handle_event/3 and webhook_filter_fields/1",
+            source_anchor: "handle_event/3 and webhook_filter_fields/3",
             job_step: "narrow the delivery ledger"
           },
           %{
@@ -897,7 +925,7 @@ if Mix.env() != :prod do
         workflow: [
           "Open a delivery from the list using its stable internal ID",
           "Compare event type, endpoint, received/processed timestamps, mode, and recorded failure evidence",
-          "Expand Activity and Raw payload to inspect stored local details",
+          "Read Webhook activity and inspect the stored payload when the event contents matter",
           "If replay remains supported, review the target and scope, then confirm only through the host's fresh step-up check",
           "If the follow-up read is unavailable or ownership is ambiguous, preserve the unknown and retry the read",
           "Return to the validated list destination"
@@ -916,7 +944,7 @@ if Mix.env() != :prod do
         evidence: [
           evidence(
             "Current repository behavior",
-            "WebhookLive renders a read-only summary, related local resources, lazy activity and raw-payload disclosures, replay eligibility, and explicit unavailable or ambiguous-ownership states.",
+            "WebhookLive shows the delivery summary, activity timeline, stored payload and replay eligibility. It handles unavailable reads and ambiguous ownership explicitly.",
             "high for current renderer and handler behavior",
             [route, renderer],
             "The stored endpoint, attempt history, and payload do not establish billed ownership unless a supported query proves it, nor do they prove provider processing or freshness."
@@ -967,6 +995,20 @@ if Mix.env() != :prod do
             @page_story
           ),
           state(
+            "replay_verification",
+            true,
+            "An expired verification opens the identity challenge before an eligible replay is queued.",
+            @webhook_live,
+            @page_story
+          ),
+          state(
+            "replay_queued",
+            true,
+            "An accepted replay leaves the delivery queued. The next attempt is visible in Webhook activity.",
+            @webhook_live,
+            @page_story
+          ),
+          state(
             "non_replayable",
             true,
             "A succeeded delivery shows source-owned blocked copy and omits the replay action.",
@@ -990,7 +1032,7 @@ if Mix.env() != :prod do
           state(
             "activity_empty",
             true,
-            "The lazy Activity disclosure renders its truthful no-attempt/no-derived-event empty copy.",
+            "Webhook activity shows an empty state when the delivery has no attempts or linked events.",
             @webhook_live,
             @page_story
           ),
@@ -1040,13 +1082,6 @@ if Mix.env() != :prod do
             source: @webhook_live,
             source_anchor: "handle_event/3 confirm_replay and execute_replay/2",
             job_step: "request one replay"
-          },
-          %{
-            id: "load_activity",
-            control: "Load recorded local attempts and linked billing events",
-            source: @webhook_live,
-            source_anchor: "handle_event/3 load_activity",
-            job_step: "inspect local delivery history"
           },
           %{
             id: "load_raw_json",
@@ -1132,7 +1167,7 @@ if Mix.env() != :prod do
         job:
           "Trace one webhook from its results through the stored delivery and replay review, retain any unknown outcome, and return to the same results scope.",
         workflow: [
-          "Enter from the selected Needs replay result",
+          "Open the failed invoice payment delivery from the results",
           "Verify target delivery identity and current scope",
           "Review the stored payload and local attempt evidence",
           "Request replay only after the current source permits it and host step-up succeeds",
@@ -1140,7 +1175,7 @@ if Mix.env() != :prod do
           "Return to the same delivery results"
         ],
         domain_language: [
-          "Needs replay",
+          "Failed or retries exhausted",
           "stored delivery",
           "endpoint",
           "attempt history",
@@ -1205,15 +1240,29 @@ if Mix.env() != :prod do
             "Replay may be blocked, accepted for queueing, or remain unknown after a read/dispatch uncertainty; none of those states alone establishes provider processing.",
           steps: [
             %{
-              id: "webhook-entry",
+              id: "webhook-open",
               order: 1,
+              entry_id: @webhook_collection_id,
+              state: "all",
+              decision: "Open Webhooks in Live mode and see routine deliveries around the incident."
+            },
+            %{
+              id: "webhook-browse",
+              order: 2,
+              entry_id: @webhook_collection_id,
+              state: "browse",
+              decision: "Narrow Webhooks to failed or exhausted live deliveries."
+            },
+            %{
+              id: "webhook-entry",
+              order: 3,
               entry_id: @webhook_collection_id,
               state: "default",
               decision: "Find the exact failed/dead delivery in the current result scope."
             },
             %{
               id: "webhook-review",
-              order: 2,
+              order: 4,
               entry_id: @webhook_detail_id,
               state: "default",
               decision:
@@ -1221,34 +1270,33 @@ if Mix.env() != :prod do
             },
             %{
               id: "webhook-confirmation",
-              order: 3,
+              order: 5,
               entry_id: @webhook_detail_id,
               state: "replay_confirmation",
               decision:
-                "Review the exact requeue target and eligibility context; this Storybook confirmation is static and non-submitting."
+                "Check the exact delivery and endpoint, then confirm the replay."
+            },
+            %{
+              id: "webhook-verification",
+              order: 6,
+              entry_id: @webhook_detail_id,
+              state: "replay_verification",
+              decision: "Verify the engineer’s identity before requesting another delivery attempt."
             },
             %{
               id: "webhook-outcome",
-              order: 4,
-              entry_id: @webhook_collection_id,
-              state: "replay_result_unknown",
-              decision:
-                "If dispatch is uncertain, inspect the local result and reread this same delivery before deciding what to do next."
-            },
-            %{
-              id: "webhook-uncertainty",
-              order: 5,
+              order: 7,
               entry_id: @webhook_detail_id,
-              state: "unavailable",
+              state: "replay_queued",
               decision:
-                "If the reread is unavailable, keep status and ownership unknown and retry the read later."
+                "Check the same delivery’s activity for the queued replay before taking another action."
             },
             %{
               id: "webhook-return",
-              order: 6,
+              order: 8,
               entry_id: @webhook_collection_id,
               state: "default",
-              decision: "Return to the same Needs replay queue and scope."
+              decision: "Return to the same delivery filters and scope."
             }
           ],
           recovery:
@@ -1257,7 +1305,7 @@ if Mix.env() != :prod do
             entry_id: @webhook_collection_id,
             href: "/pages/audit_delivery?tab=webhook_collection_default",
             source_href: "/billing/webhooks?status=failed,dead&type=invoice.payment_failed",
-            label: "Return to the Needs replay queue in the same scope"
+            label: "Return to the filtered deliveries in the same scope"
           }
         },
         story_refs: [@flow_story],
@@ -1273,7 +1321,7 @@ if Mix.env() != :prod do
           "section.audit-delivery.webhook-queue",
           "webhook-queue",
           "Delivery queue",
-          "Find recorded deliveries by processor event, status, and test/live mode; the default view is the replay queue.",
+          "Find recorded deliveries by processor event, status, and test/live mode.",
           @webhooks_live,
           "render/1: summary strip, queue lens, and DataTable"
         ),
@@ -1291,15 +1339,15 @@ if Mix.env() != :prod do
           "Delivery record",
           "Compare the stored processor event ID, endpoint, status, timestamps, mode, and failure evidence.",
           @webhook_live,
-          "summary_rows/6 and render/1"
+          "page_header/1 and render/1"
         ),
         webhook_section(
           "section.audit-delivery.webhook-activity",
           "webhook-activity",
-          "Attempt history and derived events",
-          "Inspect local dispatch attempts and billing events linked to the delivery when the disclosure is opened.",
+          "Webhook activity",
+          "Review dispatch attempts and linked audit events in the compact timeline, newest first.",
           @webhook_live,
-          "attempt_history/1, derived_events/1, load_activity handler"
+          "activity_items/4 and render/1"
         ),
         webhook_section(
           "section.audit-delivery.webhook-payload",
@@ -1418,7 +1466,7 @@ if Mix.env() != :prod do
           "Not applicable: mounted host authentication and owner-scope proof decide access before render/1.",
         "failure" => "unavailable",
         "success" =>
-          "default, replay_confirmation, non_replayable, activity_empty, and raw_payload",
+          "default, replay_confirmation, replay_verification, replay_queued, non_replayable, activity_empty, and raw_payload",
         "unknown_stale_evidence" =>
           "unavailable and ambiguous: current status/owner proof remains unknown and no provider freshness timestamp exists.",
         "boundary" =>
@@ -1435,14 +1483,13 @@ if Mix.env() != :prod do
       %{
         owner_identity:
           "not stored on WebhookEvent; a supported payload-related billing record must independently prove owner scope; current Admin remains absent from static data",
-        unicode:
-          "processor event ID and stored payload include 顧客🧾 and long repeated Japanese text",
+        unicode: "Unicode and literal HTML are covered by the WebhookLive payload test.",
         hostile_text:
-          "stored payload includes literal <script> text and must remain escaped by the production renderer",
+          "The WebhookLive payload test checks that literal <script> text remains escaped.",
         long_processor_event_id:
-          "long synthetic identifier is shown without pretending it is a billed account ID",
+          "Full-length Stripe event IDs wrap in the narrow collection card and detail summary.",
         duplicate_labels:
-          "two processors share a display processor_event_id but use distinct stable internal delivery IDs",
+          "Two endpoint deliveries share an event ID and retain distinct delivery IDs.",
         replay_outcome:
           "unknown dispatch result and unavailable follow-up read stay explicit; no synthetic success is presented as provider delivery",
         empty_groups:

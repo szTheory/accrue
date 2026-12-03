@@ -31,10 +31,80 @@ if Mix.env() != :prod do
       processor: "stripe",
       processor_id: "sub_P4mV8kL2qR6nT9",
       status: :past_due,
-      current_period_start: ~U[2025-01-01 00:00:00Z],
-      current_period_end: ~U[2025-02-01 00:00:00Z]
+      cancel_at_period_end: false,
+      current_period_start: ~U[2026-11-01 00:00:00Z],
+      current_period_end: ~U[2026-12-01 00:00:00Z],
+      items: [
+        %{
+          id: "df07339b-f365-4b3c-9889-9096bd930e0f",
+          subscription_id: "00eec6be-de64-472f-bdd0-0bb637cf08ac",
+          processor: "stripe",
+          processor_id: "si_R7mK4nV9pL2qT6",
+          price_id: "price_1Qv7Km4Np8Lt2Rc6",
+          quantity: 4,
+          current_period_start: ~U[2026-11-01 00:00:00Z],
+          current_period_end: ~U[2026-12-01 00:00:00Z]
+        },
+        %{
+          id: "e1f4755d-c121-4cce-a69a-6a0c3fbf0707",
+          subscription_id: "00eec6be-de64-472f-bdd0-0bb637cf08ac",
+          processor: "stripe",
+          processor_id: "si_R7pL2mK8qV4nT6",
+          price_id: "price_1Qv7Km4Np8Lt2Rc9",
+          quantity: 1,
+          current_period_start: ~U[2026-11-01 00:00:00Z],
+          current_period_end: ~U[2026-12-01 00:00:00Z]
+        }
+      ]
     }
+    @ordinary_related_subscriptions [
+      %{
+        id: "15ad4118-6bca-45f4-9bee-3034cf0ad30b",
+        customer_id: "00660654-9a85-43ce-967f-a9fb0510b410",
+        processor: "stripe",
+        processor_id: "sub_T7nR4mK9pV2qL6",
+        status: :active,
+        cancel_at_period_end: true,
+        current_period_start: ~U[2026-11-15 00:00:00Z],
+        current_period_end: ~U[2026-12-15 00:00:00Z],
+        items: [
+          %{
+            id: "6df65980-35a8-4ec5-bc3e-c77e82b02a8a",
+            subscription_id: "15ad4118-6bca-45f4-9bee-3034cf0ad30b",
+            processor: "stripe",
+            processor_id: "si_T7nR4mK9pV2qL6",
+            price_id: "price_1Qv7Km4Np8Lt2Rc7",
+            quantity: 4,
+            current_period_start: ~U[2026-11-15 00:00:00Z],
+            current_period_end: ~U[2026-12-15 00:00:00Z]
+          }
+        ]
+      },
+      %{
+        id: "720e36b8-ddc1-4db0-9d9c-7d7ac3898c73",
+        customer_id: "00660654-9a85-43ce-967f-a9fb0510b410",
+        processor: "stripe",
+        processor_id: "sub_H2kL8pN4vR6mT9",
+        status: :active,
+        cancel_at_period_end: false,
+        current_period_start: ~U[2026-11-22 00:00:00Z],
+        current_period_end: ~U[2026-12-22 00:00:00Z],
+        items: [
+          %{
+            id: "c5a6f58b-e0a8-41db-ae23-41723f434551",
+            subscription_id: "720e36b8-ddc1-4db0-9d9c-7d7ac3898c73",
+            processor: "stripe",
+            processor_id: "si_H2kL8pN4vR6mT9",
+            price_id: "price_1Qv7Km4Np8Lt2Rc8",
+            quantity: 1,
+            current_period_start: ~U[2026-11-22 00:00:00Z],
+            current_period_end: ~U[2026-12-22 00:00:00Z]
+          }
+        ]
+      }
+    ]
     @customer_collection_states [
+      "browse",
       "overview",
       "busy",
       "by_payment_provider",
@@ -121,6 +191,7 @@ if Mix.env() != :prod do
 
           params =
             case state do
+              "browse" -> %{"provider" => "stripe"}
               "default" -> %{"q" => ordinary_investigation_fixture().customer.email}
               "by_payment_provider" -> %{"provider" => "braintree"}
               "filtered_empty" -> %{"q" => "jamie@riverside-dental.example"}
@@ -156,11 +227,11 @@ if Mix.env() != :prod do
           |> Map.merge(%{
             table_path: ScopedPath.build("/billing", "/subscriptions", scope),
             summary: %{
-              active_count: 2,
-              canceling_count: 0,
+              active_count: 4,
+              canceling_count: 1,
               paused_count: 0,
               past_due_count: 1,
-              total_count: 3
+              total_count: 5
             }
           })
 
@@ -206,7 +277,17 @@ if Mix.env() != :prod do
       if entry_id == expected.entry_id and to_string(state) == expected.state and
            projection == expected do
         assigns!(entry_id, state)
-        |> Map.merge(%{current_path: expected.path, params: expected.params})
+        |> Map.merge(%{
+          current_path: expected.path,
+          params: expected.params,
+          summary: %{
+            active_count: 2,
+            canceling_count: 1,
+            paused_count: 0,
+            past_due_count: 1,
+            total_count: 3
+          }
+        })
       else
         raise ArgumentError, "unsupported customer investigation queue projection"
       end
@@ -231,7 +312,11 @@ if Mix.env() != :prod do
 
     @doc "Returns the canonical ordinary customer and linked subscription used by the investigation."
     def ordinary_investigation_fixture do
-      %{customer: @ordinary_customer, subscription: @ordinary_subscription}
+      %{
+        customer: @ordinary_customer,
+        subscription: @ordinary_subscription,
+        related_subscriptions: @ordinary_related_subscriptions
+      }
     end
 
     def directory_customers do
@@ -351,6 +436,7 @@ if Mix.env() != :prod do
     defp customer_total(state) when state in ["overview", "by_payment_provider", "read_failure"],
       do: length(directory_customers())
 
+    defp customer_total(state) when state in ["browse", "default"], do: 1
     defp customer_total(_state), do: 3
 
     defp customer_filter_counts("busy") do
@@ -364,12 +450,18 @@ if Mix.env() != :prod do
     defp customer_filter_counts("by_payment_provider"), do: %{on_file: 0, missing: 1}
     defp customer_filter_counts("default"), do: %{on_file: 0, missing: 1}
     defp customer_filter_counts("filtered_empty"), do: %{on_file: 0, missing: 0}
-    defp customer_filter_counts("loading"), do: %{on_file: 0, missing: 3}
+
+    defp customer_filter_counts("browse"), do: %{on_file: 0, missing: 1}
+
+    defp customer_filter_counts("loading"),
+      do: %{on_file: 0, missing: 3}
+
     defp customer_filter_counts("long_content"), do: %{on_file: 0, missing: 1}
     defp customer_filter_counts("duplicate_labels"), do: %{on_file: 0, missing: 2}
 
-    defp customer_providers(state) when state in ["overview", "by_payment_provider", "read_failure"],
-      do: Enum.map(directory_customers(), & &1.processor)
+    defp customer_providers(state)
+         when state in ["overview", "by_payment_provider", "read_failure"],
+         do: Enum.map(directory_customers(), & &1.processor)
 
     defp customer_providers(_state), do: ["stripe"]
 

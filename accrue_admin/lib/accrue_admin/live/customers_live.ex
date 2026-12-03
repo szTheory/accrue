@@ -299,7 +299,6 @@ defmodule AccrueAdmin.Live.CustomersLive do
           id: :has_default_payment_method,
           label: "Default payment method",
           type: :segmented,
-          variant: :flat,
           options: [
             {"", "All"},
             {"true", "On file (#{payment_method_counts.on_file})"},

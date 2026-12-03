@@ -89,7 +89,7 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
      source_event: source_event}
   end
 
-  test "renders the six-band detail structure with one related resources strip", %{
+  test "shows the billing summary and activity before secondary record details", %{
     conn: conn,
     subscription: subscription
   } do
@@ -116,7 +116,7 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
     assert data_attr_count(html, "data-ax-drill-section") >= 3
 
     refute has_element?(view, "[data-ax-action-band] form")
-    assert has_element?(view, "[data-ax-related-resources] [aria-label='Related billing']")
+    assert has_element?(view, "[data-ax-related-resources]:not([open]) [aria-label='Customer invoices and payments']")
     refute has_element?(view, "[data-role='subscription-dunning-state']")
     refute has_element?(view, "[data-role='confirm-panel']")
     refute html =~ ~s(class="ax-kpi-grid")
@@ -127,18 +127,18 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
     assert html =~ "subject_id=#{subscription.id}"
     assert html =~ "Subscription events"
     assert html =~ "Open invoices for this customer"
-    assert html =~ "All open invoices in global scope"
-    assert html =~ "Customer-wide results; open status"
+    refute html =~ "All open invoices in global scope"
+    assert html =~ "Payments for this customer"
     refute html =~ "subscription_id=#{subscription.id}"
     refute html =~ "Filter this subscription&#39;s invoices"
     refute html =~ "Global invoice queue workspace"
     refute html =~ "Global open-invoice queue rows"
     refute html =~ "subscription-related-billing"
     refute html =~ "Recovery workspace button"
-    assert html =~ "Open dunning funnel and at-risk analytics"
-    assert length(Regex.scan(~r/Open dunning funnel and at-risk analytics/, html)) == 1
-    assert html =~ "Open Events audit log with subscription filter"
-    assert html =~ "Audit event table: Actor / Action / Timestamp"
+    refute has_element?(view, "[data-ax-drill-section='dunning-recovery']")
+    assert html =~ "View all subscription activity"
+    assert has_element?(view, "[data-ax-lazy-activity] .ax-timeline")
+    refute html =~ "Audit event table"
 
     customer_invoice_href = link_href(view, "Open invoices for this customer")
 
@@ -149,15 +149,11 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
     assert customer_invoice_query["status"] == "open"
     assert customer_invoice_query["customer_id"] == subscription.customer_id
 
-    scope_invoice_href = link_href(view, "All open invoices in global scope")
+    payment_href = link_href(view, "Payments for this customer")
+    payment_query = payment_href |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
 
-    scope_invoice_query =
-      scope_invoice_href |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
-
-    assert URI.parse(scope_invoice_href).path == "/billing/invoices"
-    assert scope_invoice_query["status"] == "open"
-    refute Map.has_key?(scope_invoice_query, "customer_id")
-    refute Map.has_key?(scope_invoice_query, "subscription_id")
+    assert URI.parse(payment_href).path == "/billing/payments"
+    assert payment_query["customer_id"] == subscription.customer_id
   end
 
   test "subscription detail returns to the validated originating list in the current organization scope",
@@ -194,9 +190,9 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
 
     assert has_element?(view, ".ax-breadcrumbs a", "Subscriptions")
     refute has_element?(view, ".ax-detail-back-link")
-    assert html =~ "All open invoices for journey-org"
+    refute html =~ "All open invoices for journey-org"
 
-    scoped_invoice_href = link_href(view, "All open invoices for journey-org")
+    scoped_invoice_href = link_href(view, "Open invoices for this customer")
 
     scoped_invoice_query =
       scoped_invoice_href |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
@@ -204,6 +200,7 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
     assert URI.parse(scoped_invoice_href).path == "/billing/invoices"
     assert scoped_invoice_query["org"] == "journey-org"
     assert scoped_invoice_query["status"] == "open"
+    assert scoped_invoice_query["customer_id"] == subscription.customer_id
 
     back_path =
       view
@@ -254,7 +251,13 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
 
     assert customer_html =~ subscription.processor_id
 
-    detail_path = link_href(customer_view, subscription.processor_id)
+    detail_path =
+      link_href(
+        customer_view,
+        "View subscription",
+        ~s(a[aria-label="View subscription #{subscription.processor_id}"])
+      )
+
     assert URI.decode_query(URI.parse(detail_path).query)["return_to"] == back_path
 
     assert {:ok, repeated_detail_view, _html} = live(conn, detail_path)
@@ -269,30 +272,17 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
 
     assert {:ok, _view, html} = live(conn, "/billing/subscriptions/#{subscription.id}")
 
-    assert html =~ "Billing &amp; items"
-    assert html =~ "Dunning &amp; recovery"
-    assert html =~ "Tax &amp; compliance"
-    assert html =~ "invoice.payment_failed"
-    assert html =~ "Lifecycle"
+    assert html =~ "Billing items"
+    assert html =~ "Tax settings"
+    assert html =~ "Invoice payment failed"
     assert html =~ "Active"
-    refute html =~ "Setup required now"
     assert html =~ "ax-status-badge-moss"
-    refute html =~ "ax-detail-health-answer"
-    assert html =~ "Charge amount unavailable"
-
-    refute html =~ "Billing health right now"
-    assert html =~ "MRR"
-    assert html =~ "Charge amount unavailable"
-    assert html =~ "Billing evidence"
-    assert html =~ "Lifecycle state"
     assert html =~ "Open invoices for this customer"
-    assert html =~ "Global dunning funnel"
-    assert html =~ "recovery analytics still shows at-risk accounts and funnel trends."
-    assert html =~ "All open invoices in global scope"
-    assert html =~ "Audit event table: Actor / Action / Timestamp"
-    assert html =~ "Latest audit event summary"
-    assert html =~ "Actor"
-    assert html =~ "Open Events audit log with subscription filter"
+    assert html =~ "View all subscription activity"
+    refute html =~ "Billing health right now"
+    refute html =~ "Subscription recurring amount"
+    refute html =~ "Global dunning funnel"
+    refute html =~ "Audit event table"
     refute html =~ ">Unknown<"
 
     refute html =~ Copy.subscription_kpi_status_label() <> "</"
@@ -333,7 +323,6 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
     assert {:ok, view, html} = live(conn, "/billing/subscriptions/#{subscription.id}")
     rendered_text = Floki.text(Floki.parse_document!(html))
 
-    assert html =~ "Lifecycle"
     assert html =~ "Active"
     assert html =~ "&lt;script&gt;"
     assert html =~ "&lt;img"
@@ -341,9 +330,9 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
     refute html =~ long_customer_name
     assert rendered_text =~ long_subscription_id
     assert rendered_text =~ long_customer_name
-    assert html =~ "Price unavailable"
-    assert html =~ "Current period unavailable"
-    assert html =~ "Unavailable"
+    assert has_element?(view, ".ax-subscription-summary dt", "Price ID")
+    assert has_element?(view, ".ax-subscription-summary dt", "Current period ends")
+    assert has_element?(view, ".ax-subscription-summary dd", "Unavailable")
     refute html =~ "$0.00"
     refute html =~ "0.00 USD"
     refute html =~ "Setup incomplete - active billing unverified"
@@ -397,7 +386,7 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
       {:past_due, %{}, "Past due"},
       {:unpaid, %{}, "Unpaid"},
       {:canceled, %{}, "Canceled"},
-      {:active, %{cancel_at_period_end: true, current_period_end: scheduled_end}, "Active"},
+      {:active, %{cancel_at_period_end: true, current_period_end: scheduled_end}, "Cancellation scheduled"},
       {:active, %{pause_collection: %{"behavior" => "void"}}, "Active"}
     ]
 
@@ -412,10 +401,10 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
 
       case fields do
         %{cancel_at_period_end: true} ->
-          assert html =~ "Scheduled for"
+          assert html =~ "Ends on"
 
         %{pause_collection: _pause} ->
-          assert html =~ "Collection"
+          assert html =~ "Payment collection"
           assert html =~ "Paused"
 
         _ ->
@@ -452,7 +441,7 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
     html = render_click(view, "load_raw_json", %{})
     refute html =~ "payment_method_token"
     refute html =~ "secret_token_value"
-    assert html =~ "Cancellation"
+    assert has_element?(view, "#subscription-data")
   end
 
   test "renders default action hierarchy with two primary actions and grouped overflow",
@@ -516,12 +505,10 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
     {:ok, view, html} = live(conn, "/billing/subscriptions/#{subscription.id}")
 
-    assert html =~ "Price unavailable"
-    assert html =~ "Current period unavailable"
-    assert html =~ "Renewal date unavailable"
-    assert html =~ "Charge amount unavailable"
-    assert html =~ "Billing evidence"
-    assert html =~ "View events"
+    assert has_element?(view, ".ax-subscription-summary dt", "Price ID")
+    assert has_element?(view, ".ax-subscription-summary dt", "Current period ends")
+    assert has_element?(view, ".ax-subscription-summary dd", "Unavailable")
+    refute html =~ "Billing evidence"
     refute has_element?(view, "#subscription-summary-id")
 
     provider_facts =
@@ -597,7 +584,7 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
         %{"action_type" => "cancel_now", "source_event_id" => Integer.to_string(source_event.id)}
       )
 
-    assert html =~ "Confirm action"
+    assert html =~ ~s(data-role="confirm-panel")
     assert html =~ "Cancel subscription #{subscription.id} now"
     assert html =~ "Cancel subscription now"
     assert html =~ "Current status"
@@ -983,7 +970,7 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
         }
       )
 
-    assert html =~ "Confirm action"
+    assert html =~ ~s(data-role="confirm-panel")
 
     html =
       render_click(
@@ -1365,7 +1352,7 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
     for params <- malformed_payloads do
       html = render_submit(view, "prepare_action", params)
 
-      refute html =~ "Confirm action"
+      refute html =~ ~s(data-role="confirm-panel")
       refute html =~ ~s(data-role="confirm-action")
       refute html =~ ~s(data-ax-action-drawer-form)
     end
@@ -1570,7 +1557,7 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
 
     html = render_submit(view, "prepare_action", %{})
 
-    refute html =~ "Confirm action"
+    refute html =~ ~s(data-role="confirm-panel")
     refute html =~ ~s(data-role="confirm-action")
     assert TestRepo.get!(SubscriptionItem, item.id)
   end
@@ -1677,7 +1664,7 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
     assert render_click(view, "confirm_action") =~ "Step-up required"
 
     invalid_code_html = render_submit(view, "step_up_submit", %{"code" => "000000"})
-    assert invalid_code_html =~ "Step-up verification failed: :invalid_code"
+    assert invalid_code_html =~ AccrueAdmin.Copy.step_up_error(:invalid_code)
 
     wrong_subject_html = render_submit(view, "step_up_submit", %{"code" => "123456"})
     assert wrong_subject_html =~ "Step-up verification failed: :wrong_subject_id"
@@ -1947,7 +1934,7 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
   end
 
   describe "dunning state inside summary and drill sections" do
-    test "subscription with no campaign renders the dunning drill without a standalone card", %{
+    test "subscription with no campaign omits recovery messaging", %{
       conn: conn,
       subscription: subscription
     } do
@@ -1957,14 +1944,11 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
 
       {:ok, view, html} = live(conn, "/billing/subscriptions/#{subscription.id}")
 
-      assert has_element?(view, "[data-ax-drill-section='dunning-recovery']")
-      refute has_element?(view, "[data-role='subscription-dunning-state']")
-      assert html =~ "Dunning &amp; recovery"
-      assert html =~ Copy.dunning_empty_state_body()
-      assert html =~ Copy.dunning_state_none()
+      refute has_element?(view, "[data-ax-drill-section='dunning-recovery']")
+      refute html =~ Copy.dunning_empty_state_body()
     end
 
-    test "active campaign opens dunning recovery drill with resolver-derived next action", %{
+    test "active campaign shows payment recovery and the next scheduled action", %{
       conn: conn,
       subscription: subscription
     } do
@@ -1979,12 +1963,11 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
 
       {:ok, view, html} = live(conn, "/billing/subscriptions/#{active.id}")
 
-      assert has_element?(view, "[data-ax-drill-section='dunning-recovery'][open]")
+      assert has_element?(view, "[data-ax-drill-section='dunning-recovery']")
       refute has_element?(view, "[data-role='subscription-dunning-state']")
-      assert html =~ "Dunning &amp; recovery"
-      assert html =~ Copy.dunning_state_active()
+      assert has_element?(view, "[data-ax-drill-section='dunning-recovery'] h2", "Payment recovery")
       assert html =~ Copy.dunning_next_action_label()
-      assert html =~ "reminder"
+      assert String.downcase(html) =~ "reminder"
       refute html =~ Copy.dunning_empty_state_body()
     end
   end

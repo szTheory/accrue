@@ -472,12 +472,22 @@ defmodule AccrueAdmin.Live.CustomerLive do
           <%= case @tab do %>
             <% "subscriptions" -> %>
               <div :for={subscription <- @peer_records} class="ax-list-row">
-                <a
-                  href={ScopedPath.build(@admin_mount_path, "/subscriptions/#{subscription.id}", @current_owner_scope, %{"return_to" => @peer_return_path})}
-                  class="ax-link"
-                >
-                  <%= subscription.processor_id || subscription.id %>
-                </a>
+                <div class="ax-record-reference">
+                  <IdBadge.id_badge
+                    id={"customer-peer-subscription-#{subscription.id}"}
+                    id_value={subscription.processor_id || subscription.id}
+                    label="Copy subscription ID"
+                    copy_label="subscription ID"
+                    variant="plain"
+                  />
+                  <a
+                    href={ScopedPath.build(@admin_mount_path, "/subscriptions/#{subscription.id}", @current_owner_scope, %{"return_to" => @peer_return_path})}
+                    class="ax-link ax-body-sm"
+                    aria-label={"View subscription " <> (subscription.processor_id || subscription.id)}
+                  >
+                    View subscription
+                  </a>
+                </div>
                 <div class="ax-customer-peer-state">
                   <StatusBadge.status_badge status={subscription.status} />
                   <span :for={note <- subscription_peer_notes(subscription)} class="ax-body"><%= note %></span>
@@ -499,12 +509,22 @@ defmodule AccrueAdmin.Live.CustomerLive do
 
             <% "charges" -> %>
               <div :for={charge <- @peer_records} class="ax-list-row">
-                <a
-                  href={ScopedPath.build(@admin_mount_path, "/payments/#{charge.id}", @current_owner_scope, %{"return_to" => @peer_return_path})}
-                  class="ax-link"
-                >
-                  <%= charge.processor_id || charge.id %>
-                </a>
+                <div class="ax-record-reference">
+                  <IdBadge.id_badge
+                    id={"customer-peer-payment-#{charge.id}"}
+                    id_value={charge.processor_id || charge.id}
+                    label="Copy payment ID"
+                    copy_label="payment ID"
+                    variant="plain"
+                  />
+                  <a
+                    href={ScopedPath.build(@admin_mount_path, "/payments/#{charge.id}", @current_owner_scope, %{"return_to" => @peer_return_path})}
+                    class="ax-link ax-body-sm"
+                    aria-label={"View payment " <> (charge.processor_id || charge.id)}
+                  >
+                    View payment
+                  </a>
+                </div>
                 <MoneyFormatter.money_formatter amount_minor={charge.amount_cents} currency={charge.currency} customer={@customer} />
               </div>
               <p :if={@peer_records == []} class="ax-body"><%= customer_peer_empty_body(:payments) %></p>
@@ -664,6 +684,7 @@ defmodule AccrueAdmin.Live.CustomerLive do
             <.payment_method_action_content
               :if={@pending_payment_method_action}
               pending_action={@pending_payment_method_action}
+              id_suffix="-mirror"
             />
             <button
               :if={@pending_payment_method_action}
@@ -683,12 +704,13 @@ defmodule AccrueAdmin.Live.CustomerLive do
   end
 
   attr(:pending_action, :map, required: true)
+  attr(:id_suffix, :string, default: "")
 
   defp payment_method_action_content(assigns) do
     ~H"""
     <div class="ax-stack-md" data-role="payment-method-action-content">
       <p class="ax-body"><%= payment_method_action_copy(@pending_action) %></p>
-      <Detail.detail_field_list fields={payment_method_action_fields(@pending_action)} />
+      <Detail.detail_field_list fields={payment_method_action_fields(@pending_action, @id_suffix)} />
       <p class="ax-body ax-measure"><%= payment_method_action_consequence(@pending_action) %></p>
     </div>
     """
@@ -740,7 +762,7 @@ defmodule AccrueAdmin.Live.CustomerLive do
               Copy.customer_payment_methods_in_use_badge()
           ]
           |> Enum.reject(&(&1 in [false, nil, ""]))
-          |> Enum.join(" · ")
+          |> Enum.join(", ")
       }
     end)
   end
@@ -821,7 +843,7 @@ defmodule AccrueAdmin.Live.CustomerLive do
 
     cond do
       active_count > 0 and unmapped == [] -> "#{active_count} active access grants"
-      active_count > 0 -> "#{active_count} active access grants · #{length(unmapped)} unmapped"
+      active_count > 0 -> "#{active_count} active access grants and #{length(unmapped)} unmapped"
       unmapped != [] -> "#{length(unmapped)} unmapped prices"
       true -> Copy.entitlements_empty_title()
     end
@@ -984,7 +1006,14 @@ defmodule AccrueAdmin.Live.CustomerLive do
 
     [
       %{label: "Ownership", value: BillingPresentation.ownership_label(row)},
-      %{label: "Owner ID", value: row[:owner_id] || "-"},
+      %{
+        label: "Owner ID",
+        value:
+          if(row[:owner_id],
+            do: IdBadge.plain_value("customer-tax-owner-id", row.owner_id, "owner ID"),
+            else: "-"
+          )
+      },
       %{label: "Tax health", value: BillingPresentation.tax_health_label(tax_health)},
       %{label: "Tax risk", value: tax_risk.headline},
       %{label: "Tax check details", value: tax_risk.detail}
@@ -1277,16 +1306,47 @@ defmodule AccrueAdmin.Live.CustomerLive do
 
   defp payment_method_action_copy(_action), do: Copy.customer_payment_methods_delete_warning()
 
-  defp payment_method_action_fields(%{payment_method: %PaymentMethod{} = payment_method} = action) do
+  defp payment_method_action_fields(
+         %{payment_method: %PaymentMethod{} = payment_method} = action,
+         id_suffix
+       ) do
     customer = action.customer
 
     [
       %{label: "Customer", value: customer_label(customer)},
-      %{label: "Customer ID", value: customer.id},
+      %{
+        label: "Customer ID",
+        value:
+          IdBadge.plain_value(
+            "payment-method-review-customer-id#{id_suffix}",
+            customer.id,
+            "customer ID"
+          )
+      },
       %{label: "Owner", value: owner_summary(customer)},
       %{label: "Payment method", value: payment_method_label(payment_method)},
-      %{label: "Payment method record ID", value: payment_method.id},
-      %{label: "Processor ID", value: payment_method.processor_id || payment_method.id},
+      %{
+        label: "Payment method record ID",
+        value:
+          IdBadge.plain_value(
+            "payment-method-review-record-id#{id_suffix}",
+            payment_method.id,
+            "payment method record ID"
+          )
+      },
+      %{
+        label: "Processor ID",
+        value:
+          if(payment_method.processor_id,
+            do:
+              IdBadge.plain_value(
+                "payment-method-review-processor-id#{id_suffix}",
+                payment_method.processor_id,
+                "processor payment method ID"
+              ),
+            else: "Unavailable"
+          )
+      },
       %{
         label: "Current default",
         value: if(action.reviewed_default?, do: "Yes", else: "No")
@@ -1543,7 +1603,7 @@ defmodule AccrueAdmin.Live.CustomerLive do
       count_label(length(invoice_risks), "invoice")
     ]
     |> Enum.reject(&is_nil/1)
-    |> Enum.join(" · ")
+    |> Enum.join(", ")
   end
 
   defp count_label(0, _label), do: nil

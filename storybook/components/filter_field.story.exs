@@ -19,8 +19,8 @@ defmodule AccrueAdmin.Storybook.Components.FilterField do
     search = %{
       id: :q,
       type: :search,
-      label: "Search events",
-      placeholder: "Event type or ID"
+      label: "Search",
+      placeholder: "Event type or record ID"
     }
 
     actor = %{
@@ -47,7 +47,15 @@ defmodule AccrueAdmin.Storybook.Components.FilterField do
       options: [{"", "All"}, {"true", "Live"}, {"false", "Test"}]
     }
 
+    validity = %{
+      id: :valid,
+      type: :segmented,
+      label: "Validity",
+      options: [{"", "All (6)"}, {"true", "Valid (1)"}, {"false", "Invalid (5)"}]
+    }
+
     [
+      example(:coupon_validity, "Coupon validity", validity, "true"),
       example(:search, "Empty event search", search),
       example(:search_with_value, "Search by event type", search, "invoice.paid"),
       example(:actor, "Recorded by anyone", actor),

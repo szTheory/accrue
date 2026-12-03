@@ -116,8 +116,9 @@ defmodule AccrueAdmin.Queries.Events do
     end
   end
 
-  def scoped_base_query(owner_scope) do
+  def scoped_base_query(owner_scope, filter \\ %{}) do
     Event
+    |> filter_query(filter)
     |> scope_query(owner_scope)
   end
 
@@ -207,6 +208,13 @@ defmodule AccrueAdmin.Queries.Events do
           [event],
           event.caused_by_webhook_event_id == ^webhook_event_id or
             (event.subject_type == "WebhookEvent" and event.subject_id == ^webhook_event_id)
+        )
+
+      {:exclude_webhook_delivery_ids, ids}, query ->
+        where(
+          query,
+          [event],
+          is_nil(event.caused_by_webhook_event_id) or event.caused_by_webhook_event_id not in ^ids
         )
 
       {_unknown, _value}, query ->

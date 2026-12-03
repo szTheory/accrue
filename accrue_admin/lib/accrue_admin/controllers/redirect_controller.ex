@@ -57,6 +57,12 @@ defmodule AccrueAdmin.RedirectController do
     redirect(conn, to: base <> "/groups/subscription_detail" <> query)
   end
 
+  @doc false
+  def legacy_refund_review_pattern(conn, _params) do
+    path = String.replace_suffix(conn.request_path, "/refund_review", "/refund_request")
+    redirect(conn, to: path <> "?tab=partial_refund")
+  end
+
   defp payment_pattern_destination(tab) when tab in ~w(fees fees_pending platform_fee),
     do: {"fee_breakdown", tab}
 

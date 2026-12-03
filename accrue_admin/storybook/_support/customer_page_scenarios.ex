@@ -1,7 +1,7 @@
 defmodule AccrueAdmin.Storybook.CustomerBillingInvestigationRecords do
   @moduledoc false
 
-  alias Accrue.Billing.{Customer, Subscription}
+  alias Accrue.Billing.{Customer, Subscription, SubscriptionItem}
   alias AccrueAdmin.OwnerScope
   alias Ecto.Changeset
 
@@ -20,22 +20,48 @@ defmodule AccrueAdmin.Storybook.CustomerBillingInvestigationRecords do
                          :processor,
                          :processor_id,
                          :status,
+                         :cancel_at_period_end,
                          :current_period_start,
-                         :current_period_end
+                         :current_period_end,
+                         :items
                        ])
+  @subscription_item_fields MapSet.new([
+                              :id,
+                              :subscription_id,
+                              :processor,
+                              :processor_id,
+                              :price_id,
+                              :quantity,
+                              :current_period_start,
+                              :current_period_end
+                            ])
 
   @doc "Builds the trusted static Riverside records from the flow's catalog fixture and scope."
   def records!(
         %{
-          fixture: %{customer: customer_attrs, subscription: subscription_attrs} = fixture,
+          fixture:
+            %{
+              customer: customer_attrs,
+              subscription: subscription_attrs,
+              related_subscriptions: related_subscription_attrs
+            } = fixture,
           owner_scope: %OwnerScope{} = scope
         } = context
       )
-      when map_size(fixture) == 2 and map_size(context) == 2 do
+      when map_size(fixture) == 3 and map_size(context) == 2 do
+    subscription_facts = [subscription_attrs | related_subscription_attrs]
+
     valid_fixture? =
       MapSet.new(Map.keys(customer_attrs)) == @customer_fields and
-        MapSet.new(Map.keys(subscription_attrs)) == @subscription_fields and
-        subscription_attrs.customer_id == customer_attrs.id and
+        Enum.all?(subscription_facts, fn subscription ->
+          MapSet.new(Map.keys(subscription)) == @subscription_fields and
+            subscription.customer_id == customer_attrs.id and
+            is_list(subscription.items) and subscription.items != [] and
+            Enum.all?(subscription.items, fn item ->
+              MapSet.new(Map.keys(item)) == @subscription_item_fields and
+                item.subscription_id == subscription.id
+            end)
+        end) and
         customer_attrs.owner_type == "Organization" and
         scope.mode == :organization and scope.organization_id == customer_attrs.owner_id and
         scope.platform_admin? == false
@@ -51,18 +77,31 @@ defmodule AccrueAdmin.Storybook.CustomerBillingInvestigationRecords do
       |> apply_record!("customer")
       |> Map.put(:id, customer_attrs.id)
 
-    subscription =
-      subscription_attrs
-      |> Map.drop([:id])
-      |> then(&Subscription.changeset(%Subscription{}, &1))
-      |> apply_record!("subscription")
-      |> Map.merge(%{
-        id: subscription_attrs.id,
-        customer: customer,
-        subscription_items: []
-      })
+    subscriptions =
+      Enum.map(subscription_facts, fn subscription_attrs ->
+        items =
+          Enum.map(subscription_attrs.items, fn item_attrs ->
+            item_attrs
+            |> Map.drop([:id])
+            |> then(&SubscriptionItem.changeset(%SubscriptionItem{}, &1))
+            |> apply_record!("subscription item")
+            |> Map.put(:id, item_attrs.id)
+          end)
 
-    %{customer: customer, subscription: subscription, owner_scope: scope}
+        subscription_attrs
+        |> Map.drop([:id, :items])
+        |> then(&Subscription.changeset(%Subscription{}, &1))
+        |> apply_record!("subscription")
+        |> Map.merge(%{
+          id: subscription_attrs.id,
+          customer: customer,
+          subscription_items: items
+        })
+      end)
+
+    [subscription | _related_subscriptions] = subscriptions
+
+    %{customer: customer, subscription: subscription, subscriptions: subscriptions, owner_scope: scope}
   end
 
   def records!(_context),
@@ -178,7 +217,7 @@ defmodule AccrueAdmin.Storybook.CustomerPageScenarios do
 
   @doc "Builds the customer page for the fixed Riverside flow without changing standalone scenarios."
   def investigation_assigns!(context) do
-    %{customer: customer, subscription: subscription, owner_scope: scope} =
+    %{customer: customer, subscription: subscription, subscriptions: subscriptions, owner_scope: scope} =
       CustomerBillingInvestigationRecords.records!(context)
 
     base = assigns!(:launch)
@@ -200,8 +239,8 @@ defmodule AccrueAdmin.Storybook.CustomerPageScenarios do
       customer: customer,
       return_path: destination.path,
       return_label: destination.label,
-      tab_counts: %{subscriptions: 1, invoices: 0, charges: 0},
-      peer_records: [subscription],
+      tab_counts: %{subscriptions: length(subscriptions), invoices: 0, charges: 0},
+      peer_records: subscriptions,
       journey_path: journey_path,
       peer_return_path: journey_path,
       tax_ownership_row: TaxOwnershipRow.from_subscription(subscription, customer),

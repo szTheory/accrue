@@ -95,25 +95,29 @@ defmodule AccrueAdmin.NavigationComponentsTest do
           ]
         })
 
-      assert html =~ "Notice"
+      assert html =~ "Invoice queued"
+      refute html =~ ">Notice<"
       assert html =~ "Refund blocked"
+      assert html =~ ~s(class="ax-flash ax-flash-info" role="status")
+      assert html =~ ~s(class="ax-flash ax-flash-error" role="alert")
       assert html =~ "&lt;script&gt;alert(1)&lt;/script&gt;"
       refute html =~ "<script>alert(1)</script>"
     end
 
-    test "uses toast layer and semantic status color tokens" do
+    test "uses in-flow layout and semantic status color tokens" do
       css = File.read!("assets/css/app.css")
 
       assert css =~ ".ax-flash-group"
-      assert css =~ "z-index: var(--ax-z-toast)"
+      [flash_group] = Regex.run(~r/\.ax-flash-group\s*\{[^}]+\}/, css)
+      refute flash_group =~ "z-index"
       assert css =~ ".ax-flash-success"
-      assert css =~ "var(--ax-status-success-bg)"
+      assert css =~ ".ax-flash-success { --ax-notice-tone: var(--ax-status-success-text); }"
       assert css =~ ".ax-flash-warning"
-      assert css =~ "var(--ax-status-warning-bg)"
+      assert css =~ ".ax-flash-warning { --ax-notice-tone: var(--ax-status-warning-text); }"
       assert css =~ ".ax-flash-error"
-      assert css =~ "var(--ax-status-danger-bg)"
+      assert css =~ ".ax-flash-error { --ax-notice-tone: var(--ax-status-danger-text); }"
       assert css =~ ".ax-flash-info"
-      assert css =~ "var(--ax-status-info-bg)"
+      assert css =~ ".ax-flash-info { --ax-notice-tone: var(--ax-status-info-text); }"
     end
   end
 
@@ -353,15 +357,7 @@ defmodule AccrueAdmin.NavigationComponentsTest do
 
   describe "Sidebar static groups" do
     defp make_items(mount_path \\ "/billing") do
-      AccrueAdmin.Nav.items(mount_path, mount_path <> "/", %{
-        invoices: 4,
-        recovery: 3,
-        developer: 2
-      })
-      |> Enum.map(fn
-        %{icon: :invoices} = item -> %{item | badge: 4}
-        item -> item
-      end)
+      AccrueAdmin.Nav.items(mount_path, mount_path <> "/")
     end
 
     test "groups stay static and the mobile drawer has its own close control" do
@@ -401,44 +397,6 @@ defmodule AccrueAdmin.NavigationComponentsTest do
       assert html =~ "Customer billing"
     end
 
-    test "badge renders only when group_meta.badge is a positive integer" do
-      html =
-        render_component(&Sidebar.sidebar/1, %{
-          brand: %{logo_url: nil, app_name: "Test"},
-          current_path: "/billing/",
-          items: make_items()
-        })
-
-      # Recovery has badge: 3 → should render a badge span
-      assert html =~ ~s(ax-badge)
-      # Catalog has badge: nil → no badge rendered for Catalog
-      # (We check the Developer badge aria-label to confirm count appears)
-      assert html =~ ~s(ax-badge-warning)
-      assert html =~ ~s(aria-label="4 open invoices")
-    end
-
-    test "badge has class ax-badge-warning for Recovery group" do
-      html =
-        render_component(&Sidebar.sidebar/1, %{
-          brand: %{logo_url: nil, app_name: "Test"},
-          current_path: "/billing/",
-          items: make_items()
-        })
-
-      assert html =~ "ax-badge ax-badge-warning"
-    end
-
-    test "badge has class ax-badge-danger for Developer group" do
-      html =
-        render_component(&Sidebar.sidebar/1, %{
-          brand: %{logo_url: nil, app_name: "Test"},
-          current_path: "/billing/",
-          items: make_items()
-        })
-
-      assert html =~ "ax-badge ax-badge-danger"
-    end
-
     test "nav links use live navigation (data-phx-link redirect)" do
       html =
         render_component(&Sidebar.sidebar/1, %{
@@ -451,7 +409,7 @@ defmodule AccrueAdmin.NavigationComponentsTest do
     end
 
     test "Catalog link list is always rendered and never hidden" do
-      # Collapse removed: Catalog (badge: nil) links are always visible — no hidden attr.
+      # Collapse removed: Catalog links are always visible — no hidden attr.
       html =
         render_component(&Sidebar.sidebar/1, %{
           brand: %{logo_url: nil, app_name: "Test"},

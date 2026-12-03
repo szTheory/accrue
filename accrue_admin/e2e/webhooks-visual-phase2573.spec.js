@@ -12,7 +12,7 @@ async function captureWebhooksState(page, request, testInfo, { prefix, phase }) 
   const fixture = await seed(request, "phase191-matrix");
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.emulateMedia({ colorScheme: "light" });
-  await login(page, "/billing/webhooks");
+  await login(page, "/billing/webhooks?status=failed%2Cdead&livemode=false");
   await page.waitForFunction(() => Boolean(window.liveSocket && window.liveSocket.isConnected()), null, { timeout: 15_000 });
   await expect.poll(() => new URL(page.url()).searchParams.get("status")).toBe("failed,dead");
 

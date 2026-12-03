@@ -43,6 +43,13 @@ if Mix.env() != :prod do
               "storybook/pages/customers/overview.story.exs"
             ),
             state(
+              "browse",
+              true,
+              "The selected organization's customer list opens before entering a search.",
+              "accrue_admin/lib/accrue_admin/live/customers_live.ex",
+              @page_story
+            ),
+            state(
               "default",
               true,
               "The production list renders rows in the organization scope represented by the fixture.",
@@ -292,7 +299,7 @@ if Mix.env() != :prod do
           ref(
             "Current repository behavior",
             "accrue_admin/lib/accrue_admin/nav.ex",
-            "Nav.items/3: Customers and Subscriptions destinations"
+            "Nav.items/2: Customers and Subscriptions destinations"
           )
         ],
         route_keys: [],
@@ -836,6 +843,16 @@ if Mix.env() != :prod do
         steps: [
           flow_step(
             1,
+            "customer-browse",
+            "screen.customer.collection",
+            "browse",
+            "Open Customers",
+            nil,
+            nil,
+            "accrue_admin/lib/accrue_admin/live/customers_live.ex"
+          ),
+          flow_step(
+            2,
             "customer-entry",
             "screen.customer.collection",
             "default",
@@ -845,7 +862,7 @@ if Mix.env() != :prod do
             "accrue_admin/lib/accrue_admin/live/customers_live.ex"
           ),
           flow_step(
-            2,
+            3,
             "customer-review",
             "screen.customer.detail",
             "launch",
@@ -855,7 +872,7 @@ if Mix.env() != :prod do
             "accrue_admin/lib/accrue_admin/live/customer_live.ex"
           ),
           flow_step(
-            3,
+            4,
             "subscription-queue",
             "screen.subscription.collection",
             "all",
@@ -865,7 +882,7 @@ if Mix.env() != :prod do
             "accrue_admin/lib/accrue_admin/live/subscriptions_live.ex"
           ),
           flow_step(
-            4,
+            5,
             "action-review",
             "screen.subscription.detail",
             "review_cancel_now",
@@ -875,7 +892,7 @@ if Mix.env() != :prod do
             "accrue_admin/lib/accrue_admin/live/subscription_live.ex"
           ),
           flow_step(
-            5,
+            6,
             "step-up",
             "screen.subscription.detail",
             "awaiting_step_up",
@@ -885,7 +902,7 @@ if Mix.env() != :prod do
             "accrue_admin/lib/accrue_admin/live/subscription_live.ex"
           ),
           flow_step(
-            6,
+            7,
             "dispatch",
             "screen.subscription.detail",
             "dispatching",
@@ -895,7 +912,7 @@ if Mix.env() != :prod do
             "accrue_admin/lib/accrue_admin/live/subscription_live.ex"
           ),
           flow_step(
-            7,
+            8,
             "confirmed-result",
             "screen.subscription.detail",
             "result_confirmed",
@@ -905,7 +922,7 @@ if Mix.env() != :prod do
             "accrue_admin/lib/accrue_admin/live/subscription_live.ex"
           ),
           flow_step(
-            8,
+            9,
             "pending-result",
             "screen.subscription.detail",
             "result_pending",
@@ -915,7 +932,7 @@ if Mix.env() != :prod do
             "accrue_admin/lib/accrue_admin/live/subscription_live.ex"
           ),
           flow_step(
-            9,
+            10,
             "failed-result",
             "screen.subscription.detail",
             "result_failed",
@@ -925,7 +942,7 @@ if Mix.env() != :prod do
             "accrue_admin/lib/accrue_admin/live/subscription_live.ex"
           ),
           flow_step(
-            10,
+            11,
             "uncertain-result",
             "screen.subscription.detail",
             "result_unconfirmed",
@@ -935,7 +952,7 @@ if Mix.env() != :prod do
             "accrue_admin/lib/accrue_admin/live/subscription_live.ex"
           ),
           flow_step(
-            11,
+            12,
             "recovery-activity",
             "screen.subscription.detail",
             "result_unconfirmed",
@@ -945,7 +962,7 @@ if Mix.env() != :prod do
             "accrue_admin/lib/accrue_admin/live/subscription_live.ex"
           ),
           flow_step(
-            12,
+            13,
             "context-return",
             "screen.subscription.collection",
             "all",

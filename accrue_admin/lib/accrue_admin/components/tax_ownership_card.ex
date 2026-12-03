@@ -20,12 +20,16 @@ defmodule AccrueAdmin.Components.TaxOwnershipCard do
     ~H"""
     <section class="ax-card" aria-labelledby="tax-ownership-heading">
       <h3 class="ax-heading" id="tax-ownership-heading">Tax & ownership</h3>
-      <p class="ax-body">
-        <span class="ax-label">Ownership</span>
-        <%= @ownership_label %>
-        <span class="ax-label"> · Tax health</span>
-        <%= @tax_label %>
-      </p>
+      <dl class="ax-field-list">
+        <div class="ax-field">
+          <dt class="ax-label">Ownership</dt>
+          <dd class="ax-field-value"><%= @ownership_label %></dd>
+        </div>
+        <div class="ax-field">
+          <dt class="ax-label">Tax health</dt>
+          <dd class="ax-field-value"><%= @tax_label %></dd>
+        </div>
+      </dl>
 
       <div :if={@tax_health == :invalid_or_blocked}>
         <p class="ax-heading">Tax location needs attention</p>

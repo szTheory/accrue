@@ -20,7 +20,7 @@ defmodule AccrueAdmin.Storybook.Sections.PaymentDetail.PaymentActivity do
     {:long_event_type, "Unfamiliar event type"}
   ]
 
-  def doc, do: "A payment’s recorded events in chronological order."
+  def doc, do: "The compact Timeline shows a payment’s events and amounts in chronological order."
   def function, do: &__MODULE__.render/1
   def navigation, do: Enum.map(@examples, fn {id, label} -> {id, label, nil} end)
 
@@ -35,7 +35,6 @@ defmodule AccrueAdmin.Storybook.Sections.PaymentDetail.PaymentActivity do
       assign(assigns,
         sample: sample,
         events: events(tab, sample),
-        events_link: Enum.find(sample.related_items, &(&1.label == "Charge events")),
         loading?: tab == "loading",
         error?: tab == "activity_error"
       )
@@ -46,7 +45,6 @@ defmodule AccrueAdmin.Storybook.Sections.PaymentDetail.PaymentActivity do
         events={@events}
         refunds={@sample.refunds}
         customer={@sample.customer}
-        events_link={@events_link}
         loading?={@loading?}
         error?={@error?}
         preview?

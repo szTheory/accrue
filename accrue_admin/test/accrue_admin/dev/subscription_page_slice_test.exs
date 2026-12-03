@@ -71,35 +71,28 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
     assert Floki.text(Floki.find(document, ".ax-subscription-detail-page h1")) =~
              "Alder Basin Research"
 
-    assert Floki.find(document, "[data-ax-summary-list] dt")
-           |> Enum.map(&Floki.text/1)
-           |> Enum.sort() ==
-             Enum.sort([
-               "Active authorization scope",
-               "Billed customer",
-               "Billed owner",
-               "Subscription record ID",
-               "Lifecycle state",
-               "Provider status",
-               "Subscription recurring amount (MRR)",
-               "Billing evidence",
-               "Plan / price",
-               "Current period",
-               "Cancellation",
-               "Renews / ends",
-               "Seats / quantity",
-               "Provider",
-               "Provider-created time",
-               "Recorded in Accrue",
-               "Billed owner record"
-             ])
+    assert Floki.find(document, ".ax-subscription-summary dt")
+           |> Enum.map(&Floki.text/1) == ["Current period ends", "Price ID", "Quantity"]
 
-    assert Floki.attribute(Floki.find(document, "dl a"), "href") == [
-             "/billing/customers/3a632d30-37d1-4c08-a5bf-2b14f2862520?org=cadence-demo",
-             "/billing/events?org=cadence-demo&subject_id=ea26f232-b276-42bb-b862-d5c1b7d9d457&subject_type=Subscription"
+    assert Floki.find(document, "[data-ax-drill-section='provider-record-details']:not([open]) dt")
+           |> Enum.map(&Floki.text/1) == [
+             "Active authorization scope",
+             "Billed owner",
+             "Billed owner record",
+             "Billed customer",
+             "Provider",
+             "Provider status",
+             "Current period",
+             "Provider-created time",
+             "Recorded in Accrue",
+             "Subscription record ID"
            ]
 
-    assert Floki.attribute(Floki.find(document, "button[data-ax-primary-action]"), "phx-click") ==
+    assert Floki.attribute(Floki.find(document, "dl a"), "href") == [
+             "/billing/customers/3a632d30-37d1-4c08-a5bf-2b14f2862520?org=cadence-demo"
+           ]
+
+assert Floki.attribute(Floki.find(document, "button[data-ax-primary-action]"), "phx-click") ==
              ["open_action_drawer", "open_action_drawer"]
 
     assert Floki.attribute(
@@ -114,12 +107,11 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
       "class=\"ax-breadcrumbs\"",
       "data-ax-summary-list",
       "data-ax-action-band",
-      "data-ax-drill-section=\"provider-record-details\"",
-      "data-ax-related-resources",
-      "data-ax-drill-section=\"billing-items\"",
-      "data-ax-drill-section=\"dunning-recovery\"",
-      "data-ax-drill-section=\"tax-compliance\"",
       "data-ax-lazy-activity",
+      "data-ax-related-resources",
+      "data-ax-drill-section=\"provider-record-details\"",
+      "data-ax-drill-section=\"billing-items\"",
+      "data-ax-drill-section=\"tax-compliance\"",
       "data-ax-lazy-json",
       "id=\"subscription-action-drawer\"",
       "id=\"accrue-admin-step-up-dialog\""
@@ -132,7 +124,7 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
       end)
 
     assert positions == Enum.sort(positions)
-    assert length(Floki.find(document, "[data-ax-lazy-activity][phx-click='load_activity']")) == 1
+    assert length(Floki.find(document, "[data-ax-lazy-activity] .ax-timeline")) == 1
     assert length(Floki.find(document, "[data-ax-lazy-json][phx-click='load_raw_json']")) == 1
     drawer_document = Floki.parse_document!(drawer_html)
     assert length(Floki.find(drawer_document, "#subscription-action-drawer")) == 1
@@ -197,12 +189,13 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
 
     assert active.processor_id == "sub_1R6xK9pQ3vM2aT7cW8hN"
     assert scheduled.cancel_at_period_end
-    assert scheduled_html =~ "Scheduled for"
+    assert scheduled_html =~ "Cancellation scheduled"
+    assert scheduled_html =~ "Ends on"
     assert incomplete.current_period_start == nil
     assert incomplete.current_period_end == nil
-    assert incomplete_html =~ "Renewal date unavailable"
-    assert incomplete_html =~ "Price unavailable"
-    assert incomplete_html =~ "Charge amount unavailable"
+    assert incomplete_html =~ "Check the billing provider before confirming the price or renewal date."
+    assert incomplete_html =~ "No subscription activity recorded."
+    refute incomplete_html =~ "Subscription status reviewed"
     assert active_html =~ "Subscription actions"
     assert_no_story_repo_queries()
   end
@@ -244,7 +237,7 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
     unconfirmed_plan_row =
       unconfirmed
       |> Floki.find("[data-ax-summary-list] .ax-summary-list-row")
-      |> Enum.find(&(Floki.text(Floki.find(&1, "dt")) == "Plan / price"))
+      |> Enum.find(&(Floki.text(Floki.find(&1, "dt")) == "Price ID"))
 
     assert unconfirmed_plan_row
     assert Floki.find(unconfirmed_plan_row, ".ax-summary-list-actions") == []
@@ -259,9 +252,10 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
     active_plan_row =
       review
       |> Floki.find("[data-ax-summary-list] .ax-summary-list-row")
-      |> Enum.find(&(Floki.text(Floki.find(&1, "dt")) == "Plan / price"))
+      |> Enum.find(&(Floki.text(Floki.find(&1, "dt")) == "Price ID"))
 
-    assert Floki.find(active_plan_row, ".ax-summary-list-actions") != []
+    assert Floki.find(active_plan_row, ".ax-summary-list-actions") == []
+    assert Floki.find(review, "[data-ax-action-band] [phx-value-action_type='swap_plan']") != []
 
     review_assigns =
       SubscriptionPageScenarios.assigns!(
@@ -333,10 +327,9 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
           {unconfirmed, :unconfirmed}
         ] do
       [result] = Floki.find(document, "[data-role='subscription-action-result']")
-      assert Floki.attribute(result, "role") == ["status"]
-      assert Floki.attribute(result, "aria-live") == ["polite"]
+      assert Floki.attribute(result, "role") == [if(kind == :failed, do: "alert", else: "status")]
 
-      assert Floki.text(Floki.find(result, "[data-role='subscription-action-result-heading']"))
+      assert Floki.text(Floki.find(result, ".ax-notice-title"))
              |> String.trim() ==
                AccrueAdmin.Copy.Subscription.subscription_action_result_heading(kind)
 
@@ -344,6 +337,8 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
       assert Floki.find(result, "a") != []
     end
 
+    assert Floki.text(Floki.find(confirmed, ".ax-subscription-summary")) =~ "Canceled"
+    assert Floki.text(Floki.find(confirmed, ".ax-timeline")) =~ "Subscription canceled"
     assert Floki.text(pending) =~ "The subscription change remains pending"
     assert Floki.text(pending) =~ "Subscription change pending"
 
@@ -416,10 +411,8 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
     loaded_document =
       render_component(&SubscriptionLive.subscription_page/1, loaded) |> Floki.parse_document!()
 
-    assert Floki.text(unloaded_document) =~ "Open this section to load subscription activity."
-
-    assert Floki.text(unloaded_document) =~
-             "Open this section to load the escaped subscription payload."
+    assert Floki.find(unloaded_document, "[data-ax-lazy-activity] [phx-click='load_activity']") != []
+    assert Floki.text(loaded_document) =~ "No subscription activity recorded."
 
     assert Floki.find(unloaded_document, "#subscription-data") == []
     assert length(Floki.find(loaded_document, "#subscription-data")) == 1
@@ -454,25 +447,25 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
       |> Map.put(:quantity, 2)
 
     item_cases = [
-      {[], "-", false},
-      {[item], "12", true},
-      {[item, second_item], "14", false}
+      {[], [], false},
+      {[item], ["12"], true},
+      {[item, second_item], ["12", "2"], false}
     ]
 
-    for {items, quantity, has_single_quantity_summary?} <- item_cases do
+    for {items, quantities, has_single_quantity_summary?} <- item_cases do
       page_subscription = Map.put(subscription, :subscription_items, items)
       item_assigns = Map.put(assigns, :subscription, page_subscription)
       item_html = render_component(&SubscriptionLive.subscription_page/1, item_assigns)
       document = Floki.parse_document!(item_html)
 
       fields = Floki.find(document, "[data-ax-drill-section='billing-items'] .ax-field")
-      quantity_field = Enum.find(fields, &(Floki.text(Floki.find(&1, "dt")) == "Quantity"))
-      assert Floki.text(Floki.find(quantity_field, "dd")) == quantity
+      quantity_fields = Enum.filter(fields, &(Floki.text(Floki.find(&1, "dt")) =~ "quantity"))
+      assert Enum.map(quantity_fields, &Floki.text(Floki.find(&1, "dd"))) == quantities
 
       summary_labels =
-        Floki.find(document, "[data-ax-summary-list] dt") |> Enum.map(&Floki.text/1)
+        Floki.find(document, ".ax-subscription-summary dt") |> Enum.map(&Floki.text/1)
 
-      assert "Seats / quantity" in summary_labels == has_single_quantity_summary?
+      assert "Quantity" in summary_labels == has_single_quantity_summary?
     end
 
     assert_no_story_repo_queries()

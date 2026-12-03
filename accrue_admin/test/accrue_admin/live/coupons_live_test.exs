@@ -149,14 +149,16 @@ defmodule AccrueAdmin.CouponsLiveTest do
     :ok
   end
 
-  test "filters coupon rows and links to the dedicated promotion-code surface", %{conn: conn} do
+  test "filters coupon rows and keeps the collection header focused on coupons", %{conn: conn} do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
 
-    assert {:ok, _view, html} = live(conn, "/billing/coupons?q=Spring&valid=true")
+    assert {:ok, view, html} = live(conn, "/billing/coupons?q=Spring&valid=true")
 
     assert html =~ Copy.coupon_index_headline()
     assert html =~ "Spring 25"
-    assert html =~ Copy.coupon_kpi_label_promotion_codes()
+    assert has_element?(view, ~s(input[type="search"][name="q"][value="Spring"]))
+    refute html =~ Copy.coupon_kpi_label_promotion_codes()
+    refute has_element?(view, "[data-ax-page-header] a[href^='/billing/promotion-codes']")
     assert html =~ "/billing/coupons/"
     assert html =~ "/billing/promotion-codes"
     refute html =~ "Expired Deal"
@@ -247,7 +249,7 @@ defmodule AccrueAdmin.CouponsLiveTest do
     [table] = Floki.find(Floki.parse_document!(html), "#coupons")
     assert Floki.attribute(table, "data-ax-state") == ["unavailable"]
     assert html =~ "Coupons unavailable"
-    assert html =~ "Coupon records could not be loaded. Try again."
+    assert html =~ "Try again to load the coupon list."
     refute html =~ "History unavailable"
     refute html =~ "This history could not be loaded"
     refute html =~ ~s(data-role="empty-state")
@@ -328,28 +330,22 @@ defmodule AccrueAdmin.CouponsLiveTest do
            |> Enum.map(&(Floki.text(&1) |> String.trim())) == ["Showing 26 coupons"]
   end
 
-  test "catalog totals stay distinct from resolved coupon results and useful zeros", %{conn: conn} do
+  test "validity option counts show catalog totals alongside the matching result count", %{
+    conn: conn
+  } do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
 
     assert {:ok, _view, filtered_html} = live(conn, "/billing/coupons?view=all&q=Spring")
     filtered_document = Floki.parse_document!(filtered_html)
 
-    [catalog] = Floki.find(filtered_document, "dl.ax-stat-strip")
-    assert Floki.attribute(catalog, "aria-label") == ["Catalog totals"]
+    assert Floki.find(filtered_document, "dl.ax-stat-strip") == []
 
-    catalog_totals =
-      catalog
-      |> Floki.find(".ax-stat")
-      |> Enum.map(fn stat ->
-        label = stat |> Floki.find("dt") |> Floki.text() |> String.trim()
-        value = stat |> Floki.find("dd") |> Floki.text() |> String.trim()
-        {label, value}
-      end)
-
-    assert catalog_totals == [
-             {"All catalog coupons", "2"},
-             {"Coupons marked valid locally", "1"},
-             {"Catalog promotion codes", "1"}
+    assert filtered_document
+           |> Floki.find(".ax-segmented-flat[aria-label='Validity'] label span")
+           |> Enum.map(&(Floki.text(&1) |> String.trim())) == [
+             "All (2)",
+             "Valid (1)",
+             "Invalid (1)"
            ]
 
     assert filtered_document
@@ -371,7 +367,7 @@ defmodule AccrueAdmin.CouponsLiveTest do
     assert filtered_empty_html =~ ~s(data-ax-state="filtered-empty")
     assert filtered_empty_html =~ ~s(data-ax-clear-all)
     refute filtered_empty_html =~ "Showing 0 coupons"
-    assert Floki.find(filtered_empty_document, "dl.ax-stat-strip") != []
+    assert Floki.find(filtered_empty_document, "dl.ax-stat-strip") == []
 
     insert_coupon(%{name: "Boundary coupon", processor_id: "coupon_boundary", valid: false})
     insert_coupon(%{name: "Shared offer", processor_id: "coupon_duplicate_one", valid: true})
@@ -628,7 +624,7 @@ defmodule AccrueAdmin.CouponsLiveTest do
   test "coupon detail links retain the validated query and validity lens", %{conn: conn} do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
 
-    assert {:ok, _view, html} = live(conn, "/billing/coupons?q=Spring&valid=true")
+    assert {:ok, view, html} = live(conn, "/billing/coupons?q=Spring&valid=true")
 
     href =
       html
@@ -662,7 +658,7 @@ defmodule AccrueAdmin.CouponsLiveTest do
 
     assert {:ok, _view, html} = live(conn, contract.route)
 
-    assert html =~ ~s(data-ax-filter-chips)
+    refute html =~ ~s(data-ax-filter-chips)
 
     assert html
            |> Floki.parse_document!()
@@ -672,7 +668,7 @@ defmodule AccrueAdmin.CouponsLiveTest do
     assert html =~ ~s(data-ax-result-count)
     assert html =~ "Showing"
     assert html =~ "coupons"
-    assert html =~ ~s(data-ax-clear-all)
+    refute html =~ ~s(data-ax-clear-all)
   end
 
   test "All and Valid coupon lenses each expose one selected state", %{conn: conn} do
@@ -772,7 +768,7 @@ defmodule AccrueAdmin.CouponsLiveTest do
     assert {:ok, _view, filtered_html} =
              live(
                filtered_conn,
-               contract.route <> "?org=#{org_slug}&view=all&q=___phase197_no_coupon___"
+               contract.route <> "?org=#{org_slug}&valid=true&q=___phase197_no_coupon___"
              )
 
     assert_empty_recovery(

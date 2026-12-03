@@ -16,12 +16,14 @@ defmodule AccrueAdmin.Components.Timeline do
   attr(:label, :string, default: "Timeline")
   attr(:empty_label, :string, default: "No events yet")
   attr(:class, :string, default: nil)
-  attr(:variant, :atom, values: [:default, :activity], default: :default)
+  attr(:variant, :atom, values: [:default, :activity, :compact], default: :default)
   attr(:id_suffix, :string, default: "")
+  attr(:show_zone, :boolean, default: true)
+  slot(:details)
 
   def timeline(assigns) do
     ~H"""
-    <section class={["ax-timeline", @class, @variant == :activity && "ax-dashboard-activity"]} aria-label={@label}>
+    <section class={["ax-timeline", @class, @variant == :activity && "ax-dashboard-activity", @variant == :compact && "ax-timeline-compact"]} aria-label={@label}>
       <ol :if={@items != []} class="ax-timeline-list">
         <li :for={item <- @items} class={["ax-timeline-item", Map.has_key?(item, :event_type) && "ax-timeline-item-with-icon"]}>
           <span :if={Map.has_key?(item, :event_type)} class="ax-timeline-marker" aria-hidden="true">
@@ -32,22 +34,26 @@ defmodule AccrueAdmin.Components.Timeline do
           <div class={["ax-timeline-card", Map.get(item, :subject_id) && "ax-timeline-record"]}>
             <div class="ax-timeline-header">
               <div>
-                <p class={if(@variant == :activity, do: "ax-activity-event", else: "ax-label")}>
-                  <a
-                    :if={title_link?(item)}
-                    class="ax-link ax-timeline-title-link"
-                    href={item.href}
-                    aria-label={"Open #{Map.get(item, :title, "billing")} event #{Map.get(item, :id, "")}"}
-                  ><%= Map.get(item, :title, "Event") %></a>
-                  <span :if={!title_link?(item)}><%= Map.get(item, :title, "Event") %></span>
-                  <span :if={@variant == :activity && Map.get(item, :subject_reference)} class="ax-activity-subject">
-                    <%= item.subject_reference %>
-                  </span>
-                </p>
+                <div class="ax-timeline-heading">
+                  <p class={if(@variant == :activity, do: "ax-activity-event", else: "ax-label")}>
+                    <a
+                      :if={title_link?(item)}
+                      class="ax-link ax-timeline-title-link"
+                      href={item.href}
+                      aria-label={"Open #{Map.get(item, :title, "billing")} event #{Map.get(item, :id, "")}"}
+                    ><%= Map.get(item, :title, "Event") %></a>
+                    <span :if={!title_link?(item)}><%= Map.get(item, :title, "Event") %></span>
+                    <span :if={@variant == :activity && Map.get(item, :subject_reference)} class="ax-activity-subject">
+                      <%= item.subject_reference %>
+                    </span>
+                  </p>
+                  <p :if={@variant == :compact && Map.get(item, :body)} class="ax-body"><%= item.body %></p>
+                </div>
                 <Timestamp.timestamp
                   :if={match?(%DateTime{}, Map.get(item, :at))}
                   value={Map.get(item, :at)}
                   id={item_id("timestamp", item, @id_suffix)}
+                  show_zone={@show_zone}
                 />
                 <time
                   :if={Map.get(item, :at) && not match?(%DateTime{}, Map.get(item, :at))}
@@ -63,11 +69,15 @@ defmodule AccrueAdmin.Components.Timeline do
               <.event_facts item={item} id_suffix={@id_suffix} />
             </details>
             <.event_facts :if={@variant == :default && event_facts?(item)} item={item} id_suffix={@id_suffix} />
-            <p :if={Map.get(item, :body)} class="ax-body"><%= Map.get(item, :body) %></p>
+            <p :if={@variant != :compact && Map.get(item, :body)} class="ax-body"><%= Map.get(item, :body) %></p>
 
             <details :if={Map.get(item, :details)} class="ax-timeline-details" open={Map.get(item, :expanded, false)}>
               <summary><%= Map.get(item, :details_label, "Inspect details") %></summary>
-              <pre><%= Map.get(item, :details) %></pre>
+              <%= if @details == [] do %>
+                <pre><%= Map.get(item, :details) %></pre>
+              <% else %>
+                <%= render_slot(@details, item) %>
+              <% end %>
             </details>
 
             <div :if={Map.get(item, :meta)} class="ax-timeline-meta"><%= Map.get(item, :meta) %></div>

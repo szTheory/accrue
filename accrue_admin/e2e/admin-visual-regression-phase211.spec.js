@@ -245,10 +245,7 @@ test.describe("Phase 211 visual regression", () => {
         await expect(detail).toContainText("E2E Phase 191 株式会社 Café Boundary Customer");
         await expect(detail).toContainText("100,000");
         await expect(detail).toContainText("Open");
-        const menu = page.locator("[data-ax-action-overflow-menu]").first();
-        await expect(menu).toBeVisible();
-        await menu.locator("summary").click();
-        await page.getByRole("menuitem", { name: /Void invoice/i }).first().click();
+        await detail.locator("[data-ax-action-band]").getByRole("button", { name: /Void invoice/i }).click();
         const drawer = page.locator("#ax-overlay-root [data-presentation='drawer']:visible").first();
         await expect(drawer).toBeVisible();
         await drawer.locator('[data-role="void-form"]').evaluate((form) => form.requestSubmit());

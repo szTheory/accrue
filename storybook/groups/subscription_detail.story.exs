@@ -16,27 +16,26 @@ defmodule AccrueAdmin.Storybook.Groups.SubscriptionDetail do
 
   def function, do: &__MODULE__.subscription_detail_story/1
 
-  def template, do: PreviewSurface.variation_template()
+  def template, do: PreviewSurface.variation_template(width: :full)
 
-  # This subscription preview needs the full Storybook content width for the
-  # production three-column facts layout; keep source code below the preview.
+  # Let the summary reflow at the available width and keep the source below it.
   def layout, do: :one_column
 
   def variations do
     [
-      variation(:active, :active, "Active Cadence subscription"),
+      variation(:active, :active, "Active subscription"),
       variation(
         :scheduled_cancellation,
         :scheduled_cancellation,
-        "Scheduled cancellation with a supported resume action"
+        "Cancellation scheduled at the end of the current period"
       ),
       variation(
         :incomplete_evidence,
         :incomplete_evidence,
-        "Active subscription with incomplete billing projections"
+        "Price and billing period unavailable"
       ),
-      variation(:braintree_pruned, :braintree_pruned, "Braintree action-pruned compatibility ID"),
-      variation(:dunning_active, :dunning_active, "Dunning-active compatibility ID")
+      variation(:braintree_pruned, :braintree_pruned, "Subscription managed through Braintree"),
+      variation(:dunning_active, :dunning_active, "Past-due subscription in payment recovery")
     ]
   end
 

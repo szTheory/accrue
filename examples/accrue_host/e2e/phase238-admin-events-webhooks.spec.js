@@ -116,7 +116,7 @@ async function assertCurrentAdminAssets(page, testInfo) {
 async function assertCorrectedInvoiceActionSpacing(page, fixture) {
   await page.goto(`/admin/invoices/${fixture.invoice_id}?${orgQuery(fixture)}`, { waitUntil: "domcontentloaded" });
   await waitForLiveView(page);
-  const actionBand = page.locator(".ax-detail-action-band .ax-page-actions");
+  const actionBand = page.locator(".ax-summary-actions");
   await expect(actionBand).toBeVisible();
   const spacing = await actionBand.evaluate((element) => ({
     gap: getComputedStyle(element).gap,

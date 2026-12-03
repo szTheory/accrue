@@ -5,7 +5,7 @@ defmodule AccrueAdmin.Live.CouponsLive do
 
   import Ecto.Query
 
-  alias Accrue.Billing.{Coupon, PromotionCode}
+  alias Accrue.Billing.Coupon
   alias Accrue.Repo
 
   alias AccrueAdmin.Components.{
@@ -14,8 +14,7 @@ defmodule AccrueAdmin.Live.CouponsLive do
     FilterChipBar,
     FlashGroup,
     IdBadge,
-    PageHeader,
-    StatStrip
+    PageHeader
   }
 
   alias AccrueAdmin.Components.Timestamp
@@ -46,14 +45,6 @@ defmodule AccrueAdmin.Live.CouponsLive do
         scoped_path(
           admin["mount_path"] || "/billing",
           "/coupons",
-          socket.assigns.current_owner_scope
-        )
-      )
-      |> assign(
-        :promotion_codes_path,
-        scoped_path(
-          admin["mount_path"] || "/billing",
-          "/promotion-codes",
           socket.assigns.current_owner_scope
         )
       )
@@ -134,7 +125,6 @@ defmodule AccrueAdmin.Live.CouponsLive do
     assigns =
       assigns
       |> Map.put_new(:summary_error?, false)
-      |> Map.put_new(:storybook_static_sample?, false)
 
     ~H"""
     <AppShell.app_shell
@@ -158,7 +148,7 @@ defmodule AccrueAdmin.Live.CouponsLive do
           role="alert"
         >
           <p class="ax-empty-title">Coupons unavailable</p>
-          <p class="ax-body">Coupon catalog totals could not be loaded. Retry to continue.</p>
+          <p class="ax-body">Try again to load the coupon list.</p>
           <button
             type="button"
             phx-click="retry-coupon-summary"
@@ -174,9 +164,10 @@ defmodule AccrueAdmin.Live.CouponsLive do
           module={DataTable}
           row_label={Copy.coupons_list_result_label_pair()}
           unavailable_title="Coupons unavailable"
-          unavailable_copy="Coupon records could not be loaded. Try again."
+          unavailable_copy="Try again to load the coupon list."
           id="coupons"
-          query_module={Coupons}
+          query_module={assigns[:storybook_query_module] || Coupons}
+          static_preview?={assigns[:storybook_header_preview?] == true}
           current_owner_scope={@current_owner_scope}
           path={@table_path}
           params={@params}
@@ -201,7 +192,8 @@ defmodule AccrueAdmin.Live.CouponsLive do
             %{label: Copy.coupon_table_column_redeem_by(), render: &redeem_by_summary(&1, :card)},
             %{label: Copy.coupon_table_column_redemptions(), render: &redemption_summary/1}
           ]}
-          filter_fields={coupon_filter_fields()}
+          filter_fields={coupon_filter_fields(@summary)}
+          show_empty_clear={!first_run_empty?(@summary)}
           empty_action_href={if empty_reason(@params, @summary) == "queue", do: clear_all_href(@params, @table_path), else: @table_path}
           empty_action_label={if empty_reason(@params, @summary) == "queue", do: "View all " <> elem(Copy.coupons_list_result_label_pair(), 1), else: "Reset filters"}
           empty_title={empty_title(@params, @summary)}
@@ -210,14 +202,7 @@ defmodule AccrueAdmin.Live.CouponsLive do
           filtered_empty_copy={empty_copy(@params, @summary)}
         >
           <:list_status :let={status}>
-            <FilterChipBar.filter_chip_bar
-              compact={true}
-              items={coupon_lens_chips(@params, @table_path)}
-              label="Coupon view"
-              result_count={status.result_count}
-              result_label={Copy.coupons_list_result_label_pair()}
-              clear_all_label={Copy.data_table_clear_filters_label()}
-            />
+            <FilterChipBar.result_count count={status.result_count} labels={Copy.coupons_list_result_label_pair()} />
           </:list_status>
         </.live_component>
       </section>
@@ -243,13 +228,7 @@ defmodule AccrueAdmin.Live.CouponsLive do
       total_count: Repo.aggregate(Coupon, :count, :id),
       valid_count: Coupon |> where([coupon], coupon.valid == true) |> Repo.aggregate(:count, :id),
       invalid_count:
-        Coupon |> where([coupon], coupon.valid == false) |> Repo.aggregate(:count, :id),
-      promotion_code_count: Repo.aggregate(PromotionCode, :count, :id),
-      redeemed_count:
-        Coupon
-        |> select([coupon], coalesce(sum(coupon.times_redeemed), 0))
-        |> Repo.one()
-        |> Kernel.||(0)
+        Coupon |> where([coupon], coupon.valid == false) |> Repo.aggregate(:count, :id)
     }
   end
 
@@ -263,14 +242,8 @@ defmodule AccrueAdmin.Live.CouponsLive do
     %{
       total_count: 0,
       valid_count: 0,
-      invalid_count: 0,
-      promotion_code_count: 0,
-      redeemed_count: 0
+      invalid_count: 0
     }
-  end
-
-  defp catalog_totals_present?(summary) do
-    summary.total_count > 0 or summary.valid_count > 0 or summary.promotion_code_count > 0
   end
 
   defp coupon_link(row, mount_path, owner_scope, params, presentation) do
@@ -350,25 +323,29 @@ defmodule AccrueAdmin.Live.CouponsLive do
 
   defp redeem_by_summary(_row, _presentation), do: Copy.coupon_redeem_by_no_expiry()
 
-  defp coupon_filter_fields do
+  defp coupon_filter_fields(summary) do
     [
       %{
         id: :q,
+        type: :search,
         label: Copy.coupon_filter_label_search(),
-        placeholder: Copy.coupon_filter_label_search()
+        placeholder: "Coupon name or ID"
       },
       %{
         id: :valid,
         label: Copy.coupon_filter_label_validity(),
         type: :segmented,
         options: [
-          {"", "All"},
-          {"true", Copy.coupon_filter_option_valid()},
-          {"false", Copy.coupon_filter_option_invalid()}
+          {"", validity_option("All", summary, :total_count)},
+          {"true", validity_option(Copy.coupon_filter_option_valid(), summary, :valid_count)},
+          {"false", validity_option(Copy.coupon_filter_option_invalid(), summary, :invalid_count)}
         ]
       }
     ]
   end
+
+  defp validity_option(label, nil, _key), do: label
+  defp validity_option(label, summary, key), do: "#{label} (#{Map.fetch!(summary, key)})"
 
   defp filter_params(params) do
     params
@@ -376,33 +353,6 @@ defmodule AccrueAdmin.Live.CouponsLive do
     |> Coupons.encode_filter()
     |> Map.new(fn {key, value} -> {to_string(key), to_string(value)} end)
   end
-
-  defp coupon_lens_chips(params, table_path) do
-    filter_chips =
-      params
-      |> filter_params()
-      |> Enum.reject(fn {key, value} -> key == "valid" and value == @default_valid end)
-      |> Enum.map(fn {key, value} ->
-        %{
-          id: String.to_atom(key),
-          label: filter_chip_label(key),
-          value: filter_chip_value(key, value),
-          tone: :slate,
-          active: true,
-          remove_href: AccrueAdmin.DataTableNav.merge_query(table_path, %{key => nil})
-        }
-      end)
-
-    filter_chips
-  end
-
-  defp filter_chip_label("q"), do: Copy.coupon_filter_label_search()
-  defp filter_chip_label("valid"), do: Copy.coupon_filter_label_validity()
-  defp filter_chip_label(key), do: humanize(key)
-
-  defp filter_chip_value("valid", "true"), do: Copy.coupon_filter_option_valid()
-  defp filter_chip_value("valid", "false"), do: Copy.coupon_filter_option_invalid()
-  defp filter_chip_value(_key, value), do: value
 
   defp clear_all_href(_params, table_path) do
     AccrueAdmin.DataTableNav.merge_query(table_path, %{
@@ -423,7 +373,7 @@ defmodule AccrueAdmin.Live.CouponsLive do
   defp empty_reason(params, summary) do
     cond do
       phase197_loading_fixture?(params) -> nil
-      first_run_empty?(params, summary) -> "first-run"
+      first_run_empty?(summary) -> "first-run"
       default_valid_active?(params) -> "queue"
       filter_active?(params) -> "filter"
       true -> nil
@@ -438,15 +388,15 @@ defmodule AccrueAdmin.Live.CouponsLive do
   end
 
   defp empty_copy(params, summary) do
-    params
-    |> empty_state(summary)
-    |> list_state_copy()
-    |> Map.fetch!(:body)
+    case empty_state(params, summary) do
+      :queue_empty -> nil
+      state -> list_state_copy(state).body
+    end
   end
 
   defp empty_state(params, summary) do
     cond do
-      first_run_empty?(params, summary) -> :first_run_empty
+      first_run_empty?(summary) -> :first_run_empty
       default_valid_active?(params) -> :queue_empty
       filter_active?(params) -> :filtered_empty
       true -> :first_run_empty
@@ -455,11 +405,12 @@ defmodule AccrueAdmin.Live.CouponsLive do
 
   defp list_state_copy(state), do: Copy.resource_state_copy(:coupons, state)
 
-  defp first_run_empty?(params, summary),
-    do: Map.get(params, "view") == "all" and summary.total_count == 0 and !filter_active?(params)
+  defp first_run_empty?(summary), do: summary.total_count == 0
 
   defp default_valid_active?(params),
-    do: Map.get(params, "valid") == @default_valid and Map.get(params, "view") != "all"
+    do:
+      Map.get(params, "valid") == @default_valid and Map.get(params, "view") != "all" and
+        not Map.has_key?(filter_params(params), "q")
 
   defp build_default_params(%{mode: :organization, organization_slug: slug}, valid)
        when is_binary(slug) do
@@ -505,13 +456,6 @@ defmodule AccrueAdmin.Live.CouponsLive do
 
   defp scoped_path(mount_path, suffix, _owner_scope), do: mount_path <> suffix
 
-  defp humanize(value) when is_binary(value) do
-    value
-    |> String.replace("_", " ")
-    |> String.split()
-    |> Enum.map_join(" ", &String.capitalize/1)
-  end
-
   defp default_brand do
     %{app_name: "Billing", logo_url: nil, accent_hex: "#5D79F6", accent_contrast_hex: "#FAFBFC"}
   end
@@ -522,36 +466,15 @@ defmodule AccrueAdmin.Live.CouponsLive do
     <PageHeader.page_header
       title={Copy.coupons_list_heading()}
     >
-      <:actions>
-        <a href={@promotion_codes_path} class="ax-link">Promotion codes</a>
-      </:actions>
-
-      <:stat_strip>
-        <StatStrip.stat_strip
-          :if={!@summary_error? and catalog_totals_present?(@summary)}
-          label={Copy.coupon_index_kpi_section_aria_label()}
-        >
-          <:stat label={Copy.coupon_kpi_label_coupons()} value={Integer.to_string(@summary.total_count)} />
-          <:stat
-            label={Copy.coupon_kpi_label_valid()}
-            value={Integer.to_string(@summary.valid_count)}
-          />
-          <:stat
-            label={Copy.coupon_kpi_label_promotion_codes()}
-            value={Integer.to_string(@summary.promotion_code_count)}
-          />
-        </StatStrip.stat_strip>
-      </:stat_strip>
-
-      <:filter_toolbar :if={!@storybook_static_sample?}>
+      <:filter_toolbar>
         <DataTable.filter_toolbar
           static_preview?={assigns[:storybook_header_preview?] == true}
           id="coupons"
-          filter_fields={coupon_filter_fields()}
+          filter_fields={coupon_filter_fields(if @summary_error?, do: nil, else: @summary)}
           filter_params={filter_params(@params)}
           path={@table_path}
           clear_href={@table_path}
-          clear_visible={filter_active?(@params)}
+          clear_visible={filter_active?(@params) and !default_valid_active?(@params) and !first_run_empty?(@summary)}
         />
       </:filter_toolbar>
     </PageHeader.page_header>

@@ -39,7 +39,7 @@ defmodule AccrueAdmin.Storybook.Components.PageHeader do
      "success"},
     {:customers, Copy.customers_list_heading(), CustomersLive,
      AdminCatalogCustomerBillingScenarios, "screen.customer.collection", "default"},
-    {:stat_strip, Copy.subscriptions_index_breadcrumb(), SubscriptionsLive,
+    {:subscriptions, Copy.subscriptions_index_breadcrumb(), SubscriptionsLive,
      AdminCatalogCustomerBillingScenarios, "screen.subscription.collection", "default"},
     {:invoices, Copy.invoices_list_heading(), InvoicesLive, AdminCatalogBillingRecordsScenarios,
      "screen.invoice.collection", "default"},

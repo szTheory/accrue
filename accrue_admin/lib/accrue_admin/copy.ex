@@ -17,6 +17,10 @@ defmodule AccrueAdmin.Copy do
   alias AccrueAdmin.Copy.PromotionCode
   alias AccrueAdmin.Copy.Subscription
 
+  @doc "Adds a known count to a collection filter label."
+  def counted_filter_label(label, count) when is_integer(count), do: "#{label} (#{count})"
+  def counted_filter_label(label, nil), do: label
+
   @spec global_search_no_results_copy(String.t()) :: String.t()
   def global_search_no_results_copy(query) do
     normalized_query = normalize_search_query(query)
@@ -108,10 +112,10 @@ defmodule AccrueAdmin.Copy do
       singular: "webhook delivery",
       plural: "webhook deliveries",
       first_run: "signed processor events are recorded",
-      first_run_heading: "No webhook deliveries yet.",
-      first_run_body: "Deliveries appear after signed processor events are recorded.",
+      first_run_heading: "No webhook deliveries in this mode.",
+      first_run_body: "Deliveries appear here after Accrue records events in this mode.",
       queue: "No webhook deliveries need replay.",
-      queue_next: "View all webhook deliveries to inspect the full delivery log.",
+      queue_next: "Change the status filter to see other deliveries.",
       filtered_heading: "No webhook deliveries match these filters.",
       filtered_body: "Change the status or event type, or reset the filters.",
       loading_heading: "Loading webhook deliveries.",
@@ -135,11 +139,11 @@ defmodule AccrueAdmin.Copy do
       plural: "coupons",
       first_run: "coupon definitions are projected locally",
       first_run_heading: "No coupons yet.",
-      first_run_body: "Coupons appear after discount definitions sync locally.",
+      first_run_body: "Coupons from your payment provider will appear here once they sync.",
       queue: "No valid coupons.",
       queue_next: "View all coupons to inspect invalid or expired definitions.",
       filtered_heading: "No coupons match these filters.",
-      filtered_body: "Try a different search or reset the filters.",
+      filtered_body: "Check the name or ID, or reset the filters.",
       loading_heading: "Loading coupons.",
       loading_body: "Loading coupons from the local billing projection."
     },
@@ -449,20 +453,13 @@ defmodule AccrueAdmin.Copy do
   defdelegate coupon_kpi_label_redemptions(), to: Coupon
   defdelegate coupon_detail_section_promotion_codes_eyebrow(), to: Coupon
   defdelegate coupon_detail_section_codes_heading(), to: Coupon
+  defdelegate coupon_detail_promotion_codes_description(), to: Coupon
   defdelegate coupon_detail_promotion_codes_empty(), to: Coupon
   defdelegate coupon_detail_section_projection_eyebrow(), to: Coupon
   defdelegate coupon_detail_section_projection_heading(), to: Coupon
   defdelegate coupon_detail_label_duration(), to: Coupon
   defdelegate coupon_detail_label_currency(), to: Coupon
   defdelegate coupon_detail_label_processor(), to: Coupon
-  defdelegate coupon_json_payload_label(), to: Coupon
-  defdelegate coupon_lazy_activity_heading(), to: Coupon
-  defdelegate coupon_lazy_activity_label(), to: Coupon
-  defdelegate coupon_lazy_activity_prompt(), to: Coupon
-  defdelegate coupon_lazy_activity_empty_label(), to: Coupon
-  defdelegate coupon_lazy_activity_empty_body(), to: Coupon
-  defdelegate coupon_lazy_raw_data_heading(), to: Coupon
-  defdelegate coupon_lazy_raw_data_prompt(), to: Coupon
   defdelegate coupon_kpi_meta_redemptions_cap(), to: Coupon
   defdelegate coupon_kpi_meta_promotion_codes_linked(), to: Coupon
   defdelegate coupon_kpi_label_redeem_by(), to: Coupon
@@ -944,15 +941,15 @@ defmodule AccrueAdmin.Copy do
 
   def webhooks_list_subtitle, do: "Inspect webhook deliveries that need operator action."
 
-  def webhooks_list_first_run_empty_title, do: "No webhook deliveries yet."
+  def webhooks_list_first_run_empty_title, do: "No webhook deliveries in this mode."
 
   def webhooks_list_first_run_empty_body,
-    do: "Deliveries appear after signed processor events are recorded."
+    do: "Deliveries appear here after Accrue records events in this mode."
 
   def webhooks_list_queue_empty_title, do: "No webhook deliveries need replay."
 
   def webhooks_list_queue_empty_body,
-    do: "View all deliveries to inspect the full delivery log."
+    do: "Change the status filter to see other deliveries."
 
   def webhooks_list_filtered_empty_title, do: "No webhook deliveries match these filters."
 
@@ -961,13 +958,13 @@ defmodule AccrueAdmin.Copy do
 
   def webhooks_list_loading_label, do: "Loading webhook deliveries."
 
-  def webhooks_list_default_lens_label, do: "Needs replay"
-
-  def webhooks_list_all_lens_label, do: "All deliveries"
-
   def webhooks_list_result_label_pair, do: {"webhook delivery", "webhook deliveries"}
 
   defdelegate webhook_replay_drawer_title(), to: Locked, as: :replay_drawer_title
+
+  def webhook_replay_consequence,
+    do: "This queues another delivery attempt."
+
   defdelegate webhook_replay_step_up_unavailable(), to: Locked, as: :replay_step_up_unavailable
 
   defdelegate webhook_replay_unavailable_status(status),
@@ -1040,9 +1037,7 @@ defmodule AccrueAdmin.Copy do
 
   def charge_prepare_refund_warning, do: "Prepare a refund before confirming."
 
-  def charge_refund_preview_note, do: "Preview only"
-
-  def charge_refund_result_example_label, do: "View refund result example"
+  def charge_refund_confirm_label, do: "Confirm refund"
 
   def charge_refund_confirm_message(opts) do
     charge_id = option(opts, :charge_id, "this charge")
@@ -1323,11 +1318,6 @@ defmodule AccrueAdmin.Copy do
   def webhooks_index_filtered_empty_copy,
     do: "Change or reset the status, event type, or live-mode filters."
 
-  @doc "Helper line above the webhooks table — plain-language JTBD framing."
-  def webhooks_retry_selected_helper,
-    do:
-      "Failed and dead webhook deliveries land here. Select deliveries to review and queue eligible ones for replay."
-
   @doc "Primary selection action on the webhooks list."
   def webhooks_retry_selected_label, do: "Replay selected deliveries"
 
@@ -1425,12 +1415,45 @@ defmodule AccrueAdmin.Copy do
   @doc "Default challenge body when none is supplied."
   def step_up_default_challenge_message, do: "Confirm your identity to continue."
 
+  def step_up_code_prompt, do: "Enter the code from your authenticator app."
+  def step_up_password_prompt, do: "Enter your password to continue."
+
+  def step_up_error(:invalid_code),
+    do: "That code is incorrect. Check your authenticator app and try again."
+
+  def step_up_error(:expired_code),
+    do: "That code has expired. Enter the new code from your authenticator app."
+
+  def step_up_error(:invalid_password), do: "That password is incorrect. Try again."
+  def step_up_error(:invalid_assertion), do: "The security key could not be verified. Try again."
+  def step_up_error(reason) when is_binary(reason), do: reason
+  def step_up_error(reason), do: "Step-up verification failed: #{inspect(reason)}"
+
   @doc "Step-up dismiss control label."
   def step_up_cancel_label, do: "Cancel"
 
   def customers_index_table_caption, do: "Customers"
 
-  def webhooks_index_table_caption, do: "Replay, inspect, and trace webhook delivery"
+  def webhook_replay_queued_notice do
+    %{
+      kind: :info,
+      title: "Replay queued",
+      message: "Check Webhook activity for the next delivery attempt."
+    }
+  end
+
+  def webhook_delivery_status_label(:dead), do: "Retries exhausted"
+
+  def webhook_delivery_status_label(status) when is_atom(status),
+    do: status |> Atom.to_string() |> String.replace("_", " ") |> String.capitalize()
+
+  def webhook_endpoint_label(:connect, _processor), do: "Stripe Connect"
+  def webhook_endpoint_label(:default, "stripe"), do: "Stripe account"
+  def webhook_endpoint_label(:default, "braintree"), do: "Braintree"
+  def webhook_endpoint_label(:default, _processor), do: "Primary"
+  def webhook_endpoint_label(_endpoint, _processor), do: "Unknown endpoint"
+
+  def webhooks_index_table_caption, do: "Webhook deliveries"
 
   # --- Operator dashboard (DashboardLive) — Phase 35, OPS-05
 

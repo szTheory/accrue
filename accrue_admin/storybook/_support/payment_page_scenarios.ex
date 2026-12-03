@@ -3,6 +3,7 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
 
   alias Accrue.Billing.{Charge, Refund}
   alias AccrueAdmin.ScopedPath
+  alias AccrueAdmin.Components.MoneyFormatter
   alias AccrueAdmin.Storybook.AdminCatalogStory
   alias AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios
 
@@ -71,6 +72,23 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
     }
   end
 
+  def previous_payment_fixture do
+    previous_at = ~U[2026-09-28 14:12:13.000000Z]
+
+    %{
+      payment_fixture()
+      | id: "fa55dba3-c727-478a-90b2-c90115745206",
+        processor_id: "ch_3Q7cH6pL2mV9rK8sT4nD",
+        amount_cents: 9_480,
+        data: %{"created" => DateTime.to_unix(previous_at)},
+        inserted_at: previous_at,
+        stripe_fee_amount_minor: 305,
+        fees_settled_at: ~U[2026-09-29 12:00:00Z],
+        last_stripe_event_ts: previous_at,
+        last_stripe_event_id: "evt_1R8mK4pQ7vL2nT6hC9dN"
+    }
+  end
+
   @doc "Returns the static-review attribution for a supported payment story."
   def attributes(scenario) when scenario in @scenarios,
     do: Map.put(@attribution, :scenario, scenario)
@@ -117,6 +135,11 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
       timeline_events_loaded?: false,
       raw_json_loaded?: false,
       pending_refund: pending_refund,
+      storybook_refund_request:
+        if(scenario == :review_refund,
+          do:
+            refund_request_preview(pending_refund, :partial_refund, refund_result_example_href())
+        ),
       storybook_refund_action_href: refund_action_href(),
       storybook_refund_result_example_href: refund_result_example_href(),
       refund_drawer_open?: refund_drawer_open?(scenario),
@@ -128,7 +151,36 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
   end
 
   def refund_action_href,
-    do: AdminCatalogStory.catalog_story_href("screen.payment.detail", %{"tab" => "review_refund"})
+    do:
+      AdminCatalogStory.catalog_story_href("screen.payment.detail", %{"tab" => "review_refund"}) <>
+        "#refund-request"
+
+  def refund_request_preview(pending_refund, scenario, confirmation_href) do
+    amount =
+      case scenario do
+        :remaining_balance ->
+          nil
+
+        :amount_over_balance ->
+          MoneyFormatter.decimal_input(
+            pending_refund.reviewed_amount_minor,
+            pending_refund.currency
+          )
+
+        :decimal_amount ->
+          "31.605"
+
+        :partial_refund ->
+          MoneyFormatter.decimal_input(pending_refund.amount_minor, pending_refund.currency)
+      end
+
+    %{
+      amount: amount,
+      reason: if(scenario != :remaining_balance, do: pending_refund.reason),
+      confirmation_href: confirmation_href,
+      show_error?: scenario in [:amount_over_balance, :decimal_amount]
+    }
+  end
 
   def refund_result_example_href(story_root \\ "..") do
     "screen.payment.detail"
@@ -309,19 +361,16 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
     |> Map.put(:inserted_at, @prior_refund_time)
   end
 
-  defp refund_outcome(scenario, charge, _customer, [refund | _prior_refunds])
+  defp refund_outcome(scenario, _charge, _customer, [refund | _prior_refunds])
        when scenario in [:result_confirmed, :result_pending] do
     kind = if refund.status == :succeeded, do: :created, else: :pending
 
     %{
       kind: kind,
       status: refund.status,
-      payment_identity: charge.processor_id || charge.id,
-      payment_record_id: charge.id,
+      refund_id: refund.id,
       requested_amount_minor: refund.amount_minor,
-      requested_currency: refund.currency,
-      recorded_amount_minor: refund.amount_minor,
-      recorded_currency: refund.currency
+      requested_currency: refund.currency
     }
   end
 
@@ -333,12 +382,8 @@ defmodule AccrueAdmin.Storybook.PaymentPageScenarios do
     %{
       kind: kind,
       status: kind,
-      payment_identity: action.charge_identity,
-      payment_record_id: action.charge_id,
       requested_amount_minor: action.amount_minor,
-      requested_currency: action.currency,
-      recorded_amount_minor: nil,
-      recorded_currency: action.currency
+      requested_currency: action.currency
     }
   end
 

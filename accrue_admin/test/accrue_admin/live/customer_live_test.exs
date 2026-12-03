@@ -207,7 +207,18 @@ defmodule AccrueAdmin.CustomerLiveTest do
     subscription |> Ecto.Changeset.change(processor_id: nil) |> TestRepo.update!()
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
     {:ok, view, _html} = live(conn, "/billing/customers/#{customer.id}?tab=subscriptions")
-    assert has_element?(view, ~s(section[aria-label="Customer record sets"] a), subscription.id)
+    records = ~s(section[aria-label="Customer record sets"])
+
+    assert has_element?(
+             view,
+             ~s(#{records} .ax-id-badge-plain[data-clipboard-text="#{subscription.id}"])
+           )
+
+    assert has_element?(
+             view,
+             ~s(#{records} a[aria-label="View subscription #{subscription.id}"]),
+             "View subscription"
+           )
   end
 
   test "billed organization name comes only from a matching authorized organization context", %{
@@ -532,8 +543,10 @@ defmodule AccrueAdmin.CustomerLiveTest do
       |> Floki.parse_document!()
       |> Floki.find("a")
       |> Enum.find_value(fn node ->
-        if Floki.text(node) =~ subscription.processor_id,
-          do: Floki.attribute(node, "href") |> List.first()
+        if Floki.attribute(node, "aria-label") == [
+             "View subscription #{subscription.processor_id}"
+           ],
+           do: Floki.attribute(node, "href") |> List.first()
       end)
 
     params = href |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
@@ -732,8 +745,9 @@ defmodule AccrueAdmin.CustomerLiveTest do
       duplicate_hrefs =
         html
         |> Floki.parse_document!()
+        |> Floki.find(".ax-list-row")
+        |> Enum.filter(fn row -> Floki.text(row) =~ visible_label end)
         |> Floki.find("a.ax-link")
-        |> Enum.filter(fn node -> String.trim(Floki.text(node)) == visible_label end)
         |> Enum.map(&(Floki.attribute(&1, "href") |> hd()))
 
       assert length(duplicate_hrefs) == 2

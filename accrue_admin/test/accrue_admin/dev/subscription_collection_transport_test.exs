@@ -133,7 +133,7 @@ defmodule AccrueAdmin.Dev.SubscriptionCollectionTransportTest do
           assert html =~ "No subscriptions yet."
           assert html =~ "Subscriptions appear after a customer completes checkout."
           assert Floki.find(Floki.parse_document!(html), "tbody > tr[data-row-id]") == []
-          assert subscription_summary_count(html) == "0"
+          assert all_subscriptions_label(html) == "All subscriptions (0)"
 
         "filtered_empty" ->
           assert html =~ "No subscriptions match these filters."
@@ -150,14 +150,14 @@ defmodule AccrueAdmin.Dev.SubscriptionCollectionTransportTest do
 
         "one_row" ->
           assert length(Floki.find(Floki.parse_document!(html), "tbody > tr[data-row-id]")) == 1
-          assert subscription_summary_count(html) == "1"
+          assert all_subscriptions_label(html) == "All subscriptions (1)"
           assert html =~ "Amount unavailable"
 
         "multiple_rows" ->
           rows = Floki.find(Floki.parse_document!(html), "tbody > tr[data-row-id]")
           assert length(rows) == 2
           assert length(Enum.uniq(Floki.attribute(rows, "data-row-id"))) == 2
-          assert subscription_summary_count(html) == "2"
+          assert all_subscriptions_label(html) == "All subscriptions (2)"
           refute html =~ ~s(data-role="load-more")
 
         "page_boundary" ->
@@ -311,12 +311,13 @@ defmodule AccrueAdmin.Dev.SubscriptionCollectionTransportTest do
     )
   end
 
-  defp subscription_summary_count(html) do
+  defp all_subscriptions_label(html) do
     html
     |> Floki.parse_document!()
-    |> Floki.find("[aria-label='Subscription summary'] .ax-stat-value-text")
-    |> hd()
+    |> Floki.find("nav[aria-label='Subscription presets'] a")
+    |> List.last()
     |> Floki.text()
+    |> String.trim()
   end
 
   defp write_transport_evidence!(direct_path, story) do

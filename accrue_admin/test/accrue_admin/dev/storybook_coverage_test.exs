@@ -754,6 +754,40 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
   alias AccrueAdmin.Storybook.AdminCatalogTestFixtures
   alias AccrueAdmin.Storybook.RegistryStory
 
+  test "composed customer, Connect and recovery previews use unique IDs and local labels" do
+    flows = [
+      {AccrueAdmin.Storybook.Flows.CustomerBilling, :journey},
+      {AccrueAdmin.Storybook.Flows.ConnectedAccounts, :connected_account_investigation},
+      {AccrueAdmin.Storybook.Flows.Recovery, :recovery_campaign_investigation}
+    ]
+
+    for {story, tab} <- flows do
+      document =
+        Phoenix.LiveViewTest.__render_component__(
+          AccrueAdmin.Endpoint,
+          &story.render/1,
+          %{tab: tab},
+          []
+        )
+        |> Floki.parse_document!()
+
+      steps = Floki.find(document, "[data-flow-step]")
+      assert length(steps) > 1
+
+      ids = Floki.attribute(steps, "[id]", "id")
+      assert ids == Enum.uniq(ids), "duplicate preview IDs in #{inspect(story)}"
+
+      for step <- steps do
+        step_ids = MapSet.new(Floki.attribute(step, "[id]", "id"))
+
+        for target <- Floki.attribute(step, "label[for]", "for") do
+          assert MapSet.member?(step_ids, target),
+                 "label target #{target} must resolve within its own step"
+        end
+      end
+    end
+  end
+
   setup_all do
     previous_accrue_env = Application.get_env(:accrue, :env, :unset)
     previous_locale = Application.get_env(:localize, :default_locale, :unset)
@@ -1457,7 +1491,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert compact_preview_html =~ "Admin preview"
     refute compact_preview_html =~ "Sample data · controls are not connected"
     assert compact_preview_html =~ "Annual discount"
-    refute compact_preview_html =~ "data-ax-page-filter-toolbar"
+    assert compact_preview_html =~ "data-ax-page-filter-toolbar"
   end
 
   test "hostile activity labels remain escaped by the production renderer" do
@@ -1483,19 +1517,31 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     known = AdminCatalogActivityDevelopmentScenarios.assigns!(dashboard_id, "success")
     unknown = AdminCatalogActivityDevelopmentScenarios.assigns!(dashboard_id, "unknown_evidence")
 
-    assert [known_event] = known.recent_events
-    assert known_event.actor == "admin"
-    assert known_event.actor_id == "admin_01J8K2M4"
+    assert known.active_organization_name == "Riverside Dental"
+    assert known.current_owner_scope.organization_display_name == "Riverside Dental"
+    assert length(Enum.uniq_by(known.recent_events, & &1.id)) == length(known.recent_events)
+    known_event = Enum.find(known.recent_events, &(&1.event_type == "invoice.paid"))
+    assert known_event
+    assert known_event.actor == "webhook"
+    assert known_event.actor_id == "evt_1R9mK4pQ7vL2nT6hC8dN"
     assert known_event.subject_type == "Invoice"
-    assert known_event.event_type == "invoice.payment_failed"
-    assert known_event.title == "Invoice payment failed"
-    assert known_event.at == ~U[2025-03-08 12:00:00Z]
+    assert known_event.subject_reference == AccrueAdmin.Storybook.PaymentPageScenarios.invoice_number()
+    assert known_event.subject_id == AccrueAdmin.Storybook.PaymentPageScenarios.invoice_id()
+    assert known_event.title == "Invoice paid"
+    assert known_event.at == AccrueAdmin.Storybook.PaymentPageScenarios.payment_fixture().inserted_at
+    assert Enum.any?(known.recent_events, fn item ->
+             item.event_type == "invoice.finalized" and
+               is_binary(item.subject_reference)
+           end)
 
     known_html = render_catalog(dashboard_id, "success")
-    assert known_html =~ "admin_01J8K2M4"
+    assert known_html =~ known_event.actor_id
     assert known_html =~ known_event.title
     assert known_html =~ known_event.subject_id
-    assert known_html =~ ~s(data-iso="2025-03-08T12:00:00Z")
+    assert known_html =~ known_event.subject_reference
+    assert known_html =~ "Invoice finalized"
+    assert known_html =~ "INV-2026-0042"
+    assert known_html =~ ~s(data-iso="#{DateTime.to_iso8601(known_event.at)}")
 
     stale = AdminCatalogActivityDevelopmentScenarios.assigns!(dashboard_id, "stale_evidence")
     assert [stale_event] = stale.recent_events
@@ -1562,11 +1608,23 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert Floki.text(Floki.find(flow, "#activity-overview")) =~
              AccrueAdmin.Copy.billing_event_label(event.type)
 
-    assert flow
-           |> Floki.find("#activity-overview .ax-activity-subject")
-           |> Floki.text()
-           |> String.trim() ==
-             PaymentPageScenarios.invoice_number()
+    overview_text = Floki.text(Floki.find(flow, "#activity-overview"))
+    assert overview_text =~ "Invoice finalized"
+    assert overview_text =~ PaymentPageScenarios.invoice_number()
+
+    neighbor_events =
+      Floki.find(flow, "#activity-overview [data-static-inert-action='activity-event-handoff']")
+
+    finalized_neighbor = Enum.find(neighbor_events, &(Floki.text(&1) == "Invoice finalized"))
+    assert finalized_neighbor
+    assert Enum.all?(neighbor_events, &(Floki.find(&1, "a") == []))
+
+    invoice_references = Floki.find(flow, "#activity-overview .ax-activity-subject")
+    assert length(invoice_references) >= 2
+
+    assert Enum.all?(invoice_references, fn reference ->
+             String.trim(Floki.text(reference)) == PaymentPageScenarios.invoice_number()
+           end)
 
     expected_steps = ["activity-overview", "event-detail", "activity-invoice", "activity-return"]
 
@@ -1695,7 +1753,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     assert Floki.find(
              unavailable_branch,
-             ".ax-event-header, .ax-event-facts, [data-ax-related-resources]"
+             ".ax-summary-card, .ax-event-facts, [data-ax-related-resources]"
            ) == []
 
     [retry_read] = Floki.find(unavailable_branch, "button[data-role='retry-event-read']")
@@ -1827,7 +1885,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert String.replace_prefix(campaign_route.path, "/billing", "") in campaign.route_keys
 
     assert Enum.any?(
-             AccrueAdmin.Nav.items("/billing", "/billing/analytics/recovery", %{}),
+             AccrueAdmin.Nav.items("/billing", "/billing/analytics/recovery"),
              fn item ->
                item.label == "Payment recovery" and
                  URI.parse(item.href).path == "/billing/analytics/recovery"
@@ -1894,8 +1952,8 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert html =~ "Recorded campaign outcomes for this selected interval."
     assert html =~ "5 campaigns entered, 3 recovered, 2 exhausted."
     assert html =~ "0 recorded campaigns still in progress"
-    assert html =~ ~s(datetime="2026-09-26T12:00:00Z")
-    assert html =~ ~s(datetime="2026-10-26T12:00:00Z")
+    assert html =~ ~s(datetime="2026-10-28T12:00:00Z")
+    assert html =~ ~s(datetime="2026-11-27T12:00:00Z")
 
     empty_html = render_catalog(overview.id, "empty")
     assert empty_html =~ "No recorded campaigns in this reporting interval."
@@ -2195,15 +2253,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert Floki.attribute(detail_return, "data-source-href") == [expected_origin]
 
     other_states = Floki.find(flow_document, "details summary") |> Enum.map(&Floki.text/1)
-    assert Enum.any?(other_states, &(String.trim(&1) == "Other invoice states"))
-
-    for tab <-
-          ~w(invoice_detail_partial_payment invoice_detail_tax_failure invoice_detail_missing_evidence invoice_collection_send_invoice invoice_collection_filtered_empty invoice_collection_loading invoice_collection_long_content invoice_collection_duplicate_labels invoice_detail_long_content) do
-      assert Floki.find(
-               flow_document,
-               "a[href='../pages/billing_records?tab=#{tab}']"
-             ) != []
-    end
+    refute Enum.any?(other_states, &(String.trim(&1) == "Other invoice states"))
 
     tax_failure = render_catalog(invoice_detail.id, "tax_failure")
     missing_evidence = render_catalog(invoice_detail.id, "missing_evidence")
@@ -2244,8 +2294,10 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     assert default_text =~ "INV-2026-0042"
     assert default_text =~ "Riverside Dental"
-    assert default_text =~ "Practice scheduling subscription · November 2026"
-    assert default_text =~ "Billed owner"
+    assert default_text =~ "November 2026 scheduling seats"
+    assert default_text =~ "November 2026 online booking and reminders"
+    assert default_text =~ "$100.00"
+    assert default_text =~ "$25.00"
     assert default_text =~ "Original amount due $125.00"
     assert default_text =~ "Amount paid $0.00"
     assert default_text =~ "Amount remaining $125.00"
@@ -2279,7 +2331,8 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
              "This view reflects local invoice state only. Repair the customer tax location, then retry finalization from Accrue."
 
     default_document = Floki.parse_document!(default_html)
-    action_band = Floki.find(default_document, "[data-ax-action-band]") |> hd()
+    [action_band] =
+      Floki.find(default_document, ".ax-summary-card > .ax-summary-facts + [data-ax-action-band]")
     activity = Floki.find(default_document, "#invoice-activity") |> hd()
     raw_json = Floki.find(default_document, "#invoice-raw-json") |> hd()
 
@@ -2294,7 +2347,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
            )
            |> Floki.text() =~ "Pay invoice"
 
-    assert Floki.find(action_band, "[role='menuitem'][disabled]") |> Floki.text() =~
+    assert Floki.find(action_band, "button.ax-button-danger[disabled]") |> Floki.text() =~
              "Void invoice"
 
     refute Floki.text(action_band) =~ "Preview only"
@@ -2302,11 +2355,10 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     content_order =
       Enum.map(
         [
-          "data-ax-action-band",
           "data-ax-summary-list",
+          "data-ax-action-band",
           "data-ax-drill-section=\"line-items\"",
           "id=\"invoice-activity\"",
-          "data-ax-related-resources",
           "id=\"invoice-raw-json\""
         ],
         fn marker ->
@@ -2500,10 +2552,10 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     area = AdminCatalog.entry!("area.billing-records")
 
     [refund_preview] = payment_detail.storybook_preview_controls
-    assert refund_preview.id == "refund_charge_review_preview"
+    assert refund_preview.id == "refund_charge_request_preview"
     assert refund_preview.label == "Refund charge"
     assert refund_preview.kind == "static_navigation"
-    assert refund_preview.href == "../pages/payment?tab=review_refund"
+    assert refund_preview.href == "../pages/payment?tab=review_refund#refund-request"
 
     assert Enum.any?(payment_detail.supported_controls, &(&1.event == "open_refund_drawer"))
 
@@ -2540,11 +2592,16 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert legacy_detail.route_keys == ["/charges/:id"]
 
     assert flow.flow_contract.return_context.entry_id == payment_collection.id
-    assert List.last(flow.flow_contract.steps).entry_id == payment_collection.id
+    assert List.last(flow.flow_contract.steps).id == "refund-result"
 
     collection_html = render_catalog(payment_collection.id, "default")
     detail_html = render_catalog(payment_detail.id, "questioned_payment")
     flow_html = render_catalog(flow.id, "journey")
+
+    assert Floki.find(
+             Floki.parse_document!(flow_html),
+             "#payment-review .ax-summary-card > .ax-summary-facts + [data-ax-action-band] a[data-role='storybook-static-refund-action']"
+           ) != []
 
     payment =
       AdminCatalogBillingRecordsScenarios.assigns!(payment_detail.id, "questioned_payment")
@@ -2581,11 +2638,12 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert Floki.find(awaiting_document, ".ax-breadcrumbs a[href^='/billing/payments']") != []
     assert Floki.find(awaiting_document, ".ax-detail-back-link a") == []
 
-    assert flow_html =~ ~s(data-flow-step="refund-review")
-    assert flow_html =~ ~s(data-catalog-return="screen.payment.collection")
-    assert flow_html =~ "Refund result"
+    refute flow_html =~ ~s(data-flow-step="refund-review")
+    assert flow_html =~ ~s(data-flow-step="refund-request")
+    refute flow_html =~ ~s(data-catalog-return="screen.payment.collection")
+    assert flow_html =~ "Just submitted"
     assert flow_html =~ "Payment succeeded"
-    assert flow_html =~ "Back to Riverside Dental’s payments"
+    refute flow_html =~ "Back to Riverside Dental’s payments"
 
     copy_ids =
       flow_html
@@ -2606,6 +2664,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
           "open_refund_drawer",
           "prepare_refund",
           "confirm_refund",
+          "submit_refund",
           "step_up_submit",
           "load_activity",
           "load_raw_json"
@@ -2730,11 +2789,12 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert String.replace_prefix(detail_route.path, "/billing", "") in detail.route_keys
 
     assert Enum.any?(
-             AccrueAdmin.Nav.items("/billing", "/billing/coupons", %{}),
+             AccrueAdmin.Nav.items("/billing", "/billing/coupons"),
              &(&1.label == "Coupons" and URI.parse(&1.href).path == "/billing/coupons")
            )
 
     collection_html = render_catalog(collection.id, "default")
+    browse_html = render_catalog(collection.id, "browse")
     detail_html = render_catalog(detail.id, "default")
 
     collection_assigns = AdminCatalogCommercialScenarios.assigns!(collection.id, "default")
@@ -2762,8 +2822,16 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert collection_html =~ "Annual discount"
     refute collection_html =~ "data-storybook-static-sample"
     refute collection_html =~ "Ownership and evidence"
-    refute collection_html =~ "data-ax-page-filter-toolbar"
+    assert collection_html =~ "data-ax-page-filter-toolbar"
     assert collection_production_html =~ "data-ax-page-filter-toolbar"
+    browse_text = browse_html |> Floki.parse_document!() |> Floki.text(sep: " ")
+    assert browse_text =~ "Showing 4 coupons"
+    assert browse_html =~ "All (5)"
+    assert browse_html =~ "Valid (4)"
+    assert browse_html =~ "Invalid (1)"
+    refute browse_text =~ "One minor unit"
+    refute browse_text =~ "phase256-commercial-coupon"
+    refute browse_text =~ "Duplicate display label"
     assert detail_html =~ "Annual discount"
     refute detail_html =~ "data-storybook-static-sample"
     assert detail_html =~ "ANNUAL15"
@@ -2783,22 +2851,27 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     detail_document = Floki.parse_document!(detail_production_html)
 
-    detail_summary =
-      detail_document
-      |> Floki.find("[data-ax-summary-list]")
-      |> hd()
+    [coupon_status] = Floki.find(detail_document, "[data-coupon-status]")
 
-    assert Floki.text(detail_summary) =~ AccrueAdmin.Copy.coupon_status_invalid(),
+    assert Floki.find(coupon_status, ".ax-status-badge-amber") != []
+
+    assert Floki.text(coupon_status) =~ AccrueAdmin.Copy.coupon_status_invalid(),
            "the detail keeps the persisted validity for the same Annual discount ID"
 
     states = Map.new(collection.state_matrix, &{&1.name, &1})
 
     assert MapSet.new(Map.keys(states)) ==
              MapSet.new(
-               ~w(boundary default duplicate_labels failure filtered_empty long_content loading permission queue_empty stale_evidence)
+               ~w(boundary browse default duplicate_labels failure filtered_empty first_run_empty long_content loading permission queue_empty stale_evidence)
              )
 
-    assert states["failure"].applicable == false
+    assert states["failure"].applicable
+    first_run = render_catalog(collection.id, "first_run_empty")
+    assert first_run =~ "No coupons yet."
+    refute first_run =~ "No valid coupons."
+    failure = render_catalog(collection.id, "failure")
+    assert failure =~ "Coupons unavailable"
+    refute failure =~ "No coupons yet."
     assert states["permission"].reason =~ "host mount"
     assert states["stale_evidence"].reason =~ "freshness"
     assert AdminCatalogStory.metadata(collection.id).id == collection.id
@@ -2860,8 +2933,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert MapSet.new(rendered_events(collection_production_html)) ==
              MapSet.new(["data_table_filter"])
 
-    assert MapSet.new(rendered_events(detail_html)) ==
-             MapSet.new(["load_activity", "load_raw_json"])
+    assert rendered_events(detail_html) == MapSet.new()
 
     assert rendered_events(unavailable) == MapSet.new()
     assert Enum.all?(collection.supported_controls, &Map.has_key?(&1, :source_refs))
@@ -2884,15 +2956,16 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     assert Enum.map(flow.flow_contract.steps, & &1.entry_id) == [
              collection.id,
-             detail.id,
-             collection.id
+             collection.id,
+             detail.id
            ]
 
     flow_html = render_catalog(flow.id, "journey")
-    assert flow_html =~ ~s(data-flow-step="coupon-entry")
-    assert flow_html =~ ~s(data-flow-step="coupon-review")
-    assert flow_html =~ ~s(data-flow-step="coupon-return")
-    assert flow_html =~ ~s(data-catalog-return="#{collection.id}")
+
+    assert Floki.attribute(Floki.parse_document!(flow_html), "[data-flow-step]", "id") ==
+             ~w(coupon-browse coupon-entry coupon-review)
+
+    refute flow_html =~ "data-catalog-return"
     [walkthrough] = Floki.find(Floki.parse_document!(flow_html), "[data-flow-entry]")
     assert Floki.text(walkthrough) =~ "Admin preview"
 
@@ -2938,22 +3011,14 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     html = render_catalog("screen.coupon.detail", "missing_evidence")
     document = Floki.parse_document!(html)
 
-    terms =
-      document
-      |> Floki.find("[data-ax-summary-list] .ax-summary-list-row")
-      |> Map.new(fn row ->
-        label = row |> Floki.find("dt") |> Floki.text() |> String.trim()
-        value = row |> Floki.find("dd.ax-summary-list-value") |> Floki.text() |> String.trim()
-        {label, value}
-      end)
+    [coupon_status] = Floki.find(document, "[data-coupon-status]")
+    assert Floki.text(coupon_status) =~ AccrueAdmin.Copy.Coupon.coupon_unknown_value()
 
-    assert terms["Valid state"] == AccrueAdmin.Copy.Coupon.coupon_unknown_value()
-    assert terms["Discount"] == AccrueAdmin.Copy.Coupon.coupon_unknown_value()
-
-    assert terms["Current redemptions"] ==
-             AccrueAdmin.Copy.Coupon.coupon_redemptions_unknown()
-
-    assert terms["Redeem by"] == AccrueAdmin.Copy.Coupon.coupon_unknown_value()
+    [offer] = Floki.find(document, ".ax-coupon-offer")
+    text = Floki.text(offer, sep: " ")
+    assert text =~ "Discount not recorded"
+    assert text =~ AccrueAdmin.Copy.Coupon.coupon_redemptions_unknown()
+    assert text =~ "Redemption deadline not recorded"
   end
 
   test "missing-evidence story declares which coupon fields are unknown" do
@@ -2987,7 +3052,12 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     assert Floki.text(title) |> String.trim() == AccrueAdmin.Copy.coupon_page_title_show()
     assert Floki.text(card) =~ "Local coupon ID"
-    assert Floki.text(card) =~ "273cb01c-4f41-4286-8039-96dcad937b29"
+
+    assert Floki.attribute(card, "button[data-clipboard-text]", "data-clipboard-text") == [
+             "273cb01c-4f41-4286-8039-96dcad937b29"
+           ]
+
+    assert Floki.find(card, ".ax-status-badge") == []
   end
 
   test "missing promotion-code text uses unknown copy and labels its local ID" do
@@ -3070,7 +3140,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert String.replace_prefix(detail_route.path, "/billing", "") in detail.route_keys
 
     assert Enum.any?(
-             AccrueAdmin.Nav.items("/billing", "/billing/promotion-codes", %{}),
+             AccrueAdmin.Nav.items("/billing", "/billing/promotion-codes"),
              &(&1.label == "Promotion codes" and
                  URI.parse(&1.href).path == "/billing/promotion-codes")
            )
@@ -3209,7 +3279,6 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     detail_long = render_catalog(detail.id, "long_content")
 
     assert no_coupon =~ AccrueAdmin.Copy.promotion_codes_coupon_none_label()
-    assert no_coupon =~ AccrueAdmin.Copy.promotion_code_detail_no_coupon_projection()
 
     no_coupon_document = Floki.parse_document!(no_coupon)
 
@@ -3236,37 +3305,15 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     [missing_title] = Floki.find(missing_document, ".ax-summary-card h1")
     assert Floki.text(missing_title) |> String.trim() == "Promotion code"
 
-    missing_terms =
-      missing_document
-      |> Floki.find("[data-ax-summary-list] .ax-summary-list-row")
-      |> Map.new(fn row ->
-        label = row |> Floki.find("dt") |> Floki.text() |> String.trim()
-        value = row |> Floki.find("dd.ax-summary-list-value") |> Floki.text() |> String.trim()
-        {label, value}
-      end)
-
-    assert missing_terms["Code"] ==
-             AccrueAdmin.Copy.PromotionCode.promotion_code_unknown_value()
-
-    assert missing_terms["Local promotion code ID"] ==
-             AdminCatalogCommercialScenarios.annual_promotion_code_id()
-
-    assert missing_terms["Parent coupon"] == "Parent coupon not recorded"
-
-    assert missing_terms["Expiry"] ==
-             AccrueAdmin.Copy.PromotionCode.promotion_code_unknown_value()
-
-    assert missing_terms["Active state"] ==
-             AccrueAdmin.Copy.PromotionCode.promotion_code_status_unknown()
-
-    assert missing_terms["Redemption count"] ==
-             AccrueAdmin.Copy.PromotionCode.promotion_code_redemptions_unknown()
-
-    assert missing_terms["Redemption limit"] ==
-             AccrueAdmin.Copy.PromotionCode.promotion_code_unknown_value()
-
-    assert missing_terms["Customer restriction"] ==
-             AccrueAdmin.Copy.PromotionCode.promotion_code_customer_restriction_unknown()
+    missing_text = Floki.text(missing_document)
+    assert missing_text =~ "Code not recorded"
+    assert missing_text =~ "Local ID"
+    assert missing_text =~ AdminCatalogCommercialScenarios.annual_promotion_code_id()
+    assert missing_text =~ "Coupon link not recorded"
+    assert missing_text =~ "Expiry not recorded"
+    assert missing_text =~ "Redemption count not recorded"
+    assert missing_text =~ "Redemption limit not recorded"
+    refute missing_text =~ "No expiry"
 
     unavailable_parent_code =
       Map.merge(detail_assigns.promotion_code, %{coupon: nil})
@@ -3319,38 +3366,20 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     [mismatched_parent_section] =
       Floki.find(mismatched_parent_document, "[data-ax-drill-section='parent-coupon']")
 
-    assert Floki.text(mismatched_parent_section) =~ "Parent coupon could not be verified"
+    assert Floki.text(mismatched_parent_section) =~ "Linked coupon could not be verified"
     refute Floki.find(mismatched_parent_section, "a[href*='/coupons/']") != []
 
-    assert detail_boundary =~ "1 of 1"
-    assert detail_boundary =~ "1 max"
-
-    detail_boundary_document = Floki.parse_document!(detail_boundary)
-
-    [detail_boundary_section] =
-      Floki.find(detail_boundary_document, "[data-ax-drill-section='redemption-boundaries']")
-
-    boundary_terms =
-      detail_boundary_section
-      |> Floki.find(".ax-field")
-      |> Map.new(fn field ->
-        label = field |> Floki.find(".ax-field-label") |> Floki.text() |> String.trim()
-        value = field |> Floki.find(".ax-field-value") |> Floki.text() |> String.trim()
-        {label, value}
-      end)
-
-    assert boundary_terms["Active state"] =~ "Active"
-    assert boundary_terms["Expiry"] != "Not recorded"
-    assert boundary_terms["Redemption count"] == "1"
-    assert boundary_terms["Redemption limit"] == "1 max"
+    assert detail_boundary =~ "1 of 1 redemptions"
+    assert detail_boundary =~ "Recorded as active"
+    assert detail_boundary =~ "Expired"
+    assert detail_boundary =~ "$0.01 off"
 
     assert detail_long =~ "&lt;script&gt;phase256-commercial-code"
     refute detail_long =~ "<script>phase256-commercial-code"
 
     assert MapSet.new(rendered_events(collection_html)) == MapSet.new(["data_table_filter"])
 
-    assert MapSet.new(rendered_events(detail_html)) ==
-             MapSet.new(["load_activity", "load_raw_json"])
+    assert rendered_events(detail_html) == MapSet.new()
 
     assert rendered_events(unavailable) == MapSet.new(["retry_read"])
     assert Enum.any?(detail.excluded_controls, &(&1.event == "deactivate_promotion_code"))
@@ -3369,8 +3398,8 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     assert Enum.map(flow.flow_contract.steps, & &1.entry_id) == [
              collection.id,
-             detail.id,
-             collection.id
+             collection.id,
+             detail.id
            ]
 
     assert flow.flow_contract.return_context.href ==
@@ -3379,8 +3408,8 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     flow_html = render_catalog(flow.id, "journey")
     assert flow_html =~ ~s(data-flow-step="promotion-code-entry")
     assert flow_html =~ ~s(data-flow-step="promotion-code-review")
-    assert flow_html =~ ~s(data-flow-step="promotion-code-return")
-    assert flow_html =~ ~s(data-catalog-return="#{collection.id}")
+    refute flow_html =~ ~s(data-flow-step="promotion-code-return")
+    refute flow_html =~ "data-catalog-return"
 
     assert Enum.map(Commercial.variations(), & &1.id) != []
 
@@ -3442,6 +3471,11 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert detail_html =~ ~s(data-catalog-entry="screen.connected-account.detail")
     assert detail_html =~ "acct_1Qr7Lm4Nv8Kp2Tx6"
     assert detail_html =~ "capabilities"
+
+    assert Floki.find(
+             Floki.parse_document!(detail_html),
+             ".ax-summary-card > .ax-summary-facts + [data-ax-action-band] button[phx-click='open_override_drawer']"
+           ) != []
 
     area_html = render_catalog("area.connected-accounts", "catalog")
     assert area_html =~ ~s(data-catalog-child="screen.connected-account.collection")
@@ -3627,7 +3661,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     stale = render_catalog(collection.id, "stale_unknown")
     long = render_catalog(collection.id, "long_content")
     assert boundary =~ "acct_storybook_boundary"
-    assert stale =~ "Unavailable"
+    assert stale =~ AccrueAdmin.Copy.Connect.connect_accounts_snapshot_unknown()
     assert long =~ "&lt;script&gt;phase256-connected-account"
     refute long =~ "<script>phase256-connected-account"
 
@@ -3653,7 +3687,12 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     review = render_catalog(detail.id, "review_override")
     assert review =~ ~s(data-role="connect-platform-fee-drawer-test-mirror")
     assert review =~ ~s(phx-submit="save_override")
-    assert String.downcase(review) =~ "static"
+
+    assert AccrueAdmin.Storybook.AdminCatalogConnectedAccountsScenarios.assigns!(
+             detail.id,
+             "review_override"
+           ).storybook_static_preview?
+
     assert "save_override" in rendered_events(review)
 
     assert Enum.map(flow.flow_contract.steps, & &1.order) == [1, 2, 3, 4]
@@ -3821,6 +3860,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     flow_html = render_catalog("flow.customer-subscription-investigation", "journey")
     assert flow_html =~ ~s(data-flow-step="customer-entry")
+    assert flow_html =~ ~s(data-flow-step="customer-browse")
     assert flow_html =~ ~s(data-flow-step="action-review")
     assert flow_html =~ ~s(data-flow-step="step-up")
     assert flow_html =~ ~s(data-static-overlay-preview="action-review")
@@ -3834,10 +3874,34 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     refute flow_html =~ "Sample data · controls are not connected"
     flow_document = Floki.parse_document!(flow_html)
     assert Floki.find(flow_document, "[data-static-overlay-preview='step-up'] form") == []
+    [customer_browse_step] =
+      Floki.find(flow_document, ~s([data-flow-step="customer-browse"]))
+
+    assert Floki.text(customer_browse_step) =~ "Showing 1 customer"
+    assert Floki.text(customer_browse_step) =~ "Riverside Dental"
+    refute Floki.text(customer_browse_step) =~ "hostile-text@example.test"
+
+    [customer_review_step] =
+      Floki.find(flow_document, ~s([data-flow-step="customer-review"]))
+
+    customer_review_text = Floki.text(customer_review_step)
+    assert customer_review_text =~ "Subscriptions"
+    [subscription_tab_count | _other_counts] =
+      Floki.find(customer_review_step, ".ax-customer-peer-tabs .ax-tab-count")
+
+    assert Floki.text(subscription_tab_count) == "3"
+    assert customer_review_text =~ "Past Due"
+    assert customer_review_text =~ "Cancellation scheduled"
+    assert customer_review_text =~ "sub_T7nR4mK9pV2qL6"
+    assert customer_review_text =~ "sub_H2kL8pN4vR6mT9"
+
     [queue_step] = Floki.find(flow_document, ~s([data-flow-step="subscription-queue"]))
     queue_text = Floki.text(queue_step)
-    assert queue_text =~ "Showing 1 subscription"
+    assert queue_text =~ "Showing 3 subscriptions"
     assert queue_text =~ "Riverside Dental"
+    assert queue_text =~ "Cancellation scheduled"
+    assert queue_text =~ "price_1Qv7Km4Np8Lt2Rc6"
+    assert queue_text =~ "Total quantity 4"
     refute queue_text =~ "hostile-text@example.test"
     refute queue_text =~ "phase257-customer"
 
@@ -3948,11 +4012,11 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     assert Enum.map(AccrueAdmin.Storybook.Pages.CustomerBilling.variations(), & &1.description)
            |> Enum.take(5) == [
-             "Customer · Find one",
-             "Customer · No matches",
-             "Customer · Loading",
-             "Customer · Long text",
-             "Customer · Same name"
+             "Customer (Find one)",
+             "Customer (No matches)",
+             "Customer (Loading)",
+             "Customer (Long text)",
+             "Customer (Same name)"
            ]
 
     customer_duplicates =
@@ -4312,7 +4376,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
         refute production_page_html =~ "Subscription actions"
         refute production_page_html =~ "data-ax-action-band"
         refute production_page_html =~ "Change plan for subscription"
-        refute production_page_html =~ "Change quantity for subscription"
+        refute production_page_html =~ "Update quantity for subscription"
         refute production_page_html =~ "Change renewal for subscription"
       else
         assert production_page_html =~ "Subscription actions"
@@ -4322,8 +4386,8 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       {owner, _} = :binary.match(production_page_html, "Billed owner")
       {technical_details, _} = :binary.match(production_page_html, "Billing and record details")
 
+      assert technical_details < scope
       assert scope < owner
-      assert owner < technical_details
     end
 
     assert_raise ArgumentError, ~r/unsupported fields/, fn ->
@@ -5199,13 +5263,13 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     nav_sources =
       for {mount, current_path} <- scopes,
           item <-
-            AccrueAdmin.Nav.items(mount, current_path, %{invoices: 1, recovery: 2, developer: 3}) do
+            AccrueAdmin.Nav.items(mount, current_path) do
         Map.put(item, :mount, mount)
       end
 
     group_sources =
       Enum.flat_map(scopes, fn {mount, current_path} ->
-        items = AccrueAdmin.Nav.items(mount, current_path, %{})
+        items = AccrueAdmin.Nav.items(mount, current_path)
 
         html =
           Phoenix.LiveViewTest.__render_component__(
@@ -5527,7 +5591,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
            end)
 
     assert Enum.any?(AccrueAdmin.Storybook.Pages.BillingRecords.navigation(), fn
-             {:payment_detail_result_confirmed, "Refund · result sample", _icon} -> true
+             {:payment_detail_result_confirmed, "Refund (result sample)", _icon} -> true
              _ -> false
            end)
 
@@ -5537,7 +5601,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
            end)
 
     assert Enum.any?(AccrueAdmin.Storybook.Pages.BillingRecords.navigation(), fn
-             {:payment_detail_result_failed, "Refund · declined", _icon} -> true
+             {:payment_detail_result_failed, "Refund (declined)", _icon} -> true
              _ -> false
            end)
 
@@ -5550,9 +5614,8 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     markers = [
       ~s(data-ax-drill-section="fee-breakdown"),
-      ~s(data-role="refund-outcome"),
-      ~s(data-role="refund-outcome-amount"),
       ~s(data-ax-drill-section="refunds"),
+      ~s(data-role="refund-outcome"),
       "data-ax-lazy-activity",
       ~s(data-ax-drill-section="related-references"),
       ~s(data-ax-drill-section="stored-provider-evidence"),
@@ -5563,7 +5626,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       html = render_catalog("screen.payment.detail", Atom.to_string(scenario))
       document = Floki.parse_document!(html)
       [outcome] = Floki.find(document, "[data-role='refund-outcome']")
-      assert Floki.text(Floki.find(outcome, "h2")) == "Refund result"
+      assert Floki.find(outcome, "h2, details") == []
 
       assert Floki.text(Floki.find(outcome, ".ax-status-badge-#{tone}")) |> String.trim() ==
                status
@@ -5571,9 +5634,14 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       assert Floki.find(outcome, ".ax-flash") == []
 
       activity_link = Floki.find(outcome, "a[href='#charge-activity-content']")
-      assert length(activity_link) == 1
-      assert Floki.attribute(hd(activity_link), "phx-click") == []
-      assert Floki.text(hd(activity_link)) =~ "View payment activity"
+
+      if scenario in [:result_failed, :result_unconfirmed] do
+        assert length(activity_link) == 1
+        assert Floki.attribute(hd(activity_link), "phx-click") == []
+        assert Floki.text(hd(activity_link)) =~ "View payment activity"
+      else
+        assert activity_link == []
+      end
 
       positions =
         Enum.map(markers, fn marker ->
@@ -5588,11 +5656,8 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
       if scenario == :result_confirmed do
         result_text = Floki.text(outcome)
-        assert result_text =~ "Refund amount"
-        refute result_text =~ "Requested refund"
-        assert result_text =~ "Payment record ID"
-        refute result_text =~ "Original payment"
-        assert result_text =~ "Billing account ID"
+        assert result_text =~ "$31.60"
+        assert result_text =~ "Just submitted"
       end
     end
   end
@@ -5713,15 +5778,20 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     [refund_entry] = Floki.find(canonical_html, "a[data-role='storybook-static-refund-action']")
     assert String.trim(Floki.text(refund_entry)) == "Refund charge"
     assert Floki.attribute(refund_entry, "href") == [PaymentPageScenarios.refund_action_href()]
-    [preview_note_id] = Floki.attribute(refund_entry, "aria-describedby")
-
-    assert Floki.text(Floki.find(canonical_html, "##{preview_note_id}")) ==
-             AccrueAdmin.Copy.charge_refund_preview_note()
-
-    assert Floki.text(Floki.find(canonical_html, "[data-role='storybook-refund-preview-note']")) ==
-             AccrueAdmin.Copy.charge_refund_preview_note()
-
+    assert Floki.attribute(refund_entry, "aria-describedby") == []
+    assert Floki.find(canonical_html, "[data-role='storybook-refund-preview-note']") == []
     assert Floki.attribute(refund_entry, "phx-click") == []
+
+    assert [fees] =
+             Floki.find(
+               canonical_html,
+               "[data-role='payment-overview'] [data-ax-drill-section='fee-breakdown']"
+             )
+
+    assert Floki.text(fees) =~ "Net reported by Stripe"
+
+    assert Floki.attribute(canonical_html, "#payment-overview-recorded time", "datetime") ==
+             [DateTime.to_iso8601(canonical.charge.inserted_at)]
 
     assert Floki.find(canonical_html, "button[data-role='storybook-static-refund-action']") == []
 
@@ -5797,7 +5867,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     assert missing_document
            |> Floki.find(".ax-payment-overview-facts dt")
-           |> Enum.map(&Floki.text/1) == ["Amount", "Customer", "Recorded (UTC)"]
+           |> Enum.map(&Floki.text/1) == ["Amount", "Stripe fee", "Customer", "Payment recorded"]
 
     assert Floki.text(missing_document) =~
              "No activity has been recorded for this payment."
@@ -5822,7 +5892,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert Floki.find(zero_html, ".ax-breadcrumbs a[href^='/billing/payments']") != []
 
     assert Enum.all?(
-             Floki.find(zero_html, "[data-role='refund-form'] input[name='amount_minor']"),
+             Floki.find(zero_html, "[data-role='refund-form'] input[name='amount']"),
              &(Floki.attribute(&1, "disabled") != [])
            )
 
@@ -5866,7 +5936,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
              "Refund recorded"
 
     assert Enum.all?(
-             Floki.find(full_html, "[data-role='refund-form'] input[name='amount_minor']"),
+             Floki.find(full_html, "[data-role='refund-form'] input[name='amount']"),
              &(Floki.attribute(&1, "disabled") != [])
            )
 
@@ -5887,64 +5957,17 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       |> Phoenix.HTML.safe_to_string()
       |> Floki.parse_document!()
 
-    assert Floki.find(review_html, "[data-role='storybook-static-refund-review']") != []
-
-    refute Floki.text(Floki.find(review_html, "[data-role='storybook-static-refund-review']")) =~
-             "Static sample"
-
-    assert Floki.find(review_html, "[data-role='confirm-panel']") != []
-
-    assert Floki.find(
-             review_html,
-             ".ax-payment-details > .ax-payment-fees + [data-role='storybook-static-refund-review'] + .ax-payment-refunds"
-           ) != []
-
-    assert Floki.text(Floki.find(review_html, "[data-role='payment-overview']")) =~
-             review.charge.processor_id
-
-    assert Floki.text(Floki.find(review_html, "[data-role='payment-overview']")) =~
-             review.customer.name
-
-    assert Floki.find(review_html, "[data-role='confirm-panel'] [data-role='refund-target']") ==
-             []
-
-    assert Floki.text(Floki.find(review_html, "[data-role='confirm-panel']")) =~
-             "Available to refund"
-
-    assert Floki.find(
-             review_html,
-             "[data-role='refund-settlement-caveat'] a[href='#charge-activity-content']"
-           ) != []
-
-    assert Floki.text(Floki.find(review_html, "[data-role='confirm-panel']")) =~ "$31.60"
-
-    assert Floki.find(review_html, "button[data-role='confirm-refund']") == []
+    [request] = Floki.find(review_html, "dialog[data-preview-fragment='#refund-request']")
+    assert Floki.attribute(request, "input[name='amount']", "value") == ["31.60"]
 
     assert Floki.attribute(
-             review_html,
-             "a[data-role='storybook-refund-result-example'].ax-button-primary",
+             request,
+             "a[data-role='storybook-refund-request-confirm'].ax-button-primary",
              "href"
            ) == [PaymentPageScenarios.refund_result_example_href()]
 
-    assert String.trim(
-             Floki.text(Floki.find(review_html, "a[data-role='storybook-refund-result-example']"))
-           ) == AccrueAdmin.Copy.charge_refund_result_example_label()
-
-    [result_example_link] =
-      Floki.find(
-        review_html,
-        ".ax-refund-review-preview-footer a[data-role='storybook-refund-result-example']"
-      )
-
-    assert Floki.attribute(result_example_link, "phx-click") == []
-
-    assert Floki.find(
-             review_html,
-             "[data-role='confirm-panel'] + footer .ax-button-primary"
-           ) != []
-
-    refute Floki.text(Floki.find(review_html, ".ax-refund-review-preview-footer")) =~
-             "Back to payment"
+    assert Floki.find(request, "[phx-submit], [phx-click], details") == []
+    refute Floki.text(request) =~ "Awaiting confirmation"
 
     awaiting = PaymentPageScenarios.assigns!(PaymentPageScenarios.attributes(:awaiting_step_up))
     assert awaiting.step_up_pending
@@ -5966,10 +5989,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     refute step_up_text =~ awaiting.charge.processor_id
     refute step_up_text =~ "Awaiting confirmation"
 
-    assert Floki.find(
-             awaiting_html,
-             "[data-role='confirm-panel'] > [data-role='storybook-static-step-up'] ~ details"
-           ) != []
+    assert Floki.find(awaiting_html, "[data-role='confirm-panel'] details") == []
 
     refute step_up_text =~ "static sample"
     assert Floki.find(awaiting_html, "[data-role='confirm-refund']") == []
@@ -5995,8 +6015,8 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert Floki.text(Floki.find(dispatching_html, "[data-role='confirm-panel'] h2")) =~
              "Refund request"
 
-    assert Floki.text(Floki.find(dispatching_html, "[data-role='refund-request-status']")) =~
-             "Submitting"
+    assert Floki.find(dispatching_html, "[data-role='refund-dispatch-status'][role='status']") !=
+             []
 
     refute Floki.text(Floki.find(dispatching_html, "[data-role='refund-amount']")) =~
              "Available to refund"
@@ -6013,55 +6033,38 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert dispatching_variation.description =~ "before mounted dispatch"
 
     result_expectations = [
-      {:result_confirmed,
-       "The payment processor reported this refund as successful. Check payment activity for settlement updates.",
-       :succeeded, "succeeded"},
-      {:result_pending,
-       "The payment processor is still processing this refund. This refund is not settled yet. Accrue will not retry automatically.",
-       :pending, "pending"},
-      {:result_failed,
-       "The payment processor declined this refund. No refund was accepted. Review the refund amount and reason. If the decline persists, contact the processor before trying again.",
-       nil, "declined"},
-      {:result_unconfirmed,
-       "The request may have reached the payment processor. Check payment activity, then reload payment details before preparing another refund. Accrue will not retry automatically.",
-       nil, "unconfirmed"}
+      {:result_confirmed, nil, :succeeded, "succeeded"},
+      {:result_pending, nil, :pending, "pending"},
+      {:result_failed, AccrueAdmin.Copy.charge_refund_declined_info(), nil, "declined"},
+      {:result_unconfirmed, AccrueAdmin.Copy.charge_refund_unconfirmed_info(), nil, "unconfirmed"}
     ]
 
     for {scenario, message, refund_status, outcome_status} <- result_expectations do
       result = PaymentPageScenarios.assigns!(PaymentPageScenarios.attributes(scenario))
       assert result.flashes == []
 
-      if refund_status do
-        assert Enum.any?(result.refunds, &(&1.status == refund_status))
-      else
-        assert result.refunds == canonical.refunds
-      end
-
       document =
         Payment.render(%{tab: scenario})
         |> Phoenix.HTML.safe_to_string()
         |> Floki.parse_document!()
 
-      [outcome] = Floki.find(document, "[data-role='refund-outcome']")
+      [outcome] = Floki.find(document, ".ax-payment-refunds [data-role='refund-outcome']")
       assert Floki.attribute(outcome, "data-status") == [outcome_status]
+      assert Floki.text(outcome) =~ "$31.60"
+      assert Floki.find(outcome, "details") == []
 
-      [status_message] =
-        Floki.find(outcome, "[role='status'] [data-role='refund-outcome-message']")
+      if refund_status do
+        assert Enum.any?(result.refunds, &(&1.status == refund_status))
 
-      assert Floki.text(status_message) =~ message
-      assert Floki.find(outcome, "details:not([open]) [data-clipboard-text]") != []
+        assert Floki.find(document, ".ax-payment-refund-list > li:first-child[data-new-refund]") ==
+                 [outcome]
 
-      outcome_text = Floki.text(outcome)
-      refute outcome_text =~ result.charge.processor_id
-      refute outcome_text =~ result.customer.name
-      assert outcome_text =~ result.customer.owner_id
-      assert outcome_text =~ "$31.60 (USD)"
-      [activity_link] = Floki.find(outcome, "a[href='#charge-activity-content']")
-      assert Floki.attribute(activity_link, "phx-click") == []
-      assert outcome_text =~ "View payment activity"
-
-      if scenario in [:result_failed, :result_unconfirmed] do
-        refute outcome_text =~ AccrueAdmin.Copy.charge_refund_created_info()
+        assert Floki.text(outcome) =~ "Just submitted"
+      else
+        assert result.refunds == canonical.refunds
+        assert Floki.text(outcome) =~ message
+        [activity_link] = Floki.find(outcome, "a[href='#charge-activity-content']")
+        assert Floki.attribute(activity_link, "phx-click") == []
       end
 
       if scenario == :result_unconfirmed do
@@ -6071,8 +6074,6 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
       if scenario == :result_confirmed do
         rendered_text = Floki.text(document)
-        assert rendered_text =~ "reported this refund as successful"
-        assert rendered_text =~ "settlement updates"
         refute rendered_text =~ "fee-aware fields"
         refute rendered_text =~ "billing facade"
       end
@@ -6153,7 +6154,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
   end
 
   @tag :phase25713_shared_detail
-  test "shared related resources preserve accessible scoped links and refund grouping" do
+  test "shared related resources and refund request preserve scoped links and controls" do
     items = [
       %{
         icon: :users,
@@ -6223,78 +6224,27 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
              ".ax-related-resources"
            ) == []
 
-    review =
-      AccrueAdmin.Storybook.Groups.Payments.RefundReview.render(%{
+    request =
+      AccrueAdmin.Storybook.Groups.Payments.RefundRequest.render(%{
         __changed__: nil,
-        tab: :review_refund
+        tab: :partial_refund
       })
       |> Phoenix.HTML.Safe.to_iodata()
       |> IO.iodata_to_binary()
       |> Floki.parse_document!()
 
-    [panel] = Floki.find(review, "[data-role='confirm-panel']")
-    [target_group] = Floki.find(panel, "[data-role='refund-target']")
-    [amount_group] = Floki.find(panel, "[data-role='refund-amount']")
-    [settlement_caveat] = Floki.find(panel, "[data-role='refund-settlement-caveat']")
+    [dialog] = Floki.find(request, "dialog[data-preview-fragment='#refund-request']")
+    [form] = Floki.find(dialog, "form[method='dialog'][data-storybook-refund-validation]")
+    [amount] = Floki.find(form, "input[name='amount']")
+    [confirm] = Floki.find(form, "button[type='submit']")
 
-    assert [header] = Floki.find(panel, "header")
-    assert Floki.text(Floki.find(header, "h2")) =~ "Refund request"
-    assert Floki.find(header, "[data-role='refund-settlement-caveat']") == [settlement_caveat]
-
-    [technical] =
-      Floki.find(panel, "details[data-role='refund-technical-references']:not([open])")
-
-    target_text = Floki.text(target_group)
-
-    assert Floki.attribute(
-             target_group,
-             "button[aria-label='Copy payment ID']",
-             "data-clipboard-text"
-           ) ==
-             ["ch_T5nR8kM2pV6qL9"]
-
-    assert Floki.attribute(
-             technical,
-             "button[aria-label='Copy payment record ID']",
-             "data-clipboard-text"
-           ) ==
-             [AccrueAdmin.Storybook.PaymentPageScenarios.payment_fixture().id]
-
-    assert target_text =~ "Riverside Dental"
-    assert target_text =~ "Original payment"
-    assert Floki.find(target_group, ".ax-status-badge") == []
-
-    assert Floki.text(Floki.find(panel, "[data-role='refund-request-status']")) =~
-             "Awaiting confirmation"
-
-    refute target_text =~ "Payment record ID"
-    assert Floki.text(technical) =~ "Payment record ID"
-    [record_ids, billing_account] = Floki.find(technical, "section")
-    assert Floki.attribute(record_ids, "aria-label") == ["Related records"]
-    assert Floki.attribute(billing_account, "aria-label") == ["Billing account"]
-    assert Floki.text(billing_account) =~ "Billing account ID"
-    refute Floki.text(billing_account) =~ "Riverside Dental"
-    refute Floki.text(technical) =~ "Requested amount in minor units"
-    refute Floki.text(technical) =~ "Acting Admin"
-    assert Floki.text(amount_group) =~ "Requested refund"
-    assert Floki.text(amount_group) =~ "$31.60"
-    assert Floki.text(amount_group) =~ "$101.40"
-    assert Floki.text(settlement_caveat) =~ "After confirmation, Accrue sends the request"
-
-    assert Floki.find(
-             panel,
-             "[data-role='refund-amount'] + [data-role='refund-target'] + details"
-           ) == [technical]
-
-    assert Floki.find(review, "#charge-refund-drawer") == []
-    assert Floki.find(review, "[data-role='confirm-refund']") == []
-
-    assert Floki.attribute(review, "a[data-role='storybook-refund-result-example']", "href") ==
-             ["../../pages/payment?tab=result_confirmed"]
-
-    assert String.trim(
-             Floki.text(Floki.find(review, "a[data-role='storybook-refund-result-example']"))
-           ) == AccrueAdmin.Copy.charge_refund_result_example_label()
+    assert Floki.text(dialog) =~ "Riverside Dental"
+    assert Floki.text(form) =~ "$101.40 available to refund"
+    assert Floki.attribute(amount, "value") == ["31.60"]
+    assert Floki.attribute(amount, "readonly") == []
+    assert Floki.attribute(form, "phx-submit") == []
+    assert String.trim(Floki.text(confirm)) == AccrueAdmin.Copy.charge_refund_confirm_label()
+    assert Floki.find(request, "[data-role='confirm-panel']") == []
 
     css = File.read!(Path.expand("../../../assets/css/app.css", __DIR__))
 
@@ -6484,11 +6434,27 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
              Floki.find(flow_document, "[data-flow-step]"),
              &(Floki.attribute(&1, "id") |> List.first())
            ) == [
+             "event-browse",
              "event-entry",
              "event-review",
              "event-billing-subject",
              "event-return"
            ]
+
+    [event_browse_step] = Floki.find(flow_document, "[data-flow-step='event-browse']")
+    event_browse_rows = Floki.find(event_browse_step, "tbody tr[data-row-id]")
+
+    assert length(event_browse_rows) >= 10
+    for type <- ["invoice.created", "invoice.finalized", "charge.succeeded"] do
+      assert Floki.text(event_browse_rows) =~ AccrueAdmin.Copy.billing_event_label(type)
+    end
+
+    refute Floki.text(event_browse_rows) =~
+             AccrueAdmin.Storybook.AdminCatalogAuditDeliveryScenarios.long_event_type()
+
+    [event_entry_step] = Floki.find(flow_document, "[data-flow-step='event-entry']")
+    [paid_event] = Floki.find(event_entry_step, "tbody tr[data-row-id]")
+    assert Floki.text(paid_event) =~ AccrueAdmin.Copy.billing_event_label("invoice.paid")
 
     [event_review_step] = Floki.find(flow_document, "[data-flow-step='event-review']")
     [event_detail_return] = Floki.find(event_review_step, "a[data-static-action='event-return']")
@@ -6594,6 +6560,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
            ]
 
     assert Enum.map(flow.flow_contract.steps, & &1.id) == [
+             "event-browse",
              "event-entry",
              "event-review",
              "event-billing-subject",
@@ -6604,7 +6571,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert Floki.find(invoice_step, "button[data-static-action='confirm-invoice']") == []
   end
 
-  test "webhook recovery flow renders inspection before confirmation and local recovery before return" do
+  test "webhook recovery flow renders investigation, confirmation, and outcome without exceptional steps" do
     alias AccrueAdmin.Dev.AdminCatalog
 
     flow = AdminCatalog.entry!("flow.webhook-recovery")
@@ -6618,11 +6585,13 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       end)
 
     assert step_ids == [
+             "webhook-open",
+             "webhook-browse",
              "webhook-entry",
              "webhook-review",
              "webhook-confirmation",
+             "webhook-verification",
              "webhook-outcome",
-             "webhook-uncertainty",
              "webhook-return"
            ]
 
@@ -6637,15 +6606,17 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       end)
 
     assert step_states == [
+             {"screen.webhook.collection", "all"},
+             {"screen.webhook.collection", "browse"},
              {"screen.webhook.collection", "default"},
              {"screen.webhook.detail", "default"},
              {"screen.webhook.detail", "replay_confirmation"},
-             {"screen.webhook.collection", "replay_result_unknown"},
-             {"screen.webhook.detail", "unavailable"},
+             {"screen.webhook.detail", "replay_verification"},
+             {"screen.webhook.detail", "replay_queued"},
              {"screen.webhook.collection", "default"}
            ]
 
-    [entry, inspection, confirmation, outcome, unavailable, returned] = steps
+    [opened, browse, entry, inspection, confirmation, verification, outcome, returned] = steps
     ids = Floki.attribute(document, "[id]", "id")
     assert Enum.uniq(ids) == ids
 
@@ -6659,12 +6630,41 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     event_id = "evt_1Qv8Mn2Kp6Lr4Tx9"
     delivery_id = "9dfd4730-3b71-4c8f-8454-3a2214c1e2e4"
 
+    opening_rows = Floki.find(opened, "tbody tr[data-row-id]")
+    assert length(opening_rows) == 25
+    assert Enum.count(opening_rows, &(Floki.text(&1) =~ "Succeeded")) == 23
+    assert Enum.any?(opening_rows, fn row ->
+             row_text = Floki.text(row)
+             row_text =~ "invoice.payment_failed" and row_text =~ "Succeeded"
+           end)
+
+    assert Floki.text(Floki.find(opened, "option[value='']")) =~ "All statuses (25)"
+    assert Floki.attribute(opened, "input[name='livemode']", "value") == ["true", "false"]
+    assert Floki.attribute(opened, "input[name='livemode'][checked]", "value") == ["true"]
+    assert Floki.text(opened) =~ "Webhooks opens in Live mode"
+    assert Floki.text(opened) =~ event_id
+    refute Floki.text(opened) =~ "invoice.payment_action_required"
+    refute Floki.text(opened) =~ "Stripe Connect"
+    assert length(Floki.find(browse, "tbody tr[data-row-id]")) == 2
     assert Floki.text(entry) =~ event_id
+    assert Floki.text(browse) =~ "invoice.finalized"
+    assert Floki.text(browse) =~ event_id
+    assert Floki.text(browse) =~ "Stripe account"
+    refute Floki.text(browse) =~ "Stripe Connect"
+    refute Floki.text(browse) =~ "Test mode"
+
+    assert inspection
+           |> Floki.find("[aria-label='Breadcrumb'] [aria-current='page']")
+           |> Floki.text()
+           |> String.trim() == "Webhook #{event_id}"
+
+    refute Floki.text(hd(steps)) =~ "<script>"
     assert Floki.text(inspection) =~ event_id
-    assert Floki.text(inspection) =~ delivery_id
+    assert Floki.find(inspection, "details > summary") |> Floki.text() |> String.contains?("Record details") == false
     assert Floki.text(inspection) =~ "Connection timed out while processing the event"
 
-    [replay_review] = Floki.find(inspection, "a[data-static-action='review-replay']")
+    [replay_review] =
+      Floki.find(inspection, ".ax-summary-card > .ax-summary-facts + [data-ax-action-band] a[data-static-action='review-replay']")
     assert Floki.attribute(replay_review, "href") == ["#webhook-confirmation"]
     assert Floki.find(inspection, "button[phx-click='prepare_replay']") == []
 
@@ -6675,18 +6675,36 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     assert Floki.text(confirmation) =~ event_id
     assert Floki.text(confirmation) =~ delivery_id
-    assert Floki.find(confirmation, "[data-static-flow-confirmation]") != []
-    [confirm_button] = Floki.find(confirmation, "[data-static-action='confirm-replay']")
-    assert Floki.attribute(confirm_button, "disabled") == ["disabled"]
-    assert Floki.attribute(confirm_button, "phx-click") == []
-    assert Floki.find(confirmation, "[data-static-preview-limit]") != []
-    assert Floki.find(confirmation, "[data-static-confirmation-story]") != []
-    assert Floki.text(outcome) =~ "Dispatch result could not be confirmed."
-    assert Floki.text(outcome) =~ delivery_id
-    assert Floki.find(unavailable, "[data-role='webhook-unavailable']") != []
+    assert Floki.find(confirmation, ".ax-shell .ax-sidebar") != []
+    assert Floki.text(confirmation) =~ "Connection timed out while processing the event"
+    [drawer] = Floki.find(confirmation, "dialog[data-preview-fragment='#webhook-confirmation']")
+    [confirm_link] = Floki.find(drawer, "a[data-static-action='confirm-replay']")
+    assert Floki.attribute(confirm_link, "href") == ["#webhook-verification"]
+    assert Floki.attribute(confirm_link, "phx-click") == []
+    assert Floki.text(drawer) =~ "Stripe account"
+    refute Floki.text(drawer) =~ "Live mode"
+
+    [verify_dialog] = Floki.find(verification, "dialog[data-preview-fragment='#webhook-verification']")
+    assert Floki.attribute(verify_dialog, "data-preview-return") == ["#webhook-confirmation"]
+    [verify_form] = Floki.find(verify_dialog, "form[data-preview-next='#webhook-outcome']")
+    assert Floki.attribute(verify_form, "method") == ["dialog"]
+    assert Floki.attribute(verify_form, "phx-submit") == []
+    assert Floki.find(verify_form, "input[name='code'][required][inputmode='numeric']") != []
+    assert Floki.attribute(verify_form, "data-preview-verification-code") == ["123456"]
+    assert Floki.text(verify_dialog) =~ AccrueAdmin.Copy.step_up_code_prompt()
+    refute Floki.text(verify_dialog) =~ "123456"
+    assert Floki.text(verify_form) =~ "Verify identity"
+    assert flow_html =~ "Riverside Dental"
+    assert flow_html =~ "INV-2026-0042"
+    assert Floki.text(Floki.find(outcome, ".ax-flash")) =~ "Replay queued"
+    assert Floki.find(outcome, ".ax-summary-card [data-ax-action-band]") == []
+    assert Floki.text(Floki.find(outcome, ".ax-timeline-item") |> hd()) =~ "Waiting to run"
+    assert Floki.text(Floki.find(outcome, "[aria-current='page']")) =~ event_id
+    assert Floki.find(outcome, "[data-role='bulk-replay-results']") == []
     assert Floki.text(returned) =~ event_id
-    assert Floki.text(returned) =~ "Needs replay"
-    assert flow_html =~ "A request in the queue still needs a delivery attempt."
+    assert Floki.text(returned) =~ "Failed or retries exhausted"
+    assert Floki.text(Floki.find(inspection, "[data-json-panel=raw]:not([hidden])")) =~ event_id
+    assert flow_html =~ "Check whether the replay has run"
 
     assert flow.flow_contract.return_context.href ==
              "/pages/audit_delivery?tab=webhook_collection_default"
@@ -6762,6 +6780,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     ambiguous_html = render_catalog(detail.id, "ambiguous")
     non_replayable_html = render_catalog(detail.id, "non_replayable")
     raw_payload_html = render_catalog(detail.id, "raw_payload")
+    empty_activity_html = render_catalog(detail.id, "activity_empty")
     long_content_html = render_catalog(collection.id, "long_content")
     duplicate_labels_html = render_catalog(collection.id, "duplicate_labels")
     flow_html = render_catalog(flow.id, "journey")
@@ -6786,6 +6805,9 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
              "Inspect its current status and history before deciding what to do next."
 
     assert unavailable_html =~ ~s(data-role="webhook-unavailable")
+    assert unavailable_html =~ "Webhook 9dfd4730-3b71-4c8f-8454-3a2214c1e2e4"
+    [heading] = Floki.find(Floki.parse_document!(unavailable_html), "h1")
+    assert Floki.text(heading) == "Webhook history unavailable"
 
     assert unavailable_html =~
              "Try again to check this delivery’s current status and attempt history."
@@ -6795,9 +6817,17 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert non_replayable_html =~ "Replay is unavailable while this webhook is Succeeded."
     refute non_replayable_html =~ ~s(data-role="replay-single")
     assert raw_payload_html =~ "webhook-payload"
+
+    assert empty_activity_html
+           |> Floki.parse_document!()
+           |> Floki.find("[data-role='webhook-activity'] .ax-timeline-empty")
+           |> Floki.text()
+           |> String.trim() == "No activity has been recorded for this webhook."
     refute long_content_html =~ "<script>"
-    assert long_content_html =~ "顧客🧾"
+    assert long_content_html =~ AdminCatalogAuditDeliveryScenarios.long_processor_event_id()
     assert long_content_html =~ AdminCatalogAuditDeliveryScenarios.long_webhook_type()
+    assert long_content_html =~ "Stripe Connect"
+    assert long_content_html =~ "Test mode"
     assert duplicate_labels_html =~ "ab2e0dec-6b89-49eb-a4d4-45ac2bea290c"
     assert duplicate_labels_html =~ "b6e71778-c6a0-40f9-b7e3-673d33daf0ae"
     assert duplicate_labels_html =~ AdminCatalogAuditDeliveryScenarios.duplicate_webhook_type()
@@ -6809,7 +6839,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert flow.flow_contract.evidence =~
              "A queue request is not proof of provider receipt or processing."
 
-    assert flow_html =~ "A request in the queue still needs a delivery attempt."
+    assert flow_html =~ "Check whether the replay has run"
     assert area_html =~ ~s(data-catalog-child="#{collection.id}")
     assert area_html =~ ~s(data-catalog-child="#{flow.id}")
     assert AdminCatalogStory.metadata(flow.id) == flow

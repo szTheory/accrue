@@ -420,53 +420,52 @@ test.describe("Phase 257.8 webhook recovery identity and replay review", () => {
       .evaluateAll((elements) => elements.map((element) => ({ id: element.id, text: element.innerText })));
     const profiles = await page.locator(".ax-shell[data-admin-profile]")
       .evaluateAll((elements) => elements.map((element) => element.dataset.adminProfile));
-    expect(profiles).toEqual(Array(steps.length - 1).fill("accrue"));
+    expect(profiles).toEqual(Array(steps.length).fill("accrue"));
     expect(steps.map((step) => step.id)).toEqual([
+      "webhook-open",
+      "webhook-browse",
       "webhook-entry",
       "webhook-review",
       "webhook-confirmation",
+      "webhook-verification",
       "webhook-outcome",
-      "webhook-uncertainty",
       "webhook-return"
     ]);
     const flowScenario = "flow.webhook-recovery / journey / admin-catalog-storybook / light";
+    const opened = page.locator('[data-flow-step="webhook-open"]');
     const entry = page.locator('[data-flow-step="webhook-entry"]');
     const inspection = page.locator('[data-flow-step="webhook-review"]');
     const confirmation = page.locator('[data-flow-step="webhook-confirmation"]');
     const outcome = page.locator('[data-flow-step="webhook-outcome"]');
-    const unavailable = page.locator('[data-flow-step="webhook-uncertainty"]');
     const returned = page.locator('[data-flow-step="webhook-return"]');
     const returnLink = page.locator(
       '[data-flow-entry="flow.webhook-recovery"] [aria-label="Recovery and return"] [data-catalog-return="screen.webhook.collection"]'
     );
-    await expect(confirmation.locator(".ax-shell")).toHaveCount(0);
+    await expect(confirmation.locator(".ax-shell .ax-sidebar")).toHaveCount(1);
     const eventId = "evt_1Qv8Mn2Kp6Lr4Tx9";
     const deliveryId = "9dfd4730-3b71-4c8f-8454-3a2214c1e2e4";
+    await expect(opened.locator("tbody tr[data-row-id]")).toHaveCount(25);
+    await expect(opened.locator("tbody tr[data-row-id]").filter({hasText: "Succeeded"})).toHaveCount(23);
+    await expect(opened.locator("tbody")).not.toContainText("invoice.payment_action_required");
     const visibleEntryIds = await entry.locator("[data-row-id]:visible")
       .evaluateAll((elements) => [...new Set(elements.map((element) => element.dataset.rowId))].sort());
     expect(visibleEntryIds).toEqual([deliveryId]);
     await expect(entry).toContainText(eventId);
     await expect(inspection).toContainText(eventId);
-    await expect(inspection).toContainText(deliveryId);
     await expect(confirmation).toContainText(eventId);
     await expect(confirmation).toContainText(deliveryId);
-    await expect(confirmation.locator("[data-static-preview-limit]"))
-      .toContainText("Replay is disabled in this example.");
     const confirmAction = confirmation.locator("[data-static-action='confirm-replay']");
-    await expect(confirmAction).toBeDisabled();
+    await expect(confirmAction).toHaveAttribute("href", "#webhook-verification");
     await expect(confirmAction).not.toHaveAttribute("phx-click", /.+/);
-    await expect(confirmation.locator("[data-static-confirmation-story]")).toHaveAttribute(
-      "href",
-      "../pages/audit_delivery?tab=webhook_detail_replay_confirmation"
-    );
-    await expect(outcome).toContainText("Dispatch result could not be confirmed.");
-    await expect(outcome).toContainText(deliveryId);
-    await expect(unavailable.locator("[data-role='webhook-unavailable']"))
-      .toContainText("Try again to check this delivery’s current status and attempt history.");
-    await expect(returned).toContainText("Needs replay");
+    await expect(confirmation.locator("dialog")).toContainText("Stripe account");
+    await expect(confirmation.locator("dialog .ax-webhook-endpoint")).not.toContainText("Live mode");
+    await expect(outcome.locator(".ax-flash")).toContainText("Replay queued");
+    await expect(outcome.locator(".ax-timeline-item").first()).toContainText("Waiting to run");
+    await expect(returned).toContainText("Failed or retries exhausted");
+    await expect(inspection.locator('.ax-webhook-payload [data-json-panel="raw"]')).toContainText(eventId);
     await expect(returnLink)
       .toHaveAttribute("href", "../pages/audit_delivery?tab=webhook_collection_default");
-    await expect(inspection).toContainText("Queue acceptance does not confirm processing.");
+    await expect(inspection).toContainText("Last error");
 
     const captureStep = async (id, locator, region) => {
       const scrollDiagnostic = await scrollLiveContainerTo(page, locator);
@@ -494,24 +493,36 @@ test.describe("Phase 257.8 webhook recovery identity and replay review", () => {
     );
     await captureStep(
       "static-flow-confirmation-1280",
-      '[data-flow-step="webhook-confirmation"] [data-static-flow-confirmation] h3',
-      "1280x900 visible viewport aligned to the static confirmation card; exact IDs, production copy, and disabled no-handler action are asserted"
+      '[data-flow-step="webhook-confirmation"] dialog h2',
+      "1280x900 visible viewport aligned to the confirmation drawer over the Webhook screen; exact IDs and the local verification link are asserted"
     );
     await captureStep(
       "static-flow-outcome-1280",
-      '[data-flow-step="webhook-outcome"] [data-role="bulk-replay-results"]',
-      "1280x900 visible viewport aligned to the local unknown-result step; provider processing is unmeasured"
-    );
-    await captureStep(
-      "static-flow-recovery-return-1280",
-      '[data-flow-step="webhook-uncertainty"] [data-role="webhook-unavailable"]',
-      "1280x900 visible viewport aligned to the unavailable reread state; the return link is captured separately below"
+      '[data-flow-step="webhook-outcome"] [data-role="webhook-activity"]',
+      "1280x900 visible viewport showing the queued delivery in Webhook activity"
     );
     await captureStep(
       "static-flow-return-1280",
       '[data-flow-entry="flow.webhook-recovery"] [aria-label="Recovery and return"] [data-catalog-return="screen.webhook.collection"]',
-      "1280x900 visible viewport aligned to return to the same Needs replay collection"
+      "1280x900 visible viewport aligned to the return link for the filtered deliveries"
     );
+
+    await inspection.locator("[data-static-action='review-replay']").click();
+    await expect(page).toHaveURL(/#webhook-confirmation$/);
+    await expect(confirmation.locator('dialog[open]')).toBeVisible();
+    await confirmAction.click();
+    await expect(page).toHaveURL(/#webhook-verification$/);
+    const verification = page.locator('#webhook-verification dialog[open]');
+    await expect(verification).toBeVisible();
+    await expect(verification.locator('form')).not.toHaveAttribute('phx-submit', /.+/);
+    await verification.getByRole('button', { name: 'Cancel' }).click();
+    await expect(confirmation.locator('dialog[open]')).toBeVisible();
+    await confirmAction.click();
+    await verification.getByRole('textbox', { name: 'Verification code' }).fill('123456');
+    await verification.getByRole('button', { name: 'Verify identity' }).click();
+    await expect(page).toHaveURL(/#webhook-outcome$/);
+    await expect(verification).toHaveCount(0);
+    await expect(outcome.getByText('Replay queued', { exact: true })).toBeInViewport();
 
     const receipt = {
       phase: "257.8-02",
@@ -524,16 +535,16 @@ test.describe("Phase 257.8 webhook recovery identity and replay review", () => {
       elapsed_ms: Date.now() - Date.parse(startedAt),
       brand_check: brandCheck,
       flow_steps: steps.map(({ id }) => id),
-      brand_profile_context: "Five production screen previews carry nested accrue Admin shells; the inline static confirmation card is inside the Accrue Storybook lane and has no nested Admin shell.",
+      brand_profile_context: "Every walkthrough step renders an Accrue Admin screen.",
       rendered_claims: {
         event_id: eventId,
         delivery_id: deliveryId,
         ordinary_queue_contains_single_delivery: true,
         ordinary_queue_visible_delivery_ids: visibleEntryIds,
         named_long_and_duplicate_fixtures_excluded_from_default_queue: true,
-        confirmation_disabled: true,
+        confirmation_links_to_verification: true,
         confirmation_has_no_liveview_handler: true,
-        confirmation_page_story_link: true,
+        sample_verification_reaches_queued_outcome: true,
         local_unknown_result_and_unavailable_reread: true,
         same_needs_replay_return: true
       },
@@ -565,7 +576,7 @@ test.describe("Phase 257.8 webhook recovery identity and replay review", () => {
     const brandChecks = [];
     const defaultDeliveryId = "9dfd4730-3b71-4c8f-8454-3a2214c1e2e4";
     const longDeliveryId = "a82e1c73-6330-41a9-b274-cd3a93f4541c";
-    const longProcessorId = `evt_<script>顧客🧾${"contract-契約🧾-".repeat(12)}</script>`;
+    const longProcessorId = "evt_1Qv6TZk7Rx4Mn2KpJ9Nc5BaX";
     const ordinaryProcessorId = "evt_1Qv8Mn2Kp6Lr4Tx9";
     const queueRoute = "/billing/dev/storybook/pages/audit_delivery?tab=webhook_collection_default";
     const longRoute = "/billing/dev/storybook/pages/audit_delivery?tab=webhook_detail_long_content";
@@ -597,12 +608,12 @@ test.describe("Phase 257.8 webhook recovery identity and replay review", () => {
       await setStoryTheme(theme);
       await expect(queue).toBeVisible();
       brandChecks.push({ state: `ordinary-queue-${theme}-320`, result: await inspectBrand(page, theme, 320, { requireBrandMark: false }) });
-      await expect(queue).toContainText("Needs replay");
+      await expect(queue).toContainText("Failed or retries exhausted");
       await expect(queue).toContainText("invoice.payment_failed");
       const eventTitle = queue.locator(
         `.ax-data-table-cards .ax-data-table-identity-primary > a[href*="${defaultDeliveryId}"]`
       );
-      await expect(eventTitle).toHaveText("Invoice.payment Failed");
+      await expect(eventTitle).toHaveText("invoice.payment_failed");
       const eventTitleLayout = await eventTitle.evaluate((element) => {
         const style = getComputedStyle(element);
         return {
@@ -622,7 +633,7 @@ test.describe("Phase 257.8 webhook recovery identity and replay review", () => {
       expect(visibleIds).toEqual([defaultDeliveryId]);
       await expect(queue).toContainText(ordinaryProcessorId);
       await expect(queue).not.toContainText(longProcessorId);
-      await expect(queue).not.toContainText("evt_duplicate_display_label");
+      await expect(queue).not.toContainText("evt_1Qw2XpK7Rm3Bn9Lc");
       const overflow = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, viewport: innerWidth }));
       expect(overflow.page).toBeLessThanOrEqual(overflow.viewport);
       const scroll = await scrollLiveContainerTo(
@@ -655,14 +666,12 @@ test.describe("Phase 257.8 webhook recovery identity and replay review", () => {
     const longStory = page.locator('[data-catalog-entry="screen.webhook.detail"][data-catalog-state="long_content"]');
     await expect(longStory).toBeVisible();
     const longIdControl = page.locator('[data-role="webhook-processor-event-id"]');
-    await expect(page.locator('[data-role="webhook-page-header"] h1')).toHaveText("Webhook");
-    await expect(page.locator('[data-role="webhook-processor-event-label"]')).toHaveText("Processor event ID");
+    await expect(page.locator('[data-role="webhook-page-header"] h1')).toHaveText("Invoice finalization failed");
+    await expect(page.locator('[data-role="webhook-processor-event-label"]')).toHaveText("Event ID");
     await expect(longIdControl).toHaveAttribute("data-clipboard-text", longProcessorId);
-    await expect(longIdControl).toHaveAccessibleName("Copy Processor event ID");
+    await expect(longIdControl).toHaveAccessibleName("Copy Stripe event ID");
     await expect(longIdControl.locator(".ax-id-badge-text")).toHaveText(longProcessorId);
     await expect(longIdControl.locator("script")).toHaveCount(0);
-    await expect(page.locator('[data-role="webhook-local-delivery-label"]')).toHaveText("Webhook delivery ID");
-    await expect(page.locator('[data-role="webhook-local-delivery-id"]')).toHaveText(longDeliveryId);
     await expect(page.locator('[data-role="webhook-observed-status"]')).toHaveText("Failed");
     await expect(page.locator('[data-role="replay-single"]')).toBeVisible();
     await expect(page.locator('[data-role="replay-single"]')).toContainText("Replay webhook");
@@ -711,7 +720,7 @@ test.describe("Phase 257.8 webhook recovery identity and replay review", () => {
       "long-identity-320",
       "screen.webhook.detail::long_content::light::viewport-320",
       longScenario,
-      "320x900 light viewport aligned to the Processor event ID identity block; the evt_ prefix, full escaped value, separate local ID label/value, and visible keyboard focus ring are in the saved pixels",
+      "320x900 light viewport aligned to the Processor event ID identity block; the evt_ prefix, full copied value and visible keyboard focus ring are in the saved pixels",
       longDeliveryId,
       { ...identityScroll, product_topbar_alignment: identityTopbarAlignment }
     );
@@ -721,12 +730,12 @@ test.describe("Phase 257.8 webhook recovery identity and replay review", () => {
     const recoveryTopbarAlignment = await alignTargetBelowProductTopbar(page, recoverySelector);
     await expect(page.locator('[data-role="webhook-observed-status"]')).toHaveText("Failed");
     await expect(page.locator('[data-role="replay-single"]')).toBeVisible();
-    await expect(page.getByText("Queue acceptance does not confirm processing.")).toBeVisible();
+    await expect(page.locator('[data-role="webhook-page-header"]')).toContainText("Last error");
     await captureCase(
       "long-recovery-320",
       "screen.webhook.detail::long_content::light::viewport-320",
       longScenario,
-      "320x900 light viewport centered on the current Failed status, reachable replay action, and queue-processing limit; the long identity block is captured separately above",
+      "320x900 light viewport centered on the current Failed status, reachable replay action, and error field; the long identity block is captured separately above",
       longDeliveryId,
       { ...recoveryScroll, product_topbar_alignment: recoveryTopbarAlignment }
     );
@@ -744,8 +753,7 @@ test.describe("Phase 257.8 webhook recovery identity and replay review", () => {
     await expect(confirmation.locator('[data-role="webhook-replay-processor-event-id"]')).toHaveText(ordinaryProcessorId);
     await expect(confirmation.locator('[data-role="webhook-replay-delivery-label"]')).toHaveText("Webhook delivery ID");
     await expect(confirmation.locator('[data-role="webhook-replay-delivery-id"]')).toHaveText(defaultDeliveryId);
-    await expect(confirmation).toContainText("Owner scope: Global admin");
-    await expect(page.locator('[data-role="webhook-local-delivery-id"]')).toHaveText(defaultDeliveryId);
+    await expect(confirmation.locator('[data-role="webhook-replay-scope"]')).toHaveText("Global admin");
     await expect(confirmation).toContainText("requeue the webhook delivery");
     await expect(confirmation).toContainText("admin audit event");
     const confirmButton = confirmation.getByRole("button", { name: "Confirm replay" });
@@ -787,7 +795,7 @@ test.describe("Phase 257.8 webhook recovery identity and replay review", () => {
     await expect(darkConfirmation).toBeVisible();
     await expect(darkConfirmation).toContainText(ordinaryProcessorId);
     await expect(darkConfirmation).toContainText(defaultDeliveryId);
-    await expect(darkConfirmation).toContainText("Owner scope: Global admin");
+    await expect(darkConfirmation.locator('[data-role="webhook-replay-scope"]')).toHaveText("Global admin");
     await expect(darkConfirmation.getByRole("button", { name: "Confirm replay" })).toBeVisible();
     await expect(darkConfirmation.getByRole("button", { name: "Cancel replay" })).toBeVisible();
     const darkBrandCheck = await inspectBrand(page, "dark", 1280, { requireBrandMark: false });
@@ -1001,22 +1009,20 @@ test.describe("Phase 257.8 webhook recovery identity and replay review", () => {
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 
     const heading = page.locator('[data-role="webhook-page-header"] h1');
-    await expect(page.locator('[data-role="webhook-observed-status"]')).toHaveText("Dead");
+    await expect(page.locator('[data-role="webhook-observed-status"]')).toHaveText("Retries exhausted");
     await expect(page.locator("[data-ax-primary-action]")).toBeVisible();
     await expect(page.locator("[data-ax-primary-action]")).toContainText("Replay webhook");
-    await expect(page.getByText("Queue acceptance does not confirm processing.")).toBeVisible();
+    await expect(page.locator('[data-role="webhook-page-header"]')).toContainText("Last error");
 
     if (captureStage === "before") {
       await expect(heading).toHaveText(eventId);
     } else {
-      await expect(heading).toHaveText("Webhook");
-      await expect(page.locator('[data-role="webhook-processor-event-label"]')).toHaveText("Processor event ID");
+      await expect(heading).toHaveText("Invoice payment failed");
+      await expect(page.locator('[data-role="webhook-processor-event-label"]')).toHaveText("Event ID");
       await expect(page.locator('[data-role="webhook-processor-event-id"]')).toHaveAttribute("data-clipboard-text", eventId);
       await expect(page.locator('[data-role="webhook-processor-event-id"]')).toHaveAttribute("data-clipboard-label", "Stripe event ID");
       await expect(page.locator('[data-role="webhook-processor-event-id"]')).toHaveAttribute("aria-label", "Copy Stripe event ID");
       await expect(page.locator('[data-role="webhook-processor-event-id"] svg')).toHaveCount(0);
-      await expect(page.locator('[data-role="webhook-local-delivery-label"]')).toHaveText("Webhook delivery ID");
-      await expect(page.locator('[data-role="webhook-local-delivery-id"]')).toHaveText(fixture.phase191_webhook_id);
 
       const copyButton = page.locator('[data-role="webhook-processor-event-id"]');
       await waitForClipboardHook(page, copyButton);
@@ -1051,7 +1057,7 @@ test.describe("Phase 257.8 webhook recovery identity and replay review", () => {
       captures,
       "detail",
       scenario,
-      ["Webhook title, event type, Dead status, exact identity area, primary replay action, and queue-processing limit"],
+      ["Webhook title, event type, Retries exhausted status, exact identity area, primary replay action, and queue-processing limit"],
       fixture.phase191_webhook_id
     );
 
@@ -1063,24 +1069,24 @@ test.describe("Phase 257.8 webhook recovery identity and replay review", () => {
     await expect(review.locator('[data-role="webhook-replay-processor-event-id"]')).toHaveText(eventId);
     await expect(review.locator('[data-role="webhook-replay-delivery-label"]')).toHaveText("Webhook delivery ID");
     await expect(review.locator('[data-role="webhook-replay-delivery-id"]')).toHaveText(fixture.phase191_webhook_id);
-    await expect(review).toContainText("Owner scope:");
+    await expect(review.locator('[data-role="webhook-replay-scope"]')).not.toBeEmpty();
     await expect(review).toContainText("requeue the webhook delivery");
     await expect(review).toContainText("admin audit event");
-    await expect(page.locator('[data-role="webhook-observed-status"]')).toHaveText("Dead");
-    await expect(page.getByText("Queue acceptance does not confirm processing.")).toBeVisible();
+    await expect(page.locator('[data-role="webhook-observed-status"]')).toHaveText("Retries exhausted");
+    await expect(review).toContainText("requeue the webhook delivery");
     await capture(
       page,
       testInfo,
       captures,
       "review",
       scenario,
-      ["Exact processor and local delivery targets, explicit owner scope, Dead status, scoped requeue and audit consequence, Cancel replay, and queue-acceptance limit"],
+      ["Exact processor and local delivery targets, explicit owner scope, Retries exhausted status, scoped requeue and audit consequence, Cancel replay, and queue-acceptance limit"],
       fixture.phase191_webhook_id
     );
 
     await page.getByRole("button", { name: "Cancel replay" }).last().click();
     await expect(page.locator('[data-role="replay-confirm"]')).toHaveCount(0);
-    await expect(page.locator('[data-role="webhook-observed-status"]')).toHaveText("Dead");
+    await expect(page.locator('[data-role="webhook-observed-status"]')).toHaveText("Retries exhausted");
     await expect(page.locator('[data-role="replay-single"]')).toBeVisible();
     const returnLink = page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Webhooks" });
     await expect.poll(async () => {
@@ -1135,14 +1141,13 @@ test.describe("Phase 257.8 webhook recovery identity and replay review", () => {
     await expect(page.locator("#psb-colormode-dropdown")).toHaveAttribute("data-psb-selected-mode", "light");
     await page.setViewportSize({ width: 320, height: 900 });
     await expect(page.locator("#accrue-admin-shell")).toHaveAttribute("data-admin-profile", "accrue");
-    const longProcessorId = `evt_<script>顧客🧾${"contract-契約🧾-".repeat(12)}</script>`;
+    const longProcessorId = "evt_1Qv6TZk7Rx4Mn2KpJ9Nc5BaX";
     if (captureStage === "before") {
       await expect(page.locator('[data-role="webhook-page-header"] h1')).toHaveText(longProcessorId);
     } else {
-      await expect(page.locator('[data-role="webhook-page-header"] h1')).toHaveText("Webhook");
+      await expect(page.locator('[data-role="webhook-page-header"] h1')).toHaveText("Invoice finalization failed");
       await expect(page.locator('[data-role="webhook-processor-event-id"]')).toHaveAttribute("data-clipboard-text", longProcessorId);
       await expect(page.locator('[data-role="webhook-processor-event-id"]')).toContainText(longProcessorId);
-      await expect(page.locator('[data-role="webhook-local-delivery-id"]')).toHaveText("a82e1c73-6330-41a9-b274-cd3a93f4541c");
     }
     await expect(page.locator('[data-role="webhook-observed-status"]')).toBeVisible();
     await expect(page.locator('[data-ax-primary-action]')).toBeVisible();

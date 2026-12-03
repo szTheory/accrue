@@ -520,8 +520,10 @@ defmodule AccrueAdmin.EventLiveTest do
     assert html =~ "Event ID"
     assert html =~ ~s(data-clipboard-text="#{event.id}")
     assert html =~ ~s(data-clipboard-text="#{event.actor_id}")
-    assert length(Floki.find(Floki.parse_document!(html), "[data-time-display]")) == 1
-    refute html =~ "ax-summary-card"
+    document = Floki.parse_document!(html)
+    assert length(Floki.find(document, "[data-time-display]")) == 1
+    assert length(Floki.find(document, ".ax-summary-card [data-ax-summary-list]")) == 1
+    assert Floki.find(document, ".ax-summary-card [data-ax-action-band]") == []
     refute html =~ "No webhook deliveries need replay"
   end
 

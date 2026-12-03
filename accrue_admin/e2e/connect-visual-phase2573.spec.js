@@ -87,7 +87,7 @@ test.describe("Phase 257.3 Connect grouped toolbar evidence", () => {
           };
         });
 
-        expect(geometry.search_label).toBe("Search connected accounts");
+        expect(geometry.search_label).toBe("Search");
         expect(geometry.document_scroll_width).toBeLessThanOrEqual(width);
         expect(geometry.controls.search.y).toBeLessThan(900);
         expect(geometry.controls.type.y).toBeLessThan(900);

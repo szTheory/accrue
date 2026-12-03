@@ -17,74 +17,74 @@ defmodule AccrueAdmin.Storybook.Pages.CustomerBilling do
       id: :customers_default,
       entry_id: "screen.customer.collection",
       state: "default",
-      description: "Customer · Find one"
+      description: "Customer (Find one)"
     },
     %{
       id: :customers_filtered_empty,
       entry_id: "screen.customer.collection",
       state: "filtered_empty",
-      description: "Customer · No matches"
+      description: "Customer (No matches)"
     },
     %{
       id: :customers_loading,
       entry_id: "screen.customer.collection",
       state: "loading",
-      description: "Customer · Loading"
+      description: "Customer (Loading)"
     },
     %{
       id: :customers_long_content,
       entry_id: "screen.customer.collection",
       state: "long_content",
-      description: "Customer · Long text"
+      description: "Customer (Long text)"
     },
     %{
       id: :customers_duplicate_labels,
       entry_id: "screen.customer.collection",
       state: "duplicate_labels",
-      description: "Customer · Same name"
+      description: "Customer (Same name)"
     },
     %{
       id: :subscriptions_default,
       entry_id: "screen.subscription.collection",
       state: "default",
-      description: "Subscriptions · Past-due queue"
+      description: "Subscriptions (Past-due queue)"
     },
     %{
       id: :subscriptions_all,
       entry_id: "screen.subscription.collection",
       state: "all",
-      description: "Subscriptions · All records"
+      description: "Subscriptions (All records)"
     },
     %{
       id: :subscriptions_customer_return,
       entry_id: "screen.subscription.collection",
       state: "all",
       queue_projection: :investigation_return,
-      description: "Subscriptions · Riverside customer return"
+      description: "Subscriptions (Riverside customer return)"
     },
     %{
       id: :subscriptions_filtered_empty,
       entry_id: "screen.subscription.collection",
       state: "filtered_empty",
-      description: "Subscriptions · No matches"
+      description: "Subscriptions (No matches)"
     },
     %{
       id: :subscriptions_loading,
       entry_id: "screen.subscription.collection",
       state: "loading",
-      description: "Subscriptions · Loading"
+      description: "Subscriptions (Loading)"
     },
     %{
       id: :subscriptions_long_content,
       entry_id: "screen.subscription.collection",
       state: "long_content",
-      description: "Subscriptions · Long text"
+      description: "Subscriptions (Long text)"
     },
     %{
       id: :subscriptions_duplicate_labels,
       entry_id: "screen.subscription.collection",
       state: "duplicate_labels",
-      description: "Subscriptions · Same name"
+      description: "Subscriptions (Same name)"
     }
   ]
 

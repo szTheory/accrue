@@ -39,10 +39,10 @@ const PLAN16_SAMPLE_REGION_CASES = {
   "screen.webhook.detail::raw_payload": {
     container_selector: "#webhook-raw-payload",
     scroll_anchor: "#webhook-payload",
-    disclosure_selector: "#webhook-raw-payload",
+    payload_selector: "#webhook-payload-raw-panel",
     landmarks: [
-      { id: "raw-payload-summary", selector: "#webhook-raw-payload > summary.ax-disclosure-summary", label: "Raw payload disclosure summary", source_path: "accrue_admin/lib/accrue_admin/live/webhook_live.ex" },
-      { id: "payload-content", selector: "#webhook-payload-content", label: "Opened webhook payload content", source_path: "accrue_admin/lib/accrue_admin/live/webhook_live.ex" },
+      { id: "payload-heading", selector: "#webhook-payload-heading", label: "Webhook payload heading", source_path: "accrue_admin/lib/accrue_admin/live/webhook_live.ex" },
+      { id: "payload-content", selector: "#webhook-payload-content", label: "Webhook payload content", source_path: "accrue_admin/lib/accrue_admin/live/webhook_live.ex" },
       { id: "webhook-payload-json", selector: "#webhook-payload", label: "Rendered webhook JSON", source_path: "accrue_admin/lib/accrue_admin/live/webhook_live.ex" },
     ],
   },
@@ -108,13 +108,6 @@ async function positionPlan18InvoiceSummary(cardLocator) {
       usable_top_px: usableTop,
     };
   });
-}
-
-function plan18LandmarkLookupSelector(spec, landmark) {
-  if (spec.container_selector === "#webhook-raw-payload" && landmark.id === "raw-payload-summary") {
-    return ":scope > summary.ax-disclosure-summary";
-  }
-  return landmark.selector;
 }
 
 function resolvePlan13BundleDir(repoRoot, requested) {
@@ -269,10 +262,10 @@ test("Plan18 sample framing and scoped-landmark contracts", async ({ page }) => 
         <section data-ax-action-band>View the next step</section>
       </article>
     </main>
-    <details id="webhook-raw-payload" open>
-      <summary class="ax-disclosure-summary">Raw payload</summary>
-      <pre>{"id":"evt_plan18"}</pre>
-    </details>
+    <section id="webhook-raw-payload">
+      <h2 id="webhook-payload-heading">Webhook payload</h2>
+      <pre id="webhook-payload-raw-panel">{"id":"evt_plan18"}</pre>
+    </section>
   `);
 
   const card = page.locator(".ax-summary-card");
@@ -306,14 +299,10 @@ test("Plan18 sample framing and scoped-landmark contracts", async ({ page }) => 
   }
 
   const spec = PLAN16_SAMPLE_REGION_CASES["screen.webhook.detail::raw_payload"];
-  const summary = spec.landmarks[0];
-  expect(summary.selector).toBe("#webhook-raw-payload > summary.ax-disclosure-summary");
-  const lookup = plan18LandmarkLookupSelector(spec, summary);
-  expect(lookup).toBe(":scope > summary.ax-disclosure-summary");
-  const disclosure = page.locator("#webhook-raw-payload");
-  await expect(disclosure.locator(lookup)).toHaveCount(1);
-  await expect(disclosure.locator(lookup)).toHaveText("Raw payload");
-  await expect(disclosure.locator(":scope > pre")).toHaveText('{"id":"evt_plan18"}');
+  const heading = spec.landmarks[0];
+  const section = page.locator(spec.container_selector);
+  await expect(section.locator(heading.selector)).toHaveText("Webhook payload");
+  await expect(section.locator(spec.payload_selector)).toHaveText('{"id":"evt_plan18"}');
 });
 
 test("Plan16 sample source-region selection is limited to three light viewport-1280 cases", () => {
@@ -1034,7 +1023,6 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           "flow.promotion-code-review::journey",
         ],
         "commercial-flow-return": [
-          "flow.coupon-review::journey",
           "flow.promotion-code-review::journey",
         ],
       };
@@ -1575,8 +1563,8 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
             "screen.webhook.detail::non_replayable": "section[data-ax-action-band]",
             "screen.webhook.detail::ambiguous": '[data-role="replay-blocked-copy"]',
             "screen.webhook.detail::unavailable": '[data-role="webhook-unavailable"]',
-            "screen.webhook.detail::activity_empty": "details[data-ax-lazy-activity]",
-            "screen.webhook.detail::raw_payload": "details[data-ax-lazy-json]",
+            "screen.webhook.detail::activity_empty": '[data-role="webhook-activity"] .ax-timeline-empty',
+            "screen.webhook.detail::raw_payload": "#webhook-raw-payload",
             "screen.webhook.detail::long_content": '[data-role="webhook-page-header"]',
           };
           const auditDeliverySelectors = {
@@ -1604,9 +1592,6 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
             },
             "audit-delivery-flow-webhook-review": {
               "flow.webhook-recovery::journey": '[data-flow-step="webhook-review"]',
-            },
-            "audit-delivery-flow-webhook-uncertainty": {
-              "flow.webhook-recovery::journey": '[data-flow-step="webhook-uncertainty"]',
             },
             "audit-delivery-flow-webhook-return": {
               "flow.webhook-recovery::journey": '[data-flow-step="webhook-return"]',
@@ -1695,10 +1680,10 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
               "screen.coupon.detail::long_content": '[data-catalog-production-renderer] .ax-summary-card',
             },
             "commercial-coupon-detail-summary-list": {
-              "screen.coupon.detail::no_promotion_codes": '[data-catalog-production-renderer] [data-ax-summary-list]',
-              "screen.coupon.detail::missing_evidence": '[data-catalog-production-renderer] [data-ax-summary-list]',
-              "screen.coupon.detail::boundary": '[data-catalog-production-renderer] [data-ax-summary-list]',
-              "screen.coupon.detail::long_content": '[data-catalog-production-renderer] [data-ax-summary-list]',
+              "screen.coupon.detail::no_promotion_codes": '[data-catalog-production-renderer] .ax-coupon-offer',
+              "screen.coupon.detail::missing_evidence": '[data-catalog-production-renderer] .ax-coupon-offer',
+              "screen.coupon.detail::boundary": '[data-catalog-production-renderer] .ax-coupon-offer',
+              "screen.coupon.detail::long_content": '[data-catalog-production-renderer] .ax-coupon-offer',
             },
             "commercial-promotion-parent-coupon": {
               "screen.promotion-code.detail::default": '[data-catalog-production-renderer] details[data-ax-drill-section="parent-coupon"]',
@@ -1739,7 +1724,6 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
               "flow.promotion-code-review::journey": '[data-flow-step="promotion-code-review"]',
             },
             "commercial-flow-return": {
-              "flow.coupon-review::journey": '[data-flow-step="coupon-return"]',
               "flow.promotion-code-review::journey": '[data-flow-step="promotion-code-return"]',
             },
           };
@@ -2365,32 +2349,15 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           captureContainerWidth = Number(row.measured_property.geometry.container_width) || patternContractRegion.bounds_css_px.width;
           patternContractRegion.host_container_css_px = captureContainerWidth;
         }
-        let sampleDisclosureInteraction = null;
         if (sampleMode && pair.entry_id === "screen.webhook.detail" && pair.state === "raw_payload") {
-          const disclosure = plan16RegionSpec
-            ? marker.locator("#webhook-raw-payload")
-            : targetPage.locator("details[data-ax-lazy-json]").first();
-          await expect(disclosure, "raw payload specimen exposes its source-backed native disclosure").toBeVisible();
-          if (!(await disclosure.evaluate((element) => element.open))) {
-            await disclosure.locator(plan16RegionSpec ? ":scope > summary.ax-disclosure-summary" : ":scope > summary").click();
-          }
-          await expect(disclosure, "raw payload specimen saves the opened disclosure").toHaveAttribute("open", "");
-          if (plan16RegionSpec) {
-            const payload = marker.locator("#webhook-payload");
-            await expect(payload, "raw payload disclosure renders its stored JSON").toBeVisible();
-            await expect(payload, "raw payload disclosure is non-empty").toHaveText(/\S/);
-          }
-          sampleDisclosureInteraction = {
-            kind: "native-details-disclosure-open",
-            selector: plan16RegionSpec ? "#webhook-raw-payload > summary.ax-disclosure-summary" : "details[data-ax-lazy-json] > summary.ax-disclosure-summary",
-            meaning: "The synthetic raw payload facts are visible in the saved sample; no replay or provider action is submitted.",
-          };
+          const payload = marker.locator("#webhook-payload-raw-panel");
+          await expect(payload, "webhook payload renders stored JSON inline").toBeVisible();
+          await expect(payload).toHaveText(/"id"/);
         }
         if (plan16RegionSpec) {
           const productionPage = marker.locator(plan16RegionSpec.container_selector);
           const landmarkLocators = plan16RegionSpec.landmarks.map((landmark) => {
-            const lookupSelector = plan18LandmarkLookupSelector(plan16RegionSpec, landmark);
-            const base = productionPage.locator(lookupSelector);
+            const base = productionPage.locator(landmark.selector);
             const selected = landmark.summary_label
               ? base.filter({ hasText: new RegExp(`^${landmark.summary_label.replace(/[.*+?^${}()|[\\]\\]/g, "\\$&")}$`) }).locator("xpath=..")
               : base;
@@ -2520,11 +2487,9 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           if (settledTheme !== theme) {
             throw new Error(`selected catalog sample theme settled to ${settledTheme || "missing"}; expected ${theme}`);
           }
-          const disclosure = plan16RegionSpec.disclosure_selector ? marker.locator(plan16RegionSpec.disclosure_selector) : null;
-          const disclosureState = disclosure ? {
-            selector: plan16RegionSpec.disclosure_selector,
-            open: await disclosure.evaluate((element) => element.open),
-            visible_json_text: (await marker.locator("#webhook-payload").innerText()).trim(),
+          const payload = plan16RegionSpec.payload_selector ? {
+            selector: plan16RegionSpec.payload_selector,
+            visible_json_text: (await marker.locator(plan16RegionSpec.payload_selector).innerText()).trim(),
           } : null;
           plan16RegionMeasurement = {
             kind: "plan16-sample-source-region",
@@ -2537,7 +2502,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
             settled_theme: settledTheme,
             scroll_ancestors: scrollAncestors,
             landmarks: measuredLandmarks,
-            ...(disclosureState ? { disclosure: disclosureState } : {}),
+            ...(payload ? { payload } : {}),
             capture_method: invoiceSuccess
               ? "unmodified full viewport PNG after dynamically positioning the identity/status card through its native preview scroll ancestor and checking the complete required landmark union"
               : "unmodified full viewport PNG after explicit target scroll through the preview's native scroll ancestors",
@@ -2740,7 +2705,6 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
           settled: { fonts: facts.fonts_loaded, images: facts.marks.every((mark) => mark.loaded), layout: true },
           producer: producingCommand,
           measured_property: row.measured_property,
-          ...(sampleDisclosureInteraction ? { region_interaction: sampleDisclosureInteraction } : {}),
           ...(supplementalRegion ? { capture_region: supplementalRegion } : {}),
           ...(componentRegistryRegion ? { capture_region: componentRegistryRegion } : {}),
           ...(patternContractRegion ? { capture_region: patternContractRegion } : {}),
@@ -4082,7 +4046,7 @@ async function assertPageStoryContentFits(page, widthCase, storyUrl, tab) {
 
     const pageRect = pageElement.getBoundingClientRect();
     const essential = [...pageElement.querySelectorAll(
-      ".ax-summary-card, .ax-summary-list, .ax-detail-action-band, [data-ax-drill-section] > summary, [data-ax-lazy-json] > summary"
+      ".ax-summary-card, .ax-summary-list, .ax-summary-actions, [data-ax-drill-section] > summary, [data-ax-lazy-json] > summary"
     )];
     const outside = essential
       .filter((element) => {

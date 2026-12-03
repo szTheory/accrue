@@ -70,7 +70,7 @@ defmodule AccrueAdmin.Storybook.Pages.Recovery do
     screen =
       if entry_id == "screen.recovery.overview", do: "Recovery overview", else: "Campaign history"
 
-    description = "#{screen} · #{String.replace(state, "_", " ")}"
+    description = "#{screen} (#{String.replace(state, "_", " ")})"
 
     %Variation{
       id: id,

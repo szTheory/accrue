@@ -354,7 +354,7 @@ test("@phase264-handoff records Activity handoff evidence", async ({ page, reque
       expect(unavailableMessageText).not.toContain("Paid");
       expect(unavailableMessageText).not.toContain("unavailable-storybook-event");
       await expect(
-        unavailableBranch.locator(".ax-event-header, .ax-event-facts, [data-ax-related-resources]"),
+        unavailableBranch.locator(".ax-summary-card, .ax-event-facts, [data-ax-related-resources]"),
       ).toHaveCount(0);
 
       const retry = unavailableBranch.locator("button[data-role='retry-event-read']");

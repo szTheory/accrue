@@ -322,7 +322,7 @@ if Mix.env() != :prod do
               <div class="ax-dev-family-header">
                 <h3 class="ax-type-eyebrow"><%= family_label(family) %></h3>
                 <p class="ax-body-sm ax-muted">
-                  <%= length(entries) %> variant(s) ·
+                  <%= length(entries) %> variant(s) and
                   <%= entries |> hd() |> Map.get(:applicable_states, []) |> length() %> applicable states
                 </p>
               </div>
@@ -431,7 +431,7 @@ if Mix.env() != :prod do
                   keeps data-ax-foundation-layer + a var()-based z-index (the contract the
                   foundation-tokens spec asserts). --%>
             <div class="ax-dev-stack">
-              <p class="ax-label">Elevation · z-index scale</p>
+              <p class="ax-label">Elevation and z-index</p>
               <p class="ax-body ax-dev-caption">Higher layers paint on top: toast sits over modal, over drawer, over popover, over dropdown, over sticky. Nothing to click — the cascade itself shows the order.</p>
               <div class="ax-foundation-layer-stack">
                 <%= for {{layer, token}, i} <- Enum.reverse(Enum.with_index([{"sticky", "--ax-z-sticky"}, {"dropdown", "--ax-z-dropdown"}, {"popover", "--ax-z-popover"}, {"drawer", "--ax-z-drawer"}, {"modal", "--ax-z-modal"}, {"toast", "--ax-z-toast"}])) do %>
@@ -1822,28 +1822,6 @@ if Mix.env() != :prod do
 
       ~H"""
       <Timeline.timeline items={@sample} />
-      """
-    end
-
-    # ── Stat strip ─────────────────────────────────────────────────────────────────
-    defp do_render_specimen("stat-strip", _state, _specimen, _theme) do
-      assigns = %{__changed__: %{}}
-
-      ~H"""
-      <dl class="ax-stat-strip" aria-label="Customer summary">
-        <div class="ax-stat">
-          <dt class="ax-stat-label">Customers</dt>
-          <dd class="ax-stat-value">1,284</dd>
-        </div>
-        <div class="ax-stat">
-          <dt class="ax-stat-label">With payment method</dt>
-          <dd class="ax-stat-value ax-stat-value--moss">972</dd>
-        </div>
-        <div class="ax-stat">
-          <dt class="ax-stat-label">Canceling</dt>
-          <dd class="ax-stat-value ax-stat-value--amber">18</dd>
-        </div>
-      </dl>
       """
     end
 

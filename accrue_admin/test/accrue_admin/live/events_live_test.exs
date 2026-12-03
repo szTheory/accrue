@@ -134,7 +134,7 @@ defmodule AccrueAdmin.EventsLiveTest do
 
     assert {:ok, _view, html} = live(conn, contract.route)
 
-    assert html =~ ~s(data-ax-filter-chips)
+    refute html =~ ~s(data-ax-filter-chips)
     assert html =~ contract.default_lens.label
     assert html =~ "Admin actions"
     assert html =~ ~s(data-ax-result-count)
@@ -277,7 +277,7 @@ defmodule AccrueAdmin.EventsLiveTest do
 
     search = Floki.parse_document!(search_html) |> Floki.find("#events-filter-q") |> hd()
     assert Floki.attribute(search, "type") == ["search"]
-    assert Floki.attribute(search, "placeholder") == ["Event type or ID"]
+    assert Floki.attribute(search, "placeholder") == ["Event type or record ID"]
     assert search_html =~ "invoice.payment_failed.in_scope"
     refute search_html =~ "invoice.payment_failed.out_of_scope"
 
@@ -596,7 +596,7 @@ defmodule AccrueAdmin.EventsLiveTest do
            )
   end
 
-  test "Admin actions view and removable actor filter identify the active scope", %{conn: conn} do
+  test "Admin actions view and the selected actor control identify the active scope", %{conn: conn} do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
     assert {:ok, view, _html} = live(conn, "/billing/events?actor_type=admin")
 
@@ -606,10 +606,8 @@ defmodule AccrueAdmin.EventsLiveTest do
              "Admin actions"
            )
 
-    assert has_element?(
-             view,
-             "[data-filter='actor_type'] a[aria-label='Remove Recorded by Admin filter']"
-           )
+    assert has_element?(view, "select[name='actor_type'] option[value='admin'][selected]")
+    refute has_element?(view, "[data-ax-filter-chips]")
 
     assert has_element?(view, "[data-role='clear-filters']", "Reset filters")
   end
@@ -935,7 +933,7 @@ defmodule AccrueAdmin.EventsLiveTest do
 
       assert html =~ ~s(data-role="event-summary-unavailable")
       assert html =~ "Event summary unavailable"
-      assert html =~ "Unavailable"
+      refute html =~ "All events ("
       refute html =~ "fixture database unavailable"
       assert_list_state(html, ListContracts.fetch!(:events), "populated")
       assert html =~ "invoice.payment_failed.in_scope"
@@ -989,7 +987,9 @@ defmodule AccrueAdmin.EventsLiveTest do
     refute html =~ "charge.succeeded.summary_out_of_scope"
     refute html =~ denied_charge.id
     refute html =~ Copy.events_list_first_run_empty_title()
-    assert stat_value(html, Copy.billing_events_kpi_label_ledger_rows()) == "1"
+    assert html =~ "All events (1)"
+    assert html =~ "Admin actions (0)"
+    refute html =~ "ax-stat-strip"
   end
 
   defp assert_patch_kind(view, expected_kind) do
@@ -1030,26 +1030,6 @@ defmodule AccrueAdmin.EventsLiveTest do
 
   defp assert_one_h1(html) do
     assert html |> Floki.parse_document!() |> Floki.find("h1") |> length() == 1
-  end
-
-  defp stat_value(html, label) do
-    html
-    |> Floki.parse_document!()
-    |> Floki.find(".ax-stat")
-    |> Enum.find_value(fn stat ->
-      stat_label =
-        stat
-        |> Floki.find(".ax-stat-label")
-        |> Floki.text()
-        |> String.trim()
-
-      if stat_label == label do
-        stat
-        |> Floki.find(".ax-stat-value")
-        |> Floki.text()
-        |> String.trim()
-      end
-    end)
   end
 
   defp insert_customer(attrs) do

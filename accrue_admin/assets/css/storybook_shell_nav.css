@@ -1,3 +1,9 @@
+/* Keep in-flow specimens and their local layers below the workbench header.
+   An explicitly opened preview sidebar can still cover the workbench on mobile. */
+html.psb:not(.ax-shell-nav-open) #psb-live-container {
+  isolation: isolate;
+}
+
 /* Scroll each inline preview's search bar with its screen below the workbench header. */
 #psb-live-container .psb-sandbox.accrue-admin .ax-topbar {
   position: relative;
@@ -30,7 +36,7 @@
   cursor: pointer;
 }
 
-#psb-story-live [data-storybook-breadcrumb] button:hover {
+#psb-story-live [data-storybook-breadcrumb] :is(a, button):hover {
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
@@ -43,7 +49,7 @@
 }
 
 @media (max-width: 63.999rem) {
-  #psb-story-live [data-storybook-breadcrumb] {
+  #psb-story-live [data-storybook-breadcrumb]:not(:has(a)) {
     display: none;
   }
 }
@@ -182,4 +188,27 @@ header.psb\:fixed > div > div > a.psb[data-phx-link="patch"] > span {
 
 [data-story-screen-section] {
   scroll-margin-block-start: 8rem;
+}
+
+[data-storybook-variation-nav] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem;
+  padding: 0.25rem;
+}
+
+[data-storybook-variation-nav] > a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.125rem;
+  padding: 0.375rem 0.75rem;
+}
+
+[data-storybook-variation-nav] > a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+[data-storybook-variation-nav] + div > .psb-variation-block {
+  scroll-margin-block-start: 5rem;
 }

@@ -109,6 +109,19 @@ launcher with Ctrl+C and run the same command, then reload the existing tab.
 The launcher loads the sample data on each start and keeps story links on port
 59584. Run Playwright separately using its own endpoint.
 
+Use `PreviewSurface.variation_template(width: :full)` for patterns that depend
+on available width and `background: :sidebar` for controls that live on the
+sidebar surface. The default preview uses the app canvas. Check both Variations
+and Playground when a pattern uses container queries.
+
+After editing a Storybook hook, rebuild the review bundle from `accrue_admin/`
+before restarting the server.
+
+```bash
+npx --yes esbuild@0.25.3 assets/js/storybook_hooks.js --bundle --format=iife \
+  --loader:.css=text --minify --outfile=priv/static/storybook.js
+```
+
 ## Browser UAT
 
 The example-host browser proof in [`examples/accrue_host/README.md`](https://github.com/szTheory/accrue/blob/main/examples/accrue_host/README.md) is the full mounted-admin proof path. The commands below are fast package smoke against the admin fixture endpoint only.

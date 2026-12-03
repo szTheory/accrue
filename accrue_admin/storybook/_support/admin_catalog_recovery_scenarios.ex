@@ -4,7 +4,9 @@ if Mix.env() != :prod do
 
     @overview_id "screen.recovery.overview"
     @campaign_id "screen.recovery.campaign"
-    @subscription_id "sub_1Qr6N8Km2Vp4Lt9X"
+    @subscription_id "00eec6be-de64-472f-bdd0-0bb637cf08ac"
+    @customer_id "00660654-9a85-43ce-967f-a9fb0510b410"
+    @invoice_id "in_Q8mL3pV7kR2nT6"
     @recovery_path "/billing/analytics/recovery?window=30d"
     @overview_states ~w(boundary default duplicate_labels empty failure loading long_content quiet_queue unknown_evidence)
     @campaign_states ~w(default empty unknown_evidence boundary long_content)
@@ -20,7 +22,7 @@ if Mix.env() != :prod do
         job: "Review the current payment retry queue, then select a UTC interval for recorded recovery outcomes.",
         proof_lane:
           "Synthetic local assigns rendered by RecoveryLive.render/1; no query or provider is started.",
-        observed_at: ~U[2026-10-26 12:00:00Z],
+        observed_at: ~U[2026-11-27 12:00:00Z],
         selected_window: "30d",
         subscription_id: overview_subscription_id(state),
         evidence_limit:
@@ -35,7 +37,7 @@ if Mix.env() != :prod do
         job: "Inspect one subscription's recorded campaign timeline and return to Recovery.",
         proof_lane:
           "Synthetic local event assigns rendered by CampaignLive.render/1; no route mount or provider call is made.",
-        observed_at: ~U[2026-10-26 12:00:00Z],
+        observed_at: ~U[2026-11-27 12:00:00Z],
         selected_window: "30d",
         subscription_id: campaign_subscription_id(state),
         evidence_limit:
@@ -83,7 +85,7 @@ if Mix.env() != :prod do
     defp window_days(_), do: 30
 
     defp campaign_assigns(fixture) do
-      invoice_id = "in_1Qr6P4Lm8Kn2Vt9X"
+      invoice_id = @invoice_id
 
       Map.merge(
         shell_assigns(
@@ -224,31 +226,42 @@ if Mix.env() != :prod do
     defp campaign_state_assigns(%{state: "default"}, invoice_id) do
       %{
         arcs: [
-          {"campaign_6e42bf81",
+          {"2026-11-24T15:05:00Z",
            [
              %{
-               id: "evt_1Qr6N2Km4Vp8Lt9X",
+               id: "evt_1R9mK4pQ7vL2nT6hC9dN",
                type: "dunning.campaign_started",
-               inserted_at: ~U[2026-10-24 09:00:00Z],
+               inserted_at: ~U[2026-11-24 15:05:00Z],
                data: %{
-                 "campaign_anchor" => "2026-10-24T09:00:00Z",
+                 "campaign_anchor" => "2026-11-24T15:05:00Z",
                  "invoice_id" => invoice_id,
-                 "failure_code" => "card_declined"
+                 "invoice_number" => "INV-2026-0042",
+                 "failure_code" => "card_declined",
+                 "failure_message" => "The issuing bank declined the saved card."
                }
              },
              %{
-               id: "evt_1Qr7M4Kn8Lp2Vt6X",
+               id: "evt_1R9nP4vK8mL2qT6c",
                type: "dunning.step_sent",
-               inserted_at: ~U[2026-10-25 09:00:00Z],
+               inserted_at: ~U[2026-11-25 15:05:00Z],
                data: %{
-                 "campaign_anchor" => "2026-10-24T09:00:00Z",
+                 "campaign_anchor" => "2026-11-24T15:05:00Z",
                  "invoice_id" => invoice_id,
-                 "step" => "email_1"
+                 "step" => "email_1",
+                 "step_index" => 1,
+                 "delivery_status" => "sent"
                }
              }
            ]}
         ],
-        invoice_map: %{invoice_id => %{status: :open, amount_due_cents: 4_500}}
+        invoice_map: %{
+          invoice_id => %{
+            status: :open,
+            amount_due_cents: 12_500,
+            number: "INV-2026-0042",
+            customer_id: @customer_id
+          }
+        }
       }
     end
 
@@ -317,17 +330,17 @@ if Mix.env() != :prod do
       Map.merge(
         %{
           subscription_id: subscription_id,
-          customer_id: "cus_N4mR8kL2pV6qT9",
-          customer_label: "Juniper Labs",
-          amount_due_minor: 4_500,
+          customer_id: @customer_id,
+          customer_label: "Riverside Dental",
+          amount_due_minor: 12_500,
           currency: "usd",
-          days_in_campaign: 2,
+          days_in_campaign: 3,
           current_step: 1,
-          next_step_eta: ~U[2026-10-27 09:00:00Z],
+          next_step_eta: ~U[2026-11-28 15:05:00Z],
           current_status: "past_due",
           failure_reason: %{
             "failure_code" => "card_declined",
-            "failure_message" => "Payment method was declined."
+            "failure_message" => "The issuing bank declined the saved card."
           }
         },
         overrides

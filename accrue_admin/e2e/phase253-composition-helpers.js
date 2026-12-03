@@ -495,7 +495,7 @@ function pageNameExpectations(variationId) {
   if (variationId.startsWith("result_")) {
     return [{ role: "link", name: "Open scoped subscription activity", scope: ".psb-sandbox" }];
   }
-  return [{ role: "link", name: "Open Events audit log with subscription filter", scope: ".psb-sandbox" }];
+  return variationId === "incomplete_evidence" ? [] : [{ role: "link", name: "View all subscription activity", scope: ".psb-sandbox" }];
 }
 
 async function collectionGeometryRecheck(story, key) {
@@ -688,7 +688,7 @@ async function assertCollectionContent(story, entry, manifest) {
   const state = entry.collection_state;
   await expect(story.locator("h1[data-ax-page-title]")).toHaveText("Subscriptions");
   await expect(story.locator("[data-ax-page-filter-toolbar]")).toBeVisible();
-  await expect(story.getByLabel("Search subscriptions")).toBeVisible();
+  await expect(story.getByLabel("Search")).toBeVisible();
   const dataTable = story.locator('[data-role="data-table"][data-ax-list="subscriptions"]');
   await expect(dataTable).toBeVisible();
   await expect(story.locator(`[data-storybook-subscription-state="${state}"]`)).toBeVisible();
@@ -823,7 +823,7 @@ async function assertCollectionContent(story, entry, manifest) {
     visible_layout: visibleLayout,
     semantic_elements: {
       h1: await story.locator("h1[data-ax-page-title]").count(),
-      search_label: await story.getByLabel("Search subscriptions").count(),
+      search_label: await story.getByLabel("Search").count(),
       native_links: await dataTable.locator("a[href]").count(),
       native_buttons: await dataTable.locator("button").count(),
     },
@@ -901,7 +901,7 @@ async function runCollectionCase(page, testCase, identity, testInfo) {
       key,
       deep: a11yProbes.isDeepProbeKey(key),
       recheck: () => collectionGeometryRecheck(story, key),
-      expectations: [{ role: "textbox", name: "Search subscriptions", scope: ".psb-sandbox" }],
+      expectations: [{ role: "searchbox", name: "Search", scope: ".psb-sandbox" }],
     });
     assertA11yDispositioned(row.a11y, key);
     row.status = "passed";
@@ -988,7 +988,7 @@ async function runSyntheticTextStress(page, entry, identity, theme, testInfo) {
       throw new Error("synthetic subscription identifier is clipped inside its rendered boundary");
     }
 
-    const search = story.getByLabel("Search subscriptions");
+    const search = story.getByLabel("Search");
     await search.fill(syntheticFilter);
     await expect(search).toHaveValue(syntheticFilter);
     const resetFilters = story.getByRole("link", { name: "Reset filters" });
@@ -1152,26 +1152,24 @@ async function assertPageContent(page, story, entry) {
       row.querySelector("dd.ax-summary-list-value")?.innerText.trim(),
     ])),
   );
-  expect(factRows["Lifecycle state"], `${entry.variation_id}: source lifecycle remains visible`).toBe(
-    facts.status === "active" ? "Active" : facts.status,
+  const expectedStatus = entry.variation_id === "scheduled_cancellation"
+    ? "Cancellation scheduled"
+    : entry.variation_id === "result_confirmed" ? "Canceled" : facts.status === "active" ? "Active" : facts.status;
+  await expect(root.locator(".ax-summary-card .ax-status-badge")).toHaveText(expectedStatus);
+  expect(factRows["Price ID"], `${entry.variation_id}: exact price ID or unavailable`).toBe(
+    facts.plan_price_id || "Unavailable",
   );
-  expect(factRows["Plan / price"], `${entry.variation_id}: exact plan identifier or unavailable caveat`).toBe(
-    facts.plan_price_id || "Price unavailable",
-  );
-  expect(factRows["Subscription recurring amount (MRR)"], `${entry.variation_id}: no invented price or amount`).toBe("Unavailable");
   if (facts.plan_quantity != null) {
-    expect(factRows["Seats / quantity"]).toBe(String(facts.plan_quantity));
+    expect(factRows.Quantity).toBe(String(facts.plan_quantity));
   }
-  expect(await root.locator("[data-ax-summary-list] .ax-summary-list-row").count()).toBeGreaterThanOrEqual(6);
-  await expect(root).toContainText("Charge amount unavailable");
+  expect(factRows["Subscription recurring amount (MRR)"]).toBeUndefined();
 
   if (entry.variation_id === "scheduled_cancellation") {
-    expect(factRows.Cancellation).toContain("Scheduled for");
+    expect(factRows["Ends on"]).toBeTruthy();
   }
   if (entry.variation_id === "incomplete_evidence") {
-    expect(factRows["Renews / ends"] || Object.values(factRows).join(" ")).toContain("Renewal date unavailable");
-    expect(Object.values(factRows).join(" ")).toContain("Price unavailable");
-    expect(Object.values(factRows).join(" ")).toContain("Charge amount unavailable");
+    expect(factRows["Current period ends"]).toBe("Unavailable");
+    await expect(root.getByText("No subscription activity recorded.")).toBeVisible();
   }
 
   const returnLink = root.locator(".ax-breadcrumbs a");
@@ -1186,19 +1184,28 @@ async function assertPageContent(page, story, entry) {
   const relatedHrefs = await related.locator("a[href]").evaluateAll((links) => links.map((link) => link.getAttribute("href")));
   expect(relatedHrefs.length, "related resources retain destination links").toBeGreaterThan(0);
   expect(relatedHrefs.every((href) => href && href.startsWith("/billing/"))).toBe(true);
-  await expect(root.locator("[data-ax-action-band]")).toBeVisible();
+  if (["result_confirmed", "result_unconfirmed"].includes(entry.variation_id)) {
+    await expect(root.locator("[data-ax-primary-action]")).toHaveCount(0);
+  } else {
+    await expect(root.locator("[data-ax-action-band]")).toBeVisible();
+  }
   await expect(root.locator("[data-ax-drill-section]")).toHaveCount(3);
   await expect(root.locator("[data-ax-drill-section] summary")).toHaveCount(3);
   await expect(root.locator("[data-ax-lazy-activity]")).toHaveCount(1);
   await expect(root.locator("[data-ax-lazy-json]")).toHaveCount(1);
 
-  const activity = root.getByRole("link", { name: "Open Events audit log with subscription filter" });
-  await expect(activity).toBeVisible();
-  const activityUrl = new URL(await activity.getAttribute("href"), page.url());
-  expect(activityUrl.pathname).toBe("/billing/events");
-  expect(activityUrl.searchParams.get("org")).toBe(facts.owner_slug);
-  expect(activityUrl.searchParams.get("subject_type")).toBe("Subscription");
-  expect(activityUrl.searchParams.get("subject_id")).toBe(facts.subscription_id);
+  const activity = root.getByRole("link", { name: "View all subscription activity" });
+  const activityHref = await activity.count() ? await activity.getAttribute("href") : null;
+  if (entry.variation_id === "incomplete_evidence") {
+    expect(activityHref).toBeNull();
+  } else {
+    await expect(activity).toBeVisible();
+    const activityUrl = new URL(activityHref, page.url());
+    expect(activityUrl.pathname).toBe("/billing/events");
+    expect(activityUrl.searchParams.get("org")).toBe(facts.owner_slug);
+    expect(activityUrl.searchParams.get("subject_type")).toBe("Subscription");
+    expect(activityUrl.searchParams.get("subject_id")).toBe(facts.subscription_id);
+  }
 
   const pageText = await root.innerText();
   expect(pageText).toContain(facts.customer_name);
@@ -1211,7 +1218,7 @@ async function assertPageContent(page, story, entry) {
     copy_id: await copyId.getAttribute("data-clipboard-text"),
     return_href: returnHref,
     related_hrefs: relatedHrefs,
-    activity_href: await activity.getAttribute("href"),
+    activity_href: activityHref,
     disclosure_names: await root.locator("[data-ax-drill-section]").evaluateAll((sections) =>
       sections.map((section) => section.getAttribute("data-ax-drill-section")),
     ),

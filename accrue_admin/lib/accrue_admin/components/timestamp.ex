@@ -6,6 +6,7 @@ defmodule AccrueAdmin.Components.Timestamp do
   attr(:value, :any, default: nil)
   attr(:id, :string, required: true)
   attr(:format, :atom, default: :datetime, values: [:datetime, :date])
+  attr(:show_zone, :boolean, default: true)
 
   def timestamp(assigns) do
     case assigns.value do
@@ -18,14 +19,11 @@ defmodule AccrueAdmin.Components.Timestamp do
           |> assign(:iso, iso)
           |> assign(
             :utc_text,
-            Calendar.strftime(
-              utc,
-              if(assigns.format == :date, do: "%b %d, %Y", else: "%b %d, %Y %H:%M:%S UTC")
-            )
+            Calendar.strftime(utc, utc_format(assigns.format, assigns.show_zone))
           )
 
         ~H"""
-        <span id={@id} class="ax-timestamp" data-time-display data-iso={@iso} data-time-format={@format} phx-hook="TimeDisplay">
+        <span id={@id} class="ax-timestamp" data-time-display data-iso={@iso} data-time-format={@format} data-time-show-zone={if !@show_zone, do: "false"} phx-hook="TimeDisplay">
           <button
             id={@id <> "-copy"}
             type="button"
@@ -48,4 +46,8 @@ defmodule AccrueAdmin.Components.Timestamp do
         """
     end
   end
+
+  defp utc_format(:date, _show_zone), do: "%b %d, %Y"
+  defp utc_format(:datetime, true), do: "%b %d, %Y %H:%M:%S UTC"
+  defp utc_format(:datetime, false), do: "%b %d, %Y %H:%M:%S"
 end

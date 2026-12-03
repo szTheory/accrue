@@ -4,15 +4,16 @@ defmodule AccrueAdmin.Storybook.Flows.AuditDelivery do
   use PhoenixStorybook.Story, :page
 
   alias AccrueAdmin.Dev.AdminCatalog
-  alias AccrueAdmin.Copy
   alias AccrueAdmin.Storybook.AdminCatalogAuditDeliveryScenarios
   alias AccrueAdmin.Storybook.AdminCatalogStory
   alias PhoenixStorybook.Stories.Variation
 
   @step_copy %{
+    "event-browse" =>
+      {"Open Audit Events", "Choose Audit Events in the sidebar to see the latest changes."},
     "event-entry" =>
       {"Find the invoice payment in Audit Events",
-       "Start with the invoice-paid filter. Match the event row to the billing record you were asked about before opening it."},
+       "Set Event type to invoice.paid and Record type to Invoice. Match the row to the invoice before opening it."},
     "event-review" =>
       {"Trace who recorded the payment and when",
        "Check the recorded time and invoice subject. Use the actor and source fields if you need to trace who or what recorded the change."},
@@ -22,24 +23,30 @@ defmodule AccrueAdmin.Storybook.Flows.AuditDelivery do
     "event-return" =>
       {"Return to the filtered payment events",
        "Go back to the same filtered results to review the next invoice payment event."},
+    "webhook-open" =>
+      {"Open Webhooks",
+       "Webhooks opens in Live mode and shows every status. Check the recent deliveries around the reported failure."},
+    "webhook-browse" =>
+      {"Find live deliveries that need replay",
+       "Set Status to Failed or retries exhausted to narrow the live delivery log."},
     "webhook-entry" =>
       {"Find the delivery that needs replay",
-       "In Needs replay, match the event ID on the row and open the delivery."},
+       "Set Event type to invoice.payment_failed, then match the event ID and open the delivery."},
     "webhook-review" =>
       {"Review the failure before replaying",
-       "Check the endpoint and last recorded error, then open Activity if you need the attempt history."},
+       "Check the endpoint, last error, and attempt history before choosing Replay webhook."},
     "webhook-confirmation" =>
       {"Confirm the delivery and endpoint",
-       "Confirm the delivery and endpoint before sending it back to the queue. The dialog shows the target and any verification required to proceed."},
+       "Match the event ID and live endpoint, then choose Confirm replay."},
+    "webhook-verification" =>
+      {"Verify your identity",
+       "The engineer’s earlier verification has expired. Enter 123456 to continue this walkthrough."},
     "webhook-outcome" =>
-      {"Look for a recorded replay attempt",
-       "Read the stored delivery history for a new attempt or an updated result. A request in the queue still needs a delivery attempt."},
-    "webhook-uncertainty" =>
-      {"If the delivery cannot be loaded",
-       "When a fresh read fails, the current delivery status is unknown. Retry the read before deciding whether to request another replay."},
+      {"Check whether the replay has run",
+       "The request is queued. Check Webhook activity for the next attempt before requesting another replay."},
     "webhook-return" =>
-      {"Return to the same Needs replay queue",
-       "Go back to the same queue to continue reviewing failed deliveries."}
+      {"Return to the same filtered results",
+       "Go back to the same results to continue reviewing failed deliveries."}
   }
 
   @flows [
@@ -84,7 +91,7 @@ defmodule AccrueAdmin.Storybook.Flows.AuditDelivery do
             do:
               "Trace a recorded invoice payment from Events to the invoice, then go back to the same results.",
             else:
-              "Find a failed webhook delivery, check whether it can be replayed, and review its recorded status."
+              "Riverside Dental’s billing team sees a failed payment for invoice INV-2026-0042 in Stripe, but the app hasn’t picked it up. The engineer on call traces the invoice.payment_failed delivery, checks the processing error, and looks for a recorded replay attempt."
           ),
         steps: steps
       )
@@ -94,7 +101,7 @@ defmodule AccrueAdmin.Storybook.Flows.AuditDelivery do
       entry_id={@flow_id}
       title={@contract.title}
       intro={@intro}
-      return_label={if(@flow_id == "flow.event-investigation", do: "Return to Events", else: "Open the Needs replay queue")}
+      return_label={if(@flow_id == "flow.event-investigation", do: "Return to Events", else: "Open the filtered deliveries")}
       steps={@steps}
       return_context={@contract.return_context}
     />
@@ -112,27 +119,24 @@ defmodule AccrueAdmin.Storybook.Flows.AuditDelivery do
 
   defp resolve_flow(_assigns), do: "flow.event-investigation"
 
-  defp render_step(%{id: "webhook-confirmation", entry_id: entry_id, state: state}) do
-    scenario = AdminCatalogAuditDeliveryScenarios.assigns!(entry_id, state)
-    delivery = scenario.webhook
-    event_id = delivery.processor_event_id || delivery.id
+  defp render_step(%{id: id, entry_id: entry_id, state: state})
+       when id in ["webhook-confirmation", "webhook-verification"] do
+    assigns =
+      AdminCatalogAuditDeliveryScenarios.assigns!(entry_id, state)
+      |> Map.put(:replay_preview?, id == "webhook-confirmation")
 
-    assigns = %{
-      entry_id: entry_id,
-      state: state,
-      event_id: event_id,
-      delivery_id: delivery.id,
-      confirmation_copy:
-        Copy.webhook_single_replay_confirmation(event_id, owner_scope: "Global admin"),
-      story_href: "../pages/audit_delivery?tab=webhook_detail_replay_confirmation"
-    }
+    html =
+      Phoenix.LiveViewTest.__render_component__(
+        AccrueAdmin.Endpoint,
+        &AccrueAdmin.Live.WebhookLive.render/1,
+        assigns,
+        []
+      )
+      |> render_webhook_preview(id)
 
-    Phoenix.LiveViewTest.__render_component__(
-      AccrueAdmin.Endpoint,
-      fn assigns -> render_confirmation_step(assigns) end,
-      assigns,
-      []
-    )
+    AdminCatalogStory.render_page(entry_id, state, html, compact?: true)
+    |> Phoenix.HTML.Safe.to_iodata()
+    |> IO.iodata_to_binary()
   end
 
   defp render_step(%{id: "event-billing-subject", entry_id: entry_id, state: state}) do
@@ -182,30 +186,14 @@ defmodule AccrueAdmin.Storybook.Flows.AuditDelivery do
   end
 
   defp render_webhook_preview(html, step_id) do
-    document = Floki.parse_document!(html)
-    ids = Map.new(Floki.attribute(document, "[id]", "id"), &{&1, &1 <> "-" <> step_id})
-
-    document
+    html
+    |> Floki.parse_document!()
+    |> AdminCatalogStory.scope_preview_ids(step_id)
     |> Floki.traverse_and_update(fn {tag, attrs, children} ->
-      attrs = Enum.map(attrs, &scope_webhook_attribute(&1, ids))
       webhook_preview_action(tag, attrs, children, step_id)
     end)
     |> Floki.raw_html()
   end
-
-  defp scope_webhook_attribute({key, value}, ids)
-       when key in ~w(id for list form headers aria-controls aria-labelledby aria-describedby aria-details aria-owns aria-activedescendant data-overlay-panel-id) do
-    {key, value |> String.split() |> Enum.map_join(" ", &Map.get(ids, &1, &1))}
-  end
-
-  defp scope_webhook_attribute({key, "#" <> target}, ids)
-       when key in ~w(href phx-target data-focus-trap-fallback data-focus-trap-initial data-focus-trap-return-to),
-       do: {key, "#" <> Map.get(ids, target, target)}
-
-  defp scope_webhook_attribute({"name", "admin-time-preference" = name}, ids),
-    do: {"name", Map.get(ids, name, name)}
-
-  defp scope_webhook_attribute(attribute, _ids), do: attribute
 
   defp webhook_preview_action("button", attrs, children, step_id) do
     case List.keyfind(attrs, "data-role", 0) do
@@ -318,33 +306,4 @@ defmodule AccrueAdmin.Storybook.Flows.AuditDelivery do
 
   defp maybe_rewrite_return_href(attrs, _return_story_href), do: attrs
 
-  defp render_confirmation_step(assigns) do
-    ~H"""
-    <article
-      class="ax-card ax-stack-sm"
-      data-catalog-entry={@entry_id}
-      data-catalog-state={@state}
-      data-catalog-tier="Screen"
-      data-static-flow-confirmation
-    >
-      <h3 class="ax-heading-md">{Copy.webhook_replay_drawer_title()}</h3>
-      <dl class="ax-description-list">
-        <div><dt>Processor event ID</dt><dd><code>{@event_id}</code></dd></div>
-        <div><dt>Webhook delivery ID</dt><dd><code>{@delivery_id}</code></dd></div>
-      </dl>
-      <p class="ax-body">{@confirmation_copy}</p>
-      <div class="ax-page-header">
-        <button type="button" class="ax-button ax-button-primary" disabled aria-disabled="true" data-static-action="confirm-replay">
-          Confirm replay
-        </button>
-      </div>
-      <p class="ax-body-sm" data-static-preview-limit>
-        Replay is disabled in this example.
-      </p>
-      <a href={@story_href} data-static-confirmation-story>
-        See the replay confirmation
-      </a>
-    </article>
-    """
-  end
 end

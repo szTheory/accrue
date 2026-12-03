@@ -151,12 +151,14 @@ defmodule AccrueAdmin.Components.Detail do
   end
 
   @doc """
-  Summary header for a detail page: an eyebrow + identifier title, an optional
-  status pill, and a primary-facts row, with an `:actions` slot on the right.
+  Record summary with optional status, facts, and actions. Record actions share
+  a row below the facts. Keep actions for individual fields in the facts or the
+  section they affect.
   """
   attr(:eyebrow, :string, default: nil)
   attr(:title, :string, required: true)
   attr(:class, :any, default: nil)
+  attr(:actions_label, :string, default: "Record actions")
   attr(:rest, :global)
   slot(:status)
   slot(:facts)
@@ -171,9 +173,11 @@ defmodule AccrueAdmin.Components.Detail do
           <h1 class="ax-summary-title"><%= @title %></h1>
           <%= render_slot(@status) %>
         </div>
-        <div :if={@facts != []} class="ax-summary-facts"><%= render_slot(@facts) %></div>
       </div>
-      <div :if={@actions != []} class="ax-summary-actions"><%= render_slot(@actions) %></div>
+      <div :if={@facts != []} class="ax-summary-facts"><%= render_slot(@facts) %></div>
+      <div :if={@actions != []} class="ax-summary-actions" role="group" aria-label={@actions_label} data-ax-action-band>
+        <%= render_slot(@actions) %>
+      </div>
     </header>
     """
   end

@@ -2,15 +2,12 @@ defmodule AccrueAdmin.Components.Sidebar do
   @moduledoc """
   Sidebar navigation for the admin shell.
 
-  Renders static, always-visible nav groups (Customer billing, Recovery,
-  Developer, Catalog, Connect) with status-toned attention-count badges on group headers.
+  Renders static, always-visible navigation groups.
   There are no collapse toggles or chevrons — every group's link list is always
   shown, and navigation is client-side live navigation via `<.link navigate>`.
 
   ## Group rendering rules
   - Each group renders a static `<p>` label (nil group → no label).
-  - The label carries an optional status-toned badge when `group_meta.badge`
-    is a positive integer.
   - Link list always renders in `<div id="sidebar-group-links-{slug}">`.
   """
 
@@ -78,20 +75,13 @@ defmodule AccrueAdmin.Components.Sidebar do
       />
 
       <nav class="ax-sidebar-nav ax-primary-nav">
-        <%= for {group, items, group_meta} <- grouped_items(@items) do %>
+        <%= for {group, items} <- grouped_items(@items) do %>
           <section
             id={"sidebar-group-section-#{slugify(group)}#{@dom_id_suffix}"}
             class="ax-sidebar-nav-group"
           >
             <p :if={group} class="ax-sidebar-group-label">
               <%= group %>
-              <span
-                :if={group_meta.badge}
-                class={badge_class(group_meta.tone)}
-                aria-label={badge_aria_label(group, group_meta.badge)}
-              >
-                <%= group_meta.badge %>
-              </span>
             </p>
 
             <div
@@ -173,51 +163,14 @@ defmodule AccrueAdmin.Components.Sidebar do
   defp profile_lockup(brand, :light), do: brand[:profile_lockup_light_path]
   defp profile_lockup(brand, :dark), do: brand[:profile_lockup_dark_path]
 
-  # Returns {group, items, group_meta} 3-tuples. group_meta uses the first positive
-  # badge in a group so a specific link can lift attention to the static group label.
-  #
-  # Uses Enum.group_by (order-independent) followed by a deterministic sort so
-  # duplicate groups are merged even if Nav.items/3 ever returns them
-  # non-contiguously (e.g. from a plugin-injected item list).  Group ordering
-  # follows the first occurrence of each group key in the original list, which
-  # preserves the Nav.items/3 document order.
   defp grouped_items(items) do
     grouped = Enum.group_by(items, &Map.get(&1, :group))
 
-    # Determine group ordering from first-occurrence position in the original list.
-    group_order =
-      items
-      |> Enum.map(&Map.get(&1, :group))
-      |> Enum.uniq()
-
-    Enum.map(group_order, fn group ->
-      group_items = Map.fetch!(grouped, group)
-      badge = Enum.find_value(group_items, &positive_badge/1)
-      tone = badge_tone(group)
-      group_meta = %{badge: badge, tone: tone}
-      {group, group_items, group_meta}
-    end)
+    items
+    |> Enum.map(&Map.get(&1, :group))
+    |> Enum.uniq()
+    |> Enum.map(fn group -> {group, Map.fetch!(grouped, group)} end)
   end
-
-  defp positive_badge(%{badge: badge}) when is_integer(badge) and badge > 0, do: badge
-  defp positive_badge(_item), do: nil
-
-  # Returns the full CSS class string for a badge based on tone.
-  defp badge_class(:warning), do: "ax-badge ax-badge-warning"
-  defp badge_class(:danger), do: "ax-badge ax-badge-danger"
-  defp badge_class(_), do: "ax-badge"
-
-  # Returns an accessible aria-label string for a group badge.
-  defp badge_aria_label("Customer billing", n), do: "#{n} open invoices"
-  defp badge_aria_label("Recovery", n), do: "#{n} at-risk subscriptions"
-  defp badge_aria_label("Developer", n), do: "#{n} webhooks need attention"
-  defp badge_aria_label(group, n), do: "#{n} #{group} items need attention"
-
-  # Maps group name to status tone for badge coloring.
-  defp badge_tone("Customer billing"), do: :warning
-  defp badge_tone("Recovery"), do: :warning
-  defp badge_tone("Developer"), do: :danger
-  defp badge_tone(_), do: :neutral
 
   # Converts a group name to a lowercase slug for use in HTML IDs and data attributes.
   # Returns a fallback "ungrouped" for nil groups.

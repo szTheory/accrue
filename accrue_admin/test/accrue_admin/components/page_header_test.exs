@@ -50,11 +50,6 @@ defmodule AccrueAdmin.Components.PageHeaderTest do
             <:description>
               <p class="ax-body">At-risk subscriptions first, with every subscription one click away.</p>
             </:description>
-            <:stat_strip>
-              <dl aria-label="Subscription summary">
-                <div><dt>At risk</dt><dd>2</dd></div>
-              </dl>
-            </:stat_strip>
             <:actions>
               <a href="/billing/subscriptions?view=all" class="ax-button ax-button-secondary">View all subscriptions</a>
             </:actions>
@@ -71,7 +66,6 @@ defmodule AccrueAdmin.Components.PageHeaderTest do
       assert html =~ "custom-page-header-class"
       assert html =~ ~s(data-page-contract="phase-196")
       assert html =~ "At-risk subscriptions first"
-      assert html =~ "Subscription summary"
       assert html =~ ~s(data-ax-page-actions)
       assert html =~ "View all subscriptions"
       assert html =~ ~s(data-ax-page-filter-toolbar)

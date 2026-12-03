@@ -7,8 +7,7 @@ defmodule AccrueAdmin.Router do
   import Plug.Conn, only: [get_session: 2]
 
   @default_on_mount [
-    {AccrueAdmin.AuthHook, :ensure_admin},
-    {AccrueAdmin.NavBadgeHook, :default}
+    {AccrueAdmin.AuthHook, :ensure_admin}
   ]
   @default_session_keys []
   @owner_scope_session_keys AccrueAdmin.OwnerScope.session_keys()
@@ -209,6 +208,12 @@ defmodule AccrueAdmin.Router do
               unquote(storybook_route_path <> "/components/subscription_detail"),
               AccrueAdmin.RedirectController,
               :legacy_subscription_detail_pattern
+            )
+
+            get(
+              unquote(storybook_route_path <> "/groups/payments/refund_review"),
+              AccrueAdmin.RedirectController,
+              :legacy_refund_review_pattern
             )
 
             live_storybook(unquote(storybook_route_path),

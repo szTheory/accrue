@@ -127,7 +127,7 @@ defmodule AccrueAdmin.Copy.Connect do
 
   def connect_accounts_readiness_needs_onboarding, do: "Needs onboarding"
 
-  def connect_accounts_readiness_joiner, do: " · "
+  def connect_accounts_readiness_joiner, do: ", "
 
   def connect_accounts_override_default_only, do: "Default only"
 

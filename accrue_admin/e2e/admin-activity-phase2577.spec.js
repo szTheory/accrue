@@ -87,7 +87,7 @@ async function settledBrand(page) {
     const root = document.documentElement;
     const shell = document.querySelector("#accrue-admin-shell");
     const title = document.querySelector(
-      ".ax-page-header h1, .ax-event-header h1, #main-content h1"
+      ".ax-page-header h1, .ax-summary-card h1, #main-content h1"
     );
     const item = document.querySelector(".ax-timeline-item");
     const lightMark = document.querySelector('img[data-admin-profile-mark="light"]');

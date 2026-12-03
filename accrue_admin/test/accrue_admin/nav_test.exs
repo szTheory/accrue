@@ -107,17 +107,6 @@ defmodule AccrueAdmin.NavTest do
              "/billing/analytics/recovery"
   end
 
-  test "Customer billing omits the unexplained invoice attention badge" do
-    html = sidebar_html("/billing", "/billing", %{invoices: 3})
-
-    refute html =~ ~s(aria-label="3 open invoices")
-
-    assert Floki.find(
-             Floki.parse_document!(html),
-             "#sidebar-group-section-customer-billing .ax-badge"
-           ) == []
-  end
-
   test "root and billing mounts preserve the complete existing destination set" do
     billing_items = Nav.items("/billing", "/billing")
     root_items = Nav.items("/", "/")
@@ -157,7 +146,7 @@ defmodule AccrueAdmin.NavTest do
   end
 
   test "Sidebar keeps every static group visible and preserves active parent and exact-root rules" do
-    html = sidebar_html("/billing", "/billing", %{invoices: 0, recovery: 2, developer: 4})
+    html = sidebar_html("/billing", "/billing")
     document = Floki.parse_document!(html)
     [sidebar] = Floki.find(document, "aside[aria-label='Admin navigation']")
     groups = Floki.find(sidebar, ".ax-sidebar-nav-group")
@@ -172,11 +161,7 @@ defmodule AccrueAdmin.NavTest do
            ]
 
     assert Enum.all?(groups, &(Floki.find(&1, "a") != []))
-    refute html =~ ~s(aria-label="0 open invoices")
-    assert html =~ ~s(aria-label="2 at-risk subscriptions")
-    assert html =~ ~s(class="ax-badge ax-badge-warning")
-    assert html =~ ~s(aria-label="4 webhooks need attention")
-    assert html =~ ~s(class="ax-badge ax-badge-danger")
+    assert Floki.find(sidebar, ".ax-badge") == []
     refute Floki.find(sidebar, ".ax-sidebar-nav-group [aria-expanded]") != []
 
     customer_detail = sidebar_html("/billing/customers/cus_123?org=home-org")
@@ -228,37 +213,6 @@ defmodule AccrueAdmin.NavTest do
     assert Enum.any?(rows, &String.starts_with?(&1.key, "sidebar-group-section-audit::"))
   end
 
-  # --- Phase 175-02: badge contract (collapsible removed 260621-nr8) ---
-
-  test "items/3 with recovery > 0 returns Payment recovery item with badge" do
-    items = Nav.items("/billing", "/billing", %{recovery: 2, developer: 0})
-    recovery = Enum.find(items, &(&1.label == "Payment recovery"))
-    assert recovery.badge == 2
-  end
-
-  test "items/3 with invoices > 0 keeps the invoice destination without a badge" do
-    items = Nav.items("/billing", "/billing", %{invoices: 3, recovery: 0, developer: 0})
-    invoices = Enum.find(items, &(&1.label == "Invoices"))
-    assert invoices.href == "/billing/invoices"
-    assert invoices.badge == nil
-  end
-
-  test "items/3 with recovery == 0 returns Payment recovery item with badge: nil" do
-    items = Nav.items("/billing", "/billing", %{recovery: 0, developer: 0})
-    recovery = Enum.find(items, &(&1.label == "Payment recovery"))
-    assert recovery.badge == nil
-  end
-
-  test "items/2 backward compat call still works" do
-    items = Nav.items("/billing", "/billing")
-    assert is_list(items)
-    assert [_ | _] = items
-    # All items must have a badge key
-    Enum.each(items, fn item ->
-      assert Map.has_key?(item, :badge)
-    end)
-  end
-
   test "Payments leaf href contains /payments not /charges" do
     items = Nav.items("/billing", "/billing")
     payments = Enum.find(items, &(&1.label == "Payments"))
@@ -275,11 +229,11 @@ defmodule AccrueAdmin.NavTest do
     end)
   end
 
-  defp sidebar_html(current_path, mount_path \\ "/billing", attention_counts \\ %{}) do
+  defp sidebar_html(current_path, mount_path \\ "/billing") do
     Phoenix.LiveViewTest.render_component(&Sidebar.sidebar/1, %{
       brand: %{logo_url: nil, app_name: "Test"},
       current_path: current_path,
-      items: Nav.items(mount_path, current_path, attention_counts)
+      items: Nav.items(mount_path, current_path)
     })
   end
 

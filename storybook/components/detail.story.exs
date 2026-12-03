@@ -66,7 +66,7 @@ defmodule AccrueAdmin.Storybook.Components.Detail do
   defp rows(:change_actions) do
     [
       %{label: "Status", value: "Active - renewing"},
-      action_row("Plan / price", "Cadence Team · $31.60 per seat", "Change", "plan", "swap_plan"),
+      action_row("Plan / price", "Cadence Team ($31.60 per seat)", "Change", "plan", "swap_plan"),
       action_row("Seats / quantity", "4", "Change", "quantity", "update_quantity"),
       action_row(
         "Renews / ends",
@@ -110,7 +110,7 @@ defmodule AccrueAdmin.Storybook.Components.Detail do
       },
       %{
         label: "Plan / price",
-        value: "Cadence Multi-site · Annual plan with appointment usage"
+        value: "Cadence Multi-site annual plan with appointment usage"
       },
       action_row(
         "Renews / ends",

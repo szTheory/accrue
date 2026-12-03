@@ -32,13 +32,12 @@ defmodule AccrueAdmin.Storybook.Groups.CollectionControls do
 
   def render(assigns) do
     tab = to_string(assigns[:tab])
-    {fields, params, items, count, open?} = specimen(tab)
+    {fields, params, count, open?} = specimen(tab)
 
     assigns =
       assign(assigns,
         fields: fields,
         params: params,
-        items: items,
         count: count,
         open?: open?,
         show_views?: tab == "views"
@@ -57,25 +56,14 @@ defmodule AccrueAdmin.Storybook.Groups.CollectionControls do
           static_preview?
         >
           <:primary_controls :if={@show_views?}>
-            <div class="ax-data-table-filter">
-              <span class="ax-label" aria-hidden="true">View</span>
-              <DataTable.view_nav
-                label="Invoice view"
-                items={[%{label: "Needs collection", current: false}, %{label: "All invoices", current: true}]}
-                variant={:segmented}
-                static_preview?
-              />
-            </div>
+            <DataTable.view_filter
+              label="Invoice view"
+              items={[%{label: "Needs collection", current: false}, %{label: "All invoices", current: true}]}
+              static_preview?
+            />
           </:primary_controls>
         </DataTable.filter_toolbar>
-        <FilterChipBar.filter_chip_bar
-          :if={@count || @items != []}
-          label="Invoice results"
-          items={@items}
-          result_count={@count}
-          result_label={{"invoice", "invoices"}}
-          compact
-        />
+        <FilterChipBar.result_count count={@count} labels={{"invoice", "invoices"}} />
         <EmptyState.empty_state
           :if={is_nil(@count)}
           icon={:inbox}
@@ -88,19 +76,11 @@ defmodule AccrueAdmin.Storybook.Groups.CollectionControls do
     """
   end
 
-  defp specimen("more"), do: {[@search, @collection], %{}, [], 4, true}
+  defp specimen("more"), do: {[@search, @collection], %{}, 4, true}
 
-  defp specimen("filtered") do
-    method = %{
-      id: :collection_method,
-      label: "Collection method",
-      value: "Auto-charge",
-      remove_href: "?tab=more"
-    }
+  defp specimen("filtered"),
+    do: {[@search, @collection], %{"collection_method" => "charge_automatically"}, 3, true}
 
-    {[@search, @collection], %{"collection_method" => "charge_automatically"}, [method], 3, false}
-  end
-
-  defp specimen("no_matches"), do: {[@search], %{"q" => "INV-2026-0098"}, [], nil, false}
-  defp specimen(_state), do: {[@search], %{}, [], 4, false}
+  defp specimen("no_matches"), do: {[@search], %{"q" => "INV-2026-0098"}, nil, false}
+  defp specimen(_state), do: {[@search], %{}, 4, false}
 end
