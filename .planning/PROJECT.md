@@ -41,7 +41,22 @@ v1.49 **Realistic Demo App & Adoption Evidence** shipped on **2026-06-02**. The 
 
 **Previous milestone:** v1.72 Admin Invoice Investigation and Storybook Reliability restored composed walkthrough controls and reorganized invoice detail around the balance, collection terms, and line items. [Audit](milestones/v1.72-MILESTONE-AUDIT.md)
 
-**Next planning priority:** The accepted Admin baseline and verified Event timestamp correction are ready for a separately scoped release-readiness proposal. Reopen UI work for a reproduced operational blocker or adopter need. [Rolling roadmap](ROADMAP.md#rolling-ui-roadmap)
+**Current milestone:** v1.74 Release Readiness and Candidate Integration. Prepare one reviewable candidate from the completed post-1.7.0 work and the verified Event timestamp correction. Reopen Admin UI work only for a reproduced operational blocker or adopter need. [Rolling roadmap](ROADMAP.md#rolling-ui-roadmap)
+
+## Current Milestone: v1.74 Release Readiness and Candidate Integration
+
+**Goal:** Prepare a reviewable release candidate containing all completed work since v1.7.0 — v1.68 through v1.73 plus the verified Event timestamp migration — and provide exact-source readiness evidence and a ship/hold recommendation.
+
+**Target features:**
+- A source-bound candidate inventory reconciled with the published baseline, public refs, completed milestones, and the existing draft CI evidence.
+- Release metadata, changelogs, package contracts, migration instructions, and historical timestamp limits checked across `accrue`, `accrue_admin`, and `accrue_portal`.
+- Required exact-candidate release evidence, confirmed blocker resolution, and a ship/hold handoff with its evidence limits.
+
+**Boundaries:** No new billing capability or Admin UI redesign. The milestone prepares release readiness; public merge and package publication remain a separate release decision.
+
+**Authority:** The owner selected the full post-1.7.0 candidate scope at the v1.74 kickoff on 2026-12-03.
+
+**Release baseline:** The three Hex packages are at 1.7.0. Public `main` remains at the v1.67 release baseline. The completed v1.68–v1.73 work and Event timestamp correction are on the local candidate branch. Draft PR [#58](https://github.com/szTheory/accrue/pull/58) is older Phase 254 CI evidence and is explicitly not for merge; its checks do not establish readiness for the full candidate.
 
 **Previous milestone: v1.68 — UI Storybook Stress Testing, completed 2026-11-04.** All 22 requirements remain complete across Phases 252–254 (34 plans). See the [v1.68 archive](milestones/v1.68-ROADMAP.md), [requirements](milestones/v1.68-REQUIREMENTS.md), and [phase evidence](milestones/v1.68-phases/).
 
@@ -893,6 +908,14 @@ The agent leads first-pass whole-job design review and implementation from the c
 
 ## Requirements
 
+### Active — v1.74 Release Readiness and Candidate Integration
+
+- [ ] Reconcile all completed post-1.7.0 source work and the Event UTC migration into one exact, reviewable candidate boundary.
+- [ ] Verify linked release metadata, package changelogs and compatibility contracts for all three packages.
+- [ ] Verify the host migration path and document that historical rows may retain prior timezone shifts.
+- [ ] Run the required release gates against the exact candidate revision and resolve confirmed blockers without weakening checks.
+- [ ] Deliver a ship/hold recommendation with candidate identity, release evidence, and remaining limits; keep public merge and publication as a separate decision.
+
 ### Validated v1.73 — Admin UI Consistency
 
 All five requirements passed across shared pattern mapping, Webhook recovery, collection controls, record details and actions, and the seeded Storybook owner checkpoint. [Requirements and traceability](milestones/v1.73-REQUIREMENTS.md)
@@ -1278,4 +1301,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-30 at the v1.73 kickoff.*
+*Last updated: 2026-12-03 at the v1.74 kickoff.*
