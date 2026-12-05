@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { spawnSync } from "node:child_process";
-import { BASE, CANDIDATE, ROOT, LEDGER, canonical, collectChanges, digest, fullSha, parseNameStatus, safeReference, tuple, validateCompletion, validateLedger } from "./verify_candidate_lineage.mjs";
+import { BASE, CANDIDATE, ROOT, LEDGER, canonical, checkEvidence, collectChanges, digest, fullSha, parseNameStatus, safeReference, tuple, validateCompletion, validateLedger } from "./verify_candidate_lineage.mjs";
 
 const tempRoots = new Set();
 function withTemp(fn) {
@@ -94,6 +94,7 @@ const cases = [
   ["unresolved disposition", (l) => { l.package_changes[0].disposition = "unexplained"; }],
   ["fabricated change commit", (l) => { l.package_changes.find((r) => r.mapping === "explicit-disposition").last_change = BASE; }],
   ["missing completed milestone", (l) => { l.completed_source_work.pop(); }],
+  ["retargeted milestone-index proof", (l) => { l.completed_source_work[0].evidence.revision = BASE; }],
   ["short tested SHA", (l) => { l.prior_ci_evidence[0].tested_sha = clean.prior_ci_evidence[0].tested_sha.slice(0, 12); }],
   ["one character SHA difference", (l) => { l.prior_ci_evidence[0].tested_sha = `0${clean.prior_ci_evidence[0].tested_sha.slice(1)}`; }],
   ["numeric run ID", (l) => { l.prior_ci_evidence[0].run_id = Number(l.prior_ci_evidence[0].run_id); }],
@@ -112,6 +113,20 @@ test("every source group has a supported same-identity completion summary, inclu
   assert(identities.size > 1);
   assert([...identities].some((identity) => identity.includes("/quick/")));
 });
+
+test("immutable milestone proof survives unrelated bookkeeping and rejects altered bound proof", () => withTemp((dir) => {
+  initRepo(dir);
+  const filename = ".planning/MILESTONES.md", original = "# Milestones\n\n## v1.68 completed\nHistorical completion fact.\n";
+  write(dir, filename, original); const revision = commit(dir, "historical milestone completion");
+  const evidence = { path: filename, revision, sha256: digest(Buffer.from(original)), needle: "## v1.68 completed" };
+  assert.equal(checkEvidence(dir, evidence), original);
+  write(dir, filename, `${original}\n## v1.74 completed\nUnrelated later bookkeeping.\n`);
+  const later = commit(dir, "later milestone completion");
+  assert.equal(checkEvidence(dir, evidence), original);
+  assert.throws(() => checkEvidence(dir, { ...evidence, sha256: "0".repeat(64) }), /digest mismatch/);
+  assert.throws(() => checkEvidence(dir, { ...evidence, needle: "invented completion fact" }), /assertion missing/);
+  assert.throws(() => checkEvidence(dir, { ...evidence, revision: later }), /digest mismatch/);
+}));
 
 test("full clean ledger validates against pinned source after later checkout commits", () => {
   const result = validateLedger(clean);

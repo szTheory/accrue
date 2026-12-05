@@ -55,9 +55,12 @@ export function collectChanges(root, base, candidate) {
   for (const sha of [base, candidate]) assert.equal(git(root, ["rev-parse", "--verify", `${sha}^{commit}`]).toString().trim(), sha);
   return parseNameStatus(git(root, ["diff", "--name-status", "-z", "--find-renames", base, candidate, "--"]));
 }
-export function safeReference(root, reference) {
+function validateReferencePath(reference) {
   requireValue(typeof reference === "string" && reference.length > 0 && !path.isAbsolute(reference), "invalid artifact reference");
   requireValue(!reference.split(/[\\/]/).some((v) => ["", ".", ".."].includes(v)), "unsafe artifact reference");
+}
+export function safeReference(root, reference) {
+  validateReferencePath(reference);
   let absolute = path.resolve(root, reference);
   const phase = reference.match(/^\.planning\/(?:phases|milestones\/[^/]+-phases)\/(\d+(?:\.\d+)?-[a-z0-9-]+)\/(.+)$/);
   // Existing shared resolver accepts whole-number phases. Decimal archives retain direct paths.
@@ -67,9 +70,16 @@ export function safeReference(root, reference) {
   requireValue(real.startsWith(`${rootReal}${path.sep}`), "artifact escapes repository");
   return real;
 }
-function checkEvidence(root, evidence) {
+export function checkEvidence(root, evidence) {
   requireValue(evidence && typeof evidence === "object", "missing evidence reference");
-  const filename = safeReference(root, evidence.path), bytes = fs.readFileSync(filename);
+  let bytes;
+  if (evidence.revision !== undefined) {
+    fullSha(evidence.revision); validateReferencePath(evidence.path);
+    assert.equal(git(root, ["rev-parse", "--verify", `${evidence.revision}^{commit}`]).toString().trim(), evidence.revision);
+    const object = `${evidence.revision}:${evidence.path}`;
+    assert.equal(git(root, ["cat-file", "-t", object]).toString().trim(), "blob", "evidence must bind a Git blob");
+    bytes = git(root, ["cat-file", "blob", object]);
+  } else bytes = fs.readFileSync(safeReference(root, evidence.path));
   requireValue(digest(bytes) === evidence.sha256, `evidence digest mismatch: ${evidence.path}`);
   const text = bytes.toString("utf8");
   requireValue(typeof evidence.needle === "string" && evidence.needle.length > 4 && text.includes(evidence.needle), `evidence assertion missing: ${evidence.path}`);
@@ -158,6 +168,10 @@ export function validateLedger(ledger, { root = ROOT, pinned = true } = {}) {
   requireValue(Array.isArray(ledger.completed_source_work) && ledger.completed_source_work.length === 7, "six milestones and Event task required");
   assert.deepEqual(ledger.completed_source_work.map((w) => w.id), ["v1.68", "v1.69", "v1.70", "v1.71", "v1.72", "v1.73", "event-utc"]);
   for (const work of ledger.completed_source_work) {
+    if (work.id === "v1.68") {
+      assert.equal(work.evidence.path, ".planning/MILESTONES.md");
+      assert.equal(work.evidence.revision, ledger.candidate.sha, "milestone-index proof must bind the pinned candidate tree");
+    }
     checkEvidence(root, work.evidence);
     requireValue(Array.isArray(work.commits) && work.commits.length > 0, "completion commits required");
     for (const commit of work.commits) { fullSha(commit); git(root, ["merge-base", "--is-ancestor", commit, ledger.candidate.sha]); }
