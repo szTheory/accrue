@@ -29,6 +29,70 @@
 - ✅ **v1.71 Systematic Admin UI Quality** — Phases 262–265 (completed locally 2026-11-25) — [archive](milestones/v1.71-ROADMAP.md)
 - ✅ **v1.72 Admin Invoice Investigation and Storybook Reliability** — Phases 266–268 (completed locally 2026-11-29) — [archive](milestones/v1.72-ROADMAP.md)
 - ✅ **v1.73 Admin UI Consistency** — Phases 269–272 (completed locally 2026-12-03) — [archive](milestones/v1.73-ROADMAP.md)
+- ◆ **v1.74 Release Readiness and Candidate Integration** — Phases 273–276 (planning started 2026-12-03) — [requirements](REQUIREMENTS.md)
+
+## Current Milestone: v1.74 Release Readiness and Candidate Integration
+
+**Goal:** Prepare a reviewable release candidate containing all completed work since v1.7.0 — v1.68 through v1.73 plus the verified Event timestamp migration — and provide exact-source readiness evidence and a ship/hold recommendation.
+
+**Scope:** The accepted v1.73 Admin baseline is included for release readiness, not reopened for UI work. The candidate includes the full completed post-1.7.0 source line and Event UTC correction. It covers `accrue`, `accrue_admin`, and `accrue_portal`. Public merge and Hex publication remain a separate release decision.
+
+**Release context:** Public `main` remains at the v1.67 / 1.7.0 baseline. Draft [PR #58](https://github.com/szTheory/accrue/pull/58) is older Phase 254 evidence and explicitly not for merge. Its checks do not prove the full candidate. The Event timestamp migration fixes new writes after application; historical rows may retain timezone shifts because the original session timezone is unavailable. See the [verified quick-task record](quick/261203-ggm-fix-event-timestamp-timezone-dependence/SUMMARY.md).
+
+| Phase | Goal | Requirements | Depends on |
+|---|---|---|---|
+| 273. Candidate lineage and source reconciliation | Establish the exact source boundary for the complete candidate. | CAND-01, CAND-02 | — |
+| 274. Linked packages and migration readiness | Align package release contracts and verify Event migration delivery. | PKG-01, MIG-01 | 273 |
+| 275. Exact-candidate gates and blocker closure | Verify the candidate against release gates and close confirmed failures. | GATE-01, GATE-02 | 274 |
+| 276. Release decision handoff | Deliver a source-linked ship/hold recommendation. | HAND-01 | 275 |
+
+### Phase 273: Candidate lineage and source reconciliation
+
+**Goal:** Make the full post-1.7.0 source candidate traceable to the published baseline and completed local milestones.
+
+**Requirements:** CAND-01, CAND-02
+**Depends on:** None
+
+**Success criteria:**
+1. A candidate base, exact head, package scope, and complete source-change inventory cover all completed work since v1.7.0 and the Event timestamp task.
+2. Every package source change maps to completed phase or quick-task evidence, or receives an explicit disposition; no unrelated or unexplained source change remains.
+3. PR #58 and earlier CI results remain bound to their tested SHA. If a new public branch or PR is needed for exact-head CI, identify the action before pushing.
+
+### Phase 274: Linked packages and migration readiness
+
+**Goal:** Prepare all three linked package release contracts and the Event migration path for the candidate.
+
+**Requirements:** PKG-01, MIG-01
+**Depends on:** Phase 273
+
+**Success criteria:**
+1. The Release Please dry-run finds all three linked packages, a stable target version, and an untruncated commit window; package versions, manifest, dependencies, changelogs, release notes, and runbook agree with the current automation.
+2. Candidate package artifacts contain the UTC migration and expected release metadata.
+3. Host instructions and install evidence explain how to apply the migration, its effect on new writes, and the historical-row limitation.
+
+### Phase 275: Exact-candidate gates and blocker closure
+
+**Goal:** Prove the candidate against the required release checks and resolve confirmed blockers without reducing gate strength.
+
+**Requirements:** GATE-01, GATE-02
+**Depends on:** Phase 274
+
+**Success criteria:**
+1. Required deterministic gates run against one exact candidate SHA; checks on old `main` and PR #58 do not substitute for candidate evidence.
+2. Confirmed failures are fixed at their cause and retested. Provider checks follow the existing release trigger and policy; skipped or unavailable checks are recorded as limits, not passes.
+3. The CI critical path is measured and any optimization is evidence-backed. If local Docker-backed checks run, record scoped resource inventory and cleanup using the [Docker lifecycle note](notes/2026-11-19-docker-resource-cleanup.md).
+
+### Phase 276: Release decision handoff
+
+**Goal:** Give the maintainer a source-linked basis for a ship/hold decision.
+
+**Requirements:** HAND-01
+**Depends on:** Phase 275
+
+**Success criteria:**
+1. The handoff identifies the candidate SHA and included work, linked package versions, migration steps, verification evidence, provider limits, and measured CI critical path.
+2. The ship/hold recommendation follows the existing release policy and identifies every remaining blocker.
+3. Public merge and Hex publication remain outside this milestone and require a separate release decision.
 
 <details>
 <summary>✅ v1.69 Audience & Brand-Aligned Admin Experience — COMPLETED 2026-11-20</summary>
@@ -107,4 +171,8 @@ Consider the [Needs attention queue seed](seeds/SEED-261121-td4-billing-operator
 
 ## Next
 
-v1.73 is archived and the Event timestamp correction is ready for release review. At the next milestone kickoff, consider release readiness for the accepted Admin baseline and the timestamp migration. Start by scoping the release candidate, checking its exact revision in CI, and resolving confirmed release blockers. Review the release decision at that milestone's closeout.
+**Phase 273: Candidate lineage and source reconciliation** — Establish the exact source boundary for all completed post-1.7.0 work.
+
+`$gsd-discuss-phase 273` — gather context and clarify the approach
+
+Or, to plan directly: `$gsd-plan-phase 273`

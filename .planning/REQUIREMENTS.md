@@ -44,19 +44,19 @@ None added by this milestone.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| CAND-01 | Pending | Pending |
-| CAND-02 | Pending | Pending |
-| PKG-01 | Pending | Pending |
-| MIG-01 | Pending | Pending |
-| GATE-01 | Pending | Pending |
-| GATE-02 | Pending | Pending |
-| HAND-01 | Pending | Pending |
+| CAND-01 | 273 | Pending |
+| CAND-02 | 273 | Pending |
+| PKG-01 | 274 | Pending |
+| MIG-01 | 274 | Pending |
+| GATE-01 | 275 | Pending |
+| GATE-02 | 275 | Pending |
+| HAND-01 | 276 | Pending |
 
 **Coverage:**
 - v1.74 requirements: 7 total
-- Mapped to phases: 0
-- Unmapped: 7
+- Mapped to phases: 7
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-12-03*  
-*Last updated: 2026-12-03 after owner confirmation*
+*Last updated: 2026-12-05 after roadmap approval*

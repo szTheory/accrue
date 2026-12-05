@@ -3,10 +3,10 @@ gsd_state_version: "1.0"
 milestone: v1.74
 milestone_name: Release Readiness and Candidate Integration
 status: planning
-last_updated: "2026-12-03T20:19:37.832Z"
-last_activity: 2026-12-03
+last_updated: "2026-12-05T16:43:31.000Z"
+last_activity: 2026-12-05
 progress:
-  total_phases: 0
+  total_phases: 4
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -29,19 +29,21 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 **Previous Admin milestone:** v1.70 Admin UI Quality Continuation is archived locally. [Milestone audit](milestones/v1.70-MILESTONE-AUDIT.md)
 **Accepted evidence limit:** Phase 257.13 remains `gaps_found`: six of 142 assigned visual cases have exact current visual-region matches and 136 remain unassessed. The owner accepted this limit on 2026-11-20. Operator comprehension remains unmeasured and nonblocking under the approved automated-check and independent-review contract.
 **Delivery boundary:** Local implementation, verification and milestone archive. The mounted browser and refund checks used isolated test data and the Fake processor.
-**Next action:** Propose release readiness for the accepted Admin baseline and the verified [Event timestamp correction](quick/261203-ggm-fix-event-timestamp-timezone-dependence/SUMMARY.md). The [Phase 263 flags](milestones/v1.71-phases/263-payment-refund-action-visibility-and-flow-parity/263-VERIFICATION.md) retain their prior disposition.
+**Next action:** Discuss Phase 273, Candidate lineage and source reconciliation, then plan the exact candidate source boundary and evidence inventory.
 
 [Pre-kickoff worktree checkpoint and wider verification findings](notes/2026-11-21-pre-milestone-worktree-checkpoint.md)
 
 ## Historical archive directories
 
-Four historical working directories remain under `.planning/phases` (200, 233, 240, and 246), each with an existing archive under its original milestone. The v1.71 cleanup archived only Phases 262–265.
+Five historical working directories remain under `.planning/phases` (200, 233, 240, 246, and 256.1), each with an existing archive under its original milestone. The v1.71 cleanup archived only Phases 262–265.
 
 v1.71 continued at Phase 262 from the authoritative v1.70 archive. The installed GSD init query's v1.67 completion/archive pointer is stale. The kickoff used GSD's scoped milestone state writer and skipped the stock unscoped `phases.clear` to preserve those four folders; no global GSD installation change is required for planning. [Integrity note](notes/2026-11-21-admin-ui-quality-continuation.md#gsd-kickoff-integrity-note-21-november-2026)
 
 v1.72 continued at Phase 266 from the v1.71 archive and moved only Phases 266–268 at close.
 
 v1.73 moved only Phases 269–272 into its archive. The retained historical phase directories remain in their original paths.
+
+v1.74 continued at Phase 273 from the authoritative v1.73 roadmap and state; the installed GSD init query's v1.72 completion/archive pointer was stale. The kickoff skipped unscoped `phases.clear`, preserving all five historical directories.
 
 ## Deferred Verification
 
@@ -53,10 +55,10 @@ The owner accepted the specific visual-evidence deferral on 2026-11-20 to unbloc
 
 ## Current Position
 
-Phase: Not started (defining requirements)
+Phase: 273 — Candidate lineage and source reconciliation
 Plan: —
-Status: Defining requirements
-Last activity: 2026-12-03 — Milestone v1.74 started
+Status: Ready to discuss and plan
+Last activity: 2026-12-05 — Roadmap approved and requirements mapped
 
 
 ## Performance Metrics
