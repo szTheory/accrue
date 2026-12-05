@@ -12,11 +12,11 @@
 
 ### Package release
 
-- [ ] **PKG-01**: The linked release output agrees across Release Please configuration and manifest, all three package `@version` values and dependencies, package changelogs and release notes, and the release runbook. The readiness dry-run finds all three packages and does not truncate the commit window.
+- [ ] **PKG-01**: The linked release output agrees across Release Please configuration and manifest, all three package `@version` values and dependencies, package changelogs and release notes, and the release runbook. The readiness dry-run finds all three packages and does not truncate the commit window. Local contracts and archives are verified; the exact-candidate remote dry-run, target version, and nontruncation remain unavailable. See the [Phase 274 verification report](phases/274-linked-packages-and-migration-readiness/274-VERIFICATION.md).
 
 ### Migration delivery
 
-- [ ] **MIG-01**: The release includes the Event UTC migration and host instructions that explain how to apply it, that it corrects new writes, and that historical rows may retain timezone shifts. The packaged install path is verified.
+- [x] **MIG-01**: The release includes the Event UTC migration and host instructions that explain how to apply it, that it corrects new writes, and that historical rows may retain timezone shifts. The packaged install path is verified.
 
 ### Release verification
 
@@ -46,8 +46,8 @@ None added by this milestone.
 |-------------|-------|--------|
 | CAND-01 | 273 | Complete |
 | CAND-02 | 273 | Complete |
-| PKG-01 | 274 | Pending |
-| MIG-01 | 274 | Pending |
+| PKG-01 | 274 | Partial — remote readiness unavailable |
+| MIG-01 | 274 | Complete |
 | GATE-01 | 275 | Pending |
 | GATE-02 | 275 | Pending |
 | HAND-01 | 276 | Pending |
