@@ -70,6 +70,9 @@ export function safeReference(root, reference) {
   requireValue(real.startsWith(`${rootReal}${path.sep}`), "artifact escapes repository");
   return real;
 }
+export function loadLedger(root = ROOT) {
+  return JSON.parse(fs.readFileSync(safeReference(root, LEDGER), "utf8"));
+}
 export function checkEvidence(root, evidence) {
   requireValue(evidence && typeof evidence === "object", "missing evidence reference");
   let bytes;
@@ -196,7 +199,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   try {
     const args = process.argv.slice(2);
     requireValue(args[0] === "--check" && (args.length === 1 || args.length === 2), "usage: verify_candidate_lineage.mjs --check [ledger.json]");
-    const ledger = JSON.parse(fs.readFileSync(args[1] || safeReference(ROOT, LEDGER), "utf8"));
+    const ledger = args[1] ? JSON.parse(fs.readFileSync(args[1], "utf8")) : loadLedger();
     console.log(`candidate lineage: PASS ${JSON.stringify(validateLedger(ledger))}`);
   } catch (error) { console.error(`candidate lineage: FAIL ${error.message}`); process.exitCode = 1; }
 }

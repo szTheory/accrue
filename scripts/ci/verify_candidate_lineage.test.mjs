@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { spawnSync } from "node:child_process";
-import { BASE, CANDIDATE, ROOT, LEDGER, canonical, checkEvidence, collectChanges, digest, fullSha, parseNameStatus, safeReference, tuple, validateCompletion, validateLedger } from "./verify_candidate_lineage.mjs";
+import { BASE, CANDIDATE, ROOT, LEDGER, canonical, checkEvidence, collectChanges, digest, fullSha, loadLedger, parseNameStatus, safeReference, tuple, validateCompletion, validateLedger } from "./verify_candidate_lineage.mjs";
 
 const tempRoots = new Set();
 function withTemp(fn) {
@@ -68,7 +68,8 @@ test("parser rejects malformed records and accepts Git's zero-padded rename scor
   for (const value of [undefined, "", "HEAD", BASE.slice(0, 12), `${BASE};touch x`, BASE.toUpperCase()]) assert.throws(() => fullSha(value), /full lowercase SHA/);
 });
 
-const clean = JSON.parse(fs.readFileSync(path.join(ROOT, LEDGER), "utf8"));
+const ledgerPath = safeReference(ROOT, LEDGER);
+const clean = loadLedger();
 const clone = () => structuredClone(clean);
 function reference(filename, needle) {
   return { path: filename, sha256: digest(fs.readFileSync(safeReference(ROOT, filename))), needle };
@@ -90,7 +91,7 @@ const cases = [
   ["wrong evidence digest", (l) => { l.evidence_groups[0].source.sha256 = "0".repeat(64); }],
   ["research cannot establish completion", (l) => { l.evidence_groups[0].completion = reference(".planning/phases/273-candidate-lineage-and-source-reconciliation/273-RESEARCH.md", "## Summary"); }],
   ["unrelated completed quick task cannot establish phase completion", (l) => { l.evidence_groups[0].completion = structuredClone(l.evidence_groups.find((g) => g.completion.path.includes("/quick/")).completion); }],
-  ["irrelevant completed mapping", (l) => { const r = l.package_changes.find((r) => r.mapping === "literal-path"); r.evidence_group = l.evidence_groups.find((g) => !fs.readFileSync(path.join(ROOT, g.source.path), "utf8").includes(r.path)).id; }],
+  ["irrelevant completed mapping", (l) => { const r = l.package_changes.find((r) => r.mapping === "literal-path"); r.evidence_group = l.evidence_groups.find((g) => !fs.readFileSync(safeReference(ROOT, g.source.path), "utf8").includes(r.path)).id; }],
   ["unresolved disposition", (l) => { l.package_changes[0].disposition = "unexplained"; }],
   ["fabricated change commit", (l) => { l.package_changes.find((r) => r.mapping === "explicit-disposition").last_change = BASE; }],
   ["missing completed milestone", (l) => { l.completed_source_work.pop(); }],
@@ -146,9 +147,9 @@ function cli(subject) {
 }
 test("real CLI accepts disposable clean copies, rejects corrupted/partial JSON and remains read-only", () => withTemp((dir) => {
   const subject = path.join(dir, "subject.json"); fs.writeFileSync(subject, JSON.stringify(clean));
-  const before = fs.readFileSync(subject), canonicalBefore = fs.readFileSync(path.join(ROOT, LEDGER));
+  const before = fs.readFileSync(subject), canonicalBefore = fs.readFileSync(ledgerPath);
   const accepted = cli(subject); assert.equal(accepted.status, 0, accepted.stderr); assert.match(accepted.stdout, /candidate lineage: PASS/);
-  assert.deepEqual(fs.readFileSync(subject), before); assert.deepEqual(fs.readFileSync(path.join(ROOT, LEDGER)), canonicalBefore);
+  assert.deepEqual(fs.readFileSync(subject), before); assert.deepEqual(fs.readFileSync(ledgerPath), canonicalBefore);
   const corrupt = clone(); corrupt.prior_ci_evidence[0].candidate_applicable = true; fs.writeFileSync(subject, JSON.stringify(corrupt));
   const rejected = cli(subject); assert.notEqual(rejected.status, 0); assert.match(rejected.stderr, /candidate lineage: FAIL/); assert.doesNotMatch(rejected.stdout, /PASS/);
   fs.writeFileSync(subject, '{"schema_version":1,"package_changes":[');
@@ -163,6 +164,21 @@ test("reference resolver rejects traversal, ambiguity, missing evidence and syml
   assert.throws(() => safeReference(dir, "escape.md"), /escapes repository/);
   for (const m of ["v1-a", "v2-b"]) write(dir, `.planning/milestones/${m}-phases/999-fixture/proof.md`, "proof");
   assert.throws(() => safeReference(dir, ".planning/phases/999-fixture/proof.md"), /ambiguous/);
+}));
+
+test("default ledger loader and evidence references resolve an archived-only phase", () => withTemp((dir) => {
+  const archived = LEDGER.replace(".planning/phases/", ".planning/milestones/v1.74-phases/");
+  write(dir, archived, JSON.stringify({ archive_fixture: true }));
+  assert.equal(fs.existsSync(path.join(dir, LEDGER)), false);
+  assert.equal(safeReference(dir, LEDGER), path.join(dir, archived));
+  assert.deepEqual(loadLedger(dir), { archive_fixture: true });
+  const source = ".planning/phases/999-fixture/999-01-SUMMARY.md";
+  write(dir, source.replace(".planning/phases/", ".planning/milestones/v1.74-phases/"), "archived source proof");
+  assert.equal(fs.readFileSync(safeReference(dir, source), "utf8"), "archived source proof");
+  fs.unlinkSync(path.join(dir, archived));
+  assert.throws(() => loadLedger(dir), /missing phase evidence/);
+  for (const milestone of ["v1.74", "v1.75"]) write(dir, LEDGER.replace(".planning/phases/", `.planning/milestones/${milestone}-phases/`), "{}");
+  assert.throws(() => loadLedger(dir), /ambiguous/);
 }));
 
 test("all task-owned Git and subject fixture directories were removed", () => {
