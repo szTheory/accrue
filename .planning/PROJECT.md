@@ -41,7 +41,7 @@ v1.49 **Realistic Demo App & Adoption Evidence** shipped on **2026-06-02**. The 
 
 **Previous milestone:** v1.72 Admin Invoice Investigation and Storybook Reliability restored composed walkthrough controls and reorganized invoice detail around the balance, collection terms, and line items. [Audit](milestones/v1.72-MILESTONE-AUDIT.md)
 
-**Current milestone:** v1.74 Release Readiness and Candidate Integration. Prepare one reviewable candidate from the completed post-1.7.0 work and the verified Event timestamp correction. Reopen Admin UI work only for a reproduced operational blocker or adopter need. [Rolling roadmap](ROADMAP.md#rolling-ui-roadmap)
+**Current milestone:** v1.74 Release Readiness and Candidate Integration. Phase 273 is verified complete; the current focus is linked package metadata and Event migration readiness. Prepare one reviewable candidate from the completed post-1.7.0 work and the verified Event timestamp correction. Reopen Admin UI work only for a reproduced operational blocker or adopter need. [Rolling roadmap](ROADMAP.md#rolling-ui-roadmap)
 
 ## Current Milestone: v1.74 Release Readiness and Candidate Integration
 
@@ -908,9 +908,15 @@ The agent leads first-pass whole-job design review and implementation from the c
 
 ## Requirements
 
+### Validated — v1.74 Phase 273
+
+- [x] **CAND-01** — Exact shared 1.7.0 base, pinned candidate snapshot, complete package/repository change ledger, and completed-work provenance or explicit disposition. Verified in Phase 273.
+- [x] **CAND-02** — PR #58 and its prior CI results remain tied to tested SHA `48500df706abda8afbf760c49bf5fb0f18f00625`; they do not verify the pinned candidate. Verified in Phase 273.
+
+[Phase 273 verification](phases/273-candidate-lineage-and-source-reconciliation/273-VERIFICATION.md) · [Source inventory](phases/273-candidate-lineage-and-source-reconciliation/273-SOURCE-INVENTORY.md)
+
 ### Active — v1.74 Release Readiness and Candidate Integration
 
-- [ ] Reconcile all completed post-1.7.0 source work and the Event UTC migration into one exact, reviewable candidate boundary.
 - [ ] Verify linked release metadata, package changelogs and compatibility contracts for all three packages.
 - [ ] Verify the host migration path and document that historical rows may retain prior timezone shifts.
 - [ ] Run the required release gates against the exact candidate revision and resolve confirmed blockers without weakening checks.
@@ -1220,6 +1226,8 @@ Admin global search — 4/4 satisfied.
 
 ## Key Decisions
 
+Phase 273 decisions: use the shared v1.7.0 tag commit as the exact source base; keep the candidate snapshot pinned independently of planning commits; treat PR #58 outcomes as evidence for their tested SHA only; and require Phase 274 to identify the successor candidate after release metadata changes.
+
 Phase 263 decisions: keep static Storybook refund controls as navigation and mounted `ChargeLive` as the sole dispatch owner; share one processor-support predicate between entry visibility and its explanation; distinguish declined, pending, unconfirmed, and unavailable outcomes; use the approved payment typography roles. The owner validated carrying forward five plan prohibitions and two unclassified edge probes as unresolved. This satisfies the Phase 263 transition gate without resolving or re-testing those claims; retain their flags and evidence limits.
 
 Phase 264 decisions: preserve exact invoice identity, owner-scoped source context and local Storybook returns; keep the Event retry specimen inert and show its recovery guidance in the viewport; verify the ordinary and failure jobs with focused mounted and browser checks. Carry the UI review's narrow failure-heading clipping, narrow Event-title size mismatch, and duplicate mobile invoice links into Phase 265 for shared-source disposition. The invoice introduction must remain clear that its fixture shows balance facts, not the cause of a charge. All seven Phase 263 flags remain unresolved and untouched.
@@ -1301,4 +1309,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-03 at the v1.74 kickoff.*
+*Last updated: 2026-12-05 after Phase 273.*

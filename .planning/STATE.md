@@ -2,30 +2,31 @@
 gsd_state_version: "1.0"
 milestone: v1.74
 milestone_name: Release Readiness and Candidate Integration
-current_phase: 273
-current_phase_name: Candidate lineage and source reconciliation
-current_plan: 1
-status: Ready for verification
-stopped_at: Completed 273-01-PLAN.md; independent review and phase verification next
-last_updated: "2026-12-05T18:38:49.664Z"
+current_phase: 274
+current_phase_name: Linked packages and migration readiness
+current_plan: Not started
+status: planning
+stopped_at: Phase 273 complete, ready to plan Phase 274
+last_updated: "2026-12-05T18:58:08.484Z"
 last_activity: 2026-12-05
-last_activity_desc: Completed Phase 273 execution; review and verification next
-state_head: 5f58d23d734aefaeaafd341c08d5ca56c209b412
+last_activity_desc: Phase 273 complete, transitioned to Phase 274
+state_head: 2f94cf52dd13d2ffd7787a5e193e3eda9e770deb
 progress:
   total_phases: 4
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 1
   completed_plans: 1
-  percent: 0
+  percent: 25
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-03)
+See: .planning/PROJECT.md (updated 2026-12-05)
 
 **Core value:** A Phoenix developer can install Accrue and its companion admin UI and launch a real SaaS with subscription billing on day one, without avoidable integration or release risk.
+**Current focus:** Phase 274 — Linked packages and migration readiness
 **Cross-project knowledge:** [Scrypath handoff verification](notes/2026-11-18-scrypath-handoff-verification.md) records the locally verified UI, Storybook, and dependency lessons; its confirmed token-parity and dependency findings are tracked in the pending todos below.
 
 **Previous milestone:** v1.69 Audience & Brand-Aligned Admin Experience is archived locally with a `tech_debt` override closeout. The audit records 16/16 requirements, 17/18 phase verifications, 5/5 integration seams, and 5/5 end-to-end flows. See [the v1.69 milestone audit](milestones/v1.69-MILESTONE-AUDIT.md).
@@ -35,7 +36,7 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 **Previous Admin milestone:** v1.70 Admin UI Quality Continuation is archived locally. [Milestone audit](milestones/v1.70-MILESTONE-AUDIT.md)
 **Accepted evidence limit:** Phase 257.13 remains `gaps_found`: six of 142 assigned visual cases have exact current visual-region matches and 136 remain unassessed. The owner accepted this limit on 2026-11-20. Operator comprehension remains unmeasured and nonblocking under the approved automated-check and independent-review contract.
 **Delivery boundary:** Local implementation, verification and milestone archive. The mounted browser and refund checks used isolated test data and the Fake processor.
-**Next action:** Run independent code review and phase verification for the completed Phase 273 source inventory, then continue to Phase 274.
+**Next action:** Discuss and plan Phase 274 linked package release contracts and Event migration readiness.
 
 [Pre-kickoff worktree checkpoint and wider verification findings](notes/2026-11-21-pre-milestone-worktree-checkpoint.md)
 
@@ -61,19 +62,19 @@ The owner accepted the specific visual-evidence deferral on 2026-11-20 to unbloc
 
 ## Current Position
 
-Phase: 273 (Candidate lineage and source reconciliation) — EXECUTION COMPLETE
-Current Plan: 1
+Phase: 274 — Linked packages and migration readiness
+Current Plan: Not started
 Total Plans in Phase: 1
-Status: Ready for verification
-Last activity: 2026-12-05 — Completed Phase 273 execution; review and verification next
-Progress: [░░░░░░░░░░] 0%
+Status: Ready to plan
+Last activity: 2026-12-05 — Phase 273 complete, transitioned to Phase 274
+Progress: [███░░░░░░░] 25%
 
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 273
+- Total plans completed: 274
 - Average duration: —
 - Total execution time: —
 
@@ -137,6 +138,7 @@ Progress: [░░░░░░░░░░] 0%
 | 270 | 1 | - | - |
 | 271 | 1 | - | - |
 | 272 | 1 | - | - |
+| 273 | 1 | - | - |
 **Per-Plan Metrics:**
 
 | Plan | Duration | Tasks | Files |
@@ -392,6 +394,10 @@ Progress: [░░░░░░░░░░] 0%
 ## Accumulated Context
 
 ### Decisions
+
+- [Phase 273]: Keep the source comparison anchored at shared base `20a3982c2b0fe834773efcd7be803d19981a2b26` and immutable candidate `fba997d62ebda741350fe0c5cd8f7829bb1bbe4d`; Phase 274 must pin the release-metadata successor.
+- [Phase 273]: Keep PR #58 CI outcomes bound to tested SHA `48500df706abda8afbf760c49bf5fb0f18f00625`; do not use them as candidate evidence.
+- [Phase 273]: Preserve exact Git change tuples, separate package and repository paths, and group source provenance without hiding explicit dispositions.
 
 - [v1.71 kickoff]: Apply the approved Primitive → Pattern → Area → Screen → Flow vocabulary and adversarial source-to-visible-action review; improve complete jobs and fix repeated findings at shared owners. Existing UI may be removed, consolidated, or reshaped when supported by the job.
 - [v1.71 closeout]: Run GSD Autonomous through Phase 265 with `--to 265` to keep final audit/archive separate. Phase 265 owns the stable Storybook walkthrough and source-linked feedback iteration; leave that requirement open until satisfied, then run lifecycle without `--to`. Owner feedback does not establish operator comprehension.
@@ -1149,8 +1155,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-12-05T18:38:19.207Z
-Stopped at: Completed 273-01-PLAN.md; independent review and phase verification next
+Last session: 2026-12-05T19:01:13Z
+Stopped at: Phase 273 verified and transitioned; ready to discuss Phase 274
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):

@@ -29,7 +29,7 @@
 - ✅ **v1.71 Systematic Admin UI Quality** — Phases 262–265 (completed locally 2026-11-25) — [archive](milestones/v1.71-ROADMAP.md)
 - ✅ **v1.72 Admin Invoice Investigation and Storybook Reliability** — Phases 266–268 (completed locally 2026-11-29) — [archive](milestones/v1.72-ROADMAP.md)
 - ✅ **v1.73 Admin UI Consistency** — Phases 269–272 (completed locally 2026-12-03) — [archive](milestones/v1.73-ROADMAP.md)
-- ◆ **v1.74 Release Readiness and Candidate Integration** — Phases 273–276 (planning started 2026-12-03) — [requirements](REQUIREMENTS.md)
+- ◆ **v1.74 Release Readiness and Candidate Integration** — Phases 273–276 (planning started 2026-12-03; Phase 273 complete 2026-12-05) — [requirements](REQUIREMENTS.md)
 
 ## Current Milestone: v1.74 Release Readiness and Candidate Integration
 
@@ -57,6 +57,8 @@
 1. A candidate base, exact head, package scope, and complete source-change inventory cover all completed work since v1.7.0 and the Event timestamp task.
 2. Every package source change maps to completed phase or quick-task evidence, or receives an explicit disposition; no unrelated or unexplained source change remains.
 3. PR #58 and earlier CI results remain bound to their tested SHA. If a new public branch or PR is needed for exact-head CI, identify the action before pushing.
+
+**Status:** Complete — 1/1 plan executed, independent code review clean, and verification passed 9/9 on 2026-12-05. See the [verification report](phases/273-candidate-lineage-and-source-reconciliation/273-VERIFICATION.md) and [source inventory](phases/273-candidate-lineage-and-source-reconciliation/273-SOURCE-INVENTORY.md).
 
 ### Phase 274: Linked packages and migration readiness
 
@@ -171,8 +173,8 @@ Consider the [Needs attention queue seed](seeds/SEED-261121-td4-billing-operator
 
 ## Next
 
-**Phase 273: Candidate lineage and source reconciliation** — Establish the exact source boundary for all completed post-1.7.0 work.
+**Phase 274: Linked packages and migration readiness** — Prepare all three linked package release contracts and verify the Event migration path.
 
-`$gsd-discuss-phase 273` — gather context and clarify the approach
+`$gsd-discuss-phase 274 --auto` — gather context and continue autonomous planning
 
-Or, to plan directly: `$gsd-plan-phase 273`
+Or, to plan directly: `$gsd-plan-phase 274 --auto`
