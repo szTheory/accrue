@@ -158,7 +158,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   try {
     const args = process.argv.slice(2);
     requireValue(args[0] === "--check" && (args.length === 1 || args.length === 2), "usage: verify_candidate_lineage.mjs --check [ledger.json]");
-    const ledger = JSON.parse(fs.readFileSync(args[1] || path.join(ROOT, LEDGER), "utf8"));
+    const ledger = JSON.parse(fs.readFileSync(args[1] || safeReference(ROOT, LEDGER), "utf8"));
     console.log(`candidate lineage: PASS ${JSON.stringify(validateLedger(ledger))}`);
   } catch (error) { console.error(`candidate lineage: FAIL ${error.message}`); process.exitCode = 1; }
 }

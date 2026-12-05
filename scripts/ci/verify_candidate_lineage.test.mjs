@@ -1,0 +1,140 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { spawnSync } from "node:child_process";
+import { BASE, CANDIDATE, ROOT, LEDGER, canonical, collectChanges, fullSha, parseNameStatus, safeReference, tuple, validateLedger } from "./verify_candidate_lineage.mjs";
+
+const tempRoots = new Set();
+function withTemp(fn) {
+  const dir = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "accrue-phase273-control-"));
+  tempRoots.add(dir);
+  try { return fn(dir); }
+  finally { fs.rmSync(dir, { recursive: true, force: true }); assert.equal(fs.existsSync(dir), false); }
+}
+function runGit(repo, args, input) {
+  const result = spawnSync("git", ["-C", repo, ...args], {
+    input, shell: false, timeout: 10_000, maxBuffer: 32_000_000,
+    env: { ...process.env, GIT_AUTHOR_NAME: "Fixture", GIT_AUTHOR_EMAIL: "fixture@example.com", GIT_COMMITTER_NAME: "Fixture", GIT_COMMITTER_EMAIL: "fixture@example.com", GIT_CONFIG_NOSYSTEM: "1" }
+  });
+  assert.equal(result.status, 0, result.stderr?.toString() || result.error?.message);
+  return result.stdout;
+}
+function write(repo, name, content) { fs.mkdirSync(path.dirname(path.join(repo, name)), { recursive: true }); fs.writeFileSync(path.join(repo, name), content); }
+function commit(repo, message) { runGit(repo, ["add", "--all"]); runGit(repo, ["-c", "commit.gpgsign=false", "commit", "-m", message]); return runGit(repo, ["rev-parse", "HEAD"]).toString().trim(); }
+function initRepo(dir) { runGit(dir, ["init", "--quiet"]); runGit(dir, ["config", "core.autocrlf", "false"]); }
+
+test("real Git comparisons preserve empty, single, unusual paths, changes, rename endpoints and immutable revisions", () => withTemp((dir) => {
+  initRepo(dir);
+  write(dir, "accrue/rename-old.txt", "unique rename content\n".repeat(10));
+  write(dir, "accrue/modify.txt", "before\n"); write(dir, "accrue/delete.txt", "delete me\n");
+  const base = commit(dir, "base");
+  assert.deepEqual(collectChanges(dir, base, base), []);
+  write(dir, "one.txt", "one\n"); const single = commit(dir, "one");
+  assert.deepEqual(collectChanges(dir, base, single), [{ git_status: "A", path: "one.txt" }]);
+  fs.mkdirSync(path.join(dir, "accrue_portal")); fs.renameSync(path.join(dir, "accrue/rename-old.txt"), path.join(dir, "accrue_portal/renamed.txt"));
+  fs.unlinkSync(path.join(dir, "accrue/delete.txt")); write(dir, "accrue/modify.txt", "after\n");
+  const names = ["-leading.txt", "space name.txt", "tab\tname.txt", "line\nname.txt", "日本語.txt"];
+  for (const name of names) write(dir, name, `unique ${name}\n`);
+  const candidate = commit(dir, "unusual and rename");
+  const rows = collectChanges(dir, single, candidate);
+  for (const name of names) assert(rows.some((r) => r.path === name));
+  assert(rows.some((r) => r.git_status === "M" && r.path === "accrue/modify.txt"));
+  assert(rows.some((r) => r.git_status === "D" && r.path === "accrue/delete.txt"));
+  assert(rows.some((r) => r.git_status === "R100" && r.old_path === "accrue/rename-old.txt" && r.path === "accrue_portal/renamed.txt"));
+  assert.deepEqual(canonical([...rows].reverse()), rows);
+  runGit(dir, ["branch", "moving-candidate", candidate]);
+  write(dir, "later.txt", "later\n"); const later = commit(dir, "later checkout");
+  runGit(dir, ["branch", "--force", "moving-candidate", later]);
+  assert.deepEqual(collectChanges(dir, single, candidate), rows);
+  assert.notDeepEqual(collectChanges(dir, single, later), rows);
+}));
+
+test("invalid UTF-8 from a real Git tree fails before evidence is accepted", () => withTemp((dir) => {
+  initRepo(dir); write(dir, "normal.txt", "normal\n"); const base = commit(dir, "base");
+  const blob = runGit(dir, ["hash-object", "-w", "--stdin"], Buffer.from("invalid filename fixture\n")).toString().trim();
+  // mktree admits Git's raw path bytes independently of host filesystem Unicode rules.
+  const raw = Buffer.concat([Buffer.from(`100644 blob ${blob}\tbad-`), Buffer.from([0xff]), Buffer.from(".txt\0")]);
+  const tree = runGit(dir, ["mktree", "-z"], raw).toString().trim();
+  const head = runGit(dir, ["commit-tree", tree, "-p", base, "-m", "invalid raw path"]).toString().trim();
+  assert.throws(() => collectChanges(dir, base, head), /unsupported Git path: invalid UTF-8/);
+}));
+
+test("parser rejects malformed records and accepts Git's zero-padded rename scores", () => {
+  assert.deepEqual(parseNameStatus(Buffer.from("R077\0old\0new\0")), [{ git_status: "R077", old_path: "old", path: "new" }]);
+  for (const bytes of [Buffer.from("A\0x"), Buffer.from("R100\0old\0"), Buffer.from("A\0\0"), Buffer.from("Q\0x\0")]) assert.throws(() => parseNameStatus(bytes));
+  assert.throws(() => parseNameStatus("A\0x\0"), /must be bytes/);
+  for (const value of [undefined, "", "HEAD", BASE.slice(0, 12), `${BASE};touch x`, BASE.toUpperCase()]) assert.throws(() => fullSha(value), /full lowercase SHA/);
+});
+
+const clean = JSON.parse(fs.readFileSync(path.join(ROOT, LEDGER), "utf8"));
+const clone = () => structuredClone(clean);
+const cases = [
+  ["missing ledger", () => null],
+  ["malformed schema", (l) => { l.schema_version = 0; }],
+  ["retargeted candidate", (l) => { l.candidate.sha = BASE; }],
+  ["omitted row", (l) => { l.package_changes.pop(); }],
+  ["extra row", (l) => { l.package_changes.push({ ...l.package_changes[0], path: "accrue/extra.ex" }); l.package_changes = canonical(l.package_changes); }],
+  ["duplicate row", (l) => { l.package_changes.push(l.package_changes[0]); l.package_changes = canonical(l.package_changes); }],
+  ["status mismatch", (l) => { l.package_changes[0].git_status = "D"; l.package_changes = canonical(l.package_changes); }],
+  ["old path mismatch", (l) => { l.package_changes[0].old_path = "accrue/fiction.ex"; l.package_changes[0].old_owner = "accrue"; l.package_changes = canonical(l.package_changes); }],
+  ["owner mismatch", (l) => { l.package_changes[0].owner = "accrue_portal"; }],
+  ["cross package old owner mismatch", (l) => { const r = l.repository_changes.find((r) => r.old_path); r.old_owner = "accrue"; }],
+  ["unsorted records", (l) => { l.package_changes.reverse(); }],
+  ["missing artifact", (l) => { l.evidence_groups[0].source.path = "missing-proof.md"; }],
+  ["escaping artifact", (l) => { l.evidence_groups[0].source.path = "../outside.md"; }],
+  ["wrong evidence digest", (l) => { l.evidence_groups[0].source.sha256 = "0".repeat(64); }],
+  ["irrelevant completed mapping", (l) => { const r = l.package_changes.find((r) => r.mapping === "literal-path"); r.evidence_group = l.evidence_groups.find((g) => !fs.readFileSync(path.join(ROOT, g.source.path), "utf8").includes(r.path)).id; }],
+  ["unresolved disposition", (l) => { l.package_changes[0].disposition = "unexplained"; }],
+  ["fabricated change commit", (l) => { l.package_changes.find((r) => r.mapping === "explicit-disposition").last_change = BASE; }],
+  ["missing completed milestone", (l) => { l.completed_source_work.pop(); }],
+  ["short tested SHA", (l) => { l.prior_ci_evidence[0].tested_sha = clean.prior_ci_evidence[0].tested_sha.slice(0, 12); }],
+  ["one character SHA difference", (l) => { l.prior_ci_evidence[0].tested_sha = `0${clean.prior_ci_evidence[0].tested_sha.slice(1)}`; }],
+  ["numeric run ID", (l) => { l.prior_ci_evidence[0].run_id = Number(l.prior_ci_evidence[0].run_id); }],
+  ["altered historical outcome", (l) => { l.prior_ci_evidence[0].conclusion = "success"; }],
+  ["candidate applicable transfer", (l) => { l.prior_ci_evidence[1].candidate_applicable = true; }]
+];
+
+test("full clean ledger validates against pinned source after later checkout commits", () => {
+  const result = validateLedger(clean);
+  assert.equal(result.package_changes, 407); assert.equal(result.repository_changes, 9415);
+  assert.equal(result.candidate, CANDIDATE);
+});
+
+test("complete ledger rejects each meaningful corruption", async (t) => {
+  for (const [name, mutate] of cases) await t.test(name, () => {
+    let subject = clone(); const result = mutate(subject); if (result === null) subject = result;
+    assert.throws(() => validateLedger(subject), `corruption accepted: ${name}`);
+  });
+});
+
+function cli(subject) {
+  return spawnSync(process.execPath, [path.join(ROOT, "scripts/ci/verify_candidate_lineage.mjs"), "--check", subject], { cwd: ROOT, env: { ...process.env, NODE_TEST_CONTEXT: "" }, encoding: "utf8", timeout: 10_000, maxBuffer: 1_000_000 });
+}
+test("real CLI accepts disposable clean copies, rejects corrupted/partial JSON and remains read-only", () => withTemp((dir) => {
+  const subject = path.join(dir, "subject.json"); fs.writeFileSync(subject, JSON.stringify(clean));
+  const before = fs.readFileSync(subject), canonicalBefore = fs.readFileSync(path.join(ROOT, LEDGER));
+  const accepted = cli(subject); assert.equal(accepted.status, 0, accepted.stderr); assert.match(accepted.stdout, /candidate lineage: PASS/);
+  assert.deepEqual(fs.readFileSync(subject), before); assert.deepEqual(fs.readFileSync(path.join(ROOT, LEDGER)), canonicalBefore);
+  const corrupt = clone(); corrupt.prior_ci_evidence[0].candidate_applicable = true; fs.writeFileSync(subject, JSON.stringify(corrupt));
+  const rejected = cli(subject); assert.notEqual(rejected.status, 0); assert.match(rejected.stderr, /candidate lineage: FAIL/); assert.doesNotMatch(rejected.stdout, /PASS/);
+  fs.writeFileSync(subject, '{"schema_version":1,"package_changes":[');
+  const partial = cli(subject); assert.notEqual(partial.status, 0); assert.doesNotMatch(partial.stdout, /PASS/);
+  assert.deepEqual(fs.readdirSync(dir), ["subject.json"]);
+}));
+
+test("reference resolver rejects traversal, ambiguity, missing evidence and symlink escape", () => withTemp((dir) => {
+  for (const ref of ["../escape", "/absolute", "a/../escape", "a//b", "a\\..\\b"]) assert.throws(() => safeReference(dir, ref));
+  assert.throws(() => safeReference(dir, "missing.md"), /missing artifact/);
+  fs.symlinkSync(path.join(ROOT, "AGENTS.md"), path.join(dir, "escape.md"));
+  assert.throws(() => safeReference(dir, "escape.md"), /escapes repository/);
+  for (const m of ["v1-a", "v2-b"]) write(dir, `.planning/milestones/${m}-phases/999-fixture/proof.md`, "proof");
+  assert.throws(() => safeReference(dir, ".planning/phases/999-fixture/proof.md"), /ambiguous/);
+}));
+
+test("all task-owned Git and subject fixture directories were removed", () => {
+  assert(tempRoots.size >= 4);
+  for (const dir of tempRoots) assert.equal(fs.existsSync(dir), false, `fixture remains: ${dir}`);
+  assert.deepEqual(canonical(clean.package_changes).map(tuple), clean.package_changes.map(tuple));
+});
