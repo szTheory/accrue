@@ -37,13 +37,27 @@ tokens, credentials, provider payloads, or PII.
 
 ## accrue
 
+### Unreleased candidate
+
+The Event timestamp correction changes the `accrue_events.inserted_at`
+default so new values use UTC after an existing host applies the migration.
+Copy `20261203000000_set_accrue_event_timestamps_to_utc.exs` from Accrue's
+`priv/repo/migrations` into the host's `priv/repo/migrations` directory, then
+run `mix ecto.migrate` with the host Repo. Values written earlier under a
+non-UTC session cannot be reconstructed and may remain shifted.
+
 ### 1.7.0
 
 **Admin and Portal refinement, steadier checkout, and safer webhook replay.**
 
 `1.7.0` is mostly about the screens your operators and customers use. `accrue_admin` and `accrue_portal` carry most of the visible change: journeys that keep list and owner context, actions that recheck eligibility before they run, one Local/UTC time convention, and per-action authorization in the Portal. The core `accrue` package adds steadier checkout handling (atomic session claims, stable retries, paid-only return reconciliation, preserved Braintree declines), atomic webhook replay claims, dispatch-time checks on manual invoice items, an `:admin_branding` `theme` option, and self-only Portal policy defaults in the billing context that `mix accrue.install` generates.
 
-Known issue: `accrue_events.inserted_at` follows the database session time zone, so UTC-windowed event queries can be wrong on a database session that is not UTC. Run the session in UTC until the fix, which is planned for the next release.
+Historical 1.7.0 issue: `accrue_events.inserted_at` followed the database
+session time zone, so UTC-windowed event queries could be wrong on a session
+that was not UTC. The correction is described above as an unreleased
+candidate; until a host applies its migration, new writes still depend on the
+session time zone. Previously written values cannot be reconstructed and may
+remain shifted.
 
 ### 1.6.0
 

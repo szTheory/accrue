@@ -51,6 +51,29 @@ One configuration key backs the proof:
   every package's release SHA is seen, so raising the ceiling costs nothing in steady state,
   and the readiness proof fails closed if the walk is ever truncated regardless.
 
+#### Local candidate artifact proof
+
+Local package proof must name one immutable full source SHA: record the SHA after the last
+package or release-contract input change, then create a complete `git archive` from that
+commit. Run the existing manifest, linked-contract, release-notes, and curated-changelog
+validators from the extracted snapshot. Build the `accrue` Hex archive and build
+`accrue_admin` and `accrue_portal` with `ACCRUE_ADMIN_HEX_RELEASE=1` and
+`ACCRUE_PORTAL_HEX_RELEASE=1`. Unpack and inspect those exact archive bytes for package
+identity, version, dependencies, allowed payload, and required documentation. Compare the
+core archive's `20261203000000_set_accrue_event_timestamps_to_utc.exs` byte-for-byte with the
+committed blob, copy that archived migration into a disposable host's migration directory,
+and apply it with the host Repo's `mix ecto.migrate`. Record the source SHA, three archive
+hashes, migration hash, command results, and cleanup. This proves local archive contents and
+the archive-to-host migration path; a local path dependency on the unpacked archive does not
+prove Hex registry resolution.
+
+This local procedure does not replace REL-05. The readiness script reads the pushed remote
+branch through GitHub and ignores the local worktree. Its default target,
+`integration/v1.62-candidate-recut`, is a historical candidate and cannot prove a newer local
+source SHA. The exact-candidate remote dry-run, computed target version, and observed
+nontruncation are unavailable until a candidate is prepared remotely and the readiness run is
+separately authorized. Do not infer them from local archives or validators.
+
 ### Why there is deliberately no `group-pull-request-title-pattern`
 
 This repo **must not** set `group-pull-request-title-pattern` while every tracked package
