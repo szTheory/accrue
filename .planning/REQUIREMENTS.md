@@ -7,8 +7,8 @@
 
 ### Candidate source
 
-- [ ] **CAND-01**: A maintainer can identify the exact candidate base, head, and source diff. The candidate includes all completed work since the v1.7.0 release — v1.68 through v1.73 and the Event UTC migration — with no unexplained package changes.
-- [ ] **CAND-02**: Existing pull-request and CI evidence is tied to the SHA it tested. Evidence from the older Phase 254 draft does not count as verification of the full candidate.
+- [x] **CAND-01**: A maintainer can identify the exact candidate base, head, and source diff. The candidate includes all completed work since the v1.7.0 release — v1.68 through v1.73 and the Event UTC migration — with no unexplained package changes.
+- [x] **CAND-02**: Existing pull-request and CI evidence is tied to the SHA it tested. Evidence from the older Phase 254 draft does not count as verification of the full candidate.
 
 ### Package release
 
@@ -44,8 +44,8 @@ None added by this milestone.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| CAND-01 | 273 | Pending |
-| CAND-02 | 273 | Pending |
+| CAND-01 | 273 | Complete |
+| CAND-02 | 273 | Complete |
 | PKG-01 | 274 | Pending |
 | MIG-01 | 274 | Pending |
 | GATE-01 | 275 | Pending |

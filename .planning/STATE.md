@@ -4,17 +4,18 @@ milestone: v1.74
 milestone_name: Release Readiness and Candidate Integration
 current_phase: 273
 current_phase_name: Candidate lineage and source reconciliation
-status: planning
-stopped_at: v1.73 audited and archived locally
-last_updated: "2026-12-05T18:24:46.846Z"
+current_plan: 1
+status: Ready for verification
+stopped_at: Completed 273-01-PLAN.md; independent review and phase verification next
+last_updated: "2026-12-05T18:38:49.664Z"
 last_activity: 2026-12-05
-last_activity_desc: Roadmap approved and requirements mapped
-state_head: 47d068bd56d0fa7454aaf792d5e9eb541a80eb97
+last_activity_desc: Completed Phase 273 execution; review and verification next
+state_head: 5f58d23d734aefaeaafd341c08d5ca56c209b412
 progress:
   total_phases: 4
   completed_phases: 0
   total_plans: 1
-  completed_plans: 0
+  completed_plans: 1
   percent: 0
 ---
 
@@ -34,7 +35,7 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 **Previous Admin milestone:** v1.70 Admin UI Quality Continuation is archived locally. [Milestone audit](milestones/v1.70-MILESTONE-AUDIT.md)
 **Accepted evidence limit:** Phase 257.13 remains `gaps_found`: six of 142 assigned visual cases have exact current visual-region matches and 136 remain unassessed. The owner accepted this limit on 2026-11-20. Operator comprehension remains unmeasured and nonblocking under the approved automated-check and independent-review contract.
 **Delivery boundary:** Local implementation, verification and milestone archive. The mounted browser and refund checks used isolated test data and the Fake processor.
-**Next action:** Discuss Phase 273, Candidate lineage and source reconciliation, then plan the exact candidate source boundary and evidence inventory.
+**Next action:** Run independent code review and phase verification for the completed Phase 273 source inventory, then continue to Phase 274.
 
 [Pre-kickoff worktree checkpoint and wider verification findings](notes/2026-11-21-pre-milestone-worktree-checkpoint.md)
 
@@ -60,10 +61,12 @@ The owner accepted the specific visual-evidence deferral on 2026-11-20 to unbloc
 
 ## Current Position
 
-Phase: 273 (Candidate lineage and source reconciliation) — READY TO EXECUTE
-Plan: —
-Status: Ready to discuss and plan
-Last activity: 2026-12-05 — Roadmap approved and requirements mapped
+Phase: 273 (Candidate lineage and source reconciliation) — EXECUTION COMPLETE
+Current Plan: 1
+Total Plans in Phase: 1
+Status: Ready for verification
+Last activity: 2026-12-05 — Completed Phase 273 execution; review and verification next
+Progress: [░░░░░░░░░░] 0%
 
 
 ## Performance Metrics
@@ -384,6 +387,7 @@ Last activity: 2026-12-05 — Roadmap approved and requirements mapped
 | Phase 265 P01 | 29m 30s | 2 tasks | 14 files |
 | Phase 265 P02 | 27min | 2 tasks | 10 files |
 | Phase 265 P04 | 52h 50m | 3 tasks | 79 files |
+| Phase 273 P01 | 10 min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -954,6 +958,7 @@ Last activity: 2026-12-05 — Roadmap approved and requirements mapped
 - [Phase 265]: Use No due date for automatic collection and a real deadline for Send invoice; show paid-of-total detail only for partial payment.
 - [Phase 265]: Show realistic Storybook controls as Preview only and keep them inert; mounted checks cover working filters.
 - [Phase 265]: Treat the owner response as preference feedback on invoice examples only; do not infer operator comprehension or preference on other flows.
+- [Phase 273]: Preserve the pinned source snapshot independently of planning commits; Phase 274 must name the release-metadata successor.
 
 ### Pending Todos
 
@@ -1144,8 +1149,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-11-26T02:02:43.716Z
-Stopped at: v1.73 audited and archived locally
+Last session: 2026-12-05T18:38:19.207Z
+Stopped at: Completed 273-01-PLAN.md; independent review and phase verification next
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
