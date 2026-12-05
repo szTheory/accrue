@@ -163,7 +163,7 @@ test("reference resolver rejects traversal, ambiguity, missing evidence and syml
   fs.symlinkSync(path.join(ROOT, "AGENTS.md"), path.join(dir, "escape.md"));
   assert.throws(() => safeReference(dir, "escape.md"), /escapes repository/);
   for (const m of ["v1-a", "v2-b"]) write(dir, `.planning/milestones/${m}-phases/999-fixture/proof.md`, "proof");
-  assert.throws(() => safeReference(dir, ".planning/phases/999-fixture/proof.md"), /ambiguous/);
+  assert.throws(() => safeReference(dir, ".planning/phases/999-fixture/proof.md"), /ambiguous/); // archive-sweep-exempt: synthetic input path resolved only inside the temporary fixture root
 }));
 
 test("default ledger loader and evidence references resolve an archived-only phase", () => withTemp((dir) => {
@@ -172,7 +172,7 @@ test("default ledger loader and evidence references resolve an archived-only pha
   assert.equal(fs.existsSync(path.join(dir, LEDGER)), false);
   assert.equal(safeReference(dir, LEDGER), path.join(dir, archived));
   assert.deepEqual(loadLedger(dir), { archive_fixture: true });
-  const source = ".planning/phases/999-fixture/999-01-SUMMARY.md";
+  const source = ".planning/phases/999-fixture/999-01-SUMMARY.md"; // archive-sweep-exempt: synthetic input path created only inside the temporary fixture root
   write(dir, source.replace(".planning/phases/", ".planning/milestones/v1.74-phases/"), "archived source proof");
   assert.equal(fs.readFileSync(safeReference(dir, source), "utf8"), "archived source proof");
   fs.unlinkSync(path.join(dir, archived));

@@ -8,12 +8,12 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import * as selection from "./phase254_selection.mjs";
 import { latestResultsFile } from "./verify_a11y_dispositions.mjs";
-import { repositoryRoot } from "./phase_evidence_path.mjs";
+import { repositoryRoot, resolvePhaseEvidencePath } from "./phase_evidence_path.mjs";
 
 const ROOT = repositoryRoot;
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const FIXTURE_ROOT = path.join(HERE, "fixtures/phase254-transparency");
-const REVIEW_VIEW = path.join(ROOT, ".planning/phases/254-recurring-quality-reviewed-fixes-and-curation/254-DESIGN-REVIEW.md");
+const REVIEW_VIEW = resolvePhaseEvidencePath("254-recurring-quality-reviewed-fixes-and-curation", "254-DESIGN-REVIEW.md", { root: ROOT });
 const COVERAGE_GUIDE = path.join(ROOT, "guides/subscription-story-coverage.md");
 const A11Y_CLI = path.join(HERE, "verify_a11y_dispositions.mjs");
 
