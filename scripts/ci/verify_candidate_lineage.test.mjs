@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { spawnSync } from "node:child_process";
-import { BASE, CANDIDATE, ROOT, LEDGER, canonical, collectChanges, fullSha, parseNameStatus, safeReference, tuple, validateLedger } from "./verify_candidate_lineage.mjs";
+import { BASE, CANDIDATE, ROOT, LEDGER, canonical, collectChanges, digest, fullSha, parseNameStatus, safeReference, tuple, validateCompletion, validateLedger } from "./verify_candidate_lineage.mjs";
 
 const tempRoots = new Set();
 function withTemp(fn) {
@@ -70,6 +70,9 @@ test("parser rejects malformed records and accepts Git's zero-padded rename scor
 
 const clean = JSON.parse(fs.readFileSync(path.join(ROOT, LEDGER), "utf8"));
 const clone = () => structuredClone(clean);
+function reference(filename, needle) {
+  return { path: filename, sha256: digest(fs.readFileSync(safeReference(ROOT, filename))), needle };
+}
 const cases = [
   ["missing ledger", () => null],
   ["malformed schema", (l) => { l.schema_version = 0; }],
@@ -85,6 +88,8 @@ const cases = [
   ["missing artifact", (l) => { l.evidence_groups[0].source.path = "missing-proof.md"; }],
   ["escaping artifact", (l) => { l.evidence_groups[0].source.path = "../outside.md"; }],
   ["wrong evidence digest", (l) => { l.evidence_groups[0].source.sha256 = "0".repeat(64); }],
+  ["research cannot establish completion", (l) => { l.evidence_groups[0].completion = reference(".planning/phases/273-candidate-lineage-and-source-reconciliation/273-RESEARCH.md", "## Summary"); }],
+  ["unrelated completed quick task cannot establish phase completion", (l) => { l.evidence_groups[0].completion = structuredClone(l.evidence_groups.find((g) => g.completion.path.includes("/quick/")).completion); }],
   ["irrelevant completed mapping", (l) => { const r = l.package_changes.find((r) => r.mapping === "literal-path"); r.evidence_group = l.evidence_groups.find((g) => !fs.readFileSync(path.join(ROOT, g.source.path), "utf8").includes(r.path)).id; }],
   ["unresolved disposition", (l) => { l.package_changes[0].disposition = "unexplained"; }],
   ["fabricated change commit", (l) => { l.package_changes.find((r) => r.mapping === "explicit-disposition").last_change = BASE; }],
@@ -95,6 +100,18 @@ const cases = [
   ["altered historical outcome", (l) => { l.prior_ci_evidence[0].conclusion = "success"; }],
   ["candidate applicable transfer", (l) => { l.prior_ci_evidence[1].candidate_applicable = true; }]
 ];
+
+test("every source group has a supported same-identity completion summary, including quick tasks", () => {
+  const identities = new Set();
+  for (const group of clean.evidence_groups) {
+    const text = fs.readFileSync(safeReference(ROOT, group.completion.path), "utf8");
+    validateCompletion(group.source, group.completion, text);
+    identities.add(path.posix.dirname(group.completion.path));
+    assert.throws(() => validateCompletion(group.source, group.completion, text.replace(/^status: complete$/m, "status: pending").replace(/^requirements-completed:.*$/m, "requirements-completed: []")), /completion/);
+  }
+  assert(identities.size > 1);
+  assert([...identities].some((identity) => identity.includes("/quick/")));
+});
 
 test("full clean ledger validates against pinned source after later checkout commits", () => {
   const result = validateLedger(clean);

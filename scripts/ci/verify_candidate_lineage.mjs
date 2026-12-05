@@ -75,6 +75,30 @@ function checkEvidence(root, evidence) {
   requireValue(typeof evidence.needle === "string" && evidence.needle.length > 4 && text.includes(evidence.needle), `evidence assertion missing: ${evidence.path}`);
   return text;
 }
+function evidenceIdentity(reference) {
+  const phase = reference.match(/^\.planning\/(?:phases|milestones\/[^/]+-phases)\/(\d+(?:\.\d+)?-[a-z0-9-]+)\/([^/]+)$/);
+  if (phase) return { kind: "phase", slug: phase[1], filename: phase[2] };
+  const quick = reference.match(/^\.planning\/quick\/([a-z0-9-]+)\/([^/]+)$/);
+  requireValue(quick, `unsupported completion identity: ${reference}`);
+  return { kind: "quick", slug: quick[1], filename: quick[2] };
+}
+export function validateCompletion(source, completion, text) {
+  const sourceId = evidenceIdentity(source.path), completionId = evidenceIdentity(completion.path);
+  requireValue(sourceId.kind === completionId.kind && sourceId.slug === completionId.slug, "completion identity differs from source");
+  const frontmatter = text.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/)?.[1];
+  requireValue(frontmatter, "completion summary requires frontmatter");
+  const scalar = (key) => frontmatter.match(new RegExp(`^${key}:\\s*([^\\r\\n]+)$`, "m"))?.[1].trim().replace(/^(["'])(.*)\1$/, "$2");
+  const status = scalar("status");
+  if (completionId.kind === "quick") {
+    requireValue(completionId.filename === "SUMMARY.md" && status === "complete", "quick-task completion requires a complete SUMMARY.md");
+  } else {
+    const number = completionId.slug.split("-")[0];
+    requireValue(new RegExp(`^${number.replaceAll(".", "\\.")}-\\d+-SUMMARY\\.md$`).test(completionId.filename), "phase completion requires a plan SUMMARY.md");
+    requireValue(scalar("phase") === completionId.slug && /^\d+$/.test(scalar("plan") || ""), "completion summary phase/plan identity mismatch");
+    const completedRequirements = scalar("requirements-completed");
+    requireValue(status === "complete" || (!status && /^\[\s*[^\]\s][^\]]*\]$/.test(completedRequirements || "")), "completion summary has no authoritative completion status");
+  }
+}
 export function validateLedger(ledger, { root = ROOT, pinned = true } = {}) {
   const commitPaths = new Map();
   requireValue(ledger?.schema_version === 1, "unsupported or missing ledger schema");
@@ -93,7 +117,7 @@ export function validateLedger(ledger, { root = ROOT, pinned = true } = {}) {
     requireValue(typeof group.id === "string" && !groups.has(group.id), "duplicate or missing evidence group");
     const text = checkEvidence(root, group.source);
     const completion = checkEvidence(root, group.completion);
-    requireValue(/(?:status:\s*(?:complete|passed)|requirements-completed:|## Accomplishments|## .*Summary)/i.test(completion), `completion not established: ${group.id}`);
+    validateCompletion(group.source, group.completion, completion);
     requireValue(typeof group.rationale === "string" && group.rationale.length >= 30, "group rationale required");
     groups.set(group.id, { ...group, text });
   }
