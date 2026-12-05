@@ -147,6 +147,21 @@ mix ecto.create
 mix ecto.migrate
 ```
 
+When upgrading an existing host to an Accrue release that includes the Event
+timestamp correction, copy the packaged migration from Accrue's
+`priv/repo/migrations` into your host's `priv/repo/migrations` directory, then
+run `mix ecto.migrate` with your host Repo:
+
+```bash
+cp deps/accrue/priv/repo/migrations/20261203000000_set_accrue_event_timestamps_to_utc.exs \
+  priv/repo/migrations/
+mix ecto.migrate
+```
+
+After the migration is applied, new `inserted_at` values use a UTC database
+default. Historical values written under non-UTC sessions cannot be
+reconstructed and may remain shifted.
+
 Invoice rendering now defaults to Rendro, so the normal invoice path does
 not require Chrome. Only hosts that explicitly choose the legacy
 Chromic compatibility path need ChromicPDF setup; the deeper renderer and
