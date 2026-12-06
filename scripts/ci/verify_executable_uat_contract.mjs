@@ -224,7 +224,9 @@ export function generateAutomatedUat(phaseDir) {
 export const DEVIATION_KINDS = Object.freeze([
   "human_judgment_true",
   "coverage_missing",
+  "manual_verification",
   "summary_frontmatter_missing",
+  "manual_uat",
   "uat_missing"
 ]);
 
@@ -258,6 +260,10 @@ const OWNER_CAUSE =
 // the record as if automation established them.
 const PHASE255_MANUAL_REVIEW =
   "Archived audience and journey research records completed manual source-meaning review; automated checks cover structure only and must not be presented as evidence for those judgments.";
+const PHASE255_MANUAL_UAT =
+  "Archived Phase255 UAT records manual source review; its exact pinned content is checked for completed results and evidence but is excluded from automated UAT counts.";
+const PHASE255_MANUAL_VERIFICATION =
+  "Archived Phase255 verification retains six human-only checks; the paired exact-pinned UAT records six passing manual reviews, counted separately from automated evidence.";
 
 export const RECORDED_DEVIATIONS = Object.freeze(loadDeviations([
   { kind: "human_judgment_true", path: ".planning/milestones/v1.66-phases/245-rendered-baseline-and-realistic-preview/245-02-SUMMARY.md", id: "D2", sha256: "dddb49a4a0577aa1145db1cd249029ce9cfbd05194f79f2be29a9aa880efc961", reason: OWNER_CAUSE },
@@ -280,7 +286,9 @@ export const RECORDED_DEVIATIONS = Object.freeze(loadDeviations([
   { kind: "uat_missing", path: ".planning/milestones/v1.66-phases/248-reproducible-scenarios-and-integrated-proof/248-VERIFICATION.md", sha256: "9c6132b2b7c67fe36d41dcb0194c83705b4fa1bfb99aa05f404bddf80723c3de", reason: OWNER_CAUSE },
   { kind: "human_judgment_true", path: ".planning/milestones/v1.69-phases/255-audience-jobs-journey-priorities/255-01-SUMMARY.md", id: "D1", sha256: "83663031ebfca7f679fe9e659595daf4b83b4387e2eb372ece978ce2a41e6e8e", reason: PHASE255_MANUAL_REVIEW },
   { kind: "human_judgment_true", path: ".planning/milestones/v1.69-phases/255-audience-jobs-journey-priorities/255-01-SUMMARY.md", id: "D2", sha256: "83663031ebfca7f679fe9e659595daf4b83b4387e2eb372ece978ce2a41e6e8e", reason: PHASE255_MANUAL_REVIEW },
-  { kind: "human_judgment_true", path: ".planning/milestones/v1.69-phases/255-audience-jobs-journey-priorities/255-01-SUMMARY.md", id: "D3", sha256: "83663031ebfca7f679fe9e659595daf4b83b4387e2eb372ece978ce2a41e6e8e", reason: PHASE255_MANUAL_REVIEW }
+  { kind: "human_judgment_true", path: ".planning/milestones/v1.69-phases/255-audience-jobs-journey-priorities/255-01-SUMMARY.md", id: "D3", sha256: "83663031ebfca7f679fe9e659595daf4b83b4387e2eb372ece978ce2a41e6e8e", reason: PHASE255_MANUAL_REVIEW },
+  { kind: "manual_uat", path: ".planning/milestones/v1.69-phases/255-audience-jobs-journey-priorities/255-UAT.md", sha256: "c4d481b8205c83e765aa8438a27a7605110edd0cc407c4834763223c4bfcaf98", reason: PHASE255_MANUAL_UAT },
+  { kind: "manual_verification", path: ".planning/milestones/v1.69-phases/255-audience-jobs-journey-priorities/255-VERIFICATION.md", sha256: "47edd04191b9b15a9387720c1e72aeb3afea406b799a9b4ff7108fdbc7c1cd64", reason: PHASE255_MANUAL_VERIFICATION }
 ]));
 
 function repoRootOf(phaseDir) {
@@ -367,13 +375,18 @@ export function validatePhaseDirectory(phaseDir, deviations = RECORDED_DEVIATION
   const verificationFile = files.find((file) => /-VERIFICATION\.md$/.test(file));
   const uatFile = files.find((file) => /-UAT\.md$/.test(file));
   let uatTests = 0;
+  let manualUatTests = 0;
+  let manualVerificationTests = 0;
+  let manualUat = false;
   if (!uatFile) {
     // Only a recorded, sha-pinned deviation pinned to this phase's VERIFICATION may waive the UAT.
     const waived = verificationFile && waive("uat_missing", path.join(phaseDir, verificationFile));
     if (!waived) fail(`${phaseDir}: missing automated UAT artifact`);
   } else {
-    const uat = fs.readFileSync(path.join(phaseDir, uatFile), "utf8");
+    const uatPath = path.join(phaseDir, uatFile);
+    const uat = fs.readFileSync(uatPath, "utf8");
     const uatMetadata = frontmatter(uat, uatFile);
+    manualUat = !/^source:\s*automated\s*$/m.test(uat) && waive("manual_uat", uatPath);
     if (scalar(uatMetadata, "status") !== "complete") fail(`${uatFile}: status must be complete`);
     if (/result:\s*\[(pending|blocked|skipped|issue)\]/i.test(uat)) {
       fail(`${uatFile}: unresolved UAT result`);
@@ -383,20 +396,32 @@ export function validatePhaseDirectory(phaseDir, deviations = RECORDED_DEVIATION
     if (tests.length === 0) fail(`${uatFile}: no UAT tests found`);
     for (const test of tests) {
       const name = test.match(/^###\s+([^\n]+)/)?.[1] || "unknown";
-      if (!/^source:\s*automated\s*$/m.test(test)) fail(`${uatFile} ${name}: source must be automated`);
-      if (!/^result:\s*\[pass\]\s*$/m.test(test)) fail(`${uatFile} ${name}: result must be [pass]`);
-      if (!/^verification:\s*\S.+$/m.test(test)) fail(`${uatFile} ${name}: verification evidence is required`);
+      if (manualUat) {
+        if (/^source:\s*automated\s*$/m.test(test)) fail(`${uatFile} ${name}: manual UAT must not claim automated evidence`);
+        if (!/^expected:\s*\S.+$/m.test(test)) fail(`${uatFile} ${name}: manual UAT expected outcome is required`);
+        if (!/^result:\s*pass\s*$/m.test(test)) fail(`${uatFile} ${name}: manual UAT result must be pass`);
+        if (!/^evidence:\s*\S.+$/m.test(test)) fail(`${uatFile} ${name}: manual UAT evidence is required`);
+      } else {
+        if (!/^source:\s*automated\s*$/m.test(test)) fail(`${uatFile} ${name}: source must be automated`);
+        if (!/^result:\s*\[pass\]\s*$/m.test(test)) fail(`${uatFile} ${name}: result must be [pass]`);
+        if (!/^verification:\s*\S.+$/m.test(test)) fail(`${uatFile} ${name}: verification evidence is required`);
+      }
     }
 
-    const expectedUat = renderAutomatedUat(phaseDir);
-    if (uat !== expectedUat) {
-      fail(`${uatFile}: content does not exactly match executable SUMMARY coverage; regenerate with --write`);
+    if (manualUat) {
+      manualUatTests = tests.length;
+    } else {
+      const expectedUat = renderAutomatedUat(phaseDir);
+      if (uat !== expectedUat) {
+        fail(`${uatFile}: content does not exactly match executable SUMMARY coverage; regenerate with --write`);
+      }
+      uatTests = tests.length;
     }
-    uatTests = tests.length;
   }
 
   if (!verificationFile) fail(`${phaseDir}: missing VERIFICATION artifact`);
-  const verification = fs.readFileSync(path.join(phaseDir, verificationFile), "utf8");
+  const verificationPath = path.join(phaseDir, verificationFile);
+  const verification = fs.readFileSync(verificationPath, "utf8");
   const verificationMetadata = frontmatter(verification, verificationFile);
   if (scalar(verificationMetadata, "status") !== "passed") {
     fail(`${verificationFile}: status must be passed`);
@@ -405,11 +430,18 @@ export function validatePhaseDirectory(phaseDir, deviations = RECORDED_DEVIATION
     fail(`${verificationFile}: behavior_unverified must be 0`);
   }
   if (hasUnresolvedHumanVerification(verification)) {
-    fail(`${verificationFile}: human verification language remains`);
+    if (!waive("manual_verification", verificationPath)) {
+      fail(`${verificationFile}: human verification language remains`);
+    }
+    const manualItems = [...verification.matchAll(/^\s*why_human:\s*\S[^\n]*/gim)].length;
+    if (!manualUat || manualItems === 0 || manualUatTests !== manualItems) {
+      fail(`${verificationFile}: pinned manual verification requires a matching manual UAT result/evidence for every human check`);
+    }
+    manualVerificationTests = manualItems;
   }
 
   assertNoStale();
-  return { summaries: summaries.length, uatTests };
+  return { summaries: summaries.length, uatTests, manualUatTests, manualVerificationTests };
 }
 
 function phaseAutomationState(phaseDir) {
@@ -486,13 +518,26 @@ function validateAllSince(root, since, write) {
 
   let summaries = 0;
   let uatTests = 0;
+  let manualUatTests = 0;
+  let manualVerificationTests = 0;
   for (const phaseDir of phaseDirs) {
-    if (write) generateAutomatedUat(phaseDir);
+    if (write && !hasRecordedManualUat(phaseDir)) generateAutomatedUat(phaseDir);
     const result = validatePhaseDirectory(phaseDir);
     summaries += result.summaries;
     uatTests += result.uatTests;
+    manualUatTests += result.manualUatTests;
+    manualVerificationTests += result.manualVerificationTests;
   }
-  return { phases: phaseDirs.length, summaries, uatTests };
+  return { phases: phaseDirs.length, summaries, uatTests, manualUatTests, manualVerificationTests };
+}
+
+function hasRecordedManualUat(phaseDir, deviations = RECORDED_DEVIATIONS) {
+  const root = repoRootOf(phaseDir);
+  if (!root) return false;
+  const phaseNumber = path.basename(phaseDir).match(/^\d+(?:\.\d+)?/);
+  if (!phaseNumber) return false;
+  const uatPath = `${path.relative(root, phaseDir).split(path.sep).join("/")}/${phaseNumber[0]}-UAT.md`;
+  return deviations.some((entry) => entry.kind === "manual_uat" && entry.path === uatPath);
 }
 
 function validateAllOptedIn(root, write) {
@@ -501,20 +546,24 @@ function validateAllOptedIn(root, write) {
   let completedPhases = 0;
   let summaries = 0;
   let uatTests = 0;
+  let manualUatTests = 0;
+  let manualVerificationTests = 0;
   for (const phaseDir of phaseDirs) {
     const state = phaseAutomationState(phaseDir);
     if (!state.opted) continue;
     optedPhases += 1;
     if (phaseNumberFromDirectory(phaseDir) < 228) continue;
     if (!state.complete) continue;
-    if (write) generateAutomatedUat(phaseDir);
+    if (write && !hasRecordedManualUat(phaseDir)) generateAutomatedUat(phaseDir);
     const result = validatePhaseDirectory(phaseDir);
     completedPhases += 1;
     summaries += result.summaries;
     uatTests += result.uatTests;
+    manualUatTests += result.manualUatTests;
+    manualVerificationTests += result.manualVerificationTests;
   }
   if (optedPhases === 0) fail("no backend-zero-human phases found");
-  return { optedPhases, completedPhases, summaries, uatTests };
+  return { optedPhases, completedPhases, summaries, uatTests, manualUatTests, manualVerificationTests };
 }
 
 function currentPhase(root) {
@@ -698,8 +747,40 @@ function selfTest() {
     writeDev(summary, false);
     const listedUat = [entry("uat_missing", "250-VERIFICATION.md")];
     expectFail("unlisted uat_missing", /missing automated UAT artifact/, () => validatePhaseDirectory(devPhase, []));
-    assert.deepEqual(validatePhaseDirectory(devPhase, listedUat), { summaries: 1, uatTests: 0 });
+    assert.deepEqual(validatePhaseDirectory(devPhase, listedUat), { summaries: 1, uatTests: 0, manualUatTests: 0, manualVerificationTests: 0 });
+
+    // A manual archived UAT stays manual and is admitted only by its exact
+    // hash-pinned artifact entry; it is excluded from automated test totals.
+    writeDev(judged, false);
+    const manualUat = [
+      "---", "status: complete", "phase: 250-dev", "---", "",
+      "# Phase 250 Manual UAT", "", "## Tests", "",
+      "### 1. Manual source review", "expected: Source meaning and unknowns were checked.",
+      "result: pass", "evidence: The reviewer traced each claim to its cited source.", ""
+    ].join("\n");
+    fs.writeFileSync(path.join(devPhase, "250-UAT.md"), manualUat);
+    const manualVerification = [
+      "---", "status: passed", "behavior_unverified: 0", "human_verification:",
+      "  - test: Manual source review", "    why_human: Source meaning requires human judgment.", "---", ""
+    ].join("\n");
+    fs.writeFileSync(path.join(devPhase, "250-VERIFICATION.md"), manualVerification);
+    const listedManualUat = [
+      entry("human_judgment_true", "250-01-SUMMARY.md", { id: "D1" }),
+      entry("manual_uat", "250-UAT.md"),
+      entry("manual_verification", "250-VERIFICATION.md")
+    ];
+    assert.equal(hasRecordedManualUat(devPhase, listedManualUat), true);
+    expectFail("unlisted manual UAT", /source must be automated/, () => validatePhaseDirectory(devPhase, [listedManualUat[0]]));
+    expectFail("unlisted manual verification", /human verification language remains/, () => validatePhaseDirectory(devPhase, listedManualUat.slice(0, 2)));
+    assert.deepEqual(validatePhaseDirectory(devPhase, listedManualUat), { summaries: 1, uatTests: 0, manualUatTests: 1, manualVerificationTests: 1 });
+    fs.writeFileSync(path.join(devPhase, "250-UAT.md"), `${manualUat}<!-- drift -->\n`);
+    expectFail("manual UAT sha256 byte drift", /sha256 mismatch/, () => validatePhaseDirectory(devPhase, listedManualUat));
+
+    writeDev(judged, true);
+    expectFail("stale manual UAT entry", /stale recorded deviation/, () => validatePhaseDirectory(devPhase, listedManualUat));
+
     // sha mismatch (byte drift) fails
+    writeDev(summary, false);
     fs.writeFileSync(path.join(devPhase, "250-VERIFICATION.md"), `${verification}\n<!-- drift -->\n`);
     expectFail("sha256 byte drift", /sha256 mismatch/, () => validatePhaseDirectory(devPhase, listedUat));
     // waiver does not skip the VERIFICATION checks
@@ -748,7 +829,7 @@ function main() {
   if (allOptedIn) {
     const result = validateAllOptedIn(root, write);
     console.log(
-      `executable UAT contract: PASS (${result.optedPhases} opted-in phases, ${result.completedPhases} complete, ${result.summaries} summaries, ${result.uatTests} automated UAT tests)`
+      `executable UAT contract: PASS (${result.optedPhases} opted-in phases, ${result.completedPhases} complete, ${result.summaries} summaries, ${result.uatTests} automated UAT tests, ${result.manualUatTests} manual UAT checks, ${result.manualVerificationTests} manual verification items)`
     );
     return;
   }
@@ -757,7 +838,7 @@ function main() {
     if (!Number.isFinite(since)) fail("--all-since requires a numeric phase");
     const result = validateAllSince(root, since, write);
     console.log(
-      `executable UAT contract: PASS (${result.phases} phases since ${since}, ${result.summaries} summaries, ${result.uatTests} automated UAT tests)`
+      `executable UAT contract: PASS (${result.phases} phases since ${since}, ${result.summaries} summaries, ${result.uatTests} automated UAT tests, ${result.manualUatTests} manual UAT checks, ${result.manualVerificationTests} manual verification items)`
     );
     return;
   }
@@ -765,10 +846,10 @@ function main() {
   if (!phase) fail("--phase requires a value");
 
   const phaseDir = resolvePhaseDir(root, phase);
-  if (write) generateAutomatedUat(phaseDir);
+  if (write && !hasRecordedManualUat(phaseDir)) generateAutomatedUat(phaseDir);
   const result = validatePhaseDirectory(phaseDir);
   console.log(
-    `executable UAT contract: PASS (phase ${phase}, ${result.summaries} summaries, ${result.uatTests} automated UAT tests)`
+    `executable UAT contract: PASS (phase ${phase}, ${result.summaries} summaries, ${result.uatTests} automated UAT tests, ${result.manualUatTests} manual UAT checks, ${result.manualVerificationTests} manual verification items)`
   );
 }
 

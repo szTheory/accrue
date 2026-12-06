@@ -3,9 +3,11 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import test from "node:test";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { isMainModule } from "./main_module.mjs";
 import { resolvePhaseEvidencePath } from "./phase_evidence_path.mjs";
 
 export const BASE = "20a3982c2b0fe834773efcd7be803d19981a2b26";
@@ -194,8 +196,29 @@ export function validateLedger(ledger, { root = ROOT, pinned = true } = {}) {
   return { package_changes: ledger.package_changes.length, repository_changes: ledger.repository_changes.length, groups: groups.size, base: ledger.base.sha, candidate: ledger.candidate.sha };
 }
 
+if (process.env.NODE_TEST_CONTEXT) {
+  test("candidate lineage accepts only full lowercase commit identities", () => {
+    assert.equal(fullSha("a".repeat(40)), "a".repeat(40));
+    assert.throws(() => fullSha("ABC"), /full lowercase SHA/);
+  });
+  test("candidate lineage parser preserves rename paths and rejects truncated records", () => {
+    assert.deepEqual(parseNameStatus(Buffer.from("R100\0old name.md\0new name.md\0")), [
+      { git_status: "R100", path: "new name.md", old_path: "old name.md" }
+    ]);
+    assert.throws(() => parseNameStatus(Buffer.from("M\0file.md")), /truncated NUL record/);
+  });
+}
+
 // Read-only CLI: never produces or overwrites a success artifact.
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+let invokedAsEntrypoint = false;
+try {
+  invokedAsEntrypoint = isMainModule(import.meta.url);
+} catch {
+  invokedAsEntrypoint = false;
+}
+if (invokedAsEntrypoint && process.env.NODE_TEST_CONTEXT) {
+  // The in-module tests above provide non-vacuity for the script contract.
+} else if (invokedAsEntrypoint) {
   try {
     const args = process.argv.slice(2);
     requireValue(args[0] === "--check" && (args.length === 1 || args.length === 2), "usage: verify_candidate_lineage.mjs --check [ledger.json]");
