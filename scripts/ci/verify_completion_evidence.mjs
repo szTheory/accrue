@@ -27,8 +27,10 @@
 //   --require-completion-evidence : every Complete requirement resolves to a
 //                                   phase directory containing a
 //                                   `*-VERIFICATION.md` with front-matter
-//                                   `status: passed` AND at least one
-//                                   `*-UAT.md` / `*-SUMMARY.md` citing its ID.
+//                                   `status: passed`, or a requirement-specific
+//                                   `verified` disposition in a partial report,
+//                                   AND at least one `*-UAT.md` / `*-SUMMARY.md`
+//                                   citing its ID.
 //   --require-table-agreement     : the checkbox list and the traceability
 //                                   table agree in BOTH directions; any orphan
 //                                   on either side, or a disagreeing pair,
@@ -196,6 +198,23 @@ function frontMatterStatus(filePath) {
   return match ? match[1] : null;
 }
 
+function frontMatterRequirementStatus(filePath, requirementId) {
+  const text = fs.readFileSync(filePath, "utf8");
+  if (!text.startsWith("---")) return null;
+  const end = text.indexOf("\n---", 3);
+  const block = end === -1 ? text : text.slice(3, end);
+  let inRequirements = false;
+  for (const line of block.split(/\r?\n/)) {
+    if (/^requirements:\s*$/.test(line)) { inRequirements = true; continue; }
+    if (!inRequirements) continue;
+    if (line.trim() === "") continue;
+    if (!/^\s/.test(line)) break;
+    const match = line.match(/^\s+([A-Za-z0-9_-]+):\s*([A-Za-z0-9_-]+)\s*$/);
+    if (match?.[1] === requirementId) return match[2].toLowerCase();
+  }
+  return null;
+}
+
 export function assertCompletionEvidence(repo, parsed) {
   const complete = [...parsed.rows.values()].filter((row) => isComplete(row.status));
   if (complete.length === 0) {
@@ -232,9 +251,16 @@ export function assertCompletionEvidence(repo, parsed) {
     if (verifications.length === 0) {
       fail(`${row.id} is marked Complete but no *-VERIFICATION.md exists in ${path.relative(repo, dir)}`);
     }
-    const statuses = verifications.map((name) => frontMatterStatus(path.join(dir, name)));
-    if (!statuses.some((status) => status === "passed")) {
-      fail(`${row.id} is marked Complete but the verification in ${path.relative(repo, dir)} carries status "${statuses.join(", ") || "none"}" rather than passed`);
+    const verificationPaths = verifications.map((name) => path.join(dir, name));
+    const statuses = verificationPaths.map((file) => frontMatterStatus(file));
+    const phasePassed = statuses.some((status) => status === "passed");
+    const requirementStatuses = verificationPaths.map((file) => frontMatterRequirementStatus(file, row.id));
+    const requirementVerified = requirementStatuses.some((status) => ["verified", "satisfied", "complete"].includes(status));
+    if (!phasePassed && !requirementVerified) {
+      const detail = requirementStatuses.some(Boolean)
+        ? `; requirement-specific status is "${requirementStatuses.filter(Boolean).join(", ")}"`
+        : `; no requirement-specific verified status is recorded for ${row.id}`;
+      fail(`${row.id} is marked Complete but the verification in ${path.relative(repo, dir)} carries status "${statuses.join(", ") || "none"}" rather than passed${detail}`);
     }
     const citing = entries.filter((name) => name.endsWith("-UAT.md") || name.endsWith("-SUMMARY.md"))
       .filter((name) => fs.readFileSync(path.join(dir, name), "utf8").includes(row.id));
@@ -318,6 +344,29 @@ function scenarioCompleteWithNonPassingVerification() {
       () => verifyCompletionEvidence(dir, req, { requireCompletionEvidence: true }),
       /carries status "blocked" rather than passed/
     );
+  });
+}
+
+function scenarioRequirementSpecificVerificationCanPassWithPhaseGaps() {
+  withScratch((dir) => {
+    const verification = [
+      "---",
+      "status: gaps_found",
+      "requirements:",
+      "  ZZZ-01: verified",
+      "  ZZZ-02: partial",
+      "---",
+      "",
+      "# Verification",
+      ""
+    ].join("\n");
+    const req = seed(dir, {
+      requirements: requirementsDoc(),
+      phases: { "999-fixture": { "999-VERIFICATION.md": verification, "999-UAT.md": "covers ZZZ-01\n" } }
+    });
+    const result = verifyCompletionEvidence(dir, req, { requireCompletionEvidence: true });
+    assert.equal(result.complete, 1);
+    assert.equal(result.verified, 1);
   });
 }
 
@@ -515,6 +564,7 @@ function scenarioUnfinishedCliReportsNoEvidenceAndPromotionFails() {
 const SCENARIOS = [
   ["a requirement marked Complete whose phase has no VERIFICATION.md fails, naming the requirement and the directory searched", scenarioCompleteWithoutVerificationFile],
   ["a requirement marked Complete whose phase verification is not passed fails, naming the observed status", scenarioCompleteWithNonPassingVerification],
+  ["a requirement-specific verified disposition remains complete when a different requirement in the same phase has a gap", scenarioRequirementSpecificVerificationCanPassWithPhaseGaps],
   ["a requirement marked Complete whose ID is cited by no UAT or SUMMARY artifact fails, naming the ID", scenarioCompleteWithNoCitingArtifact],
   ["bidirectional direction 1: a Complete traceability row with no requirement bullet fails, naming the orphaned row", scenarioOrphanedCompleteRow],
   ["bidirectional direction 2: a checked requirement bullet with no Complete row fails, naming the orphaned bullet", scenarioOrphanedCheckedBullet],

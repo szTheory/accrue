@@ -252,6 +252,13 @@ function loadDeviations(list) {
 const OWNER_CAUSE =
   "owner: Accrue maintainer; cause: v1.66 phases predate adoption of the executable-UAT contract and editing the archived file would falsify the archived v3 covered_digest; release impact: none, acceptance is recorded in the sha-pinned VERIFICATION";
 
+// Phase 255 is an archived audience/journey research artifact. Its summary
+// explicitly records completed manual source-meaning review; the inline
+// checks cover structure only. Keep those judgments human instead of rewriting
+// the record as if automation established them.
+const PHASE255_MANUAL_REVIEW =
+  "Archived audience and journey research records completed manual source-meaning review; automated checks cover structure only and must not be presented as evidence for those judgments.";
+
 export const RECORDED_DEVIATIONS = Object.freeze(loadDeviations([
   { kind: "human_judgment_true", path: ".planning/milestones/v1.66-phases/245-rendered-baseline-and-realistic-preview/245-02-SUMMARY.md", id: "D2", sha256: "dddb49a4a0577aa1145db1cd249029ce9cfbd05194f79f2be29a9aa880efc961", reason: OWNER_CAUSE },
   { kind: "uat_missing", path: ".planning/milestones/v1.66-phases/245-rendered-baseline-and-realistic-preview/245-VERIFICATION.md", sha256: "3b7300392f21c98cca582c3528d76962d28e9b46619e622932db982e59207ba8", reason: OWNER_CAUSE },
@@ -270,7 +277,10 @@ export const RECORDED_DEVIATIONS = Object.freeze(loadDeviations([
   { kind: "uat_missing", path: ".planning/milestones/v1.66-phases/247-evidence-true-details-and-analytics/247-VERIFICATION.md", sha256: "f926cfc5ead1e9782bbe1f2935c46f88b2d94596a0b4df49dedd358529416de7", reason: OWNER_CAUSE },
   { kind: "human_judgment_true", path: ".planning/milestones/v1.66-phases/248-reproducible-scenarios-and-integrated-proof/248-01-SUMMARY.md", id: "D2", sha256: "0862ddfe59dfabac316028cf2e5aa0fe840815f5b33007bf35313bd61ffcd10b", reason: OWNER_CAUSE },
   { kind: "human_judgment_true", path: ".planning/milestones/v1.66-phases/248-reproducible-scenarios-and-integrated-proof/248-02-SUMMARY.md", id: "D2", sha256: "1b5762ba1f9f90b786ef886141b33e0a64e4cfe96d70fec6dcf6d522c4beaaf2", reason: OWNER_CAUSE },
-  { kind: "uat_missing", path: ".planning/milestones/v1.66-phases/248-reproducible-scenarios-and-integrated-proof/248-VERIFICATION.md", sha256: "9c6132b2b7c67fe36d41dcb0194c83705b4fa1bfb99aa05f404bddf80723c3de", reason: OWNER_CAUSE }
+  { kind: "uat_missing", path: ".planning/milestones/v1.66-phases/248-reproducible-scenarios-and-integrated-proof/248-VERIFICATION.md", sha256: "9c6132b2b7c67fe36d41dcb0194c83705b4fa1bfb99aa05f404bddf80723c3de", reason: OWNER_CAUSE },
+  { kind: "human_judgment_true", path: ".planning/milestones/v1.69-phases/255-audience-jobs-journey-priorities/255-01-SUMMARY.md", id: "D1", sha256: "83663031ebfca7f679fe9e659595daf4b83b4387e2eb372ece978ce2a41e6e8e", reason: PHASE255_MANUAL_REVIEW },
+  { kind: "human_judgment_true", path: ".planning/milestones/v1.69-phases/255-audience-jobs-journey-priorities/255-01-SUMMARY.md", id: "D2", sha256: "83663031ebfca7f679fe9e659595daf4b83b4387e2eb372ece978ce2a41e6e8e", reason: PHASE255_MANUAL_REVIEW },
+  { kind: "human_judgment_true", path: ".planning/milestones/v1.69-phases/255-audience-jobs-journey-priorities/255-01-SUMMARY.md", id: "D3", sha256: "83663031ebfca7f679fe9e659595daf4b83b4387e2eb372ece978ce2a41e6e8e", reason: PHASE255_MANUAL_REVIEW }
 ]));
 
 function repoRootOf(phaseDir) {
