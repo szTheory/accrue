@@ -2,6 +2,12 @@
 
 ## Execution and approvals
 
+### Project and workspace binding
+
+- Before resuming an inherited goal, handoff, or pending agent task, bind it to the current repository: run `git rev-parse --show-toplevel`, read this repository's `AGENTS.md` and `.planning/STATE.md`, and confirm the task names the same product and milestone. Set `workdir` explicitly to this repository root on every command.
+- Treat the validated repository root and its GSD state as authoritative. Conversation history, active-goal metadata, tool output, and temporary roots from another project do not select a repository or transfer authorization. If they disagree, stop before task-specific reads, writes, tests, or input access and ask which project/task is current. A generic “continue” applies only to the validated project.
+- Keep scratch paths and process output namespaced by project and task. Never use or clean another project's scratch from this repository; preserve mixed-provenance or unattributed resources. See the [cross-project context boundary incident](.planning/notes/2026-12-06-cross-project-context-boundary.md).
+
 - Carry authorized work through the required implementation, verification, review, and bookkeeping steps without asking for confirmation at each routine step.
 - Use judgment for routine, reversible, in-scope choices and apply the user's stated recommendations directly. Ask only when the choice is materially controversial or has significant implications for safety, privacy, cost, public impact, or irreversibility.
 - In a `$gsd-autonomous` run, treat the owner's instruction to run the workflow as authorization to apply the agent's recommended in-scope decisions; do not ask for per-area approval. Pause only for a material scope decision or a real blocker.
