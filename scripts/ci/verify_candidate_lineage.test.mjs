@@ -68,6 +68,29 @@ test("parser rejects malformed records and accepts Git's zero-padded rename scor
   for (const value of [undefined, "", "HEAD", BASE.slice(0, 12), `${BASE};touch x`, BASE.toUpperCase()]) assert.throws(() => fullSha(value), /full lowercase SHA/);
 });
 
+test("an explicit CLI check still rejects a retargeted ledger when NODE_TEST_CONTEXT is set", () => withTemp((dir) => {
+  const runCheck = (ledger) => spawnSync(process.execPath, ["scripts/ci/verify_candidate_lineage.mjs", "--check", ledger], {
+    cwd: ROOT,
+    env: { ...process.env, NODE_TEST_CONTEXT: "1" },
+    encoding: "utf8",
+    shell: false,
+    timeout: 10_000,
+    maxBuffer: 1_000_000
+  });
+  const cleanResult = runCheck(LEDGER);
+  assert.equal(cleanResult.status, 0, cleanResult.stdout + cleanResult.stderr);
+  assert.match(cleanResult.stdout, /candidate lineage: PASS/);
+
+  const corrupted = clone();
+  corrupted.candidate.sha = BASE;
+  const ledger = path.join(dir, "retargeted-ledger.json");
+  fs.writeFileSync(ledger, JSON.stringify(corrupted));
+  const result = runCheck(ledger);
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stderr, /candidate lineage: FAIL/);
+  assert.doesNotMatch(result.stdout, /candidate lineage: PASS/);
+}));
+
 const ledgerPath = safeReference(ROOT, LEDGER);
 const clean = loadLedger();
 const clone = () => structuredClone(clean);

@@ -216,11 +216,12 @@ try {
 } catch {
   invokedAsEntrypoint = false;
 }
-if (invokedAsEntrypoint && process.env.NODE_TEST_CONTEXT) {
+const cliArgs = process.argv.slice(2);
+if (invokedAsEntrypoint && process.env.NODE_TEST_CONTEXT && cliArgs.length === 0) {
   // The in-module tests above provide non-vacuity for the script contract.
 } else if (invokedAsEntrypoint) {
   try {
-    const args = process.argv.slice(2);
+    const args = cliArgs;
     requireValue(args[0] === "--check" && (args.length === 1 || args.length === 2), "usage: verify_candidate_lineage.mjs --check [ledger.json]");
     const ledger = args[1] ? JSON.parse(fs.readFileSync(args[1], "utf8")) : loadLedger();
     console.log(`candidate lineage: PASS ${JSON.stringify(validateLedger(ledger))}`);
