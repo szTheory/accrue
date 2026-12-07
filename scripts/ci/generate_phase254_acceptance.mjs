@@ -98,23 +98,36 @@ export const EDGE_DECISIONS = Object.freeze({
 });
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const PLAN_DIR = `.planning/phases/${PHASE_SLUG}`;
 const BUDGET_PATH = "accrue_admin/storybook/phase254-budget.json";
 const VISUAL_CASES_PATH = "accrue_admin/storybook/phase254-visual-cases.json";
 const VISUAL_MANIFEST_PATH = "accrue_admin/e2e/__screenshots__/visual-desktop/manifest.json";
-const DESIGN_REVIEW_PATH = `${PLAN_DIR}/254-DESIGN-REVIEW.json`;
+const DESIGN_REVIEW_NAME = "254-DESIGN-REVIEW.json";
+const VALIDATION_NAME = "254-VALIDATION.md";
 const CURATION_PATH = "accrue_admin/storybook/subscription-curation.json";
-const VALIDATION_PATH = `${PLAN_DIR}/254-VALIDATION.md`;
 export const SUMMARY_NAMES = Object.freeze(Array.from({ length: 18 }, (_, index) => `254-${String(index + 1).padStart(2, "0")}-SUMMARY.md`));
 const EXPECTED_RUBRIC = Object.freeze(["typography", "color", "hierarchy", "redundancy", "affordances", "microcopy", "journey"]);
-const EVIDENCE_ONLY_AFTER_MEASUREMENT = new Set([
-  BUDGET_PATH,
-  ".planning/STATE.md",
-  VALIDATION_PATH,
-  `${PLAN_DIR}/254-18-SUMMARY.md`,
-  `${PLAN_DIR}/254-UAT.md`,
-  `${PLAN_DIR}/254-VERIFICATION.md`,
-]);
+
+function phaseEvidencePath(root, name) {
+  return resolvePhaseEvidencePath(PHASE_SLUG, name, { root });
+}
+function phaseEvidenceDirectory(root) {
+  const activeDirectory = path.join(root, ".planning", "phases", PHASE_SLUG);
+  if (fs.existsSync(activeDirectory)) return activeDirectory;
+  return path.dirname(phaseEvidencePath(root, "254-01-PLAN.md"));
+}
+function phaseEvidenceRelativePath(root, name) {
+  return path.relative(root, phaseEvidencePath(root, name)).split(path.sep).join("/");
+}
+function evidenceOnlyAfterMeasurement(root) {
+  return new Set([
+    BUDGET_PATH,
+    ".planning/STATE.md",
+    phaseEvidenceRelativePath(root, VALIDATION_NAME),
+    phaseEvidenceRelativePath(root, "254-18-SUMMARY.md"),
+    phaseEvidenceRelativePath(root, "254-UAT.md"),
+    phaseEvidenceRelativePath(root, "254-VERIFICATION.md"),
+  ]);
+}
 
 function fail(message) { throw new Error(`Phase 254 acceptance: ${message}`); }
 function sha256(value) { return crypto.createHash("sha256").update(value).digest("hex"); }
@@ -154,7 +167,7 @@ function readJson(root, relative, label) {
   catch { fail(`${label} is malformed JSON: ${relative}`); }
 }
 function phaseFile(root, name) {
-  const absolute = resolvePhaseEvidencePath(PHASE_SLUG, name, { root });
+  const absolute = phaseEvidencePath(root, name);
   return { absolute, source: fs.readFileSync(absolute, "utf8") };
 }
 function frontmatter(source, file) {
@@ -216,7 +229,7 @@ function unresolvedPlanAssumption(planSources, id) {
 }
 
 export function inspectPhase254Metadata({ root = ROOT } = {}) {
-  const planFiles = fs.readdirSync(path.join(root, PLAN_DIR)).filter((name) => /^254-\d{2}-PLAN\.md$/.test(name)).sort();
+  const planFiles = fs.readdirSync(phaseEvidenceDirectory(root)).filter((name) => /^254-\d{2}-PLAN\.md$/.test(name)).sort();
   exactSet(planFiles, Array.from({ length: 18 }, (_, index) => `254-${String(index + 1).padStart(2, "0")}-PLAN.md`), "Phase 254 plans");
   const plans = planFiles.map((name) => {
     const { source } = phaseFile(root, name);
@@ -233,7 +246,7 @@ export function inspectPhase254Metadata({ root = ROOT } = {}) {
     if (!tasks.some(({ id }) => id === checkpointId && tasks.find((task) => task.id === id).checkpoint)) fail(`checkpoint task is missing: ${checkpointId}`);
   }
 
-  const probe = readJson(root, `${PLAN_DIR}/254-EDGE-PROBE.json`, "Phase 254 edge probe");
+  const probe = readJson(root, phaseEvidenceRelativePath(root, "254-EDGE-PROBE.json"), "Phase 254 edge probe");
   if (!Array.isArray(probe.items)) fail("Phase 254 edge probe has no item inventory");
   const edgeName = ({ requirement_id: requirement, category }) => `EDGE-${requirement}-${category}`;
   const explicit = probe.items.filter((item) => item.status === "unresolved" && item.category !== "unclassified")
@@ -245,7 +258,7 @@ export function inspectPhase254Metadata({ root = ROOT } = {}) {
 
   const prohibitionStatements = [...new Set(plans.flatMap(({ frontmatter: fm }) =>
     [...fm.matchAll(/^\s+- statement:\s*["']?(MUST NOT[^\n"']+)["']?\s*$/gm)].map(([, statement]) => statement.trim())) )];
-  const native = readJson(root, `${PLAN_DIR}/254-NATIVE-PROHIBITION-PROOF.json`, "native prohibition proof");
+  const native = readJson(root, phaseEvidenceRelativePath(root, "254-NATIVE-PROHIBITION-PROOF.json"), "native prohibition proof");
   if (!Array.isArray(native.checks)) fail("native prohibition proof has no checks");
   exactSet(prohibitionStatements, native.checks.map(({ projection }) => projection?.statement), "promoted prohibitions and native proof statements");
   return {
@@ -300,7 +313,7 @@ function parseCoverage(block, file) {
   if (verification.length === 0 || verification.some((item) => !item.ref || item.status !== "pass")) fail(`${file} coverage ${id} is missing executed green evidence`);
   return { id, description, requirement, human_judgment: false, verification };
 }
-function summaryPath(root, name) { return path.join(root, PLAN_DIR, name); }
+function summaryPath(root, name) { return path.join(phaseEvidenceDirectory(root), name); }
 export function pendingInputs({ root = ROOT } = {}) {
   return SUMMARY_NAMES.filter((name) => !fs.existsSync(summaryPath(root, name)));
 }
@@ -357,7 +370,7 @@ function expectedTaskCommand(task) {
 function expectedTaskDisplayCommand(task) {
   return task.automated ?? `checkpoint:decision (recorded answer for ${task.id})`;
 }
-function taskResultRef(taskId) { return `${path.basename(VALIDATION_PATH)}#task-${taskId}`; }
+function taskResultRef(taskId) { return `${VALIDATION_NAME}#task-${taskId}`; }
 function evidenceRefsForPlan(summaries, plan) {
   return summaries.find(({ name }) => name === `${plan}-SUMMARY.md`)
     ?.coverage.flatMap((entry) => entry.verification.map(({ ref }) => ref)) ?? [];
@@ -402,7 +415,8 @@ export function writeValidationMap({ root = ROOT } = {}) {
       green,
     };
   });
-  const source = fs.readFileSync(safePath(repository, VALIDATION_PATH, "Phase 254 validation map"), "utf8");
+  const validationPath = phaseEvidenceRelativePath(repository, VALIDATION_NAME);
+  const source = fs.readFileSync(safePath(repository, validationPath, "Phase 254 validation map"), "utf8");
   const tableStart = source.indexOf("| Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |");
   if (tableStart < 0) fail("Phase 254 validation map has no task table header");
   const tableEnd = source.indexOf("\n*Status:", tableStart);
@@ -415,7 +429,7 @@ export function writeValidationMap({ root = ROOT } = {}) {
   const allGreen = rows.every(({ green }) => green);
   updated = updated.replace(/^nyquist_compliant:\s*(?:true|false)\s*$/m, `nyquist_compliant: ${allGreen}`)
     .replace(/^wave_0_complete:\s*(?:true|false)\s*$/m, `wave_0_complete: ${allGreen}`);
-  fs.writeFileSync(safePath(repository, VALIDATION_PATH, "Phase 254 validation map"), updated);
+  fs.writeFileSync(safePath(repository, validationPath, "Phase 254 validation map"), updated);
   return { task_count: rows.length, green_count: rows.filter(({ green }) => green).length, pending: rows.filter(({ green }) => !green).map(({ task }) => task.id), nyquist_compliant: allGreen, wave_0_complete: allGreen };
 }
 function taskEvidence(metadata, summaries, validationRows, taskResults, checkpointRecord, { allowPendingFinalSummary = false } = {}) {
@@ -447,11 +461,12 @@ function taskEvidence(metadata, summaries, validationRows, taskResults, checkpoi
 function amendmentRows(root) {
   const ledger = readJson(root, CURATION_PATH, "subscription curation ledger");
   const cases = readJson(root, VISUAL_CASES_PATH, "visual cases");
-  const design = readJson(root, DESIGN_REVIEW_PATH, "design review record");
+  const designReviewPath = phaseEvidenceRelativePath(root, DESIGN_REVIEW_NAME);
+  const design = readJson(root, designReviewPath, "design review record");
   const found = [
     ...(ledger.amendments ?? []).map((amendment) => ({ ...amendment, source: CURATION_PATH })),
     ...(cases.amendments ?? []).map((amendment) => ({ ...amendment, source: VISUAL_CASES_PATH })),
-    ...(design.amendments ?? []).map((amendment) => ({ ...amendment, source: DESIGN_REVIEW_PATH })),
+    ...(design.amendments ?? []).map((amendment) => ({ ...amendment, source: designReviewPath })),
   ];
   return { found, ledger, cases, design };
 }
@@ -514,7 +529,7 @@ function collectEvidence(root, { allowPendingFinalSummary = false } = {}) {
   const budget = readJson(repository, BUDGET_PATH, "Phase 254 budget");
   const { found: amendments, ledger, cases, design } = amendmentRows(repository);
   const { manifest, keys: manifest_keys, mint_run_ids } = manifestMintRuns(repository);
-  const proof = readJson(repository, `${PLAN_DIR}/254-NATIVE-PROHIBITION-PROOF.json`, "native prohibition proof");
+  const proof = readJson(repository, phaseEvidenceRelativePath(repository, "254-NATIVE-PROHIBITION-PROOF.json"), "native prohibition proof");
   const edgeEvidence = Object.fromEntries(EDGE_IDS.map((id) => {
     const binding = EDGE_BINDINGS[id];
     const summary = summaries.find(({ name }) => name === `${binding.task_id.slice(0, 6)}-SUMMARY.md`);
@@ -598,7 +613,7 @@ function collectEvidence(root, { allowPendingFinalSummary = false } = {}) {
       measured_head: measuredHead,
       git_head: gitHead,
       measured_head_is_ancestor: measuredHeadIsAncestor,
-      source_drift_after_measurement: changedAfterMeasurement.filter((relative) => !EVIDENCE_ONLY_AFTER_MEASUREMENT.has(relative)),
+      source_drift_after_measurement: changedAfterMeasurement.filter((relative) => !evidenceOnlyAfterMeasurement(repository).has(relative)),
     },
     budget,
     checkpoints: Object.fromEntries(CHECKPOINT_TASK_IDS.map((id) => [id, checkpointRecord[id]])),
@@ -634,7 +649,7 @@ export function validatePhase254Evidence(evidence, { allowPendingFinalSummary = 
     if (!taskResultIsGreen(task, result, evidenceRefsForPlan(evidence.summaries, task.plan), evidence.checkpoints, {
       allowPendingSupport: allowPendingFinalSummary && task.plan === "254-18",
     })) {
-      fail(`${task.id} has no matching task-specific green result in ${path.basename(VALIDATION_PATH)}`);
+      fail(`${task.id} has no matching task-specific green result in ${VALIDATION_NAME}`);
     }
     if (task.checkpoint) {
       if (result.checkpoint_answer !== evidence.checkpoints?.[task.id] || result.supporting_refs.length !== 1 || result.supporting_refs[0] !== CHECKPOINT_EVIDENCE_REFS[task.id]) {
@@ -777,7 +792,7 @@ export function validateCompletedSummaries({ root = ROOT } = {}) {
   const missing = pendingInputs({ root });
   if (missing.length > 0) fail(`completed summaries are missing: ${missing.join(", ")}`);
   const summaries = SUMMARY_NAMES.map((name) => loadSummary(root, name));
-  return { phaseDir: path.join(root, PLAN_DIR), summaries, coverage: summaries.flatMap(({ name, coverage }) => coverage.map((entry) => ({ file: name, ...entry }))), started: summaries.map(({ completed }) => completed).sort()[0], updated: summaries.map(({ completed }) => completed).sort().at(-1) };
+  return { phaseDir: phaseEvidenceDirectory(root), summaries, coverage: summaries.flatMap(({ name, coverage }) => coverage.map((entry) => ({ file: name, ...entry }))), started: summaries.map(({ completed }) => completed).sort()[0], updated: summaries.map(({ completed }) => completed).sort().at(-1) };
 }
 export function renderUat(summarySet) {
   const generated = renderAutomatedUat(summarySet.phaseDir);

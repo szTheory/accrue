@@ -7,10 +7,13 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import * as generator from "./generate_phase254_acceptance.mjs";
+import { resolvePhaseEvidencePath } from "./phase_evidence_path.mjs";
 import { renderAutomatedUat } from "./verify_executable_uat_contract.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const phaseDir = path.join(root, ".planning", "phases", generator.PHASE_SLUG);
+const phaseFile = (name) => resolvePhaseEvidencePath(generator.PHASE_SLUG, name, { root });
+const phaseRef = (name) => path.relative(root, phaseFile(name)).split(path.sep).join("/");
+const phaseDir = path.dirname(phaseFile("254-01-PLAN.md"));
 const readJson = (relative) => JSON.parse(fs.readFileSync(path.join(root, relative), "utf8"));
 const sha = (relative) => requireHash(fs.readFileSync(path.join(root, relative)));
 function requireHash(bytes) {
@@ -28,7 +31,8 @@ function fixtureEvidence() {
   const visualCases = readJson("accrue_admin/storybook/phase254-visual-cases.json");
   const visualManifest = readJson("accrue_admin/e2e/__screenshots__/visual-desktop/manifest.json");
   const manifestEntries = visualManifest.entries ?? visualManifest;
-  const designReview = readJson(`.planning/phases/${generator.PHASE_SLUG}/254-DESIGN-REVIEW.json`);
+  const designReviewPath = phaseRef("254-DESIGN-REVIEW.json");
+  const designReview = readJson(designReviewPath);
   const digestRows = (assets) => assets.map(({ path: assetPath, sha256: expected_sha256, key }) => ({ key, path: assetPath, expected_sha256, actual_sha256: expected_sha256 }));
   const sourceAssets = Object.entries(designReview.assets).flatMap(([key, value]) => value.path ? [{ key, path: value.path, sha256: value.sha256 }] : []);
   const visualAssets = Object.entries(manifestEntries).map(([key, value]) => ({ key, expected_sha256: value.sha256, actual_sha256: value.sha256 }));
@@ -42,7 +46,7 @@ function fixtureEvidence() {
   const amendments = [
     ...(ledger.amendments ?? []).map((row) => ({ ...row, source: "accrue_admin/storybook/subscription-curation.json" })),
     ...(visualCases.amendments ?? []).map((row) => ({ ...row, source: "accrue_admin/storybook/phase254-visual-cases.json" })),
-    ...(designReview.amendments ?? []).map((row) => ({ ...row, source: `.planning/phases/${generator.PHASE_SLUG}/254-DESIGN-REVIEW.json` })),
+    ...(designReview.amendments ?? []).map((row) => ({ ...row, source: designReviewPath })),
   ];
   const taskResults = Object.fromEntries(metadata.tasks.map((task) => [task.id, {
     task_id: task.id,
@@ -338,7 +342,7 @@ test("--expect-pending succeeds only when the final summary is the sole missing 
     };
     const ledger = readJson("accrue_admin/storybook/subscription-curation.json");
     const visualCases = readJson("accrue_admin/storybook/phase254-visual-cases.json");
-    const review = readJson(`.planning/phases/${generator.PHASE_SLUG}/254-DESIGN-REVIEW.json`);
+    const review = readJson(phaseRef("254-DESIGN-REVIEW.json"));
     const manifest = readJson("accrue_admin/e2e/__screenshots__/visual-desktop/manifest.json");
     const files = new Set([
       "accrue_admin/storybook/subscription-curation.json",
@@ -357,6 +361,12 @@ test("--expect-pending succeeds only when the final summary is the sole missing 
       ...Object.values(manifest.entries ?? manifest).map((entry) => `accrue_admin/e2e/__screenshots__/visual-desktop/${entry.file}`),
     ]);
     for (const relative of files) copyRepoFile(relative);
+    const tempSha = (relative) => crypto.createHash("sha256").update(fs.readFileSync(path.join(temp, relative))).digest("hex");
+    for (const asset of Object.values(review.assets)) if (asset.path) asset.sha256 = tempSha(asset.path);
+    fs.writeFileSync(path.join(tempPhase, "254-DESIGN-REVIEW.json"), `${JSON.stringify(review, null, 2)}\n`);
+    for (const relative of Object.keys(ledger.source_digests ?? {})) ledger.source_digests[relative] = tempSha(relative);
+    fs.writeFileSync(path.join(temp, "accrue_admin/storybook/subscription-curation.json"), `${JSON.stringify(ledger, null, 2)}\n`);
+    budget.manifest_sha256 = tempSha("storybook/phase252-manifest.json");
     fs.mkdirSync(path.dirname(tempBudget), { recursive: true });
     fs.writeFileSync(tempBudget, `${JSON.stringify(budget, null, 2)}\n`);
     const script = path.join(tempScripts, "generate_phase254_acceptance.mjs");
