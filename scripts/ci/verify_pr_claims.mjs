@@ -560,19 +560,20 @@ function scenarioCommitBoundContentCountUsesFrozenBlob() {
 
 function scenarioCommitBoundPathExistenceUsesFrozenTree() {
   withScratch((dir) => {
+    const shadowPath = path.posix.join(".planning", "phases", "200-shadow");
     fixtureGit(dir, ["init", "-q", "-b", "main"]);
     fs.mkdirSync(path.join(dir, ".planning"), { recursive: true });
     fs.writeFileSync(path.join(dir, ".planning", "seed.md"), "seed\n");
     fixtureGit(dir, ["add", ".planning/seed.md"]);
     fixtureGit(dir, ["commit", "-q", "-m", "path absent in evidence"]);
     const evidenceSha = fixtureGit(dir, ["rev-parse", "HEAD"]).trim();
-    fs.mkdirSync(path.join(dir, ".planning", "phases", "200-shadow"), { recursive: true });
-    fs.writeFileSync(path.join(dir, ".planning", "phases", "200-shadow", "fixture.md"), "later fixture\n");
-    fixtureGit(dir, ["add", ".planning/phases/200-shadow/fixture.md"]);
+    fs.mkdirSync(path.join(dir, shadowPath), { recursive: true });
+    fs.writeFileSync(path.join(dir, shadowPath, "fixture.md"), "later fixture\n");
+    fixtureGit(dir, ["add", path.posix.join(shadowPath, "fixture.md")]);
     fixtureGit(dir, ["commit", "-q", "-m", "later planning fixture"]);
 
     const historical = sidecarWith([{
-      id: "C1", kind: "path_exists_at_commit", path: ".planning/phases/200-shadow",
+      id: "C1", kind: "path_exists_at_commit", path: shadowPath,
       source_sha: evidenceSha, expected: false,
       text: "The shadow path was absent in the archived evidence tree."
     }]);
