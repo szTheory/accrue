@@ -51,6 +51,18 @@ try {
   process.exit(1);
 }
 if (args.includes("--self-test")) {
+  const parsedRoutes = mountedRoutes();
+  const productionRoutes = parsedRoutes.filter((route) => !route.development).map((route) => route.route).sort();
+  const developmentRoutes = parsedRoutes.filter((route) => route.development).map((route) => route.route).sort();
+  assert.equal(productionRoutes.length, 21, "the current mounted router should retain 21 production routes");
+  assert.deepEqual(developmentRoutes, [
+    "/admin/dev/clock",
+    "/admin/dev/components",
+    "/admin/dev/email-preview",
+    "/admin/dev/fake-inspect",
+    "/admin/dev/webhook-fixtures",
+  ], "the five dev_routes? routes must not be counted as production coverage");
+
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "phase245-verifier-"));
   let sourceCoverage = fs.readFileSync(coveragePath, "utf8");
   const sourceManifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
@@ -153,7 +165,7 @@ function mountedRoutes() {
   let dev = false;
   for (const line of pkg.split("\n")) {
     if (/scope\s+"\/analytics"/.test(line)) analytics = true;
-    if (/if\s+dev_routes\?/.test(line)) dev = true;
+    if (/if\s+(?:unquote\()?dev_routes\?\)?\s+do/.test(line)) dev = true;
     const live = line.match(/live\("([^"]+)"/);
     if (live) {
       const local = live[1];

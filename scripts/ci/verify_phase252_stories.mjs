@@ -755,9 +755,21 @@ if (invokedAsEntrypoint && process.env.NODE_TEST_CONTEXT && process.argv.length 
   // Fixture tests only: they call the pure exports and never start the
   // multi-command aggregate (which would compile and boot the lab).
   test("assertRequiredCommandPlan accepts exactly the required lane inventory and rejects a dropped lane", () => {
-    const inventory = REQUIRED_COMMAND_IDS.map((id) => ({ id }));
+    const inventory = buildCommandPlan({
+      id: "phase252-contract-test",
+      adminBuildPath: "phase252-contract-test/admin-build",
+      hostBuildPath: "phase252-contract-test/host-build",
+      outputDirectory: "phase252-contract-test/output",
+    });
     assert.equal(assertRequiredCommandPlan(inventory), true);
     assert.throws(() => assertRequiredCommandPlan(inventory.slice(1)), /does not exactly match/);
+    const missingStorySource = inventory.map((commandSpec) => commandSpec.id === "registry-kitchen-mount-scoped-path"
+      ? { ...commandSpec, sources: commandSpec.sources.filter((source) => source !== "accrue_admin/lib/accrue_admin/live/customer_live.ex") }
+      : commandSpec);
+    assert.throws(
+      () => assertRequiredCommandPlan(missingStorySource),
+      /source inventory is missing accrue_admin\/lib\/accrue_admin\/live\/customer_live\.ex/,
+    );
     assert.throws(() => assertRequiredCommandPlan("not-an-array"), TypeError);
   });
 

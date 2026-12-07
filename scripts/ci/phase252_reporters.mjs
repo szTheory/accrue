@@ -142,7 +142,7 @@ const TEST_ASSERTION_BINDINGS = Object.freeze({
     scoped_return_path_safety: ["absolute, foreign-scope, and secret-bearing return input cannot redirect", "return path keeps destination filters"],
   },
   "mounted-subscription-regressions": {
-    mounted_subscription_structure: ["renders the six-band detail structure with one related resources strip"],
+    mounted_subscription_structure: ["shows the billing summary and activity before secondary record details"],
     organization_scope_enforcement: ["subscription loader denies rows outside the active organization"],
     lifecycle_distinctions: ["lifecycle states stay distinct from scheduled cancellation"],
     action_review_and_confirmation: ["each eligible subscription action review identifies its target", "repeated confirmation and delayed step-up submission dispatch one cancellation"],
