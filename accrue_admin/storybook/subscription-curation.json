@@ -1802,8 +1802,22 @@
       "accrue_admin/e2e/kitchen-banner.spec.js": "571441982d7a944b40624923189fdcb6a04664adf2d4c3d91c7937f5b1502b64",
       "accrue_admin/test/accrue_admin/dev/component_group_registry_test.exs": "cc8902bf54c3c86f1988bf83d477778ca8e948da6c5a146b9aab09c2e552bd0a",
       "accrue_admin/test/accrue_admin/dev/component_kitchen_live_test.exs": "6f107b7f59fa524de6f48d15f00a38398390ac9dd54e4afd709ccdbd2b7aaa05",
-      "accrue_admin/test/accrue_admin/dev/component_registry_test.exs": "ece76a9f5cb66ae79eaa1ca0bdc0b5f0471e725a1c39f24149e1cac64b630797"
+      "accrue_admin/test/accrue_admin/dev/component_registry_test.exs": "5ad1616fb25267ee3dfcc409540b895b4ccf5461f45fd1f13d22a2eb954337f7"
     },
+    "kitchen_test_updates": [
+      {
+        "path": "accrue_admin/test/accrue_admin/dev/component_kitchen_live_test.exs",
+        "reason": "Phase 257.5 tightened the kitchen regression to assert the rendered invoice label and scroll-container contract; the frozen digest remains unchanged and this records the later verified source state.",
+        "sha256": "6f107b7f59fa524de6f48d15f00a38398390ac9dd54e4afd709ccdbd2b7aaa05",
+        "source_commit": "c2a8abe7c3a0094cd0e56f63fda25afdbc91b713"
+      },
+      {
+        "path": "accrue_admin/test/accrue_admin/dev/component_registry_test.exs",
+        "reason": "The 2026-12-03 Admin detail and collection refactor updated the registry regression to support entries with a single class while preserving the variant-class assertion; the frozen digest remains unchanged and this records the later verified source state.",
+        "sha256": "5ad1616fb25267ee3dfcc409540b895b4ccf5461f45fd1f13d22a2eb954337f7",
+        "source_commit": "997b95187c8718b0764b8f3c5f0b8f94f3e5c71c"
+      }
+    ],
     "registry": {
       "entry_count": 44,
       "family_count": 32,
@@ -2531,7 +2545,7 @@
             "path": ".planning/milestones/v1.54-phases/195-exemplar-b-subscription-detail/195-UI-SPEC.md"
           },
           {
-            "marker": "summary_row(dunning, \"Dunning\") != nil",
+            "marker": "Floki.find(dunning, \"[aria-label='Payment recovery']\") != []",
             "path": "accrue_admin/test/accrue_admin/components/subscription_area_test.exs"
           }
         ],

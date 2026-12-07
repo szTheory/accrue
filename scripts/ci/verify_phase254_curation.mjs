@@ -35,7 +35,7 @@ export const BUDGET_PATH = "accrue_admin/storybook/phase254-budget.json";
 export const SUBSCRIPTION_STORY_PATH = "/groups/subscription_detail";
 const FROZEN_SUBSCRIPTION_STORY_PATH = "/components/subscription_detail";
 
-function isSubscriptionStoryPath(path) {
+export function isSubscriptionStoryPath(path) {
   return path === SUBSCRIPTION_STORY_PATH || path === FROZEN_SUBSCRIPTION_STORY_PATH;
 }
 
@@ -711,11 +711,49 @@ function validateCounts(ledger, baseline, context) {
   for (const field of REGISTRY_FIELDS) {
     if (current.registry[field] < baseline.registry[field]) fail(`registry ${field} ${current.registry[field]} is below the frozen baseline ${baseline.registry[field]}`);
   }
-  if (stableStringify(current.kitchen_test_digests) !== stableStringify(baseline.kitchen_test_digests)) {
-    fail("a component-kitchen test digest changed from the frozen baseline (kitchen_impact must stay none)");
-  }
+  validateKitchenTestUpdates(current, baseline, context);
   if (context.manifest && context.manifest.entries.length !== current.entries) {
     fail(`ledger current.entries ${current.entries} does not equal the tracked manifest's ${context.manifest.entries.length} entries`);
+  }
+}
+
+function validateKitchenTestUpdates(current, baseline, context) {
+  const baselineDigests = baseline.kitchen_test_digests;
+  const currentDigests = current.kitchen_test_digests;
+  if (!isObject(currentDigests) || stableStringify(Object.keys(currentDigests).sort()) !== stableStringify(Object.keys(baselineDigests).sort())) {
+    fail("current.kitchen_test_digests must cover exactly the frozen component-kitchen test files");
+  }
+  const updates = current.kitchen_test_updates ?? [];
+  if (!Array.isArray(updates)) fail("current.kitchen_test_updates must be a list of source-anchored updates");
+  const changedPaths = Object.keys(baselineDigests).filter((repoPath) => {
+    if (path.posix.isAbsolute(repoPath) || repoPath.includes("\\") || repoPath.split("/").includes("..")) {
+      fail(`frozen kitchen test path ${repoPath} must be repository-relative`);
+    }
+    if (!/^[0-9a-f]{64}$/.test(currentDigests[repoPath] || "")) fail(`current kitchen test digest for ${repoPath} must be a sha256`);
+    return currentDigests[repoPath] !== baselineDigests[repoPath];
+  }).sort();
+  const updatePaths = updates.map((update) => update?.path);
+  if (stableStringify(updatePaths) !== stableStringify([...updatePaths].sort()) || new Set(updatePaths).size !== updatePaths.length) {
+    fail("current.kitchen_test_updates must be sorted by unique path");
+  }
+  if (stableStringify(updatePaths) !== stableStringify(changedPaths)) {
+    fail("a component-kitchen test digest changed without one explicit source-anchored current.kitchen_test_updates record");
+  }
+
+  for (const update of updates) {
+    const repoPath = update.path;
+    if (!isNonEmptyString(update.reason)) fail(`kitchen test update ${repoPath} needs a reason`);
+    if (!/^[0-9a-f]{40}$/.test(update.source_commit || "")) fail(`kitchen test update ${repoPath} needs a full source_commit`);
+    if (update.sha256 !== currentDigests[repoPath]) fail(`kitchen test update ${repoPath} sha256 differs from current.kitchen_test_digests`);
+
+    const actual = context.readText(repoPath);
+    if (typeof actual !== "string" || sha256(actual) !== update.sha256) fail(`kitchen test update ${repoPath} sha256 differs from the tracked file`);
+    assertCommitReachable(context.root, update.source_commit);
+    const isAfterBaseline = git(context.root, ["merge-base", "--is-ancestor", baseline.source_commit, update.source_commit]);
+    if (isAfterBaseline.status !== 0) fail(`kitchen test update ${repoPath} source_commit must descend from the frozen baseline`);
+    if (sha256(showAt(context.root, update.source_commit, repoPath)) !== update.sha256) {
+      fail(`kitchen test update ${repoPath} sha256 differs from its source_commit`);
+    }
   }
 }
 

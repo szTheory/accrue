@@ -9,6 +9,7 @@ import {
   MANIFEST_PATH,
   BUDGET_PATH,
   SUBSCRIPTION_STORY_PATH,
+  isSubscriptionStoryPath,
   expectedPhase252Cells,
   extractVariationIds,
   frozenManifestAt,
@@ -28,6 +29,16 @@ const SCRIPT = path.join(ROOT, "scripts/ci/verify_phase254_curation.mjs");
 
 function readJson(relativePath) {
   return JSON.parse(fs.readFileSync(path.join(ROOT, relativePath), "utf8"));
+}
+
+function committedLedgerContext(ledger) {
+  const baseline = ledger.frozen_baseline;
+  return {
+    root: ROOT,
+    manifest: readJson(MANIFEST_PATH),
+    frozenSubjects: frozenSubjectsAt(baseline.source_commit, baseline.subject_sources, { root: ROOT }),
+    frozenManifest: frozenManifestAt(baseline.source_commit, { root: ROOT }),
+  };
 }
 
 for (const [name, scenario] of scenarios()) test(`fixture: ${name}`, scenario);
@@ -55,14 +66,25 @@ test("an unknown flag and a missing --results value fail closed", () => {
 
 test("the committed ledger satisfies every rule against the tree and the frozen history", () => {
   const ledger = readCurationLedger(ROOT);
-  const baseline = ledger.frozen_baseline;
-  const summary = verifyLedger(ledger, {
-    root: ROOT,
-    manifest: readJson(MANIFEST_PATH),
-    frozenSubjects: frozenSubjectsAt(baseline.source_commit, baseline.subject_sources, { root: ROOT }),
-    frozenManifest: frozenManifestAt(baseline.source_commit, { root: ROOT }),
-  });
+  const summary = verifyLedger(ledger, committedLedgerContext(ledger));
   assert.ok(summary.records >= 3);
+});
+
+test("post-baseline component-kitchen edits retain the frozen digests and require a matching source-anchored update", () => {
+  const ledger = readCurationLedger(ROOT);
+  assert.deepEqual(ledger.current.kitchen_test_updates.map((update) => update.path), [
+    "accrue_admin/test/accrue_admin/dev/component_kitchen_live_test.exs",
+    "accrue_admin/test/accrue_admin/dev/component_registry_test.exs",
+  ]);
+
+  const unacknowledged = JSON.parse(JSON.stringify(ledger));
+  unacknowledged.current.kitchen_test_updates = [];
+  assert.throws(() => verifyLedger(unacknowledged, committedLedgerContext(unacknowledged)), /explicit source-anchored current\.kitchen_test_updates record/);
+
+  const staleDigest = JSON.parse(JSON.stringify(ledger));
+  staleDigest.current.kitchen_test_updates[0].sha256 = "0".repeat(64);
+  staleDigest.current.kitchen_test_digests[staleDigest.current.kitchen_test_updates[0].path] = "0".repeat(64);
+  assert.throws(() => verifyLedger(staleDigest, committedLedgerContext(staleDigest)), /sha256 differs from the tracked file/);
 });
 
 test("the committed synthetic adopter briefs link to the caller map and frozen cost inputs", () => {
@@ -76,11 +98,11 @@ test("the committed synthetic adopter briefs link to the caller map and frozen c
 test("the committed ledger counts equal the tracked manifest and subject coverage holds", () => {
   const ledger = readCurationLedger(ROOT);
   const manifest = readJson(MANIFEST_PATH);
-  assert.equal(ledger.frozen_baseline.entries - ledger.records.filter((record) => ["retire", "merge"].includes(record.disposition) && record.subject.story_path === SUBSCRIPTION_STORY_PATH && record.subject.variation_id !== null).length, manifest.entries.length);
+  assert.equal(ledger.frozen_baseline.entries - ledger.records.filter((record) => ["retire", "merge"].includes(record.disposition) && isSubscriptionStoryPath(record.subject.story_path) && record.subject.variation_id !== null).length, manifest.entries.length);
   assert.equal(ledger.current.entries, manifest.entries.length);
   assert.equal(ledger.frozen_baseline.subjects_sha256, subjectsSha256(ledger.frozen_baseline.subjects));
   const subjects = ledger.frozen_baseline.subjects;
-  assert.ok(subjects.some((subject) => subject.story_path === SUBSCRIPTION_STORY_PATH && subject.variation_id === "populated"));
+  assert.ok(subjects.some((subject) => isSubscriptionStoryPath(subject.story_path) && subject.variation_id === "populated"));
   assert.ok(subjects.some((subject) => subject.story_path === "/components/action_menu" && subject.variation_id === "provider_pruned"));
   for (const record of ledger.records) {
     assert.ok(
@@ -107,7 +129,7 @@ test("per-file frozen subject counts equal the %Variation{ occurrences in the re
 test("expectedPhase252Cells on the committed ledger is the frozen 12/3/15 until a record retires a compatibility id", () => {
   const ledger = readCurationLedger(ROOT);
   const cells = expectedPhase252Cells(ledger);
-  const retired = ledger.records.filter((record) => ["retire", "merge"].includes(record.disposition) && record.subject.story_path === SUBSCRIPTION_STORY_PATH).length;
+  const retired = ledger.records.filter((record) => ["retire", "merge"].includes(record.disposition) && isSubscriptionStoryPath(record.subject.story_path)).length;
   assert.equal(cells.canonical, 12);
   assert.equal(cells.compatibility, 3 - retired);
   assert.equal(cells.total, 15 - retired);

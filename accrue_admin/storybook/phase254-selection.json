@@ -29,7 +29,7 @@
     "dev_support/ui_scenarios/cadence_subscriptions.exs": "84a5f2afee5aab5f615848feef88c828c6aaddee2b115437fd303dcee40fd122",
     "storybook/groups/subscription_detail.story.exs": "54b2408f2cdce22145b8e6348bcd636141b0b51f92f1eeaa205c30ded2fb063d"
   },
-  "curation_ledger_sha256": "7da964318094b3f37e4916ee0f7a68732301e098fc05952bbf580f7f3f870669",
+  "curation_ledger_sha256": "a564c0680f17ef5de087c5fffb4d1385e50fac858efd016fcc99471143373598",
   "expected_case_count": 161,
   "cases": [
     {
