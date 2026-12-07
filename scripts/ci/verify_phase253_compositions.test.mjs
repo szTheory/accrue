@@ -25,6 +25,53 @@ const phase253MetadataSources = [
 const require = createRequire(import.meta.url);
 const browserHelpers = require("../../accrue_admin/e2e/phase253-composition-helpers.js");
 
+// D-32 runs this Node suite in the docs job, independently from the Admin
+// producer job that writes accrue_admin/tmp/phase253/manifest.json. Keep the
+// pure cell-universe tests on an explicit compiled-manifest fixture; the live
+// manifest and browser run are validated by verify_phase253_compositions.mjs
+// after their producers run in verify_phase200_admin_guardrails.sh.
+const COLLECTION_VARIATION_IDS = Object.freeze([
+  "new_host_empty", "filtered_empty", "queue_empty", "one_row", "multiple_rows",
+  "page_boundary", "loading", "unavailable", "partial_cursor_error", "incomplete_projection",
+]);
+const PAGE_VARIATION_IDS = Object.freeze([
+  "active", "scheduled_cancellation", "incomplete_evidence", "review_cancel_now",
+  "awaiting_step_up", "dispatching", "result_confirmed", "result_pending",
+  "result_failed", "result_unconfirmed",
+]);
+
+function compiledManifestFixture() {
+  const collectionVariations = COLLECTION_VARIATION_IDS.map((variationId) => {
+    const scenarioId = variationId === "one_row" ? "launch" : variationId;
+    return {
+      story_path: "/groups/subscriptions_collection",
+      variation_id: variationId,
+      collection_state: variationId,
+      scenario_id: scenarioId,
+      transport_kind: "live_component",
+      production_renderer: "AccrueAdmin.Live.SubscriptionsLive.subscriptions_collection/1",
+      fact_source: `CadenceSubscriptionFacts.fetch!(:${scenarioId})`,
+      proof_lane: "presentation-only",
+      direct_path: `/billing/dev/storybook/groups/subscriptions_collection?variation_id=${variationId}`,
+      iframe_path: `/billing/dev/storybook/iframe/groups/subscriptions_collection?variation_id=${variationId}`,
+      expected: { subscription_id: `subscription-${scenarioId}`, customer_name: `Customer ${scenarioId}` },
+    };
+  });
+  const pageEntries = PAGE_VARIATION_IDS.map((variationId) => ({
+    story_path: "/pages/subscription",
+    variation_id: variationId,
+    transport_kind: "page_story",
+    route_parameter: "tab",
+    production_renderer: "AccrueAdmin.Live.SubscriptionLive.subscription_page/1",
+    fact_source: `CadenceSubscriptionFacts.fetch!(:${variationId})`,
+    proof_lane: "presentation-only",
+    direct_path: `/billing/dev/storybook/pages/subscription?tab=${variationId}`,
+    presentation_snapshot: `fixture-${variationId}`,
+    expected: { scenario: variationId, snapshot: `fixture-${variationId}` },
+  }));
+  return { collection_variations: collectionVariations, page_entries: pageEntries };
+}
+
 const wholePageSources = [
   "accrue_admin/lib/accrue_admin/billing_presentation.ex",
   "accrue_admin/lib/accrue_admin/components/app_shell.ex",
@@ -559,8 +606,8 @@ test("browser evidence accepts the complete cell control and rejects duplicates,
   }
 });
 
-test("browser helper binds all 161 full cell keys to their exact test and source attribution", () => {
-  const manifest = JSON.parse(fs.readFileSync(path.join(root, "accrue_admin/tmp/phase253/manifest.json"), "utf8"));
+test("browser helper binds all 161 full cell keys from the compiled-manifest fixture", () => {
+  const manifest = compiledManifestFixture();
   const definitions = browserHelpers.createExpectedBrowserCellDefinitions(manifest);
   const results = {
     run_id: runId,
@@ -596,7 +643,7 @@ test("browser helper binds all 161 full cell keys to their exact test and source
 const selectionReportDirectory = path.join(root, "accrue_admin/tmp/phase254");
 
 function compiledDefinitions() {
-  const manifest = JSON.parse(fs.readFileSync(path.join(root, "accrue_admin/tmp/phase253/manifest.json"), "utf8"));
+  const manifest = compiledManifestFixture();
   return { manifest, definitions: browserHelpers.createExpectedBrowserCellDefinitions(manifest) };
 }
 
@@ -631,7 +678,7 @@ test("with no selection file the lane expects every compiled cell in full mode",
   const { definitions } = compiledDefinitions();
   assert.equal(definitions.length, 161);
   for (const env of [{}, { PHASE254_SELECTION: "" }]) {
-    const selection = browserHelpers.resolveSelection(definitions, { env });
+    const selection = browserHelpers.resolveSelection(definitions, { env, root });
     assert.equal(selection.mode, "full");
     assert.equal(selection.selected_keys.length, 161);
     assert.deepEqual(selection.excluded_keys, []);
@@ -645,7 +692,7 @@ test("the lane registers exactly the selected case ids from a collection-only se
   assert.equal(report.mode, "affected", "positive control: the fixture selects a strict subset");
   assert.ok(report.excluded.length > 0);
   withReportFile(report, (reportPath) => {
-    const selection = browserHelpers.resolveSelection(definitions, { env: { PHASE254_SELECTION: reportPath } });
+    const selection = browserHelpers.resolveSelection(definitions, { env: { PHASE254_SELECTION: reportPath }, root });
     assert.equal(selection.mode, "affected");
     assert.equal(selection.block.selected_count, report.selected.length);
     assert.ok(selection.block.selected_count < 161);
@@ -662,7 +709,7 @@ test("a selection report that is invalid, foreign or stale fails closed before a
   const { definitions } = compiledDefinitions();
   const good = collectionOnlyReport();
   const resolve = (report, env = {}) => withReportFile(report, (reportPath) =>
-    browserHelpers.resolveSelection(definitions, { env: { PHASE254_SELECTION: reportPath, ...env } }));
+    browserHelpers.resolveSelection(definitions, { env: { PHASE254_SELECTION: reportPath, ...env }, root }));
   assert.doesNotThrow(() => resolve(good), "positive control: the untouched report resolves");
 
   const otherProjection = structuredClone(good);
@@ -685,15 +732,15 @@ test("a selection report that is invalid, foreign or stale fails closed before a
   otherUniverse.counts = { total: otherUniverse.total_ids.length, selected: otherUniverse.selected.length, excluded: otherUniverse.excluded.length };
   assert.throws(() => resolve(otherUniverse), /case universe differs from the compiled cell universe/);
 
-  assert.throws(() => browserHelpers.resolveSelection(definitions, { env: { PHASE254_SELECTION: "../outside.json" } }), /inside the repository/);
-  assert.throws(() => browserHelpers.resolveSelection(definitions, { env: { PHASE254_SELECTION: "accrue_admin/tmp/phase254/does-not-exist.json" } }), /unreadable/);
+  assert.throws(() => browserHelpers.resolveSelection(definitions, { env: { PHASE254_SELECTION: "../outside.json" }, root }), /inside the repository/);
+  assert.throws(() => browserHelpers.resolveSelection(definitions, { env: { PHASE254_SELECTION: "accrue_admin/tmp/phase254/does-not-exist.json" }, root }), /unreadable/);
 });
 
 test("reconciliation expects exactly the selected set and rejects excluded and missing rows", () => {
   const { manifest, definitions } = compiledDefinitions();
   const report = collectionOnlyReport();
   withReportFile(report, (reportPath) => {
-    const selection = browserHelpers.resolveSelection(definitions, { env: { PHASE254_SELECTION: reportPath } });
+    const selection = browserHelpers.resolveSelection(definitions, { env: { PHASE254_SELECTION: reportPath }, root });
     const selectedSet = new Set(selection.selected_keys);
     const rowFor = (definition) => ({
       ...definition,
@@ -834,7 +881,7 @@ test("browser assertion inventories include breakpoint and page stress controls"
     assert.ok(runner.sourceInventory([browser]).includes(source),
       `aggregate source identity includes currently resolved phase evidence ${source}`);
   }
-  const manifest = JSON.parse(fs.readFileSync(path.join(root, "accrue_admin/tmp/phase253/manifest.json"), "utf8"));
+  const manifest = compiledManifestFixture();
   const definitions = browser.browser_contract.expected_cell_definitions(manifest);
   assert.equal(definitions.length, 161, "finite browser inventory retains every one of the 161 cells");
   assert.equal(new Set(definitions.map(({ key }) => key)).size, 161);

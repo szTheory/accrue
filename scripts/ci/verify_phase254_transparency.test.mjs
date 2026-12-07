@@ -6,16 +6,11 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import * as selection from "./phase254_selection.mjs";
-import { latestResultsFile } from "./verify_a11y_dispositions.mjs";
-import { repositoryRoot, resolvePhaseEvidencePath } from "./phase_evidence_path.mjs";
+import { repositoryRoot } from "./phase_evidence_path.mjs";
 
 const ROOT = repositoryRoot;
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const FIXTURE_ROOT = path.join(HERE, "fixtures/phase254-transparency");
-const REVIEW_VIEW = resolvePhaseEvidencePath("254-recurring-quality-reviewed-fixes-and-curation", "254-DESIGN-REVIEW.md", { root: ROOT });
-const COVERAGE_GUIDE = path.join(ROOT, "guides/subscription-story-coverage.md");
-const A11Y_CLI = path.join(HERE, "verify_a11y_dispositions.mjs");
 
 function fail(message) {
   throw new Error(`Phase 254 transparency: ${message}`);
@@ -110,35 +105,16 @@ function loadInjectedSubject() {
   }
 }
 
-function section(source, heading) {
-  const start = source.indexOf(heading);
-  if (start < 0) fail(`coverage guide is missing ${heading}`);
-  const bodyStart = start + heading.length;
-  const next = source.slice(bodyStart).search(/^## /m);
-  return source.slice(start, next < 0 ? source.length : bodyStart + next);
-}
-
-function currentSurfaces() {
-  const projection = JSON.parse(fs.readFileSync(path.join(ROOT, "accrue_admin/storybook/phase254-selection.json"), "utf8"));
-  const changed = selection.readChangedPathsFile("scripts/ci/fixtures/phase254-selection/collection-only.txt", { root: ROOT });
-  const report = selection.selectCases({
-    projection,
-    run: { ...changed.run, workflow: "ci", job: "admin-phase200-guardrails", run_id: "transparency-test" },
-    changedPaths: changed.changedPaths,
-    fullReasons: changed.fullReasons,
-    fixtureSource: changed.fixtureSource,
-  });
-  const selectionSummary = selection.renderSelectionSummary(report);
-
-  const a11y = spawnSync(process.execPath, [A11Y_CLI, "--results-latest"], { cwd: ROOT, encoding: "utf8" });
-  if (a11y.status !== 0) fail(`current a11y output failed (${a11y.status}): ${a11y.stderr}`);
-  const designReview = fs.readFileSync(REVIEW_VIEW, "utf8");
-  const guide = fs.readFileSync(COVERAGE_GUIDE, "utf8");
-  // Resolve the same selected results bundle as the validator to keep scope bound to a real run.
-  const results = JSON.parse(fs.readFileSync(latestResultsFile(ROOT), "utf8"));
-  const guideBriefs = section(guide, "## Synthetic adopter briefs");
-  const guideNextJob = section(guide, "## Next-job candidates");
-  return { selectionSummary, designReview, a11yOutput: a11y.stdout, guideBriefs, guideNextJob, results };
+function fixtureSurfaces() {
+  // D-32 runs this suite in a clean docs-job checkout, separately from the Admin
+  // job that produces the Phase 253 result bundle. Keep the unit test hermetic;
+  // verify_phase254_quality.mjs retains the live --results-latest check after
+  // the producer runs in verify_phase200_admin_guardrails.sh.
+  const fixture = readFixture("clean.json");
+  return {
+    ...fixture,
+    results: { cases: [{ key: "collection::fixture-case" }, { key: "page::fixture-case" }] },
+  };
 }
 
 function assertSurfaces(surfaces, { requireResults = false } = {}) {
@@ -151,15 +127,15 @@ function assertSurfaces(surfaces, { requireResults = false } = {}) {
   return true;
 }
 
-test("current generated selection, accessibility, design review and curation surfaces stay scoped and honest", () => {
-  const surfaces = currentSurfaces();
+test("isolated selection, accessibility, design review and curation fixtures stay scoped and honest", () => {
+  const surfaces = fixtureSurfaces();
   assertSurfaces(surfaces, { requireResults: true });
   const reported = Number(surfaces.a11yOutput.match(/\b(\d+) cells reported\b/i)?.[1]);
   assert.equal(reported, surfaces.results.cases.length, "the a11y report count must match the actual results bundle");
 });
 
 test("the prohibition subject stays within the bounded and truthful presentation contract", () => {
-  const subject = loadInjectedSubject() ?? currentSurfaces();
+  const subject = loadInjectedSubject() ?? fixtureSurfaces();
   assertSurfaces(subject);
 });
 
