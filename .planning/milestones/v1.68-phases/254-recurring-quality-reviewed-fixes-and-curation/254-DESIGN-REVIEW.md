@@ -3,8 +3,8 @@
 <!-- Generated from 254-DESIGN-REVIEW.json by scripts/ci/verify_phase254_design_review.mjs --render. Do not edit by hand. -->
 
 **Stage:** confirmed
-**Source commit:** `4a018ce9a2ed17a8d8d809b71fee6d34fc423ce2`
-**Fix commit:** `b6964b53598c8bda81c009f9267fec1b3fdf9e26`
+**Source commit:** `0af17ff1385c544800334fedd715fc08d10c8d1c`
+**Fix commit:** `2fdcce93ea823c9189a2b809b0b6cc2716a57682`
 **Scoring:** none. No aesthetic score is recorded (D-03, D-31); every cell is a source-bound claim or a mechanical result.
 
 ## Assets
@@ -145,7 +145,7 @@
 - **Disposition:** deferred
 - **Verdict:** not-confirmed (deferred by D-36: no correction was made, so there is nothing to confirm; the condition remains and is tracked as DEF-254-06)
 - **Claim:** The subscription detail disclosures use &lt;summary class="ax-detail-section-head"&gt;, a flex row with a 22px minimum height, and do not use .ax-disclosure-summary, which gives the webhook detail disclosures a 44px target, a pointer cursor, a chevron and an explicit focus ring. Whether the default marker and focus ring render acceptably is a runtime question; this record asserts only the class difference.
-- **Rationale:** Target size and keyboard focus are measured by the UXQ-02 probes (254-11): if they route a defect on summary.ax-detail-section-head it is fixed in the correction batch as a routed accessibility defect; otherwise sharing .ax-disclosure-summary across detail views is a design decision that reaches several LiveViews and is deferred (D-36). 254-13 re-disposition: none of the 30 routed accessibility entries (register at eefee2a62958dbdefe426d5434ed133e91b3e8ec) names summary.ax-detail-section-head (A11Y-254-22 names summary.ax-button, the menu button), and the 151 composition cells now report 0 observations, so no defect was routed and the finding stays deferred (D-36).
+- **Rationale:** Target size and keyboard focus are measured by the UXQ-02 probes (254-11): if they route a defect on summary.ax-detail-section-head it is fixed in the correction batch as a routed accessibility defect; otherwise sharing .ax-disclosure-summary across detail views is a design decision that reaches several LiveViews and is deferred (D-36). 254-13 re-disposition: none of the 30 routed accessibility entries (register at 1350caefa816d38eac44de38ec6d9853a821bfb9) names summary.ax-detail-section-head (A11Y-254-22 names summary.ax-button, the menu button), and the 151 composition cells now report 0 observations, so no defect was routed and the finding stays deferred (D-36).
 - **Evidence:** `accrue_admin/lib/accrue_admin/live/subscription_live.ex:488`, `accrue_admin/assets/css/app.css:6480-6494`, `accrue_admin/lib/accrue_admin/live/webhook_live.ex:273`
 
 ### DR-254-09 redundancy

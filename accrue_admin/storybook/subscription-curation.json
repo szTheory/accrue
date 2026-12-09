@@ -1809,13 +1809,13 @@
         "path": "accrue_admin/test/accrue_admin/dev/component_kitchen_live_test.exs",
         "reason": "Phase 257.5 tightened the kitchen regression to assert the rendered invoice label and scroll-container contract; the frozen digest remains unchanged and this records the later verified source state.",
         "sha256": "6f107b7f59fa524de6f48d15f00a38398390ac9dd54e4afd709ccdbd2b7aaa05",
-        "source_commit": "c2a8abe7c3a0094cd0e56f63fda25afdbc91b713"
+        "source_commit": "1f225894cd603bb98e007342ced57b854ae03623"
       },
       {
         "path": "accrue_admin/test/accrue_admin/dev/component_registry_test.exs",
         "reason": "The 2026-12-03 Admin detail and collection refactor updated the registry regression to support entries with a single class while preserving the variant-class assertion; the frozen digest remains unchanged and this records the later verified source state.",
         "sha256": "5ad1616fb25267ee3dfcc409540b895b4ccf5461f45fd1f13d22a2eb954337f7",
-        "source_commit": "997b95187c8718b0764b8f3c5f0b8f94f3e5c71c"
+        "source_commit": "658101e9726dff04626f928d9688394c07c05adb"
       }
     ],
     "registry": {
@@ -1843,7 +1843,7 @@
       "family_count": 30,
       "specimen_count": 75
     },
-    "source_commit": "986f68b71bae643ce24f0906c39d072fe5ea117b",
+    "source_commit": "38322237bf42d42b6f7a0ad2070936f086b175fd",
     "subject_sources": [
       "storybook/components/action_menu.story.exs",
       "storybook/components/detail.story.exs",
@@ -2358,7 +2358,7 @@
       ],
       "provenance": {
         "decided_in": "254-04-01",
-        "origin_commit": "986f68b71bae643ce24f0906c39d072fe5ea117b"
+        "origin_commit": "38322237bf42d42b6f7a0ad2070936f086b175fd"
       },
       "reachability": {
         "evidence": [
@@ -2401,7 +2401,7 @@
       ],
       "provenance": {
         "decided_in": "254-04-01",
-        "origin_commit": "986f68b71bae643ce24f0906c39d072fe5ea117b"
+        "origin_commit": "38322237bf42d42b6f7a0ad2070936f086b175fd"
       },
       "reachability": {
         "evidence": [
@@ -2444,7 +2444,7 @@
       ],
       "provenance": {
         "decided_in": "254-04-01",
-        "origin_commit": "986f68b71bae643ce24f0906c39d072fe5ea117b"
+        "origin_commit": "38322237bf42d42b6f7a0ad2070936f086b175fd"
       },
       "reachability": {
         "evidence": [
@@ -2488,7 +2488,7 @@
       ],
       "provenance": {
         "decided_in": "254-04-03",
-        "origin_commit": "986f68b71bae643ce24f0906c39d072fe5ea117b"
+        "origin_commit": "38322237bf42d42b6f7a0ad2070936f086b175fd"
       },
       "reachability": {
         "evidence": [
@@ -2536,7 +2536,7 @@
       ],
       "provenance": {
         "decided_in": "254-04-03",
-        "origin_commit": "986f68b71bae643ce24f0906c39d072fe5ea117b"
+        "origin_commit": "38322237bf42d42b6f7a0ad2070936f086b175fd"
       },
       "reachability": {
         "evidence": [
@@ -2683,7 +2683,7 @@
       ],
       "provenance": {
         "decided_in": "254-06-02",
-        "origin_commit": "9b40acc8e53ca4d2eeb9a984dbc744097f92bc98"
+        "origin_commit": "4066238de20c0de06000504a65db4d15cd5096d0"
       },
       "reachability": {
         "evidence": [
@@ -2781,7 +2781,7 @@
       ],
       "provenance": {
         "decided_in": "254-06-03",
-        "origin_commit": "fdcd6c4ebf57543b9ba7df5a40e5b8271fb79bf1"
+        "origin_commit": "1325da6a6082e48788f6e9df607726dec1469d9f"
       },
       "reachability": {
         "evidence": [

@@ -53,7 +53,7 @@ if Mix.env() != :prod do
     # curation edit, and pinned here as literal data. frozen_baseline/0 never reads the current tree,
     # so later retirements cannot change it; verify_phase254_curation.mjs re-derives it from
     # `git show @frozen_source_commit:<path>` and fails on any drift.
-    @frozen_source_commit "986f68b71bae643ce24f0906c39d072fe5ea117b"
+    @frozen_source_commit "38322237bf42d42b6f7a0ad2070936f086b175fd"
     @frozen_subject_sources [
       "storybook/components/action_menu.story.exs",
       "storybook/components/detail.story.exs",
@@ -960,7 +960,7 @@ if Mix.env() != :prod do
     # from the manifest at the origin commit (never recomputed, the entry no longer exists);
     # verify_phase254_curation.mjs re-derives both blocks and the alias from `git show` at
     # provenance.origin_commit and fails on any difference.
-    @populated_origin_commit "9b40acc8e53ca4d2eeb9a984dbc744097f92bc98"
+    @populated_origin_commit "4066238de20c0de06000504a65db4d15cd5096d0"
     @active_blocks %{
       fact: %{
         actor: "vendor billing support operator",
@@ -1177,7 +1177,7 @@ if Mix.env() != :prod do
     # braintree_pruned. The shape blocks are pinned literals taken from the story source at the
     # origin commit; verify_phase254_curation.mjs re-parses both variations there and fails on any
     # difference, and re-parses the surviving `danger` variation in the current tree.
-    @provider_pruned_origin_commit "fdcd6c4ebf57543b9ba7df5a40e5b8271fb79bf1"
+    @provider_pruned_origin_commit "1325da6a6082e48788f6e9df607726dec1469d9f"
     @danger_zone_shape %{
       fact: %{story_state: "open"},
       expected: %{group_shape: [%{label: "Danger zone", item_kinds: ["danger"]}]}

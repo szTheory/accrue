@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "stage": "confirmed",
-  "source_commit": "4a018ce9a2ed17a8d8d809b71fee6d34fc423ce2",
-  "fix_commit": "b6964b53598c8bda81c009f9267fec1b3fdf9e26",
+  "source_commit": "0af17ff1385c544800334fedd715fc08d10c8d1c",
+  "fix_commit": "2fdcce93ea823c9189a2b809b0b6cc2716a57682",
   "assets": {
     "app_css": {
       "path": "accrue_admin/assets/css/app.css",
@@ -714,7 +714,7 @@
       ],
       "owning_tier": "component",
       "disposition": "deferred",
-      "rationale": "Target size and keyboard focus are measured by the UXQ-02 probes (254-11): if they route a defect on summary.ax-detail-section-head it is fixed in the correction batch as a routed accessibility defect; otherwise sharing .ax-disclosure-summary across detail views is a design decision that reaches several LiveViews and is deferred (D-36). 254-13 re-disposition: none of the 30 routed accessibility entries (register at eefee2a62958dbdefe426d5434ed133e91b3e8ec) names summary.ax-detail-section-head (A11Y-254-22 names summary.ax-button, the menu button), and the 151 composition cells now report 0 observations, so no defect was routed and the finding stays deferred (D-36).",
+      "rationale": "Target size and keyboard focus are measured by the UXQ-02 probes (254-11): if they route a defect on summary.ax-detail-section-head it is fixed in the correction batch as a routed accessibility defect; otherwise sharing .ax-disclosure-summary across detail views is a design decision that reaches several LiveViews and is deferred (D-36). 254-13 re-disposition: none of the 30 routed accessibility entries (register at 1350caefa816d38eac44de38ec6d9853a821bfb9) names summary.ax-detail-section-head (A11Y-254-22 names summary.ax-button, the menu button), and the 151 composition cells now report 0 observations, so no defect was routed and the finding stays deferred (D-36).",
       "tests": [],
       "confirmation_captures": [],
       "verdict": "not-confirmed",
@@ -797,7 +797,7 @@
       "original": "Design corrections are confined to the 16 D-33 capture cells (D-36)",
       "amended": "Routed accessibility defects are fixed wherever 254-11 observed them (D-08 W4): 10 routed cells fall inside the 16 captures and 102 composition cells fall outside them, and all are fixed in this batch with their register entries deleted",
       "rationale": "An accessibility defect is fixed at the lowest tier that owns it, not only on the cells that happen to be captured; the cells outside the 16 are listed here so the wider reach is a recorded, owner-accepted decision rather than silent scope growth.",
-      "register_commit": "eefee2a62958dbdefe426d5434ed133e91b3e8ec",
+      "register_commit": "1350caefa816d38eac44de38ec6d9853a821bfb9",
       "affected_cells": [
         "filtered_empty::viewport::1280::dark",
         "filtered_empty::viewport::1280::light",
@@ -1127,10 +1127,10 @@
   "baselines_reattested": [],
   "confirmation_evidence": {
     "mint_run_id": 41682891880,
-    "mint_sha": "b6964b53598c8bda81c009f9267fec1b3fdf9e26",
+    "mint_sha": "2fdcce93ea823c9189a2b809b0b6cc2716a57682",
     "observation_run_id": "41695128833",
-    "observation_head_sha": "7e8d0cda49a59bbf1e893ad26a27a93b513bc59f",
+    "observation_head_sha": "f44b704064288413bfeb891d6aa80a5e94d18ca4",
     "owner_decision_a": "accept-attributable (Rec.)",
-    "note": "The attempt-1 pull_request Browser UAT run 41695128833 on head 7e8d0cda49a59bbf1e893ad26a27a93b513bc59f passed browser tests, strict baseline set, identity manifest and Phase 211 visual regression gate; captures point to the committed Linux mint run 41682891880."
+    "note": "The attempt-1 pull_request Browser UAT run 41695128833 on head f44b704064288413bfeb891d6aa80a5e94d18ca4 passed browser tests, strict baseline set, identity manifest and Phase 211 visual regression gate; captures point to the committed Linux mint run 41682891880."
   }
 }
