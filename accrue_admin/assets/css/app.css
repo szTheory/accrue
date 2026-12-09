@@ -6088,6 +6088,11 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
   white-space: nowrap;
 }
 
+/* The Home activity footer link must reflow at 320px with 200% text and WCAG text-spacing (1.4.10/1.4.12). */
+.ax-activity-history .ax-link-quiet {
+  white-space: normal;
+}
+
 .ax-link-quiet:hover,
 .ax-link-quiet:focus-visible {
   text-decoration: underline;
@@ -7334,6 +7339,14 @@ details[open] > .ax-record-disclosure-summary .ax-record-disclosure-chevron {
   flex-wrap: wrap;
   min-inline-size: 0;
   padding-block-start: var(--ax-space-xs);
+}
+
+/* Touch targets: detail primary actions keep the 44px contract on coarse pointers (restored after the
+   detail-action-band rule was removed in the detail redesign). */
+@media (pointer: coarse) {
+  .ax-summary-actions .ax-button {
+    min-block-size: 2.75rem;
+  }
 }
 
 /* GOV.UK-style detail summary list */
