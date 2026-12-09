@@ -596,7 +596,9 @@ defmodule AccrueAdmin.EventsLiveTest do
            )
   end
 
-  test "Admin actions view and the selected actor control identify the active scope", %{conn: conn} do
+  test "Admin actions view and the selected actor control identify the active scope", %{
+    conn: conn
+  } do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
     assert {:ok, view, _html} = live(conn, "/billing/events?actor_type=admin")
 

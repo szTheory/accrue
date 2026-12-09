@@ -1244,7 +1244,8 @@ if Mix.env() != :prod do
               order: 1,
               entry_id: @webhook_collection_id,
               state: "all",
-              decision: "Open Webhooks in Live mode and see routine deliveries around the incident."
+              decision:
+                "Open Webhooks in Live mode and see routine deliveries around the incident."
             },
             %{
               id: "webhook-browse",
@@ -1273,15 +1274,15 @@ if Mix.env() != :prod do
               order: 5,
               entry_id: @webhook_detail_id,
               state: "replay_confirmation",
-              decision:
-                "Check the exact delivery and endpoint, then confirm the replay."
+              decision: "Check the exact delivery and endpoint, then confirm the replay."
             },
             %{
               id: "webhook-verification",
               order: 6,
               entry_id: @webhook_detail_id,
               state: "replay_verification",
-              decision: "Verify the engineer’s identity before requesting another delivery attempt."
+              decision:
+                "Verify the engineer’s identity before requesting another delivery attempt."
             },
             %{
               id: "webhook-outcome",

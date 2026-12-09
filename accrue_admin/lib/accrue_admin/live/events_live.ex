@@ -313,7 +313,8 @@ defmodule AccrueAdmin.Live.EventsLive do
         href: clear_all_href(params, table_path)
       },
       %{
-        label: Copy.counted_filter_label(Copy.events_list_admin_changes_label(), counts[:admin_count]),
+        label:
+          Copy.counted_filter_label(Copy.events_list_admin_changes_label(), counts[:admin_count]),
         current: admin_active?,
         href:
           AccrueAdmin.DataTableNav.merge_query(table_path, %{

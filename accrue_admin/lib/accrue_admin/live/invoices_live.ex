@@ -416,18 +416,30 @@ defmodule AccrueAdmin.Live.InvoicesLive do
           type: :checkbox_group,
           options: [
             {"draft",
-             Copy.counted_filter_label(Copy.invoices_filter_status_draft(), status_count(summary, :draft))},
+             Copy.counted_filter_label(
+               Copy.invoices_filter_status_draft(),
+               status_count(summary, :draft)
+             )},
             {"open",
-             Copy.counted_filter_label(Copy.invoices_filter_status_open(), status_count(summary, :open))},
+             Copy.counted_filter_label(
+               Copy.invoices_filter_status_open(),
+               status_count(summary, :open)
+             )},
             {"paid",
-             Copy.counted_filter_label(Copy.invoices_filter_status_paid(), status_count(summary, :paid))},
+             Copy.counted_filter_label(
+               Copy.invoices_filter_status_paid(),
+               status_count(summary, :paid)
+             )},
             {"uncollectible",
              Copy.counted_filter_label(
                Copy.invoices_filter_status_uncollectible(),
                status_count(summary, :uncollectible)
              )},
             {"void",
-             Copy.counted_filter_label(Copy.invoices_filter_status_void(), status_count(summary, :void))}
+             Copy.counted_filter_label(
+               Copy.invoices_filter_status_void(),
+               status_count(summary, :void)
+             )}
           ]
         ]
       },
@@ -490,12 +502,14 @@ defmodule AccrueAdmin.Live.InvoicesLive do
 
     [
       %{
-        label: Copy.counted_filter_label(Copy.invoices_list_default_lens_label(), needs_collection),
+        label:
+          Copy.counted_filter_label(Copy.invoices_list_default_lens_label(), needs_collection),
         current: invoice_view(params) == :queue,
         href: invoice_view_href(params, table_path, :queue)
       },
       %{
-        label: Copy.counted_filter_label(Copy.invoices_list_all_lens_label(), summary.total_count),
+        label:
+          Copy.counted_filter_label(Copy.invoices_list_all_lens_label(), summary.total_count),
         current: invoice_view(params) == :all,
         href: invoice_view_href(params, table_path, :all)
       }

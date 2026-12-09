@@ -659,7 +659,12 @@ defmodule AccrueAdmin.Live.WebhooksLive do
         type: :datalist,
         grow: true,
         placeholder: "e.g. invoice.payment_failed",
-        options: event_types || Webhooks.distinct_types(owner_scope, Map.take(Webhooks.decode_filter(params), [:livemode]))
+        options:
+          event_types ||
+            Webhooks.distinct_types(
+              owner_scope,
+              Map.take(Webhooks.decode_filter(params), [:livemode])
+            )
       },
       %{
         id: :status,
@@ -690,7 +695,8 @@ defmodule AccrueAdmin.Live.WebhooksLive do
         )
       end)
 
-    statuses ++ [status_option(@replay_status_filter, "Failed or retries exhausted", replay_count)]
+    statuses ++
+      [status_option(@replay_status_filter, "Failed or retries exhausted", replay_count)]
   end
 
   defp status_option(value, label, count),

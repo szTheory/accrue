@@ -166,12 +166,12 @@ defmodule AccrueAdmin.Storybook.AdminCatalogTestFixtures do
       )
 
     for {record, description, quantity, amount_minor, price_ref, period_start, period_end} <- [
-          {invoice, "November 2026 scheduling seats", 4, 10_000,
-           "price_1Qv7Km4Np8Lt2Rc6", ~U[2026-11-01 00:00:00Z], ~U[2026-12-01 00:00:00Z]},
+          {invoice, "November 2026 scheduling seats", 4, 10_000, "price_1Qv7Km4Np8Lt2Rc6",
+           ~U[2026-11-01 00:00:00Z], ~U[2026-12-01 00:00:00Z]},
           {invoice, "November 2026 online booking and reminders", 1, 2_500,
            "price_1Qv7Km4Np8Lt2Rc9", ~U[2026-11-01 00:00:00Z], ~U[2026-12-01 00:00:00Z]},
-          {send_invoice, "Scheduling setup for four clinic locations", 4, send_invoice.total_minor,
-           "price_1Qv7Km4Np8Lt2Rc7", nil, nil},
+          {send_invoice, "Scheduling setup for four clinic locations", 4,
+           send_invoice.total_minor, "price_1Qv7Km4Np8Lt2Rc7", nil, nil},
           {partially_paid_invoice, "Annual online booking and appointment reminders", 1,
            partially_paid_invoice.total_minor, "price_1Qv7Km4Np8Lt2Rc8", nil, nil}
         ] do

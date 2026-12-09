@@ -152,7 +152,13 @@ defmodule AccrueAdmin.ListContracts do
       live_view: AccrueAdmin.WebhooksLive,
       list_id: "webhooks",
       default_lens: %{label: "Live deliveries", params: %{}},
-      all_target: %{"type" => nil, "status" => nil, "livemode" => nil, "cursor" => nil, @loading_fixture_key => nil},
+      all_target: %{
+        "type" => nil,
+        "status" => nil,
+        "livemode" => nil,
+        "cursor" => nil,
+        @loading_fixture_key => nil
+      },
       quick_lenses: [],
       result_label: {"webhook delivery", "webhook deliveries"},
       page_header: %{title: "Webhooks", description_key: :webhooks_index_subtitle},

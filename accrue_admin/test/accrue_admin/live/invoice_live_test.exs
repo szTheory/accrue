@@ -1222,7 +1222,10 @@ defmodule AccrueAdmin.InvoiceLiveTest do
     assert html =~ ~s(class="ax-body ax-measure")
   end
 
-  test "groups eligible actions below the facts in the invoice summary", %{conn: conn, invoice: invoice} do
+  test "groups eligible actions below the facts in the invoice summary", %{
+    conn: conn,
+    invoice: invoice
+  } do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
 
     {:ok, view, _html} = live(conn, "/billing/invoices/#{invoice.id}")

@@ -116,7 +116,12 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
     assert data_attr_count(html, "data-ax-drill-section") >= 3
 
     refute has_element?(view, "[data-ax-action-band] form")
-    assert has_element?(view, "[data-ax-related-resources]:not([open]) [aria-label='Customer invoices and payments']")
+
+    assert has_element?(
+             view,
+             "[data-ax-related-resources]:not([open]) [aria-label='Customer invoices and payments']"
+           )
+
     refute has_element?(view, "[data-role='subscription-dunning-state']")
     refute has_element?(view, "[data-role='confirm-panel']")
     refute html =~ ~s(class="ax-kpi-grid")
@@ -386,7 +391,8 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
       {:past_due, %{}, "Past due"},
       {:unpaid, %{}, "Unpaid"},
       {:canceled, %{}, "Canceled"},
-      {:active, %{cancel_at_period_end: true, current_period_end: scheduled_end}, "Cancellation scheduled"},
+      {:active, %{cancel_at_period_end: true, current_period_end: scheduled_end},
+       "Cancellation scheduled"},
       {:active, %{pause_collection: %{"behavior" => "void"}}, "Active"}
     ]
 
@@ -1965,7 +1971,13 @@ defmodule AccrueAdmin.SubscriptionLiveTest do
 
       assert has_element?(view, "[data-ax-drill-section='dunning-recovery']")
       refute has_element?(view, "[data-role='subscription-dunning-state']")
-      assert has_element?(view, "[data-ax-drill-section='dunning-recovery'] h2", "Payment recovery")
+
+      assert has_element?(
+               view,
+               "[data-ax-drill-section='dunning-recovery'] h2",
+               "Payment recovery"
+             )
+
       assert html =~ Copy.dunning_next_action_label()
       assert String.downcase(html) =~ "reminder"
       refute html =~ Copy.dunning_empty_state_body()

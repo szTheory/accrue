@@ -321,7 +321,9 @@ defmodule AccrueAdmin.WebhookReplayTest do
         admin_organization_ids: ["org_allowed"]
       )
 
-    {:ok, view, _html} = live(conn, "/billing/webhooks?org=allowed-org&status=dead&livemode=false")
+    {:ok, view, _html} =
+      live(conn, "/billing/webhooks?org=allowed-org&status=dead&livemode=false")
+
     html = submit_selection(view, [foreign_webhook.id])
 
     assert html =~ "No eligible deliveries were queued. 1 skipped; 0 denied; 0 failed; 0 unknown."
@@ -369,7 +371,9 @@ defmodule AccrueAdmin.WebhookReplayTest do
         admin_organization_ids: ["org_allowed"]
       )
 
-    {:ok, view, _html} = live(conn, "/billing/webhooks?org=allowed-org&status=dead&livemode=false")
+    {:ok, view, _html} =
+      live(conn, "/billing/webhooks?org=allowed-org&status=dead&livemode=false")
+
     html = submit_selection(view, [webhook.id])
 
     assert html =~ "No deliveries were queued. 0 skipped; 1 denied; 0 failed; 0 unknown."

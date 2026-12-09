@@ -97,7 +97,13 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
     refute entry =~ "phase257-payment"
 
     refute has_element?(flow_view, "#payment-review [data-role='refund-feedback']")
-    assert has_element?(flow_view, "#refund-result [data-role='refund-feedback']", "$31.60 refund succeeded.")
+
+    assert has_element?(
+             flow_view,
+             "#refund-result [data-role='refund-feedback']",
+             "$31.60 refund succeeded."
+           )
+
     assert has_element?(flow_view, "#refund-result [data-role='refund-outcome']", "$31.60")
 
     flow_html = flow_view |> render() |> Floki.parse_document!()
@@ -430,7 +436,9 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
 
     assert Enum.any?(Floki.find(flow, "header > p"), fn flow_intro ->
              intro = Floki.text(flow_intro)
-             intro =~ "Riverside Dental" and intro =~ "INV-2026-0042" and intro =~ "$125.00 balance"
+
+             intro =~ "Riverside Dental" and intro =~ "INV-2026-0042" and
+               intro =~ "$125.00 balance"
            end)
 
     assert Floki.attribute(Floki.find(flow, "li[data-flow-step]"), "id") ==
@@ -470,7 +478,12 @@ defmodule AccrueAdmin.Dev.BillingRecordsStorybookLiveTest do
              []
 
     assert Floki.find(filter_toolbar, "details.ax-data-table-filter-disclosure:not([open])") != []
-    assert Floki.find(filter_toolbar, "#invoices-preview-filter-secondary-content:not([inert]) .ax-data-table-filter[inert]") != []
+
+    assert Floki.find(
+             filter_toolbar,
+             "#invoices-preview-filter-secondary-content:not([inert]) .ax-data-table-filter[inert]"
+           ) != []
+
     assert Floki.find(entry_step, "[data-ax-filter-chips]") == []
 
     assert Floki.attribute(

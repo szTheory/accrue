@@ -129,6 +129,7 @@ defmodule AccrueAdmin.WebhookLiveTest do
              Process.sleep(50)
              render(view) =~ "Completed"
            end)
+
     refute render(view) =~ "Waiting to run"
   end
 
@@ -265,7 +266,12 @@ defmodule AccrueAdmin.WebhookLiveTest do
     assert [
              event_timestamp,
              "2026-04-15T10:03:00.000000Z"
-           ] = Floki.attribute(activity, ".ax-timeline-header [data-time-show-zone='false']", "data-iso")
+           ] =
+             Floki.attribute(
+               activity,
+               ".ax-timeline-header [data-time-show-zone='false']",
+               "data-iso"
+             )
 
     assert DateTime.compare(
              elem(DateTime.from_iso8601(event_timestamp), 1),
@@ -367,6 +373,7 @@ defmodule AccrueAdmin.WebhookLiveTest do
            )
 
     refute has_element?(view, "[data-role='webhook-processor-event-id']")
+
     refute html =~
              ~s(data-clipboard-text="#{webhook.id}" data-clipboard-label="Webhook delivery ID")
   end
@@ -396,13 +403,21 @@ defmodule AccrueAdmin.WebhookLiveTest do
       html
       |> Floki.parse_fragment!()
       |> Floki.find("[data-role='webhook-activity'] .ax-timeline-item")
-      |> Enum.find(&(Floki.attribute(&1, "a.ax-timeline-link", "href") == ["/billing/events/#{event.id}"]))
+      |> Enum.find(
+        &(Floki.attribute(&1, "a.ax-timeline-link", "href") == ["/billing/events/#{event.id}"])
+      )
 
     assert Floki.text(event_item) =~ "Customer updated"
     assert Floki.text(event_item) =~ "Audit event details"
     assert Floki.text(Floki.find(event_item, ".ax-field-list")) =~ "customer.updated"
 
-    [json] = Floki.attribute(event_item, "button[aria-label='Copy audit event json']", "data-clipboard-text")
+    [json] =
+      Floki.attribute(
+        event_item,
+        "button[aria-label='Copy audit event json']",
+        "data-clipboard-text"
+      )
+
     evidence = Jason.decode!(json)
     assert evidence["id"] == event.id
     assert evidence["caused_by_webhook_event_id"] == webhook.id
@@ -481,7 +496,12 @@ defmodule AccrueAdmin.WebhookLiveTest do
           {first_event, "Customer updated"},
           {second_event, "Customer record updated locally"}
         ] do
-      row = Enum.find(rows, &(Floki.attribute(&1, "a.ax-timeline-link", "href") == ["/billing/events/#{event.id}"]))
+      row =
+        Enum.find(
+          rows,
+          &(Floki.attribute(&1, "a.ax-timeline-link", "href") == ["/billing/events/#{event.id}"])
+        )
+
       assert row
       assert Floki.text(row) =~ label
       assert Floki.text(Floki.find(row, ".ax-field-list")) =~ event.type
@@ -559,7 +579,12 @@ defmodule AccrueAdmin.WebhookLiveTest do
            )
 
     assert html =~ Copy.webhook_replay_consequence()
-    assert has_element?(view, "[data-role='replay-confirm']", "You may need to verify your identity.")
+
+    assert has_element?(
+             view,
+             "[data-role='replay-confirm']",
+             "You may need to verify your identity."
+           )
 
     html = render_click(element(view, "[data-ax-action-drawer-confirm]", "Confirm replay"))
     assert html =~ Copy.step_up_title()
@@ -567,7 +592,12 @@ defmodule AccrueAdmin.WebhookLiveTest do
     html = render_submit(view, "step_up_submit", %{"code" => "123456"})
     assert html =~ "Check Webhook activity for the next delivery attempt."
     assert has_element?(view, ".ax-flash", "Replay queued")
-    assert has_element?(view, "[data-role='webhook-activity'] .ax-timeline-item", "Delivery queued")
+
+    assert has_element?(
+             view,
+             "[data-role='webhook-activity'] .ax-timeline-item",
+             "Delivery queued"
+           )
   end
 
   test "single replay rechecks current status after fresh step-up", %{
@@ -805,7 +835,13 @@ defmodule AccrueAdmin.WebhookLiveTest do
 
     assert has_element?(view, "[aria-current='page']", "Webhook #{webhook.id}")
     assert heading_count(html, "h1") == 1
-    assert has_element?(view, "[data-role='webhook-unavailable'] h1", "Webhook history unavailable")
+
+    assert has_element?(
+             view,
+             "[data-role='webhook-unavailable'] h1",
+             "Webhook history unavailable"
+           )
+
     assert html =~ ~s(data-role="webhook-unavailable")
     assert html =~ "Webhook history unavailable"
     assert html =~ "Retry read"

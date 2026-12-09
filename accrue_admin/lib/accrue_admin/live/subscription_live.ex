@@ -267,7 +267,11 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
         !assigns.subscription.cancel_at_period_end &&
           action_available?(assigns.subscription, "cancel_at_period_end")
       )
-      |> assign(:can_keep_subscription?, assigns.subscription.cancel_at_period_end && action_available?(assigns.subscription, "resume"))
+      |> assign(
+        :can_keep_subscription?,
+        assigns.subscription.cancel_at_period_end &&
+          action_available?(assigns.subscription, "resume")
+      )
       |> assign(:action_menu_groups, action_menu_groups(assigns.subscription))
 
     ~H"""
@@ -978,7 +982,12 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
       %{label: "Recorded in Accrue", value: recorded_time(subscription)},
       %{
         label: "Subscription record ID",
-        value: IdBadge.plain_value("subscription-record-id-#{subscription.id}", subscription.id, "subscription record ID")
+        value:
+          IdBadge.plain_value(
+            "subscription-record-id-#{subscription.id}",
+            subscription.id,
+            "subscription record ID"
+          )
       }
     ]
   end

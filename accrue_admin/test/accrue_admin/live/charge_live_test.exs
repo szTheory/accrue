@@ -1224,8 +1224,18 @@ defmodule AccrueAdmin.ChargeLiveTest do
     assert html =~ Copy.charge_refund_verification_title()
     render_submit(view, "step_up_submit", %{"code" => "123456"})
 
-    assert has_element?(view, "[data-role='refund-feedback'][role='status']", "$31.60 refund succeeded.")
-    assert has_element?(view, "[data-role='refund-feedback'] a[href='#charge-refunds']", "View refunds")
+    assert has_element?(
+             view,
+             "[data-role='refund-feedback'][role='status']",
+             "$31.60 refund succeeded."
+           )
+
+    assert has_element?(
+             view,
+             "[data-role='refund-feedback'] a[href='#charge-refunds']",
+             "View refunds"
+           )
+
     assert has_element?(view, "#charge-refunds .ax-payment-refund-list")
 
     assert has_element?(

@@ -444,9 +444,21 @@ defmodule AccrueAdmin.SubscriptionsLiveTest do
 
       assert selected_statuses == expected_statuses
       assert Floki.find(document, ".ax-stat-strip") == []
-      assert Floki.text(Floki.find(document, "[data-filter-group='status'] label:has(input[value='past_due'])"))
+
+      assert Floki.text(
+               Floki.find(
+                 document,
+                 "[data-filter-group='status'] label:has(input[value='past_due'])"
+               )
+             )
              |> String.trim() == "Past due (0)"
-      assert Floki.text(Floki.find(document, "[data-filter-group='status'] label:has(input[value='canceling'])"))
+
+      assert Floki.text(
+               Floki.find(
+                 document,
+                 "[data-filter-group='status'] label:has(input[value='canceling'])"
+               )
+             )
              |> String.trim() == "Canceling (1)"
     end)
   end

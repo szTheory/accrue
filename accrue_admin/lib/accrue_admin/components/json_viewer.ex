@@ -23,7 +23,10 @@ defmodule AccrueAdmin.Components.JsonViewer do
       assigns
       |> assign(:normalized_payload, normalized)
       |> assign(:raw_json, raw_json)
-      |> assign(:active_tab, if(assigns.raw_only, do: "raw", else: normalize_tab(assigns.active_tab)))
+      |> assign(
+        :active_tab,
+        if(assigns.raw_only, do: "raw", else: normalize_tab(assigns.active_tab))
+      )
 
     ~H"""
     <section

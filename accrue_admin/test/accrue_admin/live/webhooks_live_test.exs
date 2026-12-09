@@ -87,7 +87,11 @@ defmodule AccrueAdmin.WebhooksLiveTest do
            ) ==
              ["", "Event", "Status", "Endpoint", "Received"]
 
-    assert Floki.find(document, "thead th input[data-role='toggle-all'][aria-label^='Select visible ']") != []
+    assert Floki.find(
+             document,
+             "thead th input[data-role='toggle-all'][aria-label^='Select visible ']"
+           ) != []
+
     assert Floki.find(row, ".ax-data-table-row-selection input.ax-checkbox-compact") != []
     assert row
 
@@ -136,7 +140,10 @@ defmodule AccrueAdmin.WebhooksLiveTest do
 
     [status] = Floki.find(document, "#webhooks-filter-status")
     assert Floki.text(Floki.find(status, "option[value='']")) == "All statuses (1)"
-    assert Floki.text(Floki.find(status, "option[value='dead']")) |> String.trim() == "Retries exhausted (1)"
+
+    assert Floki.text(Floki.find(status, "option[value='dead']")) |> String.trim() ==
+             "Retries exhausted (1)"
+
     assert Floki.text(Floki.find(status, "option[value='failed,dead']")) |> String.trim() ==
              "Failed or retries exhausted (1)"
 
@@ -151,7 +158,10 @@ defmodule AccrueAdmin.WebhooksLiveTest do
     assert Floki.find(test_document, "#webhooks-filter-secondary[open]") != []
     [test_row] = Floki.find(test_document, "tr[data-row-id]")
     assert Floki.text(test_row) =~ "evt_ok"
-    assert Floki.text(Floki.find(test_row, ".ax-webhook-endpoint .ax-badge")) |> String.trim() == "Test"
+
+    assert Floki.text(Floki.find(test_row, ".ax-webhook-endpoint .ax-badge")) |> String.trim() ==
+             "Test"
+
     [detail_href] = Floki.attribute(test_row, "a[aria-label^='View webhook delivery']", "href")
     assert {:ok, _detail, detail_html} = live(conn, detail_href)
     assert detail_html =~ ~s(href="/billing/webhooks?livemode=false")
@@ -210,7 +220,11 @@ defmodule AccrueAdmin.WebhooksLiveTest do
     [live_mode] =
       Floki.find(document, "[data-phase191-focus='filter-livemode'] input[value='true']")
 
-    assert Floki.find(document, "#webhooks-filter-secondary .ax-segmented-flat[aria-label='Mode']") != []
+    assert Floki.find(
+             document,
+             "#webhooks-filter-secondary .ax-segmented-flat[aria-label='Mode']"
+           ) != []
+
     assert Floki.attribute(live_mode, "checked") == [""]
 
     assert Floki.find(document, "[data-ax-filter-chips]") == []

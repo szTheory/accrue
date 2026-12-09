@@ -74,7 +74,10 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
     assert Floki.find(document, ".ax-subscription-summary dt")
            |> Enum.map(&Floki.text/1) == ["Current period ends", "Price ID", "Quantity"]
 
-    assert Floki.find(document, "[data-ax-drill-section='provider-record-details']:not([open]) dt")
+    assert Floki.find(
+             document,
+             "[data-ax-drill-section='provider-record-details']:not([open]) dt"
+           )
            |> Enum.map(&Floki.text/1) == [
              "Active authorization scope",
              "Billed owner",
@@ -92,7 +95,7 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
              "/billing/customers/3a632d30-37d1-4c08-a5bf-2b14f2862520?org=cadence-demo"
            ]
 
-assert Floki.attribute(Floki.find(document, "button[data-ax-primary-action]"), "phx-click") ==
+    assert Floki.attribute(Floki.find(document, "button[data-ax-primary-action]"), "phx-click") ==
              ["open_action_drawer", "open_action_drawer"]
 
     assert Floki.attribute(
@@ -193,7 +196,10 @@ assert Floki.attribute(Floki.find(document, "button[data-ax-primary-action]"), "
     assert scheduled_html =~ "Ends on"
     assert incomplete.current_period_start == nil
     assert incomplete.current_period_end == nil
-    assert incomplete_html =~ "Check the billing provider before confirming the price or renewal date."
+
+    assert incomplete_html =~
+             "Check the billing provider before confirming the price or renewal date."
+
     assert incomplete_html =~ "No subscription activity recorded."
     refute incomplete_html =~ "Subscription status reviewed"
     assert active_html =~ "Subscription actions"
@@ -411,7 +417,9 @@ assert Floki.attribute(Floki.find(document, "button[data-ax-primary-action]"), "
     loaded_document =
       render_component(&SubscriptionLive.subscription_page/1, loaded) |> Floki.parse_document!()
 
-    assert Floki.find(unloaded_document, "[data-ax-lazy-activity] [phx-click='load_activity']") != []
+    assert Floki.find(unloaded_document, "[data-ax-lazy-activity] [phx-click='load_activity']") !=
+             []
+
     assert Floki.text(loaded_document) =~ "No subscription activity recorded."
 
     assert Floki.find(unloaded_document, "#subscription-data") == []

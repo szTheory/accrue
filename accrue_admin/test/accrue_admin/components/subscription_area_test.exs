@@ -142,7 +142,9 @@ defmodule AccrueAdmin.SubscriptionAreaTest do
     production_html = render_component(&SubscriptionLive.subscription_area/1, assigns)
 
     production_document = Floki.parse_document!(production_html)
-    assert Floki.find(production_document, ".ax-subscription-summary .ax-summary-list-action") == []
+
+    assert Floki.find(production_document, ".ax-subscription-summary .ax-summary-list-action") ==
+             []
 
     assert Floki.attribute(
              Floki.find(production_document, "[data-ax-primary-action]"),
@@ -180,10 +182,12 @@ defmodule AccrueAdmin.SubscriptionAreaTest do
 
     assert length(Floki.find(document, "h1")) == 1
     assert Floki.text(Floki.find(document, "h1")) == "Alder Basin Research"
+
     assert Floki.find(
              document,
              ".ax-summary-card > .ax-summary-facts + [role='group'][aria-label='Subscription actions']"
            ) != []
+
     assert Floki.find(document, "dl dt") != []
     assert Floki.find(document, "dl dd") != []
     assert Floki.attribute(Floki.find(document, "#subscription-summary-id"), "type") == ["button"]
@@ -237,7 +241,8 @@ defmodule AccrueAdmin.SubscriptionAreaTest do
     assert Floki.text(Floki.find(document, "#subscription-summary-id")) ==
              "sub_1R6xK9pQ3vM2aT7cW8hN"
 
-    assert Floki.text(Floki.find(document, ".ax-subscription-reference .ax-label")) == "Subscription ID"
+    assert Floki.text(Floki.find(document, ".ax-subscription-reference .ax-label")) ==
+             "Subscription ID"
 
     assert Floki.attribute(Floki.find(document, "#subscription-summary-id"), "aria-label") == [
              "Copy provider subscription ID"
@@ -273,7 +278,6 @@ defmodule AccrueAdmin.SubscriptionAreaTest do
 
     assert Floki.attribute(Floki.find(recorded_time, "time"), "datetime") ==
              [DateTime.to_iso8601(recorded_at)]
-
   end
 
   test "scheduled cancellation renders its effective timestamp and only eligible renewal actions" do
@@ -289,7 +293,11 @@ defmodule AccrueAdmin.SubscriptionAreaTest do
     assert Floki.find(end_date, "button.ax-summary-list-action") == []
     assert Floki.find(document, "[data-ax-primary-action][phx-value-action_type='resume']") != []
     assert Floki.find(document, "[role=menuitem][phx-value-action_type='resume']") == []
-    assert Floki.find(document, "[data-ax-primary-action][phx-value-action_type='cancel_at_period_end']") == []
+
+    assert Floki.find(
+             document,
+             "[data-ax-primary-action][phx-value-action_type='cancel_at_period_end']"
+           ) == []
   end
 
   test "scheduled cancellation without a projected date uses production fallback copy" do
@@ -310,7 +318,10 @@ defmodule AccrueAdmin.SubscriptionAreaTest do
     incomplete = render_facts(CadenceSubscriptionFacts.fetch!(:incomplete_evidence))
 
     assert Floki.text(Floki.find(incomplete, ".ax-status-badge")) =~ "Active"
-    assert Floki.text(incomplete) =~ "Check the billing provider before confirming the price or renewal date."
+
+    assert Floki.text(incomplete) =~
+             "Check the billing provider before confirming the price or renewal date."
+
     assert summary_value(incomplete, "Price ID") == "Unavailable"
     assert summary_value(incomplete, "Current period ends") == "Unavailable"
     assert summary_value(incomplete, "Quantity") == "12"

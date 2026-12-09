@@ -1525,10 +1525,16 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert known_event.actor == "webhook"
     assert known_event.actor_id == "evt_1R9mK4pQ7vL2nT6hC8dN"
     assert known_event.subject_type == "Invoice"
-    assert known_event.subject_reference == AccrueAdmin.Storybook.PaymentPageScenarios.invoice_number()
+
+    assert known_event.subject_reference ==
+             AccrueAdmin.Storybook.PaymentPageScenarios.invoice_number()
+
     assert known_event.subject_id == AccrueAdmin.Storybook.PaymentPageScenarios.invoice_id()
     assert known_event.title == "Invoice paid"
-    assert known_event.at == AccrueAdmin.Storybook.PaymentPageScenarios.payment_fixture().inserted_at
+
+    assert known_event.at ==
+             AccrueAdmin.Storybook.PaymentPageScenarios.payment_fixture().inserted_at
+
     assert Enum.any?(known.recent_events, fn item ->
              item.event_type == "invoice.finalized" and
                is_binary(item.subject_reference)
@@ -2331,8 +2337,10 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
              "This view reflects local invoice state only. Repair the customer tax location, then retry finalization from Accrue."
 
     default_document = Floki.parse_document!(default_html)
+
     [action_band] =
       Floki.find(default_document, ".ax-summary-card > .ax-summary-facts + [data-ax-action-band]")
+
     activity = Floki.find(default_document, "#invoice-activity") |> hd()
     raw_json = Floki.find(default_document, "#invoice-raw-json") |> hd()
 
@@ -3874,6 +3882,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     refute flow_html =~ "Sample data · controls are not connected"
     flow_document = Floki.parse_document!(flow_html)
     assert Floki.find(flow_document, "[data-static-overlay-preview='step-up'] form") == []
+
     [customer_browse_step] =
       Floki.find(flow_document, ~s([data-flow-step="customer-browse"]))
 
@@ -3886,6 +3895,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     customer_review_text = Floki.text(customer_review_step)
     assert customer_review_text =~ "Subscriptions"
+
     [subscription_tab_count | _other_counts] =
       Floki.find(customer_review_step, ".ax-customer-peer-tabs .ax-tab-count")
 
@@ -6445,6 +6455,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     event_browse_rows = Floki.find(event_browse_step, "tbody tr[data-row-id]")
 
     assert length(event_browse_rows) >= 10
+
     for type <- ["invoice.created", "invoice.finalized", "charge.succeeded"] do
       assert Floki.text(event_browse_rows) =~ AccrueAdmin.Copy.billing_event_label(type)
     end
@@ -6633,6 +6644,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     opening_rows = Floki.find(opened, "tbody tr[data-row-id]")
     assert length(opening_rows) == 25
     assert Enum.count(opening_rows, &(Floki.text(&1) =~ "Succeeded")) == 23
+
     assert Enum.any?(opening_rows, fn row ->
              row_text = Floki.text(row)
              row_text =~ "invoice.payment_failed" and row_text =~ "Succeeded"
@@ -6660,11 +6672,19 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
     refute Floki.text(hd(steps)) =~ "<script>"
     assert Floki.text(inspection) =~ event_id
-    assert Floki.find(inspection, "details > summary") |> Floki.text() |> String.contains?("Record details") == false
+
+    assert Floki.find(inspection, "details > summary")
+           |> Floki.text()
+           |> String.contains?("Record details") == false
+
     assert Floki.text(inspection) =~ "Connection timed out while processing the event"
 
     [replay_review] =
-      Floki.find(inspection, ".ax-summary-card > .ax-summary-facts + [data-ax-action-band] a[data-static-action='review-replay']")
+      Floki.find(
+        inspection,
+        ".ax-summary-card > .ax-summary-facts + [data-ax-action-band] a[data-static-action='review-replay']"
+      )
+
     assert Floki.attribute(replay_review, "href") == ["#webhook-confirmation"]
     assert Floki.find(inspection, "button[phx-click='prepare_replay']") == []
 
@@ -6684,7 +6704,9 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert Floki.text(drawer) =~ "Stripe account"
     refute Floki.text(drawer) =~ "Live mode"
 
-    [verify_dialog] = Floki.find(verification, "dialog[data-preview-fragment='#webhook-verification']")
+    [verify_dialog] =
+      Floki.find(verification, "dialog[data-preview-fragment='#webhook-verification']")
+
     assert Floki.attribute(verify_dialog, "data-preview-return") == ["#webhook-confirmation"]
     [verify_form] = Floki.find(verify_dialog, "form[data-preview-next='#webhook-outcome']")
     assert Floki.attribute(verify_form, "method") == ["dialog"]
@@ -6823,6 +6845,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
            |> Floki.find("[data-role='webhook-activity'] .ax-timeline-empty")
            |> Floki.text()
            |> String.trim() == "No activity has been recorded for this webhook."
+
     refute long_content_html =~ "<script>"
     assert long_content_html =~ AdminCatalogAuditDeliveryScenarios.long_processor_event_id()
     assert long_content_html =~ AdminCatalogAuditDeliveryScenarios.long_webhook_type()
