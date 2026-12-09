@@ -69,6 +69,12 @@ test("saved dark preference keeps the complete Accrue profile coherent through t
 });
 
 async function setTheme(page, name) {
+  // Below the large breakpoint the display preferences live in the navigation
+  // drawer, so open it before reaching for the theme picker.
+  const drawerToggle = page.locator("#admin-navigation-toggle");
+  const openedDrawer =
+    (await drawerToggle.isVisible()) && (await drawerToggle.getAttribute("aria-expanded")) !== "true";
+  if (openedDrawer) await drawerToggle.click();
   await page.getByRole("radio", { name: name === "system" ? "Auto" : name }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", name);
   await expect.poll(() => page.evaluate(() => document.cookie)).toContain(`accrue_theme=${name}`);
@@ -77,6 +83,10 @@ async function setTheme(page, name) {
     return dark ? "rgb(23, 57, 45)" : "rgb(243, 238, 223)";
   }, name);
   await expect.poll(() => page.locator("body").evaluate((body) => getComputedStyle(body).backgroundColor)).toBe(expectedCanvas);
+  if (openedDrawer) {
+    await page.locator("#admin-navigation .ax-sidebar-mobile-close").click();
+    await expect(drawerToggle).toHaveAttribute("aria-expanded", "false");
+  }
 }
 
 async function readContrastElement(locator, role) {
