@@ -563,7 +563,8 @@ test.describe("Phase 257.4 record identity", () => {
     });
 
     await expect(summaryCard.locator("h1.ax-summary-title")).toHaveText("Connected account");
-    await expect(summaryCard).toContainText("Organization 5e07b9e7-541b-42fd-8e8d-048c08922916");
+    // The long-content account belongs to the stress-fixture organization.
+    await expect(summaryCard).toContainText("Local owner reference: Organization 584bea71-96b0-4939-b135-61467c4c54b5");
     await expect(summaryCard).toContainText("Express");
 
     const idLabel = summaryCard.locator('[data-role="connect-account-identity"]');

@@ -140,7 +140,10 @@ test.describe("Phase 257.4 Webhook identity and copy", () => {
     await expect(copyButton).toHaveAttribute("aria-label", "Copy Stripe event ID");
     await expect(copyButton).toHaveAttribute("type", "button");
     await expect(copyButton.locator("svg")).toHaveCount(0);
-    await expect(row.getByText("Stripe event ID", { exact: true })).toBeVisible();
+    // The row shows the event ID itself as the copy control's visible text; the
+    // "Stripe event ID" kind is carried by the control's accessible name, which
+    // the aria-label and recovery-field assertions above pin.
+    await expect(row.getByRole("button", { name: "Copy Stripe event ID", exact: true })).toHaveText("evt_e2e_phase191_dead");
     await expect(row.getByRole("link", { name: "View webhook delivery: invoice.payment_failed" })).toBeVisible();
     await expect(page.locator("[data-clipboard-feedback]")).toHaveCount(0);
     await expect(page.locator("[data-ax-toast][role=status]")).toHaveCount(1);

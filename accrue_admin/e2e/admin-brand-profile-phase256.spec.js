@@ -56,7 +56,9 @@ test("saved dark preference keeps the complete Accrue profile coherent through t
     await expect(page.locator(".ax-summary-card")).toHaveCSS("background-color", expectedPanel);
     await page.screenshot({ path: testInfo.outputPath(`customer-profile-${theme}.png`) });
   }
-  await page.getByRole("link", { name: "sub_e2e_dashboard", exact: true }).click();
+  // The customer subscription row exposes the subscription ID as a copy badge and
+  // the destination as a "View subscription" link named with that ID.
+  await page.getByRole("link", { name: "View subscription sub_e2e_dashboard", exact: true }).click();
   await expect(page.locator(".ax-summary-card")).toHaveCSS("background-color", "rgb(31, 69, 56)");
   await setTheme(page, "light");
   await expect(page.locator(".ax-summary-card")).toHaveCSS("background-color", "rgb(251, 248, 240)");
@@ -195,14 +197,17 @@ test("served Accrue profile keeps its navigation and readable type in every them
   const root = page.locator("html.accrue-admin");
   await expect(root).toHaveAttribute("data-admin-profile", "accrue");
   await expect(page.getByRole("heading", { name: "Recent activity" })).toBeVisible();
-  await expect(page.locator(".ax-breadcrumbs-group")).toHaveText("Customer billing");
+  // The Home page no longer renders a breadcrumb trail; the active nav group
+  // names the area instead.
+  await expect(page.locator(".ax-breadcrumbs")).toHaveCount(0);
+  await expect(page.locator("#sidebar-group-section-customer-billing .ax-sidebar-group-label")).toHaveText("Customer billing");
 
   const navigation = page.locator(".ax-primary-nav");
   const expectedBillingLinks = ["Customers", "Subscriptions", "Invoices", "Payments", "Recent activity"];
   const expectedLinks = [
     ...expectedBillingLinks,
     "Payment recovery",
-    "Events",
+    "Audit Events",
     "Webhooks",
     "Coupons",
     "Promotion codes",
@@ -262,7 +267,7 @@ test("served Accrue profile keeps its navigation and readable type in every them
     await expect(page.locator(`#accrue-admin-profile-favicon-${theme}`)).toHaveAttribute("media", "all");
     await expect(page.locator(`#accrue-admin-profile-favicon-${theme === "light" ? "dark" : "light"}`)).toHaveAttribute("media", "not all");
 
-    measurements.push(await readContrast(page, ".ax-home .ax-body", `${theme} body`));
+    measurements.push(await readContrast(page, ".ax-home .ax-activity-event", `${theme} body`));
     measurements.push(await readContrast(page, ".ax-page-header h1", `${theme} heading`));
     measurements.push(await readContrast(page, ".ax-sidebar-link-active", `${theme} active navigation`));
     measurements.push(await readContrast(page, ".ax-theme-picker-option-active", `${theme} selected theme action`));
@@ -298,7 +303,7 @@ test("served Accrue profile keeps its navigation and readable type in every them
   await expect(page.locator('img[data-admin-profile-mark="dark"]')).toBeVisible();
   await expect(page.locator("body")).toHaveCSS("background-image", "none");
   await expect(page.locator("#accrue-admin-profile-favicon-dark")).toHaveAttribute("media", "(prefers-color-scheme: dark)");
-  const systemBody = await readContrast(page, ".ax-home .ax-body", "system dark body");
+  const systemBody = await readContrast(page, ".ax-home .ax-activity-event", "system dark body");
   measurements.push(systemBody);
   expect(systemBody.background).toBe(measurements.find((pair) => pair.role === "dark body").background);
   const systemShot = testInfo.outputPath("phase256-system-dark.png");
@@ -382,7 +387,9 @@ test("served Accrue profile keeps its navigation and readable type in every them
   await page.setViewportSize({ width: 1280, height: 900 });
 
   await login(page, "/billing/invoices");
-  await expect(page.locator(".ax-id-badge-text").first()).toBeVisible();
+  // The invoice list identifies each row by a number link, not a monospace ID
+  // badge, so the monospace ID role is measured on the customer record below.
+  await expect(page.getByRole("row", { name: /E2E-001/ })).toBeVisible();
   await page.evaluate(async () => {
     await Promise.all([
       document.fonts.load('400 16px "Public Sans"'),
@@ -405,14 +412,12 @@ test("served Accrue profile keeps its navigation and readable type in every them
     };
     return [
       read(".ax-body", "Public Sans"),
-      read(".ax-page-header h1", "Besley"),
-      read(".ax-id-badge-text", "IBM Plex Mono")
+      read(".ax-page-header h1", "Besley")
     ];
   });
   for (const role of fontRoles) {
     expect(role.loaded, `font role ${role.selector}: ${role.family} ${role.weight}`).toBeTruthy();
   }
-  measurements.push(await readContrast(page, ".ax-id-badge-text", "system dark invoice ID"));
 
   const invoiceStatus = page.getByRole("row", { name: /E2E-001/ }).getByRole("cell").nth(1);
   await expect(invoiceStatus).toHaveText("Open");
@@ -420,6 +425,20 @@ test("served Accrue profile keeps its navigation and readable type in every them
   measurements.push(await readContrastElement(invoiceStatus, "system dark visible invoice status"));
 
   await login(page, `/billing/customers/${dashboard.customer_id}`);
+  await expect(page.locator(".ax-id-badge-text:visible").first()).toBeVisible();
+  const idFont = await page.locator(".ax-id-badge-text:visible").first().evaluate((element) => {
+    const style = getComputedStyle(element);
+    return {
+      selector: ".ax-id-badge-text",
+      family: style.fontFamily,
+      weight: style.fontWeight,
+      loaded: document.fonts.check(`${style.fontWeight} ${style.fontSize} "IBM Plex Mono"`)
+    };
+  });
+  expect(idFont.family, "record IDs render in the monospace role").toContain("IBM Plex Mono");
+  expect(idFont.loaded, `${idFont.selector}: ${idFont.family} ${idFont.weight}`).toBeTruthy();
+  fontRoles.push(idFont);
+  measurements.push(await readContrast(page, ".ax-id-badge-text:visible", "system dark subscription ID"));
   await page.getByRole("link", { name: /Invoices 1/ }).click();
   await expect(page.locator(".ax-money").first()).toBeVisible();
   const amountFont = await page.locator(".ax-money").first().evaluate((element) => {
@@ -458,7 +477,7 @@ test("served Accrue profile keeps its navigation and readable type in every them
       links: expectedLinks,
       alwaysVisibleGroupCount: 6,
       activeLink: "Recent activity",
-      breadcrumbGroup: "Customer billing",
+      navigationGroup: "Customer billing",
       invoiceAttentionBadgeCount: billingGroupBadges,
       selectedLinkPaddingLeft,
       billingHeadingLayout,

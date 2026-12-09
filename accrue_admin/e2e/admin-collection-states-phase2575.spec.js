@@ -110,7 +110,8 @@ test.describe("Phase 257.5 subscription collection pilot", () => {
       src: "/billing/assets/accrue-symbol-32-light.svg",
       visible: true,
       loaded: true,
-      renderedWidth: "32px",
+      // At >=1024px the picture swaps the 32px symbol for the 8.5rem lockup.
+      renderedWidth: "136px",
     });
     expect(settledBrand.marks.dark).toMatchObject({
       src: "/billing/assets/accrue-symbol-32-dark.svg",
@@ -131,7 +132,11 @@ test.describe("Phase 257.5 subscription collection pilot", () => {
         await resultCount.screenshot({ path: summaryPath, animations: "disabled" });
       }
       const box = await shell.boundingBox();
-      expect(box).toEqual({ x: 0, y: 0, width: 1280, height: 900 });
+      // The shell is `min-height: 100vh`, so it fills the 1280x900 viewport and
+      // may extend past the fold by a couple of pixels (the sidebar navigation sets it).
+      expect(box).toMatchObject({ x: 0, y: 0, width: 1280 });
+      expect(box.height).toBeGreaterThanOrEqual(900);
+      expect(box.height).toBeLessThanOrEqual(920);
       await shell.screenshot({ path: screenshotPath, animations: "disabled" });
       const url = new URL(page.url());
       const record = {
@@ -624,20 +629,19 @@ test.describe("Phase 257.5 collection states", () => {
         expect(visibleText).toMatch(/redemption/i);
       }
       if (item.id === "promotion-redemption-boundary-light") {
-        const redemptionSection = table.locator('details[data-ax-drill-section="redemption-boundaries"]');
+        // The redemption terms are an always-visible block of the summary card
+        // (no longer a collapsed <details>), so there is no disclosure to open.
+        const redemptionSection = table.locator('[data-ax-drill-section="redemption-boundaries"]');
         await expect(redemptionSection).toBeVisible();
-        await redemptionSection.locator("summary").click();
-        await expect(redemptionSection).toHaveAttribute("open", "");
         await expect(table.locator(".ax-summary-facts")).toContainText("1 of 1");
-        await expect(redemptionSection.locator(".ax-field").nth(2).locator(".ax-field-value")).toHaveText("1");
-        await expect(redemptionSection.locator(".ax-field").nth(3).locator(".ax-field-value")).toHaveText("1 max");
+        await expect(redemptionSection.locator(".ax-coupon-offer-meta li").first()).toHaveText("1 of 1 redemptions");
         visibleText = (await table.innerText()).trim();
       }
 
       const screenshotPath = testInfo.outputPath(`${item.id}.png`);
       const captureRegion =
         item.id === "promotion-redemption-boundary-light"
-          ? table.locator('details[data-ax-drill-section="redemption-boundaries"]')
+          ? table.locator('[data-ax-drill-section="redemption-boundaries"]')
           : table;
       await captureRegion.screenshot({ path: screenshotPath, animations: "disabled" });
       const url = new URL(page.url());
@@ -653,7 +657,7 @@ test.describe("Phase 257.5 collection states", () => {
         zoom: await page.evaluate(() => window.visualViewport?.scale || 1),
         region:
           item.id === "promotion-redemption-boundary-light"
-            ? 'details[data-ax-drill-section="redemption-boundaries"]'
+            ? '[data-ax-drill-section="redemption-boundaries"]'
             : item.region,
         visible_row_count: rowCount,
         visible_text: visibleText.slice(0, 5000),
