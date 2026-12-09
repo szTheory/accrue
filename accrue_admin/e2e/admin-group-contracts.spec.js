@@ -494,8 +494,9 @@ async function assertRepresentativeRoute(page, route) {
         .map((node) => node.hasAttribute("data-ax-recovery-hero") ? "hero" :
           node.hasAttribute("data-ax-recovery-work-queue") ? "work-queue" : "supporting-funnel")
     );
+    // Phase 198: the work queue leads; the outcome metric pair (hero) follows it.
     expect(order, "Recovery overview keeps its three current zones in order").toEqual([
-      "hero", "work-queue", "supporting-funnel"
+      "work-queue", "hero", "supporting-funnel"
     ]);
     await expect(groupLocator(page, "tabs-subviews").first()).toBeVisible();
     return;

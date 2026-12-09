@@ -426,7 +426,8 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
     page,
   }, testInfo) => {
     test.skip(testInfo.project.name !== "chromium-desktop", "Phase 200 Storybook scan runs once");
-    test.setTimeout(120_000);
+    // The full-catalog scan takes ~75s on a developer machine; allow a slower hosted runner.
+    test.setTimeout(300_000);
 
     await page.emulateMedia({ reducedMotion: "reduce" });
     await seedAdminCatalogStorybook(page);
