@@ -360,7 +360,12 @@ defmodule AccrueAdmin.SubscriptionJourneyTest do
       |> Enum.find_value(fn node ->
         href = Floki.attribute(node, "href") |> List.first()
 
-        if Floki.text(node) =~ subscription.processor_id, do: href
+        # The row link reads "View subscription"; the record identity is its accessible name.
+        label = Floki.attribute(node, "aria-label") |> List.first()
+
+        if String.starts_with?(href || "", "/billing/subscriptions/#{subscription.id}") and
+             (label || "") =~ subscription.processor_id,
+           do: href
       end)
 
     assert subscription_href
