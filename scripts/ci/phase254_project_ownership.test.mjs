@@ -183,6 +183,9 @@ const PHASE257_LAUNCHER_CONFIG_ENV = Object.freeze({
 const PHASE257_LAUNCHER_SPECS = Object.freeze([
   "admin-commercial-recovery-phase25710.spec.js",
   "admin-commercial-route-phase25712.spec.js",
+  "admin-billing-detail-phase25713.spec.js",
+  "admin-shared-quality-phase265.spec.js",
+  "admin-handoffs-phase264.spec.js",
 ]);
 
 function resolveProjects(config, groupFor) {

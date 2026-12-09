@@ -20,7 +20,10 @@ const SEPARATELY_OWNED_SPECS = [
 ];
 const PHASE257_LAUNCHER_SPECS = [
   /admin-commercial-recovery-phase25710\.spec\.js/,
-  /admin-commercial-route-phase25712\.spec\.js/
+  /admin-commercial-route-phase25712\.spec\.js/,
+  /admin-billing-detail-phase25713\.spec\.js/,
+  /admin-shared-quality-phase265\.spec\.js/,
+  /admin-handoffs-phase264\.spec\.js/
 ];
 const PHASE257_ADMIN_TEST_LANE =
   process.env.PHASE252_E2E_LANE === "admin-test" && Boolean(process.env.PHASE252_E2E_NONCE);
