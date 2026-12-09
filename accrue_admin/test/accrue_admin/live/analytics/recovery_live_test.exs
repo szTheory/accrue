@@ -695,6 +695,19 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLiveTest do
   # Returns the trimmed text content of the link element carrying aria-current="page".
   # Returns nil if no active button is found, surfacing the bug immediately via
   # a clean assertion failure rather than a FunctionClauseError from List.first(nil).
+  # The campaign detail returns to Recovery through its breadcrumb trail (the
+  # first crumb links back to the Payment recovery index).
+  defp recovery_return_href(html) do
+    [href] =
+      html
+      |> Floki.parse_document!()
+      |> Floki.find("nav[aria-label='Breadcrumb'] a.ax-breadcrumbs-link")
+      |> Enum.filter(&(&1 |> Floki.text() |> String.trim() == "Payment recovery"))
+      |> Enum.flat_map(&Floki.attribute(&1, "href"))
+
+    href
+  end
+
   defp active_window_label(html) do
     case Regex.run(~r/aria-current="page"[^>]*>\s*([^<]+)\s*<\/a>/, html, capture: :all_but_first) do
       [label | _] -> String.trim(label)
@@ -848,12 +861,10 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLiveTest do
 
         {:ok, _campaign, campaign_html} = live(conn, campaign_path)
 
-        assert campaign_html =~ "Back to Recovery"
-
-        assert campaign_html =~
-                 ~r|href="/billing/analytics/recovery\?[^\"]*window=#{window}[^\"]*org=allowed-org| or
-                 campaign_html =~
-                   ~r|href="/billing/analytics/recovery\?[^\"]*org=allowed-org[^\"]*window=#{window}|
+        return_href = recovery_return_href(campaign_html)
+        assert return_href =~ ~r|^/billing/analytics/recovery\?|
+        assert return_href =~ "org=allowed-org"
+        assert return_href =~ "window=#{window}"
       end
     end
 
@@ -899,10 +910,10 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLiveTest do
                  "/billing/analytics/recovery/subscriptions/#{fixture.allowed_at_risk.id}?return_to=#{return_to}&org=allowed-org"
                )
 
-      assert html =~ "Back to Recovery"
-
-      assert html =~ ~r|href="/billing/analytics/recovery\?[^\"]*window=7d[^\"]*org=allowed-org| or
-               html =~ ~r|href="/billing/analytics/recovery\?[^\"]*org=allowed-org[^\"]*window=7d|
+      return_href = recovery_return_href(html)
+      assert return_href =~ ~r|^/billing/analytics/recovery\?|
+      assert return_href =~ "org=allowed-org"
+      assert return_href =~ "window=7d"
 
       refute html =~ "forged-org"
     end
@@ -924,10 +935,7 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLiveTest do
                  "/billing/analytics/recovery/subscriptions/#{fixture.allowed_at_risk.id}?return_to=https%3A%2F%2Fevil.example&org=allowed-org"
                )
 
-      [_, href] =
-        Regex.run(~r|<a class="ax-link" href="([^"]+)">Back to Recovery</a>|, html)
-
-      assert href == "/billing/analytics/recovery?org=allowed-org"
+      assert recovery_return_href(html) == "/billing/analytics/recovery?org=allowed-org"
       refute html =~ "evil.example"
     end
 
