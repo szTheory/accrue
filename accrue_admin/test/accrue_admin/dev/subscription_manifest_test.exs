@@ -66,9 +66,9 @@ unless Code.ensure_loaded?(AccrueAdmin.Storybook.SubscriptionScenarios) do
   )
 end
 
-Code.require_file(
-  Path.join(repo_root, "accrue_admin/test/accrue_admin/dev/storybook_coverage_test.exs")
-)
+# storybook_coverage_test.exs seeds the catalog through the sandboxed TestRepo and needs the isolated
+# Phase 252 database identity, so it runs in the registry-kitchen-mount-scoped-path lab lane rather
+# than in this DB-free `mix run --no-start` lane.
 
 defmodule AccrueAdmin.SubscriptionManifestFixture.Grouped do
   alias AccrueAdmin.Storybook.SubscriptionScenarios
