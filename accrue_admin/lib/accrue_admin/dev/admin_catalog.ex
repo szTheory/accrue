@@ -103,7 +103,39 @@ if Mix.env() != :prod do
         "pattern.group.detail-header-metadata-actions",
       "storybook/groups/subscriptions_collection.story.exs" =>
         "pattern.group.table-empty-loading-error-pagination",
-      "storybook/pages/customer.story.exs" => "screen.customer.detail"
+      "storybook/pages/customer.story.exs" => "screen.customer.detail",
+      "storybook/components/window_selector.story.exs" => "pattern.group.tabs-subviews",
+      "storybook/groups/collection_controls.story.exs" =>
+        "pattern.group.toolbar-search-filter-sort",
+      "storybook/groups/detail_summary.story.exs" =>
+        "pattern.group.detail-header-metadata-actions",
+      "storybook/groups/display_preferences.story.exs" =>
+        "pattern.group.page-header-actions-breadcrumbs",
+      "storybook/pages/audit_events/event_detail.story.exs" => "screen.event.detail",
+      "storybook/pages/audit_events/overview.story.exs" => "screen.event.collection",
+      "storybook/pages/connect/connected_account_detail.story.exs" =>
+        "screen.connected-account.detail",
+      "storybook/pages/connect/overview.story.exs" => "screen.connected-account.collection",
+      "storybook/pages/coupons/coupon_detail.story.exs" => "screen.coupon.detail",
+      "storybook/pages/coupons/overview.story.exs" => "screen.coupon.collection",
+      "storybook/pages/customers/customer_detail.story.exs" => "screen.customer.detail",
+      "storybook/pages/customers/overview.story.exs" => "screen.customer.collection",
+      "storybook/pages/invoices/invoice_detail.story.exs" => "screen.invoice.detail",
+      "storybook/pages/invoices/overview.story.exs" => "screen.invoice.collection",
+      "storybook/pages/payment_recovery/overview.story.exs" => "screen.recovery.overview",
+      "storybook/pages/payment_recovery/recovery_campaign.story.exs" =>
+        "screen.recovery.campaign",
+      "storybook/pages/payments/overview.story.exs" => "screen.payment.collection",
+      "storybook/pages/payments/payment_detail.story.exs" => "screen.payment.detail",
+      "storybook/pages/promotion_codes/overview.story.exs" => "screen.promotion-code.collection",
+      "storybook/pages/promotion_codes/promotion_code_detail.story.exs" =>
+        "screen.promotion-code.detail",
+      "storybook/pages/recent_activity.story.exs" => "screen.activity-development.dashboard",
+      "storybook/pages/subscriptions/overview.story.exs" => "screen.subscription.collection",
+      "storybook/pages/subscriptions/subscription_detail.story.exs" =>
+        "screen.subscription.detail",
+      "storybook/pages/webhooks/overview.story.exs" => "screen.webhook.collection",
+      "storybook/pages/webhooks/webhook_detail.story.exs" => "screen.webhook.detail"
     }
     @rendered_group_links %{
       "sidebar-group-section-customer-billing" => "area.customer-billing",

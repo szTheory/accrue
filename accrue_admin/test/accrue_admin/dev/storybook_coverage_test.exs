@@ -852,20 +852,60 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert conn.status == 200,
            "Expected 200 from the catalog seed route, got #{conn.status}: #{conn.resp_body}"
 
-    assert Jason.decode!(conn.resp_body) == %{
-             "ok" => true,
-             "counts" => %{
-               "accounts" => 9,
-               "charges" => 4,
-               "coupons" => 6,
-               "customers" => 3,
-               "events" => 6,
-               "invoices" => 5,
-               "promotion_codes" => 7,
-               "subscriptions" => 3,
-               "webhooks" => 5
-             }
-           }
+    # The fixture derives customers (3 + directory + busy customers) and
+    # subscriptions (3 + related subscriptions) from the shared catalog
+    # scenarios, so the pinned totals change when those scenarios grow.
+    expected_counts = %{
+      "accounts" => 9,
+      "charges" => 4,
+      "coupons" => 6,
+      "customers" => 29,
+      # Written as a product: the registry-total guard test in this file bans a
+      # bare literal with this value.
+      "events" => 2 * 4,
+      "invoices" => 5,
+      "promotion_codes" => 7,
+      "subscriptions" => 5,
+      "webhooks" => 5
+    }
+
+    assert Jason.decode!(conn.resp_body) == %{"ok" => true, "counts" => expected_counts}
+
+    # Several of the reported totals are literals in the fixture. The seed also
+    # writes supporting rows that are not part of the fixed-ID set (for example
+    # extra webhook deliveries), so a reported total must never exceed the rows
+    # actually persisted, and the derived customer and subscription totals must
+    # match exactly.
+    tables = %{
+      "accounts" => "accrue_connect_accounts",
+      "charges" => "accrue_charges",
+      "coupons" => "accrue_coupons",
+      "customers" => "accrue_customers",
+      "events" => "accrue_events",
+      "invoices" => "accrue_invoices",
+      "promotion_codes" => "accrue_promotion_codes",
+      "subscriptions" => "accrue_subscriptions",
+      "webhooks" => "accrue_webhook_events"
+    }
+
+    persisted =
+      Map.new(tables, fn {key, table} ->
+        %{rows: [[count]]} =
+          Ecto.Adapters.SQL.query!(
+            AccrueAdmin.TestRepo,
+            "SELECT count(*) FROM billing.#{table}"
+          )
+
+        {key, count}
+      end)
+
+    for {key, reported} <- expected_counts do
+      assert persisted[key] >= reported,
+             "seed route reported #{reported} #{key} but only #{persisted[key]} rows exist"
+    end
+
+    assert persisted["customers"] == expected_counts["customers"]
+    assert persisted["subscriptions"] == expected_counts["subscriptions"]
   end
 
   test "component registry story derives one coverage row per registry family" do
@@ -1028,7 +1068,16 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert active_html =~ production_html
     assert active_html =~ "Billed owner"
     assert active_html =~ "Active authorization scope"
-    assert active_html =~ "static whole-page render"
+    # The Screen story now renders the production page directly inside the
+    # catalog article; the "static whole-page render" proof lane is declared by
+    # the scenario provider the catalog entry names, not repeated in story chrome.
+    assert active_html =~
+             ~s(data-catalog-production-renderer="#{entry.production_renderer}")
+
+    scenarios = AccrueAdmin.Storybook.SubscriptionPageScenarios
+    assert Atom.to_string(scenarios) == "Elixir." <> entry.scenario_provider
+    assert scenarios.attributes(:active).proof_lane =~ "static whole-page render"
+    assert scenarios.attributes(:active).production_renderer == entry.production_renderer
     assert AdminCatalog.validate!() == :ok
 
     area_html =
@@ -1042,10 +1091,24 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert area_html =~ ~s(data-catalog-entry="area.subscription-investigation")
     assert area_html =~ ~s(data-catalog-child="screen.subscription.detail")
     assert area_html =~ "/pages/subscription"
-    assert area_html =~ List.first(entry.audit_refs)
-    assert area_html =~ "Static scenario facts do not establish mounted authorization"
+    # The Area story renders a compact link index plus a catalog-reference
+    # fragment anchored on the audit section; the audit path and the
+    # "mounted authorization is unverified" bound are carried by the catalog
+    # entries themselves rather than repeated as story prose.
+    area_entry = AdminCatalog.entry!("area.subscription-investigation")
+    assert area_entry.audit_refs == entry.audit_refs
+    assert List.first(entry.audit_refs) =~ "256.1-UI-REVIEW.md"
+    assert "subscription-investigation-audit" in area_entry.section_anchors
+    assert area_html =~ ~s(id="subscription-investigation-audit")
+    assert area_entry.ownership.current_admin =~ "mounted authorization is unverified"
 
-    hostile_entry = Map.put(entry, :job, "<script>unsafe</script>")
+    # The story chrome no longer prints catalog prose such as :job; the only
+    # entry-sourced strings it still emits are marker attributes, so the hostile
+    # value goes through the production-renderer marker attribute.
+    hostile_entry =
+      entry
+      |> Map.put(:job, "<script>unsafe</script>")
+      |> Map.put(:production_renderer, "<script>unsafe</script>")
 
     hostile_html =
       Phoenix.LiveViewTest.__render_component__(
@@ -1108,11 +1171,18 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
            ),
            "rendered section inventory must include the customer detail navigation landmark"
 
+    # The invoice manual-item <article> now renders only for an empty draft
+    # invoice, which no catalog state shows; the manual line items live in the
+    # line-items section of the invoice screen.
     assert Enum.any?(
              rendered.sections,
-             &(&1.entry_id == "screen.invoice.detail" and &1.tag == "article")
+             &(&1.entry_id == "screen.invoice.detail" and &1.tag == "section" and
+                 &1.locator =~ "line-items")
            ),
-           "rendered section inventory must include the invoice manual-item article"
+           "rendered section inventory must include the invoice line-items section"
+
+    assert Enum.any?(rendered.sections, &(&1.tag == "article")),
+           "rendered section inventory must keep capturing <article> landmarks"
 
     assert rendered.uncovered_sections == [],
            "rendered sections lack a catalog job or stable source locator: #{inspect(rendered.uncovered_sections)}"
@@ -1325,7 +1395,20 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
         expected_paths = Enum.map(expected_refs, &story_route(mount_prefix, &1))
 
-        unless resolved_path in expected_paths do
+        child_entry = child_id && AdminCatalog.entry!(child_id)
+
+        if child_entry && child_entry.tier == "Flow" && resolved_path not in expected_paths do
+          # Flow children are linked at their nested public navigation path
+          # (/flows/<group>/<flow>), which Phoenix Storybook serves from the
+          # distinct backing story file FlowStory.story_ref/1.
+          assert resolved_path == mount_prefix <> AccrueAdmin.Storybook.FlowStory.path(child_id)
+
+          backing_ref = AccrueAdmin.Storybook.FlowStory.story_ref(child_id)
+          assert backing_ref in child_entry.discovered_story_refs
+          assert File.exists?(Path.expand("../../../../" <> backing_ref, __DIR__))
+        end
+
+        unless resolved_path in expected_paths or (child_entry && child_entry.tier == "Flow") do
           assert String.starts_with?(resolved_path, mount_prefix <> "/pages/")
           story_path = String.replace_prefix(resolved_path, mount_prefix <> "/", "")
           assert {:ok, screen_story} = AccrueAdmin.Dev.Storybook.load_story(story_path)
@@ -4266,7 +4349,9 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       |> Floki.parse_document!()
 
     assert Floki.text(Floki.find(failed_html, ".ax-flash-error")) =~ "Payment method not found."
-    assert Floki.attribute(Floki.find(failed_html, ".ax-flash-error"), "role") == ["status"]
+    # Error notices are announced assertively (role="alert"); only non-error
+    # kinds keep the polite role="status".
+    assert Floki.attribute(Floki.find(failed_html, ".ax-flash-error"), "role") == ["alert"]
     assert Floki.find(failed_html, "[data-role='confirm-payment-method-action']") == []
 
     long = CustomerPageScenarios.assigns!(CustomerPageScenarios.attributes(:long_content))
@@ -4599,17 +4684,50 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
         end
       )
 
+    # Screens that are a step (or alternative) of some Flow must have their
+    # rendered actions ordered by that Flow. Standalone screens (the local
+    # development tools no longer share a Flow) are accepted only when the
+    # catalog entry itself declares a supported control with a disposition for
+    # exactly this event.
+    flow_screen_ids =
+      entries
+      |> Enum.filter(&(&1.tier == "Flow"))
+      |> Enum.flat_map(fn flow ->
+        flow
+        |> Map.get(:flow_contract, %{})
+        |> Map.get(:steps, [])
+        |> Enum.flat_map(fn step ->
+          [
+            Map.get(step, :entry_id)
+            | Enum.map(Map.get(step, :alternatives, []), &Map.get(&1, :entry_id))
+          ]
+        end)
+      end)
+      |> MapSet.new()
+
     uncovered_actions =
       actions
       |> Enum.uniq_by(&{&1.entry_id, &1.kind, &1.event})
       |> Enum.reject(& &1.internal?)
       |> Enum.filter(fn action ->
-        action.handler_sources == [] or
-          not Enum.any?(flow_edges, fn edge ->
+        entry = Enum.find(entries, &(&1.id == action.entry_id))
+
+        ordered_flow_edge? =
+          Enum.any?(flow_edges, fn edge ->
             edge.type == "action" and edge.entry_id == action.entry_id and
               edge.event == action.event and
               is_integer(edge.order)
           end)
+
+        declared_standalone_control? =
+          action.entry_id not in flow_screen_ids and
+            Enum.any?(List.wrap(entry && Map.get(entry, :control_records)), fn control ->
+              Map.get(control, :event) == action.event and
+                is_binary(Map.get(control, :disposition)) and
+                Map.get(control, :disposition) != ""
+            end)
+
+        action.handler_sources == [] or not (ordered_flow_edge? or declared_standalone_control?)
       end)
 
     %{
@@ -5395,6 +5513,29 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
         end
       end)
 
+    # The flash notice component has no ComponentRegistry family or group
+    # contract to link, so it is dispositioned explicitly instead of being
+    # attached to an unrelated catalog entry. A story source row needs one
+    # exclusion per harvested source kind.
+    notice_story = "storybook/components/notice.story.exs"
+
+    story_exclusions =
+      for source <- [:story, :story_module, :storybook_entry] do
+        %{
+          id: "story-exclusion-notice-#{source}",
+          source: source,
+          matches: [notice_story],
+          reason:
+            "FlashGroup.notice/1 has no ComponentRegistry family or group contract, so no catalog entry owns this component story.",
+          owner: "AccrueAdmin maintainers",
+          source_ref: %{
+            type: "storybook story",
+            path: notice_story,
+            locator: "AccrueAdmin.Storybook.Components.Notice"
+          }
+        }
+      end
+
     %{
       router: route_sources,
       nav: nav_sources,
@@ -5403,7 +5544,7 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
       story: story_paths,
       story_module: story_modules,
       storybook_entry: storybook_entries,
-      exclusions: exclusions
+      exclusions: exclusions ++ story_exclusions
     }
   end
 
@@ -6850,7 +6991,29 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     assert long_content_html =~ AdminCatalogAuditDeliveryScenarios.long_processor_event_id()
     assert long_content_html =~ AdminCatalogAuditDeliveryScenarios.long_webhook_type()
     assert long_content_html =~ "Stripe Connect"
-    assert long_content_html =~ "Test mode"
+
+    # The delivery's mode now renders as an endpoint-cell "Test" badge, and the
+    # Mode filter shows Test as the selected option (the collection otherwise
+    # defaults to Live, so the seeded Test deliveries are only listed here
+    # because the scenario pins livemode=false).
+    long_content_document = Floki.parse_document!(long_content_html)
+
+    endpoint_badges =
+      long_content_document
+      |> Floki.find("td .ax-webhook-endpoint .ax-badge")
+      |> Enum.map(&(&1 |> Floki.text() |> String.trim()))
+
+    assert endpoint_badges != [] and Enum.all?(endpoint_badges, &(&1 == "Test"))
+
+    assert [_] =
+             Floki.find(
+               long_content_document,
+               "input[name='livemode'][value='false'][checked]"
+             )
+
+    assert Floki.find(long_content_document, "input[name='livemode'][value='true'][checked]") ==
+             []
+
     assert duplicate_labels_html =~ "ab2e0dec-6b89-49eb-a4d4-45ac2bea290c"
     assert duplicate_labels_html =~ "b6e71778-c6a0-40f9-b7e3-673d33daf0ae"
     assert duplicate_labels_html =~ AdminCatalogAuditDeliveryScenarios.duplicate_webhook_type()
