@@ -214,6 +214,7 @@ defmodule AccrueAdmin.Live.WebhookLive do
       assigns
       |> assign_new(:replay_preview?, fn -> false end)
       |> assign_new(:replay_verification_preview, fn -> nil end)
+
     assigns = assign(assigns, :payload, if(assigns.webhook, do: payload_for(assigns.webhook)))
 
     ~H"""
@@ -393,7 +394,11 @@ defmodule AccrueAdmin.Live.WebhookLive do
         end
 
       if delay do
-        assign(socket, :activity_refresh_timer, Process.send_after(self(), :refresh_webhook_activity, delay))
+        assign(
+          socket,
+          :activity_refresh_timer,
+          Process.send_after(self(), :refresh_webhook_activity, delay)
+        )
       else
         socket
       end
@@ -728,8 +733,14 @@ defmodule AccrueAdmin.Live.WebhookLive do
 
     %{
       id: "webhook-attempt-#{job.id}",
-      title: if(queued?, do: "Delivery queued", else: "Attempt #{job.attempt || 1} of #{job.max_attempts || 25}"),
-      at: job.discarded_at || job.completed_at || job.cancelled_at || job.attempted_at || job.inserted_at,
+      title:
+        if(queued?,
+          do: "Delivery queued",
+          else: "Attempt #{job.attempt || 1} of #{job.max_attempts || 25}"
+        ),
+      at:
+        job.discarded_at || job.completed_at || job.cancelled_at || job.attempted_at ||
+          job.inserted_at,
       body: if(queued?, do: "Waiting to run", else: humanize(job.state || "available")),
       tone: attempt_tone(job.state),
       details_label: "Attempt details",
@@ -791,7 +802,17 @@ defmodule AccrueAdmin.Live.WebhookLive do
         {"Actor ID", event.actor_id},
         {"Subject ID", subject_id}
       ],
-      json: Map.take(event, [:id, :type, :actor_type, :actor_id, :subject_type, :subject_id, :caused_by_webhook_event_id, :inserted_at])
+      json:
+        Map.take(event, [
+          :id,
+          :type,
+          :actor_type,
+          :actor_id,
+          :subject_type,
+          :subject_id,
+          :caused_by_webhook_event_id,
+          :inserted_at
+        ])
     }
   end
 

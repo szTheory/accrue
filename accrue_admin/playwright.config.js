@@ -6,9 +6,9 @@ const baseURL = `http://127.0.0.1:${port}`;
 const outputDir = process.env.PLAYWRIGHT_OUTPUT_DIR || "test-results";
 
 // Specs the default browser projects must never load: the Phase 211 visual gate runs only
-// under `visual-desktop`, and the Phase 252/253 lab specs run only under the launcher-owned
-// playwright.phase252.config.js (they need a disposable lab server identity and throw at
-// import time without it, which would otherwise crash the whole default listing).
+// under `visual-desktop`, while the Phase 252/253/257 lab specs use the launcher-owned
+// disposable-server flow and write phase-specific evidence. Without that identity, the
+// specs throw at import time and crash the ordinary default listing.
 const LAUNCHER_OWNED_AND_VISUAL_SPECS = [
   /admin-visual-regression-phase211\.spec\.js/,
   /subscription-visual-phase254\.spec\.js/,
@@ -16,7 +16,9 @@ const LAUNCHER_OWNED_AND_VISUAL_SPECS = [
   /subscription-compositions-phase253\.spec\.js/,
   /subscription-compositions-reconcile-phase254\.spec\.js/,
   /subscription-design-phase254\.spec\.js/,
-  /phase252-review\.spec\.js/
+  /phase252-review\.spec\.js/,
+  /admin-commercial-recovery-phase25710\.spec\.js/,
+  /admin-commercial-route-phase25712\.spec\.js/
 ];
 
 module.exports = defineConfig({

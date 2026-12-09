@@ -150,4 +150,4 @@ This Admin theme policy is separate from `branding[:theme]`, which continues to
 control the customer Portal. To opt into the package-owned Accrue Admin identity,
 use `admin_branding: [profile: :accrue]`. The compatibility matrix, explicit
 override rules, packaged assets, and token-pair contrast evidence are documented
-in the [Admin brand profile guide](../../accrue_admin/guides/admin-brand-profile.md).
+in the [Admin brand profile guide](https://github.com/szTheory/accrue/blob/main/accrue_admin/guides/admin-brand-profile.md).

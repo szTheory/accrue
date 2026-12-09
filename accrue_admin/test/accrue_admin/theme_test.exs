@@ -118,7 +118,7 @@ defmodule AccrueAdmin.ThemeTest do
       })
 
     assert html =~ "Dark theme set by host"
-    refute html =~ ~s(role="radiogroup")
+    refute html =~ ~s(aria-label="Color theme")
   end
 
   test "brand plug can keep admin chrome separate from customer billing branding" do

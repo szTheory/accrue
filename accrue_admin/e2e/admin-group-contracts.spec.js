@@ -475,7 +475,8 @@ async function assertRepresentativeRoute(page, route) {
 
   if (route.category === "detail") {
     await expect(groupLocator(page, "detail-header-metadata-actions").first()).toBeVisible();
-    await expect(page.getByRole("heading", { name: /Invoice/i }).first()).toBeVisible();
+    const invoiceId = decodeURIComponent(route.path.split("/").filter(Boolean).at(-1));
+    await expect(page.getByRole("heading", { name: invoiceId, exact: true })).toBeVisible();
     return;
   }
 
