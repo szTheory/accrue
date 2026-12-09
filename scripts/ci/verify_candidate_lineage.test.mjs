@@ -6,6 +6,16 @@ import test from "node:test";
 import { spawnSync } from "node:child_process";
 import { BASE, CANDIDATE, ROOT, LEDGER, canonical, checkEvidence, collectChanges, digest, fullSha, loadLedger, parseNameStatus, safeReference, tuple, validateCompletion, validateLedger } from "./verify_candidate_lineage.mjs";
 
+// The 273 ledger snapshots the original, unfiltered candidate. A filtered release PR rewrites
+// commit identities and omits most .planning content, so that history is absent there. Tests that
+// need it are skipped LOUDLY when it is absent, and fail (not skip) when REQUIRE_HISTORY=1 -- the
+// local release gate, which runs in the unfiltered repository, must set it. Corruption tests need
+// it too: without the pinned history validateLedger throws for the wrong reason and would pass vacuously.
+const PINNED_HISTORY_PRESENT = spawnSync("git", ["-C", ROOT, "cat-file", "-e", `${CANDIDATE}^{commit}`], { shell: false }).status === 0;
+const REQUIRE_HISTORY = process.env.REQUIRE_HISTORY === "1";
+const HISTORY_SKIP = `pinned candidate ${CANDIDATE.slice(0, 12)} is not in this checkout (filtered history); set REQUIRE_HISTORY=1 in the unfiltered local release gate`;
+const historyTest = (name, fn) => (PINNED_HISTORY_PRESENT || REQUIRE_HISTORY) ? test(name, fn) : test(name, { skip: HISTORY_SKIP }, fn);
+
 const tempRoots = new Set();
 function withTemp(fn) {
   const dir = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "accrue-phase273-control-"));
@@ -68,7 +78,7 @@ test("parser rejects malformed records and accepts Git's zero-padded rename scor
   for (const value of [undefined, "", "HEAD", BASE.slice(0, 12), `${BASE};touch x`, BASE.toUpperCase()]) assert.throws(() => fullSha(value), /full lowercase SHA/);
 });
 
-test("an explicit CLI check still rejects a retargeted ledger when NODE_TEST_CONTEXT is set", () => withTemp((dir) => {
+historyTest("an explicit CLI check still rejects a retargeted ledger when NODE_TEST_CONTEXT is set", () => withTemp((dir) => {
   const runCheck = (ledger) => spawnSync(process.execPath, ["scripts/ci/verify_candidate_lineage.mjs", "--check", ledger], {
     cwd: ROOT,
     env: { ...process.env, NODE_TEST_CONTEXT: "1" },
@@ -152,13 +162,13 @@ test("immutable milestone proof survives unrelated bookkeeping and rejects alter
   assert.throws(() => checkEvidence(dir, { ...evidence, revision: later }), /digest mismatch/);
 }));
 
-test("full clean ledger validates against pinned source after later checkout commits", () => {
+historyTest("full clean ledger validates against pinned source after later checkout commits", () => {
   const result = validateLedger(clean);
   assert.equal(result.package_changes, 407); assert.equal(result.repository_changes, 9415);
   assert.equal(result.candidate, CANDIDATE);
 });
 
-test("complete ledger rejects each meaningful corruption", async (t) => {
+historyTest("complete ledger rejects each meaningful corruption", async (t) => {
   for (const [name, mutate] of cases) await t.test(name, () => {
     let subject = clone(); const result = mutate(subject); if (result === null) subject = result;
     assert.throws(() => validateLedger(subject), `corruption accepted: ${name}`);
@@ -168,7 +178,7 @@ test("complete ledger rejects each meaningful corruption", async (t) => {
 function cli(subject) {
   return spawnSync(process.execPath, [path.join(ROOT, "scripts/ci/verify_candidate_lineage.mjs"), "--check", subject], { cwd: ROOT, env: { ...process.env, NODE_TEST_CONTEXT: "" }, encoding: "utf8", timeout: 10_000, maxBuffer: 1_000_000 });
 }
-test("real CLI accepts disposable clean copies, rejects corrupted/partial JSON and remains read-only", () => withTemp((dir) => {
+historyTest("real CLI accepts disposable clean copies, rejects corrupted/partial JSON and remains read-only", () => withTemp((dir) => {
   const subject = path.join(dir, "subject.json"); fs.writeFileSync(subject, JSON.stringify(clean));
   const before = fs.readFileSync(subject), canonicalBefore = fs.readFileSync(ledgerPath);
   const accepted = cli(subject); assert.equal(accepted.status, 0, accepted.stderr); assert.match(accepted.stdout, /candidate lineage: PASS/);
