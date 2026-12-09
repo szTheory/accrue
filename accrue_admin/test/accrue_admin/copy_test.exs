@@ -549,24 +549,24 @@ defmodule AccrueAdmin.CopyTest do
       ],
       "lib/accrue_admin/live/webhook_live.ex" => [
         "Copy.Locked.replay_blocked()",
-        "Copy.webhook_replay_unavailable_status(webhook.status)"
+        "Copy.webhook_replay_unavailable_status(@webhook.status)"
       ],
       "lib/accrue_admin/live/connect_account_live.ex" => [
         "Copy.action_hidden_context(",
         "AccrueAdmin.Copy.Connect.connect_account_provider_snapshot_note()"
       ],
       "lib/accrue_admin/live/subscription_live.ex" => [
-        "Copy.action_hidden_context(",
+        "Copy.action_hidden_object_context(",
         "Copy.resource_state_copy(:subscriptions",
-        "Copy.resource_state_copy(:dunning"
+        "Copy.dunning_empty_state_body()"
       ],
       "lib/accrue_admin/live/coupon_live.ex" => [
         "AccrueAdmin.Copy.coupon_detail_promotion_codes_description()",
         "AccrueAdmin.Copy.coupon_detail_promotion_codes_empty()"
       ],
       "lib/accrue_admin/live/promotion_code_live.ex" => [
-        "AccrueAdmin.Copy.resource_state_copy(:promotion_codes",
-        "AccrueAdmin.Copy.resource_state_copy(:coupons"
+        "Copy.PromotionCode.promotion_code_coupon_unavailable(",
+        "Copy.PromotionCode.promotion_code_status_unknown()"
       ],
       "lib/accrue_admin/live/event_live.ex" => [
         "Copy.event_detail_related_resources_empty()",

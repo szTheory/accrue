@@ -1423,8 +1423,12 @@ defmodule AccrueAdmin.Copy do
   def step_up_error(:expired_code),
     do: "That code has expired. Enter the new code from your authenticator app."
 
-  def step_up_error(:invalid_password), do: "That password is incorrect. Try again."
-  def step_up_error(:invalid_assertion), do: "The security key could not be verified. Try again."
+  def step_up_error(:invalid_password),
+    do: "That password is incorrect. Check it and enter it again."
+
+  def step_up_error(:invalid_assertion),
+    do: "The security key could not be verified. Use the key again."
+
   def step_up_error(reason) when is_binary(reason), do: reason
   def step_up_error(reason), do: "Step-up verification failed: #{inspect(reason)}"
 
