@@ -168,8 +168,16 @@ defmodule AccrueAdmin.Dev.ComponentGroupRegistryTest do
     assert detail_html =~ "Owner scope"
     assert detail_html =~ "Open invoices"
     assert detail_html =~ "Review subscription"
-    assert detail_html =~ ~s(<dt class="ax-field-label">Owner scope</dt>)
-    assert detail_html =~ ~s(<dd class="ax-field-value">platform-demo</dd>)
+
+    # Compare parsed label/value pairs rather than raw markup so attribute
+    # whitespace in the shared Detail field template cannot break the contract.
+    fields =
+      for field <- Floki.find(detail, ".ax-field-list .ax-field") do
+        {field |> Floki.find("dt.ax-field-label") |> Floki.text() |> String.trim(),
+         field |> Floki.find("dd.ax-field-value") |> Floki.text() |> String.trim()}
+      end
+
+    assert {"Owner scope", "platform-demo"} in fields
     assert Floki.find(detail, "a.ax-button, button.ax-button") != []
   end
 
