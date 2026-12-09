@@ -11,11 +11,16 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import test from "node:test";
 import { isMainModule } from "./main_module.mjs";
 
 const fail = (message) => { throw new Error(`ci script contract: FAIL: ${message}`); };
+// Small bounded overlap cuts verifier wall time without combining file results
+// or sharing a process's NODE_TEST_CONTEXT and TAP output.
+const NON_VACUITY_CONCURRENCY = 2;
+const NON_VACUITY_FILE_TIMEOUT_MS = 150_000;
+const NON_VACUITY_MAX_BUFFER = 20_000_000;
 
 // D-32 assertion (3): the cohort floor is a live-measured, committed,
 // non-zero integer -- re-measured via `git ls-files 'scripts/ci/*.mjs' |
@@ -180,18 +185,110 @@ export function assertGuardCoverage(files, exemptions = ARCHIVED_EVIDENCE_VERIFI
   }
 }
 
-// D-32 assertion (1) + D-33: spawns `node --test --test-reporter=tap` per
-// cohort file, requires exit 0, and requires at least one TAP line whose
-// name is not the file's own invocation path -- the non-vacuity signature a
-// file with zero real `test()` registrations cannot produce (node:test
-// treats a guard-less or test-less direct invocation as one implicit test
-// named after the file itself).
-export function assertNonVacuity(files, exemptions = ARCHIVED_EVIDENCE_VERIFIER_EXEMPTIONS) {
+// D-32 assertion (1) + D-33: runs an independent `node --test
+// --test-reporter=tap` process per cohort file with bounded concurrency,
+// requires exit 0, and requires a TAP test name beyond the file's implicit
+// invocation entry. Per-file output prevents a neighboring file from hiding
+// a vacuous script.
+function signalTestProcess(child, signal) {
+  if (process.platform !== "win32" && child.pid) {
+    try {
+      process.kill(-child.pid, signal);
+      return;
+    } catch {
+      // Fall back to the direct child if process-group signaling is unavailable.
+    }
+  }
+  try { child.kill(signal); } catch {}
+}
+
+function runNonVacuityTest(file, childEnv) {
+  return new Promise((resolve) => {
+    let child;
+    let spawnError = null;
+    let outputLimit = null;
+    let timedOut = false;
+    let timeoutTimer;
+    let killTimer;
+    const stdout = [];
+    const stderr = [];
+    const byteCounts = { stdout: 0, stderr: 0 };
+
+    const finish = (status, signal) => {
+      clearTimeout(timeoutTimer);
+      clearTimeout(killTimer);
+      resolve({
+        status,
+        signal,
+        spawnError,
+        outputLimit,
+        timedOut,
+        stdout: Buffer.concat(stdout).toString("utf8"),
+        stderr: Buffer.concat(stderr).toString("utf8")
+      });
+    };
+
+    try {
+      child = spawn(process.execPath, ["--test", "--test-reporter=tap", file.spawnPath], {
+        cwd: file.cwd,
+        env: childEnv,
+        shell: false,
+        detached: process.platform !== "win32",
+        stdio: ["ignore", "pipe", "pipe"]
+      });
+    } catch (error) {
+      spawnError = error.code || "unknown";
+      finish(null, null);
+      return;
+    }
+
+    const collect = (stream, name, chunks) => {
+      stream.on("data", (chunk) => {
+        if (outputLimit) return;
+        byteCounts[name] += chunk.length;
+        if (byteCounts[name] > NON_VACUITY_MAX_BUFFER) {
+          outputLimit = name;
+          signalTestProcess(child, "SIGTERM");
+          killTimer = setTimeout(() => signalTestProcess(child, "SIGKILL"), 5_000);
+          return;
+        }
+        chunks.push(chunk);
+      });
+    };
+    collect(child.stdout, "stdout", stdout);
+    collect(child.stderr, "stderr", stderr);
+    child.once("error", (error) => { spawnError = error.code || "unknown"; });
+    child.once("close", finish);
+
+    timeoutTimer = setTimeout(() => {
+      timedOut = true;
+      signalTestProcess(child, "SIGTERM");
+      killTimer = setTimeout(() => signalTestProcess(child, "SIGKILL"), 5_000);
+    }, NON_VACUITY_FILE_TIMEOUT_MS);
+  });
+}
+
+async function mapWithConcurrency(items, concurrency, work) {
+  if (!Number.isInteger(concurrency) || concurrency < 1) throw new RangeError("concurrency must be a positive integer");
+  const results = new Array(items.length);
+  let nextIndex = 0;
+  const workerCount = Math.min(concurrency, items.length);
+  await Promise.all(Array.from({ length: workerCount }, async () => {
+    while (nextIndex < items.length) {
+      const index = nextIndex;
+      nextIndex += 1;
+      results[index] = await work(items[index], index);
+    }
+  }));
+  return results;
+}
+
+export async function assertNonVacuity(files, exemptions = ARCHIVED_EVIDENCE_VERIFIER_EXEMPTIONS) {
   if (!Array.isArray(files) || files.length === 0) fail("non-vacuity was asked to inspect zero files");
   const exempt = assertArchivedExemptions(files, exemptions);
   const offenders = [];
-  for (const file of files) {
-    if (exempt.has(file.relativePath)) continue;
+  const runnable = files.filter((file) => !exempt.has(file.relativePath));
+  const outcomes = await mapWithConcurrency(runnable, NON_VACUITY_CONCURRENCY, async (file) => {
     // NODE_TEST_CONTEXT must NOT propagate to the spawned child: this
     // verifier itself may be running under `node --test` (e.g. its own
     // self-test), and node:test's recursion guard treats the mere PRESENCE
@@ -202,18 +299,20 @@ export function assertNonVacuity(files, exemptions = ARCHIVED_EVIDENCE_VERIFIER_
     // blanked, to actually clear that state.
     const childEnv = { ...process.env };
     delete childEnv.NODE_TEST_CONTEXT;
-    const result = spawnSync(process.execPath, ["--test", "--test-reporter=tap", file.spawnPath], {
-      cwd: file.cwd,
-      encoding: "utf8",
-      // scripts/ci/phase229_gap_closure.test.mjs's own bounded ceiling is
-      // 120s (232-02 D-31); give every cohort file the same headroom so a
-      // slow-but-legitimate file is never mistaken for a hung one.
-      timeout: 150_000,
-      maxBuffer: 20_000_000,
-      env: childEnv
-    });
-    if (result.error || result.status !== 0) {
-      offenders.push(`${file.relativePath} (exit ${result.status ?? "spawn error"})`);
+    return { file, result: await runNonVacuityTest(file, childEnv) };
+  });
+  for (const { file, result } of outcomes) {
+    if (result.timedOut) {
+      offenders.push(`${file.relativePath} (timed out after ${NON_VACUITY_FILE_TIMEOUT_MS}ms)`);
+      continue;
+    }
+    if (result.outputLimit) {
+      offenders.push(`${file.relativePath} (${result.outputLimit} exceeded ${NON_VACUITY_MAX_BUFFER} byte limit)`);
+      continue;
+    }
+    if (result.spawnError || result.status !== 0) {
+      const detail = result.spawnError ? `spawn error ${result.spawnError}` : `exit ${result.status ?? "unknown"}`;
+      offenders.push(`${file.relativePath} (${detail})`);
       continue;
     }
     const names = [...(result.stdout || "").matchAll(/^(?:ok|not ok) \d+ - (.+)$/gm)].map((match) => match[1].trim());
@@ -232,11 +331,11 @@ function cohortFiles(repo, cohort) {
   }));
 }
 
-export function verifyFixtures() {
+export async function verifyFixtures() {
   const NO_EXEMPT = new Map();
-  function withScratch(fn) {
+  async function withScratch(fn) {
     const dir = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "gsd-ci-script-contract-"));
-    try { return fn(dir); } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+    try { return await fn(dir); } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   }
 
   const MAIN_MODULE_STUB = [
@@ -254,7 +353,7 @@ export function verifyFixtures() {
 
   // Scenario 1: a conforming file (guard imported, one real named test)
   // passes both --require-guard-coverage and --require-non-vacuity.
-  withScratch((dir) => {
+  await withScratch(async (dir) => {
     write(dir, "main_module.mjs", MAIN_MODULE_STUB);
     const conforming = write(dir, "conforming.mjs", [
       'import test from "node:test";',
@@ -269,13 +368,13 @@ export function verifyFixtures() {
       ""
     ].join("\n"));
     assert.doesNotThrow(() => assertGuardCoverage([conforming], NO_EXEMPT), "a conforming file passes guard coverage");
-    assert.doesNotThrow(() => assertNonVacuity([conforming], NO_EXEMPT), "a conforming file passes non-vacuity");
+    await assert.doesNotReject(() => assertNonVacuity([conforming], NO_EXEMPT), "a conforming file passes non-vacuity");
   });
 
   // Scenario 2: a synthetic file whose only test name equals its own path
   // (zero real registrations) fails --require-non-vacuity, naming the file
   // and the word vacuity.
-  withScratch((dir) => {
+  await withScratch(async (dir) => {
     write(dir, "main_module.mjs", MAIN_MODULE_STUB);
     const vacuous = write(dir, "vacuous.mjs", [
       'import { isMainModule } from "./main_module.mjs";',
@@ -286,12 +385,12 @@ export function verifyFixtures() {
       ""
     ].join("\n"));
     assert.doesNotThrow(() => assertGuardCoverage([vacuous], NO_EXEMPT), "a guard-importing file still passes guard coverage");
-    assert.throws(() => assertNonVacuity([vacuous], NO_EXEMPT), /vacuous\.mjs.*vacuity/s);
+    await assert.rejects(() => assertNonVacuity([vacuous], NO_EXEMPT), /vacuous\.mjs.*vacuity/s);
   });
 
   // Scenario 3: a synthetic CLI file with no isMainModule import and no
   // *.test.mjs suffix fails --require-guard-coverage, naming the file.
-  withScratch((dir) => {
+  await withScratch(async (dir) => {
     const guardless = write(dir, "guardless.mjs", 'console.log("hi");\n');
     assert.throws(() => assertGuardCoverage([guardless], NO_EXEMPT), /guardless\.mjs/);
   });
@@ -302,7 +401,7 @@ export function verifyFixtures() {
   // naming the file and the try/catch requirement. Without this scenario the
   // guard-coverage check regresses to "the import statement is present",
   // which is what let six real offenders through in phase 232.
-  withScratch((dir) => {
+  await withScratch(async (dir) => {
     write(dir, "main_module.mjs", MAIN_MODULE_STUB);
     const bare = write(dir, "bare_guard.mjs", [
       'import { isMainModule } from "./main_module.mjs";',
@@ -317,7 +416,7 @@ export function verifyFixtures() {
   // test genuinely fails (non-zero exit) fails --require-non-vacuity,
   // naming the file and its exit code -- distinct from the vacuity
   // message, since this file is NOT vacuous, it is broken.
-  withScratch((dir) => {
+  await withScratch(async (dir) => {
     write(dir, "main_module.mjs", MAIN_MODULE_STUB);
     const failing = write(dir, "failing.mjs", [
       'import test from "node:test";',
@@ -330,8 +429,22 @@ export function verifyFixtures() {
       "}",
       ""
     ].join("\n"));
+    const alsoFailing = write(dir, "also_failing.mjs", [
+      'import test from "node:test";',
+      'import assert from "node:assert/strict";',
+      'import { isMainModule } from "./main_module.mjs";',
+      "let entry = false;",
+      "try { entry = isMainModule(import.meta.url); } catch { entry = false; }",
+      "if (entry && process.env.NODE_TEST_CONTEXT) {",
+      '  test("a second deliberately failing assertion", () => assert.equal(2, 3));',
+      "}",
+      ""
+    ].join("\n"));
     assert.doesNotThrow(() => assertGuardCoverage([failing], NO_EXEMPT), "a guard-importing file still passes guard coverage");
-    assert.throws(() => assertNonVacuity([failing], NO_EXEMPT), /failing\.mjs \(exit \d+\)/);
+    await assert.rejects(
+      () => assertNonVacuity([failing, alsoFailing], NO_EXEMPT),
+      /failing\.mjs \(exit 1\).*also_failing\.mjs \(exit 1\)/s
+    );
   });
 
   // Scenario 5: a cohort whose live file count is below the committed floor
@@ -344,17 +457,17 @@ export function verifyFixtures() {
   // Scenarios 6-11: archived-evidence exemption map negative controls.
   const sha = (text) => crypto.createHash("sha256").update(text).digest("hex");
   const FROZEN = 'console.log("frozen cli");\n';
-  withScratch((dir) => {
+  await withScratch(async (dir) => {
     const frozen = write(dir, "frozen.mjs", FROZEN);
     const map = new Map([["frozen.mjs", { reason: "receipt-pinned fixture", sha256: sha(FROZEN) }]]);
     // 6: a pinned exempt file passes both checks (it would otherwise fail both).
     assert.throws(() => assertGuardCoverage([frozen], NO_EXEMPT), /frozen\.mjs/);
     assert.doesNotThrow(() => assertGuardCoverage([frozen], map), "pinned exemption skips guard coverage");
-    assert.doesNotThrow(() => assertNonVacuity([frozen], map), "pinned exemption skips non-vacuity");
+    await assert.doesNotReject(() => assertNonVacuity([frozen], map), "pinned exemption skips non-vacuity");
     // 7: an edited file fails the sha pin.
     fs.writeFileSync(frozen.absolutePath, FROZEN + "// edited\n");
     assert.throws(() => assertGuardCoverage([frozen], map), /frozen\.mjs.*sha256 mismatch/);
-    assert.throws(() => assertNonVacuity([frozen], map), /sha256 mismatch/);
+    await assert.rejects(() => assertNonVacuity([frozen], map), /sha256 mismatch/);
     // 10: an unlisted CLI file still fails while another is exempt.
     fs.writeFileSync(frozen.absolutePath, FROZEN);
     const other = write(dir, "other.mjs", 'console.log("x");\n');
@@ -367,7 +480,7 @@ export function verifyFixtures() {
       assert.throws(() => assertGuardCoverage([frozen], bad), /empty reason/);
     }
   });
-  withScratch((dir) => {
+  await withScratch(async (dir) => {
     write(dir, "main_module.mjs", MAIN_MODULE_STUB);
     const SRC = [
       'import { isMainModule } from "./main_module.mjs";',
@@ -409,9 +522,9 @@ function assertExpectedRepository(repo, expectedRepository) {
   }
 }
 
-function main() {
+async function main() {
   const parsed = options(process.argv.slice(2));
-  if (parsed.flags.has("fixtures")) { verifyFixtures(); console.log("ci script contract fixtures: PASS"); return; }
+  if (parsed.flags.has("fixtures")) { await verifyFixtures(); console.log("ci script contract fixtures: PASS"); return; }
   const expectedRepository = parsed.values["expected-repository"];
   if (!expectedRepository) fail("--expected-repository is required");
   const repo = parsed.values.repo || process.cwd();
@@ -425,7 +538,7 @@ function main() {
   }
   const files = cohortFiles(repo, cohort);
   if (parsed.flags.has("require-guard-coverage")) assertGuardCoverage(files);
-  if (parsed.flags.has("require-non-vacuity")) assertNonVacuity(files);
+  if (parsed.flags.has("require-non-vacuity")) await assertNonVacuity(files);
 
   const requestedStrictFlags = [...BOOLEAN_FLAGS].filter((flag) => flag !== "fixtures" && parsed.flags.has(flag)).sort();
   const suffix = requestedStrictFlags.length
@@ -447,11 +560,22 @@ try {
 }
 if (invokedAsEntrypoint && process.env.NODE_TEST_CONTEXT) {
   test("ci script contract fixtures pass every negative control", () => verifyFixtures());
+  test("non-vacuity worker scheduler respects its two-worker limit", async () => {
+    let active = 0;
+    let maximum = 0;
+    const results = await mapWithConcurrency([0, 1, 2, 3], 2, async (value) => {
+      active += 1;
+      maximum = Math.max(maximum, active);
+      await new Promise((resolve) => setTimeout(resolve, value === 0 ? 30 : 5));
+      active -= 1;
+      return value * 2;
+    });
+    assert.equal(maximum, 2);
+    assert.deepEqual(results, [0, 2, 4, 6]);
+  });
 } else if (invokedAsEntrypoint) {
-  try {
-    main();
-  } catch (error) {
+  main().catch((error) => {
     console.error(error.message.startsWith("ci script contract:") ? error.message : `ci script contract: FAIL: ${error.message}`);
     process.exitCode = 1;
-  }
+  });
 }
