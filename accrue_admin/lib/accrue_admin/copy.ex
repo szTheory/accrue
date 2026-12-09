@@ -751,7 +751,6 @@ defmodule AccrueAdmin.Copy do
   end
 
   def page_state_copy(:filtered_empty, opts) do
-    resource = option(opts, :resource, "billing records")
     owner_scope = option(opts, :owner_scope, "the active organization")
 
     %{

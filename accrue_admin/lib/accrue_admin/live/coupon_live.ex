@@ -69,6 +69,7 @@ defmodule AccrueAdmin.Live.CouponLive do
      |> assign(:return_label, destination.label)}
   end
 
+  @impl true
   def handle_event("retry_read", _params, socket) do
     case read_coupon(socket.assigns.coupon_id) do
       {:ok, coupon, codes} ->

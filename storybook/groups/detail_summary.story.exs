@@ -10,10 +10,6 @@ defmodule AccrueAdmin.Storybook.Groups.DetailSummary do
   def template, do: PreviewSurface.variation_template(width: :full)
   def layout, do: :one_column
 
-  def doc do
-    "Place record actions in the same row below the facts, whether there is one action or several."
-  end
-
   def variations do
     [
       %Variation{
@@ -75,6 +71,7 @@ defmodule AccrueAdmin.Storybook.Groups.DetailSummary do
   attr(:fields, :list, required: true)
   attr(:actions, :list, default: [])
 
+  @doc "Place record actions in the same row below the facts, whether there is one action or several."
   def detail_summary(assigns) do
     ~H"""
     <Detail.summary_card title={@title}>

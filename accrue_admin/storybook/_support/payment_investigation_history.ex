@@ -13,7 +13,10 @@ defmodule AccrueAdmin.Storybook.PaymentInvestigationHistory do
   alias AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios
   alias AccrueAdmin.Storybook.PaymentPageScenarios
 
+  @impl true
   defdelegate decode_filter(params), to: Charges
+
+  @impl true
   defdelegate encode_filter(filter), to: Charges
 
   def owner_scope do

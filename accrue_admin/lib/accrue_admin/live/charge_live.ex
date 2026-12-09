@@ -570,7 +570,10 @@ defmodule AccrueAdmin.Live.ChargeLive do
     assigns =
       assign(assigns,
         confirm_label:
-          if(assigns.dispatching?, do: "Submitting refund…", else: Copy.charge_refund_confirm_label()),
+          if(assigns.dispatching?,
+            do: "Submitting refund…",
+            else: Copy.charge_refund_confirm_label()
+          ),
         blocked?: assigns.disabled? or assigns.dispatching?
       )
 
@@ -742,7 +745,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
 
       <.dynamic_tag
         tag_name={if @preview && !@editable_preview?, do: "div", else: "form"}
-        method={if @editable_preview?, do: "dialog"}
+        {if @editable_preview?, do: %{method: "dialog"}, else: %{}}
         id={"charge-refund-form" <> @id_suffix}
         phx-submit={if !@preview, do: "submit_refund"}
         class="ax-stack-md"
@@ -1391,14 +1394,23 @@ defmodule AccrueAdmin.Live.ChargeLive do
   attr(:activity_href, :string, required: true)
 
   defp refund_feedback(assigns) do
-    amount = money_text(assigns.outcome.requested_amount_minor, assigns.outcome.requested_currency)
+    amount =
+      money_text(assigns.outcome.requested_amount_minor, assigns.outcome.requested_currency)
 
     {kind, message} =
       case assigns.outcome.kind do
-        :created -> {:success, "#{amount} refund succeeded."}
-        :pending -> {:info, "The payment processor is still processing the #{amount} refund."}
-        :declined -> {:error, "The payment processor declined the #{amount} refund."}
-        :unconfirmed -> {:warning, "We couldn’t confirm whether the payment processor accepted the #{amount} refund."}
+        :created ->
+          {:success, "#{amount} refund succeeded."}
+
+        :pending ->
+          {:info, "The payment processor is still processing the #{amount} refund."}
+
+        :declined ->
+          {:error, "The payment processor declined the #{amount} refund."}
+
+        :unconfirmed ->
+          {:warning,
+           "We couldn’t confirm whether the payment processor accepted the #{amount} refund."}
       end
 
     assigns =
