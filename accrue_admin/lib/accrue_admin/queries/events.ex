@@ -304,19 +304,19 @@ defmodule AccrueAdmin.Queries.Events do
 
   defp subject_record_available?(available_ids, id) do
     case Ecto.UUID.cast(id) do
-      {:ok, uuid} -> MapSet.member?(available_ids, uuid)
+      {:ok, uuid} -> Map.has_key?(available_ids, uuid)
       :error -> false
     end
   end
 
-  defp existing_record_ids(_queryable, []), do: MapSet.new()
+  defp existing_record_ids(_queryable, []), do: %{}
 
   defp existing_record_ids(queryable, ids) do
     queryable
     |> where([record], record.id in ^ids)
     |> select([record], record.id)
     |> Repo.all()
-    |> MapSet.new()
+    |> Map.new(&{&1, true})
   end
 
   defp select_event_rows(query) do

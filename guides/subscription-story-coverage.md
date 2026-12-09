@@ -173,7 +173,7 @@ Frozen baseline at `38322237bf42d42b6f7a0ad2070936f086b175fd`: 6 canonical and c
 - `accrue_admin/lib/accrue_admin/router.ex` — `e9d7b90fdfaa5770c69a89b578cc68dd167400455cc605f21bf5298dd1db35b9`
 - `accrue_admin/storybook/_support/subscription_collection.ex` — `6c05f9a62aeb273704b1f62dfda45d42f2f409011cb67d9ad842bee2842053db`
 - `accrue_admin/storybook/_support/subscription_compositions_manifest.ex` — `fb6d7aed62df11e683c6812d0d94c902e9ef3f6ea57c888a064497bf4a62868e`
-- `accrue_admin/storybook/_support/subscription_manifest.ex` — `23103546c613acc015dccf94c2b04c9795a2d5bf1814a4ae606307784b797b4b`
+- `accrue_admin/storybook/_support/subscription_manifest.ex` — `c8fff06666a7ad18a732badc26f2d22707f01623af383536d63121959aae34ee`
 - `accrue_admin/storybook/_support/subscription_page_scenarios.ex` — `6a18bf7ebbd976c4cd4ddd9a5dfe104414bddfaf9dfab45e6a338463f86dfd36`
 - `accrue_admin/storybook/_support/subscription_scenarios.ex` — `f2263f03b8b3a094a20745bb10ff3f4cbb2317f337a56408d41c0cebbd7918cb`
 - `accrue_portal/lib/accrue_portal/live/subscription_live.ex` — `c10edb8274d0bade561f8fa6db716c22c7ee6919992194d7701e39535adee372`

@@ -52,13 +52,13 @@ defmodule AccrueAdmin.Storybook.CustomerBillingInvestigationRecords do
     subscription_facts = [subscription_attrs | related_subscription_attrs]
 
     valid_fixture? =
-      MapSet.new(Map.keys(customer_attrs)) == @customer_fields and
+      MapSet.equal?(MapSet.new(Map.keys(customer_attrs)), @customer_fields) and
         Enum.all?(subscription_facts, fn subscription ->
-          MapSet.new(Map.keys(subscription)) == @subscription_fields and
+          MapSet.equal?(MapSet.new(Map.keys(subscription)), @subscription_fields) and
             subscription.customer_id == customer_attrs.id and
             is_list(subscription.items) and subscription.items != [] and
             Enum.all?(subscription.items, fn item ->
-              MapSet.new(Map.keys(item)) == @subscription_item_fields and
+              MapSet.equal?(MapSet.new(Map.keys(item)), @subscription_item_fields) and
                 item.subscription_id == subscription.id
             end)
         end) and

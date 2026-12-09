@@ -854,10 +854,6 @@ defmodule AccrueAdmin.Live.WebhookLive do
     mount_path <> suffix <> "?" <> URI.encode_query(Map.put(params, "org", slug))
   end
 
-  defp scoped_mount_path(mount_path, suffix, _owner_scope, params) when map_size(params) > 0 do
-    mount_path <> suffix <> "?" <> URI.encode_query(params)
-  end
-
   defp scoped_mount_path(mount_path, suffix, _owner_scope, _params), do: mount_path <> suffix
 
   defp payload_for(%WebhookEvent{raw_body: raw_body, data: data}) do

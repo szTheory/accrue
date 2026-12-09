@@ -1951,32 +1951,11 @@ defmodule AccrueAdmin.Live.ChargeLive do
     """
   end
 
-  defp billing_account_name(
-         %{owner_type: "Organization", owner_id: owner_id},
-         %{
-           mode: :organization,
-           organization_id: organization_id,
-           organization_display_name: display_name
-         }
-       )
-       when is_binary(owner_id) and owner_id != "" and owner_id == organization_id and
-              is_binary(display_name) do
-    case String.trim(display_name) do
-      "" -> nil
-      name -> name
-    end
-  end
+  defp charge_owner_summary(%{owner_type: owner_type})
+       when is_binary(owner_type) and owner_type != "",
+       do: owner_type
 
-  defp billing_account_name(_customer, _owner_scope), do: nil
-
-  defp charge_owner_summary(customer), do: charge_owner_summary(customer, nil)
-
-  defp charge_owner_summary(%{owner_type: owner_type} = customer, owner_scope)
-       when is_binary(owner_type) and owner_type != "" do
-    billing_account_name(customer, owner_scope) || owner_type
-  end
-
-  defp charge_owner_summary(_customer, _owner_scope), do: "Owner"
+  defp charge_owner_summary(_customer), do: "Owner"
 
   defp refund_drawer_open?(open?, pending_refund), do: open? || not is_nil(pending_refund)
 
