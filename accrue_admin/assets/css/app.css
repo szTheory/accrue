@@ -1190,11 +1190,11 @@ html.psb[class~="psb:dark"] .psb-sandbox.accrue-admin .ax-shell[data-admin-profi
   text-transform: uppercase;
 }
 
-/* ax-type-exception: align profile group labels with the shared semibold interface-label tier. */
 html.accrue-admin[data-admin-profile="accrue"] .ax-sidebar {
   --ax-sidebar-label-inset: var(--ax-space-xs);
 }
 
+/* ax-type-exception: align profile group labels with the shared semibold interface-label tier. */
 html.accrue-admin[data-admin-profile="accrue"] .ax-sidebar-group-label {
   font-weight: 600;
   white-space: nowrap;
@@ -3145,7 +3145,7 @@ a.ax-kpi-card--linked:focus-visible {
 
 .ax-notice-title {
   font: var(--ax-type-body-sm-font);
-  font-weight: 600;
+  font-weight: 600; /* ax-type-exception: semibold heading within the body-small notice hierarchy. */
 }
 
 .ax-notice-actions {
@@ -4383,7 +4383,7 @@ html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] .ax-button-pri
 
 .ax-filter-chip-bar-compact .ax-filter-chip-key {
   font: inherit;
-  font-weight: 400;
+  font-weight: 400; /* ax-type-exception: keep key text regular inside compact filter chips. */
   margin-inline-end: var(--ax-space-xs);
 }
 
@@ -5444,7 +5444,7 @@ details[open].ax-dropdown .ax-dropdown-panel {
 .ax-data-table-grid .ax-link.ax-billing-subject-action,
 .ax-data-table-card .ax-link.ax-billing-subject-action {
   color: var(--ax-accent-readable);
-  font-weight: 600;
+  font-weight: 600; /* ax-type-exception: emphasize the linked billing identity without changing table type size. */
   text-decoration: underline;
   text-decoration-color: var(--ax-accent);
   text-underline-offset: 0.15em;
@@ -7743,7 +7743,7 @@ html:has(.ax-storybook-dialog[open]) {
 
 @media (pointer: coarse) {
   .ax-refund-request :is(.ax-input, .ax-select) {
-    font-size: max(1rem, var(--ax-type-md));
+    font-size: max(1rem, var(--ax-type-md)); /* ax-type-exception: keep touch controls at least 16px to avoid mobile browser zoom. */
   }
 }
 
@@ -7869,7 +7869,7 @@ html:has(.ax-storybook-dialog[open]) {
   font: var(--ax-type-label-sm-font);
   color: var(--ax-muted);
   text-transform: none;
-  letter-spacing: normal;
+  letter-spacing: normal; /* ax-type-exception: avoid label tracking on sentence-case payment field names. */
 }
 
 .ax-payment-overview dd,
@@ -8068,7 +8068,7 @@ html:has(.ax-storybook-dialog[open]) {
 .ax-timeline-compact .ax-timeline-header .ax-label {
   min-block-size: 0;
   font: var(--ax-type-body-sm-font);
-  font-weight: 500;
+  font-weight: 500; /* ax-type-exception: medium compact timeline headers retain their body-small size. */
 }
 
 .ax-timeline-compact .ax-timeline-heading > .ax-body {
@@ -9791,7 +9791,7 @@ html.accrue-admin[data-admin-profile="accrue"] .ax-activity-event,
   flex: 1 1 auto;
   min-width: 0;
   font: var(--ax-type-body-md-font);
-  font-weight: 600;
+  font-weight: 600; /* ax-type-exception: keep legacy timeline record labels semibold at body size. */
 }
 html.accrue-admin[data-admin-profile="accrue"] .ax-timeline-record .ax-timeline-header .ax-label,
 .psb-sandbox.accrue-admin .ax-timeline-record .ax-timeline-header .ax-label {
@@ -9893,7 +9893,7 @@ html.accrue-admin[data-admin-profile="accrue"] .ax-timeline-record .ax-timeline-
 .ax-invoice-overview dd {
   margin-block-start: var(--ax-space-2xs);
   font: var(--ax-type-body-font);
-  font-weight: 600;
+  font-weight: 600; /* ax-type-exception: emphasize invoice summary values while preserving body sizing. */
 }
 
 .ax-invoice-balance dd {
