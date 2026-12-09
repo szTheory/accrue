@@ -132,6 +132,9 @@ if Code.ensure_loaded?(AccrueAdmin.Storybook.SubscriptionManifest) do
 
     @storybook_root "/dev/storybook"
     @story_path "/groups/subscription_detail"
+    # Curation records subject the frozen Phase 252 baseline, whose story path predates the
+    # re-nesting of the subscription detail story under /groups; live entries use @story_path.
+    @frozen_story_path "/components/subscription_detail"
 
     def handle_subscription_story_repo_query(event, _measurements, _metadata, owner) do
       if self() == owner, do: send(owner, {:subscription_story_repo_query, event})
@@ -676,7 +679,7 @@ if Code.ensure_loaded?(AccrueAdmin.Storybook.SubscriptionManifest) do
       retired =
         Enum.count(ledger.records, fn record ->
           record.disposition in ["retire", "merge"] and
-            record.subject.story_path == @story_path and record.subject.variation_id != nil
+            record.subject.story_path == @frozen_story_path and record.subject.variation_id != nil
         end)
 
       assert ledger.frozen_baseline.entries == 6
@@ -1156,7 +1159,7 @@ if Code.ensure_loaded?(AccrueAdmin.Storybook.SubscriptionManifest) do
       assert dunning.disposition == "reclassify"
       assert dunning.subject.variation_id == "dunning_active"
       assert dunning.reason =~ "recovery drill open"
-      assert dunning.reason =~ "Dunning row"
+      assert dunning.reason =~ "Payment recovery section"
       assert dunning.reason =~ "retry/campaign-history integrity"
       assert dunning.gap.entry_trigger == "retry/campaign-history integrity"
       assert dunning.survivor == %{kind: "manifest_entry", key: "#{@story_path}||dunning_active"}
@@ -1166,7 +1169,8 @@ if Code.ensure_loaded?(AccrueAdmin.Storybook.SubscriptionManifest) do
 
       removed =
         Enum.count(Map.values(records), fn record ->
-          record.disposition in ["retire", "merge"] and record.subject.story_path == @story_path and
+          record.disposition in ["retire", "merge"] and
+            record.subject.story_path == @frozen_story_path and
             record.subject.variation_id != nil
         end)
 
@@ -1248,7 +1252,24 @@ if Code.ensure_loaded?(AccrueAdmin.Storybook.SubscriptionManifest) do
         assert Map.fetch!(ledger.current.registry, field) >= baseline_count
       end
 
-      assert ledger.current.kitchen_test_digests == ledger.frozen_baseline.kitchen_test_digests
+      # The frozen kitchen digests never move. A kitchen test edited after the baseline must carry
+      # one explicit source-anchored update naming its current digest; an unrecorded edit fails.
+      baseline_digests = ledger.frozen_baseline.kitchen_test_digests
+      current_digests = ledger.current.kitchen_test_digests
+      assert Enum.sort(Map.keys(current_digests)) == Enum.sort(Map.keys(baseline_digests))
+
+      changed =
+        for {path, digest} <- current_digests, digest != Map.fetch!(baseline_digests, path) do
+          path
+        end
+
+      assert Enum.sort(changed) == Enum.map(ledger.current.kitchen_test_updates, & &1.path)
+
+      for update <- ledger.current.kitchen_test_updates do
+        assert update.sha256 == Map.fetch!(current_digests, update.path)
+        assert update.source_commit =~ ~r/\A[0-9a-f]{40}\z/
+        assert update.reason != ""
+      end
 
       # The retired and merged subjects are still checkable against the frozen subjects.
       frozen = Enum.map(ledger.frozen_baseline.subjects, &{&1.story_path, &1.variation_id})

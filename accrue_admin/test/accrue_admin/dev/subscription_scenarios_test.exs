@@ -66,6 +66,9 @@ defmodule AccrueAdmin.SubscriptionScenariosTest do
   alias AccrueAdmin.Storybook.SubscriptionScenarios
 
   @fixed_now ~U[2026-10-25 12:00:00Z]
+  # Curation-ledger subjects pin the frozen Phase 252 baseline path, which predates the re-nesting
+  # of the subscription detail story under /groups.
+  @frozen_story_path "/components/subscription_detail"
 
   setup do
     case Fake.start_link([]) do
@@ -311,7 +314,7 @@ defmodule AccrueAdmin.SubscriptionScenariosTest do
 
     retired = %{
       disposition: "retire",
-      subject: %{story_path: "/groups/subscription_detail", variation_id: "beta"}
+      subject: %{story_path: @frozen_story_path, variation_id: "beta"}
     }
 
     mutated = %{ledger | records: [retired]}
@@ -331,7 +334,7 @@ defmodule AccrueAdmin.SubscriptionScenariosTest do
     retired =
       for record <- ledger.records,
           record.disposition in ["retire", "merge"],
-          record.subject.story_path == "/groups/subscription_detail",
+          record.subject.story_path == @frozen_story_path,
           is_binary(record.subject.variation_id),
           do: record.subject.variation_id
 

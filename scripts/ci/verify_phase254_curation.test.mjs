@@ -73,6 +73,7 @@ test("the committed ledger satisfies every rule against the tree and the frozen 
 test("post-baseline component-kitchen edits retain the frozen digests and require a matching source-anchored update", () => {
   const ledger = readCurationLedger(ROOT);
   assert.deepEqual(ledger.current.kitchen_test_updates.map((update) => update.path), [
+    "accrue_admin/test/accrue_admin/dev/component_group_registry_test.exs",
     "accrue_admin/test/accrue_admin/dev/component_kitchen_live_test.exs",
     "accrue_admin/test/accrue_admin/dev/component_registry_test.exs",
   ]);
