@@ -9,6 +9,7 @@ defmodule AccrueAdmin.MixProject do
   # identity, so a bare `mix test` cannot satisfy them. The lab lanes (and
   # `mix test <path>`) still load them directly; default discovery skips them.
   @lane_owned_tests ~w(
+    test/accrue_admin/dev/storybook_coverage_test.exs
     test/accrue_admin/dev/subscription_compositions_manifest_test.exs
     test/accrue_admin/dev/subscription_manifest_test.exs
     test/accrue_admin/dev/subscription_page_slice_test.exs
