@@ -5,20 +5,28 @@ const port = process.env.ACCRUE_ADMIN_E2E_PORT || "4017";
 const baseURL = `http://127.0.0.1:${port}`;
 const outputDir = process.env.PLAYWRIGHT_OUTPUT_DIR || "test-results";
 
-// Specs the default browser projects must never load: the Phase 211 visual gate runs only
-// under `visual-desktop`, while the Phase 252/253/257 lab specs use the launcher-owned
-// disposable-server flow and write phase-specific evidence. Without that identity, the
-// specs throw at import time and crash the ordinary default listing.
-const LAUNCHER_OWNED_AND_VISUAL_SPECS = [
+// Visual and Phase 252/253 specs have separate owners. Phase 257.10/257.12
+// specs use the default browser project only when the isolated admin-test
+// launcher supplies its lane identity; otherwise keep them out of ordinary
+// listings because they require that identity at import time.
+const SEPARATELY_OWNED_SPECS = [
   /admin-visual-regression-phase211\.spec\.js/,
   /subscription-visual-phase254\.spec\.js/,
   /subscription-stories-phase252\.spec\.js/,
   /subscription-compositions-phase253\.spec\.js/,
   /subscription-compositions-reconcile-phase254\.spec\.js/,
   /subscription-design-phase254\.spec\.js/,
-  /phase252-review\.spec\.js/,
+  /phase252-review\.spec\.js/
+];
+const PHASE257_LAUNCHER_SPECS = [
   /admin-commercial-recovery-phase25710\.spec\.js/,
   /admin-commercial-route-phase25712\.spec\.js/
+];
+const PHASE257_ADMIN_TEST_LANE =
+  process.env.PHASE252_E2E_LANE === "admin-test" && Boolean(process.env.PHASE252_E2E_NONCE);
+const DEFAULT_TEST_IGNORE = [
+  ...SEPARATELY_OWNED_SPECS,
+  ...(!PHASE257_ADMIN_TEST_LANE ? PHASE257_LAUNCHER_SPECS : [])
 ];
 
 module.exports = defineConfig({
@@ -59,12 +67,12 @@ module.exports = defineConfig({
       // The dedicated visual-regression spec runs only under the `visual-desktop`
       // project (below) so it stays out of the default `npm run e2e` run — a
       // missing pixel baseline fails on CI, and the baselines are minted later.
-      testIgnore: LAUNCHER_OWNED_AND_VISUAL_SPECS,
+      testIgnore: DEFAULT_TEST_IGNORE,
       use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 900 } }
     },
     {
       name: "chromium-mobile",
-      testIgnore: LAUNCHER_OWNED_AND_VISUAL_SPECS,
+      testIgnore: DEFAULT_TEST_IGNORE,
       use: { ...devices["Pixel 5"] }
     },
     {

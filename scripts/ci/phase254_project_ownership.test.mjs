@@ -176,6 +176,15 @@ const LAB_CONFIG_ENV = Object.freeze({
   PHASE252_E2E_PARTITION: "12345678",
 });
 
+const PHASE257_LAUNCHER_CONFIG_ENV = Object.freeze({
+  PHASE252_E2E_LANE: "admin-test",
+  PHASE252_E2E_NONCE: "0".repeat(24),
+});
+const PHASE257_LAUNCHER_SPECS = Object.freeze([
+  "admin-commercial-recovery-phase25710.spec.js",
+  "admin-commercial-route-phase25712.spec.js",
+]);
+
 function resolveProjects(config, groupFor) {
   return (config.projects || []).map((project) => ({
     name: project.name,
@@ -187,7 +196,10 @@ function resolveProjects(config, groupFor) {
 
 /** Projects of both real configs, each assigned to an owner group; unknown names fail closed. */
 export function loadRealProjects() {
-  const defaults = loadConfig(path.join(ADMIN_ROOT, "playwright.config.js"));
+  // These Phase 257 specs use the default desktop project when launched by
+  // phase252_lab with its isolated admin-test identity. Load that identity
+  // here so the ownership map reflects their supported execution path.
+  const defaults = loadConfig(path.join(ADMIN_ROOT, "playwright.config.js"), PHASE257_LAUNCHER_CONFIG_ENV);
   const lab = loadConfig(path.join(ADMIN_ROOT, "playwright.phase252.config.js"), LAB_CONFIG_ENV);
   const defaultProjects = resolveProjects(defaults, (name) => {
     const group = DEFAULT_PROJECT_GROUPS[name];
@@ -312,6 +324,37 @@ test("a mounted spec owned by the pure-story lab project is rejected", () => {
 test("a mounted spec owned by a non-lab group is not a pure-story violation", () => {
   const ownership = new Map([[fixturePath("admin-a11y.spec.js"), "default-browser"]]);
   assert.doesNotThrow(() => assertLabSpecsArePure(ownership, () => ({ source: 'request.post("/__e2e__/reset")', imports: [] })));
+});
+
+test("Phase 257 commercial specs require the isolated admin-test launcher", () => {
+  const configPath = path.join(ADMIN_ROOT, "playwright.config.js");
+  const defaultConfig = loadConfig(configPath);
+  const defaultProjects = resolveProjects(defaultConfig, (name) => {
+    const group = DEFAULT_PROJECT_GROUPS[name];
+    if (!group) throw new Error(`default config project ${name} has no owner group; assign one in OWNER_GROUPS`);
+    return group;
+  });
+  for (const name of PHASE257_LAUNCHER_SPECS) {
+    assert.deepEqual(
+      [...ownerGroupsForSpec(path.join(E2E_ROOT, name), defaultProjects)],
+      [],
+      `${name} must stay out of ordinary default browser runs`,
+    );
+  }
+
+  const launcherConfig = loadConfig(configPath, PHASE257_LAUNCHER_CONFIG_ENV);
+  const launcherProjects = resolveProjects(launcherConfig, (name) => {
+    const group = DEFAULT_PROJECT_GROUPS[name];
+    if (!group) throw new Error(`default config project ${name} has no owner group; assign one in OWNER_GROUPS`);
+    return group;
+  });
+  for (const name of PHASE257_LAUNCHER_SPECS) {
+    assert.deepEqual(
+      [...ownerGroupsForSpec(path.join(E2E_ROOT, name), launcherProjects)],
+      ["default-browser"],
+      `${name} must remain runnable through the isolated admin-test launcher`,
+    );
+  }
 });
 
 test("every real e2e spec is owned by exactly one owner group across both Playwright configs", () => {
