@@ -42,10 +42,11 @@ const PHASE257_DETAIL_SURFACES = Object.freeze({
     evidence: "[data-ax-lazy-json] > summary",
   },
   "charge-detail": {
-    identity: "#charge-record-id",
-    copyControls: ["#charge-record-id", "#charge-provider-id"],
+    // The payment heading is the human label; its raw provider ID is the copyable identity.
+    identity: "#charge-provider-id",
+    copyControls: ["#charge-provider-id"],
     action: "[data-ax-primary-action]",
-    evidence: "[data-ax-drill-section='stored-provider-evidence'] > summary",
+    evidence: "[data-role='payment-diagnostics'] > summary",
   },
 });
 const PHASE200_THEME_CASES = Object.freeze([
@@ -287,7 +288,7 @@ test.describe("Phase 200 page-flow final evidence", () => {
     await expect(page.locator(".ax-summary-list")).toContainText("4242");
     await expect(page.locator(".ax-summary-list")).not.toContainText("unmapped");
     await expect(page.locator(".ax-summary-list")).toContainText("active access grants");
-    await page.getByRole("link", { name: "sub_N8rQ4tY6mK2pL9", exact: true }).click();
+    await page.getByRole("link", { name: "View subscription sub_N8rQ4tY6mK2pL9", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/subscriptions/${fixture.subscription_id}`));
     await page.locator('[data-ax-drill-section="provider-record-details"] summary').click();
     const ownerRow = page.locator(".ax-summary-list-row").filter({ has: page.locator("dt", { hasText: /^Billed owner$/ }) });
@@ -551,7 +552,7 @@ async function assertDetailContentFits(page, surfaceName, surface, label) {
   const rootSelector = {
     "customer-detail": ".ax-customer-detail-page",
     "subscription-detail": ".ax-subscription-detail-page",
-    "charge-detail": '.ax-page:has(> section[aria-label="Charge details"])',
+    "charge-detail": ".ax-payment-page",
   }[surfaceName];
   const root = page.locator(rootSelector);
   await expect(root, `${label}: ${surfaceName} root`).toBeVisible();

@@ -102,9 +102,11 @@ async function clickActionTrigger(page, { name, trigger, preferMenu = false }) {
   await item.click();
 }
 
-async function visibleDrawer(page, label) {
-  const drawer = page.locator("#ax-overlay-root [data-presentation='drawer']").first();
-  await expect(drawer, `${label}: drawer`).toBeVisible();
+// Detail drawers (invoice, subscription) present as `drawer`; the payment refund flow is a
+// centered `modal` overlay since the detail redesign. Both mount inside #ax-overlay-root.
+async function visibleDrawer(page, label, presentation = "drawer") {
+  const drawer = page.locator(`#ax-overlay-root [data-presentation='${presentation}']`).first();
+  await expect(drawer, `${label}: ${presentation}`).toBeVisible();
   return drawer;
 }
 
@@ -769,15 +771,13 @@ test.describe("Phase 191 page-flow regression harness", () => {
     const chargeRoute = resolvePhase191Route("charge-detail", fixtureData);
     await login(page, chargeRoute);
     await clickActionTrigger(page, { name: "charge refund", trigger: /Refund charge/i });
-    const chargeDrawer = await visibleDrawer(page, "charge refund");
+    const chargeDrawer = await visibleDrawer(page, "charge refund", "modal");
 
     const refundRowsBefore = await page.locator("text=fee refunded").count();
-    await chargeDrawer.locator("#charge-refund-form").evaluate((form) => form.requestSubmit());
-
-    const confirmPanel = chargeDrawer.locator('[data-role="confirm-panel"]');
-    await expect(confirmPanel).toBeVisible();
-
-    const confirmRefund = chargeDrawer.locator('[data-role="confirm-refund"]');
+    // Redesigned refund flow: the modal form's "Confirm refund" submit goes straight to the
+    // step-up challenge (the intermediate confirm-panel review step is no longer rendered).
+    const confirmRefund = chargeDrawer.locator("#charge-refund-confirm");
+    await expect(confirmRefund).toBeVisible();
     await confirmRefund.focus();
     await confirmRefund.click();
 
@@ -811,7 +811,8 @@ test.describe("Phase 191 page-flow regression harness", () => {
     const fixtureData = await seedPhase191Matrix(request);
     await login(page, "/billing/customers");
 
-    const search = page.locator('input[type="search"], [data-role="filter-form"] input, #search-trigger').first();
+    // The Customers filter search field (the global-search trigger is hidden at mobile widths).
+    const search = page.locator('[data-role="filter-form"] #customers-filter-q');
     await expect(search).toBeVisible();
     await search.focus();
     await page.keyboard.press("Enter");
@@ -995,7 +996,7 @@ test.describe("Phase 191 page-flow regression harness", () => {
     const invoiceRoute = resolvePhase191Route("invoice-detail", fixtureData);
     const invoiceId = invoiceRoute.split("/").pop();
     await login(page, invoiceRoute);
-    await clickActionTrigger(page, { name: "invoice void", trigger: /Void invoice/i, preferMenu: true });
+    await clickActionTrigger(page, { name: "invoice void", trigger: /Void invoice/i });
     const invoiceDrawer = await visibleDrawer(page, "invoice void");
     await invoiceDrawer.locator('[data-role="void-form"]').evaluate((form) => form.requestSubmit());
     let confirmPanel = invoiceDrawer.locator('[data-role="confirm-panel"]');
@@ -1018,14 +1019,18 @@ test.describe("Phase 191 page-flow regression harness", () => {
     const chargeRoute = resolvePhase191Route("charge-detail", fixtureData);
     await login(page, chargeRoute);
     await clickActionTrigger(page, { name: "charge refund", trigger: /Refund charge/i });
-    const refundDrawer = await visibleDrawer(page, "charge refund");
-    await refundDrawer.locator("#charge-refund-form").evaluate((form) => form.requestSubmit());
-    confirmPanel = refundDrawer.locator('[data-role="confirm-panel"]');
-    await expect(confirmPanel).toBeVisible();
-    await expect(confirmPanel).toContainText(/Refund charge ch_e2e_phase191_boundary/i);
-    await expect(confirmPanel).toContainText(/refund ledger row|admin audit row/i);
+    const refundDrawer = await visibleDrawer(page, "charge refund", "modal");
+    // The refund modal confirms straight into the step-up challenge; that challenge is the
+    // destructive confirmation and must name the payment, the refund amount, and the effect.
+    await refundDrawer.locator("#charge-refund-confirm").click();
+    const refundStepUp = page.locator("#accrue-admin-step-up-dialog");
+    await expect(refundStepUp).toBeVisible();
+    await expect(refundStepUp).toContainText(/Payment ID\s*ch_e2e_phase191_boundary/i);
+    await expect(refundStepUp).toContainText(/Refund amount\s*¥100,000/i);
+    await expect(refundStepUp).toContainText(/send this refund/i);
 
-    await login(page, "/billing/webhooks");
+    // Seeded deliveries are test-mode; the Webhooks list defaults to live mode, so scope to test mode.
+    await login(page, "/billing/webhooks?livemode=false");
     // Bulk replay is selection-driven (h72): select rows, then the bulk-action
     // button appears, which opens the confirm panel. The old prepare-bulk-replay /
     // confirm-bulk-replay roles and the "failed or dead webhook rows" / scope /
@@ -1069,12 +1074,17 @@ test.describe("Phase 191 page-flow regression harness", () => {
 
     await login(page, `/billing/coupons/${fixtures.phase191_coupon_id}`);
     await expect(page.locator("main")).toContainText(/coupon_e2e_phase191/i);
-    const promotionCodes = page.locator('a[href^="/billing/promotion-codes?"]');
-    await expect(promotionCodes.first(), "coupon links to its actual child-code list").toBeVisible();
-    const codeList = new URL(await promotionCodes.first().getAttribute("href"), page.url());
-    expect(codeList.searchParams.get("coupon_id")).toBe(fixtures.phase191_coupon_id);
-    await promotionCodes.first().click();
-    await expect(page).toHaveURL(/\/billing\/promotion-codes\?/);
+    // The coupon lists its own promotion codes inline; each row links to the exact code and carries
+    // a return_to that points back at the coupon-scoped child-code list.
+    const couponCodes = page.locator('[data-ax-drill-section="promotion-codes"]');
+    const seededCode = couponCodes.locator(`a[href^="/billing/promotion-codes/${fixtures.phase191_promo_code_id}"]`).first();
+    await expect(seededCode, "coupon lists the exact seeded promotion code").toBeVisible();
+    const codeHref = new URL(await seededCode.getAttribute("href"), page.url());
+    const childList = new URL(codeHref.searchParams.get("return_to"), page.url());
+    expect(childList.pathname).toBe("/billing/promotion-codes");
+    expect(childList.searchParams.get("coupon_id")).toBe(fixtures.phase191_coupon_id);
+    // The coupon-scoped child-code list contains the exact seeded code.
+    await page.goto(childList.pathname + childList.search);
     const code = page.locator(`a[href^="/billing/promotion-codes/${fixtures.phase191_promo_code_id}"]`).first();
     await expect(code, "the filtered child list contains the exact seeded code").toBeVisible();
     await code.click();

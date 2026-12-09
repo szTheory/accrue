@@ -67,7 +67,7 @@ test.describe("Phase 257.3 Customer filter baseline", () => {
         await page.setViewportSize({ width, height: 900 });
         await login(page, "/billing", "customer-investigation");
         await page.goto(route);
-        await expect(page.locator("#main-content h1")).toHaveText("Find a customer");
+        await expect(page.locator("#main-content h1")).toHaveText("Customers");
         await expect(page.locator('[data-ax-list="customers"]')).toBeVisible();
         await expect(page).toHaveURL(route);
         await expect(page.locator('[name="owner_type"]')).toHaveCount(0);

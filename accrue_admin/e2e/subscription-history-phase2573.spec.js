@@ -42,7 +42,7 @@ test.describe("Phase 257.3 Subscription preset history", () => {
     const presetLinks = presetNav.getByRole("link");
     const expectCurrentPreset = async (name) => {
       const current = presetNav.locator('a[aria-current="page"]');
-      if (name) await expect(current).toHaveText(new RegExp(`^${name} \\(\\d+\\)$`));
+      if (name) await expect(current).toHaveText(new RegExp(`^\\s*${name} \\(\\d+\\)\\s*$`));
       else await expect(current).toHaveCount(0);
     };
     const visibleRows = page.locator('[data-ax-list="subscriptions"] [data-row-id]:visible');
@@ -51,7 +51,10 @@ test.describe("Phase 257.3 Subscription preset history", () => {
 
     const shell = page.locator("#accrue-admin-shell");
     const shellBox = await shell.boundingBox();
-    expect(shellBox).toEqual({ x: 0, y: 0, width: 1280, height: 900 });
+    // The shell is `min-height: 100vh`, so it fills the 1280x900 viewport and grows with
+    // content (the redesigned toolbar/list can exceed 900px); it must never be shorter.
+    expect(shellBox).toMatchObject({ x: 0, y: 0, width: 1280 });
+    expect(shellBox.height).toBeGreaterThanOrEqual(900);
     const screenshotPath = testInfo.outputPath("subscription-presets-after-queue-light-1280x900.png");
     await shell.screenshot({ path: screenshotPath, animations: "disabled" });
     const capture = {
