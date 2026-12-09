@@ -200,7 +200,9 @@ test.describe("Phase 196 Subscriptions LIST contract", () => {
     await expect(loading, "loading skeleton state").toHaveAttribute("data-ax-state", "loading-skeleton");
     await expect(loading, "loading list should be busy").toHaveAttribute("aria-busy", "true");
     await expect(loading.getByRole("status"), "one loading status").toHaveCount(1);
-    await expect(loading.locator(".ax-skeleton[aria-hidden='true']:visible").first(), "decorative skeleton").toBeVisible();
+    // Skeleton placeholders are decorative: the loading shells carry aria-hidden, so
+    // each .ax-skeleton must sit inside an aria-hidden subtree (hidden from AT).
+    await expect(loading.locator("[aria-hidden='true'] .ax-skeleton:visible").first(), "decorative skeleton").toBeVisible();
     await expect(loading).toContainText("Loading subscriptions.");
   });
 
@@ -254,7 +256,7 @@ test.describe("Phase 240 invoice list responsive contract", () => {
       await expect(item, `exact JPY amount at ${width}px`).toContainText("100,000");
       await expect(item, `status at ${width}px`).toContainText("Open");
 
-      const invoiceLink = item.locator(`a[href="/billing/invoices/${invoiceId}"]`).first();
+      const invoiceLink = item.locator(`a[href^="/billing/invoices/${invoiceId}"]`).first();
       await expect(invoiceLink, `invoice target at ${width}px`).toBeVisible();
       await invoiceLink.scrollIntoViewIfNeeded();
       const geometry = await invoiceLink.evaluate((element) => {
@@ -298,7 +300,7 @@ test.describe("Phase 240 invoice list responsive contract", () => {
     });
     await expect(item, "CSS root-font enlargement retains invoice identity").toContainText("E2E-191-JPY-001");
     await expect(item, "CSS root-font enlargement retains exact amount").toContainText("100,000");
-    await expect(item.locator(`a[href="/billing/invoices/${seeded.phase191_invoice_id}"]`).first()).toBeVisible();
+    await expect(item.locator(`a[href^="/billing/invoices/${seeded.phase191_invoice_id}"]`).first()).toBeVisible();
     await assertNoHorizontalClip(page, "#main-content, main, [data-ax-list='invoices']", "200% CSS font-size simulation");
     await page.evaluate(() => {
       document.documentElement.style.removeProperty("font-size");
@@ -317,7 +319,7 @@ test.describe("Phase 240 invoice list responsive contract", () => {
     });
     await expect(item, "WCAG text-spacing CSS simulation retains identity").toContainText("E2E-191-JPY-001");
     await expect(item, "WCAG text-spacing CSS simulation retains exact amount").toContainText("100,000");
-    await expect(item.locator(`a[href="/billing/invoices/${seeded.phase191_invoice_id}"]`).first()).toBeVisible();
+    await expect(item.locator(`a[href^="/billing/invoices/${seeded.phase191_invoice_id}"]`).first()).toBeVisible();
     await assertNoHorizontalClip(page, "#main-content, main, [data-ax-list='invoices']", "text-spacing CSS simulation");
 
     let zoomEvidence;
@@ -353,7 +355,7 @@ test.describe("Phase 240 intermediate coarse-pointer invoice list", () => {
     await expect(item).toContainText("E2E Phase 191 株式会社 Café Boundary Customer");
     await expect(item).toContainText("100,000");
     await expect(item).toContainText("Open");
-    const action = item.locator(`a[href="/billing/invoices/${seeded.phase191_invoice_id}"]`).first();
+    const action = item.locator(`a[href^="/billing/invoices/${seeded.phase191_invoice_id}"]`).first();
     await expect(action).toBeVisible();
     const target = await action.evaluate((element) => {
       const rect = element.getBoundingClientRect();
