@@ -902,7 +902,9 @@ async function runOwned(options, command, args, cwd, waitForHealth = false) {
     } catch (error) {
       process.stderr.write(`Phase 252 cleanup refused: ${error.message}\n`);
     }
-    process.exitCode = 128;
+    // An interrupted owned command always reports the documented failure status; the main flow
+    // sets the same value, so neither ordering of the two continuations can change the result.
+    process.exitCode = 1;
   };
   process.once("SIGINT", onSignal);
   process.once("SIGTERM", onSignal);
