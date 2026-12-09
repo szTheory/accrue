@@ -245,7 +245,7 @@ defmodule AccrueAdmin.WebhookLiveTest do
   } do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
 
-    assert {:ok, view, html} = live(conn, "/billing/webhooks/#{webhook.id}")
+    assert {:ok, _view, html} = live(conn, "/billing/webhooks/#{webhook.id}")
 
     assert Regex.scan(~r/class="ax-page"/, html) |> length() == 1
     refute html =~ "ax-kpi-grid"

@@ -624,7 +624,7 @@ defmodule AccrueAdmin.CouponsLiveTest do
   test "coupon detail links retain the validated query and validity lens", %{conn: conn} do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
 
-    assert {:ok, view, html} = live(conn, "/billing/coupons?q=Spring&valid=true")
+    assert {:ok, _view, html} = live(conn, "/billing/coupons?q=Spring&valid=true")
 
     href =
       html

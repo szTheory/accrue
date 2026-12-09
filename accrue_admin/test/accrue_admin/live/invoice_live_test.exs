@@ -166,7 +166,7 @@ defmodule AccrueAdmin.InvoiceLiveTest do
     invoice: invoice
   } do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
-    {:ok, view, html} = live(conn, "/billing/invoices/#{invoice.id}")
+    {:ok, view, _html} = live(conn, "/billing/invoices/#{invoice.id}")
 
     assert has_element?(view, "[data-ax-lazy-activity][phx-click='load_activity']")
     assert has_element?(view, "[data-ax-lazy-json][phx-click='load_raw_json']")

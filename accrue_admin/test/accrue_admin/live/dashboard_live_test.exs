@@ -439,7 +439,7 @@ defmodule AccrueAdmin.DashboardLiveTest do
     org_id = Ecto.UUID.generate()
     customer = customer_for_org(org_id)
 
-    {:ok, event} =
+    {:ok, _event} =
       Events.record(%{
         type: "customer.updated",
         subject_type: "Customer",
