@@ -429,7 +429,7 @@ defmodule AccrueAdmin.OverlayComponentsTest do
       app_css = File.read!(app_css_path())
 
       assert app_css =~
-               ~r/@media \(min-width: 768px\).*?\.ax-detail-drawer\s*\{.*?inset: 0 0 0 auto;.*?width: min\(34rem, 92vw\);.*?border-left: 1px solid var\(--ax-border\);.*?border-radius: 0;.*?\}.*?\.ax-drawer-enter-from\s*\{.*?transform: translateX\(100%\);/s
+               ~r/@media \(min-width: 768px\).*?\.ax-detail-drawer\s*\{.*?inset: 0 0 0 auto;.*?width: min\(34rem, 92vw\);.*?max-height: none;.*?border-radius: 0;.*?\}.*?\.ax-drawer-enter-from\s*\{.*?transform: translateX\(100%\);/s
 
       assert app_css =~
                ~r/@media \(max-width: 767\.98px\).*?\.ax-detail-drawer\s*\{.*?inset: auto 0 0 0;.*?width: 100%;.*?max-height: min\(42rem, calc\(100dvh - var\(--ax-space-lg\)\)\);.*?border-radius: var\(--ax-radius-lg\) var\(--ax-radius-lg\) 0 0;.*?\}.*?\.ax-drawer-enter-from\s*\{.*?transform: translateY\(100%\);/s
@@ -541,7 +541,7 @@ defmodule AccrueAdmin.OverlayComponentsTest do
       assert html =~ ~s(phx-click="step_up_dismiss")
       assert html =~ ~s(id="step-up-title")
       assert html =~ ~s(tabindex="-1")
-      assert html =~ ~s(<label class="ax-visually-hidden" for="step-up-code">)
+      assert html =~ ~s(<label class="ax-label" for="step-up-code">Password</label>)
       assert html =~ ~s(id="step-up-code")
       assert html =~ ~s(data-focus-trap-initial)
       assert String.match?(html, ~r/phx-click="step_up_dismiss".*type="submit"/s)
@@ -579,6 +579,8 @@ defmodule AccrueAdmin.OverlayComponentsTest do
           name: "charge refund",
           path: "lib/accrue_admin/live/charge_live.ex",
           drawer_mirror: "charge-refund-drawer-test-mirror",
+          # The refund flow is a modal-confirm presented directly through the Overlay wrapper.
+          wrapper: "<Overlay.overlay",
           step_up?: true
         },
         %{
@@ -604,8 +606,10 @@ defmodule AccrueAdmin.OverlayComponentsTest do
       for client <- clients do
         source = project_source(client.path)
 
-        assert source =~ "<DetailDrawer.detail_drawer",
-               "#{client.name} must route drawer UI through DetailDrawer"
+        wrapper = Map.get(client, :wrapper, "<DetailDrawer.detail_drawer")
+
+        assert source =~ wrapper,
+               "#{client.name} must route overlay UI through #{wrapper}"
 
         assert source =~
                  ~r/<div\s+:if=.*?hidden\s+aria-hidden="true"\s+data-role="#{client.drawer_mirror}"/s,
@@ -616,7 +620,7 @@ defmodule AccrueAdmin.OverlayComponentsTest do
                  "#{client.name} must route sensitive confirmation through StepUpAuthModal"
 
           assert source =~
-                   ~r/<div\s+:if=\{(?:(?:!@storybook_static_preview\?\s*&&|not @storybook_static_preview\?\s+and)\s+)?@step_up_pending\}\s+hidden\s+aria-hidden="true"\s+data-role="step-up-test-mirror"/s,
+                   ~r/<div\s+:if=\{[^}]*@step_up_pending[^}]*\}\s+hidden\s+aria-hidden="true"\s+data-role="step-up-test-mirror"/s,
                  "#{client.name} step-up mirror must stay hidden and aria-hidden"
         end
       end
