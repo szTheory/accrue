@@ -31,8 +31,10 @@ test.describe("Phase 7 browser UAT", () => {
     // The dashboard h1 is the "Recent activity" home intro headline (3d7d949d);
     // "Dashboard" is only a breadcrumb crumb, not a heading (redesign IA).
     await expect(page.getByRole("heading", { name: "Recent activity", level: 1 })).toBeVisible();
-    // The breadcrumb leaf follows the same copy as the h1 (Copy.dashboard_breadcrumb_home).
-    await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Recent activity");
+    // The home route is the breadcrumb root, so it renders no breadcrumb trail; the
+    // document title still follows the same copy as the h1 (Copy.dashboard_breadcrumb_home).
+    await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveCount(0);
+    await expect(page).toHaveTitle(/Recent activity/);
     await expect(page.locator('.ax-home-section[aria-label="Recent billing activity"]')).toBeVisible();
 
     if (isMobile) {
@@ -56,9 +58,11 @@ test.describe("Phase 7 browser UAT", () => {
       await expect(page.getByRole("button", { name: "Menu" })).toBeVisible();
     } else {
       await expect(page.getByRole("complementary", { name: "Admin navigation" })).toBeVisible();
-      // The sidebar brand renders as a logo with the app name as its accessible
-      // name (e2e brand "Accrue Ops"), not literal "Accrue Admin" body text.
-      await expect(page.getByRole("img", { name: "Accrue Ops" })).toBeVisible();
+      // The sidebar brand renders as a logo with the app name as its accessible name.
+      // Under the served `accrue` brand profile (CI sets it) that is "Accrue Admin";
+      // with no profile the e2e fixture brand "Accrue Ops" is shown.
+      const brandName = process.env.ACCRUE_ADMIN_E2E_BRAND_PROFILE === "accrue" ? "Accrue Admin" : "Accrue Ops";
+      await expect(page.getByRole("img", { name: brandName, exact: true })).toBeVisible();
     }
   });
 
@@ -76,17 +80,21 @@ test.describe("Phase 7 browser UAT", () => {
     await expect(replayStepUp).toBeVisible();
     await replayStepUp.locator("input[name='code']").fill("123456");
     await replayStepUp.locator("form[phx-submit='step_up_submit']").evaluate((form) => form.requestSubmit());
-    await expect(page.getByText(/Replay requested for the active organization|Webhook replay requested/)).toBeVisible({
-      timeout: 15_000
-    });
+    // Replay confirmation is a "Replay queued" notice (Copy.webhook_replay_queued_notice).
+    const replayNotice = page.getByRole("region", { name: "Notifications" });
+    await expect(replayNotice).toContainText("Replay queued", { timeout: 15_000 });
+    await expect(replayNotice).toContainText("Check Webhook activity for the next delivery attempt.");
 
     await reset(request);
     await seed(request, "operator-flows");
-    await login(page, "/billing/webhooks?type=customer.subscription.updated&status=failed");
+    // Webhooks default to Live mode and the seeded deliveries are Test-mode, so the
+    // replay queue is entered with livemode=false.
+    await login(page, "/billing/webhooks?type=customer.subscription.updated&status=failed&livemode=false");
 
-    // The filtered replay queue uses a task-oriented h1; "Webhooks" is the
-    // breadcrumb/sidebar label and the table keeps the detailed caption.
-    await expect(page.getByRole("heading", { name: "Replay failed deliveries", level: 1 })).toBeVisible();
+    // The filtered replay queue keeps the stable "Webhooks" h1 (the page no longer
+    // swaps in a task-oriented headline); the filters carry the queue context.
+    await expect(page.getByRole("heading", { name: "Webhooks", level: 1 })).toBeVisible();
+    await expect(page.locator("#webhooks-filter-status")).toHaveValue("failed");
 
     // Bulk replay is selection-driven (h72): select the visible failed rows, then
     // the bulk-action button appears and opens the confirm panel. The old
