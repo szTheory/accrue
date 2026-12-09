@@ -92,7 +92,14 @@ defmodule AccrueAdmin.E2EFixturesTest do
     assert invoice.customer_id == customer.id
     assert invoice.subscription_id == subscription.id
     assert invoice.number == "NSR-1042"
-    assert invoice.amount_due_minor == 12_500
+
+    # The investigation invoice is billed from the shared Cadence launch facts (one seat),
+    # so the amount stays coherent with the Storybook/subscription stories.
+    launch_amount = CadenceSubscriptionFacts.fetch!(:launch).billing.amount_minor
+    assert launch_amount > 0
+    assert invoice.amount_due_minor == launch_amount
+    assert invoice.amount_remaining_minor == launch_amount
+    assert invoice.total_minor == launch_amount
     assert method.customer_id == customer.id
     assert method.card_last4 == "4242"
     assert subscription.current_period_end == ~U[2026-11-30 12:00:00.000000Z]
