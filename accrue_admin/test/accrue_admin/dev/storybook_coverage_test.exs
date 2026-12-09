@@ -287,26 +287,27 @@ defmodule AccrueAdmin.Dev.StorybookCatalogExport do
       raise ArgumentError, "Plan 13 bundle is outside the repository"
     end
 
-    Enum.reduce(Path.split(relative), root, fn part, current ->
-      path = Path.join(current, part)
+    _resolved =
+      Enum.reduce(Path.split(relative), root, fn part, current ->
+        path = Path.join(current, part)
 
-      case File.lstat(path) do
-        {:ok, %File.Stat{type: :symlink}} ->
-          raise ArgumentError, "Plan 13 bundle path contains a symlink: #{path}"
+        case File.lstat(path) do
+          {:ok, %File.Stat{type: :symlink}} ->
+            raise ArgumentError, "Plan 13 bundle path contains a symlink: #{path}"
 
-        {:ok, %File.Stat{type: :directory}} ->
-          path
+          {:ok, %File.Stat{type: :directory}} ->
+            path
 
-        {:ok, _other} ->
-          raise ArgumentError, "Plan 13 bundle path component is not a directory: #{path}"
+          {:ok, _other} ->
+            raise ArgumentError, "Plan 13 bundle path component is not a directory: #{path}"
 
-        {:error, reason} ->
-          raise File.Error,
-            reason: reason,
-            action: "inspect Plan 13 evidence directory",
-            path: path
-      end
-    end)
+          {:error, reason} ->
+            raise File.Error,
+              reason: reason,
+              action: "inspect Plan 13 evidence directory",
+              path: path
+        end
+      end)
 
     :ok
   end
@@ -746,13 +747,13 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
   use ExUnit.Case, async: false
 
-  alias AccrueAdmin.TestRepo
   alias AccrueAdmin.Dev.ComponentRegistry
-  alias AccrueAdmin.Storybook.Components.ComponentRegistry, as: ComponentRegistryStory
-  alias AccrueAdmin.Storybook.Groups.ComponentGroups, as: ComponentGroupsStory
-  alias AccrueAdmin.Storybook.CustomerPageScenarios
   alias AccrueAdmin.Storybook.AdminCatalogTestFixtures
+  alias AccrueAdmin.Storybook.Components.ComponentRegistry, as: ComponentRegistryStory
+  alias AccrueAdmin.Storybook.CustomerPageScenarios
+  alias AccrueAdmin.Storybook.Groups.ComponentGroups, as: ComponentGroupsStory
   alias AccrueAdmin.Storybook.RegistryStory
+  alias AccrueAdmin.TestRepo
 
   test "composed customer, Connect and recovery previews use unique IDs and local labels" do
     flows = [
@@ -1020,8 +1021,8 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
   test "subscription investigation story traces a catalog entry to the production page and bounded evidence" do
     alias AccrueAdmin.Dev.AdminCatalog
     alias AccrueAdmin.Storybook.AdminCatalogStory
-    alias AccrueAdmin.Storybook.Pages.Subscription
     alias AccrueAdmin.Storybook.Areas.Investigation
+    alias AccrueAdmin.Storybook.Pages.Subscription
 
     entry = AdminCatalog.entry!("screen.subscription.detail")
 
@@ -2246,9 +2247,9 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
   @tag :phase264_handoff
   test "invoice investigation links its exact row to detail and the filtered scoped return" do
     alias AccrueAdmin.Dev.AdminCatalog
+    alias AccrueAdmin.ScopedPath
     alias AccrueAdmin.Storybook.AdminCatalogBillingRecordsScenarios
     alias AccrueAdmin.Storybook.AdminCatalogCustomerBillingScenarios
-    alias AccrueAdmin.ScopedPath
 
     entries = AdminCatalog.entries()
     invoice_detail = Enum.find(entries, &(&1.id == "screen.invoice.detail"))
@@ -5099,9 +5100,10 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
     |> Enum.uniq()
     |> Enum.filter(fn relative ->
       absolute = Path.expand(relative, root)
-      absolute == root or String.starts_with?(absolute, root <> "/")
+
+      (absolute == root or String.starts_with?(absolute, root <> "/")) and
+        File.regular?(Path.join(root, relative))
     end)
-    |> Enum.filter(&File.regular?(Path.join(root, &1)))
     |> Enum.sort()
     |> Map.new(fn relative ->
       digest =
@@ -6878,8 +6880,8 @@ defmodule AccrueAdmin.Dev.StorybookCoverageTest do
 
   test "webhook recovery catalog covers delivery states and keeps the flow scoped" do
     alias AccrueAdmin.Dev.AdminCatalog
-    alias AccrueAdmin.Storybook.AdminCatalogStory
     alias AccrueAdmin.Storybook.AdminCatalogAuditDeliveryScenarios
+    alias AccrueAdmin.Storybook.AdminCatalogStory
 
     area = AdminCatalog.entry!("area.audit-delivery")
     collection = AdminCatalog.entry!("screen.webhook.collection")
