@@ -13,6 +13,26 @@ const PATTERN_CONTRACT_STYLE_SOURCES = [
   "accrue_admin/assets/css/app.css",
 ];
 const PLAN13_PHASE_RELATIVE = ".planning/phases/256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook";
+// Completed milestone phases move out of .planning/phases into this archive.
+// Static catalog snapshots and batch manifests are read-only inputs, so they
+// resolve from the live phase directory first and the archive second.
+const ARCHIVED_PHASES_RELATIVE = ".planning/milestones/v1.69-phases";
+function resolveArchivedPhaseArtifact(repoRoot, phaseDirName, fileName, { required = true } = {}) {
+  const candidates = [
+    path.join(repoRoot, ".planning", "phases", phaseDirName, fileName),
+    path.join(repoRoot, ARCHIVED_PHASES_RELATIVE, phaseDirName, fileName),
+  ];
+  const found = candidates.find((candidate) => fs.existsSync(candidate));
+  if (found) return found;
+  if (!required) return null;
+  throw new Error(
+    `required planning artifact ${phaseDirName}/${fileName} was found in neither location: ${candidates
+      .map((candidate) => path.relative(repoRoot, candidate))
+      .join(" or ")}`
+  );
+}
+const PHASE2561_DIR_NAME = "256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook";
+const PHASE2571_DIR_NAME = "257.1-admin-scenario-design-review-and-coverage";
 const PLAN13_BUNDLE_NAME = /^(?:(?:\d{4}-\d{2}-\d{2}-plan13|2026-11-16-plan14|2026-11-16-plan15)(?:-[A-Za-z0-9][A-Za-z0-9-]*)?|2026-11-16-plan16|2026-11-16-plan17|2026-11-16-plan18|2026-11-20-plan20-(?:preflight|full)|2026-11-20-plan21-plan20-preflight)$/;
 
 const PLAN16_SAMPLE_REGION_CASES = {
@@ -833,20 +853,19 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
       if (bundleMode) assertPlan20BundleSelectorContract();
       const bundleDir = bundleMode ? resolvePlan13BundleDir(repoRoot, bundleSelector) : null;
       if (sampleMode && !sampleSelector.trim()) throw new Error("ACCRUE_ADMIN_CATALOG_SAMPLE_CASES cannot be empty");
-      const phase2571Dir = path.join(repoRoot, ".planning", "phases", "257.1-admin-scenario-design-review-and-coverage");
-      const phaseDir = reviewMode
-        ? phase2571Dir
+      const phase2571Dir = path.join(repoRoot, ".planning", "phases", PHASE2571_DIR_NAME);
+      const catalogPath = reviewMode
+        ? resolveArchivedPhaseArtifact(repoRoot, PHASE2571_DIR_NAME, "257.1-CATALOG.json")
         : bundleMode
-          ? bundleDir
-        : path.join(repoRoot, ".planning", "phases", "256.1-comprehensive-jtbd-led-admin-inventory-and-phoenix-storybook");
-      const catalogPath = path.join(phaseDir, reviewMode ? "257.1-CATALOG.json" : "256.1-CATALOG.json");
+          ? path.join(bundleDir, "256.1-CATALOG.json")
+          : resolveArchivedPhaseArtifact(repoRoot, PHASE2561_DIR_NAME, "256.1-CATALOG.json");
       const catalogBytes = fs.readFileSync(catalogPath);
       const catalog = JSON.parse(catalogBytes.toString("utf8"));
       const reviewBatch = process.env.ADMIN_REVIEW_2571_BATCH || "";
       const reviewSlice = process.env.ADMIN_REVIEW_2571_SLICE || "all";
       const reviewOutput = process.env.ADMIN_REVIEW_2571_OUTPUT || "";
       const supplementalRegionMode = process.env.ADMIN_REVIEW_2571_SUPPLEMENTAL_REGION || "";
-      const reviewManifestPath = path.join(phase2571Dir, "257.1-BATCHES.json");
+      const reviewManifestPath = resolveArchivedPhaseArtifact(repoRoot, PHASE2571_DIR_NAME, "257.1-BATCHES.json", { required: reviewMode && reviewBatch !== "pilot" });
       const reviewManifest = loadPhase2571BatchManifest(reviewMode, reviewBatch, reviewManifestPath);
       const activityDevelopmentBatch = reviewManifest
         ? (reviewManifest.batches || []).find((batch) => batch.name === "activity-development")
@@ -924,7 +943,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
         "development-tool-flow-return-destination": ["flow.development-tool-inspection::journey"],
       };
       const connectedAccountsBatch = reviewMode
-        ? (JSON.parse(fs.readFileSync(path.join(phase2571Dir, "257.1-BATCHES.json"), "utf8")).batches || [])
+        ? (JSON.parse(fs.readFileSync(resolveArchivedPhaseArtifact(repoRoot, PHASE2571_DIR_NAME, "257.1-BATCHES.json"), "utf8")).batches || [])
           .find((batch) => batch.name === "connected-accounts")
         : null;
       const connectedAccountPairs = new Set(((reviewSlice === "ordinary"
@@ -1056,7 +1075,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
       if (supplementalRegionMode && !reviewMode) {
         throw new Error("Phase 257.1 supplemental region captures require review mode");
       }
-      if (reviewMode && (!reviewOutput || !["pilot"].includes(reviewBatch) && !fs.existsSync(path.join(phase2571Dir, "257.1-BATCHES.json")))) {
+      if (reviewMode && (!reviewOutput || !["pilot"].includes(reviewBatch) && !resolveArchivedPhaseArtifact(repoRoot, PHASE2571_DIR_NAME, "257.1-BATCHES.json", { required: false }))) {
         throw new Error("Phase 257.1 capture requires a phase-local output and an existing batch manifest (pilot is the only pre-manifest selector)");
       }
       const outputBase = reviewMode
@@ -1113,12 +1132,14 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
       }
       const widths = allWidths.filter((width) => requestedWidths.includes(width.name));
       if (widths.length === 0) throw new Error("Phase 257.1 width selection is empty");
+      // [catalog tier, Storybook sidebar folder label, source folder]. The labels
+      // are the `folder_name/0` values in storybook/*/*.index.exs.
       const tierFolders = [
-        ["Primitive", "Primitive", "components"],
-        ["Pattern", "Pattern", "groups"],
-        ["Area", "Area", "areas"],
-        ["Screen", "Screen", "pages"],
-        ["Flow", "Flow", "flows"],
+        ["Primitive", "Primitives", "components"],
+        ["Pattern", "Patterns", "groups"],
+        ["Area", "Billing domains", "areas"],
+        ["Screen", "Screens", "pages"],
+        ["Flow", "Flows", "flows"],
       ];
 
       function sha256(bytes) {
@@ -2853,7 +2874,7 @@ test.describe("Phase 200 rendered Storybook accessibility", () => {
         if (reviewBatch === "pilot") {
           allowedPairIds = [pilotPair];
         } else {
-          const manifest = JSON.parse(fs.readFileSync(path.join(phase2571Dir, "257.1-BATCHES.json"), "utf8"));
+          const manifest = JSON.parse(fs.readFileSync(resolveArchivedPhaseArtifact(repoRoot, PHASE2571_DIR_NAME, "257.1-BATCHES.json"), "utf8"));
           const definition = (manifest.batches || []).find((batch) => batch.name === reviewBatch);
           if (!definition) throw new Error(`Unknown Phase 257.1 batch selector: ${reviewBatch}`);
           const slice = reviewSlice;
@@ -3625,7 +3646,7 @@ async function seedAdminCatalogStorybook(page) {
       events: 8,
       invoices: 5,
       promotion_codes: 7,
-      subscriptions: 3,
+      subscriptions: 5,
       webhooks: 5,
     },
   });
