@@ -32,20 +32,20 @@ Link `integration/v1.62-candidate-recut` to see how this got here; diff `review/
   Verify: `node scripts/ci/verify_recut_candidate.mjs --record .planning/phases/232-bounded-hygiene-release-handoff/232-ROLLBACK-POINT.json --expected-repository szTheory/accrue --require-shape --require-ancestry --require-revert-proof --require-toolchain --require-supersession --require-union-hunks` -- `inspected=447 co_touched=7 drifted=0`.
 - The declared 13-job merge-blocking cohort was re-derived live at the re-cut SHA `c1397fe9` and matched the previously-declared set with zero drift.
 - Every lane's disposition is fixed-and-proved or waived-with-owner-and-cause, never silently red -- the ship-window ledger records no open window. [claim:C1]
-  Verify: `grep -c -F -- "open_count: 0" .planning/WINDOWS.md` -> `1`.
+  Verify: `git cat-file blob '9b50ce6a080b684263de6c53d54e0726df077fa2:.planning/WINDOWS.md' | grep -c -F -- 'open_count: 0'` -> `1`.
 - Release Please is proven ready to produce a version-and-changelog-consistent release PR by a side-effect-free dry run: 1.5.1 -> 1.6.0 lockstep across all three packages, 7 planned updates, zero truncation. [claim:C2]
-  Verify: `shasum -a 256 .planning/phases/232-bounded-hygiene-release-handoff/232-RELEASE-PR-DRYRUN.log | cut -d' ' -f1` -> `89f7ed79969a1f9544711867db955cbb7b3162367baea8f818b57d17b1516da2`.
+  Verify: `shasum -a 256 '.planning/phases/232-bounded-hygiene-release-handoff/232-RELEASE-PR-DRYRUN.log' | cut -d' ' -f1` -> `89f7ed79969a1f9544711867db955cbb7b3162367baea8f818b57d17b1516da2`.
   The archived log is pinned by content hash, so it cannot be quietly regenerated under the same name: [`232-RELEASE-PR-DRYRUN.log`](https://github.com/szTheory/accrue/blob/gsd/milestone-v1.62-release-integration-hygiene/.planning/phases/232-bounded-hygiene-release-handoff/232-RELEASE-PR-DRYRUN.log); re-run with `bash scripts/ci/verify_release_pr_readiness.sh`.
 - The untracked-path/worktree/debug-session/remote-branch classification that gated this cleanup is committed and fails closed both ways (completeness and soundness); it classifies eleven remote branches and structurally cannot express deleting any of them -- every `remote_branch` row carries `retained` or `superseded`, never a deletion. [claim:C3]
-  Verify: `grep -c -F -- "\"kind\": \"remote_branch\"" .planning/phases/232-bounded-hygiene-release-handoff/232-HYGIENE-DISPOSITIONS.json` -> `11`.
+  Verify: `grep -c -F -- '"kind": "remote_branch"' '.planning/phases/232-bounded-hygiene-release-handoff/232-HYGIENE-DISPOSITIONS.json'` -> `11`.
   Re-minted at the end of this phase so it also covers the re-cut branch the phase itself published: 25 rows, joined 1:1 against live repository state.
   Verify the join too: `node scripts/ci/verify_hygiene_dispositions.mjs --records .planning/phases/232-bounded-hygiene-release-handoff/232-HYGIENE-DISPOSITIONS.json --rendered .planning/phases/232-bounded-hygiene-release-handoff/232-HYGIENE-DISPOSITIONS.md --expected-repository szTheory/accrue --require-completeness --require-soundness --require-determinism` -- exits 0.
 - The bounded cleanup pass is command-backed and capped, never open-ended: eight numbered findings across two passes, one commit per finding. [claim:C4]
-  Verify: `grep -c -F -- "\"finding\":" .planning/phases/232-bounded-hygiene-release-handoff/232-CLEANUP-FINDINGS.json` -> `8`.
+  Verify: `grep -c -F -- '"finding":' '.planning/phases/232-bounded-hygiene-release-handoff/232-CLEANUP-FINDINGS.json'` -> `8`.
 - Known transition, recorded rather than silently flipped: the never-git-tracked `.tool-versions` is now tracked on this line. [claim:C5]
-  Verify: `git ls-files -- .tool-versions | wc -l` -> `1`.
+  Verify: `git ls-files -- '.tool-versions' | wc -l` -> `1`.
 - Known transition, recorded rather than silently flipped: the degraded `phase-200` shadow directory is gone, leaving only the good committed archive copy under `.planning/milestones/v1.54-phases/`. [claim:C6]
-  Verify: `test -e .planning/phases/200-idempotent-verification-sign-off && echo true || echo false` -> `false`.
+  Verify: `git cat-file -e '9b50ce6a080b684263de6c53d54e0726df077fa2:.planning/phases/200-idempotent-verification-sign-off' 2>/dev/null && echo true || echo false` -> `false`.
 
 ## Rollback
 

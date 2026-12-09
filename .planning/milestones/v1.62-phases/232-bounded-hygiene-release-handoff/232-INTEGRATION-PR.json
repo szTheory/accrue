@@ -5,8 +5,9 @@
   "claims": [
     {
       "id": "C1",
-      "kind": "fixed_string_count",
+      "kind": "fixed_string_count_at_commit",
       "path": ".planning/WINDOWS.md",
+      "source_sha": "9b50ce6a080b684263de6c53d54e0726df077fa2",
       "needle": "open_count: 0",
       "expected": 1,
       "text": "Every lane's disposition is fixed-and-proved or waived-with-owner-and-cause, never silently red -- the ship-window ledger records no open window."
@@ -50,8 +51,9 @@
     },
     {
       "id": "C6",
-      "kind": "path_exists",
+      "kind": "path_exists_at_commit",
       "path": ".planning/phases/200-idempotent-verification-sign-off",
+      "source_sha": "9b50ce6a080b684263de6c53d54e0726df077fa2",
       "expected": false,
       "text": "Known transition, recorded rather than silently flipped: the degraded `phase-200` shadow directory is gone, leaving only the good committed archive copy under `.planning/milestones/v1.54-phases/`."
     }

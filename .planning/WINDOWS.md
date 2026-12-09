@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 1
-waived_count: 12
+open_count: 0
+waived_count: 13
 fixed_count: 39
 total_count: 52
-last_updated: 2026-11-19T20:00:31.764Z
+last_updated: 2026-12-07T20:34:44Z
 ---
 
 # Broken Windows Ledger
@@ -66,7 +66,7 @@ last_updated: 2026-11-19T20:00:31.764Z
 | 49 | 257.7 | deviation | accrue_admin/lib/accrue_admin/copy.ex |  | Expose shared BillingEvent actor labels through the existing Copy facade for both event views. | fixed |  | 2026-11-17T18:28:05.703Z | 2026-11-17T18:28:17.108Z |
 | 50 | 257.7 | deviation | accrue_admin/test/support/list_contracts.ex |  | Align the test-only page title contract with the Audit Events destination copy. | fixed |  | 2026-11-17T18:28:17.208Z | 2026-11-17T18:28:17.305Z |
 | 51 | 257.7 | deviation | accrue_admin/test/accrue_admin/copy_test.exs |  | Update the stale Phase 197 heading expectation and regenerate the adjacent browser copy snapshot after the Admin gate found both consumers. | fixed |  | 2026-11-17T18:36:19.966Z | 2026-11-17T18:36:20.055Z |
-| 52 | 257.13 | unrun-verify | .planning/phases/257.13-residual-billing-detail-evidence-and-legibility/257.13-03-PLAN.md |  | Embedded invoice workbench geometry remains unassessed because the registered billing_records invoice specimen never reached .phx-connected; Plan 04 owns fresh-route verification. | open |  | 2026-11-19T20:00:31.764Z |  |
+| 52 | 257.13 | unrun-verify | .planning/phases/257.13-residual-billing-detail-evidence-and-legibility/257.13-03-PLAN.md |  | Embedded invoice workbench geometry remains visually unassessed after the fresh-route attempt. | waived | Owner accepted the bounded Phase 257.13 visual-evidence limit on 2026-11-20: 6 of 142 assigned cases have exact current visual-region matches; 136 remain unassessed, including this geometry. This waiver preserves the unassessed state and is not a visual pass. Reopen only for new evidence or a concrete defect. Release impact: no visual compatibility claim is made for this case. | 2026-11-19T20:00:31.764Z | 2026-12-07T20:34:44Z |
 
 ````json
 [
@@ -729,11 +729,11 @@ last_updated: 2026-11-19T20:00:31.764Z
     "phase": "257.13",
     "file": ".planning/phases/257.13-residual-billing-detail-evidence-and-legibility/257.13-03-PLAN.md",
     "line": null,
-    "description": "Embedded invoice workbench geometry remains unassessed because the registered billing_records invoice specimen never reached .phx-connected; Plan 04 owns fresh-route verification.",
-    "status": "open",
-    "reason": "",
+    "description": "Embedded invoice workbench geometry remains visually unassessed after the fresh-route attempt.",
+    "status": "waived",
+    "reason": "Owner accepted the bounded Phase 257.13 visual-evidence limit on 2026-11-20: 6 of 142 assigned cases have exact current visual-region matches; 136 remain unassessed, including this geometry. This waiver preserves the unassessed state and is not a visual pass. Reopen only for new evidence or a concrete defect. Release impact: no visual compatibility claim is made for this case.",
     "recorded_at": "2026-11-19T20:00:31.764Z",
-    "resolved_at": null,
+    "resolved_at": "2026-12-07T20:34:44Z",
     "milestone": "v1.69"
   }
 ]
