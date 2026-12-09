@@ -7,6 +7,7 @@ defmodule AccrueAdmin.WebhookReplayTest do
   alias Accrue.Events.Event
   alias Accrue.Webhook.WebhookEvent
   alias Accrue.Webhooks.DLQ
+  alias AccrueAdmin.Copy
   alias AccrueAdmin.TestRepo
 
   defmodule AuthAdapter do
@@ -201,7 +202,7 @@ defmodule AccrueAdmin.WebhookReplayTest do
 
     html = render_submit(view, "step_up_submit", %{"code" => "000000"})
 
-    assert html =~ "Step-up verification failed"
+    assert html =~ Copy.step_up_error(:invalid_code)
     assert TestRepo.get!(WebhookEvent, webhook.id).status == :dead
     assert dispatch_jobs(webhook.id) == []
 
