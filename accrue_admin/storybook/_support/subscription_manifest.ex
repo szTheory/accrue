@@ -87,6 +87,32 @@ if Mix.env() != :prod do
       "accrue_admin/test/accrue_admin/dev/component_registry_test.exs" =>
         "ece76a9f5cb66ae79eaa1ca0bdc0b5f0471e725a1c39f24149e1cac64b630797"
     }
+    # Source-anchored record of every component-kitchen test edited after the frozen baseline. The
+    # frozen digests above never change; each entry names the tracked file's current sha256 and the
+    # commit that produced it, and the Phase 254 curation verifier checks both against git history.
+    @kitchen_test_updates [
+      %{
+        path: "accrue_admin/test/accrue_admin/dev/component_group_registry_test.exs",
+        reason:
+          "The Phase 252 stale-test repair aligned the group registry regression with the current Admin UI contract; the frozen digest remains unchanged and this records the later verified source state.",
+        sha256: "b7b669db7c3ca73e450d74f506339e5a178eec32ce8d8390a0da275127432fba",
+        source_commit: "ae8d3ad2671d7899834f0490f6ac0c949f2eb6d1"
+      },
+      %{
+        path: "accrue_admin/test/accrue_admin/dev/component_kitchen_live_test.exs",
+        reason:
+          "Phase 257.5 tightened the kitchen regression to assert the rendered invoice label and scroll-container contract; the frozen digest remains unchanged and this records the later verified source state.",
+        sha256: "6f107b7f59fa524de6f48d15f00a38398390ac9dd54e4afd709ccdbd2b7aaa05",
+        source_commit: "1f225894cd603bb98e007342ced57b854ae03623"
+      },
+      %{
+        path: "accrue_admin/test/accrue_admin/dev/component_registry_test.exs",
+        reason:
+          "The 2026-12-03 Admin detail and collection refactor updated the registry regression to support entries with a single class while preserving the variant-class assertion; the frozen digest remains unchanged and this records the later verified source state.",
+        sha256: "5ad1616fb25267ee3dfcc409540b895b4ccf5461f45fd1f13d22a2eb954337f7",
+        source_commit: "658101e9726dff04626f928d9688394c07c05adb"
+      }
+    ]
     @frozen_compatibility_ids ["braintree_pruned", "dunning_active", "populated"]
 
     # Phase 253 compiled composition keys (`<story path>||<variation>`) the corrected gap rows cite;
@@ -336,7 +362,7 @@ if Mix.env() != :prod do
       %{
         schema_version: 1,
         frozen_baseline: frozen_baseline(),
-        current: current_counts(),
+        current: Map.put(current_counts(), :kitchen_test_updates, @kitchen_test_updates),
         records: curation_records(),
         amendments: curation_amendments(),
         source_digests: source_digests(),
@@ -1123,7 +1149,7 @@ if Mix.env() != :prod do
     end
 
     # D-40: the Phase 195 spec promised a default-open recovery drill for this subscription; the
-    # compatibility story now renders the production area's Dunning row only.
+    # compatibility story now renders the production area's Payment recovery section only.
     defp dunning_active_record do
       %{
         id: "CUR-254-05",
@@ -1146,12 +1172,12 @@ if Mix.env() != :prod do
             },
             %{
               path: "accrue_admin/test/accrue_admin/components/subscription_area_test.exs",
-              marker: "summary_row(dunning, \"Dunning\") != nil"
+              marker: "Floki.find(dunning, \"[aria-label='Payment recovery']\") != []"
             }
           ]
         },
         reason:
-          "Claim drift: Phase 195 described this variation as a dunning-active default-open recovery drill (recovery drill open), but the story now renders the production subscription area, whose recovery evidence is a Dunning row only. The variation is retained for the optional Dunning row. The page-tier past-due and recovery state is uncovered and stays gated on retry/campaign-history integrity.",
+          "Claim drift: Phase 195 described this variation as a dunning-active default-open recovery drill (recovery drill open), but the story now renders the production subscription area, whose recovery evidence is a Payment recovery section only. The variation is retained for the optional Payment recovery section. The page-tier past-due and recovery state is uncovered and stays gated on retry/campaign-history integrity.",
         reason_evidence: %{kind: "claim_drift"},
         gap: %{
           state: "page-tier past-due and dunning recovery",
@@ -1163,7 +1189,7 @@ if Mix.env() != :prod do
             test_ref:
               "accrue_admin/test/accrue_admin/components/subscription_area_test.exs#optional seats and dunning rows follow real item and lifecycle evidence",
             protects:
-              "the Dunning row appears only for a subscription with a started dunning campaign"
+              "the Payment recovery section appears only for a subscription with a started dunning campaign"
           }
         ],
         kitchen_impact: "none",
@@ -1245,9 +1271,16 @@ if Mix.env() != :prod do
       }
     end
 
+    # Record subjects name the frozen baseline path; a live entry for the re-nested subscription
+    # detail story resolves to it so the reclassification still attaches to the entry.
+    defp frozen_story_path(@subscription_story_path), do: @frozen_subscription_story_path
+    defp frozen_story_path(story_path), do: story_path
+
     defp reclassification_for(story_path, variation_id) do
+      frozen_path = frozen_story_path(story_path)
+
       Enum.find_value(curation_records(), {nil, nil}, fn record ->
-        if record.disposition == "reclassify" and record.subject.story_path == story_path and
+        if record.disposition == "reclassify" and record.subject.story_path == frozen_path and
              record.subject.variation_id == variation_id do
           {record.id, record.classification}
         end
