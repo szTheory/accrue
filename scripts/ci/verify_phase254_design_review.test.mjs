@@ -370,7 +370,7 @@ test("buildRedEvidence and checkRedEvidence reject an evidence file with no comm
 });
 
 test("the real routed-defect register: the D-36 bound classifies 8 inside and 102 outside composition cells plus 2 inside journey cells (positive control: the classifier finds both)", () => {
-  const register = JSON.parse(spawnSync("git", ["-C", ROOT, "show", "eefee2a62958dbdefe426d5434ed133e91b3e8ec:accrue_admin/e2e/a11y-dispositions.json"], { encoding: "utf8" }).stdout);
+  const register = JSON.parse(spawnSync("git", ["-C", ROOT, "show", "1350caefa816d38eac44de38ec6d9853a821bfb9:accrue_admin/e2e/a11y-dispositions.json"], { encoding: "utf8" }).stdout);
   const { inside, outside } = routedA11yCells(register);
   assert.equal(inside.filter((id) => !id.startsWith("journey::")).length, 8);
   assert.equal(inside.filter((id) => id.startsWith("journey::")).length, 2);
