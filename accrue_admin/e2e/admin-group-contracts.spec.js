@@ -476,7 +476,10 @@ async function assertRepresentativeRoute(page, route) {
   if (route.category === "detail") {
     await expect(groupLocator(page, "detail-header-metadata-actions").first()).toBeVisible();
     const invoiceId = decodeURIComponent(route.path.split("/").filter(Boolean).at(-1));
-    await expect(page.getByRole("heading", { name: invoiceId, exact: true })).toBeVisible();
+    // Primary identity is the human invoice number; the raw record ID is demoted to
+    // secondary, copyable detail and must not be the page heading.
+    await expect(page.locator("#main-content h1.ax-summary-title").first()).toHaveText("E2E-191-JPY-001");
+    await expect(page.getByRole("heading", { name: invoiceId, exact: true })).toHaveCount(0);
     return;
   }
 

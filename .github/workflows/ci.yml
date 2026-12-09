@@ -124,6 +124,7 @@ jobs:
           cache-dependency-path: |
             brandbook/tokens/harness/package-lock.json
             examples/accrue_host/package-lock.json
+            accrue_admin/package-lock.json
 
       # Quick task 260917-l7v (SL-E): a requirement marked Complete must carry
       # evidence checkable at branch tip -- a phase VERIFICATION.md with
@@ -484,6 +485,13 @@ jobs:
       # which requires @playwright/test. `npm ci` is lockfile-pinned and downloads no browsers.
       - name: Install host Playwright config dependencies (D-32 cohort)
         run: cd examples/accrue_host && npm ci
+
+      # Phase 253/254 cohort files import @playwright/test from accrue_admin/node_modules and
+      # read accrue_admin/deps (phoenix_storybook, mix manifest generation). Lockfile-pinned; no browsers.
+      - name: Install admin cohort dependencies (D-32 cohort)
+        run: |
+          (cd accrue_admin && npm ci --ignore-scripts)
+          (cd accrue_admin && mix deps.get)
 
       - name: CI script contract (D-32)
         run: >-
