@@ -28,7 +28,7 @@ covered_files:
   - scripts/ci/verify_release_manifest_alignment.sh
   - scripts/ci/verify_release_notes_contract.sh
   - scripts/ci/verify_release_pr_readiness.sh
-covered_digest: "v4:sha256:f0defeb1ba8e790c7251f40f885de041961b34046ee8c2293fbbbf9eb72317d9"
+covered_digest: "v4:sha256:7229743f81beca76679c2aa6c1bba3d7e764acd68d5d2f15b40a4760751d9960"
 behavior_unverified: 0
 overrides_applied: 0
 candidate_source_sha: 7703ad59eb3b1343b15dbe27227a255bce7a7c29
