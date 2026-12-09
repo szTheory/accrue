@@ -423,6 +423,7 @@ if Mix.env() != :prod do
       ])
     end
 
+    # credo:disable-for-next-line Credo.Check.Refactor.FunctionArity
     defp screen_entry(
            id,
            title,

@@ -407,9 +407,10 @@ if Mix.env() != :prod do
 
       (application_modules ++ loaded ++ available)
       |> Enum.uniq()
-      |> Enum.filter(&is_atom/1)
-      |> Enum.filter(&String.starts_with?(Atom.to_string(&1), prefix))
-      |> Enum.filter(&Code.ensure_loaded?/1)
+      |> Enum.filter(fn module ->
+        is_atom(module) and String.starts_with?(Atom.to_string(module), prefix) and
+          Code.ensure_loaded?(module)
+      end)
     end
 
     defp subscription_entry do

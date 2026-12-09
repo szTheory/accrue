@@ -356,6 +356,7 @@ if Mix.env() != :prod do
       }
     end
 
+    # credo:disable-for-next-line Credo.Check.Refactor.FunctionArity
     defp screen(id, route, renderer, job, provider, states, sources, anchors, groups, label) do
       story_ref = if id == "screen.customer.detail", do: @customer_detail_story, else: @page_story
 

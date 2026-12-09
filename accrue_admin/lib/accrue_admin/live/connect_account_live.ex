@@ -9,8 +9,8 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
 
   alias AccrueAdmin.Components.{
     AppShell,
-    Button,
     Breadcrumbs,
+    Button,
     Detail,
     DetailDrawer,
     FlashGroup,

@@ -790,7 +790,7 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
     [secondary] = Floki.find(form, "#connect-accounts-filter-secondary-content")
     assert length(Floki.find(primary, "#connect-accounts-filter-q")) == 1
     assert length(Floki.find(primary, "#connect-accounts-filter-type")) == 1
-    assert length(Floki.find(primary, "#connect-accounts-filter-charges_enabled")) == 0
+    assert Floki.find(primary, "#connect-accounts-filter-charges_enabled") == []
     assert length(Floki.find(secondary, "#connect-accounts-filter-charges_enabled")) == 1
     assert length(Floki.find(secondary, "#connect-accounts-filter-payouts_enabled")) == 1
     assert length(Floki.find(secondary, "#connect-accounts-filter-details_submitted")) == 1
@@ -835,7 +835,7 @@ defmodule AccrueAdmin.ConnectAccountsLiveTest do
           "details_submitted",
           "deauthorized"
         ] do
-      assert length(Floki.find(primary, "#connect-accounts-filter-#{id}")) == 0
+      assert Floki.find(primary, "#connect-accounts-filter-#{id}") == []
       assert length(Floki.find(secondary, "#connect-accounts-filter-#{id}")) == 1
     end
   end

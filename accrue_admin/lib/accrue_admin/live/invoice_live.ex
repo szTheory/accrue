@@ -1021,14 +1021,10 @@ defmodule AccrueAdmin.Live.InvoiceLive do
 
   defp collection_evidence_notes(invoice) do
     cause =
-      cond do
-        invoice_status(invoice) == "open" and not tax_failure_visible?(invoice) and
-          is_integer(invoice.amount_remaining_minor) and
-            invoice.amount_remaining_minor > 0 ->
-          Copy.Invoice.invoice_collection_cause_unknown()
-
-        true ->
-          nil
+      if invoice_status(invoice) == "open" and not tax_failure_visible?(invoice) and
+           is_integer(invoice.amount_remaining_minor) and
+           invoice.amount_remaining_minor > 0 do
+        Copy.Invoice.invoice_collection_cause_unknown()
       end
 
     payment_dates =

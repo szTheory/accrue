@@ -2,8 +2,8 @@ defmodule AccrueAdmin.NavTest do
   use ExUnit.Case, async: true
   require Phoenix.LiveViewTest
 
-  alias AccrueAdmin.Nav
   alias AccrueAdmin.Components.Sidebar
+  alias AccrueAdmin.Nav
 
   @destinations [
     {"Customers", "/customers"},
