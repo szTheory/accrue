@@ -36,7 +36,8 @@ defmodule AccrueAdmin.Components.ThemePickerTest do
   test "each segment carries an accessible label (survives icon-only collapse)" do
     html = render("light")
 
-    for label <- ~w(Light Dark System) do
+    # "system" is surfaced to users as "Auto" (see ThemePicker moduledoc).
+    for label <- ~w(Light Dark Auto) do
       assert html =~ ~s(aria-label="#{label}")
     end
   end
@@ -61,7 +62,9 @@ defmodule AccrueAdmin.Components.ThemePickerTest do
   test "Phase 199 keyboard contract keeps theme picker as a single roving-tabindex radiogroup" do
     source = theme_hook_source()
 
-    assert source =~ ~S|document.addEventListener("keydown", onThemeTargetKeydown, true)|
+    assert source =~
+             ~S|document.addEventListener("keydown", (event) => onThemeTargetKeydown(event, preview), true)|
+
     assert source =~ ~S|querySelectorAll("[data-theme-target]")|
     assert source =~ ~S|candidate.setAttribute("aria-checked", String(isActive))|
     assert source =~ ~S|candidate.setAttribute("tabindex", isActive ? "0" : "-1")|
