@@ -1,5 +1,29 @@
 # Milestones
 
+## v1.74 Release Readiness and Candidate Integration (Shipped: 2026-12-10)
+
+**Phases completed:** 4 phases (273–276), 5 plans, 3 tasks
+
+**Outcome:** The complete post-1.7.0 source line (v1.68 through v1.73 plus the Event UTC migration) was reconciled into one candidate, `226d936d2`, which passed every required hosted job and merged to `main` as `9e25c4049`. `accrue`, `accrue_admin` and `accrue_portal` 1.8.0 were published to Hex on 2026-12-10 (release merge `493baa5de`; tags `accrue-v1.8.0`, `accrue_admin-v1.8.0`, `accrue_portal-v1.8.0`).
+
+**Key accomplishments:**
+- Host migration guidance and a SHA-frozen three-package Hex candidate with archive-backed UTC migration proof.
+- Exact-SHA hosted evidence for the candidate: CI, Browser UAT, and Stripe test-mode provider checks through the existing `workflow_dispatch` path.
+- A read-only Release Please readiness dry-run on `main` planned 1.7.0 to 1.8.0 for all three packages with no commit-window truncation.
+- A source-linked release handoff and, after the decision, a recorded [release outcome](milestones/v1.74-phases/276-release-decision-handoff/276-RELEASE-OUTCOME.md).
+
+**Closeout type:** `override_closeout` (`tech_debt`). The maintainer chose "Accept as limits and archive" on 2026-12-10. GATE-01 is passed with known limits: six tests are outside default hosted CI (four lineage tests skip on filtered history, commit `47c5344d2`; two catalog evidence-capture tests are opt-in, commit `eb1de432a`). They were not run on the candidate, and the acceptance is not a test result. `275-VERIFICATION.md` still records `gaps_found`. Phase 274's verification shows `stale` in the GSD readiness projection although its re-verification is recorded.
+
+**Known verification overrides:** 5 newly acknowledged, 13 carried forward from prior closes (see `STATE.md` Deferred Items). The 5 are the Phase 275 verification gap, SEED-261209-ci1, and three Phase 274/275 deferred-items entries.
+
+**Follow-up:** [SEED-261210-wpy](seeds/SEED-261210-wpy-periodic-run-of-six-candidate-tests.md) plants a periodic run of the six tests. Three unrelated CI flakes on `main` (Phase 200 `phase253-compositions-browser` lane, Release gate `opentelemetry=on` portal test, Floor Release gate admin test) passed on re-run with no root cause; see [SEED-261209-ci1](seeds/SEED-261209-ci1-ci-fail-fast-and-feedback-latency.md).
+
+**Archive:** [Roadmap](milestones/v1.74-ROADMAP.md) · [Requirements](milestones/v1.74-REQUIREMENTS.md) · [Audit](milestones/v1.74-MILESTONE-AUDIT.md) · [Phase records](milestones/v1.74-phases/)
+
+**Delivery boundary:** Public 1.8.0 release (merge `493baa5de`, tags and Hex). PR #58 was not touched. Provider checks used Stripe test mode only.
+
+---
+
 ## v1.73 Admin UI Consistency (Completed locally: 2026-12-03)
 
 **Outcome:** Shared list controls, record summaries, and action feedback are consistent across Admin. The Webhooks replay and Payment refund walkthroughs show what happens next. Composed previews keep their controls within each step. The owner accepted the seeded Storybook baseline after the refund result was made visible on entry.
