@@ -311,7 +311,7 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
             variant="plain"
           />
         </div>
-        <.link href={@customer_href} class="ax-label ax-muted" aria-label={"Customer details for #{@customer_label}"}>Customer details</.link>
+        <.link href={@customer_href} class="ax-label ax-muted ax-secondary-link" aria-label={"Customer details for #{@customer_label}"}>Customer details</.link>
       </:secondary>
     </DataTable.identity_cell>
     """

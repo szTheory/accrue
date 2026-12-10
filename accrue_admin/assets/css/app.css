@@ -1997,7 +1997,10 @@ a.ax-kpi-card--linked:focus-visible {
   width: 100%;
   max-height: min(42rem, calc(100dvh - var(--ax-space-lg)));
   padding: var(--ax-space-lg);
-  overflow: hidden;
+  /* WCAG 1.4.12: the body scrolls on its own while header and footer fit; when increased text
+     spacing makes header plus footer taller than the panel, the panel itself scrolls so the
+     footer actions are never clipped. */
+  overflow: auto;
   background: var(--ax-elevated);
   border: 0;
   border-radius: var(--ax-radius-lg) var(--ax-radius-lg) 0 0;
@@ -2215,6 +2218,22 @@ a.ax-kpi-card--linked:focus-visible {
 
 .ax-drawer-backdrop-leave-to {
   opacity: 0;
+}
+
+/* Storybook page routes render the production drawer under the fixed PhoenixStorybook header
+   (psb header z-10, a sibling stacking context), which would cover the drawer's own header and its
+   close control. In the sandbox the side panel starts below that header: 7rem under the 1024px
+   header-plus-subnav step, 4rem from it (the psb:pt-28 / psb:lg:pt-16 content offset). */
+@media (min-width: 768px) { /* --ax-bp-md */
+  .psb-sandbox #ax-overlay-root .ax-detail-drawer {
+    inset-block-start: 7rem;
+  }
+}
+
+@media (min-width: 1024px) { /* --ax-bp-lg */
+  .psb-sandbox #ax-overlay-root .ax-detail-drawer {
+    inset-block-start: 4rem;
+  }
 }
 
 @media (max-width: 767.98px) { /* --ax-bp-md ↓ */
@@ -5468,7 +5487,11 @@ details[open].ax-dropdown .ax-dropdown-panel {
   text-underline-offset: 0.15em;
 }
 
-.ax-data-table-identity-secondary a:not(.ax-button) {
+/* .ax-secondary-link names the same target explicitly: an identity cell whose primary slot holds block
+   content (the copy badge) is re-parented by the HTML parser, which takes the link out of
+   .ax-data-table-identity-secondary, so the descendant selector alone cannot be relied on. */
+.ax-data-table-identity-secondary a:not(.ax-button),
+.ax-secondary-link {
   display: inline-flex;
   align-items: center;
   min-block-size: 1.5rem;
@@ -5873,13 +5896,13 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
 }
 
 .ax-search-trigger-text {
+  /* WCAG 1.4.12: the label wraps instead of eliding, so increased letter and word spacing cannot
+     clip it inside the 12.5rem narrow-viewport trigger. */
   display: block;
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
   text-align: left;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .ax-search-trigger-text strong,
