@@ -33,6 +33,12 @@ const test = base.extend({
       }
     });
 
+    // Surface uncaught page exceptions (e.g. a bundle that fails to evaluate) in
+    // the Playwright log; waitForLiveView otherwise reports only a timeout.
+    context.on('weberror', (webError) => {
+      console.error(`browser uncaught error: ${webError.error().message}`);
+    });
+
     await use(context);
 
     await context.close();

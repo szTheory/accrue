@@ -91,12 +91,30 @@ async function waitForLiveView(page) {
   } catch (error) {
     console.error("LiveView client did not connect");
     console.error(
-      await page.evaluate(() => ({
-        classes: document.documentElement.className,
-        liveSocket: Boolean(window.liveSocket),
-        accruePortalLiveSocket: Boolean(window.accruePortalLiveSocket),
-        scripts: Array.from(document.scripts).map((script) => script.src || "[inline]")
-      }))
+      await page.evaluate(async () => {
+        const scripts = Array.from(document.scripts)
+          .map((script) => script.src)
+          .filter(Boolean);
+        const served = await Promise.all(
+          scripts.map((src) =>
+            fetch(src, { cache: "no-store" })
+              .then(async (response) => ({
+                src,
+                status: response.status,
+                bytes: (await response.text()).length
+              }))
+              .catch((error) => ({ src, error: String(error) }))
+          )
+        );
+
+        return {
+          classes: document.documentElement.className,
+          liveSocket: Boolean(window.liveSocket),
+          accruePortalLiveSocket: Boolean(window.accruePortalLiveSocket),
+          scripts: Array.from(document.scripts).map((script) => script.src || "[inline]"),
+          served
+        };
+      })
     );
     throw error;
   }
