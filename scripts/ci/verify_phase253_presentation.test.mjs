@@ -85,7 +85,11 @@ function writeCompiledManifestFixture(root) {
 test("truthful Phase253 composition attribution remains presentation-only", () => {
   assert.equal(typeof transparency.loadPhase253Subject, "function");
   assert.equal(typeof transparency.assertPhase253Presentation, "function");
-  const subject = transparency.loadPhase253Subject({ GSD_PROHIB_SUBJECT: CLEAN }, ROOT, ROOT);
+  // The held-out controls in verify_phase252_transparency.mjs inject a violating subject through
+  // GSD_PROHIB_SUBJECT and require this assertion to go RED, so an injected subject must win; the
+  // committed clean fixture is only the isolated default when nothing is injected.
+  const injected = process.env.GSD_PROHIB_SUBJECT;
+  const subject = transparency.loadPhase253Subject({ GSD_PROHIB_SUBJECT: injected && injected.trim() !== "" ? injected : CLEAN }, ROOT, ROOT);
   assert.equal(transparency.assertPhase253Presentation(subject), true);
 });
 
