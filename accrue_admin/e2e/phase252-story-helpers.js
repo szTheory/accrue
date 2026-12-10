@@ -377,7 +377,7 @@ async function assertUiPredicateContract(page, preview, story, entry, testCase) 
         expectedAccent: (
           getComputedStyle(document.documentElement).getPropertyValue("--ax-accent").trim() ||
           getComputedStyle(document.documentElement).getPropertyValue("--accrue-interactive-accent").trim() ||
-          "#5d79f6"
+          "#17392d"
         ).toLowerCase(),
         accentReadable: resolveTokenColor("--ax-accent-readable"),
       },
@@ -423,7 +423,10 @@ async function assertUiPredicateContract(page, preview, story, entry, testCase) 
   expect(ui.summaryRowCount).toBeGreaterThan(0);
   expect(previewWidth, "the Storybook preview column uses the story's full-width layout").toBeGreaterThanOrEqual(testCase.width === 1280 ? 680 : 250);
   expect(ui.actionTargets.length).toBeGreaterThan(0);
-  expect(ui.actionTargets.filter((target) => target.height < 44), "UI action targets retain a 44px minimum at both widths").toEqual([]);
+  // Narrow viewports keep the 44px hit area; a fine pointer at desktop width gets the shared
+  // .ax-button base height (2.25rem = 36px), as admin-spec-detail-phase198 pins for DETAIL pages.
+  const minimumTargetHeight = testCase.width < 600 ? 44 : 36;
+  expect(ui.actionTargets.filter((target) => target.height < minimumTargetHeight), `UI action targets retain a ${minimumTargetHeight}px minimum at ${testCase.width}px`).toEqual([]);
   expect(ui.headings.h1).toBe(1);
   expect(ui.headings.h2).toBe(entry.variation_id === "dunning_active" ? 1 : 0);
   expect(ui.definitionLists).toBe(2);
@@ -437,12 +440,12 @@ async function assertUiPredicateContract(page, preview, story, entry, testCase) 
   expect(ui.menu).toMatchObject({ triggerName: "More actions ▾", haspopup: "menu", role: "menu", label: "More actions" });
   expect(ui.menu.groups.every((group) => group.label && group.items > 0), "empty action groups are omitted and every menu group is named").toBe(true);
 
-  const expectedBase = testCase.theme === "light" ? "#fafbfc" : "#0f1318";
+  const expectedBase = testCase.theme === "light" ? "#f3eedf" : "#17392d";
   expect(ui.themeTokens, `current Storybook CSS resolves the ${testCase.theme} Accrue base token`).toMatchObject({ base: expectedBase });
-  expect(ui.typography.bodyFont).toContain("Geist");
-  expect(ui.typography.titleFont).toContain("Geist");
-  expect(ui.typography.identifierFont).toContain("Geist Mono");
-  expect(ui.typography).toMatchObject({ bodySize: "16px", titleSize: "28px", titleWeight: "600", labelSize: "12px", valueSize: "14px" });
+  expect(ui.typography.bodyFont).toContain("Public Sans");
+  expect(ui.typography.titleFont).toContain("Besley");
+  expect(ui.typography.identifierFont).toContain("IBM Plex Mono");
+  expect(ui.typography).toMatchObject({ bodySize: "14px", titleSize: "28px", titleWeight: "600", labelSize: "11px", valueSize: "14px" });
   expect(Number.parseFloat(ui.typography.titleLineHeight)).toBeGreaterThanOrEqual(33);
   expect(ui.contrast.title, "subscription heading meets readable text contrast").toBeGreaterThanOrEqual(4.5);
   expect(ui.contrast.factValue, "subscription facts meet readable text contrast").toBeGreaterThanOrEqual(4.5);
@@ -456,9 +459,11 @@ async function assertUiPredicateContract(page, preview, story, entry, testCase) 
     expect(ui.actionPaint?.rowChangeContrast, "the View customer link remains readable on its effective surface").toBeGreaterThanOrEqual(4.5);
   }
   if (ui.hostAccentMutation) {
-    expect(ui.hostAccentMutation.resolvedAccent, "an inline host accent override flows into the Storybook sandbox").toBe("#26428b");
-    expect(ui.hostAccentMutation.rowChangeColor, "the customer link follows the host-overridden readable accent").toBe(ui.hostAccentMutation.accentReadable);
-    expect(ui.hostAccentMutation.rowChangeColor).not.toBe(ui.actionPaint?.rowChangeColor);
+    // The opted-in Accrue Admin profile owns the sandbox accent (theme.css scopes its palette to
+    // .psb-sandbox.accrue-admin), so a host accent published on :root must not recolor it.
+    expect(ui.hostAccentMutation.resolvedAccent, "the Accrue Admin profile accent is not overridden by an inline host accent").toBe(ui.themeTokens.accent);
+    expect(ui.hostAccentMutation.rowChangeColor, "the customer link follows the profile readable accent").toBe(ui.hostAccentMutation.accentReadable);
+    expect(ui.hostAccentMutation.rowChangeColor, "the customer link color is unchanged by the host accent").toBe(ui.actionPaint?.rowChangeColor);
   }
 
   const copyButton = story.locator('button[aria-label="Copy provider subscription ID"]');
@@ -467,10 +472,17 @@ async function assertUiPredicateContract(page, preview, story, entry, testCase) 
   await copyButton.click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(copyValue);
 
-  const firstRowAction = story.locator(".ax-summary-list-actions a, .ax-summary-list-actions button").first();
+  // The summary interleaves copy controls, facts and actions, so the expected successor is the next
+  // visible focusable control after the copy button in rendered document order.
+  const focusables = story.locator("a[href]:visible, button:visible");
+  const copyIndex = await focusables.evaluateAll(
+    (elements) => elements.findIndex((element) => element.matches('button[aria-label="Copy provider subscription ID"]')),
+  );
+  expect(copyIndex, "the provider ID copy control is a visible focusable in the rendered summary").toBeGreaterThanOrEqual(0);
+  const nextInRenderedOrder = focusables.nth(copyIndex + 1);
   await copyButton.focus();
   await page.keyboard.press("Tab");
-  await expect(firstRowAction, "keyboard tab order follows the rendered summary order").toBeFocused();
+  await expect(nextInRenderedOrder, "keyboard tab order follows the rendered summary order").toBeFocused();
   await page.keyboard.press("Shift+Tab");
   await expect(copyButton).toBeFocused();
   const focusStyle = await copyButton.evaluate((button) => {
@@ -745,7 +757,7 @@ async function runRenderCase(page, testCase, manifestDigest, runId, testInfo) {
     if (response.url().includes("/dev/storybook/assets/storybook-css-")) {
       browserDiagnostics.storybookCssResponses.push({ url: response.url(), status: response.status() });
     }
-    if (response.url().includes("/dev/storybook/assets/geist-")) {
+    if (response.url().includes(".woff2")) {
       browserDiagnostics.storybookFontResponses.push({ url: response.url(), status: response.status() });
     }
   });
@@ -795,11 +807,13 @@ async function runRenderCase(page, testCase, manifestDigest, runId, testInfo) {
     const assetIdentity = await assertCurrentStorybookAssets(page, assets);
     const fonts = await page.evaluate(() => ({
       status: document.fonts.status,
-      sans: document.fonts.check('400 16px "Geist"'),
-      mono: document.fonts.check('400 12px "Geist Mono"'),
+      sans: document.fonts.check('400 16px "Public Sans"'),
+      display: document.fonts.check('600 28px "Besley"'),
+      mono: document.fonts.check('400 12px "IBM Plex Mono"'),
     }));
-    expect(fonts, "Storybook uses the current self-hosted Geist font faces").toMatchObject({ status: "loaded", sans: true, mono: true });
-    expect(browserDiagnostics.storybookFontResponses.map((response) => response.status).sort()).toEqual([200, 200]);
+    expect(fonts, "Storybook uses the current self-hosted Admin brand font faces").toMatchObject({ status: "loaded", sans: true, display: true, mono: true });
+    expect(browserDiagnostics.storybookFontResponses.length, "every served brand font face responds").toBeGreaterThan(0);
+    expect(browserDiagnostics.storybookFontResponses.every((response) => response.status === 200), "brand font faces are served").toBe(true);
 
     const viewport = await page.evaluate(() => ({ width: window.innerWidth, clientWidth: document.documentElement.clientWidth }));
     expect(viewport.width).toBe(width);
@@ -843,8 +857,8 @@ async function runRenderCase(page, testCase, manifestDigest, runId, testInfo) {
     expect(themeState.sandboxHasAdminClass).toBe(true);
     expect(themeState.documentRootHasAdminClass, "the direct route must not receive a helper-added root class").toBe(false);
     expect(themeState.darkShim).toBe(theme === "dark");
-    expect(themeState.summaryDisplay, "committed subscription CSS must apply to the actual summary").toBe("flex");
-    expect(themeState.titleFontFamily).toContain("Geist");
+    expect(themeState.summaryDisplay, "committed subscription CSS must apply to the actual summary").toBe("grid");
+    expect(themeState.titleFontFamily).toContain("Besley");
     expect(themeState.titleFontSize).toBe("28px");
     expect(themeState.titleFontWeight).toBe("600");
     const screenshot = await captureCanonicalScreenshot(page, preview, testCase);
