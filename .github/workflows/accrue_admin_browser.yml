@@ -218,6 +218,9 @@ jobs:
       PGPASSWORD: postgres
       PGHOST: localhost
       ACCRUE_ADMIN_E2E_PORT: 4017
+      # Mounted visual cases (and every profile-dependent baseline) must be minted under the same Accrue Admin
+      # brand profile the browser-uat gate compares against; e2e_server.ex accepts only unset or `accrue`.
+      ACCRUE_ADMIN_E2E_BRAND_PROFILE: accrue
 
     steps:
       - uses: actions/checkout@v6
