@@ -566,11 +566,16 @@ defmodule AccrueAdmin.E2E.Fixtures do
     %{first_customer_id: List.first(customers).id}
   end
 
-  def seed_phase191_matrix! do
+  # The fixed instant the visual suite seeds the phase 191 matrix at (see `phase191-matrix-fixed`).
+  def phase191_fixed_instant, do: ~U[2026-11-30 12:00:00Z]
+
+  # `as_of` anchors every derived period/past-due instant. It defaults to the wall clock so existing callers
+  # are unchanged; the visual suite passes a fixed instant so rendered dates do not drift day to day.
+  def seed_phase191_matrix!(as_of \\ DateTime.utc_now()) do
     reset!()
 
     owner_id = "19100000-0000-4000-8000-00000000f001"
-    now = DateTime.utc_now() |> DateTime.truncate(:microsecond)
+    now = DateTime.truncate(as_of, :microsecond)
     five_days_ago = DateTime.add(now, -5 * 86_400, :second)
     next_period = DateTime.add(now, 30 * 86_400, :second)
 

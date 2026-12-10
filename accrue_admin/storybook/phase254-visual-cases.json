@@ -48,7 +48,7 @@
   ],
   "manifest_sha256": "074877d1ec3a8062d5cad6972d85d18b1f6f1a0840395244fabe16956cfeb3f4",
   "mounted_fixture": {
-    "seed": "phase191-matrix",
+    "seed": "phase191-matrix-fixed",
     "subscription_id": "19100000-0000-4000-8000-000000000002",
     "processor_id": "sub_e2e_phase191_active",
     "customer_name": "E2E Phase 191 株式会社 Café Boundary Customer",

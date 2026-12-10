@@ -360,7 +360,9 @@ export const SCENARIO_FILE = "dev_support/ui_scenarios/cadence_subscriptions.exs
 // The seeded mounted fixture (accrue_admin/test/support/e2e_fixtures.ex seed_phase191_matrix!/0): fixed ids and
 // names, so the expectations are constants rather than values read back from the rendered page.
 export const MOUNTED_FIXTURE = Object.freeze({
-  seed: "phase191-matrix",
+  // A fixed-instant variant of the phase191-matrix seed: the review dialog renders the subscription period dates,
+  // which must not follow the wall clock.
+  seed: "phase191-matrix-fixed",
   subscription_id: "19100000-0000-4000-8000-000000000002",
   processor_id: "sub_e2e_phase191_active",
   customer_name: "E2E Phase 191 株式会社 Café Boundary Customer",

@@ -318,6 +318,31 @@ async function assertContent(scope, expected) {
   }
 }
 
+// --- time independence of the mounted captures --------------------------------------------------------
+
+// The mounted seed is anchored at a fixed instant (test/support/e2e_fixtures.ex phase191_fixed_instant/0), with
+// the current period running from it to 30 days later. The captured dialog must show exactly those dates,
+// never the wall clock's, and no text relative to the clock ("in 30 days", "ago", "today").
+const FIXED_SEED_INSTANT = "2026-11-30T12:00:00Z";
+const RELATIVE_TIME_RE = /\b(?:\d+\s+(?:seconds?|minutes?|hours?|days?|weeks?|months?)\s+ago|in\s+\d+\s+(?:seconds?|minutes?|hours?|days?|weeks?|months?)|yesterday|today|tomorrow|just now)\b/i;
+
+function fixedSeedDates() {
+  const format = (date) => new Intl.DateTimeFormat("en-US", { year: "numeric", month: "short", day: "2-digit", timeZone: "UTC" }).format(date);
+  const start = new Date(FIXED_SEED_INSTANT);
+  return { start: format(start), end: format(new Date(start.getTime() + 30 * 86_400_000)) };
+}
+
+async function assertTimeIndependentDialog(target) {
+  const text = await target.innerText();
+  const { start, end } = fixedSeedDates();
+  expect(text, "the dialog shows the fixed seed period start").toContain(start);
+  expect(text, "the dialog shows the fixed seed period end").toContain(end);
+  expect(text, "no text in the capture is relative to the clock").not.toMatch(RELATIVE_TIME_RE);
+  const today = new Intl.DateTimeFormat("en-US", { year: "numeric", month: "short", day: "2-digit", timeZone: "UTC" }).format(new Date());
+  if (![start, end].includes(today)) expect(text, "the dialog never shows today's date").not.toContain(today);
+  return text;
+}
+
 // --- case runners --------------------------------------------------------------------------------------
 
 function writeIdentity(testCase, page, served, extra) {
@@ -415,7 +440,8 @@ async function runMountedCase(page, request, testCase) {
   await assertNoAnimations(page);
   const scope = testCase.expected.scope === "target" ? target : page.locator("#main-content");
   await assertContent(scope, testCase.expected);
-  writeIdentity(testCase, page, served, { fonts, brand_fonts: brandFonts, surface_tokens: tokens, mounted_target: testCase.target });
+  const dialogText = testCase.variation_id === "review-open" ? await assertTimeIndependentDialog(target) : null;
+  writeIdentity(testCase, page, served, { fonts, brand_fonts: brandFonts, surface_tokens: tokens, mounted_target: testCase.target, target_text_sha256: dialogText === null ? null : sha256(dialogText) });
   await expect(target).toHaveScreenshot(`${testCase.key}.png`, { maxDiffPixels: 0, mask: [] });
 }
 
@@ -449,6 +475,8 @@ test("A4 control: equal surface tokens are rejected and different ones accepted"
   expect(() => assertThemeTokensDiffer(tokens.current, tokens.current), "positive control: identical tokens are rejected").toThrow(/resolve the same value/);
   // The no-invented-money guard rejects a rendered amount and accepts a Price ID row.
   for (const rendered of ["$42.50", "\u00a542,500", "Total 1,250.00"]) expect(rendered, `positive control: ${rendered} is a currency amount`).toMatch(CURRENCY_AMOUNT_RE);
+  for (const relative of ["Renews in 30 days", "2 days ago", "Created today"]) expect(relative, `positive control: "${relative}" is relative time`).toMatch(RELATIVE_TIME_RE);
+  expect(fixedSeedDates(), "the fixed seed period dates").toEqual({ start: "Nov 30, 2026", end: "Dec 30, 2026" });
   for (const plain of ["Price ID price_1R5vK8mT6nP2xQ4cL9hB", "Quantity 12", "Oct 24, 2026, 12:00:00 PM"]) expect(plain, `${plain} is not a currency amount`).not.toMatch(CURRENCY_AMOUNT_RE);
 });
 

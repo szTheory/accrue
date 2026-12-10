@@ -117,6 +117,14 @@ defmodule AccrueAdmin.E2E.Plug do
     json(conn, 200, Fixtures.seed_phase191_matrix!())
   end
 
+  post "/seed/phase191-matrix-fixed" do
+    json(conn, 200, Fixtures.seed_phase191_matrix!(Fixtures.phase191_fixed_instant()))
+  end
+
+  post "/__e2e__/seed/phase191-matrix-fixed" do
+    json(conn, 200, Fixtures.seed_phase191_matrix!(Fixtures.phase191_fixed_instant()))
+  end
+
   post "/seed/phase199-interactions" do
     json(conn, 200, Fixtures.seed_phase199_interactions!())
   end
