@@ -2347,6 +2347,9 @@ a.ax-kpi-card--linked:focus-visible {
 
 .ax-timeline-link {
   /* ax-type-exception: timeline row links intentionally match compact row-action scale. */
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 1.5rem;
   color: var(--ax-accent-readable);
   font-size: var(--ax-type-sm);
   font-weight: 600;
@@ -5179,6 +5182,21 @@ details[open].ax-dropdown .ax-dropdown-panel {
   max-width: 48rem;
 }
 
+/* WCAG 2.5.8 (Target Size, Minimum): a standalone link is its own target and keeps a 24px
+   block size. :where() holds the display and size at zero specificity so the elided
+   .ax-record-label, table-identity and row-link rules keep their own layout. A link written
+   inside a sentence opts out with .ax-link-inline and stays on the inline exception. */
+:where(.ax-link:not(.ax-record-label, .ax-link-inline)) {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 1.5rem;
+}
+
+.ax-link-inline {
+  display: inline;
+  min-block-size: 0;
+}
+
 .ax-link {
   /* ax-type-exception: component-local typography is documented until this selector is migrated to a composed role utility in markup. */
   width: fit-content;
@@ -5451,6 +5469,9 @@ details[open].ax-dropdown .ax-dropdown-panel {
 }
 
 .ax-data-table-identity-secondary a:not(.ax-button) {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 1.5rem;
   color: var(--ax-muted);
   font: var(--ax-type-body-sm-font);
   text-decoration: none;
@@ -7553,6 +7574,7 @@ details[open] > .ax-record-disclosure-summary .ax-record-disclosure-chevron {
   color: var(--ax-accent-readable);
   font-size: var(--ax-type-sm);
   font-weight: 600;
+  min-block-size: 1.5rem;
   line-height: var(--ax-leading-normal);
   cursor: pointer;
   text-decoration: underline;

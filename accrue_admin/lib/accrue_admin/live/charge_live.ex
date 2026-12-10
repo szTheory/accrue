@@ -641,7 +641,7 @@ defmodule AccrueAdmin.Live.ChargeLive do
         <p :if={@verification_message} class="ax-body ax-measure"><%= @verification_message %></p>
         <p :if={!@dispatching? and !@verification_message} class="ax-body ax-measure" data-role="refund-settlement-caveat">
           After confirmation, Accrue sends the request to the payment processor.<span :if={@activity_href}>
-            Track the result in <a class="ax-link" href={@activity_href}>Payment activity</a>.
+            Track the result in <a class="ax-link ax-link-inline" href={@activity_href}>Payment activity</a>.
           </span>
         </p>
       </header>
