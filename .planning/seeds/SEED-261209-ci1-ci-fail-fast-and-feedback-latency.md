@@ -87,3 +87,9 @@ While driving the 1.8.0 release, three CI flakes appeared on `main` that are unr
 They support item 6 (a green re-run must not be read as proof the gate is healthy) and the case for the measurement pass in Phase A. Rate them against the wider sample before treating any of them as noise.
 
 The six tests that default hosted CI skips are tracked separately in `SEED-261210-wpy-periodic-run-of-six-candidate-tests.md`.
+
+### Addendum (2026-12-10): the archive sweep has a blind spot for root planning documents
+
+Closing v1.74 failed hosted CI because `scripts/ci/verify_phase253_compositions.mjs` hashed `.planning/REQUIREMENTS.md` as a required source, and `/gsd-complete-milestone` deletes that file. The Phase 200 job failed on both attempts, in the db-free `phase253-manifest-contract` lane, which is how a deterministic failure is told apart from the flakes above.
+
+`scripts/ci/verify_phase230_archive_invariants.mjs` only matches `.planning/phases/<slug>` literals. Root planning documents that a milestone close removes or rewrites, such as `.planning/REQUIREMENTS.md`, are outside what it checks. Three readers have each been fixed by hand so far: `verify_completion_evidence.mjs`, `verify_stable_core_posture.sh` and the Phase 253 aggregate. A durable fix adds a root-document class to the sweep, with a shared definition of an archive-aware read (content reads fall back to the newest `milestones/v*-REQUIREMENTS.md`; absence assertions must not) and a known-positive control. The sweep should enumerate every such site in one pass instead of leaving them to be found one red CI run at a time.
