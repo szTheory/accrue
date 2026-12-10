@@ -145,7 +145,7 @@ test("Phase 234 served Admin journeys preserve scope, focus, reflow, theme and a
 
   await page.goto(`/admin/customers?org=${owner}`, { waitUntil: "domcontentloaded" });
   await waitForLiveView(page);
-  await expect(page.getByRole("heading", { name: /find a customer/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Customers", level: 1 })).toBeVisible();
   await assertDomIntegrity(page);
   await capture(page, "customer-list.png", screenshots, testInfo);
   const customerLink = page.locator(`a[href*="/admin/customers/${fixture.admin_denial_customer_id}"]`).first();
@@ -164,15 +164,16 @@ test("Phase 234 served Admin journeys preserve scope, focus, reflow, theme and a
   await relatedSubscription.click();
   await waitForLiveView(page);
   await expect(page).toHaveURL(/return_to=.*admin%2Fcustomers/);
+  // The customer detail was opened from the Customers list, so that origin (not the intermediate
+  // customer page) is carried forward: CustomerLive forwards its own validated return destination
+  // to the peer record links when it was entered with one.
   const contextualReturn = page.getByRole("link", { name: /back to customers/i });
   await expect(contextualReturn).toBeVisible();
-  await expect(contextualReturn).toHaveAttribute(
-    "href",
-    new RegExp(`^/admin/customers/${fixture.admin_denial_customer_id}\\?`)
-  );
+  await expect(contextualReturn).toHaveAttribute("href", new RegExp(`^/admin/customers\\?org=${fixture.admin_org_alpha_slug}$`));
   await contextualReturn.click();
   await waitForLiveView(page);
-  await expect(page).toHaveURL(new RegExp(`/admin/customers/${fixture.admin_denial_customer_id}\\?`));
+  await expect(page).toHaveURL(new RegExp(`/admin/customers\\?org=${fixture.admin_org_alpha_slug}$`));
+  await expect(page.getByRole("heading", { name: "Customers", level: 1 })).toBeVisible();
 
   await page.goto(`/admin/subscriptions?view=all&org=${owner}`, { waitUntil: "domcontentloaded" });
   await waitForLiveView(page);
