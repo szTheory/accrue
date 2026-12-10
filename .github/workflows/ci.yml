@@ -492,6 +492,9 @@ jobs:
         run: |
           (cd accrue_admin && npm ci --ignore-scripts)
           (cd accrue_admin && mix deps.get)
+          # phase254_selection.test.mjs shells out to `MIX_ENV=test mix run`; compile here so the
+          # per-script 150s budget of the D-32 contract never includes a cold dependency build.
+          (cd accrue_admin && MIX_ENV=test mix compile)
 
       - name: CI script contract (D-32)
         run: >-
