@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## [1.8.0](https://github.com/szTheory/accrue/compare/accrue_portal-v1.7.0...accrue_portal-v1.8.0) (2026-12-10)
+
+
+### Features
+
+* deliver v1.69 Admin and Cadence work ([cb45289](https://github.com/szTheory/accrue/commit/cb45289bf6a2eff1ffed0d0c345e133ac3f3490f))
+
 ## [1.7.0](https://github.com/szTheory/accrue/compare/accrue_portal-v1.6.0...accrue_portal-v1.7.0) (2026-10-26)
 
 ### Notes
