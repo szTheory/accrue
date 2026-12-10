@@ -2,41 +2,41 @@
 gsd_state_version: "1.0"
 milestone: v1.74
 milestone_name: Release Readiness and Candidate Integration
-current_phase: 276
-current_phase_name: Release decision handoff
-current_plan: 1
-status: verifying
-stopped_at: "v1.8.0 published to Hex 2026-12-10 (tags accrue-v1.8.0, accrue_admin-v1.8.0, accrue_portal-v1.8.0); GATE-01 still Partial, milestone not archived; see 276-RELEASE-OUTCOME.md"
-last_updated: "2026-12-10T21:30:00.000Z"
+status: Awaiting next milestone
+stopped_at: v1.74 archived 2026-12-10 after 1.8.0 was published; no next milestone chosen
+last_updated: "2026-12-10T21:57:38.693Z"
 last_activity: 2026-12-10
-last_activity_desc: "Published 1.8.0 (PR #60 merge 493baa5de); recorded the release outcome"
-state_head: 493baa5deebad9b3fa2c5973751c7e1b23e8a33e
+last_activity_desc: Milestone v1.74 completed and archived
+state_head: decd205100dab1040d17a2fd9d1a7fcb1482b82b
 progress:
   total_phases: 4
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 5
   completed_plans: 5
-  percent: 75
+  percent: 100
+current_phase: 276
+current_phase_name: Release decision handoff
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-05)
+See: .planning/PROJECT.md (updated 2026-12-10)
 
 **Core value:** A Phoenix developer can install Accrue and its companion admin UI and launch a real SaaS with subscription billing on day one, without avoidable integration or release risk.
-**Current focus:** v1.74 release readiness. Candidate `226d936d2e078c78b0a1489c5e1c3682b326b372` (PR #59 head, merged to `main` as `9e25c4049`) passes every required hosted gate. PKG-01 and GATE-02 are verified. GATE-01 is partial on one clause: coverage preservation for six reclassified tests. See the [hosted evidence](phases/275-exact-candidate-gates-and-blocker-closure/275-HOSTED-EXACT-SHA-EVIDENCE.md) and the [audit](v1.74-MILESTONE-AUDIT.md).
+**Current focus:** None. v1.74 is archived and `accrue`, `accrue_admin` and `accrue_portal` 1.8.0 are published. No next milestone is chosen; the repository is at rest. Dormant seeds carry the open follow-ups.
 **Cross-project knowledge:** [Scrypath handoff verification](notes/2026-11-18-scrypath-handoff-verification.md) records the locally verified UI, Storybook, and dependency lessons; its confirmed token-parity and dependency findings are tracked in the pending todos below.
 
+**Latest completed milestone:** v1.74 Release Readiness and Candidate Integration is archived with a `tech_debt` override closeout (2026-12-10). GATE-01 is passed with known limits: six tests outside default hosted CI were accepted as limits by the maintainer and were not run. [Audit](milestones/v1.74-MILESTONE-AUDIT.md) · [Roadmap](milestones/v1.74-ROADMAP.md) · [Requirements](milestones/v1.74-REQUIREMENTS.md) · [Release outcome](milestones/v1.74-phases/276-release-decision-handoff/276-RELEASE-OUTCOME.md)
 **Previous milestone:** v1.69 Audience & Brand-Aligned Admin Experience is archived locally with a `tech_debt` override closeout. The audit records 16/16 requirements, 17/18 phase verifications, 5/5 integration seams, and 5/5 end-to-end flows. See [the v1.69 milestone audit](milestones/v1.69-MILESTONE-AUDIT.md).
-**Latest completed milestone:** v1.73 Admin UI Consistency passed its audit and is archived locally. [Audit](milestones/v1.73-MILESTONE-AUDIT.md) · [Roadmap](milestones/v1.73-ROADMAP.md) · [Requirements](milestones/v1.73-REQUIREMENTS.md)
+**Previous milestone:** v1.73 Admin UI Consistency passed its audit and is archived locally. [Audit](milestones/v1.73-MILESTONE-AUDIT.md) · [Roadmap](milestones/v1.73-ROADMAP.md) · [Requirements](milestones/v1.73-REQUIREMENTS.md)
 **Previous milestone:** v1.72 Admin Invoice Investigation and Storybook Reliability passed its audit and is archived locally. [Audit](milestones/v1.72-MILESTONE-AUDIT.md)
 **Previous milestone:** v1.71 Systematic Admin UI Quality is archived locally. [Audit](milestones/v1.71-MILESTONE-AUDIT.md)
 **Previous Admin milestone:** v1.70 Admin UI Quality Continuation is archived locally. [Milestone audit](milestones/v1.70-MILESTONE-AUDIT.md)
 **Accepted evidence limit:** Phase 257.13 remains `gaps_found`: six of 142 assigned visual cases have exact current visual-region matches and 136 remain unassessed. The owner accepted this limit on 2026-11-20. Operator comprehension remains unmeasured and nonblocking under the approved automated-check and independent-review contract.
 **Delivery boundary:** Local implementation, verification and milestone archive. The mounted browser and refund checks used isolated test data and the Fake processor.
-**Next action (2026-12-10 update):** Hosted runs on the exact SHA `226d936d2` passed: CI 48585728747 and Browser UAT 48585728725 (`pull_request`), plus CI 48592419586 (`workflow_dispatch`, Stripe test mode). The parked ratchet lane failed and is waived under ship-window row 11. The read-only Release Please readiness dry-run on `main` passed 6/6 and plans 1.7.0 → 1.8.0. PR #59 was merged to `main` as `9e25c4049` under owner authorization. HOLD remains under the scope amendment until the owner disposes of GATE-01's coverage clause: 4 lineage tests skip on filtered history, and 2 catalog evidence-capture tests are opt-in. The merge-commit CI and Browser UAT were in progress when this was recorded. The Release Please workflow on `main` (48600598335) failed at `Run Release Please`, cause undetermined, so no release PR exists yet. Not done: Hex publish, version change, release-PR merge, PR #58 change, and production Stripe use. Publishing decisions live in the [Phase 276 handoff](phases/276-release-decision-handoff/276-RELEASE-HANDOFF.md). The 2026-12-09 `dbb8fad9` failure history is in [275-DBB8-HOSTED-FAILURES.md](phases/275-exact-candidate-gates-and-blocker-closure/275-DBB8-HOSTED-FAILURES.md), which is now marked superseded. **Superseded later the same day:** 1.8.0 was published to Hex; see [276-RELEASE-OUTCOME.md](phases/276-release-decision-handoff/276-RELEASE-OUTCOME.md). GATE-01 remains Partial and the milestone is not archived.
+**Next action:** None scheduled. No next milestone is chosen and Admin and operator UI work stays deferred. Reopen through `/gsd-new-milestone` only when scope is chosen. Open follow-ups live in two dormant seeds: [SEED-261210-wpy](seeds/SEED-261210-wpy-periodic-run-of-six-candidate-tests.md) (periodic run of the six tests default hosted CI skips) and [SEED-261209-ci1](seeds/SEED-261209-ci1-ci-fail-fast-and-feedback-latency.md) (CI fail-fast, with a note on three unrelated flakes seen on `main`). Release history for 1.8.0 is in the [release outcome](milestones/v1.74-phases/276-release-decision-handoff/276-RELEASE-OUTCOME.md); the 2026-12-09 `dbb8fad9` failure history is in the archived Phase 275 [failure record](milestones/v1.74-phases/275-exact-candidate-gates-and-blocker-closure/275-DBB8-HOSTED-FAILURES.md).
 
 [Pre-kickoff worktree checkpoint and wider verification findings](notes/2026-11-21-pre-milestone-worktree-checkpoint.md)
 
@@ -50,7 +50,7 @@ v1.72 continued at Phase 266 from the v1.71 archive and moved only Phases 266–
 
 v1.73 moved only Phases 269–272 into its archive. The retained historical phase directories remain in their original paths.
 
-v1.74 continued at Phase 273 from the authoritative v1.73 roadmap and state; the installed GSD init query's v1.72 completion/archive pointer was stale. The kickoff skipped unscoped `phases.clear`, preserving all five historical directories.
+v1.74 moved only Phases 273–276 into its archive (`milestones/v1.74-phases/`); the retained historical phase directories remain in their original paths. It continued at Phase 273 from the authoritative v1.73 roadmap and state; the installed GSD init query's v1.72 completion/archive pointer was stale. The kickoff skipped unscoped `phases.clear`, preserving all five historical directories.
 
 ## Deferred Verification
 
@@ -62,13 +62,11 @@ The owner accepted the specific visual-evidence deferral on 2026-11-20 to unbloc
 
 ## Current Position
 
-Phase: 276 — Release decision handoff
-Current Plan: 1
-Total Plans in Phase: 1
-Status: Hosted exact-SHA gates pass on 226d936d2; 6/7 requirements satisfied; GATE-01 coverage clause awaits owner disposition
-Last activity: 2026-12-10 — Hosted exact-SHA evidence recorded; Phases 274 and 276 re-verified; PR #59 merged to main
-Progress: [████████░░] 75%
-
+Phase: Milestone v1.74 complete
+Plan: —
+Status: Awaiting next milestone (none chosen)
+Last activity: 2026-12-10 — Milestone v1.74 completed and archived; 1.8.0 published
+Progress: [██████████] 100%
 
 ## Performance Metrics
 
@@ -1101,6 +1099,11 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 | Category | Item | Status | Deferred At | Milestone |
 |---|---|---|---|---|
+| verification_gaps | 275/275-VERIFICATION.md | gaps_found; GATE-01 accepted as a known limit (six tests outside default hosted CI, not run) | 2026-12-10 | v1.74 |
+| seeds | SEED-261209-ci1 | dormant | 2026-12-10 | v1.74 |
+| deferred_items | 275/deferred-items.md: Hosted exact-SHA disposition (GATE-01 coverage clause, Phase 200 critical path) | acknowledged | 2026-12-10 | v1.74 |
+| deferred_items | 275/deferred-items.md: Current candidate disposition (local 50b4cb31 cohort, historical) | acknowledged | 2026-12-10 | v1.74 |
+| deferred_items | 274/deferred-items.md: trailing whitespace in Phase 273/274 planning Markdown | acknowledged | 2026-12-10 | v1.74 |
 | seeds | SEED-261121-td4 | dormant until repeated actionable work is established | 2026-11-29 | v1.72 |
 | seeds | SEED-261125-113 | dormant until the Admin work and adopter criteria are met | 2026-11-29 | v1.72 |
 | todos | 2026-11-11-recompose-recent-activity-hierarchy.md | (presence-only) | 2026-11-20 | v1.69 |

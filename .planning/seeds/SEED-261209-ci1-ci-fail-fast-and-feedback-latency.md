@@ -5,6 +5,10 @@ planted: 2026-12-09
 planted_during: v1.74 Phase 275 (exact candidate gates), driving PR #59 through hosted CI
 trigger_when: the next milestone touches CI, release gates, or candidate integration; or any release candidate needs more than one hosted CI round to go green; or CI wall-clock or runner cost becomes a complaint
 scope: Medium. One phase of workflow reordering and aggregation, plus one small phase of diagnostics and a local preflight script
+audit_acknowledged:
+  milestone: v1.74
+  at: 2026-12-10
+  status: dormant
 ---
 
 # CI that fails fast and shows every failure in one round
@@ -64,10 +68,28 @@ Constraint: editing `ci.yml` changes files that digest-pinned evidence covers (`
 - `scripts/ci/verify_ci_script_contract.mjs`: 150s per-script timeout and the summary-only failure line
 - `scripts/ci/phase254_visual_manifest.mjs`: `check` and `build`
 - `scripts/ci/verify_artifact_fixed_point.mjs`: `computeDigest` and `scanArtifact` for re-minting
-- `.planning/phases/275-exact-candidate-gates-and-blocker-closure/275-ACT-LOCAL-PREFLIGHT.md`: existing local act preflight
-- `.planning/phases/275-exact-candidate-gates-and-blocker-closure/275-DBB8-HOSTED-FAILURES.md`: the failure table that motivated this seed
+- `.planning/milestones/v1.74-phases/275-exact-candidate-gates-and-blocker-closure/275-ACT-LOCAL-PREFLIGHT.md`: existing local act preflight
+- `.planning/milestones/v1.74-phases/275-exact-candidate-gates-and-blocker-closure/275-DBB8-HOSTED-FAILURES.md`: the failure table that motivated this seed
 - Memory notes: masked CI gates lesson, CI scope scan for v1.67, shift-left guard suite
 
 ## Notes
 
 Captured from evidence in one session (2026-12-09). The durations and the redundancy claims in items 1 and 4 come from three hosted rounds on one PR, so confirm them against a wider sample before restructuring the workflows.
+
+### Addendum (2026-12-10): unrelated flakes seen on `main`
+
+While driving the 1.8.0 release, three CI flakes appeared on `main` that are unrelated to the changes under test. Each passed on a plain re-run. None has a root cause.
+
+- Phase 200 deterministic guardrails, `phase253-compositions-browser` lane.
+- Release gate, `opentelemetry=on` cell, "Accrue portal test" step.
+- Floor Release gate, "Accrue admin test" step.
+
+They support item 6 (a green re-run must not be read as proof the gate is healthy) and the case for the measurement pass in Phase A. Rate them against the wider sample before treating any of them as noise.
+
+The six tests that default hosted CI skips are tracked separately in `SEED-261210-wpy-periodic-run-of-six-candidate-tests.md`.
+
+### Addendum (2026-12-10): the archive sweep has a blind spot for root planning documents
+
+Closing v1.74 failed hosted CI because `scripts/ci/verify_phase253_compositions.mjs` hashed `.planning/REQUIREMENTS.md` as a required source, and `/gsd-complete-milestone` deletes that file. The Phase 200 job failed on both attempts, in the db-free `phase253-manifest-contract` lane, which is how a deterministic failure is told apart from the flakes above.
+
+`scripts/ci/verify_phase230_archive_invariants.mjs` only matches `.planning/phases/<slug>` literals. Root planning documents that a milestone close removes or rewrites, such as `.planning/REQUIREMENTS.md`, are outside what it checks. Three readers have each been fixed by hand so far: `verify_completion_evidence.mjs`, `verify_stable_core_posture.sh` and the Phase 253 aggregate. A durable fix adds a root-document class to the sweep, with a shared definition of an archive-aware read (content reads fall back to the newest `milestones/v*-REQUIREMENTS.md`; absence assertions must not) and a known-positive control. The sweep should enumerate every such site in one pass instead of leaving them to be found one red CI run at a time.

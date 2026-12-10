@@ -5,6 +5,7 @@ import path from "node:path";
 import test from "node:test";
 import { spawnSync } from "node:child_process";
 import { BASE, CANDIDATE, ROOT, LEDGER, canonical, checkEvidence, collectChanges, digest, fullSha, loadLedger, parseNameStatus, safeReference, tuple, validateCompletion, validateLedger } from "./verify_candidate_lineage.mjs";
+import { repositoryRelativePhaseEvidencePath } from "./phase_evidence_path.mjs";
 
 // The 273 ledger snapshots the original, unfiltered candidate. A filtered release PR rewrites
 // commit identities and omits most .planning content, so that history is absent there. Tests that
@@ -122,7 +123,7 @@ const cases = [
   ["missing artifact", (l) => { l.evidence_groups[0].source.path = "missing-proof.md"; }],
   ["escaping artifact", (l) => { l.evidence_groups[0].source.path = "../outside.md"; }],
   ["wrong evidence digest", (l) => { l.evidence_groups[0].source.sha256 = "0".repeat(64); }],
-  ["research cannot establish completion", (l) => { l.evidence_groups[0].completion = reference(".planning/phases/273-candidate-lineage-and-source-reconciliation/273-RESEARCH.md", "## Summary"); }],
+  ["research cannot establish completion", (l) => { l.evidence_groups[0].completion = reference(repositoryRelativePhaseEvidencePath("273-candidate-lineage-and-source-reconciliation", "273-RESEARCH.md"), "## Summary"); }],
   ["unrelated completed quick task cannot establish phase completion", (l) => { l.evidence_groups[0].completion = structuredClone(l.evidence_groups.find((g) => g.completion.path.includes("/quick/")).completion); }],
   ["irrelevant completed mapping", (l) => { const r = l.package_changes.find((r) => r.mapping === "literal-path"); r.evidence_group = l.evidence_groups.find((g) => !fs.readFileSync(safeReference(ROOT, g.source.path), "utf8").includes(r.path)).id; }],
   ["unresolved disposition", (l) => { l.package_changes[0].disposition = "unexplained"; }],

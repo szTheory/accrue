@@ -37,13 +37,15 @@ v1.49 **Realistic Demo App & Adoption Evidence** shipped on **2026-06-02**. The 
 
 **Previous milestone: v1.69 — Audience & Brand-Aligned Admin Experience, completed and archived locally 2026-11-20.** It delivered 16 verified requirements across 18 phases, 101 plans, and 101 summaries. Seventeen phase reports passed; Phase 257.13 retains an owner-accepted bounded visual-evidence gap: six of 142 assigned cases have exact current visual-region matches and 136 remain unassessed. Operator comprehension, live-provider outcomes, remote CI, deployment, and publication are not claimed. The source-bound integration audit found all five intended flows wired with no cross-phase blocker. See the [v1.69 archive](milestones/v1.69-ROADMAP.md), [audit](milestones/v1.69-MILESTONE-AUDIT.md), [requirements](milestones/v1.69-REQUIREMENTS.md), and [phase records](milestones/v1.69-phases/).
 
-**Latest completed milestone:** v1.73 Admin UI Consistency was verified and archived locally on 2026-12-03. It aligned collection controls, record summaries, and guarded action feedback, then verified the composed Storybook and resolved the owner's refund result feedback. [Audit](milestones/v1.73-MILESTONE-AUDIT.md) · [Roadmap](milestones/v1.73-ROADMAP.md)
+**Latest completed milestone:** v1.74 Release Readiness and Candidate Integration closed on 2026-12-10 with a `tech_debt` override closeout. `accrue`, `accrue_admin` and `accrue_portal` 1.8.0 are published on Hex (release merge `493baa5de`; tags `accrue-v1.8.0`, `accrue_admin-v1.8.0`, `accrue_portal-v1.8.0`). GATE-01 is passed with known limits: six tests outside default hosted CI were accepted as limits by the maintainer and were not run. [Audit](milestones/v1.74-MILESTONE-AUDIT.md) · [Roadmap](milestones/v1.74-ROADMAP.md) · [Release outcome](milestones/v1.74-phases/276-release-decision-handoff/276-RELEASE-OUTCOME.md)
+
+**Previous milestone:** v1.73 Admin UI Consistency was verified and archived locally on 2026-12-03. It aligned collection controls, record summaries, and guarded action feedback, then verified the composed Storybook and resolved the owner's refund result feedback. [Audit](milestones/v1.73-MILESTONE-AUDIT.md) · [Roadmap](milestones/v1.73-ROADMAP.md)
 
 **Previous milestone:** v1.72 Admin Invoice Investigation and Storybook Reliability restored composed walkthrough controls and reorganized invoice detail around the balance, collection terms, and line items. [Audit](milestones/v1.72-MILESTONE-AUDIT.md)
 
-**Current milestone:** v1.74 Release Readiness and Candidate Integration. Phase 273 is verified complete; the current focus is linked package metadata and Event migration readiness. Prepare one reviewable candidate from the completed post-1.7.0 work and the verified Event timestamp correction. Reopen Admin UI work only for a reproduced operational blocker or adopter need. [Rolling roadmap](ROADMAP.md#rolling-ui-roadmap)
+**Current milestone:** None. No next milestone is chosen and the repository is in a resting state; Admin and operator UI work stays deferred until the owner reopens it. Open follow-ups are dormant seeds: [SEED-261210-wpy](seeds/SEED-261210-wpy-periodic-run-of-six-candidate-tests.md) (periodic run of the six tests default hosted CI skips) and [SEED-261209-ci1](seeds/SEED-261209-ci1-ci-fail-fast-and-feedback-latency.md). Reopen through `/gsd-new-milestone`. [Rolling roadmap](ROADMAP.md#rolling-ui-roadmap)
 
-## Current Milestone: v1.74 Release Readiness and Candidate Integration
+## Completed Milestone: v1.74 Release Readiness and Candidate Integration (**closed 2026-12-10, 1.8.0 published**)
 
 **Goal:** Prepare a reviewable release candidate containing all completed work since v1.7.0 — v1.68 through v1.73 plus the verified Event timestamp migration — and provide exact-source readiness evidence and a ship/hold recommendation.
 
@@ -56,7 +58,9 @@ v1.49 **Realistic Demo App & Adoption Evidence** shipped on **2026-06-02**. The 
 
 **Authority:** The owner selected the full post-1.7.0 candidate scope at the v1.74 kickoff on 2026-12-03.
 
-**Release baseline:** The three Hex packages are at 1.7.0. Public `main` remains at the v1.67 release baseline. The completed v1.68–v1.73 work and Event timestamp correction are on the local candidate branch. Draft PR [#58](https://github.com/szTheory/accrue/pull/58) is older Phase 254 CI evidence and is explicitly not for merge; its checks do not establish readiness for the full candidate.
+**Outcome:** Candidate `226d936d2` passed every required hosted job and merged to `main` as `9e25c4049`. A read-only Release Please readiness dry-run planned 1.7.0 to 1.8.0 for all three packages. 1.8.0 of `accrue`, `accrue_admin` and `accrue_portal` was published on 2026-12-10 after the release PR was aligned on its branch (README pins, curated changelogs, release-notes stories, re-minted Phase 276 `covered_digest`). Draft PR [#58](https://github.com/szTheory/accrue/pull/58) was not touched and was never evidence for this candidate.
+
+**Known limit:** GATE-01 is passed with known limits, not proven for six tests. Four lineage tests skip on filtered history (`47c5344d2`) and two catalog evidence-capture tests are opt-in (`eb1de432a`). They were not run on the candidate. The maintainer accepted this on 2026-12-10 ("Accept as limits and archive"); acceptance is not a test result. See [requirements](milestones/v1.74-REQUIREMENTS.md) and [audit](milestones/v1.74-MILESTONE-AUDIT.md).
 
 **Previous milestone: v1.68 — UI Storybook Stress Testing, completed 2026-11-04.** All 22 requirements remain complete across Phases 252–254 (34 plans). See the [v1.68 archive](milestones/v1.68-ROADMAP.md), [requirements](milestones/v1.68-REQUIREMENTS.md), and [phase evidence](milestones/v1.68-phases/).
 
@@ -908,19 +912,17 @@ The agent leads first-pass whole-job design review and implementation from the c
 
 ## Requirements
 
-### Validated — v1.74 Phase 273
+### Validated v1.74 — Release Readiness and Candidate Integration
 
 - [x] **CAND-01** — Exact shared 1.7.0 base, pinned candidate snapshot, complete package/repository change ledger, and completed-work provenance or explicit disposition. Verified in Phase 273.
-- [x] **CAND-02** — PR #58 and its prior CI results remain tied to tested SHA `48500df706abda8afbf760c49bf5fb0f18f00625`; they do not verify the pinned candidate. Verified in Phase 273.
+- [x] **CAND-02** — PR #58 and its prior CI results remain tied to tested SHA `48500df706abda8afbf760c49bf5fb0f18f00625`; they do not verify the candidate. Verified in Phase 273.
+- [x] **PKG-01** — Linked release metadata, changelogs, and runbook agree for all three packages; the readiness dry-run plans 1.7.0 to 1.8.0 without truncation. Verified in Phase 274, re-verified 2026-12-10.
+- [x] **MIG-01** — The Event UTC migration and host instructions are packaged; historical rows may retain timezone shifts. Verified in Phase 274.
+- [x] **GATE-01** *(passed with known limits)* — Every required hosted job passes on `226d936d2`. Six tests outside default hosted CI (four lineage tests, two catalog evidence-capture tests) were accepted as limits by the maintainer on 2026-12-10 and were not run.
+- [x] **GATE-02** — Provider evidence followed the existing `workflow_dispatch` trigger; test mode only. Verified in Phase 275.
+- [x] **HAND-01** — Source-linked release handoff, later superseded by the recorded release outcome. Verified in Phase 276.
 
-[Phase 273 verification](phases/273-candidate-lineage-and-source-reconciliation/273-VERIFICATION.md) · [Source inventory](phases/273-candidate-lineage-and-source-reconciliation/273-SOURCE-INVENTORY.md)
-
-### Active — v1.74 Release Readiness and Candidate Integration
-
-- [ ] Verify linked release metadata, package changelogs and compatibility contracts for all three packages.
-- [ ] Verify the host migration path and document that historical rows may retain prior timezone shifts.
-- [ ] Run the required release gates against the exact candidate revision and resolve confirmed blockers without weakening checks.
-- [ ] Deliver a ship/hold recommendation with candidate identity, release evidence, and remaining limits; keep public merge and publication as a separate decision.
+[Requirements and traceability](milestones/v1.74-REQUIREMENTS.md) · [Audit](milestones/v1.74-MILESTONE-AUDIT.md)
 
 ### Validated v1.73 — Admin UI Consistency
 
@@ -1226,6 +1228,8 @@ Admin global search — 4/4 satisfied.
 
 ## Key Decisions
 
+v1.74 decisions and outcomes: ✓ Good — release PRs open red by design and are aligned on the release branch (Release Please cannot author the README pins, curated changelogs or release-notes stories its own gates demand); ✓ Good — a covered_digest is phase-scoped, so the live phase's digest is re-minted with the fixed-point module after a version bump; ⚠️ Revisit — GATE-01 closed with six tests outside default hosted CI accepted as limits (SEED-261210-wpy tracks a periodic run); ⚠️ Revisit — CI feedback latency and unrelated flakes on `main` (SEED-261209-ci1). The Core Value and stable-core posture were re-checked at close and remain correct.
+
 Phase 273 decisions: use the shared v1.7.0 tag commit as the exact source base; keep the candidate snapshot pinned independently of planning commits; treat PR #58 outcomes as evidence for their tested SHA only; and require Phase 274 to identify the successor candidate after release metadata changes.
 
 Phase 263 decisions: keep static Storybook refund controls as navigation and mounted `ChargeLive` as the sole dispatch owner; share one processor-support predicate between entry visibility and its explanation; distinguish declined, pending, unconfirmed, and unavailable outcomes; use the approved payment typography roles. The owner validated carrying forward five plan prohibitions and two unclassified edge probes as unresolved. This satisfies the Phase 263 transition gate without resolving or re-testing those claims; retain their flags and evidence limits.
@@ -1309,4 +1313,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-05 after Phase 273.*
+*Last updated: 2026-12-10 after v1.74 milestone.*

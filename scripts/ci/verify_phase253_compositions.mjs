@@ -32,6 +32,28 @@ const HISTORICAL_PHASE252_SUMMARY = repositoryRelativePhaseEvidencePath(
   "252-08-SUMMARY.md",
   { root: ROOT },
 );
+// The requirements document is a hashed source input. A milestone close archives it to
+// .planning/milestones/<version>-REQUIREMENTS.md and removes the live file, so between milestones
+// the newest archived copy is the source. With neither present the live path is returned and the
+// snapshot fails closed as before (content read only; nothing asserts the live file is absent).
+export function requirementsSource(root = ROOT) {
+  const live = ".planning/REQUIREMENTS.md";
+  if (fs.existsSync(path.join(root, live))) return live;
+  const milestones = path.join(root, ".planning", "milestones");
+  if (!fs.existsSync(milestones)) return live;
+  const version = (name) => name.replace(/^v/, "").replace(/-REQUIREMENTS\.md$/, "").split(".").map(Number);
+  const archived = fs.readdirSync(milestones)
+    .filter((name) => /^v\d+(?:\.\d+)*-REQUIREMENTS\.md$/.test(name))
+    .sort((a, b) => {
+      const [x, y] = [version(a), version(b)];
+      for (let i = 0; i < Math.max(x.length, y.length); i += 1) {
+        const delta = (x[i] ?? 0) - (y[i] ?? 0);
+        if (delta !== 0) return delta;
+      }
+      return 0;
+    });
+  return archived.length > 0 ? ".planning/milestones/" + archived.at(-1) : live;
+}
 const phase253ArtifactSource = (name) => repositoryRelativePhaseEvidencePath(PHASE_SLUG, name, { root: ROOT });
 const ADMIN = "accrue_admin/test/accrue_admin/";
 const PHASE_METADATA = Object.freeze([
@@ -39,7 +61,7 @@ const PHASE_METADATA = Object.freeze([
   ...Array.from({ length: 6 }, (_, index) => phase253ArtifactSource("253-" + String(index + 1).padStart(2, "0") + "-SUMMARY.md")),
   ...["253-CONTEXT.md", "253-RESEARCH.md", "253-PATTERNS.md", "253-UI-SPEC.md", "253-VALIDATION.md", "253-EDGE-PROBE.json", "253-UI-PROBE.json"]
     .map(phase253ArtifactSource),
-  ".planning/REQUIREMENTS.md",
+  requirementsSource(),
 ]);
 const COMMON_SOURCES = Object.freeze([
   ".github/workflows/ci.yml",
@@ -1446,6 +1468,26 @@ if (invokedAsEntrypoint && process.env.NODE_TEST_CONTEXT && process.argv.length 
     const outcome = await executeCommandSequence([{ id: "a" }], async () => ({}), async () => {});
     assert.equal(outcome.status, "failed");
     assert.match(outcome.commands[0].error, /integer exit code/);
+  });
+
+  test("requirementsSource follows the live file, then the newest archive, and otherwise fails closed", () => {
+    const dir = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "phase253-requirements-source-"));
+    try {
+      // Neither present: the live path comes back so fileDigest fails loudly.
+      assert.equal(requirementsSource(dir), ".planning/REQUIREMENTS.md");
+      assert.throws(() => fileDigest(dir, requirementsSource(dir)), /required source is missing/);
+      fs.mkdirSync(path.join(dir, ".planning", "milestones"), { recursive: true });
+      fs.writeFileSync(path.join(dir, ".planning", "milestones", "v1.9-REQUIREMENTS.md"), "old\n");
+      fs.writeFileSync(path.join(dir, ".planning", "milestones", "v1.74-REQUIREMENTS.md"), "new\n");
+      fs.writeFileSync(path.join(dir, ".planning", "milestones", "v1.80-ROADMAP.md"), "not requirements\n");
+      assert.equal(requirementsSource(dir), ".planning/milestones/v1.74-REQUIREMENTS.md");
+      assert.ok(fileDigest(dir, requirementsSource(dir)));
+      // A live file wins while a milestone is active.
+      fs.writeFileSync(path.join(dir, ".planning", "REQUIREMENTS.md"), "live\n");
+      assert.equal(requirementsSource(dir), ".planning/REQUIREMENTS.md");
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   test("executeCommandSequence passes only when every lane exits zero", async () => {

@@ -2018,6 +2018,7 @@ Completed locally on 2026-11-29. [Milestone audit](milestones/v1.72-MILESTONE-AU
 
 | Milestone | Sessions | Phases | Key Change |
 |-----------|----------|--------|------------|
+| v1.74 | not measured | 4 | **RELEASE/CANDIDATE/GATES/HANDOFF** — reconciled the full post-1.7.0 line into one candidate, proved it on exact-SHA hosted runs, and published 1.8.0 of all three packages. Closed `tech_debt`: GATE-01 passed with six tests outside default hosted CI accepted as limits, not run. |
 | v1.69 | not measured | 18 | **AUDIENCE/JTBD/BRAND/ADMIN/DEMO** — completed all 16 requirements, 17/18 phase verifications, and 5/5 integration seams/flows. Added source-mapped Admin inventory, branded shared patterns, production-backed billing Storybook, and a Cadence first-hour path. `tech_debt` override records the owner-accepted 136/142 unassessed Phase 257.13 visual cases and mixed Nyquist metadata. No operator-comprehension, live-provider, or remote-CI timing claim. |
 | v1.68 | not measured | 3 | **STORYBOOK/JTBD/BRAND** — production-backed subscription stories and a guarded mounted job; 151 source-bound browser cells with recurring accessibility/cost checks. Closeout carries 12 earlier acknowledgements; next planning direction starts from jobs/flows and the new brand book, while redesign-bound polish is deferred. |
 | v1.65 | not measured | 1 | Existing Admin language and evidence; audit passed 4/4 requirements, 4/4 seams, 4/4 flows; no new acknowledgements, six carried forward. |
@@ -2126,3 +2127,49 @@ Completed locally on 2026-12-03. [Milestone audit](milestones/v1.73-MILESTONE-AU
 
 - Check what the operator sees immediately after confirming an action. The original refund check proved the new row existed, but the owner had to scroll past the still-available Refund charge button to find it. The shared detail now shows the result near the top and links directly to the row. [Refund feedback evidence](milestones/v1.73-phases/272-storybook-consistency-review/evidence/2026-12-03-refund-feedback/README.md)
 - Verify unique IDs and local label targets across the complete walkthrough. Separate step previews can pass while their composed controls still conflict. Keep the browser walkthrough and mounted fake-processor checks for the different claims they establish. [Review and verification notes](notes/2026-12-03-fablebook-admin-review-efficiency.md)
+
+## Milestone v1.74 — Release Readiness and Candidate Integration
+
+**Shipped:** 2026-12-10 (closed `tech_debt`, override closeout)
+**Phases:** 4 (273-276) | **Plans:** 5
+
+### What Was Built
+
+- A pinned candidate inventory against the published 1.7.0 baseline, then Phase 274 package, changelog, runbook, and Event UTC migration contracts for all three linked packages.
+- Exact-SHA hosted evidence for candidate `226d936d2` (CI, Browser UAT, and Stripe test-mode provider checks through `workflow_dispatch`), merged to `main` as `9e25c4049`.
+- A read-only Release Please readiness dry-run that planned 1.7.0 to 1.8.0 with no commit-window truncation, followed by the published 1.8.0 release (merge `493baa5de`, three tags, Hex) and a recorded release outcome.
+
+### What Worked
+
+- Binding every claim to an exact SHA kept old `main` and PR #58 results from standing in for candidate evidence.
+- The read-only readiness dry-run on `main` surfaced the release plan before anyone merged a release PR.
+- Writing the release outcome as its own note, instead of rewriting the earlier HOLD handoff, left the pre-decision record intact and made the supersession explicit.
+- Recording the six-test coverage gap as a named limit, with commits, kept it from being read as a pass.
+
+### What Was Inefficient
+
+- Release PRs open red by design. Release Please only bumps versions, so README pins, curated changelogs, release-notes stories, and the Phase 276 digest all needed alignment on the release branch.
+- The unauthenticated GitHub API quota was exhausted by status pollers, and the `gh` token expired and was not restored. Polling cost more than the information it returned.
+- A GitHub Pull Requests outage made Release Please fail with HTTP 500 on `POST /pulls`; the cause was found only after reading the run, and a re-run after recovery opened the release PR.
+- Three unrelated CI flakes on `main` (Phase 200 `phase253-compositions-browser` lane, Release gate `opentelemetry=on` portal test, Floor Release gate admin test) each passed on re-run with no root cause.
+- Getting the candidate green took repeated 25-60 minute hosted rounds because one failure hid the jobs behind it (see SEED-261209-ci1).
+- The GATE-01 coverage question surfaced only after the repair, when six tests had already left default hosted execution, and it was settled after the release shipped.
+
+### Patterns Established
+
+- A milestone can close after its release when the open item is an owner decision: record it as an accepted limit with the exact commits, keep the original `gaps_found` verification unchanged, and plant a seed for the follow-up.
+- After a version bump, re-mint the live phase's `covered_digest` with the fixed-point module's own `scanArtifact` and `computeDigest`. The digest is phase-scoped, so archived phases stay frozen.
+- Poll with one call every several minutes, not a tight loop, and prefer the authenticated client.
+
+### Key Lessons
+
+- Treat "release PRs open red by design" as a checklist, not a surprise: plan the alignment commit on the release branch before opening the PR.
+- Do not move a test out of default CI without recording, in the same change, how it will still run. Six tests had no scheduled run until SEED-261210-wpy.
+- Check the GitHub status page before diagnosing a Release Please failure that returns a 5xx.
+- A green re-run of a flaky job is not evidence the job is healthy; log each flake with its lane so the pattern can be measured.
+
+### Cost Observations
+
+- Model mix: not measured.
+- Sessions: multiple (2026-12-03 to 2026-12-10).
+- Notable: most wall-clock time went to hosted CI rounds and release alignment, not to code.

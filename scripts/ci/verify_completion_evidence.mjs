@@ -272,6 +272,30 @@ export function assertCompletionEvidence(repo, parsed) {
   return verified;
 }
 
+// -- resting state ----------------------------------------------------------
+
+// A milestone close archives REQUIREMENTS.md to `.planning/milestones/<version>-REQUIREMENTS.md`
+// and removes the live file, so a repository between milestones has no active requirements.
+// That is not-applicable, never a pass. The fallback applies only to the default requirements
+// path, and only when a closed milestone's archived requirements prove the absence is a
+// close and not a deletion; an explicit --requirements path or an empty archive still fails.
+export function archivedRequirementsFiles(repo) {
+  const milestones = path.join(repo, ".planning", "milestones");
+  if (!fs.existsSync(milestones)) return [];
+  return fs.readdirSync(milestones, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && /^v\d+(?:\.\d+)*-REQUIREMENTS\.md$/.test(entry.name))
+    .map((entry) => entry.name)
+    .sort((a, b) => {
+      const parts = (name) => name.replace(/^v/, "").replace(/-REQUIREMENTS\.md$/, "").split(".").map(Number);
+      const [left, right] = [parts(a), parts(b)];
+      for (let i = 0; i < Math.max(left.length, right.length); i += 1) {
+        const delta = (left[i] ?? 0) - (right[i] ?? 0);
+        if (delta !== 0) return delta;
+      }
+      return 0;
+    });
+}
+
 // -- entrypoint ------------------------------------------------------------
 
 export function verifyCompletionEvidence(repo, requirementsPath, { requireCompletionEvidence = false, requireTableAgreement = false } = {}) {
@@ -561,6 +585,38 @@ function scenarioUnfinishedCliReportsNoEvidenceAndPromotionFails() {
   });
 }
 
+function scenarioRestingStateAfterMilestoneCloseIsNotApplicable() {
+  withScratch((dir) => {
+    fs.mkdirSync(path.join(dir, ".planning", "milestones"), { recursive: true });
+    fs.writeFileSync(path.join(dir, ".planning", "milestones", "v1.99-REQUIREMENTS.md"), requirementsDoc());
+    assert.deepEqual(archivedRequirementsFiles(dir), ["v1.99-REQUIREMENTS.md"]);
+    const env = { ...process.env };
+    delete env.NODE_TEST_CONTEXT;
+    const run = (...extra) => spawnSync(process.execPath, [fileURLToPath(import.meta.url), "--repo", dir, "--require-completion-evidence", "--require-table-agreement", ...extra], { encoding: "utf8", env });
+    const resting = run();
+    assert.equal(resting.status, 0, resting.stderr);
+    assert.match(resting.stdout, /completion evidence: NOT_APPLICABLE \(no active milestone/);
+    assert.doesNotMatch(resting.stdout, /completion evidence: PASS/);
+    // An explicit --requirements path never takes the resting-state exit.
+    const explicit = run("--requirements", path.join(dir, ".planning", "REQUIREMENTS.md"));
+    assert.equal(explicit.status, 1, explicit.stdout);
+    assert.match(explicit.stderr, /requirements file does not exist/);
+  });
+}
+
+function scenarioMissingRequirementsWithoutArchiveStillFails() {
+  withScratch((dir) => {
+    fs.mkdirSync(path.join(dir, ".planning", "milestones"), { recursive: true });
+    fs.writeFileSync(path.join(dir, ".planning", "milestones", "v1.99-ROADMAP.md"), "roadmap only\n");
+    assert.deepEqual(archivedRequirementsFiles(dir), []);
+    const env = { ...process.env };
+    delete env.NODE_TEST_CONTEXT;
+    const missing = spawnSync(process.execPath, [fileURLToPath(import.meta.url), "--repo", dir, "--require-completion-evidence", "--require-table-agreement"], { encoding: "utf8", env });
+    assert.equal(missing.status, 1, missing.stdout);
+    assert.match(missing.stderr, /requirements file does not exist/);
+  });
+}
+
 const SCENARIOS = [
   ["a requirement marked Complete whose phase has no VERIFICATION.md fails, naming the requirement and the directory searched", scenarioCompleteWithoutVerificationFile],
   ["a requirement marked Complete whose phase verification is not passed fails, naming the observed status", scenarioCompleteWithNonPassingVerification],
@@ -577,7 +633,9 @@ const SCENARIOS = [
   ["a phase archived into .planning/milestones still resolves its evidence", scenarioArchivedMilestonePhaseStillResolves],
   ["a valid unfinished milestone needs no completion evidence or phase corpus", scenarioUnfinishedMilestoneNeedsNoCompletionEvidence],
   ["unfinished milestones still reject missing, orphaned, malformed or contradictory claims", scenarioUnfinishedMilestoneRejectsMalformedClaims],
-  ["the unfinished CLI reports no evidence claim and promotion without evidence fails", scenarioUnfinishedCliReportsNoEvidenceAndPromotionFails]
+  ["the unfinished CLI reports no evidence claim and promotion without evidence fails", scenarioUnfinishedCliReportsNoEvidenceAndPromotionFails],
+  ["a repository between milestones (archived requirements, no live file) is not applicable and never a pass", scenarioRestingStateAfterMilestoneCloseIsNotApplicable],
+  ["a missing requirements file with no archived requirements still fails", scenarioMissingRequirementsWithoutArchiveStillFails]
 ];
 
 export function verifyFixtures() {
@@ -618,6 +676,13 @@ function main() {
 
   const repo = parsed.values.repo || process.cwd();
   const requirementsPath = parsed.values.requirements || path.join(repo, ".planning", "REQUIREMENTS.md");
+  if (!parsed.values.requirements && !fs.existsSync(requirementsPath)) {
+    const archived = archivedRequirementsFiles(repo);
+    if (archived.length > 0) {
+      console.log(`completion evidence: NOT_APPLICABLE (no active milestone: .planning/REQUIREMENTS.md was archived at milestone close; latest archive ${archived.at(-1)}; no completion evidence claimed)`);
+      return;
+    }
+  }
   const result = verifyCompletionEvidence(repo, requirementsPath, {
     requireCompletionEvidence: parsed.flags.has("require-completion-evidence"),
     requireTableAgreement: parsed.flags.has("require-table-agreement")

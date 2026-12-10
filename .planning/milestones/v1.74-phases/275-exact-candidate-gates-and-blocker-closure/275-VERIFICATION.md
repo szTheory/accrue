@@ -38,6 +38,10 @@ gaps:
         issue: "The plan20 preflight and catalog matrix run only with ACCRUE_ADMIN_CATALOG_CAPTURE=1."
     missing:
       - "Owner acceptance of the six reclassifications as recorded limits, or a run of those tests on 226d936d2 (REQUIRE_HISTORY=1 in the unfiltered repository; ACCRUE_ADMIN_CATALOG_CAPTURE=1 after regenerating the catalog)."
+audit_acknowledged:
+  milestone: v1.74
+  at: 2026-12-10
+  status: gaps_found
 ---
 
 # Phase 275: Exact-candidate gates and blocker closure — Verification Report

@@ -14,7 +14,9 @@ export const BASE = "20a3982c2b0fe834773efcd7be803d19981a2b26";
 export const CANDIDATE = "fba997d62ebda741350fe0c5cd8f7829bb1bbe4d";
 export const HISTORICAL_SHA = "48500df706abda8afbf760c49bf5fb0f18f00625";
 export const PACKAGE_ROOTS = ["accrue/", "accrue_admin/", "accrue_portal/"];
-export const LEDGER = ".planning/phases/273-candidate-lineage-and-source-reconciliation/273-SOURCE-INVENTORY.json";
+const LEDGER_PHASE = "273-candidate-lineage-and-source-reconciliation";
+const LEDGER_FILE = "273-SOURCE-INVENTORY.json";
+export const LEDGER = `.planning/phases/${LEDGER_PHASE}/${LEDGER_FILE}`;
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 export const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const requireValue = (ok, message) => { if (!ok) throw new Error(message); };
@@ -73,7 +75,9 @@ export function safeReference(root, reference) {
   return real;
 }
 export function loadLedger(root = ROOT) {
-  return JSON.parse(fs.readFileSync(safeReference(root, LEDGER), "utf8"));
+  // Route the read through the archive-aware resolver: the phase directory moves to milestones/<version>-phases/ at milestone close.
+  const ledgerReference = path.relative(root, resolvePhaseEvidencePath(LEDGER_PHASE, LEDGER_FILE, { root })).split(path.sep).join("/");
+  return JSON.parse(fs.readFileSync(safeReference(root, ledgerReference), "utf8"));
 }
 export function checkEvidence(root, evidence) {
   requireValue(evidence && typeof evidence === "object", "missing evidence reference");
