@@ -1,0 +1,3721 @@
+{
+  "schema_version": 1,
+  "initial_candidate_source_sha": "891ed451b16905ea4a71d6b3653310202bb10b5e",
+  "candidate_source_sha": "dbb8fad9294a85613d89d3d60850bd2593851e89",
+  "candidate_lineage": [
+    "891ed451b16905ea4a71d6b3653310202bb10b5e",
+    "d0e164a376c1b48d104020799b7d430609e6a4be",
+    "9fd207e37f457ffa44948ecad52c44ee5188dee9",
+    "75c43b99ee9d51129f3cd22d3d8bf112cc1b99c4",
+    "7b4e9d8b22852e99c6bbe1682266337b0e235bc6",
+    "7cf960d370bc52937a4b4db73288729202953b49",
+    "ff77dd2bafe9a37089aea8d362b9f3b47d1d5ded",
+    "a087caf823d982c7fd13518cfd22b0daaae409db",
+    "eb2b421d4408c46f8fff8a4b92f17c1a1358b667",
+    "a4758ee9a2aa424dad39e6a24f42400cf05d749b",
+    "f4304e264354db5427b0fa92ffd41e6783e2b4bc",
+    "4250530c3f0baa6a9caf3a1b033c8803577ccd78",
+    "077418030e2ee3139dc91ce37a88b3ea9a0e9f50",
+    "dbb8fad9294a85613d89d3d60850bd2593851e89"
+  ],
+  "candidate_tree": "4031263df66cb87fad0556434c98b869e1ed5fd8",
+  "workflow_path": ".github/workflows/ci.yml",
+  "workflow_sha256": "ae6f5d3425421ca3d902bf568e3da2f2c48d2eaba86427289e89912dc70ab27c",
+  "required_merge_blocking_jobs": [
+    "release-manifest-ssot",
+    "docs-contracts-shift-left",
+    "release-gate",
+    "phase18-tax-gate",
+    "admin-drift-docs",
+    "admin-group-contracts",
+    "admin-hardening-guardrails",
+    "admin-phase200-guardrails",
+    "admin-ui-ratchet-selftests",
+    "host-integration",
+    "playwright-e2e",
+    "host-docker-smoke",
+    "annotation-sweep"
+  ],
+  "parked_advisory_jobs": [
+    "admin-ui-ratchet-guardrails"
+  ],
+  "out_of_cohort_jobs": [
+    "ios-offline-client",
+    "live-stripe",
+    "provider-proof-trigger",
+    "provider-proof-incident"
+  ],
+  "source_inputs": {
+    ".github/workflows/ci.yml": "ae6f5d3425421ca3d902bf568e3da2f2c48d2eaba86427289e89912dc70ab27c",
+    ".github/workflows/release-please.yml": "d5c454422904e15bbca84971505e4cf45062bd19e6d3ffd314f3b15fc945162e",
+    "release-please-config.json": "cdd8914bf55cf4c128d5ec0237af8b00a4c94b7cef8e52cabcc3ce0fe0eed1c1",
+    ".release-please-manifest.json": "5b2e5a402d82b32ee8bcc3ba7c917a82b355d141838515de49c8fb1d6ca62168",
+    "RELEASING.md": "45243fc1e14f18321a824d7a01f67d717d7e77e11da6d7cee7560bfe9f5f4285",
+    "scripts/ci/verify_release_manifest_alignment.sh": "b32b1f9fdb1a9f2763cab275d5ebcd5ffb53a337ec7498b36cf323fc439e7d22",
+    "scripts/ci/verify_release_contract.sh": "a3a2d25a96f6d7772310bd58eb64b8dfc242382e27ffd23b15cc6c4b1044f355",
+    "scripts/ci/verify_release_notes_contract.sh": "13c70e789a01b5f79505c454745c90161a95d4c49f6cf5ff5f2062468b1098f9",
+    "scripts/ci/verify_release_changelog_curated.sh": "3f33fb4edffcdc4939d257b8e8eece6d98bde2da983b50740b57fcadcee7efef",
+    "accrue/mix.exs": "c4a3de3f7a661b60ce91b24573ed5cc9748e16dedde54f5f52001770d2b578ff",
+    "accrue/mix.lock": "1b01cf6a80ae6b54cdb58c403cd230814f65b91557ee96e6669ab4098ba518f9",
+    "accrue_admin/mix.exs": "dd73c0b0276c2fa2b79c8b539936c5fa9e59595b658381dafc59c0f815bbc201",
+    "accrue_admin/mix.lock": "6d375a82dfb3bb519fc4047ce66432166abe619df49183deccf70560df5c7fec",
+    "accrue_portal/mix.exs": "1664135d18492259c72b30ecd4fae38dc7f20f500ea3f4fb997caaf38a0dbe44",
+    "accrue_portal/mix.lock": "8baa1e6903831e224233d51e8ce5dc95062c587e290f9edca4c4600c3c45d1eb",
+    "examples/accrue_host/docker-compose.yml": "0d353f3942bf2a49060b5faece60c259ea74810d1080811dfac01f3ce6dd56e4"
+  },
+  "release_matrix": [
+    {
+      "id": "floor-elixir-1.19.0-otp-28.0-sigra-off-otel-off",
+      "elixir": "1.19.0",
+      "otp": "28.0",
+      "sigra": "off",
+      "opentelemetry": "off",
+      "support": "required"
+    },
+    {
+      "id": "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-off",
+      "elixir": "1.19.5",
+      "otp": "28.0",
+      "sigra": "off",
+      "opentelemetry": "off",
+      "support": "required"
+    },
+    {
+      "id": "primary-elixir-1.19.5-otp-28.0-sigra-on-otel-off",
+      "elixir": "1.19.5",
+      "otp": "28.0",
+      "sigra": "on",
+      "opentelemetry": "off",
+      "support": "advisory"
+    },
+    {
+      "id": "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-on",
+      "elixir": "1.19.5",
+      "otp": "28.0",
+      "sigra": "off",
+      "opentelemetry": "on",
+      "support": "required"
+    }
+  ],
+  "playwright_shards": [
+    1,
+    2,
+    3
+  ],
+  "jobs": {
+    "provider-proof-trigger": {
+      "id": "provider-proof-trigger",
+      "name": "Stripe provider-proof trigger classifier",
+      "condition": "github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push'",
+      "runs_on": "ubuntu-24.04",
+      "timeout_minutes": 10,
+      "continue_on_error": null,
+      "needs": [],
+      "services": [],
+      "steps": [
+        {
+          "index": 1,
+          "name": "unnamed 1",
+          "run": null,
+          "run_sha256": null,
+          "uses": "actions/checkout@v6",
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "55c6589a4c0d8c671d38bf9735af4c207eb5913c6fd6d95f1824c8dea96b506e"
+        },
+        {
+          "index": 2,
+          "name": "Classify scheduled, manual, or relevant repair proof",
+          "run": "node scripts/ci/provider_proof_automation.mjs --classify-trigger --event \"${{ github.event_name }}\" --before \"${{ github.event.before || '0000000000000000000000000000000000000000' }}\" --sha \"${{ github.sha }}\" --output \"$GITHUB_OUTPUT\"",
+          "run_sha256": "b70fdb976e4057aa99dc4af70ee64c8a2e90f08a2d8e5aa9e53acdf8d3650ae4",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "200eeffe21fdb6d6bab920516df2358ff40852f2bf99310cf24086ffaf5fcd17"
+        }
+      ],
+      "source_sha256": "8a24fd29c8cc830cde6baa95c8c73be0718c604f9cbd687ba57e42e7fd963620"
+    },
+    "docs-contracts-shift-left": {
+      "id": "docs-contracts-shift-left",
+      "name": "Docs and bash contracts (shift-left)",
+      "condition": "github.event_name != 'schedule'",
+      "runs_on": "ubuntu-24.04",
+      "timeout_minutes": 15,
+      "continue_on_error": null,
+      "needs": [],
+      "services": [],
+      "steps": [
+        {
+          "index": 1,
+          "name": "unnamed 1",
+          "run": null,
+          "run_sha256": null,
+          "uses": "actions/checkout@v6",
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "d5f2d366042d5a639c43d11b6621db3c058f26f85dbd07c00137dfdf76172d1d"
+        },
+        {
+          "index": 2,
+          "name": "VERIFY-01 README and Cadence identity contract",
+          "run": "bash scripts/ci/verify_verify01_readme_contract.sh",
+          "run_sha256": "357c51ce3504903a3ba5e0cc66c6b65e668e488140c6289ac972b2a220d10ad2",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "3b440a1e01b6130d4d8971fb84b074681cab25d0562a4279647fe77421463fab"
+        },
+        {
+          "index": 3,
+          "name": "Set up Node (contract guards + tokens harness)",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "1db2ff6035c7c4239bdf2247b1282bbadd735232d5db62672c67b0b4e7952ad9"
+        },
+        {
+          "index": 4,
+          "name": "Completion-mark evidence (SL-E)",
+          "run": "node --test --test-reporter=tap scripts/ci/verify_completion_evidence.mjs && node scripts/ci/verify_completion_evidence.mjs --fixtures --require-completion-evidence --require-table-agreement && node scripts/ci/verify_completion_evidence.mjs --repo . --require-completion-evidence --require-table-agreement",
+          "run_sha256": "f1acf832fba8c2f2aff9c9cd097f41c4c123c1cc437054f2c3025f58f985f6b5",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "4d6c30de9bb533808cd88545761ac245851d43bf2f03b967d5a6f63d025e84f8"
+        },
+        {
+          "index": 5,
+          "name": "PR claims contract (SL-A)",
+          "run": "node --test --test-reporter=tap scripts/ci/render_pr_claims.mjs && node --test --test-reporter=tap scripts/ci/verify_pr_claims.mjs && node scripts/ci/verify_pr_claims.mjs --fixtures --require-claims --require-render-join --require-remote-refs --require-no-pull-request-target && node scripts/ci/verify_pr_claims.mjs --repo . --claims \"$(node scripts/ci/phase_evidence_path.mjs 232-bounded-hygiene-release-handoff 232-INTEGRATION-PR.json)\" --body \"$(node scripts/ci/phase_evidence_path.mjs 232-bounded-hygiene-release-handoff 232-INTEGRATION-PR.md)\" --expected-repository szTheory/accrue --require-claims --require-render-join --require-remote-refs --require-no-pull-request-target --min-executed 1",
+          "run_sha256": "702316048a7a9c1131d9a93b266ba9b79a6608737ce21350a87e7baa297414a3",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "131b2e09604af0fde106133e4099adaca2914559b5fe41ee050fad0e7c20170c"
+        },
+        {
+          "index": 6,
+          "name": "Pipefail/SIGPIPE grep idiom ban (SL-D)",
+          "run": "node --test --test-reporter=tap scripts/ci/verify_pipefail_grep_idiom.mjs && node scripts/ci/verify_pipefail_grep_idiom.mjs --fixtures --require-idiom-ban && node scripts/ci/verify_pipefail_grep_idiom.mjs --repo . --require-idiom-ban",
+          "run_sha256": "be8898f208db28865575bd132ec4925d991994ce94b552e7f66c65f606c48473",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "a9d399ebec885938b253eaca4c2c3b8890a06054c84c1271caa7b779fc32bdec"
+        },
+        {
+          "index": 7,
+          "name": "CI efficiency shape contract",
+          "run": "bash scripts/ci/prune_first_party_build.sh --self-test && node --test --test-reporter=tap scripts/ci/verify_ci_efficiency_contract.mjs && node scripts/ci/verify_ci_efficiency_contract.mjs --fixtures && node scripts/ci/verify_ci_efficiency_contract.mjs --repo .",
+          "run_sha256": "fdebdda1fca7aa0a4260cbd0670c45f2108b3e4afdd7361e0b5f0153f922473a",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "144680739644fd771aa6b661c080a95cefd5b11382abbbb1b107f5095a0a6587"
+        },
+        {
+          "index": 8,
+          "name": "Artifact fixed-point and derivation-cycle guard (SL-G)",
+          "run": "node --test --test-reporter=tap scripts/ci/verify_artifact_fixed_point.mjs && node scripts/ci/verify_artifact_fixed_point.mjs --fixtures --require-acyclic --require-fixed-point --require-digest-match && node scripts/ci/verify_artifact_fixed_point.mjs --repo . --require-acyclic --require-fixed-point --require-digest-match",
+          "run_sha256": "89014d397ef81e6074d22829a473a80a3b116eca7916f679973c6f196b6716aa",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "3242c33f71934630ee630298b7d8277e83bcb2f2428e8221f588848aafc8d818"
+        },
+        {
+          "index": 9,
+          "name": "Committed PR body matches the live PR body (SL-F)",
+          "run": "node --test --test-reporter=tap scripts/ci/verify_pr_body_currency.mjs && node scripts/ci/verify_pr_body_currency.mjs --fixtures --require-currency && node scripts/ci/verify_pr_body_currency.mjs --repo . --expected-repository szTheory/accrue --require-currency --min-declared 1",
+          "run_sha256": "c1016e8c656bef49012dd34cbd7f5321461d0d92173599fb33d31b340b69525b",
+          "uses": null,
+          "env_keys": [
+            "GITHUB_TOKEN"
+          ],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "005880a15a58e48ecb2074105171e9f6a09d70b2ca7a494b707b45174c3f6230"
+        },
+        {
+          "index": 10,
+          "name": "Sensitive token census (SL-C)",
+          "run": "node --test --test-reporter=tap scripts/ci/verify_sensitive_token_census.mjs && node scripts/ci/verify_sensitive_token_census.mjs --fixtures --require-scope-lock --require-ratchet --require-no-cleartext && node scripts/ci/verify_sensitive_token_census.mjs --repo . --census .planning/hygiene/sensitive-token-census.json --require-scope-lock --require-ratchet --require-no-cleartext",
+          "run_sha256": "b8eefee4f02cab588a935c04c34295a0ae07b7a7d3033d3edd3a76668a22a462",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "9f80e99a8117ea1495fb7e61f5a9c802de65c8a129ca25b21812b2be252dfd01"
+        },
+        {
+          "index": 11,
+          "name": "Set up BEAM for reference-scenario verification",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "6e227d9bc9da558d13c592f6a9c6940c5bb9ee0159408aeb92142552ed74bc52"
+        },
+        {
+          "index": 12,
+          "name": "Install Accrue dependencies for reference-scenario verification",
+          "run": "cd accrue && mix deps.get",
+          "run_sha256": "9ab5a88fb41973a99628dfd1a3d44f9551ca6708ddce414566dd4c752006b4b7",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "5ae1b1037d91255f063dbd45ec5a1e2d7c20ec886452dfc0bf5419f67f10db5b"
+        },
+        {
+          "index": 13,
+          "name": "verify_package_docs.sh",
+          "run": "bash scripts/ci/verify_package_docs.sh",
+          "run_sha256": "2bc7ef6cde3a7ba25b76da1abd0047cf29e221264d61e06176352147333c6aff",
+          "uses": null,
+          "env_keys": [
+            "RELEASE_PLEASE_PR"
+          ],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "0d4035aaf1bd8b14b61d3652480c4007f016f177db70c886e3b82b82159f8bc5"
+        },
+        {
+          "index": 14,
+          "name": "Processor support matrix contract",
+          "run": "bash scripts/ci/verify_processor_support_matrix.sh",
+          "run_sha256": "93ed72b7c8a070aca94cdf2cf3451c8809c44f1641ed1f087388a0b95514b700",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "62dd5d7545cafc833c9f34c695dc8f5c5b04cc490deef50f6b5d5bd017a99970"
+        },
+        {
+          "index": 15,
+          "name": "Core stays LiveView-runtime-free (ENT-07 D-05)",
+          "run": "bash scripts/ci/verify_core_liveview_runtime_free.sh",
+          "run_sha256": "26249521186ba66248f1006c8f217dd937dd02543d4aa272fb3c0db1b7755c01",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "7b4f9c8fcbd1cc3dff515eaa1b60be05441b1e4fff9e36501f7b08068750794b"
+        },
+        {
+          "index": 16,
+          "name": "Entitlement gate path stays advisory-cache-free (ENT-10 D-04)",
+          "run": "bash scripts/ci/verify_entitlement_sync_isolation.sh",
+          "run_sha256": "2996c1a48a04fcda6acaf1e8852cfb0b5cba472fa0ea40cb87bbfe3b51c789e4",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "895f56e5da821521fb8bec1b460a3a3d9b38221c7ada57003ceb13a20f663fde"
+        },
+        {
+          "index": 17,
+          "name": "Dunning core stays Chimeway-free (DUN-03 D-04)",
+          "run": "bash scripts/ci/verify_dunning_chimeway_isolation.sh",
+          "run_sha256": "dfe4d2d202ad995bdc68b4f26587ea948630f370cc5dc1ff552f8d78c862c580",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "d57aeff7a6b17b5e94ae5537786d9f38f619df6d8c352e8e8515c68e8e2d337f"
+        },
+        {
+          "index": 18,
+          "name": "v1.17 friction + north-star SSOT contract",
+          "run": "bash scripts/ci/verify_v1_17_friction_research_contract.sh",
+          "run_sha256": "30decc4b2dbf2e9a3383fd379634c6b6b834ac904193b43921e21feaa59b71e4",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "7a0431e64555aad029c273f701ec0be77c87685601062fe67f010d73f6230b1e"
+        },
+        {
+          "index": 19,
+          "name": "Docker DX contract",
+          "run": "bash scripts/ci/verify_docker_dx_contract.sh",
+          "run_sha256": "4fe4c2c8753f52ffc3d4cea3a215df01cb796b622760d06269702cbaeb724238",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "de5ab292f04a482d5f8dc839ee9ed7bf653d7990419ba56464cff8f1a121170b"
+        },
+        {
+          "index": 20,
+          "name": "Production readiness discoverability contract",
+          "run": "bash scripts/ci/verify_production_readiness_discoverability.sh",
+          "run_sha256": "9a94d242565bb1f11abd24944bda95e7c3cc32dc00f271c559c24f820cf9f16e",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "fb84277a268413d02aa1c07c6f0ba0b8a2e3dc8811248cbee567e4fcdfacee34"
+        },
+        {
+          "index": 21,
+          "name": "Adoption proof matrix contract",
+          "run": "bash scripts/ci/verify_adoption_proof_matrix.sh",
+          "run_sha256": "616253542ece00de26ed0e2d2985ad4a87f31af2b86282c43b7a0c91c9e48e71",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "6abd54806cd8931e5cdb7ceffcece92cb465adae5ca86704e693153a3c543f67"
+        },
+        {
+          "index": 22,
+          "name": "Reference scenario public-contract gate",
+          "run": "V159_SKIP_RELEASE_CONTRACT=true bash scripts/ci/verify_reference_scenario_contract.sh",
+          "run_sha256": "75589672b0922c5485bbfca56832740c70fc3cc58b2e2afc60f6b8be95cc246b",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "a127d71d1688a1935180d8beb482fd3a082f5659003167621d1c28a4cb3003f0"
+        },
+        {
+          "index": 23,
+          "name": "Core admin invoice VERIFY flow id drift guard",
+          "run": "bash scripts/ci/verify_core_admin_invoice_verify_ids.sh",
+          "run_sha256": "cfd4a77f94134281e23e5e66e784387f8c544654429d6c07ccf28e13208eafba",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "9924ca83af8b6da22baf57f206eb3f005b580a9e380d9286f6c7fc34393789a6"
+        },
+        {
+          "index": 24,
+          "name": "Stable-core posture contract",
+          "run": "bash scripts/ci/verify_stable_core_posture.sh",
+          "run_sha256": "ea502d9e18157bf9f6a5a261191495cd06da870a980469eeacf4327d85678034",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "e257551081469ad60899d5862a13f0d14e16cade124f9289d988b3fdd21badcc"
+        },
+        {
+          "index": 25,
+          "name": "No absolute home paths (PII guard)",
+          "run": "bash scripts/ci/verify_no_home_paths.sh --self-test && bash scripts/ci/verify_no_home_paths.sh --repo",
+          "run_sha256": "acf041d084f71b70757e7ee36922a3e60eac5e933c3abed74d57d62fe9ce6450",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "c335a1a508ecc86c5f046222fb0f4d0cea8209a9e1291d105f10e4a04b8a5104"
+        },
+        {
+          "index": 26,
+          "name": "Roadmap hygiene contract",
+          "run": "bash scripts/ci/verify_roadmap_hygiene.sh",
+          "run_sha256": "83a71a2ae3ea435867b4d46f6c44691af1faca707ef409a52c0fd01ce1f4bde5",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "de870ebc36ef72dd6ef5f3e44e3bfc69530be0cc2cf58559bc88d98529e3bfca"
+        },
+        {
+          "index": 27,
+          "name": "Release notes freshness contract",
+          "run": "bash scripts/ci/verify_release_notes_contract.sh",
+          "run_sha256": "3c739000e6d48b4f90eb7ca9773480f3bf07c7c031e9fe3066b8f80d9e228e3d",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "dd2f898a0290b0af863143afccd49bac13ad56143d478b490165de9b02a5095e"
+        },
+        {
+          "index": 28,
+          "name": "Release CHANGELOG sections are curated (Phase 251 SC1)",
+          "run": "bash scripts/ci/verify_release_changelog_curated.sh --self-test && bash scripts/ci/verify_release_changelog_curated.sh",
+          "run_sha256": "e5510681f1a59dc783b860492934dd168a0ecfc101c71d3711c516edce4ff649",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "7847592b78a0b8a4a529edafd9d9fa99abafb141cbdb4c8c8f5d8285ab93f098"
+        },
+        {
+          "index": 29,
+          "name": "Executable UAT contract self-test",
+          "run": "node scripts/ci/verify_executable_uat_contract.mjs --self-test && node scripts/ci/verify_executable_uat_contract.mjs --all-opted-in && node scripts/ci/verify_executable_uat_contract.mjs --all-since 229",
+          "run_sha256": "b46876d05e980fc0c72c4fbd646d0c73002e78cd25dcecdf37bbf62d95cb0f8f",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "8cba996db1ddf8af4e620a10b6d202dab5bdf9abb36d4e4dc2905586d21bd9ad"
+        },
+        {
+          "index": 30,
+          "name": "Repository preservation transaction matrix (REPO-02)",
+          "run": "bash scripts/ci/preserve_repository_state.sh --self-test",
+          "run_sha256": "c171174817040b17d101b4f350adfc2b51c71939775aed1e0281fa0dd7f55879",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "3bcafe8866b49ce492660b61f3a7934bbfd646d3efecc3f0fb27f57f05276cef"
+        },
+        {
+          "index": 31,
+          "name": "Repository inventory collect/render/verify units (REPO-01, REPO-02)",
+          "run": "node --test scripts/ci/collect_repository_inventory.mjs && node --test scripts/ci/render_repository_inventory.mjs && node --test scripts/ci/verify_repository_inventory.mjs",
+          "run_sha256": "98eced33946f60fe457b509f0d13337d190737e434d791e0b944eddfe4a3086a",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "dd5be5a3917e5b18ae82b9eee5bd3a342c8726e983e7283fc14953b8349a647f"
+        },
+        {
+          "index": 32,
+          "name": "Repository inventory strict fixture contract (REPO-01)",
+          "run": "node scripts/ci/verify_repository_inventory.mjs --fixtures --expected-repository szTheory/accrue --require-complete-categories --require-edge-cases --require-all-ref-recovery --require-typed-artifacts --require-privacy-controls --require-determinism --require-command-provenance",
+          "run_sha256": "753f89961ec46797e46b3788f119fbe386b91dbe24ab32dd9ce586288c7495e0",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "48d00e421446ee2f88ee230821e08ac01901f3b44837e5ce2debae48ddfd6f90"
+        },
+        {
+          "index": 33,
+          "name": "Final handoff invariants (REPO-02)",
+          "run": "node scripts/ci/verify_phase229_handoff_invariants.mjs --self-test",
+          "run_sha256": "ea0a58f4993f54f60d31734d583f04be0f926d5453667cc71937ee72fa9dc200",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "ca99dcdb7c2cf4dfdb7c4cd1025ad70cfba17aa28dcb2cf77424c002b17d0292"
+        },
+        {
+          "index": 34,
+          "name": "Exact-SHA CI monitor and wrapper contract (REPO-03)",
+          "run": "node scripts/ci/ci_monitor.cjs --self-test --verify-wrapper scripts/ci/watch_ci.sh --verify-docs scripts/ci/README.md",
+          "run_sha256": "abec97002fbd83fa97c431e38650931041fb859a0b6b83b8dcbb6fa4f2732f5c",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "987892c7deebb0f19087f3c01139bdb2b1bb31565173e54298318530ab14f981"
+        },
+        {
+          "index": 35,
+          "name": "Repository truth gap-closure regression suite (CR-01..CR-10, WR-01, WR-02)",
+          "run": "node --test scripts/ci/phase229_gap_closure.test.mjs",
+          "run_sha256": "18a23a5f536b4bdc73da0a0991b1c5e94d1752c933735b254218e0b0c8ada2ca",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "13cb143b8f4b67a35b915b4f7f076b4b19af57b2d92be3e815994012a9a6f5e6"
+        },
+        {
+          "index": 36,
+          "name": "Phase-evidence archive-path sweep (D-22 standing invariant)",
+          "run": "node --test scripts/ci/verify_phase230_archive_invariants.mjs && node scripts/ci/verify_phase230_archive_invariants.mjs --fixtures && node scripts/ci/verify_phase230_archive_invariants.mjs",
+          "run_sha256": "5c2efd76d72a51f2c81bb0c8d7af343a0579f72f5d62213553a8cd47fce1e4fa",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "ad7f98f01452265818b69da758f8e168fb73b5d3450f769c6237f3703c5616e0"
+        },
+        {
+          "index": 37,
+          "name": "Integration disposition triad units and fixture contract (D-04, D-15, D-20, D-21, D-37)",
+          "run": "node --test scripts/ci/collect_integration_disposition.mjs && node --test scripts/ci/render_integration_disposition.mjs && node --test scripts/ci/verify_integration_disposition.mjs && node scripts/ci/verify_integration_disposition.mjs --fixtures --expected-repository szTheory/accrue --require-hazard-universe",
+          "run_sha256": "e86dcd206e304376f436e5d3671af29fd0228e12db23a017b34447e9cffbec45",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "4d35a5521c63f7298af8a73845dccaa4bcc9b3abc53b02232a4ca4f8fe8a4489"
+        },
+        {
+          "index": 38,
+          "name": "Shared module-boundary guard contract (D-29)",
+          "run": "node --test --test-reporter=tap scripts/ci/main_module.mjs",
+          "run_sha256": "1d80ae768e8fc7d5d6dbcbfe154b5f4d0022e94ff4263302a663f908f982a9f9",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "3dc0787dbf64dd629947a709d0d33929707b9c06081bb0d710c83557cadb0d1d"
+        },
+        {
+          "index": 39,
+          "name": "Recut candidate shape and ancestry contract (D-01, D-04, D-07)",
+          "run": "node --test scripts/ci/verify_recut_candidate.mjs && node scripts/ci/verify_recut_candidate.mjs --fixtures --expected-repository szTheory/accrue",
+          "run_sha256": "2bb21f6cf10f4c6cad3488652f15cf6cbc7fee6c57fdf78b26f6536153fccab0",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "8295871f3cad28016437f833b143f6a7f6203409ebd2c5454d167fbb4aa1b0d1"
+        },
+        {
+          "index": 40,
+          "name": "GATE-01 cohort triad units and fixture contract (D-09, D-10, D-18)",
+          "run": "node --test scripts/ci/collect_gate01_cohort.mjs && node --test scripts/ci/render_gate01_cohort.mjs && node --test scripts/ci/verify_gate01_cohort.mjs && node scripts/ci/verify_gate01_cohort.mjs --fixtures --expected-repository szTheory/accrue --require-cohort-completeness --require-declaration-drift --require-exit-codes --require-clean-checkout --require-determinism",
+          "run_sha256": "5bd22b21528b50e39ffa0a84a5a7b2f5ed8fe7960857af5ee63f1eaf20c5ffe1",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "fe44e8644becb01405f93f04c47d9167dc23fa07a002ab838944c2c8e643d1ab"
+        },
+        {
+          "index": 41,
+          "name": "Window dispositions triad units and fixture contract (D-22, D-26, D-30, D-31)",
+          "run": "node --test scripts/ci/collect_window_dispositions.mjs && node --test scripts/ci/render_window_dispositions.mjs && node --test scripts/ci/verify_window_dispositions.mjs && node scripts/ci/verify_window_dispositions.mjs --fixtures --expected-repository szTheory/accrue --require-row-join --require-evidence-freshness --require-waiver-completeness --require-determinism",
+          "run_sha256": "08237eceeea195556f6ceb7414a44b40a410e42f0b723a0060d66c9b1aa7a098",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "791e03863eeb33169136907fed011a5a4d2aef209b6b5bb897c9ab7578666a7c"
+        },
+        {
+          "index": 42,
+          "name": "Committed window dispositions at the pinned candidate SHA (D-16)",
+          "run": "node scripts/ci/verify_window_dispositions.mjs --repo . --records \"$(node scripts/ci/phase_evidence_path.mjs 232-bounded-hygiene-release-handoff 232-WINDOW-DISPOSITIONS.json)\" --rendered \"$(node scripts/ci/phase_evidence_path.mjs 232-bounded-hygiene-release-handoff 232-WINDOW-DISPOSITIONS.md)\" --expected-repository szTheory/accrue --candidate c1397fe9127a9b4b2b1d3a0758d57879b14f4604 --ledger-through-id 14 --require-row-join --require-evidence-freshness --require-waiver-completeness --require-determinism",
+          "run_sha256": "e6fdfb8fa4297c5c6a8906017c107780420ec72e079e18901644f43b0ce3fe93",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "b376a0257738f305822b6b3f60d6d116f41ae14e30229aa662eb295543e75125"
+        },
+        {
+          "index": 43,
+          "name": "Hygiene dispositions triad units and fixture contract (HYG-01)",
+          "run": "node --test scripts/ci/collect_hygiene_dispositions.mjs && node --test scripts/ci/render_hygiene_dispositions.mjs && node --test scripts/ci/verify_hygiene_dispositions.mjs && node scripts/ci/verify_hygiene_dispositions.mjs --fixtures --expected-repository szTheory/accrue --require-completeness --require-soundness --require-determinism",
+          "run_sha256": "a54a3d2f67fd45627c662385642fa6b92c5f2cbc0564a336d898a88dfccaa11e",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "53f3aae4b420b1585c8488d2f01e878db9bd1376244901e2916f744a89914184"
+        },
+        {
+          "index": 44,
+          "name": "Integration PR body contract (REL-04)",
+          "run": "node --test scripts/ci/verify_pr_body_contract.mjs && node scripts/ci/verify_pr_body_contract.mjs --body \"$(node scripts/ci/phase_evidence_path.mjs 232-bounded-hygiene-release-handoff 232-INTEGRATION-PR.md)\" --expected-repository szTheory/accrue --require-sections --require-density",
+          "run_sha256": "58c3cb49a2e9d035c6c996f7331c24832a56be9262a47fd03f7fb85030b10822",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "5557e0cc9d374d877dd143f8068e2a8d0e1d66b6c3a02229489ec259a0da8a4d"
+        },
+        {
+          "index": 45,
+          "name": "CI baseline triad units and fixture contract (D-34)",
+          "run": "node --test --test-reporter=tap scripts/ci/collect_ci_baseline.mjs && node --test --test-reporter=tap scripts/ci/render_ci_baseline.mjs && node --test --test-reporter=tap scripts/ci/verify_ci_baseline.mjs && node scripts/ci/verify_ci_baseline.mjs --fixtures --require-required-job-set --expected-repository szTheory/accrue",
+          "run_sha256": "4553ba26deaf5d81aa8b88cdbb52bbe1deb61294c5d6a815de54fae0624a6939",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "0c143c3f99b014303c2987b9beb1f33877d2b7a824c978f884bdb5471aa31e5e"
+        },
+        {
+          "index": 46,
+          "name": "Install host Playwright config dependencies (D-32 cohort)",
+          "run": "cd examples/accrue_host && npm ci",
+          "run_sha256": "0f148d1253d21e934b61711ade32670d50cc93d0658b51f39f0094d363370146",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "b9e63398e50b9d28bde91118202a116d480d7ad4f6058b04ec5f2e58e688fbb0"
+        },
+        {
+          "index": 47,
+          "name": "CI script contract (D-32)",
+          "run": "node --test --test-reporter=tap scripts/ci/verify_ci_script_contract.mjs && node scripts/ci/verify_ci_script_contract.mjs --fixtures --expected-repository szTheory/accrue --require-guard-coverage --require-non-vacuity --require-cohort-floor && node scripts/ci/verify_ci_script_contract.mjs --repo . --expected-repository szTheory/accrue --require-guard-coverage --require-non-vacuity --require-cohort-floor",
+          "run_sha256": "b4a8c6ee051555a588d6beb9901063d2fb4e53a6db3f0c1f7736db3ae79287e1",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "92e32d3900dff529874f60c40826a7c90915969ea57ced45d67b0296a9d66231"
+        },
+        {
+          "index": 48,
+          "name": "Install tokens harness",
+          "run": "cd brandbook/tokens/harness && npm ci",
+          "run_sha256": "4b0970a7b7ad188a6b225b5f03036f9e5c2996a2e9d07340016415f57586b0da",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "17d5d44235c61bccab38804a21211645c24a1b112742b4c369bdcd6d54b3c98e"
+        },
+        {
+          "index": 49,
+          "name": "Regenerate tokens + specimens",
+          "run": "cd brandbook/tokens/harness && npm run generate && npm run specimens",
+          "run_sha256": "a9fa24464e7d47078363d351a2891f08ad592ffae2612d600d11acb4b869dee3",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "4899dff0567dd4e60c405ecad87eb125e7743b3529f7d4687662a04dde38329c"
+        },
+        {
+          "index": 50,
+          "name": "Tokens/specimens are reproducible (determinism gate, D-17)",
+          "run": "git diff --exit-code -- brandbook/tokens/tokens.css brandbook/examples/palette.svg brandbook/examples/typography.svg brandbook/examples/spacing.svg",
+          "run_sha256": "e8e339852bcd7279b5d521f94bf88bebdc640c52c71aa2d6c524d712a70346c6",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "d4c2056edee02349c1c10c1291229dd62905afa6ee42c5c510181bb275993212"
+        },
+        {
+          "index": 51,
+          "name": "Verify tokens completeness (SC#1)",
+          "run": "cd brandbook/tokens/harness && npm run verify",
+          "run_sha256": "cfc8652c321517da8b898e943444f28186e1c6d2696bc0d3dad0fb0d81aed61d",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "8b3aac96e5d0f00b8ab614ad2efcc2f2504219c32fc4b51a1c2c823002985ba0"
+        },
+        {
+          "index": 52,
+          "name": "Verify specimen content coverage (SC#3)",
+          "run": "cd brandbook/tokens/harness && npm run verify-specimens",
+          "run_sha256": "86d5f60dc76c3d1bd26b6c35da88cc67394af67df70e702a4c837b562edb1f31",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "a548b6b9d77ee1c7d665be61418a9a95884c9689ccc7d341149283e0beac5e6e"
+        },
+        {
+          "index": 53,
+          "name": "Brand↔admin token parity (SC#2)",
+          "run": "cd brandbook/tokens/harness && npm run parity",
+          "run_sha256": "165bf973fa4d15d5c95006a292cbb0713fe6a2d0c5129a05c679bd37727caa46",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "7f6986943ac4153440dabad516d1ac7a3e2dcfb94f9a4d06885fd6cb4103ee26"
+        },
+        {
+          "index": 54,
+          "name": "Parity drift detection proof (SC#2 both directions)",
+          "run": "cd brandbook/tokens/harness && npm run parity-test",
+          "run_sha256": "b8e85aabf454986e873648ae77925eaee0012b362cef55c91afdc19b21527f74",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "4a065042de7f5b008f70d93869cd448952153a63bb9c7703b0dd8b5f3b7481b3"
+        }
+      ],
+      "source_sha256": "40bc547e65bdd6c9ebb01bfc5c7e90ae2e90e61cddd540e4304dab3b05b304c4"
+    },
+    "ios-offline-client": {
+      "id": "ios-offline-client",
+      "name": "iOS offline client package compatibility",
+      "condition": "github.event_name != 'schedule'",
+      "runs_on": "macos-15",
+      "timeout_minutes": 10,
+      "continue_on_error": null,
+      "needs": [],
+      "services": [],
+      "steps": [
+        {
+          "index": 1,
+          "name": "unnamed 1",
+          "run": null,
+          "run_sha256": null,
+          "uses": "actions/checkout@v6",
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "033b11cb908f3941a51dfec7d16d9e8197e09f34bc458a406edbea8f99abaebf"
+        },
+        {
+          "index": 2,
+          "name": "Verify iOS offline client package boundary",
+          "run": "bash scripts/ci/verify_ios_offline_client.sh",
+          "run_sha256": "ae279ff7af9b30ad2b4acb9dc345d1a42a17941f0d55de6e9caf6e74094a0827",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "1dec9015368fcc5904a53ba8b20d948a5fd70cb4da57ae20ccc676f57fc804b1"
+        }
+      ],
+      "source_sha256": "e8eca428eb159b6a23f7885fea166048149ccf109f37e203b0ad209a00e730e9"
+    },
+    "release-manifest-ssot": {
+      "id": "release-manifest-ssot",
+      "name": "Release manifest SSOT (REL-02)",
+      "condition": "github.event_name != 'schedule'",
+      "runs_on": "ubuntu-24.04",
+      "timeout_minutes": 15,
+      "continue_on_error": null,
+      "needs": [],
+      "services": [],
+      "steps": [
+        {
+          "index": 1,
+          "name": "unnamed 1",
+          "run": null,
+          "run_sha256": null,
+          "uses": "actions/checkout@v6",
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "033b11cb908f3941a51dfec7d16d9e8197e09f34bc458a406edbea8f99abaebf"
+        },
+        {
+          "index": 2,
+          "name": "Set up BEAM for reference-scenario verification",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "6e227d9bc9da558d13c592f6a9c6940c5bb9ee0159408aeb92142552ed74bc52"
+        },
+        {
+          "index": 3,
+          "name": "Install Accrue dependencies for reference-scenario verification",
+          "run": "cd accrue && mix deps.get",
+          "run_sha256": "9ab5a88fb41973a99628dfd1a3d44f9551ca6708ddce414566dd4c752006b4b7",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "5ae1b1037d91255f063dbd45ec5a1e2d7c20ec886452dfc0bf5419f67f10db5b"
+        },
+        {
+          "index": 4,
+          "name": "Verify Release Please manifest ↔ mix.exs @version",
+          "run": "bash scripts/ci/verify_release_manifest_alignment.sh",
+          "run_sha256": "8f8cc8a7bdc2d5adb7099399ca4a86c11bfc883d6cdda1701e3e2a0040735564",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "2883e77190ef2f67640036d5db80edaab93c544570555c33a2315bf8492e16b7"
+        },
+        {
+          "index": 5,
+          "name": "Verify linked release contract",
+          "run": "bash scripts/ci/verify_release_contract.sh",
+          "run_sha256": "e9b0a49b2ed14f61785a84fd40e35d51920cd9389e5e49787fee9dc13dfd37dc",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "d5722d63651fda104146828d66d2ec7dc8db3be41fb5fe831ff157ebe9d14a74"
+        },
+        {
+          "index": 6,
+          "name": "Release branch is never force-reset by automation (Phase 251)",
+          "run": "bash scripts/ci/verify_release_branch_repair_safety.sh --self-test && bash scripts/ci/verify_release_branch_repair_safety.sh --repo .",
+          "run_sha256": "9ca52b09244426a71a29b1efc312132f9c8a2c878e57ea1de3bead1f722108db",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "1e20856dd7b626d09659422125a277ab1dc22feb541e8644f0c2c15d6b653539"
+        },
+        {
+          "index": 7,
+          "name": "Verify grouped release-PR title round-trips",
+          "run": "bash scripts/ci/verify_release_pr_title_roundtrip.sh",
+          "run_sha256": "2b2280595d4d34e1b82dd0b0a5663f88fa8408f5359554b1b6bd44c1d4d7d045",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "0159531bcb3015aa1927d1d684e7f72b78fded8897fdc0993a2c6f59df8baa74"
+        },
+        {
+          "index": 8,
+          "name": "Release PR readiness dry run (REL-05)",
+          "run": "if [ -z \"${GH_TOKEN:-}\" ]; then\n  echo \"Release PR readiness dry run (REL-05): SKIPPED -- no GH_TOKEN available (fork PR without repo secrets).\"\n  exit 0\nfi\nbash scripts/ci/verify_release_pr_readiness.sh",
+          "run_sha256": "2eaf334d880c15c9077ef2025793a026e766918f9b412f9e2fd5ea8b362fbad3",
+          "uses": null,
+          "env_keys": [
+            "GH_TOKEN"
+          ],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "34d896c177dad1fbe0913ccf0369820f6045762644911ca5892755ed7514beb7"
+        }
+      ],
+      "source_sha256": "3e1124efa61bf6ec0dbc5ab082a7b60b1338d87423159584bda43908b09a1c00"
+    },
+    "release-gate": {
+      "id": "release-gate",
+      "name": "Release gate (${{ matrix.compatibility }}; elixir=${{ matrix.elixir }} otp=${{ matrix.otp }} sigra=${{ matrix.sigra }} opentelemetry=${{ matrix.opentelemetry }})${{ matrix.support == 'advisory' && ' [advisory]' || '' }}",
+      "condition": "github.event_name != 'schedule'",
+      "runs_on": "ubuntu-24.04",
+      "timeout_minutes": 45,
+      "continue_on_error": "${{ matrix.support == 'advisory' }}",
+      "needs": [],
+      "services": [
+        "postgres"
+      ],
+      "steps": [
+        {
+          "index": 1,
+          "name": "unnamed 1",
+          "run": null,
+          "run_sha256": null,
+          "uses": "actions/checkout@v6",
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "033b11cb908f3941a51dfec7d16d9e8197e09f34bc458a406edbea8f99abaebf"
+        },
+        {
+          "index": 2,
+          "name": "Set up BEAM",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "41097a8e7c69de9a7161d026e3fff2aaadb09c76f80522560a875b96954adaba"
+        },
+        {
+          "index": 3,
+          "name": "Install Hex",
+          "run": "mix local.hex 2.4.2 --force",
+          "run_sha256": "5b56c6697aa5e6e16037cbd159498bdd8a95e9b8a2acff0436d700a65b9dcbec",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "8243f0a1297b98bbb1ea0d42a89c404b35a9697e6eb373c7efb4ecbf66cb8b1a"
+        },
+        {
+          "index": 4,
+          "name": "Restore accrue deps cache",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "3bcb2f37605d7e4214b4c0f2ecf92db682ecf6e40774528f7139473d00457374"
+        },
+        {
+          "index": 5,
+          "name": "Restore accrue _build cache",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "66b87092ede8c55335dc3476b187dc3b449745b84a34d30bd2aa7fbfe10dc810"
+        },
+        {
+          "index": 6,
+          "name": "Prune first-party apps from the restored accrue _build",
+          "run": "bash scripts/ci/prune_first_party_build.sh accrue/_build/test",
+          "run_sha256": "6549dbd191f22f55d56fa93ce9b078e3d5a4905d7a3d47fc3abe6f27f5f87e8e",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "f8478d330ef8d0c9781362825701c7af394a9d4f1cf3d73e0eefa2c7bdc69787"
+        },
+        {
+          "index": 7,
+          "name": "Install accrue deps",
+          "run": "cd accrue && mix deps.get",
+          "run_sha256": "9ab5a88fb41973a99628dfd1a3d44f9551ca6708ddce414566dd4c752006b4b7",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "caa52d51c3a1316629395cb90b8fdcf7e2fdec3a40c7ed8104fdfbb80fc7c0c6"
+        },
+        {
+          "index": 8,
+          "name": "Accrue format",
+          "run": "cd accrue && mix format --check-formatted",
+          "run_sha256": "74f8cdf9c912f57b354464472f969f6e7dc78309d493ec838c1692d7e40f2043",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "3b2ba0de159eb36721a3f4e37990eca2ad5d157c725718c7d91d6346765ddc36"
+        },
+        {
+          "index": 9,
+          "name": "Accrue compile",
+          "run": "cd accrue && mix compile --warnings-as-errors",
+          "run_sha256": "e4329aca7e0802353c27936867dc28044692239229ae04c0b2db47bd11d64fbe",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "e9529db86c1b0836205e978d6f9aaeeb1d31ee6f6892a5ef500021fb955df95f"
+        },
+        {
+          "index": 10,
+          "name": "Save accrue _build cache",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "1df8465e22cb4aa3bb15cf8f6bb1826237d063b6b92f2b8350444877877f63fe"
+        },
+        {
+          "index": 11,
+          "name": "Accrue test",
+          "run": "cd accrue && mix test --warnings-as-errors",
+          "run_sha256": "49fc63e9719620dec3b14c25667907c8796d5402401dd39b040ba14a1b03dd70",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "f88fc6545210f09d880f28c29ca3a9800c3aebfaf738af62c2dcc7d4edcad01e"
+        },
+        {
+          "index": 12,
+          "name": "Accrue credo",
+          "run": "cd accrue && mix credo --strict",
+          "run_sha256": "faf02a705895e6ca9b8ed1367df6452c6479f3d01223791af85cc06d5ee3a53d",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "2612936548c2d9ac6d7928a6b3e5176c537ce5b750d77123523122e1d25b2df0"
+        },
+        {
+          "index": 13,
+          "name": "Restore accrue PLT cache",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "c4f0dfcf94a74b253aeda063d5ecaa2b5c69297eb21338ba7b8d0bec286026b3"
+        },
+        {
+          "index": 14,
+          "name": "Create accrue PLTs",
+          "run": "set +e\ncd accrue\noutput=$(mix dialyzer --plt --quiet 2>&1)\nstatus=$?\nprintf '%s\\n' \"$output\" | grep -Ev '^xmerl_ucs\\.erl:[0-9]+:[0-9]+: Warning: missing specification for function ' || true\nexit \"$status\"",
+          "run_sha256": "1a1aeea3b6e7cebc6695f110c8acd2583ed6405bb8a8507657f5487269bbcc18",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "d169f56697aaf83212a2a25ede1eb5b23272cfe3eadfc3af4fac037a167cd859"
+        },
+        {
+          "index": 15,
+          "name": "Save accrue PLT cache",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "5f349ad757f8bc30415473053a50130ff138dd02780e25fd58e2c69ab4ccb331"
+        },
+        {
+          "index": 16,
+          "name": "Accrue dialyzer",
+          "run": "cd accrue && mix dialyzer --format github",
+          "run_sha256": "15efa6a5d0a58d3995bde551f20c532339f91e3ca670962790fe0cd2847115b5",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "0e161d32f39ca23d4f40cae6625ccc55a6366a92e30e3d38bf89861d54f77a27"
+        },
+        {
+          "index": 17,
+          "name": "Accrue docs",
+          "run": "cd accrue && MIX_ENV=dev mix docs --warnings-as-errors",
+          "run_sha256": "1aa739a61d3fa02b72d4b913ce15f7744f031ce32d0380875065b262e8939a1f",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "272d0dea0f3184f7db6c686792c8bfc7dfbe5f9dc486577c0a98bac0021d36a1"
+        },
+        {
+          "index": 18,
+          "name": "Verify ExDoc @doc since: badges",
+          "run": "bash scripts/ci/verify_exdoc_since_badges.sh",
+          "run_sha256": "dfd2e71eb9965b60a7d2690b13c09b6011d453c2c3398badbcc288cf4cab03a7",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "40a45d46e565a016671c569e1aeb1789b33ed8091bdd2bc1cf061bc43086f728"
+        },
+        {
+          "index": 19,
+          "name": "Accrue retired package audit",
+          "run": "cd accrue && mix hex.audit",
+          "run_sha256": "959843b342886ac3b061482daaf1bd30cd1824bb82463aa149669cf64ace1278",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "9e5672664f78b049bfc5fc263aa2d6c1e391b41c8d56eeadf335e656fe7aa383"
+        },
+        {
+          "index": 20,
+          "name": "Restore accrue_admin deps cache",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "15b91b292ab1b445e65646d013268430d1208ff9ff94dd925efeecf9afb61452"
+        },
+        {
+          "index": 21,
+          "name": "Restore accrue_admin _build cache",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "24a810c7e177b910c58e0bf9e8eef353641574e20d4915496f0567ba60281591"
+        },
+        {
+          "index": 22,
+          "name": "Prune first-party apps from the restored accrue_admin _build",
+          "run": "bash scripts/ci/prune_first_party_build.sh accrue_admin/_build/test",
+          "run_sha256": "6c4d32de62416d93bc46b6521c5f9ca7ccbe1ef7b1fd4070579b8ea3d35c0062",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "3dd81954946a80e8d6cf34a5507e8672c2b21c007aada029b5b41c04616f66bf"
+        },
+        {
+          "index": 23,
+          "name": "Install accrue_admin deps",
+          "run": "cd accrue_admin && mix deps.get",
+          "run_sha256": "bc089a5f66bd5184269a766340fa014aa144b44424f4a3895043a80b0a7969b7",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "8dd621e9c3b5d1713b5d8213203a44a015e75267b792e26665be1b089d8be268"
+        },
+        {
+          "index": 24,
+          "name": "Accrue admin format",
+          "run": "cd accrue_admin && mix format --check-formatted",
+          "run_sha256": "93c67474c82e9131f039ec7078ade75e9e4deca40ea952e699ef6c130d2db160",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "fa87750def39ae58dd7a998dd057266ced0a742633ef6230a12a6fcf75e19b31"
+        },
+        {
+          "index": 25,
+          "name": "Accrue admin compile",
+          "run": "cd accrue_admin && mix compile --warnings-as-errors",
+          "run_sha256": "867cddfc9c361b7ae58aa3b809911b04f26d62f31e4573a280a31b2bc049f6d3",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "c13f553474b1ab2c57bbf67adeb591a1d31c2dbc360489c4b801d33330944dc0"
+        },
+        {
+          "index": 26,
+          "name": "Save accrue_admin _build cache",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "0250011fdee669adb6eace08e17ce599bfe3255b70c9e1855f221e1583f4a02a"
+        },
+        {
+          "index": 27,
+          "name": "Accrue admin test",
+          "run": "cd accrue_admin && mix test --warnings-as-errors",
+          "run_sha256": "364f5828a0fd8eee9fe0ecd47ea0fc6df466a31ebc564f67959733193c9ef955",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "33d50dbe0c8257bee74159f6fc616e2e140da098c9fc7efacab74d302fe488c5"
+        },
+        {
+          "index": 28,
+          "name": "Accrue admin credo",
+          "run": "cd accrue_admin && mix credo --strict",
+          "run_sha256": "e21d972d84838ff90544127b1bf5181435ef784a8c62420caa7f3a6ac9ca76b4",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "90b66c14159e250d400395d65bc000e248d8def4d2f4e910b1a7469aa416ecd4"
+        },
+        {
+          "index": 29,
+          "name": "Restore accrue_admin PLT cache",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "da53fc8c074d9bcb1f8f09c31f48a009892972843cc2c41a6df79e78ae211124"
+        },
+        {
+          "index": 30,
+          "name": "Create accrue_admin PLTs",
+          "run": "set +e\ncd accrue_admin\noutput=$(mix dialyzer --plt --quiet 2>&1)\nstatus=$?\nprintf '%s\\n' \"$output\" | grep -Ev '^xmerl_ucs\\.erl:[0-9]+:[0-9]+: Warning: missing specification for function ' || true\nexit \"$status\"",
+          "run_sha256": "409a2007ca69cfd5d5ac6980cbb48869d152f434ce6925f6ae20ab7ca344e146",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "f2784750d180043bc96a9f76d75aac26b6d85d6eef922347886900bf6a91a0e1"
+        },
+        {
+          "index": 31,
+          "name": "Save accrue_admin PLT cache",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "a1375417744e58c3cb77f4a3717d94ebfa21a43cf07017c0d167da40f4d2e26b"
+        },
+        {
+          "index": 32,
+          "name": "Accrue admin dialyzer",
+          "run": "cd accrue_admin && mix dialyzer --format github",
+          "run_sha256": "493a1a238ee7078af97c671a2a96fe5907d23e4dba9e1b5db5eb0b2b0ff62bb3",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "31ddbb5ae171ba12cd7252c7b76ba923ff9b40960913fcd684d16b397a339ea1"
+        },
+        {
+          "index": 33,
+          "name": "Accrue admin docs",
+          "run": "cd accrue_admin && MIX_ENV=dev mix docs --warnings-as-errors",
+          "run_sha256": "9f712358de55f117e4f69e11cec82658409d10544d14af78d8346a0e723828f4",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "395db76233ff157670b4fb7628164901f93a147957b56bcdfb9beda9c981a44d"
+        },
+        {
+          "index": 34,
+          "name": "Accrue admin retired package audit",
+          "run": "cd accrue_admin && mix hex.audit",
+          "run_sha256": "e07c7bd1898c7c4b067f894c3548b9644ed97f2ac39e7e24b1954ee68010df68",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "d0cef4b6877f9d53ba5a3c2e3904d59018c3d96a5056e29e03c4c01f2d4b18c8"
+        },
+        {
+          "index": 35,
+          "name": "Restore accrue_portal deps cache",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "1ddaa90c4da68fa32e10816f0f259a459f46148383c4a8b7de068c79002be5f3"
+        },
+        {
+          "index": 36,
+          "name": "Restore accrue_portal _build cache",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "f91baa07216a1672887269e0e31be54764202bf20419a3cc622de52902a90d84"
+        },
+        {
+          "index": 37,
+          "name": "Prune first-party apps from the restored accrue_portal _build",
+          "run": "bash scripts/ci/prune_first_party_build.sh accrue_portal/_build/test",
+          "run_sha256": "dce5c70c2e4aad155c264fd393c07eec5643e2feca883601308289e7e5956824",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "ce84e509755180611fe7190c47fd76bcb794ce25ffc3bb36706c9fc7d7055c60"
+        },
+        {
+          "index": 38,
+          "name": "Install accrue_portal deps",
+          "run": "cd accrue_portal && mix deps.get",
+          "run_sha256": "8874d7ce716413ca86843c01f2255f87eca520135f7a4aad2348ede4b9fa5c88",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "ea37149fa9e7d0a7709fda179b599498e748697beac07611f53fd2d785cbc9e9"
+        },
+        {
+          "index": 39,
+          "name": "Accrue portal format",
+          "run": "cd accrue_portal && mix format --check-formatted",
+          "run_sha256": "dcb55118076abcaf541d896d9bd5b178ae3d3645b5adb5dbaa177b6efd6b57d4",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "a48f0a308b431982e2606c88e010f9296e1e4d56bbff13b0858b562c96de2d02"
+        },
+        {
+          "index": 40,
+          "name": "Accrue portal compile",
+          "run": "cd accrue_portal && mix compile --warnings-as-errors",
+          "run_sha256": "3178b86ae9c318b751e9501ef483a595d7f77ec7a92bb06f13dfce54a9f2ae2c",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "466d4a7b3e4ff44bb2ed171ecf0844d0091167469d8ac5e8e113234c866c97d9"
+        },
+        {
+          "index": 41,
+          "name": "Save accrue_portal _build cache",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "7e3a2dc719812c5f2052dca4eeaa897ab767181cf9a0d293baef9992fdee5eaa"
+        },
+        {
+          "index": 42,
+          "name": "Accrue portal test",
+          "run": "cd accrue_portal && mix test --warnings-as-errors",
+          "run_sha256": "a24780a6a50ac9760c656bbc3f5f0d5d0770fd1e4973080f4ca6695972522a37",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "3a1124851e741a6950bd703c001ce8fc4087cfac9cb4632506347eb8af95209f"
+        },
+        {
+          "index": 43,
+          "name": "Accrue portal retired package audit",
+          "run": "cd accrue_portal && mix hex.audit",
+          "run_sha256": "e9594f2fd1551f7d1ea76d23791c13fcccf6c4fda9433cd8c55523e45ea175f5",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "f369cc200ef0091a46371a30bbf8c12939b15ead6be2737c51c87bbb902b88c7"
+        }
+      ],
+      "source_sha256": "036a32087060c382daf38a5e43877068ea8ecf7bc3a809d0d7d22ff2a0ec206d"
+    },
+    "phase18-tax-gate": {
+      "id": "phase18-tax-gate",
+      "name": "Phase 18 Stripe Tax gate",
+      "condition": "github.event_name != 'schedule'",
+      "runs_on": "ubuntu-24.04",
+      "timeout_minutes": 10,
+      "continue_on_error": null,
+      "needs": [],
+      "services": [
+        "postgres"
+      ],
+      "steps": [
+        {
+          "index": 1,
+          "name": "unnamed 1",
+          "run": null,
+          "run_sha256": null,
+          "uses": "actions/checkout@v6",
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "033b11cb908f3941a51dfec7d16d9e8197e09f34bc458a406edbea8f99abaebf"
+        },
+        {
+          "index": 2,
+          "name": "Set up BEAM",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "0fd13146c5ed8af8cbb0caf65dedcb64adaae888ea5a5c4c7dbd18a6221979ef"
+        },
+        {
+          "index": 3,
+          "name": "Install Hex",
+          "run": "mix local.hex 2.4.2 --force",
+          "run_sha256": "5b56c6697aa5e6e16037cbd159498bdd8a95e9b8a2acff0436d700a65b9dcbec",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "8243f0a1297b98bbb1ea0d42a89c404b35a9697e6eb373c7efb4ecbf66cb8b1a"
+        },
+        {
+          "index": 4,
+          "name": "Restore accrue deps cache",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "5174d0685e4077544e1e34ee73742170d33302ae65997e838329f51f0e3d7433"
+        },
+        {
+          "index": 5,
+          "name": "Install accrue deps",
+          "run": "cd accrue && mix deps.get",
+          "run_sha256": "9ab5a88fb41973a99628dfd1a3d44f9551ca6708ddce414566dd4c752006b4b7",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "caa52d51c3a1316629395cb90b8fdcf7e2fdec3a40c7ed8104fdfbb80fc7c0c6"
+        },
+        {
+          "index": 6,
+          "name": "Run Phase 18 Stripe Tax gate",
+          "run": "cd accrue && mix test test/accrue/billing/invoice_projection_test.exs test/accrue/billing/subscription_projection_tax_test.exs test/accrue/billing/subscription_test.exs test/accrue/checkout_test.exs test/accrue/processor/fake_test.exs test/accrue/processor/stripe_test.exs",
+          "run_sha256": "ba6f8edf32e10218f42953ef50f2ff957553133c7802842508729d2460710cc6",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "7e1c6417de32b3713de8281f10d31611fcd63b4c9bac77bf6c9efbfab532a57d"
+        }
+      ],
+      "source_sha256": "6d7d0eb607c86dcf7148e08fb4a1612f850f864a33ccbf14d7053e996983d636"
+    },
+    "admin-drift-docs": {
+      "id": "admin-drift-docs",
+      "name": "Admin drift and docs",
+      "condition": "github.event_name != 'schedule'",
+      "runs_on": "ubuntu-24.04",
+      "timeout_minutes": 10,
+      "continue_on_error": null,
+      "needs": [
+        "release-gate"
+      ],
+      "services": [],
+      "steps": [
+        {
+          "index": 1,
+          "name": "unnamed 1",
+          "run": null,
+          "run_sha256": null,
+          "uses": "actions/checkout@v6",
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "033b11cb908f3941a51dfec7d16d9e8197e09f34bc458a406edbea8f99abaebf"
+        },
+        {
+          "index": 2,
+          "name": "Set up BEAM",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "0fd13146c5ed8af8cbb0caf65dedcb64adaae888ea5a5c4c7dbd18a6221979ef"
+        },
+        {
+          "index": 3,
+          "name": "Install Hex",
+          "run": "mix local.hex 2.4.2 --force",
+          "run_sha256": "5b56c6697aa5e6e16037cbd159498bdd8a95e9b8a2acff0436d700a65b9dcbec",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "8243f0a1297b98bbb1ea0d42a89c404b35a9697e6eb373c7efb4ecbf66cb8b1a"
+        },
+        {
+          "index": 4,
+          "name": "Install deps",
+          "run": "cd accrue_admin && mix deps.get",
+          "run_sha256": "bc089a5f66bd5184269a766340fa014aa144b44424f4a3895043a80b0a7969b7",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "ce0b2a2a6da4408a0d5ec948d91834a636caba90e065722a001a878b71408ae7"
+        },
+        {
+          "index": 5,
+          "name": "Rebuild package assets",
+          "run": "cd accrue_admin && mix accrue_admin.assets.build",
+          "run_sha256": "bc9518654011235a73773d9aee24f030531ea9fc9f1a18efb2c373c82676666e",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "49629bb8116d0e8a842824fb9415fb91d8d944e4de8850a87fa201420d22333b"
+        },
+        {
+          "index": 6,
+          "name": "Ensure the Storybook bundle embeds the rebuilt admin bundle",
+          "run": "node scripts/ci/recompose_storybook_css.mjs --check",
+          "run_sha256": "e47152d1941e4f4601f32d0e61ae5db8c53f0e913fba17133b410728120a257d",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "62d7cd25427dd0e7273831ccb722a390f9d66049438233b5be2f3489a6fab2d9"
+        },
+        {
+          "index": 7,
+          "name": "Ensure committed bundle is fresh",
+          "run": "git diff --exit-code -- accrue_admin/priv/static/accrue_admin.css accrue_admin/priv/static/accrue_admin.js accrue_admin/priv/static/storybook.css accrue_admin/priv/static/storybook.js",
+          "run_sha256": "84b202c0b366bbce79cf8eb1232411c578a02b2b37bdaaaa03a166e8c4aa7436",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "0823fb0532ed0326c9554f8d3b9c46ff56c4ae9902b69b37cdb592a033d2cce8"
+        },
+        {
+          "index": 8,
+          "name": "Verify guide mentions mount path and asset task",
+          "run": "grep -q 'accrue_admin \"/billing\"' accrue_admin/guides/admin_ui.md\ngrep -q 'accrue_admin.assets.build' accrue_admin/guides/admin_ui.md",
+          "run_sha256": "997c5634a1c4e362d62c992887bb77b962e703ed89e7a3b7b9fa890ad1124d88",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "88d20f083a9c9af1c73940c73148d3820d7707010ed93d372e0971ab8189f2ae"
+        }
+      ],
+      "source_sha256": "132597b83609f9bb2b37daaf3296d699bf1c119cfa82acfbc30160a5137eb15c"
+    },
+    "admin-group-contracts": {
+      "id": "admin-group-contracts",
+      "name": "Admin group contracts (Phase 190)",
+      "condition": "github.event_name != 'schedule'",
+      "runs_on": "ubuntu-24.04",
+      "timeout_minutes": 20,
+      "continue_on_error": null,
+      "needs": [],
+      "services": [
+        "postgres"
+      ],
+      "steps": [
+        {
+          "index": 1,
+          "name": "unnamed 1",
+          "run": null,
+          "run_sha256": null,
+          "uses": "actions/checkout@v6",
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "55c6589a4c0d8c671d38bf9735af4c207eb5913c6fd6d95f1824c8dea96b506e"
+        },
+        {
+          "index": 2,
+          "name": "Detect Phase 190 browser-relevant changes",
+          "run": "set -euo pipefail\n\nrelevant=false\nif [ \"$GITHUB_EVENT_NAME\" = \"workflow_dispatch\" ]; then\n  relevant=true\nelse\n  from_sha=\"$BEFORE_SHA\"\n  if [ \"$GITHUB_EVENT_NAME\" = \"pull_request\" ] && [ -n \"$BASE_SHA\" ]; then\n    from_sha=\"$BASE_SHA\"\n  fi\n\n  if [ -z \"$from_sha\" ] || printf '%s' \"$from_sha\" | grep -Eq '^0+$'; then\n    relevant=true\n  else\n    git diff --name-only \"$from_sha\" \"$GITHUB_SHA\" > /tmp/phase190-changed-files.txt\n    if grep -Eq '^(accrue/|accrue_admin/|scripts/ci/verify_phase190_automation_contract\\.sh|\\.github/workflows/ci\\.yml|\\.planning/phases/190-navigation-data-display-meta-component-cohesion/)' /tmp/phase190-changed-files.txt; then # archive-sweep-exempt: regex alternation matched against a git-diff changed-files listing, not a filesystem path read\n      relevant=true\n    fi\n  fi\nfi\n\necho \"relevant=$relevant\" >> \"$GITHUB_OUTPUT\"\necho \"Phase 190 browser-relevant changes: $relevant\"",
+          "run_sha256": "362b958716d95ac5ecbf5ea6ae4c6c9a7aba26131a7d3fe5a464860ee4e1053d",
+          "uses": null,
+          "env_keys": [
+            "BASE_SHA",
+            "BEFORE_SHA"
+          ],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "9716874362bf4ba243c527bc2e5e0573866cf04b4466a4d1720dd52f625b00c4"
+        },
+        {
+          "index": 3,
+          "name": "Phase 190 automation contract",
+          "run": "bash scripts/ci/verify_phase190_automation_contract.sh",
+          "run_sha256": "32274d6ff1a81f01d1b965b544dca3e0096d4e5dab47676f1f2cf2c81935b343",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "f7332141d8148617ed1c15894b5c2e7fec0dc4bdd6c9141dd3c45a6c01addbcc"
+        },
+        {
+          "index": 4,
+          "name": "Set up BEAM",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "faf789b569be223ce24bbab8088b8b3600524778e8615b9543bd9dcf7bc523b5"
+        },
+        {
+          "index": 5,
+          "name": "Install Hex",
+          "run": "mix local.hex 2.4.2 --force",
+          "run_sha256": "5b56c6697aa5e6e16037cbd159498bdd8a95e9b8a2acff0436d700a65b9dcbec",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "684a01eaa43c4c7a379b6dc4e342ba06e976f1e10c90c4e963834b5b12386a50"
+        },
+        {
+          "index": 6,
+          "name": "Set up Node",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "679f3f996d9ed5409f001639276e445e43dfacdb39283b9f1fac985af19de44e"
+        },
+        {
+          "index": 7,
+          "name": "Restore accrue_admin deps cache",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "d0eea2ba9ce9b43edb094bbaf6e2e3c30da726031134f3042092d98c55d2fb5b"
+        },
+        {
+          "index": 8,
+          "name": "Install admin deps",
+          "run": "cd accrue_admin && mix deps.get",
+          "run_sha256": "bc089a5f66bd5184269a766340fa014aa144b44424f4a3895043a80b0a7969b7",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "4341592adc80cdc2bc4fed73a0fab65543517c28beff18b530abd843de183637"
+        },
+        {
+          "index": 9,
+          "name": "Compile admin package",
+          "run": "cd accrue_admin && mix compile --warnings-as-errors",
+          "run_sha256": "867cddfc9c361b7ae58aa3b809911b04f26d62f31e4573a280a31b2bc049f6d3",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "b4b24ce784f24859ff1cade0317149c95170b0cccb8ba6f7be621da8d5540d4e"
+        },
+        {
+          "index": 10,
+          "name": "Install browser deps",
+          "run": "cd accrue_admin && npm ci",
+          "run_sha256": "7a484e370da724046df6aeb0a40f3321f9a12e4039a5ccc1120671f6da81abfe",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "e2e8919cea46043983424883829fb8a70ae32339aef51e6fe343ae95b61e88fe"
+        },
+        {
+          "index": 11,
+          "name": "Install Chromium",
+          "run": "cd accrue_admin && npx playwright install --with-deps chromium",
+          "run_sha256": "f697a34055496686a28d33a3637a67cfbbedfac96db31cce1ac45dc34a3bdd4f",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "b4cef7b0c75f7cc6bdd67aee92f195d353b579907561172cc96c5f8abe28f411"
+        },
+        {
+          "index": 12,
+          "name": "Run Phase 190 group-contract browser gate",
+          "run": "cd accrue_admin && npm run e2e:group-contracts",
+          "run_sha256": "a6724a2bda72044a842c2b15864e6b1221e76778075bee8a3f6d388429152f49",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "23be4b3c90e5d0dc9cbe90bb3d2ebb169001e99e2d23ecf3c63b2422d900492f"
+        },
+        {
+          "index": 13,
+          "name": "Upload Playwright report",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "7669976a62814e681a9a9812534bc31802e3cf620bdd8f9b09a80900e74508cf"
+        },
+        {
+          "index": 14,
+          "name": "Upload Playwright traces",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "3eb94c61a53f96eefe05bb2d4fa2cb349e573a72d819b74b57b9261c0f727e2e"
+        }
+      ],
+      "source_sha256": "134df642c26ce2ea127c45e44f96018d6ba49ef964e8ed73384ba07a5e6d0089"
+    },
+    "admin-hardening-guardrails": {
+      "id": "admin-hardening-guardrails",
+      "name": "Admin hardening guardrails (Phase 192)",
+      "condition": "github.event_name != 'schedule'",
+      "runs_on": "ubuntu-24.04",
+      "timeout_minutes": 30,
+      "continue_on_error": null,
+      "needs": [],
+      "services": [
+        "postgres"
+      ],
+      "steps": [
+        {
+          "index": 1,
+          "name": "unnamed 1",
+          "run": null,
+          "run_sha256": null,
+          "uses": "actions/checkout@v6",
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "033b11cb908f3941a51dfec7d16d9e8197e09f34bc458a406edbea8f99abaebf"
+        },
+        {
+          "index": 2,
+          "name": "Phase 192 CI contract",
+          "run": "bash scripts/ci/verify_phase192_ci_contract.sh",
+          "run_sha256": "ea6466422116f92579192bcf212dd1719356fee3a445c964d65be40b6c54efa6",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "7fd5dd970fa6e68f6adb9c04b921eaa77fc1fa023c05ddb5c418a3cc087a0d6f"
+        },
+        {
+          "index": 3,
+          "name": "Set up BEAM",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "0fd13146c5ed8af8cbb0caf65dedcb64adaae888ea5a5c4c7dbd18a6221979ef"
+        },
+        {
+          "index": 4,
+          "name": "Install Hex",
+          "run": "mix local.hex 2.4.2 --force",
+          "run_sha256": "5b56c6697aa5e6e16037cbd159498bdd8a95e9b8a2acff0436d700a65b9dcbec",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "8243f0a1297b98bbb1ea0d42a89c404b35a9697e6eb373c7efb4ecbf66cb8b1a"
+        },
+        {
+          "index": 5,
+          "name": "Set up Node",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "3887e78b419b340533e8ee916c71b69bd5cc749d762eac49788b30533c8ac21d"
+        },
+        {
+          "index": 6,
+          "name": "Restore accrue_admin deps cache",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "8a4ab9f05e2df73f472ee50abc5707af88ef79235ea232141f9eedeb66f4df53"
+        },
+        {
+          "index": 7,
+          "name": "Install admin deps",
+          "run": "cd accrue_admin && mix deps.get",
+          "run_sha256": "bc089a5f66bd5184269a766340fa014aa144b44424f4a3895043a80b0a7969b7",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "837b478e56a29cb0af6ffbba5688a938549a007db8e9fe797865837f8e1a8dff"
+        },
+        {
+          "index": 8,
+          "name": "Compile admin package",
+          "run": "cd accrue_admin && mix compile --warnings-as-errors",
+          "run_sha256": "867cddfc9c361b7ae58aa3b809911b04f26d62f31e4573a280a31b2bc049f6d3",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "e13f6f6cc0dd921460d1b453ad5928d530132716922c1d35d1d8de317aa8ec9d"
+        },
+        {
+          "index": 9,
+          "name": "Install browser deps",
+          "run": "cd accrue_admin && npm ci",
+          "run_sha256": "7a484e370da724046df6aeb0a40f3321f9a12e4039a5ccc1120671f6da81abfe",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "4f388a880df4764fd14a98ccdd50de3ac0249ec03d96a26d577051f0d36a9778"
+        },
+        {
+          "index": 10,
+          "name": "Install Chromium",
+          "run": "cd accrue_admin && npx playwright install --with-deps chromium",
+          "run_sha256": "f697a34055496686a28d33a3637a67cfbbedfac96db31cce1ac45dc34a3bdd4f",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "8f23f011571557d6dbadca50f7c40eb01ea129e71b8a003bce6fc1f01715deb0"
+        },
+        {
+          "index": 11,
+          "name": "Phase 192 local guardrail contract",
+          "run": "bash scripts/ci/verify_phase192_guardrail_contract.sh",
+          "run_sha256": "0c25e7957c08d218aa07576883ce7c87535d7c19cfbf116a82f950827b746ed3",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "a7552eaee4b597dd850ef99d3166d6e08674bbbfe89105dae693bf0ad039b223"
+        },
+        {
+          "index": 12,
+          "name": "Phase 214.2 advisory entitlement integration and browser gate",
+          "run": "cd accrue_admin && npm run e2e:phase2142",
+          "run_sha256": "a2938eccf1514398c3b0766e3c870b7592cc97e7c17107d1376492a234d1a89b",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "12bdca49bc54656b47aa2d67997832f7b925aee2ff621a953b90862be65446ae"
+        },
+        {
+          "index": 13,
+          "name": "Run Phase 192 admin hardening guardrails",
+          "run": "bash scripts/ci/verify_phase192_admin_guardrails.sh",
+          "run_sha256": "a3995f8ae368f359d3b70aec984c4ee182cb17440968ddb6b4fd743ba24125de",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "4d3b13afe35e53ca8a10295bdda3a063d54521a491852383d66fe846bd7d61a7"
+        },
+        {
+          "index": 14,
+          "name": "Upload Phase 192 Playwright report",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "48db75564296eb94da5c88b00f63a4ac0f8f63983e76b732c6ef243970a2a567"
+        },
+        {
+          "index": 15,
+          "name": "Upload Phase 192 Playwright evidence",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "fc64c27659f8855a03a60179c59e1361274138761da89a47d2ae865a9f58ba5e"
+        },
+        {
+          "index": 16,
+          "name": "Upload Phase 192 generated evidence",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "d6911f7273cde62af7f73944c7930507de9aa4c56f3d60c5906cfdc890897699"
+        }
+      ],
+      "source_sha256": "7aac0166800988e3ed8deabb3b388a7723de95705dd4e34c730115f5faf8be90"
+    },
+    "admin-phase200-guardrails": {
+      "id": "admin-phase200-guardrails",
+      "name": "Admin Phase 200 deterministic guardrails",
+      "condition": "github.event_name != 'schedule'",
+      "runs_on": "ubuntu-24.04",
+      "timeout_minutes": 30,
+      "continue_on_error": null,
+      "needs": [],
+      "services": [
+        "postgres"
+      ],
+      "steps": [
+        {
+          "index": 1,
+          "name": "unnamed 1",
+          "run": null,
+          "run_sha256": null,
+          "uses": "actions/checkout@v6",
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "46031d9b475116584337ff9d58fa207209e1967b7f141f9b3f243f22fe5cf129"
+        },
+        {
+          "index": 2,
+          "name": "Set up BEAM",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "48c5d2829eadd7e4be4c1e58c6a90bfd9c521184929ef09ee3c60cb712c486ab"
+        },
+        {
+          "index": 3,
+          "name": "Install Hex",
+          "run": "mix local.hex 2.4.2 --force",
+          "run_sha256": "5b56c6697aa5e6e16037cbd159498bdd8a95e9b8a2acff0436d700a65b9dcbec",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "8243f0a1297b98bbb1ea0d42a89c404b35a9697e6eb373c7efb4ecbf66cb8b1a"
+        },
+        {
+          "index": 4,
+          "name": "Set up Node",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "3887e78b419b340533e8ee916c71b69bd5cc749d762eac49788b30533c8ac21d"
+        },
+        {
+          "index": 5,
+          "name": "Restore accrue_admin deps cache",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "feb4e46cb65f83a5c4e630e63ba40e9b0d70b13f5f3d6364bbe6ed104870482f"
+        },
+        {
+          "index": 6,
+          "name": "Install admin deps",
+          "run": "cd accrue_admin && mix deps.get",
+          "run_sha256": "bc089a5f66bd5184269a766340fa014aa144b44424f4a3895043a80b0a7969b7",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "51b6ad3f31946daf3f687433b2d21a7658cdc66e66031a0a19e9bbbee2649df5"
+        },
+        {
+          "index": 7,
+          "name": "Install accrue, accrue_portal and accrue_host deps (Phase 252 production-boundary and held-out lanes)",
+          "run": "cd accrue && mix deps.get && cd ../accrue_portal && mix deps.get && cd ../examples/accrue_host && mix deps.get",
+          "run_sha256": "68210417a1783419991fe5d8eaf205258795c95affcb1e259e571fb4a7207391",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "5ed19d5fde9e5ea4b67bf7405e8f83b5cf969ae77f3b0b8efb44f7c7aa4a3bfc"
+        },
+        {
+          "index": 8,
+          "name": "Compile admin package",
+          "run": "cd accrue_admin && mix compile --warnings-as-errors",
+          "run_sha256": "867cddfc9c361b7ae58aa3b809911b04f26d62f31e4573a280a31b2bc049f6d3",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "e13f6f6cc0dd921460d1b453ad5928d530132716922c1d35d1d8de317aa8ec9d"
+        },
+        {
+          "index": 9,
+          "name": "Install browser deps",
+          "run": "cd accrue_admin && npm ci",
+          "run_sha256": "7a484e370da724046df6aeb0a40f3321f9a12e4039a5ccc1120671f6da81abfe",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "4f388a880df4764fd14a98ccdd50de3ac0249ec03d96a26d577051f0d36a9778"
+        },
+        {
+          "index": 10,
+          "name": "Install Chromium",
+          "run": "cd accrue_admin && npx playwright install --with-deps chromium",
+          "run_sha256": "f697a34055496686a28d33a3637a67cfbbedfac96db31cce1ac45dc34a3bdd4f",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "8f23f011571557d6dbadca50f7c40eb01ea129e71b8a003bce6fc1f01715deb0"
+        },
+        {
+          "index": 11,
+          "name": "Phase 200 CI contract",
+          "run": "bash scripts/ci/verify_phase200_ci_contract.sh",
+          "run_sha256": "ecda92f85eacc397ef0005536e2d4dcb0bdc1dc9105acfb9cb510d359e204d77",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "1dc6482fff1786f8a90f951adfa5a212d9e017dd40f93b53448fd1bc86efd8b9"
+        },
+        {
+          "index": 12,
+          "name": "Phase 200 local guardrail contract",
+          "run": "bash scripts/ci/verify_phase200_guardrail_contract.sh",
+          "run_sha256": "2f59e92d86797bee87248b36b8e2e2d1dd7b2f769b21bb0ef2e1976a4398d59c",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "2d8c847969e63dae77948147059386ed22e1b6e1d94995198f5008d69ace79de"
+        },
+        {
+          "index": 13,
+          "name": "Phase 254 machine fingerprint",
+          "run": "node scripts/ci/phase254_measure.mjs fingerprint --out accrue_admin/tmp/phase254/fingerprint-guardrails.json",
+          "run_sha256": "0082932978ea07737a441976af1a7344227ae0a1d9bb5c01c26aa6664baf8184",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "e74925a784d91cba21dceb251fb7d92a3fbb30051c4383356985fc44b15e32c5"
+        },
+        {
+          "index": 14,
+          "name": "Phase 254 selection",
+          "run": "report=\"accrue_admin/tmp/phase254/selection-${PHASE254_RUN_ID}.json\"\nnode scripts/ci/phase254_selection.mjs select \\\n  --event \"$PHASE254_EVENT\" --base \"$PHASE254_BASE\" --head \"$PHASE254_HEAD\" \\\n  --out \"$report\" --summary\necho \"PHASE254_SELECTION=$report\" >> \"$GITHUB_ENV\"",
+          "run_sha256": "6bd88f278fa5d979b477cc0f26e2152554d596848dd6c144a50303727e587d04",
+          "uses": null,
+          "env_keys": [
+            "PHASE254_EVENT",
+            "PHASE254_BASE",
+            "PHASE254_HEAD",
+            "PHASE254_RUN_ID"
+          ],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "6d09fd5aecf28f5ef059aa4f4a9d19906c1e4cd05b5cd2da40bea4594eb8838f"
+        },
+        {
+          "index": 15,
+          "name": "Run Phase 200 deterministic guardrails",
+          "run": "bash scripts/ci/verify_phase200_admin_guardrails.sh",
+          "run_sha256": "c2a3e4190b634bc9655211de3a02ff121bd1761b3f68bea760deccc8f1c6c7d1",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "4c2f22ee34e8af6f13fc05d306dfb217c12d7069aed6bbdcf94062dd965cd842"
+        },
+        {
+          "index": 16,
+          "name": "Upload Phase 252 machine evidence",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "0282d8e6a070f840e451b63ad4cdffa9de151b594ae9442f369e8a86b30506d8"
+        },
+        {
+          "index": 17,
+          "name": "Upload Phase 253 machine evidence",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "834481a72b684fcb12cd12093e8bb7282116a0e4ee6e9a867933ef571148c2d9"
+        },
+        {
+          "index": 18,
+          "name": "Upload Phase 254 machine evidence",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "fc2f86f50ef8635e552a89f978d37ffb701e199a72c0e13496797473d6fa7404"
+        },
+        {
+          "index": 19,
+          "name": "Upload Phase 200 Playwright report",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "8d89d02593e58763b07d8c99ad12530e7cf1b49fe8da3e42687d653861230fe4"
+        },
+        {
+          "index": 20,
+          "name": "Upload Phase 200 Playwright evidence",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "92d71d0d6bd36102579726ddfce2515747a186a225940d0fcb93d4a5013983a5"
+        },
+        {
+          "index": 21,
+          "name": "Upload Phase 200 generated evidence",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "5473a63af73b2e57088c1e339e38a8edcf9b432c5ccab4d6049c670ad05aedfc"
+        }
+      ],
+      "source_sha256": "2d74b890a72d95aa7a3ad594261c21f609330df1af0bc7cb96c3313b28f51850"
+    },
+    "admin-ui-ratchet-selftests": {
+      "id": "admin-ui-ratchet-selftests",
+      "name": "Admin UI ratchet self-tests",
+      "condition": "github.event_name != 'schedule'",
+      "runs_on": "ubuntu-24.04",
+      "timeout_minutes": 10,
+      "continue_on_error": null,
+      "needs": [
+        "admin-hardening-guardrails",
+        "admin-phase200-guardrails"
+      ],
+      "services": [],
+      "steps": [
+        {
+          "index": 1,
+          "name": "unnamed 1",
+          "run": null,
+          "run_sha256": null,
+          "uses": "actions/checkout@v6",
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "033b11cb908f3941a51dfec7d16d9e8197e09f34bc458a406edbea8f99abaebf"
+        },
+        {
+          "index": 2,
+          "name": "Set up Node",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "3887e78b419b340533e8ee916c71b69bd5cc749d762eac49788b30533c8ac21d"
+        },
+        {
+          "index": 3,
+          "name": "Install admin Node dependencies",
+          "run": "cd accrue_admin && npm ci",
+          "run_sha256": "7a484e370da724046df6aeb0a40f3321f9a12e4039a5ccc1120671f6da81abfe",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "960218e060fd80534e0b54b0fa2454590b72182b9e56147b98c41d4b0273c6d6"
+        },
+        {
+          "index": 4,
+          "name": "Run ratchet ledger self-tests",
+          "run": "cd accrue_admin && npm run ratchet:ledger:self-test",
+          "run_sha256": "150d1c484004133643226ca692cd1afa0207ffeb8bce2227314c9633b1249b67",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "9aefc1adb065f6ca47c393934d2213d0e7634f979469079cc85401e43119dd46"
+        },
+        {
+          "index": 5,
+          "name": "Verify UI ratchet sign-off self-test",
+          "run": "cd accrue_admin && npm run ratchet:signoff:self-test",
+          "run_sha256": "313a629ed1451e29410ce84f11cb78edb14ecca4b0df6bd53898cdb7dc48c292",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "a4874cb3d9c6396b2fefcdda1b400898b98f0daf911b04fc4518bb93ef42d7a8"
+        },
+        {
+          "index": 6,
+          "name": "Phase 208 CI contract",
+          "run": "cd accrue_admin && npm run ratchet:ci-contract",
+          "run_sha256": "80a3292883457d4fd2315eafc2b7e8aa3760870af26ee7c599a4673e824e2d8b",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "82bba0257feaea0e9116ef092988dfe972b75538a2093f0c5441a5dbef21a796"
+        },
+        {
+          "index": 7,
+          "name": "Parked-lane expiry trigger (D-26)",
+          "run": "node -e \"\n  const fs = require('fs');\n  const ledgerPath = process.env.LEDGER_PATH || './accrue_admin/e2e/ratchet/ledger.baseline.json';\n  const windowsPath = process.env.WINDOWS_PATH || '.planning/WINDOWS.md';\n  const ledger = JSON.parse(fs.readFileSync(ledgerPath, 'utf8'));\n  const windowsText = fs.readFileSync(windowsPath, 'utf8');\n  const blockMatch = windowsText.match(/\\`\\`\\`\\`json\\n([\\s\\S]*?)\\n\\`\\`\\`\\`/);\n  if (!blockMatch) {\n    console.error('Parked-lane expiry trigger: FAIL: could not find the embedded JSON block in ' + windowsPath);\n    process.exit(1);\n  }\n  const rows = JSON.parse(blockMatch[1]);\n  const waiverRow = rows.find((row) => row.id === 11);\n  const waiverExists = Boolean(waiverRow && waiverRow.status === 'waived');\n  console.log('Parked-lane expiry trigger: ledger.frozen=' + ledger.frozen + ', ship-window row 11 waived=' + waiverExists);\n  if (ledger.frozen === true && waiverExists) {\n    console.error('Parked-lane expiry trigger: FAIL: the ratchet ledger is frozen:true but ship-window row 11 (the parked-ratchet waiver) still exists as waived in ' + windowsPath + ' -- an unexpected pass means the reason for parking evaporated. Un-park by renaming the guardrails job (dropping the [parked] marker) and resolving row 11, rather than leaving both stale.');\n    process.exit(1);\n  }\n\"",
+          "run_sha256": "23953a6e92c39b640cb75bf9462d6dbf5089147f9989caf6d192cbb04bc86268",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "a6e64fea5afdcc57d1464ebdccf1a2879e03ca30ec4adf44b585c3a367a7ea53"
+        }
+      ],
+      "source_sha256": "cda3531662fca81994a0223691912f7299ef7f266729516a978852a6a94c1e0c"
+    },
+    "admin-ui-ratchet-guardrails": {
+      "id": "admin-ui-ratchet-guardrails",
+      "name": "\"Admin UI ratchet guardrails [parked]\"",
+      "condition": "github.event_name != 'schedule'",
+      "runs_on": "ubuntu-24.04",
+      "timeout_minutes": 10,
+      "continue_on_error": "true",
+      "needs": [
+        "admin-hardening-guardrails",
+        "admin-phase200-guardrails"
+      ],
+      "services": [],
+      "steps": [
+        {
+          "index": 1,
+          "name": "unnamed 1",
+          "run": null,
+          "run_sha256": null,
+          "uses": "actions/checkout@v6",
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "033b11cb908f3941a51dfec7d16d9e8197e09f34bc458a406edbea8f99abaebf"
+        },
+        {
+          "index": 2,
+          "name": "Set up Node",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "3887e78b419b340533e8ee916c71b69bd5cc749d762eac49788b30533c8ac21d"
+        },
+        {
+          "index": 3,
+          "name": "Install admin Node dependencies",
+          "run": "cd accrue_admin && npm ci",
+          "run_sha256": "7a484e370da724046df6aeb0a40f3321f9a12e4039a5ccc1120671f6da81abfe",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "960218e060fd80534e0b54b0fa2454590b72182b9e56147b98c41d4b0273c6d6"
+        },
+        {
+          "index": 4,
+          "name": "Verify frozen ratchet evidence",
+          "run": "cd accrue_admin && npm run ratchet:ledger:verify-frozen",
+          "run_sha256": "60aebe7673cc9223413945208b2822d290c3a8d0525d4b2221668fba99cca283",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "d76317b9b16abad63685c80cf09a80dc09a744a858f39be7391a0d5d83361268"
+        },
+        {
+          "index": 5,
+          "name": "Verify UI ratchet sign-off",
+          "run": "cd accrue_admin && npm run ratchet:signoff",
+          "run_sha256": "89232100f9b3b16a14557e133bd44e1e5cb6c1105ccc2c68f656f439f23868e9",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "feb94a041b89f91d2f251f23bf65fc92b0419d5af8b1f1f0a956bae3ea5650dd"
+        },
+        {
+          "index": 6,
+          "name": "Ratchet status summary",
+          "run": "node -e \"\n  const l = require('./accrue_admin/e2e/ratchet/ledger.baseline.json');\n  const lines = [];\n  lines.push('## Admin UI ratchet guardrails [parked]');\n  lines.push('');\n  lines.push('Real values read from accrue_admin/e2e/ratchet/ledger.baseline.json at run time.');\n  lines.push('');\n  lines.push('| Field | Value |');\n  lines.push('| --- | --- |');\n  lines.push('| schema_version | ' + l.schema_version + ' |');\n  lines.push('| frozen | ' + l.frozen + ' |');\n  lines.push('| epoch | ' + l.epoch + ' |');\n  lines.push('| ledger_sha256 | ' + l.ledger_sha256 + ' |');\n  lines.push('| resolved_locked rows | ' + (Array.isArray(l.resolved_locked) ? l.resolved_locked.length : 'unknown') + ' |');\n  lines.push('');\n  lines.push('| Lens | total open | minor | real |');\n  lines.push('| --- | --- | --- | --- |');\n  for (const [lens, counts] of Object.entries(l.confirmed_open || {})) {\n    lines.push('| ' + lens + ' | ' + counts.total + ' | ' + counts.minor + ' | ' + counts.real + ' |');\n  }\n  require('fs').appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\\n') + '\\n');\n\"",
+          "run_sha256": "417bfa5d133e5ae210dd29ee8d89026da667120b1dc02dd1022a0d3757a1c533",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "0bba0069449dd476644cb883d03e1e708565554323b27428f8b0c48c797f8e9e"
+        },
+        {
+          "index": 7,
+          "name": "Upload Phase 208 ratchet evidence",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "cab7d7c86ed46e351ff3fb6a90319af0d83d9d4d48783aff0a98c90caac3d788"
+        }
+      ],
+      "source_sha256": "d39bf895b28dbc8c7c24dd02e4449a0ca422da17407508e5457a7ffe1c83242d"
+    },
+    "host-integration": {
+      "id": "host-integration",
+      "name": "Host integration (required deterministic gate)",
+      "condition": "github.event_name != 'schedule'",
+      "runs_on": "ubuntu-24.04",
+      "timeout_minutes": 45,
+      "continue_on_error": null,
+      "needs": [
+        "docs-contracts-shift-left"
+      ],
+      "services": [
+        "postgres"
+      ],
+      "steps": [
+        {
+          "index": 1,
+          "name": "unnamed 1",
+          "run": null,
+          "run_sha256": null,
+          "uses": "actions/checkout@v6",
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "033b11cb908f3941a51dfec7d16d9e8197e09f34bc458a406edbea8f99abaebf"
+        },
+        {
+          "index": 2,
+          "name": "Set host CI evidence path",
+          "run": "echo \"ACCRUE_CI_SETUP_FACTS=$RUNNER_TEMP/accrue-host-ci-setup-facts.ndjson\" >> \"$GITHUB_ENV\"",
+          "run_sha256": "776d2e9d6c72f6ac5a0ae7959746ef6907b532d010a6a8bdae58128c43caf25a",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "19497823376faa8270a8ef4e36dddb714b9ae78d29e21fc1382a73f39cd9c13d"
+        },
+        {
+          "index": 3,
+          "name": "Set up BEAM",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "0fd13146c5ed8af8cbb0caf65dedcb64adaae888ea5a5c4c7dbd18a6221979ef"
+        },
+        {
+          "index": 4,
+          "name": "Install Hex",
+          "run": "mix local.hex 2.4.2 --force\nmix local.rebar --force",
+          "run_sha256": "2c4c57ed1cad2efc6ac46030191f39d76f23b3ba70165841c92ee11d7ae9641f",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "dbf1219222653c30c4c1407e102232e2058123568a4597ecce87565e328978b3"
+        },
+        {
+          "index": 5,
+          "name": "Set up Node",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "ba2b450bb561da3d509a36c5a3897a66cf599d8f4f71524500bce30f9b9f32a9"
+        },
+        {
+          "index": 6,
+          "name": "Restore host deps cache",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "c6c74786ae8a64d7957b32912365aa98ae0906e217dd5e276b1867f5ec4cbe5d"
+        },
+        {
+          "index": 7,
+          "name": "Install host deps",
+          "run": "cd examples/accrue_host && mix deps.get",
+          "run_sha256": "56e136cd31fa1ca2f29c7b94419ec58dcd15e20966661c0641252b00fd290eb3",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "388198569edb689f2e921b32b1bb95915b643ee2ab63ef10cc7d06728e6fa884"
+        },
+        {
+          "index": 8,
+          "name": "Install browser deps",
+          "run": "cd examples/accrue_host && npm ci\ncd assets && npm ci",
+          "run_sha256": "5d6227534e154f3beb1a651da11dbbe49976c8279232a2dc25034da8ebc681e3",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "da1b5799122f937245709c53ec74ca16007fe7b766762f9f8540156a8b00a775"
+        },
+        {
+          "index": 9,
+          "name": "Install Chromium",
+          "run": "setup_started=$(( $(date +%s) * 1000 ))\nif ! (cd examples/accrue_host && npm run e2e:install); then\n  setup_finished=$(( $(date +%s) * 1000 ))\n  bash scripts/ci/ci_setup_diagnostic.sh emit linux_browser_dependency --result failure --duration-ms \"$(( setup_finished - setup_started ))\" --node-identity node-22 --playwright-identity chromium-install --lockfile-identity package-lock --browser-class linux-dependency --cache-state uncached\n  bash scripts/ci/ci_setup_diagnostic.sh render linux_browser_dependency\n  exit 1\nfi",
+          "run_sha256": "25f8b5bef234d33903b40136145b479b205a750ee5a2b33dac4f2471e12ac4f3",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "a8b99ea1defbee91d925ffdf40ed6e8cb180ee79fdc2b6e36b27e7ed26cd057d"
+        },
+        {
+          "index": 10,
+          "name": "Run host integration gate",
+          "run": "bash scripts/ci/accrue_host_uat.sh",
+          "run_sha256": "a14da5a9ffc82fc4725326f40fe84d29e69c4c93f9c3291a128a1e161776d800",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "cc39822ce862043a880abb690bd2af91f7de3632ff27506e67d4c10f72746cd4"
+        },
+        {
+          "index": 11,
+          "name": "Summarize host and CI setup evidence",
+          "run": "echo \"## Host and CI setup evidence\" >> \"$GITHUB_STEP_SUMMARY\"\nif [ -s \"$ACCRUE_CI_SETUP_FACTS\" ]; then\n  # shellcheck disable=SC2016 # Node template interpolation is intentional, not shell expansion.\n  node -e 'const fs=require(\"fs\"); for (const line of fs.readFileSync(process.argv[1], \"utf8\").trim().split(\"\\n\")) { const fact=JSON.parse(line); console.log(`- **Fact:** ${fact.code}; **State:** ${fact.result}; **Owner:** ${fact.owner}; **Next command:** see scripts/ci/ci_setup_diagnostic.sh describe ${fact.code}; **Evidence:** accrue-host-ci-setup-facts artifact`); }' \"$ACCRUE_CI_SETUP_FACTS\" >> \"$GITHUB_STEP_SUMMARY\"\nelse\n  echo \"- **Fact:** setup record; **State:** no validated setup fact was emitted; **Owner:** CI; **Next command:** inspect the failing host-integration step; **Evidence:** accrue-host-ci-setup-facts artifact\" >> \"$GITHUB_STEP_SUMMARY\"\nfi",
+          "run_sha256": "b385c3b96d1fc0da26b815ff0aa7ea05cdb122015f6b5b8fec820ed24c977f6d",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "8f6014fa8a26507d9a7ba2846c64c2920575f216cb335152e13332f7eee6b60b"
+        },
+        {
+          "index": 12,
+          "name": "Upload host and CI setup facts",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "15813ce79e89477a878fa7de408800d2ff1c3d1273ec8f7ec9c0c23152d83b60"
+        },
+        {
+          "index": 13,
+          "name": "Run host Hex smoke",
+          "run": "bash scripts/ci/accrue_host_hex_smoke.sh",
+          "run_sha256": "0750963c1e79d81a721f02f5c781b7068a128a7fddfa10fd9cbeaf8873ab1756",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "fb8545fdb98ae4eee486535e162f383fe7fd6748b48112874987db80d8b0151f"
+        },
+        {
+          "index": 14,
+          "name": "Upload Playwright report",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "89fc75e61d9cc34e1027810bee9b04872b7527b1045dcc4546099fbfe85f8a8e"
+        },
+        {
+          "index": 15,
+          "name": "Upload Playwright traces",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "f3dcf3ae9b6387048231c5f6c312e0c314f11e34f80167c0807bae7ee6e31663"
+        },
+        {
+          "index": 16,
+          "name": "Upload Phase 15 trust screenshots",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "e2050abe4421ee4195fc9a253136d2aaa3d46e1b97ed1f0df16bedef1995fe55"
+        },
+        {
+          "index": 17,
+          "name": "Upload host server log",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "535fe0108a6cf0f15dcc05efc6004fb7da6df9b82123bfa7ec24ca7bcc9ddb5b"
+        }
+      ],
+      "source_sha256": "5201bd729aec68362075d088e381180258383754effd4f8e7293e35994f0ee5b"
+    },
+    "playwright-e2e": {
+      "id": "playwright-e2e",
+      "name": "Playwright E2E shard ${{ matrix.shard }}/${{ strategy.job-total }}",
+      "condition": "github.event_name != 'schedule'",
+      "runs_on": "ubuntu-24.04",
+      "timeout_minutes": 20,
+      "continue_on_error": null,
+      "needs": [
+        "host-integration"
+      ],
+      "services": [
+        "postgres"
+      ],
+      "steps": [
+        {
+          "index": 1,
+          "name": "unnamed 1",
+          "run": null,
+          "run_sha256": null,
+          "uses": "actions/checkout@v6",
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "033b11cb908f3941a51dfec7d16d9e8197e09f34bc458a406edbea8f99abaebf"
+        },
+        {
+          "index": 2,
+          "name": "Set up BEAM",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "0fd13146c5ed8af8cbb0caf65dedcb64adaae888ea5a5c4c7dbd18a6221979ef"
+        },
+        {
+          "index": 3,
+          "name": "Install Hex",
+          "run": "mix local.hex 2.4.2 --force\nmix local.rebar --force",
+          "run_sha256": "2c4c57ed1cad2efc6ac46030191f39d76f23b3ba70165841c92ee11d7ae9641f",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "dbf1219222653c30c4c1407e102232e2058123568a4597ecce87565e328978b3"
+        },
+        {
+          "index": 4,
+          "name": "Set up Node",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "82fe266b7b9cb998f5c3e645a2c7b69a0922aa17ffbcbda408fd19040f1d7039"
+        },
+        {
+          "index": 5,
+          "name": "Restore host deps cache",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "765e479ce89782066f1a6af309a819ef8d871db3ecebcb166ad3a7350f7532c2"
+        },
+        {
+          "index": 6,
+          "name": "Restore host _build cache",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "0d4887c656b896e03a548e58698ff4c8dc3699080afff3c218eb129de17d2918"
+        },
+        {
+          "index": 7,
+          "name": "Prune first-party apps from the restored host _build",
+          "run": "bash scripts/ci/prune_first_party_build.sh examples/accrue_host/tmp/accrue-host-proof-playwright-shard-${{ matrix.shard }}/test",
+          "run_sha256": "70079644935014c22ed29a8fbc0627816f00ca9ab56c0f40a1a59d191bcb13f3",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "1b11a3e382acf4b7739772f91291e82a5987567a20d6809ae2da1d8c0938acca"
+        },
+        {
+          "index": 8,
+          "name": "Install host deps",
+          "run": "cd examples/accrue_host && mix deps.get",
+          "run_sha256": "56e136cd31fa1ca2f29c7b94419ec58dcd15e20966661c0641252b00fd290eb3",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "388198569edb689f2e921b32b1bb95915b643ee2ab63ef10cc7d06728e6fa884"
+        },
+        {
+          "index": 9,
+          "name": "Install browser deps",
+          "run": "cd examples/accrue_host && npm ci\ncd assets && npm ci",
+          "run_sha256": "5d6227534e154f3beb1a651da11dbbe49976c8279232a2dc25034da8ebc681e3",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "da1b5799122f937245709c53ec74ca16007fe7b766762f9f8540156a8b00a775"
+        },
+        {
+          "index": 10,
+          "name": "Compile host",
+          "run": "cd examples/accrue_host && mix compile --warnings-as-errors",
+          "run_sha256": "d25d63fa7004c9da966cf99c462187a6970e9c21a0d31ca56551dc59c85eedb9",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "6acace381bf768abdcedba7021cffcea2a75744930578065ac70f4845abe62cf"
+        },
+        {
+          "index": 11,
+          "name": "Save host _build cache",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "485bc4ea41f322118c728fa82af83616cecd909c5e7261dd983b312ae1ed09ef"
+        },
+        {
+          "index": 12,
+          "name": "Build host assets",
+          "run": "cd examples/accrue_host && mix assets.build",
+          "run_sha256": "3d3c2e92882d5168ea39bda322affb22bd34728987030183d06584e0b482d205",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "284392e42482914895aec908d4586707a87ae286392423d54e2f1667ac0c8033"
+        },
+        {
+          "index": 13,
+          "name": "Prepare E2E database fixture",
+          "run": "cd examples/accrue_host\nmix ecto.create --quiet\nmix ecto.migrate --quiet\nmix run ../../scripts/ci/accrue_host_seed_e2e.exs",
+          "run_sha256": "31d56e184fa67c5456217affb1ebefaa5260706d93dc55044b3b97bd02fc20e0",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "04ab81b90f7258a4c4518fbd13b6c1893523a6c4a4acf07eb4b6861bae1fa93b"
+        },
+        {
+          "index": 14,
+          "name": "Install Chromium",
+          "run": "cd examples/accrue_host && npm run e2e:install",
+          "run_sha256": "d2984ae0f4fad88e2a73856af879e042cd5c9f090e60eadc20ac98d64be784ff",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "68c8da2ebbba5e790cde711ed1798c23fc3c692eae4bd6d27d839c8ad8b04d7b"
+        },
+        {
+          "index": 15,
+          "name": "Run Playwright shard",
+          "run": "cd examples/accrue_host && npx playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}",
+          "run_sha256": "b048a4419b3774fb74f50755c09a314a342d3383589554b32b574afaf3a811b5",
+          "uses": null,
+          "env_keys": [
+            "ACCRUE_HOST_SKIP_PLAYWRIGHT_GLOBAL_SEED"
+          ],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "6c7a0444597273192619d0b8cb01ea427b856884faec9b081bead7dda4743d2a"
+        },
+        {
+          "index": 16,
+          "name": "Upload Phase 239 Playwright evidence",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "41515ab0f7cf9bd57a4b4a8b52d672c604f5321aa0e0fd87870761f8fd7cf1ff"
+        },
+        {
+          "index": 17,
+          "name": "Run Phase 238 Admin browser contract with host-forced dark theme",
+          "run": "cd examples/accrue_host && npx playwright test e2e/phase238-admin-events-webhooks.spec.js --project=chromium-desktop",
+          "run_sha256": "63f4f176b1f996fd03283987c43b6398538c3babbd3a45ca5e11a75a0cdb1373",
+          "uses": null,
+          "env_keys": [
+            "ACCRUE_HOST_ADMIN_THEME",
+            "ACCRUE_HOST_SKIP_PLAYWRIGHT_GLOBAL_SEED"
+          ],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "fc53aa73d6bd1580c75ca4d44ed2deb2677c478d5542b973509099a8aa159494"
+        },
+        {
+          "index": 18,
+          "name": "Compile host for real async search lane",
+          "run": "cd examples/accrue_host && ACCRUE_HOST_E2E_DISABLE_SQL_SANDBOX=1 mix compile --force",
+          "run_sha256": "a434453c2423205eed20ddffc79f755f240c1c12d93700e9a56249193534fbbd",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "d8b86451bd62e814e852f514840dac6363212d39fe29227d5a2d6510db6a6e7a"
+        },
+        {
+          "index": 19,
+          "name": "Run real database-backed global search",
+          "run": "cd examples/accrue_host && npm run e2e:search -- --workers=1",
+          "run_sha256": "ddc3a871293dad99b7dc6c8abdcd107686cfb38985488e682a3dc1311006e6bb",
+          "uses": null,
+          "env_keys": [
+            "ACCRUE_HOST_E2E_DISABLE_SQL_SANDBOX",
+            "ACCRUE_HOST_BROWSER_PORT"
+          ],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "b1549f8392ea060b633a1c3217006a06eb953f98e16c9b3c1bc38e277ab08548"
+        },
+        {
+          "index": 20,
+          "name": "Restore SQL Sandbox host compile for later browser lanes",
+          "run": "cd examples/accrue_host && mix compile --force",
+          "run_sha256": "d10cb9f6131aab1d57bb20e056bfbddef9792a0ce9ec8d9d65b51df26fff0ebf",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "35dc995e03a43b7f061a38aaa59e7b8737c426619ed3c608d2e3d68c1502b4de"
+        },
+        {
+          "index": 21,
+          "name": "Upload Playwright report",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "a916f132df1f4e1b5264253f571cfbe5a1cc43fc27dbf2cb98abe133cd6bff41"
+        },
+        {
+          "index": 22,
+          "name": "Upload Playwright traces",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "acb9eb74bc9e667c129783bc24c6325e33437363c1df30b9e132bf551f3057b6"
+        },
+        {
+          "index": 23,
+          "name": "Run configured Braintree return ExUnit suite",
+          "run": "cd examples/accrue_host && mix test test/accrue_host_web/live/subscription_live_braintree_test.exs",
+          "run_sha256": "a2d02b05ebb12ce7b0742f8684dd9147bac00f5ca9132d55396cdc454e02e0e8",
+          "uses": null,
+          "env_keys": [
+            "ACCRUE_HOST_BROWSER_USE_BRAINTREE"
+          ],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "583b145f2d64b019ec4a42e763849b0bf48160bcf563c7ad0dbc970c5641e4ff"
+        },
+        {
+          "index": 24,
+          "name": "Refresh Braintree checkout browser fixture",
+          "run": "cd examples/accrue_host\nACCRUE_HOST_BROWSER_USE_BRAINTREE=1 mix run ../../scripts/ci/accrue_host_seed_e2e.exs",
+          "run_sha256": "3df0b3c91c31d18c72176801b1cd5d60e0d03aa4eb6416ae16bb5d416bdf32cb",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "60ca3adb5807129a3360ae4015f44e316bf0bb73ad8094eb457f23bd2a2437e6"
+        },
+        {
+          "index": 25,
+          "name": "Run configured Braintree checkout browser lane",
+          "run": "cd examples/accrue_host && npm run e2e:braintree-checkout",
+          "run_sha256": "6f3520ca51ed022c4afee1f43e8c6cec2af35045ab59a4091d90477e3018e4e6",
+          "uses": null,
+          "env_keys": [
+            "ACCRUE_HOST_BROWSER_USE_BRAINTREE",
+            "ACCRUE_HOST_SKIP_PLAYWRIGHT_GLOBAL_SEED"
+          ],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "ce1ca4752bab9a2b172fde59bae12661d600f1f5410fafc3ff6f38b4fc2ad65d"
+        },
+        {
+          "index": 26,
+          "name": "Run Phase 236 Portal self-service browser contract",
+          "run": "cd examples/accrue_host && npm run e2e -- --config=playwright.braintree.config.js e2e/phase236-portal-self-service.spec.js",
+          "run_sha256": "36d7863fa80ffccfcf700218996ece68ac27e5d1c5adba2accb488bcd4b3275c",
+          "uses": null,
+          "env_keys": [
+            "ACCRUE_HOST_BROWSER_USE_BRAINTREE",
+            "ACCRUE_HOST_SKIP_PLAYWRIGHT_GLOBAL_SEED"
+          ],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "34c980a00715e0966fc0045576df84abcac6895112720efe101480c29e370137"
+        },
+        {
+          "index": 27,
+          "name": "Run Phase 236 Portal Hosted Fields with forced light theme",
+          "run": "cd examples/accrue_host && npm run e2e -- --config=playwright.braintree.config.js e2e/phase236-portal-self-service.spec.js --grep 'Hosted Fields'",
+          "run_sha256": "1a7ed56dadfe0265d06824fd5b357e81ce002c0b397bb9415f9b748e899a2a44",
+          "uses": null,
+          "env_keys": [
+            "ACCRUE_HOST_BROWSER_USE_BRAINTREE",
+            "ACCRUE_HOST_SKIP_PLAYWRIGHT_GLOBAL_SEED",
+            "ACCRUE_HOST_PORTAL_THEME"
+          ],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "0bfac1e256b58a1864d487683e4c86d73e58e22f0f687d223b8ec0fed36b64ac"
+        },
+        {
+          "index": 28,
+          "name": "Run Phase 236 Portal Hosted Fields with forced dark theme",
+          "run": "cd examples/accrue_host && npm run e2e -- --config=playwright.braintree.config.js e2e/phase236-portal-self-service.spec.js --grep 'Hosted Fields'",
+          "run_sha256": "1a7ed56dadfe0265d06824fd5b357e81ce002c0b397bb9415f9b748e899a2a44",
+          "uses": null,
+          "env_keys": [
+            "ACCRUE_HOST_BROWSER_USE_BRAINTREE",
+            "ACCRUE_HOST_SKIP_PLAYWRIGHT_GLOBAL_SEED",
+            "ACCRUE_HOST_PORTAL_THEME"
+          ],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "d85913c98108424f392ac3071cc0f0c76562cecccf0de40626bac76b0e14dec6"
+        },
+        {
+          "index": 29,
+          "name": "Upload Braintree Playwright report",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "9ecc56c426fea48fe6c1c677ce4de8943c44e8f1c01c9e9f3fff826c716d14cd"
+        },
+        {
+          "index": 30,
+          "name": "Upload Braintree Playwright traces",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "ecd5a34626e3d584c20f85181331d99043d3208208d6de226f21caee9fb8bb58"
+        }
+      ],
+      "source_sha256": "c42bab48411911cd82908dec0ccc9d9501b1f1987edca743173963c448864003"
+    },
+    "host-docker-smoke": {
+      "id": "host-docker-smoke",
+      "name": "Host Docker boot smoke",
+      "condition": "github.event_name != 'schedule'",
+      "runs_on": "ubuntu-24.04",
+      "timeout_minutes": 12,
+      "continue_on_error": null,
+      "needs": [
+        "docs-contracts-shift-left"
+      ],
+      "services": [],
+      "steps": [
+        {
+          "index": 1,
+          "name": "unnamed 1",
+          "run": null,
+          "run_sha256": null,
+          "uses": "actions/checkout@v6",
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "033b11cb908f3941a51dfec7d16d9e8197e09f34bc458a406edbea8f99abaebf"
+        },
+        {
+          "index": 2,
+          "name": "Ensure Docker proxy network exists",
+          "run": "docker network create proxy || true",
+          "run_sha256": "4dcff27ff1354bbcf92837ca76d2d8b9178754ac96dfc4257b76526322091189",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "c9807dc0b10afea2b94c7a02a3ffcd10454f3834f8d92e525b6287a7d3964c8e"
+        },
+        {
+          "index": 3,
+          "name": "Build and boot Docker host app",
+          "run": "cd examples/accrue_host && docker compose up --build -d",
+          "run_sha256": "c01d62b3db6f77f91470dc4decbfa2ea2c5aa2ecc01f3d397c27974d2d8b1432",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "9faaa8c88fc801a1668e40efd4072e7a31e20bd93af133e8a672879401ebddbd"
+        },
+        {
+          "index": 4,
+          "name": "Wait for Docker host app",
+          "run": "for _ in $(seq 1 900); do\n  if curl -fsS http://localhost:4000/ >/dev/null; then\n    exit 0\n  fi\n  sleep 1\ndone\n\ndocker compose -f examples/accrue_host/docker-compose.yml logs\nexit 1",
+          "run_sha256": "d22712957a2228de45976c3c8bb9745eacbfa39d64c43d17297c089920ce7b96",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "c759fee35243937661b9aaae85f74a2d0acd8c771dcc26a0d97518d6ea93fc32"
+        },
+        {
+          "index": 5,
+          "name": "Stop Docker host app",
+          "run": "cd examples/accrue_host && docker compose down --volumes --remove-orphans",
+          "run_sha256": "fd287c0a69b951679f2125c3bfa07cc04aba1786118d67d22302b43700a4fa7f",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "524342f31dfff7e7d0e84e8176b95e392306af5b43a6553f871548a0a33e6b40"
+        }
+      ],
+      "source_sha256": "a902df2b6ac6763ec044ce21ae55ef8ccdf59b3babf32ed54a017134b2da5af6"
+    },
+    "annotation-sweep": {
+      "id": "annotation-sweep",
+      "name": "Annotation sweep",
+      "condition": "always() && github.event_name != 'schedule'",
+      "runs_on": "ubuntu-24.04",
+      "timeout_minutes": 10,
+      "continue_on_error": null,
+      "needs": [
+        "release-manifest-ssot",
+        "docs-contracts-shift-left",
+        "release-gate",
+        "phase18-tax-gate",
+        "admin-drift-docs",
+        "admin-group-contracts",
+        "admin-hardening-guardrails",
+        "admin-phase200-guardrails",
+        "admin-ui-ratchet-selftests",
+        "admin-ui-ratchet-guardrails",
+        "host-integration",
+        "playwright-e2e",
+        "host-docker-smoke"
+      ],
+      "services": [],
+      "steps": [
+        {
+          "index": 1,
+          "name": "unnamed 1",
+          "run": null,
+          "run_sha256": null,
+          "uses": "actions/checkout@v6",
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "033b11cb908f3941a51dfec7d16d9e8197e09f34bc458a406edbea8f99abaebf"
+        },
+        {
+          "index": 2,
+          "name": "Sweep release-facing annotations",
+          "run": "bash scripts/ci/annotation_sweep.sh release-manifest-ssot docs-contracts-shift-left release-gate phase18-tax-gate admin-drift-docs admin-group-contracts admin-hardening-guardrails admin-phase200-guardrails admin-ui-ratchet-selftests admin-ui-ratchet-guardrails host-integration playwright-e2e host-docker-smoke",
+          "run_sha256": "b611e56e643ef9362bbcb61cfc79f3167003480c43f17f3130c96779d0f85714",
+          "uses": null,
+          "env_keys": [
+            "GITHUB_REPOSITORY",
+            "GITHUB_RUN_ID",
+            "GH_TOKEN",
+            "ANNOTATION_SWEEP_EXCLUDE",
+            "ANNOTATION_SWEEP_IGNORE_MESSAGE"
+          ],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "47883d7e04f30d19b92fdfea13c3cd486c813189f687222b03e807d92ffbb1d1"
+        }
+      ],
+      "source_sha256": "b8ae5d539753eca32335772338b196be86df87011eda9cfcbc766fb6b36cc575"
+    },
+    "live-stripe": {
+      "id": "live-stripe",
+      "name": "Stripe test-mode parity (mandatory periodic)",
+      "condition": "${{ needs.provider-proof-trigger.outputs.should_run == 'true' && (github.event_name == 'schedule' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.run_live_stripe)) }}",
+      "runs_on": "ubuntu-24.04",
+      "timeout_minutes": 10,
+      "continue_on_error": null,
+      "needs": [],
+      "services": [
+        "postgres"
+      ],
+      "steps": [
+        {
+          "index": 1,
+          "name": "unnamed 1",
+          "run": null,
+          "run_sha256": null,
+          "uses": "actions/checkout@v6",
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "033b11cb908f3941a51dfec7d16d9e8197e09f34bc458a406edbea8f99abaebf"
+        },
+        {
+          "index": 2,
+          "name": "Set live provider proof path",
+          "run": "echo \"ACCRUE_PROVIDER_PROOF_RECORD=$RUNNER_TEMP/accrue-provider-proof.json\" >> \"$GITHUB_ENV\"",
+          "run_sha256": "2e791eae5f025a234071d348ad62e4f6c978194a28df7ffad55c54c516283c7f",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "546c9690fa5047a49bc0db821c96427583af3918234fc86e1c527428a9b7cf95"
+        },
+        {
+          "index": 3,
+          "name": "Set up BEAM",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "0fd13146c5ed8af8cbb0caf65dedcb64adaae888ea5a5c4c7dbd18a6221979ef"
+        },
+        {
+          "index": 4,
+          "name": "Install Hex",
+          "run": "mix local.hex 2.4.2 --force",
+          "run_sha256": "5b56c6697aa5e6e16037cbd159498bdd8a95e9b8a2acff0436d700a65b9dcbec",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "8243f0a1297b98bbb1ea0d42a89c404b35a9697e6eb373c7efb4ecbf66cb8b1a"
+        },
+        {
+          "index": 5,
+          "name": "Install deps",
+          "run": "cd accrue && mix deps.get",
+          "run_sha256": "9ab5a88fb41973a99628dfd1a3d44f9551ca6708ddce414566dd4c752006b4b7",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "82a5986e4833967d5a406ac9380c04f5f310bd3d1c8bb005d29e5dce47d93f17"
+        },
+        {
+          "index": 6,
+          "name": "Compile",
+          "run": "cd accrue && mix compile",
+          "run_sha256": "553b6e0a3337f7f3803d6ec4c01f7567850df06b38aeb990e287850ad4b90ea6",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "d9b6f33e528530481b5072561c15207dd3bc1d47c7e842413df7b4b322ef70c3"
+        },
+        {
+          "index": 7,
+          "name": "Create + migrate test DB",
+          "run": "cd accrue\nmix ecto.create\nmix ecto.migrate",
+          "run_sha256": "f0acd6f7d09dd6132434988874da26b9d21084eebc276b3e5bd0aea7a8b296f3",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "b931ac11751f45bb388ac7bc37c44b6a465ddab42c061388b30ec7be1673e2ff"
+        },
+        {
+          "index": 8,
+          "name": "Preflight live-Stripe provider configuration",
+          "run": "if [ -n \"${STRIPE_TEST_SECRET_KEY:-}\" ] && [ -n \"${STRIPE_WEBHOOK_SECRET:-}\" ] && [ -n \"${ACCRUE_LIVE_BASIC_PRICE:-}\" ] && [ -n \"${ACCRUE_LIVE_PRO_PRICE:-}\" ]; then\n  echo \"configured=true\" >> \"$GITHUB_OUTPUT\"\nelse\n  echo \"configured=false\" >> \"$GITHUB_OUTPUT\"\n  echo \"Live-Stripe configuration is incomplete; no credential values were printed.\" >&2\n  exit 1\nfi",
+          "run_sha256": "32dad44520960eb721aeb999877ad4e283b6511d5cf887ec57a93730d0a7120f",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "d631b9563ff420e4c5e495e33ec6fec63a5327b0eabd76e436c2d343a7189bf3"
+        },
+        {
+          "index": 9,
+          "name": "Run live-Stripe suite",
+          "run": "cd accrue && ACCRUE_PROVIDER_MANIFEST=\"$RUNNER_TEMP/accrue-provider-manifest.json\" mix test.live",
+          "run_sha256": "90e378b71bb777d2021d518886c1b4f9814fb07e930ab444daa3b702c710eda5",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "a95a0a8b39a8e405740edbefb1d0026392900306e25e0bb11d02df9886d59f17"
+        },
+        {
+          "index": 10,
+          "name": "Finalize live-Stripe provider proof",
+          "run": "node scripts/ci/provider_proof.mjs --finalize --trigger \"${{ github.event_name }}\" --sha \"${{ github.sha }}\" --policy required --raw-conclusion \"${{ job.status }}\" --configured \"${{ steps.provider_preflight.outputs.configured }}\" --manifest \"$RUNNER_TEMP/accrue-provider-manifest.json\" --out \"$ACCRUE_PROVIDER_PROOF_RECORD\"",
+          "run_sha256": "0f86a1484df1bffd91bced21991598b42503d794808d97e7d07005ccef757c25",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "d10aad7dc5a14e3856c2b5599cdba789f6549749ed16439a34ac18e6cc727516"
+        },
+        {
+          "index": 11,
+          "name": "Summarize live-Stripe provider proof",
+          "run": "node scripts/ci/render_provider_summary.mjs --record \"$ACCRUE_PROVIDER_PROOF_RECORD\" >> \"$GITHUB_STEP_SUMMARY\"",
+          "run_sha256": "525bdc1f5ed2de1e6132b9f03836993f8c17c51e580de9447a83f8507f2da673",
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "c14c2184028d6682cdd1ff75bf17ca9d5be320212c7e828daf0402337aecf77e"
+        },
+        {
+          "index": 12,
+          "name": "Upload live-Stripe provider proof",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "8fd1ec288b3539b6ed337eb8cebaca543f05b3ef2576b968b75554ea3170251d"
+        }
+      ],
+      "source_sha256": "c346288b0e64a36021e5aa9a0e6d0852eba37ec13ae2b8f489ba793032b428d1"
+    },
+    "provider-proof-incident": {
+      "id": "provider-proof-incident",
+      "name": "Stripe provider-proof incident reconciliation",
+      "condition": "${{ always() && needs.provider-proof-trigger.result == 'success' && needs.provider-proof-trigger.outputs.should_run == 'true' && (github.event_name != 'workflow_dispatch' || inputs.run_live_stripe) }}",
+      "runs_on": "ubuntu-24.04",
+      "timeout_minutes": 10,
+      "continue_on_error": null,
+      "needs": [
+        "provider-proof-trigger",
+        "live-stripe"
+      ],
+      "services": [],
+      "steps": [
+        {
+          "index": 1,
+          "name": "unnamed 1",
+          "run": null,
+          "run_sha256": null,
+          "uses": "actions/checkout@v6",
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "033b11cb908f3941a51dfec7d16d9e8197e09f34bc458a406edbea8f99abaebf"
+        },
+        {
+          "index": 2,
+          "name": "Download provider proof",
+          "run": null,
+          "run_sha256": null,
+          "uses": null,
+          "env_keys": [],
+          "env_requires_context": false,
+          "working_directory": ".",
+          "source_sha256": "0752ef9ad555c3c9c79d0f564e81e02bb70774c927f7b73640c0a55a7f720883"
+        },
+        {
+          "index": 3,
+          "name": "Reconcile the deduplicated provider-proof issue",
+          "run": "node scripts/ci/provider_proof_automation.mjs --reconcile-issue --record provider-proof-download/accrue-provider-proof.json --repo \"${{ github.repository }}\" --sha \"${{ github.sha }}\" --run-url \"${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\"",
+          "run_sha256": "859c084dd851061082bf4131daaa40a12f37f2e1670d927ca2b73a2c26a5836a",
+          "uses": null,
+          "env_keys": [
+            "GH_TOKEN"
+          ],
+          "env_requires_context": true,
+          "working_directory": ".",
+          "source_sha256": "d73d7703bd559570e0e328f7e214c0ab5269c88838e8ccc4f90e52273c0a1253"
+        }
+      ],
+      "source_sha256": "c6c50ca679e57220804462a026a915c6aa973d2911cf579e4d3fd3fdab91c7f8"
+    }
+  },
+  "groups": {
+    "tracer": [
+      "release-manifest-ssot#4:Verify Release Please manifest ↔ mix.exs @version"
+    ],
+    "static": [
+      "release-manifest-ssot#3:Install Accrue dependencies for reference-scenario verification",
+      "release-manifest-ssot#5:Verify linked release contract",
+      "release-manifest-ssot#6:Release branch is never force-reset by automation (Phase 251)",
+      "release-manifest-ssot#7:Verify grouped release-PR title round-trips",
+      "release-manifest-ssot#8:Release PR readiness dry run (REL-05)",
+      "docs-contracts-shift-left#2:VERIFY-01 README and Cadence identity contract",
+      "docs-contracts-shift-left#4:Completion-mark evidence (SL-E)",
+      "docs-contracts-shift-left#5:PR claims contract (SL-A)",
+      "docs-contracts-shift-left#6:Pipefail/SIGPIPE grep idiom ban (SL-D)",
+      "docs-contracts-shift-left#7:CI efficiency shape contract",
+      "docs-contracts-shift-left#8:Artifact fixed-point and derivation-cycle guard (SL-G)",
+      "docs-contracts-shift-left#9:Committed PR body matches the live PR body (SL-F)",
+      "docs-contracts-shift-left#10:Sensitive token census (SL-C)",
+      "docs-contracts-shift-left#12:Install Accrue dependencies for reference-scenario verification",
+      "docs-contracts-shift-left#13:verify_package_docs.sh",
+      "docs-contracts-shift-left#14:Processor support matrix contract",
+      "docs-contracts-shift-left#15:Core stays LiveView-runtime-free (ENT-07 D-05)",
+      "docs-contracts-shift-left#16:Entitlement gate path stays advisory-cache-free (ENT-10 D-04)",
+      "docs-contracts-shift-left#17:Dunning core stays Chimeway-free (DUN-03 D-04)",
+      "docs-contracts-shift-left#18:v1.17 friction + north-star SSOT contract",
+      "docs-contracts-shift-left#19:Docker DX contract",
+      "docs-contracts-shift-left#20:Production readiness discoverability contract",
+      "docs-contracts-shift-left#21:Adoption proof matrix contract",
+      "docs-contracts-shift-left#22:Reference scenario public-contract gate",
+      "docs-contracts-shift-left#23:Core admin invoice VERIFY flow id drift guard",
+      "docs-contracts-shift-left#24:Stable-core posture contract",
+      "docs-contracts-shift-left#25:No absolute home paths (PII guard)",
+      "docs-contracts-shift-left#26:Roadmap hygiene contract",
+      "docs-contracts-shift-left#27:Release notes freshness contract",
+      "docs-contracts-shift-left#28:Release CHANGELOG sections are curated (Phase 251 SC1)",
+      "docs-contracts-shift-left#29:Executable UAT contract self-test",
+      "docs-contracts-shift-left#30:Repository preservation transaction matrix (REPO-02)",
+      "docs-contracts-shift-left#31:Repository inventory collect/render/verify units (REPO-01, REPO-02)",
+      "docs-contracts-shift-left#32:Repository inventory strict fixture contract (REPO-01)",
+      "docs-contracts-shift-left#33:Final handoff invariants (REPO-02)",
+      "docs-contracts-shift-left#34:Exact-SHA CI monitor and wrapper contract (REPO-03)",
+      "docs-contracts-shift-left#35:Repository truth gap-closure regression suite (CR-01..CR-10, WR-01, WR-02)",
+      "docs-contracts-shift-left#36:Phase-evidence archive-path sweep (D-22 standing invariant)",
+      "docs-contracts-shift-left#37:Integration disposition triad units and fixture contract (D-04, D-15, D-20, D-21, D-37)",
+      "docs-contracts-shift-left#38:Shared module-boundary guard contract (D-29)",
+      "docs-contracts-shift-left#39:Recut candidate shape and ancestry contract (D-01, D-04, D-07)",
+      "docs-contracts-shift-left#40:GATE-01 cohort triad units and fixture contract (D-09, D-10, D-18)",
+      "docs-contracts-shift-left#41:Window dispositions triad units and fixture contract (D-22, D-26, D-30, D-31)",
+      "docs-contracts-shift-left#42:Committed window dispositions at the pinned candidate SHA (D-16)",
+      "docs-contracts-shift-left#43:Hygiene dispositions triad units and fixture contract (HYG-01)",
+      "docs-contracts-shift-left#44:Integration PR body contract (REL-04)",
+      "docs-contracts-shift-left#45:CI baseline triad units and fixture contract (D-34)",
+      "docs-contracts-shift-left#46:Install host Playwright config dependencies (D-32 cohort)",
+      "docs-contracts-shift-left#47:CI script contract (D-32)",
+      "docs-contracts-shift-left#48:Install tokens harness",
+      "docs-contracts-shift-left#49:Regenerate tokens + specimens",
+      "docs-contracts-shift-left#50:Tokens/specimens are reproducible (determinism gate, D-17)",
+      "docs-contracts-shift-left#51:Verify tokens completeness (SC#1)",
+      "docs-contracts-shift-left#52:Verify specimen content coverage (SC#3)",
+      "docs-contracts-shift-left#53:Brand↔admin token parity (SC#2)",
+      "docs-contracts-shift-left#54:Parity drift detection proof (SC#2 both directions)",
+      "admin-ui-ratchet-selftests#3:Install admin Node dependencies",
+      "admin-ui-ratchet-selftests#4:Run ratchet ledger self-tests",
+      "admin-ui-ratchet-selftests#5:Verify UI ratchet sign-off self-test",
+      "admin-ui-ratchet-selftests#6:Phase 208 CI contract",
+      "admin-ui-ratchet-selftests#7:Parked-lane expiry trigger (D-26)",
+      "admin-group-contracts#3:Phase 190 automation contract",
+      "admin-hardening-guardrails#2:Phase 192 CI contract",
+      "admin-hardening-guardrails#11:Phase 192 local guardrail contract",
+      "admin-phase200-guardrails#11:Phase 200 CI contract",
+      "admin-phase200-guardrails#12:Phase 200 local guardrail contract"
+    ],
+    "release": [
+      "floor-elixir-1.19.0-otp-28.0-sigra-off-otel-off::release-gate#3:Install Hex",
+      "floor-elixir-1.19.0-otp-28.0-sigra-off-otel-off::release-gate#6:Prune first-party apps from the restored accrue _build",
+      "floor-elixir-1.19.0-otp-28.0-sigra-off-otel-off::release-gate#7:Install accrue deps",
+      "floor-elixir-1.19.0-otp-28.0-sigra-off-otel-off::release-gate#8:Accrue format",
+      "floor-elixir-1.19.0-otp-28.0-sigra-off-otel-off::release-gate#9:Accrue compile",
+      "floor-elixir-1.19.0-otp-28.0-sigra-off-otel-off::release-gate#11:Accrue test",
+      "floor-elixir-1.19.0-otp-28.0-sigra-off-otel-off::release-gate#12:Accrue credo",
+      "floor-elixir-1.19.0-otp-28.0-sigra-off-otel-off::release-gate#14:Create accrue PLTs",
+      "floor-elixir-1.19.0-otp-28.0-sigra-off-otel-off::release-gate#16:Accrue dialyzer",
+      "floor-elixir-1.19.0-otp-28.0-sigra-off-otel-off::release-gate#17:Accrue docs",
+      "floor-elixir-1.19.0-otp-28.0-sigra-off-otel-off::release-gate#18:Verify ExDoc @doc since: badges",
+      "floor-elixir-1.19.0-otp-28.0-sigra-off-otel-off::release-gate#19:Accrue retired package audit",
+      "floor-elixir-1.19.0-otp-28.0-sigra-off-otel-off::release-gate#22:Prune first-party apps from the restored accrue_admin _build",
+      "floor-elixir-1.19.0-otp-28.0-sigra-off-otel-off::release-gate#23:Install accrue_admin deps",
+      "floor-elixir-1.19.0-otp-28.0-sigra-off-otel-off::release-gate#24:Accrue admin format",
+      "floor-elixir-1.19.0-otp-28.0-sigra-off-otel-off::release-gate#25:Accrue admin compile",
+      "floor-elixir-1.19.0-otp-28.0-sigra-off-otel-off::release-gate#27:Accrue admin test",
+      "floor-elixir-1.19.0-otp-28.0-sigra-off-otel-off::release-gate#28:Accrue admin credo",
+      "floor-elixir-1.19.0-otp-28.0-sigra-off-otel-off::release-gate#30:Create accrue_admin PLTs",
+      "floor-elixir-1.19.0-otp-28.0-sigra-off-otel-off::release-gate#32:Accrue admin dialyzer",
+      "floor-elixir-1.19.0-otp-28.0-sigra-off-otel-off::release-gate#33:Accrue admin docs",
+      "floor-elixir-1.19.0-otp-28.0-sigra-off-otel-off::release-gate#34:Accrue admin retired package audit",
+      "floor-elixir-1.19.0-otp-28.0-sigra-off-otel-off::release-gate#37:Prune first-party apps from the restored accrue_portal _build",
+      "floor-elixir-1.19.0-otp-28.0-sigra-off-otel-off::release-gate#38:Install accrue_portal deps",
+      "floor-elixir-1.19.0-otp-28.0-sigra-off-otel-off::release-gate#39:Accrue portal format",
+      "floor-elixir-1.19.0-otp-28.0-sigra-off-otel-off::release-gate#40:Accrue portal compile",
+      "floor-elixir-1.19.0-otp-28.0-sigra-off-otel-off::release-gate#42:Accrue portal test",
+      "floor-elixir-1.19.0-otp-28.0-sigra-off-otel-off::release-gate#43:Accrue portal retired package audit",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-off::release-gate#3:Install Hex",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-off::release-gate#6:Prune first-party apps from the restored accrue _build",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-off::release-gate#7:Install accrue deps",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-off::release-gate#8:Accrue format",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-off::release-gate#9:Accrue compile",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-off::release-gate#11:Accrue test",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-off::release-gate#12:Accrue credo",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-off::release-gate#14:Create accrue PLTs",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-off::release-gate#16:Accrue dialyzer",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-off::release-gate#17:Accrue docs",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-off::release-gate#18:Verify ExDoc @doc since: badges",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-off::release-gate#19:Accrue retired package audit",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-off::release-gate#22:Prune first-party apps from the restored accrue_admin _build",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-off::release-gate#23:Install accrue_admin deps",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-off::release-gate#24:Accrue admin format",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-off::release-gate#25:Accrue admin compile",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-off::release-gate#27:Accrue admin test",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-off::release-gate#28:Accrue admin credo",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-off::release-gate#30:Create accrue_admin PLTs",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-off::release-gate#32:Accrue admin dialyzer",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-off::release-gate#33:Accrue admin docs",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-off::release-gate#34:Accrue admin retired package audit",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-off::release-gate#37:Prune first-party apps from the restored accrue_portal _build",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-off::release-gate#38:Install accrue_portal deps",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-off::release-gate#39:Accrue portal format",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-off::release-gate#40:Accrue portal compile",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-off::release-gate#42:Accrue portal test",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-off::release-gate#43:Accrue portal retired package audit",
+      "primary-elixir-1.19.5-otp-28.0-sigra-on-otel-off::release-gate#3:Install Hex",
+      "primary-elixir-1.19.5-otp-28.0-sigra-on-otel-off::release-gate#6:Prune first-party apps from the restored accrue _build",
+      "primary-elixir-1.19.5-otp-28.0-sigra-on-otel-off::release-gate#7:Install accrue deps",
+      "primary-elixir-1.19.5-otp-28.0-sigra-on-otel-off::release-gate#8:Accrue format",
+      "primary-elixir-1.19.5-otp-28.0-sigra-on-otel-off::release-gate#9:Accrue compile",
+      "primary-elixir-1.19.5-otp-28.0-sigra-on-otel-off::release-gate#11:Accrue test",
+      "primary-elixir-1.19.5-otp-28.0-sigra-on-otel-off::release-gate#12:Accrue credo",
+      "primary-elixir-1.19.5-otp-28.0-sigra-on-otel-off::release-gate#14:Create accrue PLTs",
+      "primary-elixir-1.19.5-otp-28.0-sigra-on-otel-off::release-gate#16:Accrue dialyzer",
+      "primary-elixir-1.19.5-otp-28.0-sigra-on-otel-off::release-gate#17:Accrue docs",
+      "primary-elixir-1.19.5-otp-28.0-sigra-on-otel-off::release-gate#18:Verify ExDoc @doc since: badges",
+      "primary-elixir-1.19.5-otp-28.0-sigra-on-otel-off::release-gate#19:Accrue retired package audit",
+      "primary-elixir-1.19.5-otp-28.0-sigra-on-otel-off::release-gate#22:Prune first-party apps from the restored accrue_admin _build",
+      "primary-elixir-1.19.5-otp-28.0-sigra-on-otel-off::release-gate#23:Install accrue_admin deps",
+      "primary-elixir-1.19.5-otp-28.0-sigra-on-otel-off::release-gate#24:Accrue admin format",
+      "primary-elixir-1.19.5-otp-28.0-sigra-on-otel-off::release-gate#25:Accrue admin compile",
+      "primary-elixir-1.19.5-otp-28.0-sigra-on-otel-off::release-gate#27:Accrue admin test",
+      "primary-elixir-1.19.5-otp-28.0-sigra-on-otel-off::release-gate#28:Accrue admin credo",
+      "primary-elixir-1.19.5-otp-28.0-sigra-on-otel-off::release-gate#30:Create accrue_admin PLTs",
+      "primary-elixir-1.19.5-otp-28.0-sigra-on-otel-off::release-gate#32:Accrue admin dialyzer",
+      "primary-elixir-1.19.5-otp-28.0-sigra-on-otel-off::release-gate#33:Accrue admin docs",
+      "primary-elixir-1.19.5-otp-28.0-sigra-on-otel-off::release-gate#34:Accrue admin retired package audit",
+      "primary-elixir-1.19.5-otp-28.0-sigra-on-otel-off::release-gate#37:Prune first-party apps from the restored accrue_portal _build",
+      "primary-elixir-1.19.5-otp-28.0-sigra-on-otel-off::release-gate#38:Install accrue_portal deps",
+      "primary-elixir-1.19.5-otp-28.0-sigra-on-otel-off::release-gate#39:Accrue portal format",
+      "primary-elixir-1.19.5-otp-28.0-sigra-on-otel-off::release-gate#40:Accrue portal compile",
+      "primary-elixir-1.19.5-otp-28.0-sigra-on-otel-off::release-gate#42:Accrue portal test",
+      "primary-elixir-1.19.5-otp-28.0-sigra-on-otel-off::release-gate#43:Accrue portal retired package audit",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-on::release-gate#3:Install Hex",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-on::release-gate#6:Prune first-party apps from the restored accrue _build",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-on::release-gate#7:Install accrue deps",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-on::release-gate#8:Accrue format",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-on::release-gate#9:Accrue compile",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-on::release-gate#11:Accrue test",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-on::release-gate#12:Accrue credo",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-on::release-gate#14:Create accrue PLTs",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-on::release-gate#16:Accrue dialyzer",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-on::release-gate#17:Accrue docs",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-on::release-gate#18:Verify ExDoc @doc since: badges",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-on::release-gate#19:Accrue retired package audit",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-on::release-gate#22:Prune first-party apps from the restored accrue_admin _build",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-on::release-gate#23:Install accrue_admin deps",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-on::release-gate#24:Accrue admin format",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-on::release-gate#25:Accrue admin compile",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-on::release-gate#27:Accrue admin test",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-on::release-gate#28:Accrue admin credo",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-on::release-gate#30:Create accrue_admin PLTs",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-on::release-gate#32:Accrue admin dialyzer",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-on::release-gate#33:Accrue admin docs",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-on::release-gate#34:Accrue admin retired package audit",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-on::release-gate#37:Prune first-party apps from the restored accrue_portal _build",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-on::release-gate#38:Install accrue_portal deps",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-on::release-gate#39:Accrue portal format",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-on::release-gate#40:Accrue portal compile",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-on::release-gate#42:Accrue portal test",
+      "primary-elixir-1.19.5-otp-28.0-sigra-off-otel-on::release-gate#43:Accrue portal retired package audit",
+      "phase18-default::phase18-tax-gate#3:Install Hex",
+      "phase18-default::phase18-tax-gate#5:Install accrue deps",
+      "phase18-default::phase18-tax-gate#6:Run Phase 18 Stripe Tax gate"
+    ],
+    "browser-host": [
+      "admin-drift-docs#3:Install Hex",
+      "admin-drift-docs#4:Install deps",
+      "admin-drift-docs#5:Rebuild package assets",
+      "admin-drift-docs#6:Ensure the Storybook bundle embeds the rebuilt admin bundle",
+      "admin-drift-docs#7:Ensure committed bundle is fresh",
+      "admin-drift-docs#8:Verify guide mentions mount path and asset task",
+      "admin-group-contracts#2:Detect Phase 190 browser-relevant changes",
+      "admin-group-contracts#3:Phase 190 automation contract",
+      "admin-group-contracts#5:Install Hex",
+      "admin-group-contracts#8:Install admin deps",
+      "admin-group-contracts#9:Compile admin package",
+      "admin-group-contracts#10:Install browser deps",
+      "admin-group-contracts#11:Install Chromium",
+      "admin-group-contracts#12:Run Phase 190 group-contract browser gate",
+      "admin-hardening-guardrails#2:Phase 192 CI contract",
+      "admin-hardening-guardrails#4:Install Hex",
+      "admin-hardening-guardrails#7:Install admin deps",
+      "admin-hardening-guardrails#8:Compile admin package",
+      "admin-hardening-guardrails#9:Install browser deps",
+      "admin-hardening-guardrails#10:Install Chromium",
+      "admin-hardening-guardrails#11:Phase 192 local guardrail contract",
+      "admin-hardening-guardrails#12:Phase 214.2 advisory entitlement integration and browser gate",
+      "admin-hardening-guardrails#13:Run Phase 192 admin hardening guardrails",
+      "admin-phase200-guardrails#3:Install Hex",
+      "admin-phase200-guardrails#6:Install admin deps",
+      "admin-phase200-guardrails#7:Install accrue, accrue_portal and accrue_host deps (Phase 252 production-boundary and held-out lanes)",
+      "admin-phase200-guardrails#8:Compile admin package",
+      "admin-phase200-guardrails#9:Install browser deps",
+      "admin-phase200-guardrails#10:Install Chromium",
+      "admin-phase200-guardrails#11:Phase 200 CI contract",
+      "admin-phase200-guardrails#12:Phase 200 local guardrail contract",
+      "admin-phase200-guardrails#13:Phase 254 machine fingerprint",
+      "admin-phase200-guardrails#14:Phase 254 selection",
+      "admin-phase200-guardrails#15:Run Phase 200 deterministic guardrails",
+      "host-integration#2:Set host CI evidence path",
+      "host-integration#4:Install Hex",
+      "host-integration#7:Install host deps",
+      "host-integration#8:Install browser deps",
+      "host-integration#9:Install Chromium",
+      "host-integration#10:Run host integration gate",
+      "host-integration#11:Summarize host and CI setup evidence",
+      "host-integration#13:Run host Hex smoke",
+      "playwright-shard-1::playwright-e2e#3:Install Hex",
+      "playwright-shard-1::playwright-e2e#7:Prune first-party apps from the restored host _build",
+      "playwright-shard-1::playwright-e2e#8:Install host deps",
+      "playwright-shard-1::playwright-e2e#9:Install browser deps",
+      "playwright-shard-1::playwright-e2e#10:Compile host",
+      "playwright-shard-1::playwright-e2e#12:Build host assets",
+      "playwright-shard-1::playwright-e2e#13:Prepare E2E database fixture",
+      "playwright-shard-1::playwright-e2e#14:Install Chromium",
+      "playwright-shard-1::playwright-e2e#15:Run Playwright shard",
+      "playwright-shard-1::playwright-e2e#17:Run Phase 238 Admin browser contract with host-forced dark theme",
+      "playwright-shard-1::playwright-e2e#18:Compile host for real async search lane",
+      "playwright-shard-1::playwright-e2e#19:Run real database-backed global search",
+      "playwright-shard-1::playwright-e2e#20:Restore SQL Sandbox host compile for later browser lanes",
+      "playwright-shard-1::playwright-e2e#23:Run configured Braintree return ExUnit suite",
+      "playwright-shard-1::playwright-e2e#24:Refresh Braintree checkout browser fixture",
+      "playwright-shard-1::playwright-e2e#25:Run configured Braintree checkout browser lane",
+      "playwright-shard-1::playwright-e2e#26:Run Phase 236 Portal self-service browser contract",
+      "playwright-shard-1::playwright-e2e#27:Run Phase 236 Portal Hosted Fields with forced light theme",
+      "playwright-shard-1::playwright-e2e#28:Run Phase 236 Portal Hosted Fields with forced dark theme",
+      "playwright-shard-2::playwright-e2e#3:Install Hex",
+      "playwright-shard-2::playwright-e2e#7:Prune first-party apps from the restored host _build",
+      "playwright-shard-2::playwright-e2e#8:Install host deps",
+      "playwright-shard-2::playwright-e2e#9:Install browser deps",
+      "playwright-shard-2::playwright-e2e#10:Compile host",
+      "playwright-shard-2::playwright-e2e#12:Build host assets",
+      "playwright-shard-2::playwright-e2e#13:Prepare E2E database fixture",
+      "playwright-shard-2::playwright-e2e#14:Install Chromium",
+      "playwright-shard-2::playwright-e2e#15:Run Playwright shard",
+      "playwright-shard-2::playwright-e2e#17:Run Phase 238 Admin browser contract with host-forced dark theme",
+      "playwright-shard-2::playwright-e2e#18:Compile host for real async search lane",
+      "playwright-shard-2::playwright-e2e#19:Run real database-backed global search",
+      "playwright-shard-2::playwright-e2e#20:Restore SQL Sandbox host compile for later browser lanes",
+      "playwright-shard-2::playwright-e2e#23:Run configured Braintree return ExUnit suite",
+      "playwright-shard-2::playwright-e2e#24:Refresh Braintree checkout browser fixture",
+      "playwright-shard-2::playwright-e2e#25:Run configured Braintree checkout browser lane",
+      "playwright-shard-2::playwright-e2e#26:Run Phase 236 Portal self-service browser contract",
+      "playwright-shard-2::playwright-e2e#27:Run Phase 236 Portal Hosted Fields with forced light theme",
+      "playwright-shard-2::playwright-e2e#28:Run Phase 236 Portal Hosted Fields with forced dark theme",
+      "playwright-shard-3::playwright-e2e#3:Install Hex",
+      "playwright-shard-3::playwright-e2e#7:Prune first-party apps from the restored host _build",
+      "playwright-shard-3::playwright-e2e#8:Install host deps",
+      "playwright-shard-3::playwright-e2e#9:Install browser deps",
+      "playwright-shard-3::playwright-e2e#10:Compile host",
+      "playwright-shard-3::playwright-e2e#12:Build host assets",
+      "playwright-shard-3::playwright-e2e#13:Prepare E2E database fixture",
+      "playwright-shard-3::playwright-e2e#14:Install Chromium",
+      "playwright-shard-3::playwright-e2e#15:Run Playwright shard",
+      "playwright-shard-3::playwright-e2e#17:Run Phase 238 Admin browser contract with host-forced dark theme",
+      "playwright-shard-3::playwright-e2e#18:Compile host for real async search lane",
+      "playwright-shard-3::playwright-e2e#19:Run real database-backed global search",
+      "playwright-shard-3::playwright-e2e#20:Restore SQL Sandbox host compile for later browser lanes",
+      "playwright-shard-3::playwright-e2e#23:Run configured Braintree return ExUnit suite",
+      "playwright-shard-3::playwright-e2e#24:Refresh Braintree checkout browser fixture",
+      "playwright-shard-3::playwright-e2e#25:Run configured Braintree checkout browser lane",
+      "playwright-shard-3::playwright-e2e#26:Run Phase 236 Portal self-service browser contract",
+      "playwright-shard-3::playwright-e2e#27:Run Phase 236 Portal Hosted Fields with forced light theme",
+      "playwright-shard-3::playwright-e2e#28:Run Phase 236 Portal Hosted Fields with forced dark theme"
+    ],
+    "docker": [
+      "host-docker-smoke#2:Ensure Docker proxy network exists",
+      "host-docker-smoke#3:Build and boot Docker host app",
+      "host-docker-smoke#4:Wait for Docker host app",
+      "host-docker-smoke#5:Stop Docker host app"
+    ],
+    "annotation": [
+      "annotation-sweep#2:Sweep release-facing annotations"
+    ]
+  },
+  "preflight": {
+    "source_clone": "detached local clone, no remote URLs, exact tracked tree verified",
+    "tool_versions": {
+      "node": "v22.14.0",
+      "npm": "10.9.2",
+      "elixir": "Erlang/OTP 28 [erts-16.4] [source] [64-bit] [smp:18:18] [ds:18:18:10] [async-threads:1] [jit]\n\nElixir 1.19.5 (compiled with Erlang/OTP 28)",
+      "docker": "29.5.2 / 29.5.2"
+    },
+    "bash_syntax": [
+      {
+        "target": "scripts/ci/verify_verify01_readme_contract.sh",
+        "exit_code": 0
+      },
+      {
+        "target": "scripts/ci/prune_first_party_build.sh",
+        "exit_code": 0
+      },
+      {
+        "target": "scripts/ci/verify_package_docs.sh",
+        "exit_code": 0
+      },
+      {
+        "target": "scripts/ci/verify_processor_support_matrix.sh",
+        "exit_code": 0
+      },
+      {
+        "target": "scripts/ci/verify_core_liveview_runtime_free.sh",
+        "exit_code": 0
+      },
+      {
+        "target": "scripts/ci/verify_entitlement_sync_isolation.sh",
+        "exit_code": 0
+      },
+      {
+        "target": "scripts/ci/verify_dunning_chimeway_isolation.sh",
+        "exit_code": 0
+      },
+      {
+        "target": "scripts/ci/verify_v1_17_friction_research_contract.sh",
+        "exit_code": 0
+      },
+      {
+        "target": "scripts/ci/verify_docker_dx_contract.sh",
+        "exit_code": 0
+      },
+      {
+        "target": "scripts/ci/verify_production_readiness_discoverability.sh",
+        "exit_code": 0
+      },
+      {
+        "target": "scripts/ci/verify_adoption_proof_matrix.sh",
+        "exit_code": 0
+      },
+      {
+        "target": "scripts/ci/verify_reference_scenario_contract.sh",
+        "exit_code": 0
+      },
+      {
+        "target": "scripts/ci/verify_core_admin_invoice_verify_ids.sh",
+        "exit_code": 0
+      },
+      {
+        "target": "scripts/ci/verify_stable_core_posture.sh",
+        "exit_code": 0
+      },
+      {
+        "target": "scripts/ci/verify_no_home_paths.sh",
+        "exit_code": 0
+      },
+      {
+        "target": "scripts/ci/verify_roadmap_hygiene.sh",
+        "exit_code": 0
+      },
+      {
+        "target": "scripts/ci/verify_release_notes_contract.sh",
+        "exit_code": 0
+      },
+      {
+        "target": "scripts/ci/verify_release_changelog_curated.sh",
+        "exit_code": 0
+      },
+      {
+        "target": "scripts/ci/preserve_repository_state.sh",
+        "exit_code": 0
+      },
+      {
+        "target": "scripts/ci/verify_ios_offline_client.sh",
+        "exit_code": 0
+      },
+      {
+        "target": "scripts/ci/verify_release_manifest_alignment.sh",
+        "exit_code": 0
+      },
+      {
+        "target": "scripts/ci/verify_release_contract.sh",
+        "exit_code": 0
+      },
+      {
+        "target": "scripts/ci/verify_release_branch_repair_safety.sh",
+        "exit_code": 0
+      },
+      {
+        "target": "scripts/ci/verify_release_pr_title_roundtrip.sh",
+        "exit_code": 0
+      },
+      {
+        "target": "scripts/ci/verify_release_pr_readiness.sh",
+        "exit_code": 0
+      },
+      {
+        "target": "scripts/ci/verify_exdoc_since_badges.sh",
+        "exit_code": 0
+      },
+      {
+        "target": "scripts/ci/verify_phase190_automation_contract.sh",
+        "exit_code": 0
+      },
+      {
+        "target": "scripts/ci/verify_phase192_ci_contract.sh",
+        "exit_code": 0
+      },
+      {
+        "target": "scripts/ci/verify_phase192_guardrail_contract.sh",
+        "exit_code": 0
+      },
+      {
+        "target": "scripts/ci/verify_phase192_admin_guardrails.sh",
+        "exit_code": 0
+      },
+      {
+        "target": "scripts/ci/verify_phase200_ci_contract.sh",
+        "exit_code": 0
+      },
+      {
+        "target": "scripts/ci/verify_phase200_guardrail_contract.sh",
+        "exit_code": 0
+      },
+      {
+        "target": "scripts/ci/verify_phase200_admin_guardrails.sh",
+        "exit_code": 0
+      },
+      {
+        "target": "scripts/ci/ci_setup_diagnostic.sh",
+        "exit_code": 0
+      },
+      {
+        "target": "scripts/ci/accrue_host_uat.sh",
+        "exit_code": 0
+      },
+      {
+        "target": "scripts/ci/accrue_host_hex_smoke.sh",
+        "exit_code": 0
+      },
+      {
+        "target": "scripts/ci/annotation_sweep.sh",
+        "exit_code": 0
+      }
+    ],
+    "otp_limit": "Workflow pins OTP 28.0; local OTP 28.5 is not substituted."
+  }
+}

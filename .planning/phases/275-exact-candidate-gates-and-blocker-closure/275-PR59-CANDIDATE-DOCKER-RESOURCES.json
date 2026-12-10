@@ -1,0 +1,2706 @@
+{
+  "schema_version": 1,
+  "initial_baseline": null,
+  "runs": [
+    {
+      "run_id": "20261209035757-572a17",
+      "candidate_source_sha": "a4758ee9a2aa424dad39e6a24f42400cf05d749b",
+      "compose_project": "accrue-phase275-20261209035757-572a17",
+      "buildx_builder": "accrue-phase275-20261209035757-572a17-buildx",
+      "candidate_workflow_compose_image": "postgres:15-alpine",
+      "runner_adjustments": [
+        "unique accrue-phase275 Compose project and router hostname",
+        "Docker-assigned loopback port",
+        "task-local HOME and Docker config; existing CLI plugin/context metadata is symlinked read-only, Buildx state stays in run scratch",
+        "isolated temporary Buildx builder is bootstrapped before cache inventory"
+      ],
+      "before": {
+        "global": {
+          "captured_at": "2026-12-09T03:57:59.013Z",
+          "counts": {
+            "containers": 57,
+            "volumes": 390,
+            "networks": 53,
+            "images": 231,
+            "container_compose_labels": 57,
+            "volume_labels": 390,
+            "network_labels": 53,
+            "buildx_builders": 651,
+            "shared_buildx_cache": 296
+          },
+          "fingerprints": {
+            "containers": "6294a4a4f4f6b447650b90ca9c6696cfb33f09ee94b11f1216b81c712dbec399",
+            "volumes": "f1b7970d0fbfe5abd849cd968398123dec0a98478381b0205d0c00ae5aafb4fc",
+            "networks": "0a7661084b0bf667b0e0315cf37f00fef46f793388d9412bfc92e12f9e470db8",
+            "images": "70c25a1a7b155d433342be85a55617ea71d96d4732b58cf19f25e5f408a7b368",
+            "container_compose_labels": "503609ce499f481d34c5627cc9e373a386d6ed10c7bd49a6a661b8f86d621cd8",
+            "volume_labels": "1fc08102e9f1c1488180394ee64bf8469831926ec89a23215038899de2759da0",
+            "network_labels": "ddb040ba640ea50387b667f02ce1d55cc7007172ce932da0dbef6efc00b6a92b",
+            "buildx_builders": "6b8300f45a07dbecc5f51a988c0e647b10f7680837d7d2b8478e0136d7a64cd8",
+            "shared_buildx_cache": "d4add8cdbecf3b2afe58d9ee92b54f2a20604bf7d90dacd402f36f034ad38544"
+          },
+          "system_df": "Images 246 105.5GB 60.72GB (57%)\nContainers 57 7.097GB 7.089GB (99%)\nLocal Volumes 138 42.43GB 14.61GB (34%)\nBuild Cache 296 32.46GB 21.32GB",
+          "unchanged": true
+        },
+        "scoped": {
+          "captured_at": "2026-12-09T03:58:20.456Z",
+          "project": "accrue-phase275-20261209035757-572a17",
+          "builder": "accrue-phase275-20261209035757-572a17-buildx",
+          "containers": [],
+          "volumes": [],
+          "networks": [],
+          "images": [],
+          "buildx_builder_containers": [],
+          "buildx_builder_volumes": [],
+          "buildx_builder_present": false
+        }
+      },
+      "proxy_preserved": {
+        "id": "55729dee43ed12532fe530c62ecc4ed5f50aef975e20c58ecf134d165a16f41f",
+        "name": "proxy",
+        "labels": {},
+        "owned_by_phase": false,
+        "reason": "shared proxy network existed before this run"
+      },
+      "image_id": "c85ac66f87ff5f0bca604fa821a20caeef2333048c6cb742ba809580cf59b5a0",
+      "host_url": "http://127.0.0.1:51861/",
+      "cleanup": {
+        "compose_down_exit_code": 0,
+        "builder_removed": false,
+        "created_proxy_removed": null,
+        "project_containers_absent": true,
+        "project_volumes_absent": true,
+        "project_networks_absent": true,
+        "project_images_absent": true,
+        "builder_container_absent": true,
+        "builder_volume_absent": true,
+        "builder_instance_absent": true,
+        "project_image_absent": true,
+        "project_image_safe": true,
+        "shared_proxy_preserved": true
+      },
+      "compose_preflight": {
+        "argv": [
+          "docker",
+          "compose",
+          "--project-name",
+          "accrue-phase275-20261209035757-572a17",
+          "config",
+          "--format",
+          "json"
+        ],
+        "started_at": "2026-12-09T03:58:20.456Z",
+        "ended_at": "2026-12-09T03:58:20.551Z",
+        "duration_ms": 95,
+        "exit_code": 0,
+        "timed_out": false,
+        "config_sha256": "32257730d05bab5591f351451acc26ecdd2ce004597d9d9ee9a0807cef3ffb78",
+        "candidate_inputs_sha256": "53efdbcdd2da0c73b059b62ace5d4f1cb9322dd8d8b6f9a33f86de592ba4efe2",
+        "topology": {
+          "services": {
+            "db": {
+              "image": "postgres:15-alpine",
+              "task_image_tag": null,
+              "build": null,
+              "ports": [],
+              "networks": [
+                "default"
+              ],
+              "mounts": [
+                {
+                  "type": "volume",
+                  "source": "pgdata",
+                  "target": "/var/lib/postgresql/data"
+                }
+              ],
+              "container_name": null
+            },
+            "web": {
+              "image": null,
+              "task_image_tag": "accrue-phase275-20261209035757-572a17-web",
+              "build": {
+                "context": "accrue_host",
+                "dockerfile": "Dockerfile.dev"
+              },
+              "ports": [
+                {
+                  "mode": "ingress",
+                  "host_ip": "127.0.0.1",
+                  "target": 4000,
+                  "protocol": "tcp"
+                }
+              ],
+              "networks": [
+                "default",
+                "proxy"
+              ],
+              "mounts": [
+                {
+                  "type": "bind",
+                  "source": "sha256:75f38354dcd93edde95d54299cf9ba83b03f53e61198debe49645ec22071eef1",
+                  "target": "/root/.hex"
+                },
+                {
+                  "type": "bind",
+                  "source": "sha256:24a9dee0fef7b054607e2166db81a59af5185a441d09fc23f7580450554d0aea",
+                  "target": "/root/.npm"
+                },
+                {
+                  "type": "bind",
+                  "source": "/private/tmp/accrue-phase275.20261209035757-572a17.S7sPrb/candidate",
+                  "target": "/workspace"
+                },
+                {
+                  "type": "volume",
+                  "source": "accrue_admin_build",
+                  "target": "/workspace/accrue_admin/_build"
+                },
+                {
+                  "type": "volume",
+                  "source": "accrue_admin_deps",
+                  "target": "/workspace/accrue_admin/deps"
+                },
+                {
+                  "type": "volume",
+                  "source": "accrue_portal_build",
+                  "target": "/workspace/accrue_portal/_build"
+                },
+                {
+                  "type": "volume",
+                  "source": "accrue_portal_deps",
+                  "target": "/workspace/accrue_portal/deps"
+                },
+                {
+                  "type": "volume",
+                  "source": "accrue_build",
+                  "target": "/workspace/accrue/_build"
+                },
+                {
+                  "type": "volume",
+                  "source": "accrue_deps",
+                  "target": "/workspace/accrue/deps"
+                },
+                {
+                  "type": "volume",
+                  "source": "mix_build",
+                  "target": "/workspace/examples/accrue_host/_build"
+                },
+                {
+                  "type": "volume",
+                  "source": "assets_node_modules",
+                  "target": "/workspace/examples/accrue_host/assets/node_modules"
+                },
+                {
+                  "type": "volume",
+                  "source": "mix_deps",
+                  "target": "/workspace/examples/accrue_host/deps"
+                }
+              ],
+              "container_name": null
+            }
+          },
+          "networks": {
+            "default": {
+              "name": "accrue-phase275-20261209035757-572a17_default",
+              "external": false
+            },
+            "proxy": {
+              "name": "proxy",
+              "external": true
+            }
+          },
+          "volumes": {
+            "accrue_admin_build": {
+              "name": "accrue-phase275-20261209035757-572a17_accrue_admin_build",
+              "external": false
+            },
+            "accrue_admin_deps": {
+              "name": "accrue-phase275-20261209035757-572a17_accrue_admin_deps",
+              "external": false
+            },
+            "accrue_build": {
+              "name": "accrue-phase275-20261209035757-572a17_accrue_build",
+              "external": false
+            },
+            "accrue_deps": {
+              "name": "accrue-phase275-20261209035757-572a17_accrue_deps",
+              "external": false
+            },
+            "accrue_portal_build": {
+              "name": "accrue-phase275-20261209035757-572a17_accrue_portal_build",
+              "external": false
+            },
+            "accrue_portal_deps": {
+              "name": "accrue-phase275-20261209035757-572a17_accrue_portal_deps",
+              "external": false
+            },
+            "assets_node_modules": {
+              "name": "accrue-phase275-20261209035757-572a17_assets_node_modules",
+              "external": false
+            },
+            "mix_build": {
+              "name": "accrue-phase275-20261209035757-572a17_mix_build",
+              "external": false
+            },
+            "mix_deps": {
+              "name": "accrue-phase275-20261209035757-572a17_mix_deps",
+              "external": false
+            },
+            "pgdata": {
+              "name": "accrue-phase275-20261209035757-572a17_pgdata",
+              "external": false
+            }
+          }
+        },
+        "stderr": ""
+      },
+      "isolated_buildx_cache_before": "",
+      "isolated_buildx_cache_after": "823rahfc52nsjtq71hixznyi6 8.192kB true false\nntfu56gg61wb3iwz4b309kefa 8.192kB true false\nuhynrhb5zv8y9f7q3m176xz34 16.38kB true false\nrh25nt1qroadointci547wv49 16.53kB true false\nns8ljuohv9dp7fpy4zjidflq3 39.42kB true false\n7ivwp52n7jivu6aqq27las86i 49.18kB true false\ni2ru275v5lppydjg70tfsz47n 3.995MB true false\nwockw06jvi8ygu39jpzv5gn32 26.5MB true false\nucfi26okqcyfh5nu902rmbyta 41.85MB true false\ncllgh384lbprrgyy5dwqhud1f 205.9MB true false\nukdmksbzzbpq1mj0cpn52wda9 257.1MB true false\nomrjxucyegds86qihxwj6ihu0 738.7MB true false\ntgzddq02yj4sde2r1jzkjyplz 1.582GB true false\n",
+      "isolated_buildx_inspect_before": "Name:          accrue-phase275-20261209035757-572a17-buildx\nDriver:        docker-container\nLast Activity: 2026-12-09 03:58:20 +0000 UTC\n\nNodes:\nName:                  accrue-phase275-20261209035757-572a17-buildx0\nEndpoint:              desktop-linux\nStatus:                running\nBuildKit daemon flags: --allow-insecure-entitlement=network.host\nBuildKit version:      v0.35.1\nPlatforms:             linux/arm64, linux/amd64, linux/amd64/v2, linux/riscv64, linux/ppc64le, linux/s390x, linux/386, linux/arm/v7, linux/arm/v6\nLabels:\n org.mobyproject.buildkit.worker.executor:         oci\n org.mobyproject.buildkit.worker.hostname:         793a67999b2b\n org.mobyproject.buildkit.worker.network:          host\n org.mobyproject.buildkit.worker.oci.process-mode: sandbox\n org.mobyproject.buildkit.worker.selinux.enabled:  false\n org.mobyproject.buildkit.worker.snapshotter:      overlayfs\nGC Policy rule#0:\n All:            false\n Filters:        type==source.local type==exec.cachemount type==source.git.checkout\n Keep Duration:  48h0m0s\n Max Used Space: 488.3MiB\nGC Policy rule#1:\n All:            false\n Keep Duration:  1440h0m0s\n Reserved Space: 9.313GiB\n Max Used Space: 93.13GiB\n Min Free Space: 47.5GiB\nGC Policy rule#2:\n All:            false\n Reserved Space: 9.313GiB\n Max Used Space: 93.13GiB\n Min Free Space: 47.5GiB\nGC Policy rule#3:\n All:            true\n Reserved Space: 9.313GiB\n Max Used Space: 93.13GiB\n Min Free Space: 47.5GiB\n",
+      "isolated_buildx_inspect_after": "Name:          accrue-phase275-20261209035757-572a17-buildx\nDriver:        docker-container\nLast Activity: 2026-12-09 03:58:21 +0000 UTC\n\nNodes:\nName:                  accrue-phase275-20261209035757-572a17-buildx0\nEndpoint:              desktop-linux\nStatus:                running\nBuildKit daemon flags: --allow-insecure-entitlement=network.host\nBuildKit version:      v0.35.1\nPlatforms:             linux/arm64, linux/amd64, linux/amd64/v2, linux/riscv64, linux/ppc64le, linux/s390x, linux/386, linux/arm/v7, linux/arm/v6\nLabels:\n org.mobyproject.buildkit.worker.executor:         oci\n org.mobyproject.buildkit.worker.hostname:         793a67999b2b\n org.mobyproject.buildkit.worker.network:          host\n org.mobyproject.buildkit.worker.oci.process-mode: sandbox\n org.mobyproject.buildkit.worker.selinux.enabled:  false\n org.mobyproject.buildkit.worker.snapshotter:      overlayfs\nGC Policy rule#0:\n All:            false\n Filters:        type==source.local type==exec.cachemount type==source.git.checkout\n Keep Duration:  48h0m0s\n Max Used Space: 488.3MiB\nGC Policy rule#1:\n All:            false\n Keep Duration:  1440h0m0s\n Reserved Space: 9.313GiB\n Max Used Space: 93.13GiB\n Min Free Space: 47.5GiB\nGC Policy rule#2:\n All:            false\n Reserved Space: 9.313GiB\n Max Used Space: 93.13GiB\n Min Free Space: 47.5GiB\nGC Policy rule#3:\n All:            true\n Reserved Space: 9.313GiB\n Max Used Space: 93.13GiB\n Min Free Space: 47.5GiB\n",
+      "created": {
+        "containers": [
+          {
+            "id": "0aa70176da92e09299d7e3b4d089f8132dc50874cebcd92cd2dfeeeea3b4d54f",
+            "name": "accrue-phase275-20261209035757-572a17-web-1",
+            "image": "accrue-phase275-20261209035757-572a17-web",
+            "image_id": "sha256:c85ac66f87ff5f0bca604fa821a20caeef2333048c6cb742ba809580cf59b5a0",
+            "state": "running",
+            "labels": {
+              "com.docker.compose.config-hash": "09cbdd5938804d1e768412f98b88d4eb0bdc1f3856c0b859038fb5329bf6ee73",
+              "com.docker.compose.container-number": "1",
+              "com.docker.compose.depends_on": "db:service_started:false",
+              "com.docker.compose.image": "sha256:c85ac66f87ff5f0bca604fa821a20caeef2333048c6cb742ba809580cf59b5a0",
+              "com.docker.compose.oneoff": "False",
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.project.config_files": "/private/tmp/accrue-phase275.20261209035757-572a17.S7sPrb/candidate/examples/accrue_host/docker-compose.yml",
+              "com.docker.compose.project.working_dir": "/private/tmp/accrue-phase275.20261209035757-572a17.S7sPrb/candidate/examples/accrue_host",
+              "com.docker.compose.service": "web",
+              "com.docker.compose.version": "5.1.3",
+              "org.opencontainers.image.version": "28.5.0.9",
+              "traefik.docker.network": "proxy",
+              "traefik.enable": "true",
+              "traefik.http.routers.accrue-phase275-20261209035757-572a17.rule": "Host(`accrue-phase275-20261209035757-572a17.localhost`)",
+              "traefik.http.services.accrue-phase275-20261209035757-572a17.loadbalancer.server.port": "4000"
+            },
+            "volume_names": [
+              "accrue-phase275-20261209035757-572a17_accrue_admin_build",
+              "accrue-phase275-20261209035757-572a17_accrue_admin_deps",
+              "accrue-phase275-20261209035757-572a17_accrue_build",
+              "accrue-phase275-20261209035757-572a17_accrue_deps",
+              "accrue-phase275-20261209035757-572a17_accrue_portal_build",
+              "accrue-phase275-20261209035757-572a17_accrue_portal_deps",
+              "accrue-phase275-20261209035757-572a17_assets_node_modules",
+              "accrue-phase275-20261209035757-572a17_mix_build",
+              "accrue-phase275-20261209035757-572a17_mix_deps"
+            ]
+          },
+          {
+            "id": "5b4f250742b147d66c6cf8fb594e91f2c189fdeb1bb24cb2f5bf36287ab80b3f",
+            "name": "accrue-phase275-20261209035757-572a17-db-1",
+            "image": "postgres:15-alpine",
+            "image_id": "sha256:85c4c0fadf81bfe6e93068a06a6810355e5b9909ae5092788d8aa17ee9d8f10e",
+            "state": "running",
+            "labels": {
+              "com.docker.compose.config-hash": "79d6c14501bfb180eb5b4b5f984e8841a9b2bef863935da67ec57e814da4882b",
+              "com.docker.compose.container-number": "1",
+              "com.docker.compose.depends_on": "",
+              "com.docker.compose.image": "sha256:85c4c0fadf81bfe6e93068a06a6810355e5b9909ae5092788d8aa17ee9d8f10e",
+              "com.docker.compose.oneoff": "False",
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.project.config_files": "/private/tmp/accrue-phase275.20261209035757-572a17.S7sPrb/candidate/examples/accrue_host/docker-compose.yml",
+              "com.docker.compose.project.working_dir": "/private/tmp/accrue-phase275.20261209035757-572a17.S7sPrb/candidate/examples/accrue_host",
+              "com.docker.compose.service": "db",
+              "com.docker.compose.version": "5.1.3"
+            },
+            "volume_names": [
+              "accrue-phase275-20261209035757-572a17_pgdata"
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "accrue-phase275-20261209035757-572a17_accrue_admin_build",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "ef18bf81cbfd8a986d7e2fd03377f27cbb2efec31832fda5548b8d01f2d92633",
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_admin_build"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209035757-572a17_accrue_admin_deps",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "fe799259c0616030e22e34ceab0e963e3a942c0bb3907d729e8dba6e901d23b7",
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_admin_deps"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209035757-572a17_accrue_build",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "80d93b45036fed35293847e63c15f73eadd6439c59cc7f0bd5d2766e00a166bc",
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_build"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209035757-572a17_accrue_deps",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "5b26c4a83c5adc7ded84a17ef04d76e33a3e71e2baa112ca17c7945ae8238a33",
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_deps"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209035757-572a17_accrue_portal_build",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "e69bd4871ec4de7629b543ed11115fc78b5921e35ac0e99f89501d39810d99e4",
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_portal_build"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209035757-572a17_accrue_portal_deps",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "3c348bcf769a9d11e6ac41d82bf54c0aaba62336dae9424c31159e32df32ccf6",
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_portal_deps"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209035757-572a17_assets_node_modules",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "47abfe6df4b022eb81bb0fe419649ccfba9987d8ab4df50b918874ad22b950a2",
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "assets_node_modules"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209035757-572a17_mix_build",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "eb2b70147f1a04354957f35323e5357db446fd3f2d2b6942e3b07c3723eaf51c",
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "mix_build"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209035757-572a17_mix_deps",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "3ddad94f563df9615360b15e94a855706dbf7eaf829fa4887ce6fbb1c9c5091d",
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "mix_deps"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209035757-572a17_pgdata",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "ce1f2b05157a25b64df63b0558fa652382ec7a890a79393c4a3559ab97a74466",
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "pgdata"
+            }
+          }
+        ],
+        "networks": [
+          {
+            "id": "4177cc6892886665c0303b5d20f64eb7743d4fed6b03d393cd632d53a1d85061",
+            "name": "accrue-phase275-20261209035757-572a17_default",
+            "driver": "bridge",
+            "labels": {
+              "com.docker.compose.config-hash": "5ee1e2c187bc72d3841eaec467ad48d8a904be126b65d4f6a910c7eb8cbefa79",
+              "com.docker.compose.network": "default",
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.version": "5.1.3"
+            }
+          }
+        ],
+        "images": [
+          {
+            "id": "sha256:c85ac66f87ff5f0bca604fa821a20caeef2333048c6cb742ba809580cf59b5a0",
+            "tags": [
+              "accrue-phase275-20261209035757-572a17-web:latest"
+            ],
+            "labels": {
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.service": "web",
+              "com.docker.compose.version": "5.1.3",
+              "org.opencontainers.image.version": "28.5.0.9"
+            }
+          }
+        ],
+        "buildx_builder_containers": [],
+        "buildx_builder_volumes": []
+      },
+      "removed": {
+        "containers": [
+          {
+            "id": "0aa70176da92e09299d7e3b4d089f8132dc50874cebcd92cd2dfeeeea3b4d54f",
+            "name": "accrue-phase275-20261209035757-572a17-web-1",
+            "image": "accrue-phase275-20261209035757-572a17-web",
+            "image_id": "sha256:c85ac66f87ff5f0bca604fa821a20caeef2333048c6cb742ba809580cf59b5a0",
+            "state": "running",
+            "labels": {
+              "com.docker.compose.config-hash": "09cbdd5938804d1e768412f98b88d4eb0bdc1f3856c0b859038fb5329bf6ee73",
+              "com.docker.compose.container-number": "1",
+              "com.docker.compose.depends_on": "db:service_started:false",
+              "com.docker.compose.image": "sha256:c85ac66f87ff5f0bca604fa821a20caeef2333048c6cb742ba809580cf59b5a0",
+              "com.docker.compose.oneoff": "False",
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.project.config_files": "/private/tmp/accrue-phase275.20261209035757-572a17.S7sPrb/candidate/examples/accrue_host/docker-compose.yml",
+              "com.docker.compose.project.working_dir": "/private/tmp/accrue-phase275.20261209035757-572a17.S7sPrb/candidate/examples/accrue_host",
+              "com.docker.compose.service": "web",
+              "com.docker.compose.version": "5.1.3",
+              "org.opencontainers.image.version": "28.5.0.9",
+              "traefik.docker.network": "proxy",
+              "traefik.enable": "true",
+              "traefik.http.routers.accrue-phase275-20261209035757-572a17.rule": "Host(`accrue-phase275-20261209035757-572a17.localhost`)",
+              "traefik.http.services.accrue-phase275-20261209035757-572a17.loadbalancer.server.port": "4000"
+            },
+            "volume_names": [
+              "accrue-phase275-20261209035757-572a17_accrue_admin_build",
+              "accrue-phase275-20261209035757-572a17_accrue_admin_deps",
+              "accrue-phase275-20261209035757-572a17_accrue_build",
+              "accrue-phase275-20261209035757-572a17_accrue_deps",
+              "accrue-phase275-20261209035757-572a17_accrue_portal_build",
+              "accrue-phase275-20261209035757-572a17_accrue_portal_deps",
+              "accrue-phase275-20261209035757-572a17_assets_node_modules",
+              "accrue-phase275-20261209035757-572a17_mix_build",
+              "accrue-phase275-20261209035757-572a17_mix_deps"
+            ]
+          },
+          {
+            "id": "5b4f250742b147d66c6cf8fb594e91f2c189fdeb1bb24cb2f5bf36287ab80b3f",
+            "name": "accrue-phase275-20261209035757-572a17-db-1",
+            "image": "postgres:15-alpine",
+            "image_id": "sha256:85c4c0fadf81bfe6e93068a06a6810355e5b9909ae5092788d8aa17ee9d8f10e",
+            "state": "running",
+            "labels": {
+              "com.docker.compose.config-hash": "79d6c14501bfb180eb5b4b5f984e8841a9b2bef863935da67ec57e814da4882b",
+              "com.docker.compose.container-number": "1",
+              "com.docker.compose.depends_on": "",
+              "com.docker.compose.image": "sha256:85c4c0fadf81bfe6e93068a06a6810355e5b9909ae5092788d8aa17ee9d8f10e",
+              "com.docker.compose.oneoff": "False",
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.project.config_files": "/private/tmp/accrue-phase275.20261209035757-572a17.S7sPrb/candidate/examples/accrue_host/docker-compose.yml",
+              "com.docker.compose.project.working_dir": "/private/tmp/accrue-phase275.20261209035757-572a17.S7sPrb/candidate/examples/accrue_host",
+              "com.docker.compose.service": "db",
+              "com.docker.compose.version": "5.1.3"
+            },
+            "volume_names": [
+              "accrue-phase275-20261209035757-572a17_pgdata"
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "accrue-phase275-20261209035757-572a17_accrue_admin_build",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "ef18bf81cbfd8a986d7e2fd03377f27cbb2efec31832fda5548b8d01f2d92633",
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_admin_build"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209035757-572a17_accrue_admin_deps",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "fe799259c0616030e22e34ceab0e963e3a942c0bb3907d729e8dba6e901d23b7",
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_admin_deps"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209035757-572a17_accrue_build",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "80d93b45036fed35293847e63c15f73eadd6439c59cc7f0bd5d2766e00a166bc",
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_build"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209035757-572a17_accrue_deps",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "5b26c4a83c5adc7ded84a17ef04d76e33a3e71e2baa112ca17c7945ae8238a33",
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_deps"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209035757-572a17_accrue_portal_build",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "e69bd4871ec4de7629b543ed11115fc78b5921e35ac0e99f89501d39810d99e4",
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_portal_build"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209035757-572a17_accrue_portal_deps",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "3c348bcf769a9d11e6ac41d82bf54c0aaba62336dae9424c31159e32df32ccf6",
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_portal_deps"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209035757-572a17_assets_node_modules",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "47abfe6df4b022eb81bb0fe419649ccfba9987d8ab4df50b918874ad22b950a2",
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "assets_node_modules"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209035757-572a17_mix_build",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "eb2b70147f1a04354957f35323e5357db446fd3f2d2b6942e3b07c3723eaf51c",
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "mix_build"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209035757-572a17_mix_deps",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "3ddad94f563df9615360b15e94a855706dbf7eaf829fa4887ce6fbb1c9c5091d",
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "mix_deps"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209035757-572a17_pgdata",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "ce1f2b05157a25b64df63b0558fa652382ec7a890a79393c4a3559ab97a74466",
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "pgdata"
+            }
+          }
+        ],
+        "networks": [
+          {
+            "id": "4177cc6892886665c0303b5d20f64eb7743d4fed6b03d393cd632d53a1d85061",
+            "name": "accrue-phase275-20261209035757-572a17_default",
+            "driver": "bridge",
+            "labels": {
+              "com.docker.compose.config-hash": "5ee1e2c187bc72d3841eaec467ad48d8a904be126b65d4f6a910c7eb8cbefa79",
+              "com.docker.compose.network": "default",
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.version": "5.1.3"
+            }
+          }
+        ],
+        "images": [
+          {
+            "id": "sha256:c85ac66f87ff5f0bca604fa821a20caeef2333048c6cb742ba809580cf59b5a0",
+            "tags": [
+              "accrue-phase275-20261209035757-572a17-web:latest"
+            ],
+            "labels": {
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.service": "web",
+              "com.docker.compose.version": "5.1.3",
+              "org.opencontainers.image.version": "28.5.0.9"
+            }
+          }
+        ],
+        "buildx_builder_containers": [],
+        "buildx_builder_volumes": []
+      },
+      "retained": [
+        {
+          "kind": "shared_network",
+          "identity": {
+            "id": "55729dee43ed12532fe530c62ecc4ed5f50aef975e20c58ecf134d165a16f41f",
+            "name": "proxy",
+            "labels": {},
+            "owned_by_phase": false,
+            "reason": "shared proxy network existed before this run"
+          },
+          "reason": "shared proxy network existed before this task"
+        }
+      ],
+      "during": {
+        "captured_at": "2026-12-09T04:02:02.759Z",
+        "project": "accrue-phase275-20261209035757-572a17",
+        "builder": "accrue-phase275-20261209035757-572a17-buildx",
+        "containers": [
+          {
+            "id": "0aa70176da92e09299d7e3b4d089f8132dc50874cebcd92cd2dfeeeea3b4d54f",
+            "name": "accrue-phase275-20261209035757-572a17-web-1",
+            "image": "accrue-phase275-20261209035757-572a17-web",
+            "image_id": "sha256:c85ac66f87ff5f0bca604fa821a20caeef2333048c6cb742ba809580cf59b5a0",
+            "state": "running",
+            "labels": {
+              "com.docker.compose.config-hash": "09cbdd5938804d1e768412f98b88d4eb0bdc1f3856c0b859038fb5329bf6ee73",
+              "com.docker.compose.container-number": "1",
+              "com.docker.compose.depends_on": "db:service_started:false",
+              "com.docker.compose.image": "sha256:c85ac66f87ff5f0bca604fa821a20caeef2333048c6cb742ba809580cf59b5a0",
+              "com.docker.compose.oneoff": "False",
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.project.config_files": "/private/tmp/accrue-phase275.20261209035757-572a17.S7sPrb/candidate/examples/accrue_host/docker-compose.yml",
+              "com.docker.compose.project.working_dir": "/private/tmp/accrue-phase275.20261209035757-572a17.S7sPrb/candidate/examples/accrue_host",
+              "com.docker.compose.service": "web",
+              "com.docker.compose.version": "5.1.3",
+              "org.opencontainers.image.version": "28.5.0.9",
+              "traefik.docker.network": "proxy",
+              "traefik.enable": "true",
+              "traefik.http.routers.accrue-phase275-20261209035757-572a17.rule": "Host(`accrue-phase275-20261209035757-572a17.localhost`)",
+              "traefik.http.services.accrue-phase275-20261209035757-572a17.loadbalancer.server.port": "4000"
+            },
+            "volume_names": [
+              "accrue-phase275-20261209035757-572a17_accrue_admin_build",
+              "accrue-phase275-20261209035757-572a17_accrue_admin_deps",
+              "accrue-phase275-20261209035757-572a17_accrue_build",
+              "accrue-phase275-20261209035757-572a17_accrue_deps",
+              "accrue-phase275-20261209035757-572a17_accrue_portal_build",
+              "accrue-phase275-20261209035757-572a17_accrue_portal_deps",
+              "accrue-phase275-20261209035757-572a17_assets_node_modules",
+              "accrue-phase275-20261209035757-572a17_mix_build",
+              "accrue-phase275-20261209035757-572a17_mix_deps"
+            ]
+          },
+          {
+            "id": "5b4f250742b147d66c6cf8fb594e91f2c189fdeb1bb24cb2f5bf36287ab80b3f",
+            "name": "accrue-phase275-20261209035757-572a17-db-1",
+            "image": "postgres:15-alpine",
+            "image_id": "sha256:85c4c0fadf81bfe6e93068a06a6810355e5b9909ae5092788d8aa17ee9d8f10e",
+            "state": "running",
+            "labels": {
+              "com.docker.compose.config-hash": "79d6c14501bfb180eb5b4b5f984e8841a9b2bef863935da67ec57e814da4882b",
+              "com.docker.compose.container-number": "1",
+              "com.docker.compose.depends_on": "",
+              "com.docker.compose.image": "sha256:85c4c0fadf81bfe6e93068a06a6810355e5b9909ae5092788d8aa17ee9d8f10e",
+              "com.docker.compose.oneoff": "False",
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.project.config_files": "/private/tmp/accrue-phase275.20261209035757-572a17.S7sPrb/candidate/examples/accrue_host/docker-compose.yml",
+              "com.docker.compose.project.working_dir": "/private/tmp/accrue-phase275.20261209035757-572a17.S7sPrb/candidate/examples/accrue_host",
+              "com.docker.compose.service": "db",
+              "com.docker.compose.version": "5.1.3"
+            },
+            "volume_names": [
+              "accrue-phase275-20261209035757-572a17_pgdata"
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "accrue-phase275-20261209035757-572a17_accrue_admin_build",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "ef18bf81cbfd8a986d7e2fd03377f27cbb2efec31832fda5548b8d01f2d92633",
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_admin_build"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209035757-572a17_accrue_admin_deps",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "fe799259c0616030e22e34ceab0e963e3a942c0bb3907d729e8dba6e901d23b7",
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_admin_deps"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209035757-572a17_accrue_build",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "80d93b45036fed35293847e63c15f73eadd6439c59cc7f0bd5d2766e00a166bc",
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_build"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209035757-572a17_accrue_deps",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "5b26c4a83c5adc7ded84a17ef04d76e33a3e71e2baa112ca17c7945ae8238a33",
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_deps"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209035757-572a17_accrue_portal_build",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "e69bd4871ec4de7629b543ed11115fc78b5921e35ac0e99f89501d39810d99e4",
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_portal_build"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209035757-572a17_accrue_portal_deps",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "3c348bcf769a9d11e6ac41d82bf54c0aaba62336dae9424c31159e32df32ccf6",
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_portal_deps"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209035757-572a17_assets_node_modules",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "47abfe6df4b022eb81bb0fe419649ccfba9987d8ab4df50b918874ad22b950a2",
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "assets_node_modules"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209035757-572a17_mix_build",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "eb2b70147f1a04354957f35323e5357db446fd3f2d2b6942e3b07c3723eaf51c",
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "mix_build"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209035757-572a17_mix_deps",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "3ddad94f563df9615360b15e94a855706dbf7eaf829fa4887ce6fbb1c9c5091d",
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "mix_deps"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209035757-572a17_pgdata",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "ce1f2b05157a25b64df63b0558fa652382ec7a890a79393c4a3559ab97a74466",
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "pgdata"
+            }
+          }
+        ],
+        "networks": [
+          {
+            "id": "4177cc6892886665c0303b5d20f64eb7743d4fed6b03d393cd632d53a1d85061",
+            "name": "accrue-phase275-20261209035757-572a17_default",
+            "driver": "bridge",
+            "labels": {
+              "com.docker.compose.config-hash": "5ee1e2c187bc72d3841eaec467ad48d8a904be126b65d4f6a910c7eb8cbefa79",
+              "com.docker.compose.network": "default",
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.version": "5.1.3"
+            }
+          }
+        ],
+        "images": [
+          {
+            "id": "sha256:c85ac66f87ff5f0bca604fa821a20caeef2333048c6cb742ba809580cf59b5a0",
+            "tags": [
+              "accrue-phase275-20261209035757-572a17-web:latest"
+            ],
+            "labels": {
+              "com.docker.compose.project": "accrue-phase275-20261209035757-572a17",
+              "com.docker.compose.service": "web",
+              "com.docker.compose.version": "5.1.3",
+              "org.opencontainers.image.version": "28.5.0.9"
+            }
+          }
+        ],
+        "buildx_builder_containers": [],
+        "buildx_builder_volumes": [],
+        "buildx_builder_present": false
+      },
+      "image_cleanup": {
+        "image_id": "c85ac66f87ff5f0bca604fa821a20caeef2333048c6cb742ba809580cf59b5a0",
+        "preexisting": false,
+        "removed": true,
+        "retained_reason": null
+      },
+      "after": {
+        "scoped": {
+          "captured_at": "2026-12-09T04:02:11.415Z",
+          "project": "accrue-phase275-20261209035757-572a17",
+          "builder": "accrue-phase275-20261209035757-572a17-buildx",
+          "containers": [],
+          "volumes": [],
+          "networks": [],
+          "images": [],
+          "buildx_builder_containers": [],
+          "buildx_builder_volumes": [],
+          "buildx_builder_present": false
+        },
+        "global": {
+          "captured_at": "2026-12-09T04:02:11.501Z",
+          "counts": {
+            "containers": 57,
+            "volumes": 390,
+            "networks": 53,
+            "images": 231,
+            "container_compose_labels": 57,
+            "volume_labels": 390,
+            "network_labels": 53,
+            "buildx_builders": 651,
+            "shared_buildx_cache": 296
+          },
+          "fingerprints": {
+            "containers": "6294a4a4f4f6b447650b90ca9c6696cfb33f09ee94b11f1216b81c712dbec399",
+            "volumes": "f1b7970d0fbfe5abd849cd968398123dec0a98478381b0205d0c00ae5aafb4fc",
+            "networks": "0a7661084b0bf667b0e0315cf37f00fef46f793388d9412bfc92e12f9e470db8",
+            "images": "70c25a1a7b155d433342be85a55617ea71d96d4732b58cf19f25e5f408a7b368",
+            "container_compose_labels": "503609ce499f481d34c5627cc9e373a386d6ed10c7bd49a6a661b8f86d621cd8",
+            "volume_labels": "1fc08102e9f1c1488180394ee64bf8469831926ec89a23215038899de2759da0",
+            "network_labels": "ddb040ba640ea50387b667f02ce1d55cc7007172ce932da0dbef6efc00b6a92b",
+            "buildx_builders": "6b8300f45a07dbecc5f51a988c0e647b10f7680837d7d2b8478e0136d7a64cd8",
+            "shared_buildx_cache": "d4add8cdbecf3b2afe58d9ee92b54f2a20604bf7d90dacd402f36f034ad38544"
+          },
+          "system_df": "Images 246 105.5GB 60.72GB (57%)\nContainers 57 7.097GB 7.089GB (99%)\nLocal Volumes 138 42.43GB 14.61GB (34%)\nBuild Cache 296 32.46GB 21.32GB",
+          "unchanged": true
+        }
+      },
+      "ended_at": "2026-12-09T04:02:25.485Z",
+      "cleanup_verified": true,
+      "global_inventory_privacy": "Unrelated global resource names and labels are represented by counts and SHA-256 fingerprints; task-scoped resources remain explicit."
+    },
+    {
+      "run_id": "20261209054642-2b7093",
+      "candidate_source_sha": "3ea3b087dcb3a8034c37066f996f79f444a16918",
+      "compose_project": "accrue-phase275-20261209054642-2b7093",
+      "buildx_builder": "accrue-phase275-20261209054642-2b7093-buildx",
+      "candidate_workflow_compose_image": "postgres:15-alpine",
+      "runner_adjustments": [
+        "unique accrue-phase275 Compose project and router hostname",
+        "Docker-assigned loopback port",
+        "task-local HOME and Docker config; existing CLI plugin/context metadata is symlinked read-only, Buildx state stays in run scratch",
+        "isolated temporary Buildx builder is bootstrapped before cache inventory"
+      ],
+      "before": {
+        "global": {
+          "captured_at": "2026-12-09T05:46:43.446Z",
+          "counts": {
+            "containers": 57,
+            "volumes": 390,
+            "networks": 53,
+            "images": 231,
+            "container_compose_labels": 57,
+            "volume_labels": 390,
+            "network_labels": 53,
+            "buildx_builders": 651,
+            "shared_buildx_cache": 296
+          },
+          "fingerprints": {
+            "containers": "6294a4a4f4f6b447650b90ca9c6696cfb33f09ee94b11f1216b81c712dbec399",
+            "volumes": "f1b7970d0fbfe5abd849cd968398123dec0a98478381b0205d0c00ae5aafb4fc",
+            "networks": "0a7661084b0bf667b0e0315cf37f00fef46f793388d9412bfc92e12f9e470db8",
+            "images": "70c25a1a7b155d433342be85a55617ea71d96d4732b58cf19f25e5f408a7b368",
+            "container_compose_labels": "503609ce499f481d34c5627cc9e373a386d6ed10c7bd49a6a661b8f86d621cd8",
+            "volume_labels": "1fc08102e9f1c1488180394ee64bf8469831926ec89a23215038899de2759da0",
+            "network_labels": "ddb040ba640ea50387b667f02ce1d55cc7007172ce932da0dbef6efc00b6a92b",
+            "buildx_builders": "6b8300f45a07dbecc5f51a988c0e647b10f7680837d7d2b8478e0136d7a64cd8",
+            "shared_buildx_cache": "d4add8cdbecf3b2afe58d9ee92b54f2a20604bf7d90dacd402f36f034ad38544"
+          },
+          "system_df": "Images 246 105.5GB 60.72GB (57%)\nContainers 57 7.097GB 7.089GB (99%)\nLocal Volumes 138 42.43GB 14.61GB (34%)\nBuild Cache 296 32.46GB 21.32GB",
+          "unchanged": true
+        },
+        "scoped": {
+          "captured_at": "2026-12-09T05:46:57.775Z",
+          "project": "accrue-phase275-20261209054642-2b7093",
+          "builder": "accrue-phase275-20261209054642-2b7093-buildx",
+          "containers": [],
+          "volumes": [],
+          "networks": [],
+          "images": [],
+          "buildx_builder_containers": [],
+          "buildx_builder_volumes": [],
+          "buildx_builder_present": false
+        }
+      },
+      "proxy_preserved": {
+        "id": "55729dee43ed12532fe530c62ecc4ed5f50aef975e20c58ecf134d165a16f41f",
+        "name": "proxy",
+        "labels": {},
+        "owned_by_phase": false,
+        "reason": "shared proxy network existed before this run"
+      },
+      "image_id": "b43cfa2ae9c1727c5f84de3c8fd3962719017416f89608c2b381f783f4a3b409",
+      "host_url": "http://127.0.0.1:52715/",
+      "cleanup": {
+        "compose_down_exit_code": 0,
+        "builder_removed": false,
+        "created_proxy_removed": null,
+        "project_containers_absent": true,
+        "project_volumes_absent": true,
+        "project_networks_absent": true,
+        "project_images_absent": true,
+        "builder_container_absent": true,
+        "builder_volume_absent": true,
+        "builder_instance_absent": true,
+        "project_image_absent": true,
+        "project_image_safe": true,
+        "shared_proxy_preserved": true
+      },
+      "compose_preflight": {
+        "argv": [
+          "docker",
+          "compose",
+          "--project-name",
+          "accrue-phase275-20261209054642-2b7093",
+          "config",
+          "--format",
+          "json"
+        ],
+        "started_at": "2026-12-09T05:46:57.775Z",
+        "ended_at": "2026-12-09T05:46:57.852Z",
+        "duration_ms": 77,
+        "exit_code": 0,
+        "timed_out": false,
+        "config_sha256": "8fc6db2a1831a2fdb4e268877a81b77130691a2df82f8628d8ce2febcf006b31",
+        "candidate_inputs_sha256": "53efdbcdd2da0c73b059b62ace5d4f1cb9322dd8d8b6f9a33f86de592ba4efe2",
+        "topology": {
+          "services": {
+            "db": {
+              "image": "postgres:15-alpine",
+              "task_image_tag": null,
+              "build": null,
+              "ports": [],
+              "networks": [
+                "default"
+              ],
+              "mounts": [
+                {
+                  "type": "volume",
+                  "source": "pgdata",
+                  "target": "/var/lib/postgresql/data"
+                }
+              ],
+              "container_name": null
+            },
+            "web": {
+              "image": null,
+              "task_image_tag": "accrue-phase275-20261209054642-2b7093-web",
+              "build": {
+                "context": "accrue_host",
+                "dockerfile": "Dockerfile.dev"
+              },
+              "ports": [
+                {
+                  "mode": "ingress",
+                  "host_ip": "127.0.0.1",
+                  "target": 4000,
+                  "protocol": "tcp"
+                }
+              ],
+              "networks": [
+                "default",
+                "proxy"
+              ],
+              "mounts": [
+                {
+                  "type": "bind",
+                  "source": "sha256:d22fd0007058387e72bf3c8be3cb95084ab0d1a8027acb263e5b6494bacddb53",
+                  "target": "/root/.hex"
+                },
+                {
+                  "type": "bind",
+                  "source": "sha256:658aa374543eb9ffedc61bd4bf3c36457bca20fa6191f2b4c2c28efab75d6fa0",
+                  "target": "/root/.npm"
+                },
+                {
+                  "type": "bind",
+                  "source": "/private/tmp/accrue-phase275.20261209054642-2b7093.XLtHEl/candidate",
+                  "target": "/workspace"
+                },
+                {
+                  "type": "volume",
+                  "source": "accrue_admin_build",
+                  "target": "/workspace/accrue_admin/_build"
+                },
+                {
+                  "type": "volume",
+                  "source": "accrue_admin_deps",
+                  "target": "/workspace/accrue_admin/deps"
+                },
+                {
+                  "type": "volume",
+                  "source": "accrue_portal_build",
+                  "target": "/workspace/accrue_portal/_build"
+                },
+                {
+                  "type": "volume",
+                  "source": "accrue_portal_deps",
+                  "target": "/workspace/accrue_portal/deps"
+                },
+                {
+                  "type": "volume",
+                  "source": "accrue_build",
+                  "target": "/workspace/accrue/_build"
+                },
+                {
+                  "type": "volume",
+                  "source": "accrue_deps",
+                  "target": "/workspace/accrue/deps"
+                },
+                {
+                  "type": "volume",
+                  "source": "mix_build",
+                  "target": "/workspace/examples/accrue_host/_build"
+                },
+                {
+                  "type": "volume",
+                  "source": "assets_node_modules",
+                  "target": "/workspace/examples/accrue_host/assets/node_modules"
+                },
+                {
+                  "type": "volume",
+                  "source": "mix_deps",
+                  "target": "/workspace/examples/accrue_host/deps"
+                }
+              ],
+              "container_name": null
+            }
+          },
+          "networks": {
+            "default": {
+              "name": "accrue-phase275-20261209054642-2b7093_default",
+              "external": false
+            },
+            "proxy": {
+              "name": "proxy",
+              "external": true
+            }
+          },
+          "volumes": {
+            "accrue_admin_build": {
+              "name": "accrue-phase275-20261209054642-2b7093_accrue_admin_build",
+              "external": false
+            },
+            "accrue_admin_deps": {
+              "name": "accrue-phase275-20261209054642-2b7093_accrue_admin_deps",
+              "external": false
+            },
+            "accrue_build": {
+              "name": "accrue-phase275-20261209054642-2b7093_accrue_build",
+              "external": false
+            },
+            "accrue_deps": {
+              "name": "accrue-phase275-20261209054642-2b7093_accrue_deps",
+              "external": false
+            },
+            "accrue_portal_build": {
+              "name": "accrue-phase275-20261209054642-2b7093_accrue_portal_build",
+              "external": false
+            },
+            "accrue_portal_deps": {
+              "name": "accrue-phase275-20261209054642-2b7093_accrue_portal_deps",
+              "external": false
+            },
+            "assets_node_modules": {
+              "name": "accrue-phase275-20261209054642-2b7093_assets_node_modules",
+              "external": false
+            },
+            "mix_build": {
+              "name": "accrue-phase275-20261209054642-2b7093_mix_build",
+              "external": false
+            },
+            "mix_deps": {
+              "name": "accrue-phase275-20261209054642-2b7093_mix_deps",
+              "external": false
+            },
+            "pgdata": {
+              "name": "accrue-phase275-20261209054642-2b7093_pgdata",
+              "external": false
+            }
+          }
+        },
+        "stderr": ""
+      },
+      "isolated_buildx_cache_before": "",
+      "isolated_buildx_cache_after": "6qcv51lh30u7175vjc0i1xlnh 8.192kB true false\nxajzz0w86z57cdx9j0u3j2ln2 8.192kB true false\nfcxibztghtmuuvs52e35hkgl0 16.38kB true false\n5m7exb4j7xyet9ucmag4qhjf2 16.53kB true false\nh6gfjciwijhwh5ftv9f8kabiu 39.41kB true false\nmqckonn16lfjxe00gauuwu3g9 49.18kB true false\nbasbu06ddmsndxi2m9rlqmez7 3.995MB true false\n1azsvbpiautb6fyfeoqho6g7s 26.5MB true false\nllf6xplljcp6wr2l0ocl32wov 41.85MB true false\nr0niwsoskmixg06e2gottp2sa 205.9MB true false\n4wfi18n7olf8bq1qynhig2zry 257.1MB true false\no5syzawj08g7sybiash3tvi5h 738.7MB true false\niwiqsimfsz0of1y83rm0yd05p 1.582GB true false\n",
+      "isolated_buildx_inspect_before": "Name:          accrue-phase275-20261209054642-2b7093-buildx\nDriver:        docker-container\nLast Activity: 2026-12-09 05:46:57 +0000 UTC\n\nNodes:\nName:                  accrue-phase275-20261209054642-2b7093-buildx0\nEndpoint:              desktop-linux\nStatus:                running\nBuildKit daemon flags: --allow-insecure-entitlement=network.host\nBuildKit version:      v0.35.1\nPlatforms:             linux/arm64, linux/amd64, linux/amd64/v2, linux/riscv64, linux/ppc64le, linux/s390x, linux/386, linux/arm/v7, linux/arm/v6\nLabels:\n org.mobyproject.buildkit.worker.executor:         oci\n org.mobyproject.buildkit.worker.hostname:         1e49398287ce\n org.mobyproject.buildkit.worker.network:          host\n org.mobyproject.buildkit.worker.oci.process-mode: sandbox\n org.mobyproject.buildkit.worker.selinux.enabled:  false\n org.mobyproject.buildkit.worker.snapshotter:      overlayfs\nGC Policy rule#0:\n All:            false\n Filters:        type==source.local type==exec.cachemount type==source.git.checkout\n Keep Duration:  48h0m0s\n Max Used Space: 488.3MiB\nGC Policy rule#1:\n All:            false\n Keep Duration:  1440h0m0s\n Reserved Space: 9.313GiB\n Max Used Space: 93.13GiB\n Min Free Space: 47.5GiB\nGC Policy rule#2:\n All:            false\n Reserved Space: 9.313GiB\n Max Used Space: 93.13GiB\n Min Free Space: 47.5GiB\nGC Policy rule#3:\n All:            true\n Reserved Space: 9.313GiB\n Max Used Space: 93.13GiB\n Min Free Space: 47.5GiB\n",
+      "isolated_buildx_inspect_after": "Name:          accrue-phase275-20261209054642-2b7093-buildx\nDriver:        docker-container\nLast Activity: 2026-12-09 05:46:59 +0000 UTC\n\nNodes:\nName:                  accrue-phase275-20261209054642-2b7093-buildx0\nEndpoint:              desktop-linux\nStatus:                running\nBuildKit daemon flags: --allow-insecure-entitlement=network.host\nBuildKit version:      v0.35.1\nPlatforms:             linux/arm64, linux/amd64, linux/amd64/v2, linux/riscv64, linux/ppc64le, linux/s390x, linux/386, linux/arm/v7, linux/arm/v6\nLabels:\n org.mobyproject.buildkit.worker.executor:         oci\n org.mobyproject.buildkit.worker.hostname:         1e49398287ce\n org.mobyproject.buildkit.worker.network:          host\n org.mobyproject.buildkit.worker.oci.process-mode: sandbox\n org.mobyproject.buildkit.worker.selinux.enabled:  false\n org.mobyproject.buildkit.worker.snapshotter:      overlayfs\nGC Policy rule#0:\n All:            false\n Filters:        type==source.local type==exec.cachemount type==source.git.checkout\n Keep Duration:  48h0m0s\n Max Used Space: 488.3MiB\nGC Policy rule#1:\n All:            false\n Keep Duration:  1440h0m0s\n Reserved Space: 9.313GiB\n Max Used Space: 93.13GiB\n Min Free Space: 47.5GiB\nGC Policy rule#2:\n All:            false\n Reserved Space: 9.313GiB\n Max Used Space: 93.13GiB\n Min Free Space: 47.5GiB\nGC Policy rule#3:\n All:            true\n Reserved Space: 9.313GiB\n Max Used Space: 93.13GiB\n Min Free Space: 47.5GiB\n",
+      "created": {
+        "containers": [
+          {
+            "id": "b5398e4db6331563f946e60055da52001eef0d505121c814b5cba58bdb51f1fb",
+            "name": "accrue-phase275-20261209054642-2b7093-web-1",
+            "image": "accrue-phase275-20261209054642-2b7093-web",
+            "image_id": "sha256:b43cfa2ae9c1727c5f84de3c8fd3962719017416f89608c2b381f783f4a3b409",
+            "state": "running",
+            "labels": {
+              "com.docker.compose.config-hash": "18f08a9c8d91092143f78906e255b0581df9bc34d4919f52ba0f8d0e0b03b493",
+              "com.docker.compose.container-number": "1",
+              "com.docker.compose.depends_on": "db:service_started:false",
+              "com.docker.compose.image": "sha256:b43cfa2ae9c1727c5f84de3c8fd3962719017416f89608c2b381f783f4a3b409",
+              "com.docker.compose.oneoff": "False",
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.project.config_files": "/private/tmp/accrue-phase275.20261209054642-2b7093.XLtHEl/candidate/examples/accrue_host/docker-compose.yml",
+              "com.docker.compose.project.working_dir": "/private/tmp/accrue-phase275.20261209054642-2b7093.XLtHEl/candidate/examples/accrue_host",
+              "com.docker.compose.service": "web",
+              "com.docker.compose.version": "5.1.3",
+              "org.opencontainers.image.version": "28.5.0.9",
+              "traefik.docker.network": "proxy",
+              "traefik.enable": "true",
+              "traefik.http.routers.accrue-phase275-20261209054642-2b7093.rule": "Host(`accrue-phase275-20261209054642-2b7093.localhost`)",
+              "traefik.http.services.accrue-phase275-20261209054642-2b7093.loadbalancer.server.port": "4000"
+            },
+            "volume_names": [
+              "accrue-phase275-20261209054642-2b7093_accrue_admin_build",
+              "accrue-phase275-20261209054642-2b7093_accrue_admin_deps",
+              "accrue-phase275-20261209054642-2b7093_accrue_build",
+              "accrue-phase275-20261209054642-2b7093_accrue_deps",
+              "accrue-phase275-20261209054642-2b7093_accrue_portal_build",
+              "accrue-phase275-20261209054642-2b7093_accrue_portal_deps",
+              "accrue-phase275-20261209054642-2b7093_assets_node_modules",
+              "accrue-phase275-20261209054642-2b7093_mix_build",
+              "accrue-phase275-20261209054642-2b7093_mix_deps"
+            ]
+          },
+          {
+            "id": "39c045e2e9818b520d43041932a0b8feb12d875674740a62c32f6d7b44734875",
+            "name": "accrue-phase275-20261209054642-2b7093-db-1",
+            "image": "postgres:15-alpine",
+            "image_id": "sha256:85c4c0fadf81bfe6e93068a06a6810355e5b9909ae5092788d8aa17ee9d8f10e",
+            "state": "running",
+            "labels": {
+              "com.docker.compose.config-hash": "79d6c14501bfb180eb5b4b5f984e8841a9b2bef863935da67ec57e814da4882b",
+              "com.docker.compose.container-number": "1",
+              "com.docker.compose.depends_on": "",
+              "com.docker.compose.image": "sha256:85c4c0fadf81bfe6e93068a06a6810355e5b9909ae5092788d8aa17ee9d8f10e",
+              "com.docker.compose.oneoff": "False",
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.project.config_files": "/private/tmp/accrue-phase275.20261209054642-2b7093.XLtHEl/candidate/examples/accrue_host/docker-compose.yml",
+              "com.docker.compose.project.working_dir": "/private/tmp/accrue-phase275.20261209054642-2b7093.XLtHEl/candidate/examples/accrue_host",
+              "com.docker.compose.service": "db",
+              "com.docker.compose.version": "5.1.3"
+            },
+            "volume_names": [
+              "accrue-phase275-20261209054642-2b7093_pgdata"
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "accrue-phase275-20261209054642-2b7093_accrue_admin_build",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "013d26bd40091244083f0667430ff96ed024ed786442c2fabef11644ea63eead",
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_admin_build"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209054642-2b7093_accrue_admin_deps",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "59f52bd2465046dfca1f383211a3b99a25c5010bdd3861ecb0ef32061072d58d",
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_admin_deps"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209054642-2b7093_accrue_build",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "3ca6ab3f2e135e0409ca2209fd4d604ffed1641106649f7dfa8a4b6817671505",
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_build"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209054642-2b7093_accrue_deps",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "ce892f0d7dd0264b4f4c9fd615ecde1195b0b235765a28b777e02896b20ea225",
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_deps"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209054642-2b7093_accrue_portal_build",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "a241ad1fbf2df02630a667382ab9f5982eeef428ebc2ed261ad0044305df872f",
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_portal_build"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209054642-2b7093_accrue_portal_deps",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "57771b635ff94afff2df73f76fb6dd20aea2db2e29227f2793baad6a6f7ca86c",
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_portal_deps"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209054642-2b7093_assets_node_modules",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "f11069747fead36e5ac5a977e1af472c10351606123384147f577227b14564e8",
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "assets_node_modules"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209054642-2b7093_mix_build",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "474a92c8caad2723dd4903019b68091eea483311b7694163bc044898fe9c3836",
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "mix_build"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209054642-2b7093_mix_deps",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "2c1f3cf4da6e9b51773cf654540d5d31604c4609cd7964d2c8dd5628247061a9",
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "mix_deps"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209054642-2b7093_pgdata",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "2b7f2416aaf844faadafdc4e675609087921cc87a37db88e2a04276eaa40e880",
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "pgdata"
+            }
+          }
+        ],
+        "networks": [
+          {
+            "id": "52a0c2b9532f6f6a256f1ab226e62f0ae81d6a83aca866922fe3707d20370f05",
+            "name": "accrue-phase275-20261209054642-2b7093_default",
+            "driver": "bridge",
+            "labels": {
+              "com.docker.compose.config-hash": "6a17d14517d15d9fab0362810eadfea5c59f58d3c070645d3d73efc42ae84777",
+              "com.docker.compose.network": "default",
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.version": "5.1.3"
+            }
+          }
+        ],
+        "images": [
+          {
+            "id": "sha256:b43cfa2ae9c1727c5f84de3c8fd3962719017416f89608c2b381f783f4a3b409",
+            "tags": [
+              "accrue-phase275-20261209054642-2b7093-web:latest"
+            ],
+            "labels": {
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.service": "web",
+              "com.docker.compose.version": "5.1.3",
+              "org.opencontainers.image.version": "28.5.0.9"
+            }
+          }
+        ],
+        "buildx_builder_containers": [],
+        "buildx_builder_volumes": []
+      },
+      "removed": {
+        "containers": [
+          {
+            "id": "b5398e4db6331563f946e60055da52001eef0d505121c814b5cba58bdb51f1fb",
+            "name": "accrue-phase275-20261209054642-2b7093-web-1",
+            "image": "accrue-phase275-20261209054642-2b7093-web",
+            "image_id": "sha256:b43cfa2ae9c1727c5f84de3c8fd3962719017416f89608c2b381f783f4a3b409",
+            "state": "running",
+            "labels": {
+              "com.docker.compose.config-hash": "18f08a9c8d91092143f78906e255b0581df9bc34d4919f52ba0f8d0e0b03b493",
+              "com.docker.compose.container-number": "1",
+              "com.docker.compose.depends_on": "db:service_started:false",
+              "com.docker.compose.image": "sha256:b43cfa2ae9c1727c5f84de3c8fd3962719017416f89608c2b381f783f4a3b409",
+              "com.docker.compose.oneoff": "False",
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.project.config_files": "/private/tmp/accrue-phase275.20261209054642-2b7093.XLtHEl/candidate/examples/accrue_host/docker-compose.yml",
+              "com.docker.compose.project.working_dir": "/private/tmp/accrue-phase275.20261209054642-2b7093.XLtHEl/candidate/examples/accrue_host",
+              "com.docker.compose.service": "web",
+              "com.docker.compose.version": "5.1.3",
+              "org.opencontainers.image.version": "28.5.0.9",
+              "traefik.docker.network": "proxy",
+              "traefik.enable": "true",
+              "traefik.http.routers.accrue-phase275-20261209054642-2b7093.rule": "Host(`accrue-phase275-20261209054642-2b7093.localhost`)",
+              "traefik.http.services.accrue-phase275-20261209054642-2b7093.loadbalancer.server.port": "4000"
+            },
+            "volume_names": [
+              "accrue-phase275-20261209054642-2b7093_accrue_admin_build",
+              "accrue-phase275-20261209054642-2b7093_accrue_admin_deps",
+              "accrue-phase275-20261209054642-2b7093_accrue_build",
+              "accrue-phase275-20261209054642-2b7093_accrue_deps",
+              "accrue-phase275-20261209054642-2b7093_accrue_portal_build",
+              "accrue-phase275-20261209054642-2b7093_accrue_portal_deps",
+              "accrue-phase275-20261209054642-2b7093_assets_node_modules",
+              "accrue-phase275-20261209054642-2b7093_mix_build",
+              "accrue-phase275-20261209054642-2b7093_mix_deps"
+            ]
+          },
+          {
+            "id": "39c045e2e9818b520d43041932a0b8feb12d875674740a62c32f6d7b44734875",
+            "name": "accrue-phase275-20261209054642-2b7093-db-1",
+            "image": "postgres:15-alpine",
+            "image_id": "sha256:85c4c0fadf81bfe6e93068a06a6810355e5b9909ae5092788d8aa17ee9d8f10e",
+            "state": "running",
+            "labels": {
+              "com.docker.compose.config-hash": "79d6c14501bfb180eb5b4b5f984e8841a9b2bef863935da67ec57e814da4882b",
+              "com.docker.compose.container-number": "1",
+              "com.docker.compose.depends_on": "",
+              "com.docker.compose.image": "sha256:85c4c0fadf81bfe6e93068a06a6810355e5b9909ae5092788d8aa17ee9d8f10e",
+              "com.docker.compose.oneoff": "False",
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.project.config_files": "/private/tmp/accrue-phase275.20261209054642-2b7093.XLtHEl/candidate/examples/accrue_host/docker-compose.yml",
+              "com.docker.compose.project.working_dir": "/private/tmp/accrue-phase275.20261209054642-2b7093.XLtHEl/candidate/examples/accrue_host",
+              "com.docker.compose.service": "db",
+              "com.docker.compose.version": "5.1.3"
+            },
+            "volume_names": [
+              "accrue-phase275-20261209054642-2b7093_pgdata"
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "accrue-phase275-20261209054642-2b7093_accrue_admin_build",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "013d26bd40091244083f0667430ff96ed024ed786442c2fabef11644ea63eead",
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_admin_build"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209054642-2b7093_accrue_admin_deps",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "59f52bd2465046dfca1f383211a3b99a25c5010bdd3861ecb0ef32061072d58d",
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_admin_deps"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209054642-2b7093_accrue_build",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "3ca6ab3f2e135e0409ca2209fd4d604ffed1641106649f7dfa8a4b6817671505",
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_build"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209054642-2b7093_accrue_deps",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "ce892f0d7dd0264b4f4c9fd615ecde1195b0b235765a28b777e02896b20ea225",
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_deps"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209054642-2b7093_accrue_portal_build",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "a241ad1fbf2df02630a667382ab9f5982eeef428ebc2ed261ad0044305df872f",
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_portal_build"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209054642-2b7093_accrue_portal_deps",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "57771b635ff94afff2df73f76fb6dd20aea2db2e29227f2793baad6a6f7ca86c",
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_portal_deps"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209054642-2b7093_assets_node_modules",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "f11069747fead36e5ac5a977e1af472c10351606123384147f577227b14564e8",
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "assets_node_modules"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209054642-2b7093_mix_build",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "474a92c8caad2723dd4903019b68091eea483311b7694163bc044898fe9c3836",
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "mix_build"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209054642-2b7093_mix_deps",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "2c1f3cf4da6e9b51773cf654540d5d31604c4609cd7964d2c8dd5628247061a9",
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "mix_deps"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209054642-2b7093_pgdata",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "2b7f2416aaf844faadafdc4e675609087921cc87a37db88e2a04276eaa40e880",
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "pgdata"
+            }
+          }
+        ],
+        "networks": [
+          {
+            "id": "52a0c2b9532f6f6a256f1ab226e62f0ae81d6a83aca866922fe3707d20370f05",
+            "name": "accrue-phase275-20261209054642-2b7093_default",
+            "driver": "bridge",
+            "labels": {
+              "com.docker.compose.config-hash": "6a17d14517d15d9fab0362810eadfea5c59f58d3c070645d3d73efc42ae84777",
+              "com.docker.compose.network": "default",
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.version": "5.1.3"
+            }
+          }
+        ],
+        "images": [
+          {
+            "id": "sha256:b43cfa2ae9c1727c5f84de3c8fd3962719017416f89608c2b381f783f4a3b409",
+            "tags": [
+              "accrue-phase275-20261209054642-2b7093-web:latest"
+            ],
+            "labels": {
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.service": "web",
+              "com.docker.compose.version": "5.1.3",
+              "org.opencontainers.image.version": "28.5.0.9"
+            }
+          }
+        ],
+        "buildx_builder_containers": [],
+        "buildx_builder_volumes": []
+      },
+      "retained": [
+        {
+          "kind": "shared_network",
+          "identity": {
+            "id": "55729dee43ed12532fe530c62ecc4ed5f50aef975e20c58ecf134d165a16f41f",
+            "name": "proxy",
+            "labels": {},
+            "owned_by_phase": false,
+            "reason": "shared proxy network existed before this run"
+          },
+          "reason": "shared proxy network existed before this task"
+        }
+      ],
+      "during": {
+        "captured_at": "2026-12-09T05:51:06.224Z",
+        "project": "accrue-phase275-20261209054642-2b7093",
+        "builder": "accrue-phase275-20261209054642-2b7093-buildx",
+        "containers": [
+          {
+            "id": "b5398e4db6331563f946e60055da52001eef0d505121c814b5cba58bdb51f1fb",
+            "name": "accrue-phase275-20261209054642-2b7093-web-1",
+            "image": "accrue-phase275-20261209054642-2b7093-web",
+            "image_id": "sha256:b43cfa2ae9c1727c5f84de3c8fd3962719017416f89608c2b381f783f4a3b409",
+            "state": "running",
+            "labels": {
+              "com.docker.compose.config-hash": "18f08a9c8d91092143f78906e255b0581df9bc34d4919f52ba0f8d0e0b03b493",
+              "com.docker.compose.container-number": "1",
+              "com.docker.compose.depends_on": "db:service_started:false",
+              "com.docker.compose.image": "sha256:b43cfa2ae9c1727c5f84de3c8fd3962719017416f89608c2b381f783f4a3b409",
+              "com.docker.compose.oneoff": "False",
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.project.config_files": "/private/tmp/accrue-phase275.20261209054642-2b7093.XLtHEl/candidate/examples/accrue_host/docker-compose.yml",
+              "com.docker.compose.project.working_dir": "/private/tmp/accrue-phase275.20261209054642-2b7093.XLtHEl/candidate/examples/accrue_host",
+              "com.docker.compose.service": "web",
+              "com.docker.compose.version": "5.1.3",
+              "org.opencontainers.image.version": "28.5.0.9",
+              "traefik.docker.network": "proxy",
+              "traefik.enable": "true",
+              "traefik.http.routers.accrue-phase275-20261209054642-2b7093.rule": "Host(`accrue-phase275-20261209054642-2b7093.localhost`)",
+              "traefik.http.services.accrue-phase275-20261209054642-2b7093.loadbalancer.server.port": "4000"
+            },
+            "volume_names": [
+              "accrue-phase275-20261209054642-2b7093_accrue_admin_build",
+              "accrue-phase275-20261209054642-2b7093_accrue_admin_deps",
+              "accrue-phase275-20261209054642-2b7093_accrue_build",
+              "accrue-phase275-20261209054642-2b7093_accrue_deps",
+              "accrue-phase275-20261209054642-2b7093_accrue_portal_build",
+              "accrue-phase275-20261209054642-2b7093_accrue_portal_deps",
+              "accrue-phase275-20261209054642-2b7093_assets_node_modules",
+              "accrue-phase275-20261209054642-2b7093_mix_build",
+              "accrue-phase275-20261209054642-2b7093_mix_deps"
+            ]
+          },
+          {
+            "id": "39c045e2e9818b520d43041932a0b8feb12d875674740a62c32f6d7b44734875",
+            "name": "accrue-phase275-20261209054642-2b7093-db-1",
+            "image": "postgres:15-alpine",
+            "image_id": "sha256:85c4c0fadf81bfe6e93068a06a6810355e5b9909ae5092788d8aa17ee9d8f10e",
+            "state": "running",
+            "labels": {
+              "com.docker.compose.config-hash": "79d6c14501bfb180eb5b4b5f984e8841a9b2bef863935da67ec57e814da4882b",
+              "com.docker.compose.container-number": "1",
+              "com.docker.compose.depends_on": "",
+              "com.docker.compose.image": "sha256:85c4c0fadf81bfe6e93068a06a6810355e5b9909ae5092788d8aa17ee9d8f10e",
+              "com.docker.compose.oneoff": "False",
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.project.config_files": "/private/tmp/accrue-phase275.20261209054642-2b7093.XLtHEl/candidate/examples/accrue_host/docker-compose.yml",
+              "com.docker.compose.project.working_dir": "/private/tmp/accrue-phase275.20261209054642-2b7093.XLtHEl/candidate/examples/accrue_host",
+              "com.docker.compose.service": "db",
+              "com.docker.compose.version": "5.1.3"
+            },
+            "volume_names": [
+              "accrue-phase275-20261209054642-2b7093_pgdata"
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "accrue-phase275-20261209054642-2b7093_accrue_admin_build",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "013d26bd40091244083f0667430ff96ed024ed786442c2fabef11644ea63eead",
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_admin_build"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209054642-2b7093_accrue_admin_deps",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "59f52bd2465046dfca1f383211a3b99a25c5010bdd3861ecb0ef32061072d58d",
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_admin_deps"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209054642-2b7093_accrue_build",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "3ca6ab3f2e135e0409ca2209fd4d604ffed1641106649f7dfa8a4b6817671505",
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_build"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209054642-2b7093_accrue_deps",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "ce892f0d7dd0264b4f4c9fd615ecde1195b0b235765a28b777e02896b20ea225",
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_deps"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209054642-2b7093_accrue_portal_build",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "a241ad1fbf2df02630a667382ab9f5982eeef428ebc2ed261ad0044305df872f",
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_portal_build"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209054642-2b7093_accrue_portal_deps",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "57771b635ff94afff2df73f76fb6dd20aea2db2e29227f2793baad6a6f7ca86c",
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_portal_deps"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209054642-2b7093_assets_node_modules",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "f11069747fead36e5ac5a977e1af472c10351606123384147f577227b14564e8",
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "assets_node_modules"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209054642-2b7093_mix_build",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "474a92c8caad2723dd4903019b68091eea483311b7694163bc044898fe9c3836",
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "mix_build"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209054642-2b7093_mix_deps",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "2c1f3cf4da6e9b51773cf654540d5d31604c4609cd7964d2c8dd5628247061a9",
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "mix_deps"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209054642-2b7093_pgdata",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "2b7f2416aaf844faadafdc4e675609087921cc87a37db88e2a04276eaa40e880",
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "pgdata"
+            }
+          }
+        ],
+        "networks": [
+          {
+            "id": "52a0c2b9532f6f6a256f1ab226e62f0ae81d6a83aca866922fe3707d20370f05",
+            "name": "accrue-phase275-20261209054642-2b7093_default",
+            "driver": "bridge",
+            "labels": {
+              "com.docker.compose.config-hash": "6a17d14517d15d9fab0362810eadfea5c59f58d3c070645d3d73efc42ae84777",
+              "com.docker.compose.network": "default",
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.version": "5.1.3"
+            }
+          }
+        ],
+        "images": [
+          {
+            "id": "sha256:b43cfa2ae9c1727c5f84de3c8fd3962719017416f89608c2b381f783f4a3b409",
+            "tags": [
+              "accrue-phase275-20261209054642-2b7093-web:latest"
+            ],
+            "labels": {
+              "com.docker.compose.project": "accrue-phase275-20261209054642-2b7093",
+              "com.docker.compose.service": "web",
+              "com.docker.compose.version": "5.1.3",
+              "org.opencontainers.image.version": "28.5.0.9"
+            }
+          }
+        ],
+        "buildx_builder_containers": [],
+        "buildx_builder_volumes": [],
+        "buildx_builder_present": false
+      },
+      "image_cleanup": {
+        "image_id": "b43cfa2ae9c1727c5f84de3c8fd3962719017416f89608c2b381f783f4a3b409",
+        "preexisting": false,
+        "removed": true,
+        "retained_reason": null
+      },
+      "after": {
+        "scoped": {
+          "captured_at": "2026-12-09T05:51:15.315Z",
+          "project": "accrue-phase275-20261209054642-2b7093",
+          "builder": "accrue-phase275-20261209054642-2b7093-buildx",
+          "containers": [],
+          "volumes": [],
+          "networks": [],
+          "images": [],
+          "buildx_builder_containers": [],
+          "buildx_builder_volumes": [],
+          "buildx_builder_present": false
+        },
+        "global": {
+          "captured_at": "2026-12-09T05:51:15.388Z",
+          "counts": {
+            "containers": 57,
+            "volumes": 390,
+            "networks": 53,
+            "images": 231,
+            "container_compose_labels": 57,
+            "volume_labels": 390,
+            "network_labels": 53,
+            "buildx_builders": 651,
+            "shared_buildx_cache": 296
+          },
+          "fingerprints": {
+            "containers": "6294a4a4f4f6b447650b90ca9c6696cfb33f09ee94b11f1216b81c712dbec399",
+            "volumes": "f1b7970d0fbfe5abd849cd968398123dec0a98478381b0205d0c00ae5aafb4fc",
+            "networks": "0a7661084b0bf667b0e0315cf37f00fef46f793388d9412bfc92e12f9e470db8",
+            "images": "70c25a1a7b155d433342be85a55617ea71d96d4732b58cf19f25e5f408a7b368",
+            "container_compose_labels": "503609ce499f481d34c5627cc9e373a386d6ed10c7bd49a6a661b8f86d621cd8",
+            "volume_labels": "1fc08102e9f1c1488180394ee64bf8469831926ec89a23215038899de2759da0",
+            "network_labels": "ddb040ba640ea50387b667f02ce1d55cc7007172ce932da0dbef6efc00b6a92b",
+            "buildx_builders": "6b8300f45a07dbecc5f51a988c0e647b10f7680837d7d2b8478e0136d7a64cd8",
+            "shared_buildx_cache": "d4add8cdbecf3b2afe58d9ee92b54f2a20604bf7d90dacd402f36f034ad38544"
+          },
+          "system_df": "Images 246 105.5GB 60.72GB (57%)\nContainers 57 7.097GB 7.089GB (99%)\nLocal Volumes 138 42.43GB 14.61GB (34%)\nBuild Cache 296 32.46GB 21.32GB",
+          "unchanged": true
+        }
+      },
+      "ended_at": "2026-12-09T05:51:22.978Z",
+      "cleanup_verified": true,
+      "global_inventory_privacy": "Unrelated global resource names and labels are represented by counts and SHA-256 fingerprints; task-scoped resources remain explicit."
+    },
+    {
+      "run_id": "20261209064938-812bfc",
+      "candidate_source_sha": "dbb8fad9294a85613d89d3d60850bd2593851e89",
+      "compose_project": "accrue-phase275-20261209064938-812bfc",
+      "buildx_builder": "accrue-phase275-20261209064938-812bfc-buildx",
+      "candidate_workflow_compose_image": "postgres:15-alpine",
+      "runner_adjustments": [
+        "unique accrue-phase275 Compose project and router hostname",
+        "Docker-assigned loopback port",
+        "task-local HOME and Docker config; existing CLI plugin/context metadata is symlinked read-only, Buildx state stays in run scratch",
+        "isolated temporary Buildx builder is bootstrapped before cache inventory"
+      ],
+      "before": {
+        "global": {
+          "captured_at": "2026-12-09T06:49:40.623Z",
+          "counts": {
+            "containers": 57,
+            "volumes": 390,
+            "networks": 53,
+            "images": 231,
+            "container_compose_labels": 57,
+            "volume_labels": 390,
+            "network_labels": 53,
+            "buildx_builders": 651,
+            "shared_buildx_cache": 296
+          },
+          "fingerprints": {
+            "containers": "6294a4a4f4f6b447650b90ca9c6696cfb33f09ee94b11f1216b81c712dbec399",
+            "volumes": "f1b7970d0fbfe5abd849cd968398123dec0a98478381b0205d0c00ae5aafb4fc",
+            "networks": "0a7661084b0bf667b0e0315cf37f00fef46f793388d9412bfc92e12f9e470db8",
+            "images": "70c25a1a7b155d433342be85a55617ea71d96d4732b58cf19f25e5f408a7b368",
+            "container_compose_labels": "503609ce499f481d34c5627cc9e373a386d6ed10c7bd49a6a661b8f86d621cd8",
+            "volume_labels": "1fc08102e9f1c1488180394ee64bf8469831926ec89a23215038899de2759da0",
+            "network_labels": "ddb040ba640ea50387b667f02ce1d55cc7007172ce932da0dbef6efc00b6a92b",
+            "buildx_builders": "6b8300f45a07dbecc5f51a988c0e647b10f7680837d7d2b8478e0136d7a64cd8",
+            "shared_buildx_cache": "d4add8cdbecf3b2afe58d9ee92b54f2a20604bf7d90dacd402f36f034ad38544"
+          },
+          "system_df": "Images 246 105.5GB 60.72GB (57%)\nContainers 57 7.097GB 7.089GB (99%)\nLocal Volumes 138 42.43GB 14.61GB (34%)\nBuild Cache 296 32.46GB 21.32GB",
+          "unchanged": true
+        },
+        "scoped": {
+          "captured_at": "2026-12-09T06:49:54.811Z",
+          "project": "accrue-phase275-20261209064938-812bfc",
+          "builder": "accrue-phase275-20261209064938-812bfc-buildx",
+          "containers": [],
+          "volumes": [],
+          "networks": [],
+          "images": [],
+          "buildx_builder_containers": [],
+          "buildx_builder_volumes": [],
+          "buildx_builder_present": false
+        }
+      },
+      "proxy_preserved": {
+        "id": "55729dee43ed12532fe530c62ecc4ed5f50aef975e20c58ecf134d165a16f41f",
+        "name": "proxy",
+        "labels": {},
+        "owned_by_phase": false,
+        "reason": "shared proxy network existed before this run"
+      },
+      "image_id": "c8be52724a6f87960b20ff3c54ce94f4489b1033b16c1958ad5607496cfd57c5",
+      "host_url": "http://127.0.0.1:64059/",
+      "cleanup": {
+        "compose_down_exit_code": 0,
+        "builder_removed": false,
+        "created_proxy_removed": null,
+        "project_containers_absent": true,
+        "project_volumes_absent": true,
+        "project_networks_absent": true,
+        "project_images_absent": true,
+        "builder_container_absent": true,
+        "builder_volume_absent": true,
+        "builder_instance_absent": true,
+        "project_image_absent": true,
+        "project_image_safe": true,
+        "shared_proxy_preserved": true
+      },
+      "compose_preflight": {
+        "argv": [
+          "docker",
+          "compose",
+          "--project-name",
+          "accrue-phase275-20261209064938-812bfc",
+          "config",
+          "--format",
+          "json"
+        ],
+        "started_at": "2026-12-09T06:49:54.811Z",
+        "ended_at": "2026-12-09T06:49:54.849Z",
+        "duration_ms": 37,
+        "exit_code": 0,
+        "timed_out": false,
+        "config_sha256": "d158aedadddb8203475796d5381dd656bbe9d0d6dfc47ea8333bc76f80be36da",
+        "candidate_inputs_sha256": "53efdbcdd2da0c73b059b62ace5d4f1cb9322dd8d8b6f9a33f86de592ba4efe2",
+        "topology": {
+          "services": {
+            "db": {
+              "image": "postgres:15-alpine",
+              "task_image_tag": null,
+              "build": null,
+              "ports": [],
+              "networks": [
+                "default"
+              ],
+              "mounts": [
+                {
+                  "type": "volume",
+                  "source": "pgdata",
+                  "target": "/var/lib/postgresql/data"
+                }
+              ],
+              "container_name": null
+            },
+            "web": {
+              "image": null,
+              "task_image_tag": "accrue-phase275-20261209064938-812bfc-web",
+              "build": {
+                "context": "accrue_host",
+                "dockerfile": "Dockerfile.dev"
+              },
+              "ports": [
+                {
+                  "mode": "ingress",
+                  "host_ip": "127.0.0.1",
+                  "target": 4000,
+                  "protocol": "tcp"
+                }
+              ],
+              "networks": [
+                "default",
+                "proxy"
+              ],
+              "mounts": [
+                {
+                  "type": "bind",
+                  "source": "sha256:d002df0ac4b6d1a721933f629f6a0daff0459f7ae763e8f7c83b72bd4e770270",
+                  "target": "/root/.hex"
+                },
+                {
+                  "type": "bind",
+                  "source": "sha256:83b9683a0c9041d9901593474de4c4ec418b86db877afe582f731b4d06821cb3",
+                  "target": "/root/.npm"
+                },
+                {
+                  "type": "bind",
+                  "source": "/private/tmp/accrue-phase275.20261209064938-812bfc.GJEAzC/candidate",
+                  "target": "/workspace"
+                },
+                {
+                  "type": "volume",
+                  "source": "accrue_admin_build",
+                  "target": "/workspace/accrue_admin/_build"
+                },
+                {
+                  "type": "volume",
+                  "source": "accrue_admin_deps",
+                  "target": "/workspace/accrue_admin/deps"
+                },
+                {
+                  "type": "volume",
+                  "source": "accrue_portal_build",
+                  "target": "/workspace/accrue_portal/_build"
+                },
+                {
+                  "type": "volume",
+                  "source": "accrue_portal_deps",
+                  "target": "/workspace/accrue_portal/deps"
+                },
+                {
+                  "type": "volume",
+                  "source": "accrue_build",
+                  "target": "/workspace/accrue/_build"
+                },
+                {
+                  "type": "volume",
+                  "source": "accrue_deps",
+                  "target": "/workspace/accrue/deps"
+                },
+                {
+                  "type": "volume",
+                  "source": "mix_build",
+                  "target": "/workspace/examples/accrue_host/_build"
+                },
+                {
+                  "type": "volume",
+                  "source": "assets_node_modules",
+                  "target": "/workspace/examples/accrue_host/assets/node_modules"
+                },
+                {
+                  "type": "volume",
+                  "source": "mix_deps",
+                  "target": "/workspace/examples/accrue_host/deps"
+                }
+              ],
+              "container_name": null
+            }
+          },
+          "networks": {
+            "default": {
+              "name": "accrue-phase275-20261209064938-812bfc_default",
+              "external": false
+            },
+            "proxy": {
+              "name": "proxy",
+              "external": true
+            }
+          },
+          "volumes": {
+            "accrue_admin_build": {
+              "name": "accrue-phase275-20261209064938-812bfc_accrue_admin_build",
+              "external": false
+            },
+            "accrue_admin_deps": {
+              "name": "accrue-phase275-20261209064938-812bfc_accrue_admin_deps",
+              "external": false
+            },
+            "accrue_build": {
+              "name": "accrue-phase275-20261209064938-812bfc_accrue_build",
+              "external": false
+            },
+            "accrue_deps": {
+              "name": "accrue-phase275-20261209064938-812bfc_accrue_deps",
+              "external": false
+            },
+            "accrue_portal_build": {
+              "name": "accrue-phase275-20261209064938-812bfc_accrue_portal_build",
+              "external": false
+            },
+            "accrue_portal_deps": {
+              "name": "accrue-phase275-20261209064938-812bfc_accrue_portal_deps",
+              "external": false
+            },
+            "assets_node_modules": {
+              "name": "accrue-phase275-20261209064938-812bfc_assets_node_modules",
+              "external": false
+            },
+            "mix_build": {
+              "name": "accrue-phase275-20261209064938-812bfc_mix_build",
+              "external": false
+            },
+            "mix_deps": {
+              "name": "accrue-phase275-20261209064938-812bfc_mix_deps",
+              "external": false
+            },
+            "pgdata": {
+              "name": "accrue-phase275-20261209064938-812bfc_pgdata",
+              "external": false
+            }
+          }
+        },
+        "stderr": ""
+      },
+      "isolated_buildx_cache_before": "",
+      "isolated_buildx_cache_after": "qlx4kmcmvdtcv8icy0bx0w1j7 8.192kB true false\ntagk0n0hl4tyg2hh93xm8x80s 8.192kB true false\noh6riql5trhxszjee423foevc 16.38kB true false\ni4v2ozp62yyv7qpo48z2iwgi2 16.53kB true false\n2ifnmmxw0mtu57updtowymgy2 39.42kB true false\n37vp3kg9h6tcf5xaashqf3ezw 49.18kB true false\nl3dm7qqttldfl2jd76xnwm2vu 3.995MB true false\nkn998xjmismneduet9sq6b0y5 26.5MB true false\nhkhjrp3838h1a45u5uodysoil 41.85MB true false\nhdz9wti6q1xycq4ymekwkpfrf 205.9MB true false\nl9bv6m1q6ar0n0g67b6gdxwvx 257.1MB true false\nkywe2kt8cy00yuxedesrv74j5 738.7MB true false\not1odq0bla78kyqdepm6nxlx0 1.582GB true false\n",
+      "isolated_buildx_inspect_before": "Name:          accrue-phase275-20261209064938-812bfc-buildx\nDriver:        docker-container\nLast Activity: 2026-12-09 06:49:54 +0000 UTC\n\nNodes:\nName:                  accrue-phase275-20261209064938-812bfc-buildx0\nEndpoint:              desktop-linux\nStatus:                running\nBuildKit daemon flags: --allow-insecure-entitlement=network.host\nBuildKit version:      v0.35.1\nPlatforms:             linux/arm64, linux/amd64, linux/amd64/v2, linux/riscv64, linux/ppc64le, linux/s390x, linux/386, linux/arm/v7, linux/arm/v6\nLabels:\n org.mobyproject.buildkit.worker.executor:         oci\n org.mobyproject.buildkit.worker.hostname:         cdcaf399ea5a\n org.mobyproject.buildkit.worker.network:          host\n org.mobyproject.buildkit.worker.oci.process-mode: sandbox\n org.mobyproject.buildkit.worker.selinux.enabled:  false\n org.mobyproject.buildkit.worker.snapshotter:      overlayfs\nGC Policy rule#0:\n All:            false\n Filters:        type==source.local type==exec.cachemount type==source.git.checkout\n Keep Duration:  48h0m0s\n Max Used Space: 488.3MiB\nGC Policy rule#1:\n All:            false\n Keep Duration:  1440h0m0s\n Reserved Space: 9.313GiB\n Max Used Space: 93.13GiB\n Min Free Space: 47.5GiB\nGC Policy rule#2:\n All:            false\n Reserved Space: 9.313GiB\n Max Used Space: 93.13GiB\n Min Free Space: 47.5GiB\nGC Policy rule#3:\n All:            true\n Reserved Space: 9.313GiB\n Max Used Space: 93.13GiB\n Min Free Space: 47.5GiB\n",
+      "isolated_buildx_inspect_after": "Name:          accrue-phase275-20261209064938-812bfc-buildx\nDriver:        docker-container\nLast Activity: 2026-12-09 06:49:56 +0000 UTC\n\nNodes:\nName:                  accrue-phase275-20261209064938-812bfc-buildx0\nEndpoint:              desktop-linux\nStatus:                running\nBuildKit daemon flags: --allow-insecure-entitlement=network.host\nBuildKit version:      v0.35.1\nPlatforms:             linux/arm64, linux/amd64, linux/amd64/v2, linux/riscv64, linux/ppc64le, linux/s390x, linux/386, linux/arm/v7, linux/arm/v6\nLabels:\n org.mobyproject.buildkit.worker.executor:         oci\n org.mobyproject.buildkit.worker.hostname:         cdcaf399ea5a\n org.mobyproject.buildkit.worker.network:          host\n org.mobyproject.buildkit.worker.oci.process-mode: sandbox\n org.mobyproject.buildkit.worker.selinux.enabled:  false\n org.mobyproject.buildkit.worker.snapshotter:      overlayfs\nGC Policy rule#0:\n All:            false\n Filters:        type==source.local type==exec.cachemount type==source.git.checkout\n Keep Duration:  48h0m0s\n Max Used Space: 488.3MiB\nGC Policy rule#1:\n All:            false\n Keep Duration:  1440h0m0s\n Reserved Space: 9.313GiB\n Max Used Space: 93.13GiB\n Min Free Space: 47.5GiB\nGC Policy rule#2:\n All:            false\n Reserved Space: 9.313GiB\n Max Used Space: 93.13GiB\n Min Free Space: 47.5GiB\nGC Policy rule#3:\n All:            true\n Reserved Space: 9.313GiB\n Max Used Space: 93.13GiB\n Min Free Space: 47.5GiB\n",
+      "created": {
+        "containers": [
+          {
+            "id": "e666d7e51b8f2df1b334b43ae78b490c242ac32b135558a0d78babbbff3eaaa7",
+            "name": "accrue-phase275-20261209064938-812bfc-web-1",
+            "image": "accrue-phase275-20261209064938-812bfc-web",
+            "image_id": "sha256:c8be52724a6f87960b20ff3c54ce94f4489b1033b16c1958ad5607496cfd57c5",
+            "state": "running",
+            "labels": {
+              "com.docker.compose.config-hash": "cdb329b59cc6a3845c01829132b6cfa5661ae83328297cb14ee2ac6d9ffad470",
+              "com.docker.compose.container-number": "1",
+              "com.docker.compose.depends_on": "db:service_started:false",
+              "com.docker.compose.image": "sha256:c8be52724a6f87960b20ff3c54ce94f4489b1033b16c1958ad5607496cfd57c5",
+              "com.docker.compose.oneoff": "False",
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.project.config_files": "/private/tmp/accrue-phase275.20261209064938-812bfc.GJEAzC/candidate/examples/accrue_host/docker-compose.yml",
+              "com.docker.compose.project.working_dir": "/private/tmp/accrue-phase275.20261209064938-812bfc.GJEAzC/candidate/examples/accrue_host",
+              "com.docker.compose.service": "web",
+              "com.docker.compose.version": "5.1.3",
+              "org.opencontainers.image.version": "28.5.0.9",
+              "traefik.docker.network": "proxy",
+              "traefik.enable": "true",
+              "traefik.http.routers.accrue-phase275-20261209064938-812bfc.rule": "Host(`accrue-phase275-20261209064938-812bfc.localhost`)",
+              "traefik.http.services.accrue-phase275-20261209064938-812bfc.loadbalancer.server.port": "4000"
+            },
+            "volume_names": [
+              "accrue-phase275-20261209064938-812bfc_accrue_admin_build",
+              "accrue-phase275-20261209064938-812bfc_accrue_admin_deps",
+              "accrue-phase275-20261209064938-812bfc_accrue_build",
+              "accrue-phase275-20261209064938-812bfc_accrue_deps",
+              "accrue-phase275-20261209064938-812bfc_accrue_portal_build",
+              "accrue-phase275-20261209064938-812bfc_accrue_portal_deps",
+              "accrue-phase275-20261209064938-812bfc_assets_node_modules",
+              "accrue-phase275-20261209064938-812bfc_mix_build",
+              "accrue-phase275-20261209064938-812bfc_mix_deps"
+            ]
+          },
+          {
+            "id": "1f206e518fe4f2a3fff87b71cc10d625021cd9255322fd19751d94cfbc6f01bb",
+            "name": "accrue-phase275-20261209064938-812bfc-db-1",
+            "image": "postgres:15-alpine",
+            "image_id": "sha256:85c4c0fadf81bfe6e93068a06a6810355e5b9909ae5092788d8aa17ee9d8f10e",
+            "state": "running",
+            "labels": {
+              "com.docker.compose.config-hash": "79d6c14501bfb180eb5b4b5f984e8841a9b2bef863935da67ec57e814da4882b",
+              "com.docker.compose.container-number": "1",
+              "com.docker.compose.depends_on": "",
+              "com.docker.compose.image": "sha256:85c4c0fadf81bfe6e93068a06a6810355e5b9909ae5092788d8aa17ee9d8f10e",
+              "com.docker.compose.oneoff": "False",
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.project.config_files": "/private/tmp/accrue-phase275.20261209064938-812bfc.GJEAzC/candidate/examples/accrue_host/docker-compose.yml",
+              "com.docker.compose.project.working_dir": "/private/tmp/accrue-phase275.20261209064938-812bfc.GJEAzC/candidate/examples/accrue_host",
+              "com.docker.compose.service": "db",
+              "com.docker.compose.version": "5.1.3"
+            },
+            "volume_names": [
+              "accrue-phase275-20261209064938-812bfc_pgdata"
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "accrue-phase275-20261209064938-812bfc_accrue_admin_build",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "e796361758206eb7f13b03c949358ea4d07d94a6601ea511257a29d3ca11125c",
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_admin_build"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209064938-812bfc_accrue_admin_deps",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "843c453c63eab8642b9b1d023e5431c5b8edad0350ca98c7a939741a48a818ec",
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_admin_deps"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209064938-812bfc_accrue_build",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "32d6651e9d68c1985f6910707d27e7e94835c7172bc227fe4289208b7ccac5a2",
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_build"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209064938-812bfc_accrue_deps",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "fc29461def3ecc8318a469f0de82385f285838b44fea00704b09528566c96a6f",
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_deps"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209064938-812bfc_accrue_portal_build",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "57b9111bf68bb12725029b8c1e34603dd662cf14399a5a3f6710148772e1b9cb",
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_portal_build"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209064938-812bfc_accrue_portal_deps",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "8ce1b47776bbd6f27d30f3d5912b2bb376dc957cd45235d3cf053a9016ae924d",
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_portal_deps"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209064938-812bfc_assets_node_modules",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "f7dcf92ab4b307ae65c459bcb2c989a38259c4e825aa8ea0bb6afb94dd66cc76",
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "assets_node_modules"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209064938-812bfc_mix_build",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "673e7f8ac9b4931097602bdd823327fcc2491d439a001b5a804c177f1b67b496",
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "mix_build"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209064938-812bfc_mix_deps",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "32499b8e9e0dd9668508b8507d466402a4740e2e857a22eb38a55edb782298ab",
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "mix_deps"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209064938-812bfc_pgdata",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "beb5a21a4d3f25aa0aec0379c110d8eec9c73905e30236a6fc3cbc7858e2c8fe",
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "pgdata"
+            }
+          }
+        ],
+        "networks": [
+          {
+            "id": "0c096adb3a97eb652b6719385313133524116719a0137a2592ad15285fbd7291",
+            "name": "accrue-phase275-20261209064938-812bfc_default",
+            "driver": "bridge",
+            "labels": {
+              "com.docker.compose.config-hash": "0268bd61ce461e4fa5e77d2324144a585fc3b9a5377b0b76874cd7967cea5f55",
+              "com.docker.compose.network": "default",
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.version": "5.1.3"
+            }
+          }
+        ],
+        "images": [
+          {
+            "id": "sha256:c8be52724a6f87960b20ff3c54ce94f4489b1033b16c1958ad5607496cfd57c5",
+            "tags": [
+              "accrue-phase275-20261209064938-812bfc-web:latest"
+            ],
+            "labels": {
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.service": "web",
+              "com.docker.compose.version": "5.1.3",
+              "org.opencontainers.image.version": "28.5.0.9"
+            }
+          }
+        ],
+        "buildx_builder_containers": [],
+        "buildx_builder_volumes": []
+      },
+      "removed": {
+        "containers": [
+          {
+            "id": "e666d7e51b8f2df1b334b43ae78b490c242ac32b135558a0d78babbbff3eaaa7",
+            "name": "accrue-phase275-20261209064938-812bfc-web-1",
+            "image": "accrue-phase275-20261209064938-812bfc-web",
+            "image_id": "sha256:c8be52724a6f87960b20ff3c54ce94f4489b1033b16c1958ad5607496cfd57c5",
+            "state": "running",
+            "labels": {
+              "com.docker.compose.config-hash": "cdb329b59cc6a3845c01829132b6cfa5661ae83328297cb14ee2ac6d9ffad470",
+              "com.docker.compose.container-number": "1",
+              "com.docker.compose.depends_on": "db:service_started:false",
+              "com.docker.compose.image": "sha256:c8be52724a6f87960b20ff3c54ce94f4489b1033b16c1958ad5607496cfd57c5",
+              "com.docker.compose.oneoff": "False",
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.project.config_files": "/private/tmp/accrue-phase275.20261209064938-812bfc.GJEAzC/candidate/examples/accrue_host/docker-compose.yml",
+              "com.docker.compose.project.working_dir": "/private/tmp/accrue-phase275.20261209064938-812bfc.GJEAzC/candidate/examples/accrue_host",
+              "com.docker.compose.service": "web",
+              "com.docker.compose.version": "5.1.3",
+              "org.opencontainers.image.version": "28.5.0.9",
+              "traefik.docker.network": "proxy",
+              "traefik.enable": "true",
+              "traefik.http.routers.accrue-phase275-20261209064938-812bfc.rule": "Host(`accrue-phase275-20261209064938-812bfc.localhost`)",
+              "traefik.http.services.accrue-phase275-20261209064938-812bfc.loadbalancer.server.port": "4000"
+            },
+            "volume_names": [
+              "accrue-phase275-20261209064938-812bfc_accrue_admin_build",
+              "accrue-phase275-20261209064938-812bfc_accrue_admin_deps",
+              "accrue-phase275-20261209064938-812bfc_accrue_build",
+              "accrue-phase275-20261209064938-812bfc_accrue_deps",
+              "accrue-phase275-20261209064938-812bfc_accrue_portal_build",
+              "accrue-phase275-20261209064938-812bfc_accrue_portal_deps",
+              "accrue-phase275-20261209064938-812bfc_assets_node_modules",
+              "accrue-phase275-20261209064938-812bfc_mix_build",
+              "accrue-phase275-20261209064938-812bfc_mix_deps"
+            ]
+          },
+          {
+            "id": "1f206e518fe4f2a3fff87b71cc10d625021cd9255322fd19751d94cfbc6f01bb",
+            "name": "accrue-phase275-20261209064938-812bfc-db-1",
+            "image": "postgres:15-alpine",
+            "image_id": "sha256:85c4c0fadf81bfe6e93068a06a6810355e5b9909ae5092788d8aa17ee9d8f10e",
+            "state": "running",
+            "labels": {
+              "com.docker.compose.config-hash": "79d6c14501bfb180eb5b4b5f984e8841a9b2bef863935da67ec57e814da4882b",
+              "com.docker.compose.container-number": "1",
+              "com.docker.compose.depends_on": "",
+              "com.docker.compose.image": "sha256:85c4c0fadf81bfe6e93068a06a6810355e5b9909ae5092788d8aa17ee9d8f10e",
+              "com.docker.compose.oneoff": "False",
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.project.config_files": "/private/tmp/accrue-phase275.20261209064938-812bfc.GJEAzC/candidate/examples/accrue_host/docker-compose.yml",
+              "com.docker.compose.project.working_dir": "/private/tmp/accrue-phase275.20261209064938-812bfc.GJEAzC/candidate/examples/accrue_host",
+              "com.docker.compose.service": "db",
+              "com.docker.compose.version": "5.1.3"
+            },
+            "volume_names": [
+              "accrue-phase275-20261209064938-812bfc_pgdata"
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "accrue-phase275-20261209064938-812bfc_accrue_admin_build",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "e796361758206eb7f13b03c949358ea4d07d94a6601ea511257a29d3ca11125c",
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_admin_build"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209064938-812bfc_accrue_admin_deps",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "843c453c63eab8642b9b1d023e5431c5b8edad0350ca98c7a939741a48a818ec",
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_admin_deps"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209064938-812bfc_accrue_build",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "32d6651e9d68c1985f6910707d27e7e94835c7172bc227fe4289208b7ccac5a2",
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_build"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209064938-812bfc_accrue_deps",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "fc29461def3ecc8318a469f0de82385f285838b44fea00704b09528566c96a6f",
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_deps"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209064938-812bfc_accrue_portal_build",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "57b9111bf68bb12725029b8c1e34603dd662cf14399a5a3f6710148772e1b9cb",
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_portal_build"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209064938-812bfc_accrue_portal_deps",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "8ce1b47776bbd6f27d30f3d5912b2bb376dc957cd45235d3cf053a9016ae924d",
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_portal_deps"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209064938-812bfc_assets_node_modules",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "f7dcf92ab4b307ae65c459bcb2c989a38259c4e825aa8ea0bb6afb94dd66cc76",
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "assets_node_modules"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209064938-812bfc_mix_build",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "673e7f8ac9b4931097602bdd823327fcc2491d439a001b5a804c177f1b67b496",
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "mix_build"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209064938-812bfc_mix_deps",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "32499b8e9e0dd9668508b8507d466402a4740e2e857a22eb38a55edb782298ab",
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "mix_deps"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209064938-812bfc_pgdata",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "beb5a21a4d3f25aa0aec0379c110d8eec9c73905e30236a6fc3cbc7858e2c8fe",
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "pgdata"
+            }
+          }
+        ],
+        "networks": [
+          {
+            "id": "0c096adb3a97eb652b6719385313133524116719a0137a2592ad15285fbd7291",
+            "name": "accrue-phase275-20261209064938-812bfc_default",
+            "driver": "bridge",
+            "labels": {
+              "com.docker.compose.config-hash": "0268bd61ce461e4fa5e77d2324144a585fc3b9a5377b0b76874cd7967cea5f55",
+              "com.docker.compose.network": "default",
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.version": "5.1.3"
+            }
+          }
+        ],
+        "images": [
+          {
+            "id": "sha256:c8be52724a6f87960b20ff3c54ce94f4489b1033b16c1958ad5607496cfd57c5",
+            "tags": [
+              "accrue-phase275-20261209064938-812bfc-web:latest"
+            ],
+            "labels": {
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.service": "web",
+              "com.docker.compose.version": "5.1.3",
+              "org.opencontainers.image.version": "28.5.0.9"
+            }
+          }
+        ],
+        "buildx_builder_containers": [],
+        "buildx_builder_volumes": []
+      },
+      "retained": [
+        {
+          "kind": "shared_network",
+          "identity": {
+            "id": "55729dee43ed12532fe530c62ecc4ed5f50aef975e20c58ecf134d165a16f41f",
+            "name": "proxy",
+            "labels": {},
+            "owned_by_phase": false,
+            "reason": "shared proxy network existed before this run"
+          },
+          "reason": "shared proxy network existed before this task"
+        }
+      ],
+      "during": {
+        "captured_at": "2026-12-09T06:53:41.406Z",
+        "project": "accrue-phase275-20261209064938-812bfc",
+        "builder": "accrue-phase275-20261209064938-812bfc-buildx",
+        "containers": [
+          {
+            "id": "e666d7e51b8f2df1b334b43ae78b490c242ac32b135558a0d78babbbff3eaaa7",
+            "name": "accrue-phase275-20261209064938-812bfc-web-1",
+            "image": "accrue-phase275-20261209064938-812bfc-web",
+            "image_id": "sha256:c8be52724a6f87960b20ff3c54ce94f4489b1033b16c1958ad5607496cfd57c5",
+            "state": "running",
+            "labels": {
+              "com.docker.compose.config-hash": "cdb329b59cc6a3845c01829132b6cfa5661ae83328297cb14ee2ac6d9ffad470",
+              "com.docker.compose.container-number": "1",
+              "com.docker.compose.depends_on": "db:service_started:false",
+              "com.docker.compose.image": "sha256:c8be52724a6f87960b20ff3c54ce94f4489b1033b16c1958ad5607496cfd57c5",
+              "com.docker.compose.oneoff": "False",
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.project.config_files": "/private/tmp/accrue-phase275.20261209064938-812bfc.GJEAzC/candidate/examples/accrue_host/docker-compose.yml",
+              "com.docker.compose.project.working_dir": "/private/tmp/accrue-phase275.20261209064938-812bfc.GJEAzC/candidate/examples/accrue_host",
+              "com.docker.compose.service": "web",
+              "com.docker.compose.version": "5.1.3",
+              "org.opencontainers.image.version": "28.5.0.9",
+              "traefik.docker.network": "proxy",
+              "traefik.enable": "true",
+              "traefik.http.routers.accrue-phase275-20261209064938-812bfc.rule": "Host(`accrue-phase275-20261209064938-812bfc.localhost`)",
+              "traefik.http.services.accrue-phase275-20261209064938-812bfc.loadbalancer.server.port": "4000"
+            },
+            "volume_names": [
+              "accrue-phase275-20261209064938-812bfc_accrue_admin_build",
+              "accrue-phase275-20261209064938-812bfc_accrue_admin_deps",
+              "accrue-phase275-20261209064938-812bfc_accrue_build",
+              "accrue-phase275-20261209064938-812bfc_accrue_deps",
+              "accrue-phase275-20261209064938-812bfc_accrue_portal_build",
+              "accrue-phase275-20261209064938-812bfc_accrue_portal_deps",
+              "accrue-phase275-20261209064938-812bfc_assets_node_modules",
+              "accrue-phase275-20261209064938-812bfc_mix_build",
+              "accrue-phase275-20261209064938-812bfc_mix_deps"
+            ]
+          },
+          {
+            "id": "1f206e518fe4f2a3fff87b71cc10d625021cd9255322fd19751d94cfbc6f01bb",
+            "name": "accrue-phase275-20261209064938-812bfc-db-1",
+            "image": "postgres:15-alpine",
+            "image_id": "sha256:85c4c0fadf81bfe6e93068a06a6810355e5b9909ae5092788d8aa17ee9d8f10e",
+            "state": "running",
+            "labels": {
+              "com.docker.compose.config-hash": "79d6c14501bfb180eb5b4b5f984e8841a9b2bef863935da67ec57e814da4882b",
+              "com.docker.compose.container-number": "1",
+              "com.docker.compose.depends_on": "",
+              "com.docker.compose.image": "sha256:85c4c0fadf81bfe6e93068a06a6810355e5b9909ae5092788d8aa17ee9d8f10e",
+              "com.docker.compose.oneoff": "False",
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.project.config_files": "/private/tmp/accrue-phase275.20261209064938-812bfc.GJEAzC/candidate/examples/accrue_host/docker-compose.yml",
+              "com.docker.compose.project.working_dir": "/private/tmp/accrue-phase275.20261209064938-812bfc.GJEAzC/candidate/examples/accrue_host",
+              "com.docker.compose.service": "db",
+              "com.docker.compose.version": "5.1.3"
+            },
+            "volume_names": [
+              "accrue-phase275-20261209064938-812bfc_pgdata"
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "accrue-phase275-20261209064938-812bfc_accrue_admin_build",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "e796361758206eb7f13b03c949358ea4d07d94a6601ea511257a29d3ca11125c",
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_admin_build"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209064938-812bfc_accrue_admin_deps",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "843c453c63eab8642b9b1d023e5431c5b8edad0350ca98c7a939741a48a818ec",
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_admin_deps"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209064938-812bfc_accrue_build",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "32d6651e9d68c1985f6910707d27e7e94835c7172bc227fe4289208b7ccac5a2",
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_build"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209064938-812bfc_accrue_deps",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "fc29461def3ecc8318a469f0de82385f285838b44fea00704b09528566c96a6f",
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_deps"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209064938-812bfc_accrue_portal_build",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "57b9111bf68bb12725029b8c1e34603dd662cf14399a5a3f6710148772e1b9cb",
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_portal_build"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209064938-812bfc_accrue_portal_deps",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "8ce1b47776bbd6f27d30f3d5912b2bb376dc957cd45235d3cf053a9016ae924d",
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "accrue_portal_deps"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209064938-812bfc_assets_node_modules",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "f7dcf92ab4b307ae65c459bcb2c989a38259c4e825aa8ea0bb6afb94dd66cc76",
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "assets_node_modules"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209064938-812bfc_mix_build",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "673e7f8ac9b4931097602bdd823327fcc2491d439a001b5a804c177f1b67b496",
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "mix_build"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209064938-812bfc_mix_deps",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "32499b8e9e0dd9668508b8507d466402a4740e2e857a22eb38a55edb782298ab",
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "mix_deps"
+            }
+          },
+          {
+            "name": "accrue-phase275-20261209064938-812bfc_pgdata",
+            "driver": "local",
+            "labels": {
+              "com.docker.compose.config-hash": "beb5a21a4d3f25aa0aec0379c110d8eec9c73905e30236a6fc3cbc7858e2c8fe",
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.version": "5.1.3",
+              "com.docker.compose.volume": "pgdata"
+            }
+          }
+        ],
+        "networks": [
+          {
+            "id": "0c096adb3a97eb652b6719385313133524116719a0137a2592ad15285fbd7291",
+            "name": "accrue-phase275-20261209064938-812bfc_default",
+            "driver": "bridge",
+            "labels": {
+              "com.docker.compose.config-hash": "0268bd61ce461e4fa5e77d2324144a585fc3b9a5377b0b76874cd7967cea5f55",
+              "com.docker.compose.network": "default",
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.version": "5.1.3"
+            }
+          }
+        ],
+        "images": [
+          {
+            "id": "sha256:c8be52724a6f87960b20ff3c54ce94f4489b1033b16c1958ad5607496cfd57c5",
+            "tags": [
+              "accrue-phase275-20261209064938-812bfc-web:latest"
+            ],
+            "labels": {
+              "com.docker.compose.project": "accrue-phase275-20261209064938-812bfc",
+              "com.docker.compose.service": "web",
+              "com.docker.compose.version": "5.1.3",
+              "org.opencontainers.image.version": "28.5.0.9"
+            }
+          }
+        ],
+        "buildx_builder_containers": [],
+        "buildx_builder_volumes": [],
+        "buildx_builder_present": false
+      },
+      "image_cleanup": {
+        "image_id": "c8be52724a6f87960b20ff3c54ce94f4489b1033b16c1958ad5607496cfd57c5",
+        "preexisting": false,
+        "removed": true,
+        "retained_reason": null
+      },
+      "after": {
+        "scoped": {
+          "captured_at": "2026-12-09T06:53:50.029Z",
+          "project": "accrue-phase275-20261209064938-812bfc",
+          "builder": "accrue-phase275-20261209064938-812bfc-buildx",
+          "containers": [],
+          "volumes": [],
+          "networks": [],
+          "images": [],
+          "buildx_builder_containers": [],
+          "buildx_builder_volumes": [],
+          "buildx_builder_present": false
+        },
+        "global": {
+          "captured_at": "2026-12-09T06:53:50.100Z",
+          "counts": {
+            "containers": 57,
+            "volumes": 390,
+            "networks": 53,
+            "images": 231,
+            "container_compose_labels": 57,
+            "volume_labels": 390,
+            "network_labels": 53,
+            "buildx_builders": 651,
+            "shared_buildx_cache": 296
+          },
+          "fingerprints": {
+            "containers": "6294a4a4f4f6b447650b90ca9c6696cfb33f09ee94b11f1216b81c712dbec399",
+            "volumes": "f1b7970d0fbfe5abd849cd968398123dec0a98478381b0205d0c00ae5aafb4fc",
+            "networks": "0a7661084b0bf667b0e0315cf37f00fef46f793388d9412bfc92e12f9e470db8",
+            "images": "70c25a1a7b155d433342be85a55617ea71d96d4732b58cf19f25e5f408a7b368",
+            "container_compose_labels": "503609ce499f481d34c5627cc9e373a386d6ed10c7bd49a6a661b8f86d621cd8",
+            "volume_labels": "1fc08102e9f1c1488180394ee64bf8469831926ec89a23215038899de2759da0",
+            "network_labels": "ddb040ba640ea50387b667f02ce1d55cc7007172ce932da0dbef6efc00b6a92b",
+            "buildx_builders": "6b8300f45a07dbecc5f51a988c0e647b10f7680837d7d2b8478e0136d7a64cd8",
+            "shared_buildx_cache": "d4add8cdbecf3b2afe58d9ee92b54f2a20604bf7d90dacd402f36f034ad38544"
+          },
+          "system_df": "Images 246 105.5GB 60.72GB (57%)\nContainers 57 7.097GB 7.089GB (99%)\nLocal Volumes 138 42.43GB 14.61GB (34%)\nBuild Cache 296 32.46GB 21.32GB",
+          "unchanged": true
+        }
+      },
+      "ended_at": "2026-12-09T06:53:57.497Z",
+      "cleanup_verified": true,
+      "global_inventory_privacy": "Unrelated global resource names and labels are represented by counts and SHA-256 fingerprints; task-scoped resources remain explicit."
+    }
+  ]
+}
