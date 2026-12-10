@@ -2,27 +2,15 @@
 
 ## Unreleased
 
-* Applying `20261203000000_set_accrue_event_timestamps_to_utc.exs` changes the `accrue_events.inserted_at` default so new events use UTC regardless of the PostgreSQL session time zone. Existing hosts can copy the migration from Accrue's `priv/repo/migrations` into their migration directory and run `mix ecto.migrate`. Events previously written in a non-UTC session cannot be reconstructed and may still have shifted timestamps.
-
 ## [1.8.0](https://github.com/szTheory/accrue/compare/accrue-v1.7.0...accrue-v1.8.0) (2026-12-10)
 
+### Release highlights
 
-### Features
-
-* **252-07:** verify fresh production package boundaries ([d99c031](https://github.com/szTheory/accrue/commit/d99c0316c93609efd6304dac42c08d46c4c7d743))
-* **256-01:** resolve opted-in Admin identity at mounted root ([bf0e34b](https://github.com/szTheory/accrue/commit/bf0e34bd9ecc0c1d5ab8907d12106d0c469900d9))
-* **257.6-02:** require complete global MRR evidence ([4a8cde6](https://github.com/szTheory/accrue/commit/4a8cde63e7ac7f37a68c9cd6296fda00b030b3bc))
-* deliver v1.69 Admin and Cadence work ([cb45289](https://github.com/szTheory/accrue/commit/cb45289bf6a2eff1ffed0d0c345e133ac3f3490f))
-
-
-### Bug Fixes
-
-* **257.6-03:** preserve unavailable terminal MRR evidence ([2278320](https://github.com/szTheory/accrue/commit/2278320ef9f12cdc64eb2b35a8b2614d3919e71b))
-* **257.6-05:** close recovery review findings ([988732e](https://github.com/szTheory/accrue/commit/988732e6ab00559aaae880b2cde1498bd80470a7))
-* **257.6:** close recovery outcome verification ([792c302](https://github.com/szTheory/accrue/commit/792c3026c8de0bc03216482450e1c63691927445))
-* **accrue:** record event timestamps in UTC ([d4c9315](https://github.com/szTheory/accrue/commit/d4c9315a65b90f452fa3f28979c3b7e0a6d4be32))
-* align docs and typography contract checks ([f4304e2](https://github.com/szTheory/accrue/commit/f4304e264354db5427b0fa92ffd41e6783e2b4bc))
-* repair exact-candidate release gates ([0774180](https://github.com/szTheory/accrue/commit/077418030e2ee3139dc91ce37a88b3ea9a0e9f50))
+* Event timestamps are recorded in UTC. The new `20261203000000_set_accrue_event_timestamps_to_utc.exs` migration changes the `accrue_events.inserted_at` default so new events use UTC regardless of the PostgreSQL session time zone. This corrects the 1.7.0 known issue. Existing hosts copy the migration from Accrue's `priv/repo/migrations` into their own migration directory and run `mix ecto.migrate`. Events written earlier in a non-UTC session cannot be reconstructed and may still have shifted timestamps.
+* `config :accrue, :admin_branding` accepts `profile: :accrue`, an opt-in package identity for the mounted Admin UI ("Accrue Admin" name, palette and type roles). Hosts that do not set `profile` keep their host-derived Admin identity unchanged. Explicit `app_name`, `logo_url`, `accent_color` and `theme` values still override the profile. With the profile selected, `accent_color` must be an opaque `#rgb` or `#rrggbb` value; eight-digit alpha colors are rejected at config validation, and remain accepted without the profile. The customer Portal keeps reading `:branding`.
+* `Accrue.Analytics.Dunning.recovered_vs_lost_mrr/1` reports `cents: nil` for a currency group when any recovered or exhausted event in that group has no supported integer amount (for example a malformed or out-of-range value), instead of a partial sum or a casting failure.
+* The dunning recovered and exhausted events record `mrr_value_cents` only from complete evidence. An item without an integer amount, a supported interval, a positive interval count, or a non-negative integer quantity makes the value unavailable (`nil`) instead of counting as `0` or defaulting to a monthly amount.
+* In the invoice footer, the business name now sits on its own line above the support email link.
 
 ## [1.7.0](https://github.com/szTheory/accrue/compare/accrue-v1.6.0...accrue-v1.7.0) (2026-10-26)
 
