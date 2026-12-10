@@ -270,7 +270,7 @@ defmodule AccrueAdmin.Live.WebhookLive do
           </Timeline.timeline>
         </section>
 
-        <section :if={@webhook} id="webhook-raw-payload" class="ax-detail-section ax-webhook-payload ax-stack-sm" aria-labelledby="webhook-payload-heading">
+        <section :if={@webhook} id="webhook-raw-payload" class="ax-detail-section ax-webhook-payload ax-stack-sm">
           <h2 id="webhook-payload-heading" class="ax-detail-section-title">Webhook payload</h2>
           <div id="webhook-payload-content">
             <JsonViewer.json_viewer
