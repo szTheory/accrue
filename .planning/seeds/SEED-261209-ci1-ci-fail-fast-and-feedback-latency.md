@@ -68,8 +68,8 @@ Constraint: editing `ci.yml` changes files that digest-pinned evidence covers (`
 - `scripts/ci/verify_ci_script_contract.mjs`: 150s per-script timeout and the summary-only failure line
 - `scripts/ci/phase254_visual_manifest.mjs`: `check` and `build`
 - `scripts/ci/verify_artifact_fixed_point.mjs`: `computeDigest` and `scanArtifact` for re-minting
-- `.planning/phases/275-exact-candidate-gates-and-blocker-closure/275-ACT-LOCAL-PREFLIGHT.md`: existing local act preflight
-- `.planning/phases/275-exact-candidate-gates-and-blocker-closure/275-DBB8-HOSTED-FAILURES.md`: the failure table that motivated this seed
+- `.planning/milestones/v1.74-phases/275-exact-candidate-gates-and-blocker-closure/275-ACT-LOCAL-PREFLIGHT.md`: existing local act preflight
+- `.planning/milestones/v1.74-phases/275-exact-candidate-gates-and-blocker-closure/275-DBB8-HOSTED-FAILURES.md`: the failure table that motivated this seed
 - Memory notes: masked CI gates lesson, CI scope scan for v1.67, shift-left guard suite
 
 ## Notes

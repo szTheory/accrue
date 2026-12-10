@@ -40,8 +40,8 @@ Offer this seed whenever a milestone includes a release or integration phase. Su
 
 ## Breadcrumbs
 
-- `.planning/phases/275-exact-candidate-gates-and-blocker-closure/275-VERIFICATION.md` (the gap: GATE-01 coverage clause) and `275-HOSTED-EXACT-SHA-EVIDENCE.md`
-- `.planning/phases/276-release-decision-handoff/276-RELEASE-OUTCOME.md` ("Still open", GATE-01 Partial)
+- `.planning/milestones/v1.74-phases/275-exact-candidate-gates-and-blocker-closure/275-VERIFICATION.md` (the gap: GATE-01 coverage clause) and `275-HOSTED-EXACT-SHA-EVIDENCE.md`
+- `.planning/milestones/v1.74-phases/276-release-decision-handoff/276-RELEASE-OUTCOME.md` ("Still open", GATE-01 Partial)
 - `.planning/milestones/v1.74-REQUIREMENTS.md` (GATE-01 recorded as complete with this limit)
 - `scripts/ci/verify_candidate_lineage.test.mjs` (`historyTest`, `REQUIRE_HISTORY`)
 - `accrue_admin/e2e/admin-storybook-a11y-phase200.spec.js` (the two `ACCRUE_ADMIN_CATALOG_CAPTURE` skips)
