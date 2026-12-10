@@ -1,8 +1,10 @@
 ---
 phase: 274-linked-packages-and-migration-readiness
 verified: 2026-12-05T22:01:50Z
-status: gaps_found
-score: 6/7 must-haves verified
+status: passed
+score: 7/7 must-haves verified
+re_verified: 2026-12-10T17:20:00Z
+re_verification_candidate_sha: 226d936d2e078c78b0a1489c5e1c3682b326b372
 covered_files:
   - .planning/REQUIREMENTS.md
   - .planning/phases/273-candidate-lineage-and-source-reconciliation/273-SOURCE-INVENTORY.md
@@ -28,15 +30,48 @@ covered_files:
   - scripts/ci/verify_release_manifest_alignment.sh
   - scripts/ci/verify_release_notes_contract.sh
   - scripts/ci/verify_release_pr_readiness.sh
-covered_digest: "v4:sha256:7229743f81beca76679c2aa6c1bba3d7e764acd68d5d2f15b40a4760751d9960"
+covered_digest: "v4:sha256:0a512cc6e58c30ff784c73f4869e11c17413e457b028390d00b92cb1891fc5f2"
 behavior_unverified: 0
 overrides_applied: 0
 candidate_source_sha: 7703ad59eb3b1343b15dbe27227a255bce7a7c29
 candidate_source_archive_sha256: 485476a5a9e8c4244a94e7bcbdc7eefb8058fa769ff9de63f4024dc6d07579dc
 requirements:
-  PKG-01: partial
+  PKG-01: verified
   MIG-01: verified
 prohibitions_flagged: 3
+gaps: []
+resolved_gaps:
+  - truth: "The exact-candidate Release Please dry-run finds all three linked packages, computes a stable target version, and observes an untruncated commit window."
+    status: resolved
+    resolved: 2026-12-10
+    evidence: "Read-only verify_release_pr_readiness.sh against main at 9e25c4049 (tree identical to candidate 226d936d2) passed all six assertions: accrue, accrue_admin and accrue_portal 1.7.0 -> 1.8.0, 7 planned updates, about 1,075 commits examined under the 2,000 commit-search-depth ceiling. See 275-HOSTED-EXACT-SHA-EVIDENCE.md."
+---
+
+
+## Re-verification 2026-12-10: PKG-01 remote readiness
+
+The one open row in this report (truth 2, the exact-candidate Release Please dry-run) now has evidence. **Phase status: passed, 7/7. PKG-01: verified.**
+
+| Check | Result |
+|---|---|
+| Read-only `scripts/ci/verify_release_pr_readiness.sh`, `RELEASE_PR_READINESS_TARGET_BRANCH=main` | **PASS, all six assertions.** It read `main` at merge commit `9e25c4049`. `git diff 226d936d2 9e25c4049` is empty, so the tree is identical to the final v1.74 candidate. |
+| Packages and target version | `accrue`, `accrue_admin`, and `accrue_portal` all plan 1.7.0 → **1.8.0**, with 7 planned updates (3 `mix.exs`, 3 `CHANGELOG.md`, and the manifest). |
+| Commit-window truncation | None. About 1,075 commits were examined against the configured `commit-search-depth` of 2,000. |
+| Linked release contracts on the exact candidate SHA | `Release manifest SSOT (REL-02)` and `Docs and bash contracts (shift-left)` (release notes freshness, curated CHANGELOG) succeeded in CI run 48585728747 on `226d936d2`. |
+
+**Package and release inputs since the frozen `7703ad59`.** The only change is one added line in `accrue_admin/mix.exs`: the lane-owned `storybook_coverage_test.exs` test path (`796d19a7c`). The version, dependency, config, manifest, changelog, runbook, and migration files are unchanged. Truths 3–4 remain bound to the `7703ad59` archives and host run. They were not rebuilt for `226d936d2`.
+
+**Limits.**
+
+- `1.8.0` is the Release Please plan; the repository still holds 1.7.0.
+- No release PR, tag, or Hex publication exists.
+- The Release Please workflow run on the merge commit (48600598335) failed at `Run Release Please`. The cause was not determined, because the logs need authentication. That failure does not change the read-only dry-run result, but automation has not opened the release PR.
+
+See [Phase 275 hosted evidence](../275-exact-candidate-gates-and-blocker-closure/275-HOSTED-EXACT-SHA-EVIDENCE.md).
+
+The original 2026-12-05 report follows unchanged. Its truth 2 row and Gaps Summary describe the state before this re-verification. The original gap frontmatter was:
+
+```yaml
 gaps:
   - truth: "The exact-candidate Release Please dry-run finds all three linked packages, computes a stable target version, and observes an untruncated commit window."
     status: failed
@@ -48,7 +83,7 @@ gaps:
         issue: "PKG-01 remains partial pending exact-candidate target and nontruncation evidence."
     missing:
       - "A separately authorized exact-candidate Release Please dry-run result naming all packages, the stable target version, and an untruncated commit window."
----
+```
 
 # Phase 274: Linked packages and migration readiness Verification Report
 

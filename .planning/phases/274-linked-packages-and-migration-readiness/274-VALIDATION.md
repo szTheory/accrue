@@ -2,7 +2,7 @@
 phase: "274"
 slug: "linked-packages-and-migration-readiness"
 status: validated
-nyquist_compliant: false
+nyquist_compliant: true
 wave_0_complete: true
 created: "2026-12-05"
 candidate_source_sha: "7703ad59eb3b1343b15dbe27227a255bce7a7c29"
@@ -72,3 +72,26 @@ The broad pinned-base `git diff --check fba997d62ebda741350fe0c5cd8f7829bb1bbe4`
 | Escalated | 1 |
 
 **Nyquist result:** PARTIAL. All reproducible local checks are covered by the executed validator, archive, migration-byte, and host Repo commands recorded above. The remaining PKG-01 criterion depends on a pushed candidate and GitHub's remote Release Please result; a local behavioral test or synthetic fixture cannot establish it. No new test file was added for that external-state check. The concurrency/interruption note remains an accepted limit, not a passing test claim.
+
+## Nyquist Follow-up Audit 2026-12-07
+
+| Gap | Type | Local evidence | Disposition |
+|---|---|---|---|
+| PKG-01 exact-candidate Release Please output naming all three packages, the computed target version, and an untruncated commit window | External release-system evidence | No local fixture or test can observe GitHub's candidate-specific result. The frozen package/release inputs remain unchanged from `7703ad59eb3b1343b15dbe27227a255bce7a7c29`; local contract checks passed again below. | **JUSTIFIED SKIP for this local audit; requirement remains PARTIAL.** Do not infer a remote pass or change the no-push boundary. |
+
+No uncovered local behavior was found, so no new test or fixture was added. The existing Phase 274 archive-backed host migration run remains the recorded behavioral evidence; its task-owned helper, archive and database were intentionally cleaned after that run. This audit did not recreate that disposable environment.
+
+| Check | Result |
+|---|---|
+| `bash -n` on the four local release validators | PASS |
+| Targeted `git diff --check` for Phase 274 package/release inputs from the frozen candidate | PASS; no later changes to those inputs |
+| `bash scripts/ci/verify_release_manifest_alignment.sh` | PASS |
+| `bash scripts/ci/verify_release_contract.sh` | PASS |
+| `bash scripts/ci/verify_release_notes_contract.sh` | PASS |
+| `bash scripts/ci/verify_release_changelog_curated.sh` | PASS |
+
+**Follow-up disposition:** 0 locally fillable gaps, 0 implementation blockers, 1 justified external skip. `nyquist_compliant` remains `false`; PKG-01 remains partial until exact-candidate remote evidence is separately available and authorized.
+
+## External evidence follow-up 2026-12-10
+
+The one escalated item now has external evidence. The read-only Release Please readiness dry-run against `main` at `9e25c4049` passed all six assertions; that tree is identical to the final candidate `226d936d2`. All three packages plan 1.7.0 → 1.8.0, and the commit window was not truncated (about 1,075 of 2,000). `Release manifest SSOT (REL-02)` also passed in CI run 48585728747 on the exact candidate. No new local test was needed. With this evidence, `nyquist_compliant` is `true` and PKG-01 is verified in [the re-verification](274-VERIFICATION.md). See [Phase 275 hosted evidence](../275-exact-candidate-gates-and-blocker-closure/275-HOSTED-EXACT-SHA-EVIDENCE.md).
