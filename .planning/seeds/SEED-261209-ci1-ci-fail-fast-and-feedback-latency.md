@@ -1,0 +1,73 @@
+---
+id: SEED-261209-ci1
+status: dormant
+planted: 2026-12-09
+planted_during: v1.74 Phase 275 (exact candidate gates), driving PR #59 through hosted CI
+trigger_when: the next milestone touches CI, release gates, or candidate integration; or any release candidate needs more than one hosted CI round to go green; or CI wall-clock or runner cost becomes a complaint
+scope: Medium. One phase of workflow reordering and aggregation, plus one small phase of diagnostics and a local preflight script
+---
+
+# CI that fails fast and shows every failure in one round
+
+Getting PR #59 green took repeated hosted rounds. Each round fixed the failures it showed and then exposed the next layer, because most failures hid the jobs and steps behind them. These are the causes, with the evidence from the 2026-12-09 session. They are ordered by how much feedback time each one would have saved.
+
+## Why This Matters
+
+A hosted round costs 25 to 60 minutes. Most of the rounds on PR #59 were avoidable, because the answer was already knowable from committed files or from a short local command.
+
+1. **One failure hides everything behind it.**
+   - Host integration, the Playwright E2E shards, Docker smoke, Admin drift and docs, and the ratchet self-tests all `needs: release-gate`. A single failing step in any release-gate cell skips all of them.
+   - Inside the release gate, steps run serially: accrue test, then admin test, then admin dialyzer, then portal. Admin dialyzer sat last, so its failures were invisible until everything before it passed.
+   - Direction: add a fast independent static lane (format, compile, credo, dialyzer, docs, hex audit) that does not wait on tests. Let the downstream jobs run on their own prerequisites instead of on the whole release gate.
+2. **Cheap deterministic checks run after the slow ones.**
+   - The visual baseline identity manifest check compares recorded hashes with committed files, and it takes seconds. It runs after the roughly 20-minute `npm run e2e` step, so a stale manifest was found only after the full browser run.
+   - `recompose_storybook_css.mjs --check`, the baseline-set guard, and the committed asset freshness check have the same shape.
+   - Direction: run every check that depends only on committed bytes before any browser or database job.
+3. **The failure reason is swallowed.**
+   - The D-32 contract (`verify_ci_script_contract.mjs`) reports `vacuous or failing under node --test: <script> (exit 1)` and nothing else. It gives each script a 150-second budget.
+   - `phase254_selection.test.mjs` shells out to `MIX_ENV=test mix run`, so a cold dependency build can use the budget. That cost two hosted rounds and a job rerun to diagnose.
+   - Direction: print the tail of stdout and stderr for the failing script and say whether it timed out. Precompile before the contract, which is what the Docs job now does.
+4. **The same static analysis runs in every matrix cell.**
+   - Admin dialyzer failed identically in three release-gate cells plus the advisory cell. Credo, docs, and hex audit are not Elixir-version dependent in the same way.
+   - Direction: run static analysis once on the primary cell and keep the matrix for tests and the compatibility floor. Measure the saved runner minutes before changing it.
+5. **Local runs did not reproduce hosted behavior.** Four separate gaps hid hosted failures from local runs:
+   - A warm `_build` hides test-file compile warnings, so `mix test --warnings-as-errors` aborted hosted with `963 tests, 0 failures`. My local runs grepped the failure count and never checked the exit code.
+   - A shared default test database partition held stray rows. Eight tests failed locally but not hosted.
+   - A single-branch clone lacks `origin/main` and the installs the Docs job performs.
+   - dialyxir 1.4.7 crashes on the OTP 28 `opaque_compare` warning type, so the real findings were hidden behind a stack trace.
+   - Direction: add one `scripts/ci/local_preflight.sh` that clones the committed HEAD single-branch, installs as CI does, runs the cheap gates with exit codes checked, and prints a pass/fail table. Phase 275 already produced an `act` preflight document, and this should build on it. Also check whether a newer dialyxir handles `opaque_compare`.
+6. **A skipped job reads as satisfied.** `main` has no branch protection, and the Browser UAT workflow is path-filtered. This was recorded before as the masked-gates lesson.
+   - Direction: add one aggregator job (`ci-complete`, `if: always()`, `needs` every gate) that fails when any expected job is skipped, cancelled, or absent. Make it the single required check. This is the same census the Phase 275 plan already calls for.
+7. **Baselines go stale without a signal.** The visual manifest fails whenever the admin CSS changes without a Linux re-mint, and the remedy (a `workflow_dispatch` run, then download the artifact and commit it) is documented only in the workflow file.
+   - Direction: make the manifest check print the exact remedy and the inputs, and run it in the cheap static lane so the author learns on the first push.
+8. **Never-integrated work compounds.** PR #59 carried hundreds of commits that had never run in CI. About 109 stale Playwright specs, more than 20 stale ExUnit tests, and several dead-code and type findings all landed in one pile. The cheapest fix is cadence: run full CI on the milestone branch at each phase close, not once at release time. See also the existing `project_ci_scope_scan_v1_67` finding.
+
+## When to Surface
+
+**Trigger:** the next milestone touches CI, release gates, or candidate integration; a release candidate takes more than one hosted round to go green; or CI wall-clock or runner cost becomes a complaint.
+
+If milestone scope is chosen by hand, offer this seed whenever a milestone includes a release or integration phase.
+
+## Scope Estimate
+
+**Medium.** Suggested split:
+
+- **Phase A, workflow reordering.** Static lane, pre-browser deterministic checks, matrix de-duplication, `ci-complete` aggregator. Needs a measurement pass first (job times and failure rates from the last ~20 runs), so the reordering is driven by data and not by this one session.
+- **Phase B, diagnostics and preflight.** D-32 failure output, `local_preflight.sh`, manifest remedy text, dialyxir check. Small and low-risk.
+
+Constraint: editing `ci.yml` changes files that digest-pinned evidence covers (`covered_files`, the Phase 252 CI contract tests, the project ownership test). Run `verify_phase252_ci_contract.test.mjs`, the D-32 contract, and `verify_artifact_fixed_point.mjs` after any workflow edit, and re-mint digests with the module's own functions.
+
+## Breadcrumbs
+
+- `.github/workflows/ci.yml`: `release-gate` steps and `needs:` graph; the Docs job "Install admin cohort dependencies (D-32 cohort)" step
+- `.github/workflows/accrue_admin_browser.yml`: step order (Run browser UAT, then Check visual baseline identity manifest, then Phase 211 visual regression gate) and the `workflow_dispatch` mint inputs
+- `scripts/ci/verify_ci_script_contract.mjs`: 150s per-script timeout and the summary-only failure line
+- `scripts/ci/phase254_visual_manifest.mjs`: `check` and `build`
+- `scripts/ci/verify_artifact_fixed_point.mjs`: `computeDigest` and `scanArtifact` for re-minting
+- `.planning/phases/275-exact-candidate-gates-and-blocker-closure/275-ACT-LOCAL-PREFLIGHT.md`: existing local act preflight
+- `.planning/phases/275-exact-candidate-gates-and-blocker-closure/275-DBB8-HOSTED-FAILURES.md`: the failure table that motivated this seed
+- Memory notes: masked CI gates lesson, CI scope scan for v1.67, shift-left guard suite
+
+## Notes
+
+Captured from evidence in one session (2026-12-09). The durations and the redundancy claims in items 1 and 4 come from three hosted rounds on one PR, so confirm them against a wider sample before restructuring the workflows.

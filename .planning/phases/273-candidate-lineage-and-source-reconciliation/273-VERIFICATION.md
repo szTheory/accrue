@@ -14,7 +14,7 @@ covered_files:
   - scripts/ci/phase_evidence_path.mjs
   - scripts/ci/verify_candidate_lineage.mjs
   - scripts/ci/verify_candidate_lineage.test.mjs
-covered_digest: "v4:sha256:85478e08d9c9b2695f8778cca2eee03d7c7e80e38eb812f6e2ff2d2043b2ac0c"
+covered_digest: "v4:sha256:85848e02e2343c5030f860d9c7213209cadb33c03086cfd79967b9b86ff9dca4"
 behavior_unverified: 0
 overrides_applied: 0
 decision_coverage:
