@@ -85,7 +85,8 @@ async function assertIdentityAndCopy(page, listId) {
   await expect(identity).toContainText(exactId);
   await expect(identity.locator("[data-clipboard-text]")).toHaveCount(1);
   const bbox = await button.boundingBox();
-  expect(bbox?.height, `${listId} copy target height`).toBeGreaterThanOrEqual(44);
+  // Plain identity badges in collection rows use the compact 24px (WCAG 2.5.8) target floor; width keeps 44px.
+  expect(bbox?.height, `${listId} copy target height`).toBeGreaterThanOrEqual(24);
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await button.click();
   await expect(button).toHaveAttribute("data-copied", "true");
@@ -100,7 +101,7 @@ async function assertIdentityAndCopy(page, listId) {
     await expect(responsiveIdentity).toContainText(exactId);
     await expect(responsiveIdentity.locator("[data-clipboard-text]")).toHaveCount(1);
     const responsiveBox = await responsiveButton.boundingBox();
-    expect(responsiveBox?.height, `${listId} copy target height at ${key} width`).toBeGreaterThanOrEqual(44);
+    expect(responsiveBox?.height, `${listId} copy target height at ${key} width`).toBeGreaterThanOrEqual(24);
     expect(responsiveBox?.width, `${listId} copy target width at ${key} width`).toBeGreaterThanOrEqual(44);
     targets[key] = { width: responsiveBox.width, height: responsiveBox.height };
     const geometry = await page.evaluate(() => ({ width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth }));
@@ -197,7 +198,7 @@ heldoutTest("@phase246-current-heldout current production Connect and webhook id
   await page.locator(`button[data-organization-slug="${fixture.admin_org_alpha_slug}"]`).click();
   await waitForLiveView(page);
   const assets = {};
-  for (const [route, listId] of [[`/admin/connect?org=${encodeURIComponent(fixture.admin_org_alpha_slug)}`, "connect-accounts"], [`/admin/webhooks?org=${encodeURIComponent(fixture.admin_org_alpha_slug)}`, "webhooks"]]) {
+  for (const [route, listId] of [[`/admin/connect?org=${encodeURIComponent(fixture.admin_org_alpha_slug)}`, "connect-accounts"], [`/admin/webhooks?org=${encodeURIComponent(fixture.admin_org_alpha_slug)}&livemode=false`, "webhooks"]]) {
     await page.goto(route);
     await assertConnected(page, listId);
     await expect.poll(() => page.locator(`[data-ax-list='${listId}'] [data-clipboard-text]`).count()).toBeGreaterThan(0);

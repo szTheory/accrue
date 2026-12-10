@@ -140,6 +140,8 @@ heldoutTest("@phase246-heldout table state fixtures retain identity, order, and 
     for (const theme of ["light", "dark"]) {
       await page.goto("/admin/__phase246/states?table=long");
       await waitForLiveView(page);
+      // At phone width the theme picker lives in the collapsed navigation drawer.
+      if (suffix === "320") await page.getByRole("button", { name: "Menu" }).click();
       await page.getByRole("radio", { name: theme === "dark" ? "Dark" : "Light" }).click();
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       await expect(page.getByTestId("table-state")).toHaveText("long");
