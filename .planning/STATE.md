@@ -6,11 +6,11 @@ current_phase: 276
 current_phase_name: Release decision handoff
 current_plan: 1
 status: verifying
-stopped_at: "v1.74 hosted exact-SHA evidence recorded for 226d936d2; HOLD pending the GATE-01 coverage disposition"
-last_updated: "2026-12-10T17:20:00.000Z"
+stopped_at: "v1.8.0 published to Hex 2026-12-10 (tags accrue-v1.8.0, accrue_admin-v1.8.0, accrue_portal-v1.8.0); GATE-01 still Partial, milestone not archived; see 276-RELEASE-OUTCOME.md"
+last_updated: "2026-12-10T21:30:00.000Z"
 last_activity: 2026-12-10
-last_activity_desc: "Recorded hosted exact-SHA evidence for PR #59 head 226d936d2 and the merge to main"
-state_head: 9e25c4049c655c2b8674d06e2abee43651509ede
+last_activity_desc: "Published 1.8.0 (PR #60 merge 493baa5de); recorded the release outcome"
+state_head: 493baa5deebad9b3fa2c5973751c7e1b23e8a33e
 progress:
   total_phases: 4
   completed_phases: 3
@@ -36,7 +36,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 **Previous Admin milestone:** v1.70 Admin UI Quality Continuation is archived locally. [Milestone audit](milestones/v1.70-MILESTONE-AUDIT.md)
 **Accepted evidence limit:** Phase 257.13 remains `gaps_found`: six of 142 assigned visual cases have exact current visual-region matches and 136 remain unassessed. The owner accepted this limit on 2026-11-20. Operator comprehension remains unmeasured and nonblocking under the approved automated-check and independent-review contract.
 **Delivery boundary:** Local implementation, verification and milestone archive. The mounted browser and refund checks used isolated test data and the Fake processor.
-**Next action (2026-12-10 update):** Hosted runs on the exact SHA `226d936d2` passed: CI 48585728747 and Browser UAT 48585728725 (`pull_request`), plus CI 48592419586 (`workflow_dispatch`, Stripe test mode). The parked ratchet lane failed and is waived under ship-window row 11. The read-only Release Please readiness dry-run on `main` passed 6/6 and plans 1.7.0 → 1.8.0. PR #59 was merged to `main` as `9e25c4049` under owner authorization. HOLD remains under the scope amendment until the owner disposes of GATE-01's coverage clause: 4 lineage tests skip on filtered history, and 2 catalog evidence-capture tests are opt-in. The merge-commit CI and Browser UAT were in progress when this was recorded. The Release Please workflow on `main` (48600598335) failed at `Run Release Please`, cause undetermined, so no release PR exists yet. Not done: Hex publish, version change, release-PR merge, PR #58 change, and production Stripe use. Publishing decisions live in the [Phase 276 handoff](phases/276-release-decision-handoff/276-RELEASE-HANDOFF.md). The 2026-12-09 `dbb8fad9` failure history is in [275-DBB8-HOSTED-FAILURES.md](phases/275-exact-candidate-gates-and-blocker-closure/275-DBB8-HOSTED-FAILURES.md), which is now marked superseded.
+**Next action (2026-12-10 update):** Hosted runs on the exact SHA `226d936d2` passed: CI 48585728747 and Browser UAT 48585728725 (`pull_request`), plus CI 48592419586 (`workflow_dispatch`, Stripe test mode). The parked ratchet lane failed and is waived under ship-window row 11. The read-only Release Please readiness dry-run on `main` passed 6/6 and plans 1.7.0 → 1.8.0. PR #59 was merged to `main` as `9e25c4049` under owner authorization. HOLD remains under the scope amendment until the owner disposes of GATE-01's coverage clause: 4 lineage tests skip on filtered history, and 2 catalog evidence-capture tests are opt-in. The merge-commit CI and Browser UAT were in progress when this was recorded. The Release Please workflow on `main` (48600598335) failed at `Run Release Please`, cause undetermined, so no release PR exists yet. Not done: Hex publish, version change, release-PR merge, PR #58 change, and production Stripe use. Publishing decisions live in the [Phase 276 handoff](phases/276-release-decision-handoff/276-RELEASE-HANDOFF.md). The 2026-12-09 `dbb8fad9` failure history is in [275-DBB8-HOSTED-FAILURES.md](phases/275-exact-candidate-gates-and-blocker-closure/275-DBB8-HOSTED-FAILURES.md), which is now marked superseded. **Superseded later the same day:** 1.8.0 was published to Hex; see [276-RELEASE-OUTCOME.md](phases/276-release-decision-handoff/276-RELEASE-OUTCOME.md). GATE-01 remains Partial and the milestone is not archived.
 
 [Pre-kickoff worktree checkpoint and wider verification findings](notes/2026-11-21-pre-milestone-worktree-checkpoint.md)
 
