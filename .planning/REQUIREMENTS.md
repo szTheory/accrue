@@ -20,7 +20,7 @@
 
 ### Release verification
 
-- [ ] **GATE-01**: Required deterministic CI and release checks pass against the exact candidate revision. Confirmed failures are fixed at their cause; required checks and coverage are not weakened. All required hosted jobs pass on `226d936d2`. Coverage preservation is not evidenced for six tests that left default hosted execution during the repair. See the [Phase 275 verification](phases/275-exact-candidate-gates-and-blocker-closure/275-VERIFICATION.md).
+- [x] **GATE-01** *(Passed with known limits)*: Required deterministic CI and release checks pass against the exact candidate revision. Confirmed failures are fixed at their cause; required checks and coverage are not weakened. All required hosted jobs pass on `226d936d2`. **Known limit, accepted by the maintainer on 2026-12-10 ("Accept as limits and archive"):** coverage preservation is not evidenced for six tests that left default hosted execution during the repair. Four lineage tests skip on filtered history (commit `47c5344d2`) and two catalog evidence-capture tests are opt-in (commit `eb1de432a`). These six tests were not run on `226d936d2`; accepting the limit is not a test result. A periodic run is tracked in `SEED-261210-wpy`. See the [Phase 275 verification](phases/275-exact-candidate-gates-and-blocker-closure/275-VERIFICATION.md), which still records `gaps_found` as written.
 - [x] **GATE-02**: Provider evidence follows the existing release trigger and policy. Required provider checks are completed; skipped or unavailable external checks are recorded as limits and are not reported as passes. Stripe test-mode parity and the provider-proof jobs passed on `226d936d2` through the existing `workflow_dispatch` path; pull requests skip them by design. Only test mode was used.
 
 ### Release handoff
@@ -48,7 +48,7 @@ None added by this milestone.
 | CAND-02 | 273 | Complete |
 | PKG-01 | 274 | Complete |
 | MIG-01 | 274 | Complete |
-| GATE-01 | 275 | Partial — all required hosted jobs pass on `226d936d2`; coverage preservation for six reclassified tests is not evidenced |
+| GATE-01 | 275 | Complete (passed with known limits) — all required hosted jobs pass on `226d936d2`; six tests outside default hosted CI were accepted as limits, not run |
 | GATE-02 | 275 | Complete |
 | HAND-01 | 276 | Complete |
 
@@ -59,4 +59,4 @@ None added by this milestone.
 
 ---
 *Requirements defined: 2026-12-03*  
-*Last updated: 2026-12-10 after hosted exact-SHA evidence for candidate `226d936d2`*
+*Last updated: 2026-12-10 at v1.74 close; GATE-01 accepted as passed-with-known-limits*
