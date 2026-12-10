@@ -28,6 +28,7 @@ defmodule AccrueAdmin.SubscriptionPageSliceTest do
 
   setup do
     {:ok, _started} = Application.ensure_all_started(:localize)
+
     # This lane runs under `mix run --no-start`, so the telemetry handler table is not up unless asked for.
     {:ok, _started} = Application.ensure_all_started(:telemetry)
     Application.put_env(:localize, :default_locale, :en)
