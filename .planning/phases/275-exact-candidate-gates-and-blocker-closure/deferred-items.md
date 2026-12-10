@@ -19,6 +19,7 @@ At that SHA, D-32 reported nine failing scripts, D3 remained a human-judgment ro
 GATE-01 remains partial: the final candidate has 66 required rows proved, 0 failed, 6 skipped, and 181 non-run. The required OTP 28.0 matrix and most pinned browser/host lanes are unavailable locally, and the remaining cohort needs candidate-bound hosted execution.
 
 GATE-02 remains partial: candidate-bound GitHub annotations and live provider outcomes are unavailable while the candidate remains unpushed. PKG-01 remains partial because the exact-candidate Release Please result, target version, and commit-window nontruncation are unavailable. The linked package versions remain at the verified `1.7.0` baseline.
+  status: acknowledged
 
 ## Hosted exact-SHA disposition — `226d936d2` (2026-12-10)
 
@@ -28,3 +29,4 @@ Deferred and still open:
 
 - **GATE-01 coverage clause.** Six tests left default hosted execution and need owner acceptance or a run: 4 history-dependent lineage tests and 2 catalog evidence-capture tests.
 - **Phase 200 critical path.** The Phase 200 guardrails job is the hosted critical path at 1,734 s. Any CI-latency work starts there and must stay measured and coverage-preserving.
+  status: acknowledged

@@ -5,6 +5,10 @@ planted: 2026-12-09
 planted_during: v1.74 Phase 275 (exact candidate gates), driving PR #59 through hosted CI
 trigger_when: the next milestone touches CI, release gates, or candidate integration; or any release candidate needs more than one hosted CI round to go green; or CI wall-clock or runner cost becomes a complaint
 scope: Medium. One phase of workflow reordering and aggregation, plus one small phase of diagnostics and a local preflight script
+audit_acknowledged:
+  milestone: v1.74
+  at: 2026-12-10
+  status: dormant
 ---
 
 # CI that fails fast and shows every failure in one round
@@ -71,3 +75,15 @@ Constraint: editing `ci.yml` changes files that digest-pinned evidence covers (`
 ## Notes
 
 Captured from evidence in one session (2026-12-09). The durations and the redundancy claims in items 1 and 4 come from three hosted rounds on one PR, so confirm them against a wider sample before restructuring the workflows.
+
+### Addendum (2026-12-10): unrelated flakes seen on `main`
+
+While driving the 1.8.0 release, three CI flakes appeared on `main` that are unrelated to the changes under test. Each passed on a plain re-run. None has a root cause.
+
+- Phase 200 deterministic guardrails, `phase253-compositions-browser` lane.
+- Release gate, `opentelemetry=on` cell, "Accrue portal test" step.
+- Floor Release gate, "Accrue admin test" step.
+
+They support item 6 (a green re-run must not be read as proof the gate is healthy) and the case for the measurement pass in Phase A. Rate them against the wider sample before treating any of them as noise.
+
+The six tests that default hosted CI skips are tracked separately in `SEED-261210-wpy-periodic-run-of-six-candidate-tests.md`.
