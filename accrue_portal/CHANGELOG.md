@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## [1.8.0](https://github.com/szTheory/accrue/compare/accrue_portal-v1.7.0...accrue_portal-v1.8.0) (2026-12-10)
+
+### Notes
+
+* Compatibility only: the linked 1.8.0 release asks nothing further of the core `accrue` billing contracts beyond the entries in its own changelog. The core `accrue` package owns billing capability; this package owns only its existing self-service surface, which has no runtime change in this release.
+
+### Release highlights
+
+* A regression test now proves that selecting the core `admin_branding: [profile: :accrue]` Admin identity leaves the Portal's host `:branding` (theme policy, logo, accent, secondary color and font stack) untouched, and adds no Admin marker, stylesheet or asset route to the Portal.
+
 ## [1.7.0](https://github.com/szTheory/accrue/compare/accrue_portal-v1.6.0...accrue_portal-v1.7.0) (2026-10-26)
 
 ### Notes

@@ -23,7 +23,7 @@ covered_files:
   - accrue_admin/mix.exs
   - accrue_portal/mix.exs
   - examples/accrue_host/README.md
-covered_digest: "v4:sha256:12449ef3676167a44a24203806694ac1d29a61960bd1332173bdf5521aa90f27"
+covered_digest: "v4:sha256:c812fcc508d65b0092c4735e70d03a18b21e918910bbf0f069997df3c7bc0f1f"
 candidate_source_sha: 226d936d2e078c78b0a1489c5e1c3682b326b372
 previous_candidate_source_sha: 50b4cb311692796afd7cf7cd95e4c58071b7aed2
 requirements:

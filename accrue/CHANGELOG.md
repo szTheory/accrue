@@ -2,7 +2,15 @@
 
 ## Unreleased
 
-* Applying `20261203000000_set_accrue_event_timestamps_to_utc.exs` changes the `accrue_events.inserted_at` default so new events use UTC regardless of the PostgreSQL session time zone. Existing hosts can copy the migration from Accrue's `priv/repo/migrations` into their migration directory and run `mix ecto.migrate`. Events previously written in a non-UTC session cannot be reconstructed and may still have shifted timestamps.
+## [1.8.0](https://github.com/szTheory/accrue/compare/accrue-v1.7.0...accrue-v1.8.0) (2026-12-10)
+
+### Release highlights
+
+* Event timestamps are recorded in UTC. The new `20261203000000_set_accrue_event_timestamps_to_utc.exs` migration changes the `accrue_events.inserted_at` default so new events use UTC regardless of the PostgreSQL session time zone. This corrects the 1.7.0 known issue. Existing hosts copy the migration from Accrue's `priv/repo/migrations` into their own migration directory and run `mix ecto.migrate`. Events written earlier in a non-UTC session cannot be reconstructed and may still have shifted timestamps.
+* `config :accrue, :admin_branding` accepts `profile: :accrue`, an opt-in package identity for the mounted Admin UI ("Accrue Admin" name, palette and type roles). Hosts that do not set `profile` keep their host-derived Admin identity unchanged. Explicit `app_name`, `logo_url`, `accent_color` and `theme` values still override the profile. With the profile selected, `accent_color` must be an opaque `#rgb` or `#rrggbb` value; eight-digit alpha colors are rejected at config validation, and remain accepted without the profile. The customer Portal keeps reading `:branding`.
+* `Accrue.Analytics.Dunning.recovered_vs_lost_mrr/1` reports `cents: nil` for a currency group when any recovered or exhausted event in that group has no supported integer amount (for example a malformed or out-of-range value), instead of a partial sum or a casting failure.
+* The dunning recovered and exhausted events record `mrr_value_cents` only from complete evidence. An item without an integer amount, a supported interval, a positive interval count, or a non-negative integer quantity makes the value unavailable (`nil`) instead of counting as `0` or defaulting to a monthly amount.
+* In the invoice footer, the business name now sits on its own line above the support email link.
 
 ## [1.7.0](https://github.com/szTheory/accrue/compare/accrue-v1.6.0...accrue-v1.7.0) (2026-10-26)
 

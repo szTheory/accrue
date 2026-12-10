@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+## [1.8.0](https://github.com/szTheory/accrue/compare/accrue_admin-v1.7.0...accrue_admin-v1.8.0) (2026-12-10)
+
+### Notes
+
+* Compatibility only: the linked 1.8.0 release asks nothing further of the core `accrue` billing contracts beyond the entries in its own changelog. The core `accrue` package owns billing capability; this package owns only its existing UI surface, refined as listed below.
+
+### Release highlights
+
+* An opt-in Accrue Admin identity: set `config :accrue, admin_branding: [profile: :accrue]` to get the "Accrue Admin" name, light and dark marks, and a scoped palette with packaged Besley, Public Sans and IBM Plex Mono type roles. Hosts that do not opt in keep their host-derived identity, explicit `app_name`, `logo_url`, `accent_color` and `theme` values still win, and the customer Portal is not affected. See `guides/admin-brand-profile.md`.
+* Navigation is regrouped under "Customer billing" (Customers, Subscriptions, Invoices, Payments, Recent activity). "Invoices queue" is now "Invoices", "Events" is now "Audit Events", and the sidebar no longer shows attention-count badges. Navigation links resolve correctly when the Admin UI is mounted at the router root.
+* Detail pages lead with the answer: customer, subscription, invoice and payment pages put identity and evidence first, explain invoice balances and collection evidence, and show distinct identities for payments, Connect accounts, and webhook events and deliveries.
+* Billing actions say what happened: subscription cancellation outcomes are clarified, refund outcomes are shown by the status the provider returned, billing actions the provider has not confirmed are guarded as unconfirmed, refunds revalidate the exact payment target and balance, and the refund entry is hidden while a refund is dispatching.
+* Lists keep your place: filters, presets and scope survive browser history on the Customers, Subscriptions, Invoices, Payments, Coupons, Promotion codes, Connect, Webhooks and Events lists. Result counts are announced once they resolve (the Customers list hides a count while it is unresolved), and a failed summary or row read on the Subscriptions, Coupons and Promotion codes lists is labeled as a read failure with a recovery path rather than shown as an empty result.
+* Return links stay local and exact: Event and Audit Events pages return to the billing record you came from, invoice events link to a supported local filter, and a malformed detail ID redirects instead of failing.
+* Recovery separates the live queue from recorded outcomes, and recovered and lost MRR totals appear only when every contributing amount is available.
+* Connect and Coupon pages state what is observed versus what is stored: Connect observation meanings and evidence limits are explicit, matched organization names are shown, and coupon and promotion-code pages say that records are local.
+* Accessibility and small screens: standalone link targets meet the WCAG 2.5.8 24px minimum, detail actions keep 44px targets on coarse pointers, the skip link gets its own row and comes first in the shell order, and mobile navigation and scope findings were fixed.
+
 ## [1.7.0](https://github.com/szTheory/accrue/compare/accrue_admin-v1.6.0...accrue_admin-v1.7.0) (2026-10-26)
 
 ### Notes

@@ -1,7 +1,7 @@
 defmodule AccrueAdmin.MixProject do
   use Mix.Project
 
-  @version "1.7.0"
+  @version "1.8.0"
   @source_url "https://github.com/szTheory/accrue"
 
   # Phase 252/253 lane-owned tests. Each file either asserts that no Repo is running
