@@ -72,7 +72,11 @@ test("Phase 234 post-layout served Admin details evidence", async ({ page, sandb
   await waitForLiveView(page);
   const subscriptionImage = captureMode ? await page.screenshot({ fullPage: true }) : undefined;
 
-  const customerLink = page.locator('a[href*="/admin/customers/"]').first();
+  // The customer link lives in the collapsed "Billing and record details" disclosure.
+  const recordDetails = page.locator('details[data-ax-drill-section="provider-record-details"]');
+  await recordDetails.locator("summary").click();
+  await expect(recordDetails).toHaveJSProperty("open", true);
+  const customerLink = recordDetails.locator('a[href*="/admin/customers/"]').first();
   await expect(customerLink).toBeVisible();
   const customerPath = await customerLink.getAttribute("href");
   if (!customerPath) throw new Error("subscription detail did not expose its customer link");
@@ -107,16 +111,16 @@ test("Phase 234 post-layout served Admin details evidence", async ({ page, sandb
   const subscriptionOverflow = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, document: document.documentElement.scrollWidth }));
   expect(subscriptionOverflow.document <= subscriptionOverflow.viewport).toBeTruthy();
   await expect(page.locator(".ax-subscription-detail-page .ax-summary-card")).toBeVisible();
-  // The header carries the lifecycle status badge (the earlier "Subscription is active" sentence was
-  // replaced by the badge and the "Lifecycle state" row in the 2026-10 owner-feedback series).
+  // The header carries the lifecycle status badge; the earlier "Subscription is active" sentence and the
+  // "Lifecycle state" / "Plan / price" / "Amount (MRR)" rows were replaced by the badge plus the compact
+  // "Subscription ID" / "Price ID" / "Quantity" facts in the 2026-12 detail-pattern series.
   await expect(page.locator(".ax-summary-card").getByText("Active", { exact: true })).toBeVisible();
-  await expect(page.getByText("Lifecycle state", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Subscription ID", { exact: true }).first()).toBeVisible();
   // This seeded record has a persisted price identity, but no confirmed amount.
   // Keep those independent facts truthful instead of demanding a missing-price state.
-  const planRow = page.locator(".ax-subscription-detail-page").getByText("Plan / price", { exact: true }).first().locator("xpath=ancestor::*[self::div or self::li or self::tr][1]");
-  await expect(planRow).toContainText("price_basic");
-  const amountRow = page.locator(".ax-subscription-detail-page").getByText("Amount (MRR)", { exact: true }).first().locator("xpath=ancestor::*[self::div or self::li or self::tr][1]");
-  await expect(amountRow).toContainText("Unavailable");
+  const priceRow = page.locator(".ax-subscription-detail-page").getByText("Price ID", { exact: true }).first().locator("xpath=ancestor::*[self::div or self::li or self::tr][1]");
+  await expect(priceRow).toContainText("price_basic");
+  await expect(page.locator(".ax-subscription-detail-page")).not.toContainText(/\$\s?\d/);
   await expect(page.locator(".ax-subscription-detail-page [data-ax-action-band] .ax-button:visible").first()).toBeVisible();
   expect(await page.locator(".ax-subscription-detail-page [data-ax-action-band] .ax-button:visible").first().evaluate((button) => button.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
 
