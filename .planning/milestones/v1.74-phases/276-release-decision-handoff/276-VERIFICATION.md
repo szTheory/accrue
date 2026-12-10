@@ -6,7 +6,6 @@ status: passed
 score: 5/5 must-haves verified
 behavior_unverified: 0
 covered_files:
-  - .planning/REQUIREMENTS.md
   - .planning/phases/273-candidate-lineage-and-source-reconciliation/273-SOURCE-INVENTORY.md
   - .planning/phases/275-exact-candidate-gates-and-blocker-closure/275-EXTERNAL-LIMITS.md
   - .planning/phases/275-exact-candidate-gates-and-blocker-closure/275-HOSTED-EXACT-SHA-EVIDENCE.md
@@ -23,7 +22,7 @@ covered_files:
   - accrue_admin/mix.exs
   - accrue_portal/mix.exs
   - examples/accrue_host/README.md
-covered_digest: "v4:sha256:c812fcc508d65b0092c4735e70d03a18b21e918910bbf0f069997df3c7bc0f1f"
+covered_digest: "v4:sha256:f57b08afb34364c104388caf33495ae1127e3008b686fbdede9181ba5119c1ae"
 candidate_source_sha: 226d936d2e078c78b0a1489c5e1c3682b326b372
 previous_candidate_source_sha: 50b4cb311692796afd7cf7cd95e4c58071b7aed2
 requirements:
