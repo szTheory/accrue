@@ -6,7 +6,7 @@
 // The case list is the tracked accrue_admin/storybook/phase254-visual-cases.json, which only
 // scripts/ci/phase254_selection.mjs project writes and drift-checks against the compiled manifests. Each
 // test title is its case key. Before any pixel is compared the case proves its own determinism (timezone,
-// locale, reduced motion, a fixed clock, loaded Geist faces served byte-identically, no running
+// locale, reduced motion, a fixed clock, the brand font faces the page text really uses loaded and served byte-identically, no running
 // animation, a light/dark surface-token difference) and the identity, money, state and action facts.
 // New cases carry an empty mask allowlist and maxDiffPixels 0 in the call; thresholds stay in the config.
 //
@@ -35,7 +35,6 @@ test.use({ timezoneId: CASES_FILE.determinism.timezone, locale: CASES_FILE.deter
 // --- determinism ---------------------------------------------------------------------------------------
 
 async function prepare(page, { width, theme }) {
-  recordFontResponses(page);
   await page.setViewportSize({ width, height: 900 });
   await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
   // Before navigation: a fixed clock and a cleared time-display preference.
@@ -53,25 +52,89 @@ async function waitForLiveSocket(page) {
 // them shows the fixed-zone en-US text so no capture can see the server-rendered intermediate form.
 async function waitForTimeDisplay(page) {
   await page.waitForFunction(() => {
-    const format = (iso, dateOnly) => new Intl.DateTimeFormat("en-US", {
+    // The shared Timestamp control renders a zone label only when it is not opted out with
+    // data-time-show-zone="false" (the default in the redesigned detail and timeline timestamps).
+    const format = (iso, dateOnly, showZone) => new Intl.DateTimeFormat("en-US", {
       year: "numeric", month: "short", day: "2-digit",
-      ...(dateOnly ? {} : { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZoneName: "short" }),
+      ...(dateOnly ? {} : { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZoneName: showZone ? "short" : undefined }),
       timeZone: "UTC",
     }).format(new Date(iso));
     return [...document.querySelectorAll("[data-time-display]")].every((element) => {
       const time = element.querySelector("time");
-      return !time || time.textContent === format(element.dataset.iso, element.dataset.timeFormat === "date");
+      return !time || time.textContent === format(element.dataset.iso, element.dataset.timeFormat === "date", element.dataset.timeShowZone !== "false");
     });
   }, null, { timeout: 15_000 });
 }
 
-async function assertFonts(page) {
-  const faces = await page.evaluate(async () => {
+// The current Accrue Admin profile's font tokens, read from the committed compiled CSS the pages serve
+// (never from "whatever renders"): the first family of --ax-font-sans / -display / -mono, and the woff2
+// file each @font-face declares for a family.
+function fontContract() {
+  const css = readStatic("accrue_admin.css").toString("utf8");
+  // The tokens are declared once per profile: the Accrue profile rule is the one whose selector carries
+  // data-admin-profile=accrue and whose body sets --ax-font-sans.
+  const profileBlock = [...css.matchAll(/data-admin-profile=["']?accrue["']?\]\{([^}]*)\}/g)].map((match) => match[1]).find((body) => body.includes("--ax-font-sans:"));
+  if (!profileBlock) throw new Error("the committed accrue_admin.css declares no accrue-profile font tokens");
+  const token = (name) => {
+    const match = profileBlock.match(new RegExp(`--ax-font-${name}:\\s*"?([^",;]+)"?`));
+    if (!match) throw new Error(`the accrue profile declares no --ax-font-${name} token`);
+    return match[1].trim();
+  };
+  const files = {};
+  for (const match of css.matchAll(/@font-face\{font-family:([^;]+);[^}]*?src:url\(([^)?]+)(?:\?[^)]*)?\)/g)) {
+    files[match[1].replaceAll('"', "").trim()] = match[2];
+  }
+  return { tokens: { sans: token("sans"), display: token("display"), mono: token("mono") }, files };
+}
+
+// The families the page text is really set in: the first family of each visible text element's computed
+// font-family, plus the declared FontFace status for those families once every pending load settled.
+async function readUsedFonts(page, mode) {
+  return page.evaluate(async (selected) => {
     await document.fonts.ready;
-    return [...document.fonts].filter((face) => face.family.replaceAll('"', "") === "Geist" || face.family.replaceAll('"', "") === "Geist Mono")
-      .map((face) => ({ family: face.family.replaceAll('"', ""), status: face.status }));
-  });
-  expect(faces.map((face) => face.family).sort(), "both Geist faces are declared").toEqual(["Geist", "Geist Mono"]);
+    // A story page also renders Storybook's own chrome (outside the sandbox, in its UI font), which is not
+    // part of any capture: the story scope is the sandbox, the mounted scope is the whole admin page.
+    const story = selected === "story";
+    const scope = story ? document.querySelector(".psb-sandbox") : document.body;
+    const used = {};
+    for (const element of scope.querySelectorAll("*")) {
+      if (element.closest("script,style,noscript,[hidden],[aria-hidden='true']")) continue;
+      if (![...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && (node.nodeValue || "").trim() !== "")) continue;
+      if (!element.checkVisibility({ visibilityProperty: true })) continue;
+      const first = getComputedStyle(element).fontFamily.split(",")[0].replaceAll('"', "").replaceAll("'", "").trim();
+      used[first] = (used[first] || 0) + 1;
+    }
+    const declared = [...document.fonts].map((face) => ({ family: face.family.replaceAll('"', ""), status: face.status }));
+    // The tokens resolve on the same host the surface tokens do: the sandbox for a story, the document
+    // element for a mounted page.
+    const tokenHost = getComputedStyle(story ? scope : document.documentElement);
+    const firstOf = (value) => value.split(",")[0].replaceAll('"', "").replaceAll("'", "").trim();
+    return {
+      used,
+      declared,
+      computed_tokens: {
+        sans: firstOf(tokenHost.getPropertyValue("--ax-font-sans")),
+        display: firstOf(tokenHost.getPropertyValue("--ax-font-display")),
+        mono: firstOf(tokenHost.getPropertyValue("--ax-font-mono")),
+      },
+    };
+  }, mode);
+}
+
+// Fonts: the page's computed tokens are the profile's families, every family its text really uses is a
+// declared brand face reporting "loaded" in document.fonts, body copy is set in the sans face, and the
+// retired Geist families are not what the text is set in.
+async function assertFonts(page, mode) {
+  const contract = fontContract();
+  const { used, declared, computed_tokens: computed } = await readUsedFonts(page, mode);
+  expect(computed, "the page resolves the profile's font tokens to the committed brand families").toEqual(contract.tokens);
+  const brand = new Set(Object.values(contract.tokens));
+  expect(Object.keys(contract.files).sort(), "the committed CSS declares the brand faces").toEqual(expect.arrayContaining([...brand].sort()));
+  const usedBrand = Object.keys(used).filter((family) => brand.has(family)).sort();
+  expect(usedBrand, "the page text is set in the sans brand face").toContain(contract.tokens.sans);
+  expect(Object.keys(used).filter((family) => /^Geist/.test(family)), "no text is set in the retired Geist faces").toEqual([]);
+  const faces = declared.filter((face) => usedBrand.includes(face.family));
+  expect(faces.map((face) => face.family).sort(), "every used brand family has a declared FontFace").toEqual(usedBrand);
   for (const face of faces) expect(face.status, `${face.family} FontFace status`).toBe("loaded");
   return faces;
 }
@@ -86,22 +149,37 @@ function assertThemeTokensDiffer(light, dark) {
   }
 }
 
-// The surface token the theme drives, read in both themes from the same element. Story pages switch the
-// theme with the sandbox dark-shim class, mounted pages with the document data-theme attribute.
+// The surface token the theme drives, read in both themes from the same element. A story page is dark when
+// either its sandbox carries the dark-shim class or Storybook's own `psb:dark` root class (set from the
+// preferred color scheme) is present; both are flipped for the probe and restored exactly. Mounted pages
+// switch with the document data-theme attribute.
 async function readSurfaceTokens(page, mode) {
   return page.evaluate((selected) => {
     const story = selected === "story";
     const host = story ? document.querySelector(".psb-sandbox") : document.documentElement;
+    const root = document.documentElement;
     const read = () => getComputedStyle(host).getPropertyValue("--ax-base").trim().toLowerCase();
-    const isDark = story ? host.classList.contains("ax-theme-dark-shim") : host.dataset.theme === "dark";
+    const original = story
+      ? { shim: host.classList.contains("ax-theme-dark-shim"), storybookDark: root.classList.contains("psb:dark") }
+      : { theme: host.dataset.theme };
+    const isDark = story ? original.shim || original.storybookDark : original.theme === "dark";
     const apply = (dark) => {
-      if (story) host.classList.toggle("ax-theme-dark-shim", dark);
-      else host.dataset.theme = dark ? "dark" : "light";
+      if (story) {
+        host.classList.toggle("ax-theme-dark-shim", dark);
+        root.classList.toggle("psb:dark", dark && original.storybookDark);
+      } else {
+        host.dataset.theme = dark ? "dark" : "light";
+      }
     };
     const current = read();
     apply(!isDark);
     const other = read();
-    apply(isDark);
+    if (story) {
+      host.classList.toggle("ax-theme-dark-shim", original.shim);
+      root.classList.toggle("psb:dark", original.storybookDark);
+    } else {
+      host.dataset.theme = original.theme;
+    }
     return { current, other, restored: read() };
   }, mode);
 }
@@ -137,24 +215,25 @@ async function fetchSha(page, url) {
   return { sha256: sha256(await response.body()), body: await response.body() };
 }
 
-// The font URLs the page really loaded, recorded from its responses (the story CSS and the admin CSS
-// reference them from different mounts, so the spec never guesses a prefix).
-const FONT_RESPONSES = new WeakMap();
-
-function recordFontResponses(page) {
-  const urls = new Set();
-  FONT_RESPONSES.set(page, urls);
-  page.on("response", (response) => {
-    if (response.ok() && /geist-(?:sans|mono)-vf\.woff2$/.test(new URL(response.url()).pathname)) urls.add(response.url());
+// The woff2 URL each @font-face of the served stylesheets declares, keyed by family. The story CSS and the
+// admin CSS reference them from different mounts, so the spec reads the served rules, never a guessed prefix.
+async function declaredFontUrls(page) {
+  return page.evaluate(() => {
+    const urls = {};
+    const visit = (sheet) => {
+      let rules;
+      try { rules = [...sheet.cssRules]; } catch { return; }
+      for (const rule of rules) {
+        if (rule.type === CSSRule.IMPORT_RULE && rule.styleSheet) visit(rule.styleSheet);
+        if (rule.type !== CSSRule.FONT_FACE_RULE) continue;
+        const family = rule.style.getPropertyValue("font-family").replaceAll('"', "").trim();
+        const match = rule.style.getPropertyValue("src").match(/url\(["']?([^"')]+)["']?\)/);
+        if (match) urls[family] = new URL(match[1], sheet.href || document.baseURI).href;
+      }
+    };
+    for (const sheet of document.styleSheets) visit(sheet);
+    return urls;
   });
-}
-
-async function loadedFontUrls(page) {
-  const urls = [...(FONT_RESPONSES.get(page) ?? [])];
-  const sans = urls.filter((url) => url.includes("geist-sans-vf.woff2"));
-  const mono = urls.filter((url) => url.includes("geist-mono-vf.woff2"));
-  if (sans.length !== 1 || mono.length !== 1) throw new Error(`expected exactly one loaded Geist sans and one Geist Mono woff2, saw ${JSON.stringify({ sans, mono })}`);
-  return { sans: sans[0], mono: mono[0] };
 }
 
 async function verifyServedAssets(page, kind) {
@@ -184,12 +263,24 @@ async function verifyServedAssets(page, kind) {
     expect(served.css_sha256, "served accrue_admin.css equals the committed file").toBe(sha256(readStatic("accrue_admin.css")));
     expect(served.js_sha256, "served accrue_admin.js equals the committed file").toBe(sha256(readStatic("accrue_admin.js")));
   }
-  const fontUrls = await loadedFontUrls(page);
-  served.geist_sans_sha256 = (await fetchSha(page, fontUrls.sans)).sha256;
-  served.geist_mono_sha256 = (await fetchSha(page, fontUrls.mono)).sha256;
-  expect(served.geist_sans_sha256, "served Geist sans woff2 equals the committed font").toBe(sha256(readStatic("fonts/geist-sans-vf.woff2")));
-  expect(served.geist_mono_sha256, "served Geist Mono woff2 equals the committed font").toBe(sha256(readStatic("fonts/geist-mono-vf.woff2")));
-  return served;
+  const urls = await declaredFontUrls(page);
+  const contract = fontContract();
+  // The declared Geist faces are still part of the served identity digests the manifest attests.
+  const geist = { geist_sans_sha256: ["Geist", "geist-sans-vf.woff2"], geist_mono_sha256: ["Geist Mono", "geist-mono-vf.woff2"] };
+  for (const [field, [family, file]] of Object.entries(geist)) {
+    if (!urls[family]) throw new Error(`the served stylesheets declare no ${family} face: ${JSON.stringify(urls)}`);
+    served[field] = (await fetchSha(page, urls[family])).sha256;
+    expect(served[field], `served ${family} woff2 equals the committed font`).toBe(sha256(readStatic(`fonts/${file}`)));
+  }
+  // The brand faces the page text really uses, served byte-identically to the committed files.
+  const brandFonts = {};
+  for (const family of new Set(Object.values(contract.tokens))) {
+    if (!urls[family]) throw new Error(`the served stylesheets declare no ${family} face: ${JSON.stringify(urls)}`);
+    const digest = (await fetchSha(page, urls[family])).sha256;
+    expect(digest, `served ${family} woff2 equals the committed font`).toBe(sha256(readStatic(`fonts/${contract.files[family]}`)));
+    brandFonts[family] = digest;
+  }
+  return { served, brandFonts };
 }
 
 // --- content assertions (identity, money, state, actions) -----------------------------------------------
@@ -204,11 +295,18 @@ function visibleText(scope, text, exact) {
   return scope.getByText(text, { exact }).filter({ visible: true }).first();
 }
 
+// Money is never invented: an amount fact with rendered_money false states that the surface renders no
+// currency amount at all, so its text must not contain one. Shared with the control below.
+const CURRENCY_AMOUNT_RE = /[¥$€£]\s?\d|\b\d{1,3}(?:,\d{3})+(?:\.\d{2})?\b|\b\d+\.\d{2}\b/;
+
 async function assertContent(scope, expected) {
   for (const text of expected.identity.texts) {
     await expect(visibleText(scope, text, false), `identity ${text} is visible`).toBeVisible();
   }
   await expect(visibleText(scope, expected.amount.text, false), `amount caveat "${expected.amount.text}" is visible`).toBeVisible();
+  if (expected.amount.rendered_money === false) {
+    expect(await scope.innerText(), "no currency amount is rendered or invented").not.toMatch(CURRENCY_AMOUNT_RE);
+  }
   await expect(visibleText(scope, expected.status.text, true), `status ${expected.status.text} is visible`).toBeVisible();
   for (const text of expected.status.also) {
     await expect(visibleText(scope, text, false), `state fact ${text} is visible`).toBeVisible();
@@ -256,13 +354,13 @@ async function runStoryCase(page, testCase) {
   await waitForLiveSocket(page);
   await applyStoryTheme(page, testCase.theme);
   await waitForTimeDisplay(page);
-  const fonts = await assertFonts(page);
+  const fonts = await assertFonts(page, "story");
   expect(await page.evaluate(() => window.innerWidth), "the viewport is the case width").toBe(testCase.width);
-  const served = await verifyServedAssets(page, "story");
+  const { served, brandFonts } = await verifyServedAssets(page, "story");
   const tokens = await assertThemeApplied(page, "story", testCase.theme);
   await assertNoAnimations(page);
   await assertContent(target, testCase.expected);
-  writeIdentity(testCase, page, served, { fonts, surface_tokens: tokens });
+  writeIdentity(testCase, page, served, { fonts, brand_fonts: brandFonts, surface_tokens: tokens });
   await expect(target).toHaveScreenshot(`${testCase.key}.png`, { maxDiffPixels: 0, mask: [] });
 }
 
@@ -293,26 +391,31 @@ async function runMountedCase(page, request, testCase) {
   await applyMountedTheme(page, testCase.theme);
   await hideCaptureOnlyChrome(page);
   await waitForTimeDisplay(page);
-  const fonts = await assertFonts(page);
+  const fonts = await assertFonts(page, "mounted");
   expect(await page.evaluate(() => window.innerWidth), "the viewport is the case width").toBe(testCase.width);
-  const served = await verifyServedAssets(page, "mounted");
+  const { served, brandFonts } = await verifyServedAssets(page, "mounted");
   const tokens = await assertThemeApplied(page, "mounted", testCase.theme);
 
   let target;
   if (testCase.variation_id === "review-open") {
     target = await openReviewDrawer(page);
   } else {
+    // Disclosures render closed; the capture opens one from the keyboard, as an operator would, which also
+    // leaves the summary keyboard-focused with its focus ring.
     target = page.locator(fixture.disclosure_target);
-    await expect(target, "the disclosure is open").toHaveJSProperty("open", true);
+    await expect(target, "the disclosure starts closed").toHaveJSProperty("open", false);
     await target.locator("summary").focus();
     await expect(target.locator("summary"), "the summary is keyboard-focused").toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(target, "the disclosure opens from the keyboard").toHaveJSProperty("open", true);
+    await expect(target.locator("summary"), "the summary keeps keyboard focus after opening").toBeFocused();
     expect(await target.locator("summary").evaluate((element) => element.matches(":focus-visible")), "the summary shows its focus ring").toBe(true);
   }
   await expect(target).toBeVisible();
   await assertNoAnimations(page);
   const scope = testCase.expected.scope === "target" ? target : page.locator("#main-content");
   await assertContent(scope, testCase.expected);
-  writeIdentity(testCase, page, served, { fonts, surface_tokens: tokens, mounted_target: testCase.target });
+  writeIdentity(testCase, page, served, { fonts, brand_fonts: brandFonts, surface_tokens: tokens, mounted_target: testCase.target });
   await expect(target).toHaveScreenshot(`${testCase.key}.png`, { maxDiffPixels: 0, mask: [] });
 }
 
@@ -344,6 +447,9 @@ test("A4 control: equal surface tokens are rejected and different ones accepted"
   const tokens = await readSurfaceTokens(page, "story");
   expect(() => assertThemeTokensDiffer(tokens.current, tokens.other), "the real light and dark tokens differ").not.toThrow();
   expect(() => assertThemeTokensDiffer(tokens.current, tokens.current), "positive control: identical tokens are rejected").toThrow(/resolve the same value/);
+  // The no-invented-money guard rejects a rendered amount and accepts a Price ID row.
+  for (const rendered of ["$42.50", "\u00a542,500", "Total 1,250.00"]) expect(rendered, `positive control: ${rendered} is a currency amount`).toMatch(CURRENCY_AMOUNT_RE);
+  for (const plain of ["Price ID price_1R5vK8mT6nP2xQ4cL9hB", "Quantity 12", "Oct 24, 2026, 12:00:00 PM"]) expect(plain, `${plain} is not a currency amount`).not.toMatch(CURRENCY_AMOUNT_RE);
 });
 
 for (const testCase of CASES_FILE.cases) {

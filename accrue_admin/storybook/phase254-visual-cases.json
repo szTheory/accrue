@@ -55,8 +55,8 @@
     "status_label": "Active",
     "route_template": "/billing/subscriptions/:id",
     "review_target": "#subscription-action-drawer aside[role=\"dialog\"]",
-    "disclosure_target": "[data-ax-drill-section=\"dunning-recovery\"]",
-    "disclosure_title": "Dunning & recovery"
+    "disclosure_target": "[data-ax-drill-section=\"tax-compliance\"]",
+    "disclosure_title": "Tax settings"
   },
   "design_capture_keys": [
     "phase254-collection-multiple_rows-w1280-dark",
@@ -115,8 +115,8 @@
         },
         "actions": [
           {
-            "role": "textbox",
-            "name": "Search subscriptions"
+            "role": "searchbox",
+            "name": "Search"
           }
         ]
       }
@@ -159,8 +159,8 @@
         },
         "actions": [
           {
-            "role": "textbox",
-            "name": "Search subscriptions"
+            "role": "searchbox",
+            "name": "Search"
           }
         ]
       }
@@ -203,8 +203,8 @@
         },
         "actions": [
           {
-            "role": "textbox",
-            "name": "Search subscriptions"
+            "role": "searchbox",
+            "name": "Search"
           }
         ]
       }
@@ -247,8 +247,8 @@
         },
         "actions": [
           {
-            "role": "textbox",
-            "name": "Search subscriptions"
+            "role": "searchbox",
+            "name": "Search"
           }
         ]
       }
@@ -436,7 +436,7 @@
       "variation_id": "disclosure-focus",
       "state": "focus-visible",
       "route": "/billing/subscriptions/:id",
-      "target": "[data-ax-drill-section=\"dunning-recovery\"]",
+      "target": "[data-ax-drill-section=\"tax-compliance\"]",
       "width": 1280,
       "theme": "dark",
       "depends_on": [],
@@ -450,7 +450,8 @@
           "subscription_id": "19100000-0000-4000-8000-000000000002"
         },
         "amount": {
-          "text": "Charge amount unavailable"
+          "text": "Price ID",
+          "rendered_money": false
         },
         "status": {
           "text": "Active",
@@ -458,8 +459,8 @@
         },
         "actions": [
           {
-            "selector": "[data-ax-drill-section=\"dunning-recovery\"] > summary",
-            "text": "Dunning & recovery"
+            "selector": "[data-ax-drill-section=\"tax-compliance\"] > summary",
+            "text": "Tax settings"
           }
         ]
       }
@@ -471,7 +472,7 @@
       "variation_id": "disclosure-focus",
       "state": "focus-visible",
       "route": "/billing/subscriptions/:id",
-      "target": "[data-ax-drill-section=\"dunning-recovery\"]",
+      "target": "[data-ax-drill-section=\"tax-compliance\"]",
       "width": 1280,
       "theme": "light",
       "depends_on": [],
@@ -485,7 +486,8 @@
           "subscription_id": "19100000-0000-4000-8000-000000000002"
         },
         "amount": {
-          "text": "Charge amount unavailable"
+          "text": "Price ID",
+          "rendered_money": false
         },
         "status": {
           "text": "Active",
@@ -493,8 +495,8 @@
         },
         "actions": [
           {
-            "selector": "[data-ax-drill-section=\"dunning-recovery\"] > summary",
-            "text": "Dunning & recovery"
+            "selector": "[data-ax-drill-section=\"tax-compliance\"] > summary",
+            "text": "Tax settings"
           }
         ]
       }
@@ -506,7 +508,7 @@
       "variation_id": "disclosure-focus",
       "state": "focus-visible",
       "route": "/billing/subscriptions/:id",
-      "target": "[data-ax-drill-section=\"dunning-recovery\"]",
+      "target": "[data-ax-drill-section=\"tax-compliance\"]",
       "width": 320,
       "theme": "dark",
       "depends_on": [],
@@ -520,7 +522,8 @@
           "subscription_id": "19100000-0000-4000-8000-000000000002"
         },
         "amount": {
-          "text": "Charge amount unavailable"
+          "text": "Price ID",
+          "rendered_money": false
         },
         "status": {
           "text": "Active",
@@ -528,8 +531,8 @@
         },
         "actions": [
           {
-            "selector": "[data-ax-drill-section=\"dunning-recovery\"] > summary",
-            "text": "Dunning & recovery"
+            "selector": "[data-ax-drill-section=\"tax-compliance\"] > summary",
+            "text": "Tax settings"
           }
         ]
       }
@@ -541,7 +544,7 @@
       "variation_id": "disclosure-focus",
       "state": "focus-visible",
       "route": "/billing/subscriptions/:id",
-      "target": "[data-ax-drill-section=\"dunning-recovery\"]",
+      "target": "[data-ax-drill-section=\"tax-compliance\"]",
       "width": 320,
       "theme": "light",
       "depends_on": [],
@@ -555,7 +558,8 @@
           "subscription_id": "19100000-0000-4000-8000-000000000002"
         },
         "amount": {
-          "text": "Charge amount unavailable"
+          "text": "Price ID",
+          "rendered_money": false
         },
         "status": {
           "text": "Active",
@@ -563,8 +567,8 @@
         },
         "actions": [
           {
-            "selector": "[data-ax-drill-section=\"dunning-recovery\"] > summary",
-            "text": "Dunning & recovery"
+            "selector": "[data-ax-drill-section=\"tax-compliance\"] > summary",
+            "text": "Tax settings"
           }
         ]
       }
@@ -599,7 +603,7 @@
         "actions": [
           {
             "role": "button",
-            "name": "Confirm Cancel immediately"
+            "name": "Cancel subscription now"
           },
           {
             "role": "button",
@@ -638,7 +642,7 @@
         "actions": [
           {
             "role": "button",
-            "name": "Confirm Cancel immediately"
+            "name": "Cancel subscription now"
           },
           {
             "role": "button",
@@ -677,7 +681,7 @@
         "actions": [
           {
             "role": "button",
-            "name": "Confirm Cancel immediately"
+            "name": "Cancel subscription now"
           },
           {
             "role": "button",
@@ -716,7 +720,7 @@
         "actions": [
           {
             "role": "button",
-            "name": "Confirm Cancel immediately"
+            "name": "Cancel subscription now"
           },
           {
             "role": "button",
@@ -755,7 +759,8 @@
           "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457"
         },
         "amount": {
-          "text": "Charge amount unavailable"
+          "text": "Price ID",
+          "rendered_money": false
         },
         "status": {
           "text": "Active",
@@ -803,7 +808,8 @@
           "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457"
         },
         "amount": {
-          "text": "Charge amount unavailable"
+          "text": "Price ID",
+          "rendered_money": false
         },
         "status": {
           "text": "Active",
@@ -851,7 +857,8 @@
           "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457"
         },
         "amount": {
-          "text": "Charge amount unavailable"
+          "text": "Price ID",
+          "rendered_money": false
         },
         "status": {
           "text": "Active",
@@ -899,7 +906,8 @@
           "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457"
         },
         "amount": {
-          "text": "Charge amount unavailable"
+          "text": "Price ID",
+          "rendered_money": false
         },
         "status": {
           "text": "Active",
@@ -947,13 +955,12 @@
           "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457"
         },
         "amount": {
-          "text": "Charge amount unavailable"
+          "text": "Unavailable"
         },
         "status": {
           "text": "Active",
           "also": [
-            "Renewal date unavailable",
-            "Price unavailable"
+            "Check the billing provider before confirming the price or renewal date."
           ]
         },
         "actions": [
@@ -998,13 +1005,12 @@
           "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457"
         },
         "amount": {
-          "text": "Charge amount unavailable"
+          "text": "Unavailable"
         },
         "status": {
           "text": "Active",
           "also": [
-            "Renewal date unavailable",
-            "Price unavailable"
+            "Check the billing provider before confirming the price or renewal date."
           ]
         },
         "actions": [
@@ -1049,13 +1055,12 @@
           "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457"
         },
         "amount": {
-          "text": "Charge amount unavailable"
+          "text": "Unavailable"
         },
         "status": {
           "text": "Active",
           "also": [
-            "Renewal date unavailable",
-            "Price unavailable"
+            "Check the billing provider before confirming the price or renewal date."
           ]
         },
         "actions": [
@@ -1100,13 +1105,12 @@
           "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457"
         },
         "amount": {
-          "text": "Charge amount unavailable"
+          "text": "Unavailable"
         },
         "status": {
           "text": "Active",
           "also": [
-            "Renewal date unavailable",
-            "Price unavailable"
+            "Check the billing provider before confirming the price or renewal date."
           ]
         },
         "actions": [
@@ -1160,7 +1164,7 @@
         "actions": [
           {
             "role": "button",
-            "name": "Confirm Cancel immediately"
+            "name": "Cancel subscription now"
           },
           {
             "role": "button",
@@ -1208,7 +1212,7 @@
         "actions": [
           {
             "role": "button",
-            "name": "Confirm Cancel immediately"
+            "name": "Cancel subscription now"
           },
           {
             "role": "button",
@@ -1256,7 +1260,7 @@
         "actions": [
           {
             "role": "button",
-            "name": "Confirm Cancel immediately"
+            "name": "Cancel subscription now"
           },
           {
             "role": "button",
@@ -1304,7 +1308,7 @@
         "actions": [
           {
             "role": "button",
-            "name": "Confirm Cancel immediately"
+            "name": "Cancel subscription now"
           },
           {
             "role": "button",
@@ -1343,12 +1347,13 @@
           "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457"
         },
         "amount": {
-          "text": "Charge amount unavailable"
+          "text": "Price ID",
+          "rendered_money": false
         },
         "status": {
-          "text": "Active",
+          "text": "Cancellation scheduled",
           "also": [
-            "Scheduled for"
+            "Ends on"
           ]
         },
         "actions": [
@@ -1358,7 +1363,7 @@
           },
           {
             "role": "button",
-            "name": "Change renewal for subscription sub_1R6xK9pQ3vM2aT7cW8hN"
+            "name": "Resume subscription for subscription sub_1R6xK9pQ3vM2aT7cW8hN"
           }
         ]
       }
@@ -1393,12 +1398,13 @@
           "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457"
         },
         "amount": {
-          "text": "Charge amount unavailable"
+          "text": "Price ID",
+          "rendered_money": false
         },
         "status": {
-          "text": "Active",
+          "text": "Cancellation scheduled",
           "also": [
-            "Scheduled for"
+            "Ends on"
           ]
         },
         "actions": [
@@ -1408,7 +1414,7 @@
           },
           {
             "role": "button",
-            "name": "Change renewal for subscription sub_1R6xK9pQ3vM2aT7cW8hN"
+            "name": "Resume subscription for subscription sub_1R6xK9pQ3vM2aT7cW8hN"
           }
         ]
       }
@@ -1443,12 +1449,13 @@
           "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457"
         },
         "amount": {
-          "text": "Charge amount unavailable"
+          "text": "Price ID",
+          "rendered_money": false
         },
         "status": {
-          "text": "Active",
+          "text": "Cancellation scheduled",
           "also": [
-            "Scheduled for"
+            "Ends on"
           ]
         },
         "actions": [
@@ -1458,7 +1465,7 @@
           },
           {
             "role": "button",
-            "name": "Change renewal for subscription sub_1R6xK9pQ3vM2aT7cW8hN"
+            "name": "Resume subscription for subscription sub_1R6xK9pQ3vM2aT7cW8hN"
           }
         ]
       }
@@ -1493,12 +1500,13 @@
           "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457"
         },
         "amount": {
-          "text": "Charge amount unavailable"
+          "text": "Price ID",
+          "rendered_money": false
         },
         "status": {
-          "text": "Active",
+          "text": "Cancellation scheduled",
           "also": [
-            "Scheduled for"
+            "Ends on"
           ]
         },
         "actions": [
@@ -1508,7 +1516,7 @@
           },
           {
             "role": "button",
-            "name": "Change renewal for subscription sub_1R6xK9pQ3vM2aT7cW8hN"
+            "name": "Resume subscription for subscription sub_1R6xK9pQ3vM2aT7cW8hN"
           }
         ]
       }

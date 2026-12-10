@@ -369,8 +369,12 @@ export const MOUNTED_FIXTURE = Object.freeze({
   // The dialog panel only: the drawer wrapper also holds a full-viewport backdrop that blurs the page behind it,
   // and that page shows period dates stamped at seed time.
   review_target: "#subscription-action-drawer aside[role=\"dialog\"]",
-  disclosure_target: "[data-ax-drill-section=\"dunning-recovery\"]",
-  disclosure_title: "Dunning & recovery",
+  // The detail page's disclosures are closed by default and only exist for the facts they hold (the
+  // payment-recovery block is a plain section shown for an active dunning campaign only). The capture opens
+  // "Tax settings" from the keyboard: its content is static (no seed-time dates) and its summary is the
+  // focus target.
+  disclosure_target: "[data-ax-drill-section=\"tax-compliance\"]",
+  disclosure_title: "Tax settings",
 });
 
 // What each visible state must show before its pixels are compared. Money is never invented: every
@@ -378,14 +382,13 @@ export const MOUNTED_FIXTURE = Object.freeze({
 // Accessible names of the primary actions carry the processor subscription id (the production aria-label).
 const PAGE_ACTIONS = Object.freeze({
   active: (id) => [{ role: "button", name: `Change plan for subscription ${id}` }, { role: "button", name: `Cancel renewal for subscription ${id}` }],
-  // A scheduled cancellation replaces "Cancel renewal" with a menu-only "Resume subscription"; the
-  // always-visible change control of the renewal row states the scheduled state's action instead.
-  scheduled_cancellation: (id) => [{ role: "button", name: `Change plan for subscription ${id}` }, { role: "button", name: `Change renewal for subscription ${id}` }],
+  // A scheduled cancellation replaces "Cancel renewal" with a visible "Resume subscription" action.
+  scheduled_cancellation: (id) => [{ role: "button", name: `Change plan for subscription ${id}` }, { role: "button", name: `Resume subscription for subscription ${id}` }],
   incomplete_evidence: (id) => [{ role: "button", name: `Change plan for subscription ${id}` }, { role: "button", name: `Cancel renewal for subscription ${id}` }],
-  review_cancel_now: () => [{ role: "button", name: "Confirm Cancel immediately" }, { role: "button", name: "Back to subscription" }],
+  review_cancel_now: () => [{ role: "button", name: "Cancel subscription now" }, { role: "button", name: "Back to subscription" }],
 });
 const COLLECTION_ACTIONS = Object.freeze({
-  multiple_rows: [{ role: "textbox", name: "Search subscriptions" }],
+  multiple_rows: [{ role: "searchbox", name: "Search" }],
   partial_cursor_error: [{ role: "button", name: "Retry loading remaining rows" }],
 });
 
@@ -393,19 +396,27 @@ export function visualCaseKey(tier, variation, width, theme) {
   return `phase254-${tier}-${variation}-w${width}-${theme}`;
 }
 
+// The redesigned detail page states the price by its provider Price ID and the quantity and renders no
+// charge amount at all, so money is never invented there: the fact is the visible Price ID row with
+// rendered_money false, which the visual spec backs with a no-currency-amount assertion. The evidence-gap
+// state shows its price as "Unavailable"; the cancel review keeps its explicit "no estimate" caveat.
 function storyAmount(variation) {
   if (variation === "review_cancel_now") return { text: "Unavailable; no estimate is shown." };
-  if (VISUAL_PAGE_VARIATIONS.includes(variation)) return { text: "Charge amount unavailable" };
+  if (variation === "incomplete_evidence") return { text: "Unavailable" };
+  if (VISUAL_PAGE_VARIATIONS.includes(variation)) return { text: "Price ID", rendered_money: false };
   return { text: "Amount unavailable" };
 }
 
 const STATUS_ALSO = Object.freeze({
-  scheduled_cancellation: ["Scheduled for"],
-  incomplete_evidence: ["Renewal date unavailable", "Price unavailable"],
+  scheduled_cancellation: ["Ends on"],
+  incomplete_evidence: ["Check the billing provider before confirming the price or renewal date."],
 });
 
+// The status badge of a scheduled cancellation reads its own state rather than "Active".
+const STATUS_TEXT = Object.freeze({ scheduled_cancellation: "Cancellation scheduled" });
+
 function storyStatus(entry, variation) {
-  return { text: entry.expected.status === "active" ? "Active" : String(entry.expected.status), also: [...(STATUS_ALSO[variation] ?? [])] };
+  return { text: STATUS_TEXT[variation] ?? (entry.expected.status === "active" ? "Active" : String(entry.expected.status)), also: [...(STATUS_ALSO[variation] ?? [])] };
 }
 
 export function buildVisualCases({ manifest, a4 = "story-routes", probeError = null }) {
@@ -490,10 +501,10 @@ export function buildVisualCases({ manifest, a4 = "story-routes", probeError = n
           expected: {
             scope: review ? "target" : "main",
             identity: { texts: [MOUNTED_FIXTURE.customer_name, MOUNTED_FIXTURE.processor_id], subscription_id: MOUNTED_FIXTURE.subscription_id },
-            amount: { text: review ? "Unavailable; no estimate is shown." : "Charge amount unavailable" },
+            amount: review ? { text: "Unavailable; no estimate is shown." } : { text: "Price ID", rendered_money: false },
             status: { text: MOUNTED_FIXTURE.status_label, also: [] },
             actions: review
-              ? [{ role: "button", name: "Confirm Cancel immediately" }, { role: "button", name: "Back to subscription" }]
+              ? [{ role: "button", name: "Cancel subscription now" }, { role: "button", name: "Back to subscription" }]
               : [{ selector: MOUNTED_FIXTURE.disclosure_target + " > summary", text: MOUNTED_FIXTURE.disclosure_title }],
           },
         });

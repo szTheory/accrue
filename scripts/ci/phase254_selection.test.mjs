@@ -656,7 +656,10 @@ test("every case states identity, amount, status and actions, and no case is exp
   const file = visualFile();
   for (const item of file.cases) {
     assert.ok(item.expected.identity.texts.length >= 2, item.key);
-    assert.match(item.expected.amount.text, /nav?ailable|Unavailable/i, `${item.key}: money is stated as unavailable, never invented`);
+    // Money is either stated as unavailable, or the page renders no amount at all (rendered_money false: only
+    // the Price ID row is shown and the visual spec asserts no currency amount is rendered).
+    if (item.expected.amount.rendered_money === false) assert.equal(item.expected.amount.text, "Price ID", `${item.key}: a no-money fact names the Price ID row`);
+    else assert.match(item.expected.amount.text, /nav?ailable|Unavailable/i, `${item.key}: money is stated as unavailable, never invented`);
     assert.ok(item.expected.status.text, item.key);
     assert.ok(item.expected.actions.length >= 1, item.key);
     assert.doesNotMatch(JSON.stringify(item.expected), /\$\s?\d/, item.key);
