@@ -36,10 +36,10 @@
       ],
       "original": "mint once, after corrections",
       "amended": [
-        "41682891880"
+        "48471846309"
       ],
       "owner_decision": "Why do I have to authorize all these little freaking things? Unless it's particularly controversial or there's big implications in terms of, yeah, you can go ahead and do it. And please remember this going forward. Don't waste my time.",
-      "rationale": "The owner-approved additional Linux mint re-attests the existing visual identities after the approved CSS focus and overflow corrections. The stability proof passed; 20 Phase 254 case PNGs changed under A11Y-254-28, no Phase 211 PNG changed, and the subscriptions list PNGs stayed byte-identical.",
+      "rationale": "The owner-approved additional Linux mint re-attests the existing visual identities after the approved CSS focus and overflow corrections. The stability proof passed; 20 Phase 254 case PNGs changed under A11Y-254-28, no Phase 211 PNG changed, and the subscriptions list PNGs stayed byte-identical. v1.74 re-mint: after the v1.69-v1.73 admin redesign (Accrue profile, new fonts, detail/collection layout, 24px target-size CSS, fixed-instant mounted fixtures) every committed visual identity was re-minted on the Linux runner by AccrueAdmin Browser UAT workflow_dispatch run 48471846309 (Mint visual baselines job, success) on 637dcf850da2669ca606826d1418244b3a19474d and committed in b18ce28ba; it supersedes mint 41682891880, so the committed manifest now carries the single mint run 48471846309. The attempt-1 pull_request Browser UAT run 48575462083 on 2f8e04260deff96a36106d564fe203fa2e359c80 passed the identity manifest check and the visual regression gate. The design review re-attestation of the 16 captures and its owner decision for the changed baselines are recorded in 254-DESIGN-REVIEW.json (confirmation_evidence, ENV-254-01).",
       "owner_ack": {
         "date": "2026-10-28",
         "status": "owner-accepted at plan time"

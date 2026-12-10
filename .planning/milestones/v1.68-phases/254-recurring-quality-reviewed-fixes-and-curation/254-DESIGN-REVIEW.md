@@ -4,18 +4,18 @@
 
 **Stage:** confirmed
 **Source commit:** `0af17ff1385c544800334fedd715fc08d10c8d1c`
-**Fix commit:** `2fdcce93ea823c9189a2b809b0b6cc2716a57682`
+**Fix commit:** `637dcf850da2669ca606826d1418244b3a19474d`
 **Scoring:** none. No aesthetic score is recorded (D-03, D-31); every cell is a source-bound claim or a mechanical result.
 
 ## Assets
 
 | Asset | Path | sha256 |
 |-------|------|--------|
-| app_css | `accrue_admin/assets/css/app.css` | `54c90f1385b1194b632deee3a3b6a04ef3627de1ce67be6554af4267b4c82f50` |
-| theme_css | `accrue_admin/assets/css/theme.css` | `fbf78dee8fb3982b2157f1db8a4be9c16f6b6fe83ef5b6ce89bc7527db602bc7` |
-| accrue_admin_css | `accrue_admin/priv/static/accrue_admin.css` | `224310589c921584f186eca9603bca582aa9e03669dcff2fb1094f2baec1b529` |
-| storybook_css | `accrue_admin/priv/static/storybook.css` | `1304d7446f3b3c0da37c8dcd4e9a0066bc892de584568815211bac889a04ed0b` |
-| served_css_route | `css-75e87982ade1fb03aed56b2c03d5c478` | md5 of accrue_admin.css |
+| app_css | `accrue_admin/assets/css/app.css` | `9dc767462c9e6442567c6ea246eac670fa10023e2911be4db3230fcbd4147375` |
+| theme_css | `accrue_admin/assets/css/theme.css` | `dc4a9d4d56285211737c97a4c3fd064b5153d3b569b7ab5e851643a1a5abecff` |
+| accrue_admin_css | `accrue_admin/priv/static/accrue_admin.css` | `6438ada6e460bf911970b02a8cd20c6f006ac2ad253a291fc243213c59b0ae85` |
+| storybook_css | `accrue_admin/priv/static/storybook.css` | `9e378f96d160deea1ebf01790fa1e01cda5e7b00b3033e081d8a9ffc78bd9597` |
+| served_css_route | `css-39062d77a51040c988855658607e3d1e` | md5 of accrue_admin.css |
 
 ## Rubric verdicts
 
@@ -33,22 +33,22 @@
 
 | Id | Key | Sourcing | State | Width | Theme | Route | png sha256 | Pass |
 |----|-----|----------|-------|-------|-------|-------|------------|------|
-| CAP-254-01 | `phase254-collection-multiple_rows-w320-light` | story | settled | 320 | light | `/billing/dev/storybook/iframe/groups/subscriptions_collection?variation_id=multiple_rows` | `1dc7c510e4831cc0d749f18de93907713834f6766d92fcd9590212b017965f09` | true |
-| CAP-254-02 | `phase254-collection-multiple_rows-w320-dark` | story | settled | 320 | dark | `/billing/dev/storybook/iframe/groups/subscriptions_collection?variation_id=multiple_rows` | `959c164a0a77a7767f7058ccfc7b73946dd056a4865cfecdf9d5a89d8864170f` | true |
-| CAP-254-03 | `phase254-collection-multiple_rows-w1280-light` | story | settled | 1280 | light | `/billing/dev/storybook/iframe/groups/subscriptions_collection?variation_id=multiple_rows` | `bccdcb53b1f0408c20609636a6a26a5f1dc6150f5d6ee41e4c8a32e3a66254ff` | true |
-| CAP-254-04 | `phase254-collection-multiple_rows-w1280-dark` | story | settled | 1280 | dark | `/billing/dev/storybook/iframe/groups/subscriptions_collection?variation_id=multiple_rows` | `ed0a85427395613238a3b9dc16408ea0def34b867fdddd23c40040e46e9c8bb0` | true |
-| CAP-254-05 | `phase254-page-active-w320-light` | story | settled | 320 | light | `/billing/dev/storybook/pages/subscription?tab=active` | `35e2bedfe21fdf19eb8c0eb882372dcd97ad5de65864bb226cc452127315a671` | true |
-| CAP-254-06 | `phase254-page-active-w320-dark` | story | settled | 320 | dark | `/billing/dev/storybook/pages/subscription?tab=active` | `15e94e320e0530d63ab07b17470b983c71f77b744998ddf98d615b8abfa093dc` | true |
-| CAP-254-07 | `phase254-page-active-w1280-light` | story | settled | 1280 | light | `/billing/dev/storybook/pages/subscription?tab=active` | `641c453a220ee66d970e0b4b02e953381396e813bf5b1c22466e9c1351369b5c` | true |
-| CAP-254-08 | `phase254-page-active-w1280-dark` | story | settled | 1280 | dark | `/billing/dev/storybook/pages/subscription?tab=active` | `8925ec1dc64a9c7840d0ecb25fc45a2f0487e66c1eb149dc8f70e08c5a01ac5c` | true |
-| CAP-254-09 | `phase254-mounted-review-open-w320-light` | mounted | review-open | 320 | light | `/billing/subscriptions/:id` | `86de6e9a60a08bc3bcb43ab575eb89b9d0db4d39913988f4e3d32a3bb24f3ffa` | true |
-| CAP-254-10 | `phase254-mounted-review-open-w320-dark` | mounted | review-open | 320 | dark | `/billing/subscriptions/:id` | `ab8f098afda0b11847bbc396d0a2fe9c674182624bc0781c4b931f42d8d9cfa8` | true |
-| CAP-254-11 | `phase254-mounted-review-open-w1280-light` | mounted | review-open | 1280 | light | `/billing/subscriptions/:id` | `601b0a57b97ebda9d2db753c35ee2186d898d38c0c244aa9b21f77e0271d8ac9` | true |
-| CAP-254-12 | `phase254-mounted-review-open-w1280-dark` | mounted | review-open | 1280 | dark | `/billing/subscriptions/:id` | `61fd336dc7e5fa9deceed729e77e882e86a200918f74b7faa1e54ea22ffa0235` | true |
-| CAP-254-13 | `phase254-mounted-disclosure-focus-w320-light` | mounted | focus-visible | 320 | light | `/billing/subscriptions/:id` | `4019a344cc23c77c5a59d16f5fc2a1d10a004d8f2b55639d1fa0dd7dc7c6352f` | true |
-| CAP-254-14 | `phase254-mounted-disclosure-focus-w320-dark` | mounted | focus-visible | 320 | dark | `/billing/subscriptions/:id` | `7addaffb6615f6d8d0b81c74b8abfc032842a974c7dd6105df6bfbda06a03265` | true |
-| CAP-254-15 | `phase254-mounted-disclosure-focus-w1280-light` | mounted | focus-visible | 1280 | light | `/billing/subscriptions/:id` | `da306e236a81382c7e2dfbd698983ceaeeeb103c7afb050c6d357c382dc542e8` | true |
-| CAP-254-16 | `phase254-mounted-disclosure-focus-w1280-dark` | mounted | focus-visible | 1280 | dark | `/billing/subscriptions/:id` | `c08b85b9a6018afa9cbd6ebab6b7e35cbe7965aaeb1f34917fb1fc8c296fd518` | true |
+| CAP-254-01 | `phase254-collection-multiple_rows-w320-light` | story | settled | 320 | light | `/billing/dev/storybook/iframe/groups/subscriptions_collection?variation_id=multiple_rows` | `993ad756cb05a2f2d06f5395fc6a94ac7c775b09667955933246cb7d6bc37422` | true |
+| CAP-254-02 | `phase254-collection-multiple_rows-w320-dark` | story | settled | 320 | dark | `/billing/dev/storybook/iframe/groups/subscriptions_collection?variation_id=multiple_rows` | `f3f7cbb7a9133eaed66d512f7c7eced8c7b9fd7de3342477b3fd558e8b4ef4ac` | true |
+| CAP-254-03 | `phase254-collection-multiple_rows-w1280-light` | story | settled | 1280 | light | `/billing/dev/storybook/iframe/groups/subscriptions_collection?variation_id=multiple_rows` | `9bfcefe8d574bef64e5d5679ed2cf2bcbc8ab028e787442d93d0a711b499ce79` | true |
+| CAP-254-04 | `phase254-collection-multiple_rows-w1280-dark` | story | settled | 1280 | dark | `/billing/dev/storybook/iframe/groups/subscriptions_collection?variation_id=multiple_rows` | `3696cdb151603c36910416db2d3a5444590136be3b30549667ae03afc53a6e43` | true |
+| CAP-254-05 | `phase254-page-active-w320-light` | story | settled | 320 | light | `/billing/dev/storybook/pages/subscription?tab=active` | `ad7f7c0e6f804af659c7493273019597d485eec6b88e7d11f752609f628b7a2e` | true |
+| CAP-254-06 | `phase254-page-active-w320-dark` | story | settled | 320 | dark | `/billing/dev/storybook/pages/subscription?tab=active` | `b99a5ad101c33e8f24b26ac2559a2888640829e7b6f57424d9280eb1e0d8ce37` | true |
+| CAP-254-07 | `phase254-page-active-w1280-light` | story | settled | 1280 | light | `/billing/dev/storybook/pages/subscription?tab=active` | `05ca3ed72885936614a35e98a06bf07175663346ce76cfebd3ef3a5e1d0eb5ae` | true |
+| CAP-254-08 | `phase254-page-active-w1280-dark` | story | settled | 1280 | dark | `/billing/dev/storybook/pages/subscription?tab=active` | `ea2863a20bbc32ad6779633268ce7666fd33e24d7b4fe13991d6eddab48544f5` | true |
+| CAP-254-09 | `phase254-mounted-review-open-w320-light` | mounted | review-open | 320 | light | `/billing/subscriptions/:id` | `4c6f9220bef28dae378afe9f891dd4616d746044899b48e5386c0ade1ea4d3c1` | true |
+| CAP-254-10 | `phase254-mounted-review-open-w320-dark` | mounted | review-open | 320 | dark | `/billing/subscriptions/:id` | `f00b0e94df3e999e98cadb35e78f7dd5ec3eb78a63a4f338b993e78f6b46c8c8` | true |
+| CAP-254-11 | `phase254-mounted-review-open-w1280-light` | mounted | review-open | 1280 | light | `/billing/subscriptions/:id` | `f1380f3fe2ee67bdba70aa6866089c8134f02555aa545bd6e66b11d25c2af649` | true |
+| CAP-254-12 | `phase254-mounted-review-open-w1280-dark` | mounted | review-open | 1280 | dark | `/billing/subscriptions/:id` | `bfc49cf7f4cfa5b583d419940e25c9edd4385dabdc243b2748d7d540b26e738c` | true |
+| CAP-254-13 | `phase254-mounted-disclosure-focus-w320-light` | mounted | focus-visible | 320 | light | `/billing/subscriptions/:id` | `3d184a1602e1bbdc57c835352600b2b03b434cd0287770eb77fa5887254c70c0` | true |
+| CAP-254-14 | `phase254-mounted-disclosure-focus-w320-dark` | mounted | focus-visible | 320 | dark | `/billing/subscriptions/:id` | `73f85dc46da2623e2fcd52e962bed4016d41ce3f964636169f72e9aacac5e90d` | true |
+| CAP-254-15 | `phase254-mounted-disclosure-focus-w1280-light` | mounted | focus-visible | 1280 | light | `/billing/subscriptions/:id` | `38bf49a1c0c329ad0fe1a87e6b691b1af682081108817513b9a977230b2df6c0` | true |
+| CAP-254-16 | `phase254-mounted-disclosure-focus-w1280-dark` | mounted | focus-visible | 1280 | dark | `/billing/subscriptions/:id` | `0c0b81b74c8fda1dcc1fa585288cf2467e0bda8f5da73d8bce379b7c25473594` | true |
 
 ## Findings
 
@@ -70,8 +70,7 @@
 - **Origin:** 253#2
 - **Owning tier:** contract
 - **Disposition:** contract-amended
-- **Verdict:** confirmed
-- **Confirmation captures:** CAP-254-01, CAP-254-02, CAP-254-03, CAP-254-04
+- **Verdict:** not-confirmed (Re-viewed on the v1.74 mint 48471846309 (637dcf85): the collection heading renders at the same size at 320 and 1280 (ink box 202x28 px in CAP-254-01 and CAP-254-03), because the brandbook v2 Admin page-title role (app.css `.psb-sandbox.accrue-admin :is(.ax-summary-title, .ax-page-header h1)`, 600 1.75rem/2.125rem, Phase 265 owner checkpoint) applies at every width. The amended Page heading row (24px below 768px) therefore no longer describes CAP-254-01/02; CAP-254-03/04 still match its 28px-from-768px half. DR-254-02:source (token literals on the shared .ax-display rule) still holds, and DR-254-02:computed was re-aimed in cedee75ca to assert --ax-type-2xl at 767 and 768. Follow-up (contract tier, not done here): reconcile the 253-UI-SPEC Page heading row with the Accrue page-title role in the next contract pass.)
 - **Claim:** The Phase 253 audit reported the collection heading at 24px against a 28px page-heading contract. The shared display rule is already responsive (1.5rem, 24px, below 768px; 1.75rem, 28px, from 768px), so the contract row, not the rule, is wrong; the two rem literals can move to --ax-type-xl and --ax-type-2xl with no visual change.
 - **Rationale:** D-34: amend the contract to a responsive heading and leave shared .ax-display semantics untouched. The heading red test is DR-254-02:source (the declared literals); DR-254-02:computed at 767 and 768 CSS px passes before and after by design.
 - **Evidence:** `accrue_admin/assets/css/app.css:777-781`, `accrue_admin/assets/css/app.css:2161-2165`, `accrue_admin/assets/css/theme.css:30-31`, `accrue_admin/lib/accrue_admin/components/page_header.ex:39`
@@ -86,7 +85,7 @@
 - **Owning tier:** component
 - **Disposition:** fixed
 - **Verdict:** confirmed
-- **Confirmation captures:** CAP-254-05, CAP-254-06, CAP-254-07, CAP-254-08
+- **Confirmation captures:** CAP-254-05, CAP-254-06, CAP-254-07, CAP-254-08, CAP-254-13, CAP-254-14, CAP-254-15, CAP-254-16
 - **Claim:** Detail field labels resolve to 14px semibold uppercase (the bare .ax-field-label rule) while the contract label role is 12px semibold, so detail labels are larger than the summary keys they sit beside.
 - **Rationale:** D-34: scope a font: var(--ax-type-label-sm-font) rule to .ax-field-list .ax-field-label so detail labels equal summary keys at --ax-type-xs. The bare .ax-field-label stays untouched (six form controls share it) and .ax-field-value keeps tabular-nums.
 - **Evidence:** `accrue_admin/lib/accrue_admin/components/detail.ex:49-52`, `accrue_admin/assets/css/app.css:6732-6740`, `accrue_admin/assets/css/theme.css:101`
@@ -98,8 +97,7 @@
 - **Origin:** 253#2
 - **Owning tier:** contract
 - **Disposition:** contract-amended
-- **Verdict:** confirmed
-- **Confirmation captures:** CAP-254-13, CAP-254-14, CAP-254-15, CAP-254-16
+- **Verdict:** not-confirmed (Re-viewed on the v1.74 mint 48471846309 (637dcf85): the disclosure heading in CAP-254-13..16 (now the Tax settings disclosure) renders at 15px, not 20px (ink box about 90x13 px for "Tax settings"), because the Accrue profile sets --ax-type-lg to 0.9375rem and app.css binds .ax-detail-section-title to the brandbook v2 15/20 section-title role. The heading still uses the --ax-type-lg title role this amendment named, but the amended Section title row says 20px, which the new pixels do not show. Follow-up (contract tier, not done here): restate the Section title row (and the 12px Label row, now the 11px Accrue label role) in the next contract pass.)
 - **Claim:** Detail disclosure headings render at 20px (--ax-type-lg), which is outside the contract's declared size steps, although the brandbook's seven-step type scale in theme.css defines 20px as the title role.
 - **Rationale:** D-34: the brandbook scale is authoritative, so the contract gains a Section title role; no CSS changes. The identical duplicate selector is a separate deferral (DR-254-09).
 - **Evidence:** `accrue_admin/assets/css/app.css:6523-6528`, `accrue_admin/assets/css/theme.css:29`, `accrue_admin/assets/css/theme.css:105`
@@ -123,7 +121,7 @@
 - **Origin:** assessment
 - **Owning tier:** component
 - **Disposition:** deferred
-- **Verdict:** not-confirmed (deferred by D-36: no correction was made, so there is nothing to confirm; the condition remains and is tracked as DEF-254-04)
+- **Verdict:** not-confirmed (deferred by D-36: no correction was made, so there is nothing to confirm; tracked as DEF-254-04. Re-viewed at 637dcf85: the v1.69-v1.73 redesign removed the subject (no ax-detail-section-title-audit selector or Activity audit log heading remains; the activity section heading is the neutral ax-heading-md "Subscription activity"), so the condition no longer appears on this page.)
 - **Claim:** The Activity audit log heading is the only section title at font-weight 950 and the only one coloured with --ax-accent-readable. The Phase 253 contract allows two weights and reserves the accent for the eligible action, the selected view, text links and focus; 950 is a third weight and the accent here marks a heading.
 - **Rationale:** Whether the audit ledger heading should carry deliberate emphasis is a product and brand judgment the plan does not settle, it cannot be decided by a mechanical check, and the rule is already tagged for the type-system pass. D-36 defers anything that is not one of the five locked dispositions.
 - **Evidence:** `accrue_admin/assets/css/app.css:6530-6535`, `accrue_admin/lib/accrue_admin/live/subscription_live.ex:497`
@@ -133,7 +131,7 @@
 - **Origin:** assessment
 - **Owning tier:** copy
 - **Disposition:** deferred
-- **Verdict:** not-confirmed (deferred by D-36: no correction was made, so there is nothing to confirm; the condition remains and is tracked as DEF-254-05)
+- **Verdict:** not-confirmed (deferred by D-36: no correction was made, so there is nothing to confirm; tracked as DEF-254-05. Re-viewed at 637dcf85: the redesign removed the subject (the "Audit event table: Actor / Action / Timestamp" caption no longer exists in accrue_admin/lib).)
 - **Claim:** The audit strip is captioned "Audit event table: Actor / Action / Timestamp", which describes a table structure in implementer language, while the element below it is a three-item summary row labelled "Latest audit event summary" and no table.
 - **Rationale:** A better caption needs a wording decision the plan does not make, two existing LiveView tests pin the current string, and a copy change would also regenerate the digested manifests. It is real but outside the locked correction batch, so it is deferred with the copy owner as the tier.
 - **Evidence:** `accrue_admin/lib/accrue_admin/live/subscription_live.ex:500`, `accrue_admin/lib/accrue_admin/live/subscription_live.ex:502`
@@ -143,7 +141,7 @@
 - **Origin:** assessment
 - **Owning tier:** component
 - **Disposition:** deferred
-- **Verdict:** not-confirmed (deferred by D-36: no correction was made, so there is nothing to confirm; the condition remains and is tracked as DEF-254-06)
+- **Verdict:** not-confirmed (deferred by D-36: no correction was made by Phase 254, so there is nothing to confirm; tracked as DEF-254-06. Re-viewed at 637dcf85: the redesign moved the detail disclosures to Detail.disclosure_summary (.ax-record-disclosure-summary: 44px minimum height, pointer cursor, chevron), and CAP-254-13..16 show the focused summary with a visible outline, so the condition no longer appears.)
 - **Claim:** The subscription detail disclosures use &lt;summary class="ax-detail-section-head"&gt;, a flex row with a 22px minimum height, and do not use .ax-disclosure-summary, which gives the webhook detail disclosures a 44px target, a pointer cursor, a chevron and an explicit focus ring. Whether the default marker and focus ring render acceptably is a runtime question; this record asserts only the class difference.
 - **Rationale:** Target size and keyboard focus are measured by the UXQ-02 probes (254-11): if they route a defect on summary.ax-detail-section-head it is fixed in the correction batch as a routed accessibility defect; otherwise sharing .ax-disclosure-summary across detail views is a design decision that reaches several LiveViews and is deferred (D-36). 254-13 re-disposition: none of the 30 routed accessibility entries (register at 1350caefa816d38eac44de38ec6d9853a821bfb9) names summary.ax-detail-section-head (A11Y-254-22 names summary.ax-button, the menu button), and the 151 composition cells now report 0 observations, so no defect was routed and the finding stays deferred (D-36).
 - **Evidence:** `accrue_admin/lib/accrue_admin/live/subscription_live.ex:488`, `accrue_admin/assets/css/app.css:6480-6494`, `accrue_admin/lib/accrue_admin/live/webhook_live.ex:273`
@@ -153,7 +151,7 @@
 - **Origin:** assessment
 - **Owning tier:** component
 - **Disposition:** deferred
-- **Verdict:** not-confirmed (deferred by D-36: no correction was made, so there is nothing to confirm; the condition remains and is tracked as DEF-254-03)
+- **Verdict:** not-confirmed (deferred by D-36: no correction was made, so there is nothing to confirm; the condition remains at 637dcf85 (.ax-detail-section-title and .ax-subscription-detail-page .ax-detail-section-title are still declared twice with the same colour, size and weight) and is tracked as DEF-254-03.)
 - **Claim:** The detail section title is declared twice with the same colour, size and weight: once globally and once scoped to .ax-subscription-detail-page.
 - **Rationale:** D-36 names the duplicate disclosure selectors as a known deferral: removing either rule is a cleanup with no visible effect and sits outside the correction batch.
 - **Evidence:** `accrue_admin/assets/css/app.css:6515-6521`, `accrue_admin/assets/css/app.css:6523-6528`
@@ -166,34 +164,42 @@
 
 ## Changed baselines
 
-- `invoice-detail` -> DR-254-03: Invoice detail: field-list labels take the 12px label role (DR-254-03); page 1643 to 1637 px
-- `invoice-detail-dark` -> DR-254-03: Invoice detail: field-list labels take the 12px label role (DR-254-03); page 1643 to 1637 px (dark)
-- `invoices` -> A11Y-254-28: Invoices list: same shared identity secondary row gap (A11Y-254-28, routed accessibility fix inside AMD-254-05); page 1032 to 1044 px; owner decision accept-attributable (254-15-02)
-- `invoices-dark` -> A11Y-254-28: Invoices list: same shared identity secondary row gap (A11Y-254-28, routed accessibility fix inside AMD-254-05); page 1032 to 1044 px; owner decision accept-attributable (254-15-02) (dark)
-- `phase254-mounted-disclosure-focus-w1280-dark` -> A11Y-254-28: Owner-approved AMD-254-06 Linux baseline refresh after the CSS focus and overflow corrections; pixel change maps to A11Y-254-28.
-- `phase254-mounted-disclosure-focus-w1280-light` -> A11Y-254-28: Owner-approved AMD-254-06 Linux baseline refresh after the CSS focus and overflow corrections; pixel change maps to A11Y-254-28.
-- `phase254-mounted-disclosure-focus-w320-dark` -> A11Y-254-28: Owner-approved AMD-254-06 Linux baseline refresh after the CSS focus and overflow corrections; pixel change maps to A11Y-254-28.
-- `phase254-mounted-disclosure-focus-w320-light` -> A11Y-254-28: Owner-approved AMD-254-06 Linux baseline refresh after the CSS focus and overflow corrections; pixel change maps to A11Y-254-28.
-- `phase254-mounted-review-open-w320-dark` -> A11Y-254-28: Owner-approved AMD-254-06 Linux baseline refresh after the CSS focus and overflow corrections; pixel change maps to A11Y-254-28.
-- `phase254-mounted-review-open-w320-light` -> A11Y-254-28: Owner-approved AMD-254-06 Linux baseline refresh after the CSS focus and overflow corrections; pixel change maps to A11Y-254-28.
-- `phase254-page-active-w1280-dark` -> A11Y-254-28: Owner-approved AMD-254-06 Linux baseline refresh after the CSS focus and overflow corrections; pixel change maps to A11Y-254-28.
-- `phase254-page-active-w1280-light` -> A11Y-254-28: Owner-approved AMD-254-06 Linux baseline refresh after the CSS focus and overflow corrections; pixel change maps to A11Y-254-28.
-- `phase254-page-active-w320-dark` -> A11Y-254-28: Owner-approved AMD-254-06 Linux baseline refresh after the CSS focus and overflow corrections; pixel change maps to A11Y-254-28.
-- `phase254-page-active-w320-light` -> A11Y-254-28: Owner-approved AMD-254-06 Linux baseline refresh after the CSS focus and overflow corrections; pixel change maps to A11Y-254-28.
-- `phase254-page-incomplete_evidence-w1280-dark` -> A11Y-254-28: Owner-approved AMD-254-06 Linux baseline refresh after the CSS focus and overflow corrections; pixel change maps to A11Y-254-28.
-- `phase254-page-incomplete_evidence-w1280-light` -> A11Y-254-28: Owner-approved AMD-254-06 Linux baseline refresh after the CSS focus and overflow corrections; pixel change maps to A11Y-254-28.
-- `phase254-page-incomplete_evidence-w320-dark` -> A11Y-254-28: Owner-approved AMD-254-06 Linux baseline refresh after the CSS focus and overflow corrections; pixel change maps to A11Y-254-28.
-- `phase254-page-incomplete_evidence-w320-light` -> A11Y-254-28: Owner-approved AMD-254-06 Linux baseline refresh after the CSS focus and overflow corrections; pixel change maps to A11Y-254-28.
-- `phase254-page-review_cancel_now-w320-dark` -> A11Y-254-28: Owner-approved AMD-254-06 Linux baseline refresh after the CSS focus and overflow corrections; pixel change maps to A11Y-254-28.
-- `phase254-page-review_cancel_now-w320-light` -> A11Y-254-28: Owner-approved AMD-254-06 Linux baseline refresh after the CSS focus and overflow corrections; pixel change maps to A11Y-254-28.
-- `phase254-page-scheduled_cancellation-w1280-dark` -> A11Y-254-28: Owner-approved AMD-254-06 Linux baseline refresh after the CSS focus and overflow corrections; pixel change maps to A11Y-254-28.
-- `phase254-page-scheduled_cancellation-w1280-light` -> A11Y-254-28: Owner-approved AMD-254-06 Linux baseline refresh after the CSS focus and overflow corrections; pixel change maps to A11Y-254-28.
-- `phase254-page-scheduled_cancellation-w320-dark` -> A11Y-254-28: Owner-approved AMD-254-06 Linux baseline refresh after the CSS focus and overflow corrections; pixel change maps to A11Y-254-28.
-- `phase254-page-scheduled_cancellation-w320-light` -> A11Y-254-28: Owner-approved AMD-254-06 Linux baseline refresh after the CSS focus and overflow corrections; pixel change maps to A11Y-254-28.
-- `subscription-detail` -> DR-254-03: Subscription detail: field labels take the 12px label role (DR-254-03), the page-tier gap overrides are removed (DR-254-01) and the 254-12 reflow rules apply; page grows 1859 to 1879 px
-- `subscription-detail-dark` -> DR-254-03: Subscription detail: field labels take the 12px label role (DR-254-03), the page-tier gap overrides are removed (DR-254-01) and the 254-12 reflow rules apply; page grows 1859 to 1879 px (dark)
-- `subscriptions` -> A11Y-254-28: Subscriptions list: the wrapped identity secondary row gets a var(--ax-space-xs) row gap so each Customer details link keeps its 24px target spacing (A11Y-254-28, routed accessibility fix inside AMD-254-05); page 932 to 940 px; owner decision accept-attributable (254-15-02)
-- `subscriptions-dark` -> A11Y-254-28: Subscriptions list: the wrapped identity secondary row gets a var(--ax-space-xs) row gap so each Customer details link keeps its 24px target spacing (A11Y-254-28, routed accessibility fix inside AMD-254-05); page 932 to 940 px; owner decision accept-attributable (254-15-02) (dark)
+- `component-kitchen` -> ENV-254-01: First minted by 48471846309 (was phase211-committed, unminted); bytes changed by the v1.69-v1.73 redesign, not by any Phase 254 finding.
+- `component-kitchen-dark` -> ENV-254-01: First minted by 48471846309 (was phase211-committed, unminted); bytes changed by the v1.69-v1.73 redesign, not by any Phase 254 finding.
+- `dashboard` -> ENV-254-01: First minted by 48471846309 (was phase211-committed, unminted); bytes changed by the v1.69-v1.73 redesign, not by any Phase 254 finding.
+- `dashboard-dark` -> ENV-254-01: First minted by 48471846309 (was phase211-committed, unminted); bytes changed by the v1.69-v1.73 redesign, not by any Phase 254 finding.
+- `invoice-detail` -> DR-254-03: Invoice detail: field-list labels take the 12px label role (DR-254-03); page 1643 to 1637 px. Re-pinned to the v1.74 mint 48471846309 (637dcf85); the bytes since mint 41682891880 also carry the v1.69-v1.73 redesign (ENV-254-01). The Phase 254 rule this maps to is still present in app.css at 637dcf85.
+- `invoice-detail-dark` -> DR-254-03: Invoice detail: field-list labels take the 12px label role (DR-254-03); page 1643 to 1637 px (dark). Re-pinned to the v1.74 mint 48471846309 (637dcf85); the bytes since mint 41682891880 also carry the v1.69-v1.73 redesign (ENV-254-01). The Phase 254 rule this maps to is still present in app.css at 637dcf85.
+- `invoices` -> A11Y-254-28: Invoices list: same shared identity secondary row gap (A11Y-254-28, routed accessibility fix inside AMD-254-05); page 1032 to 1044 px; owner decision accept-attributable (254-15-02). Re-pinned to the v1.74 mint 48471846309 (637dcf85); the bytes since mint 41682891880 also carry the v1.69-v1.73 redesign (ENV-254-01). The Phase 254 rule this maps to is still present in app.css at 637dcf85.
+- `invoices-dark` -> A11Y-254-28: Invoices list: same shared identity secondary row gap (A11Y-254-28, routed accessibility fix inside AMD-254-05); page 1032 to 1044 px; owner decision accept-attributable (254-15-02) (dark). Re-pinned to the v1.74 mint 48471846309 (637dcf85); the bytes since mint 41682891880 also carry the v1.69-v1.73 redesign (ENV-254-01). The Phase 254 rule this maps to is still present in app.css at 637dcf85.
+- `phase254-mounted-disclosure-focus-w1280-dark` -> A11Y-254-28: Phase 254 change: owner-approved AMD-254-06 Linux refresh after the CSS focus and overflow corrections (A11Y-254-28). Re-pinned to the v1.74 mint 48471846309 (637dcf85); the bytes since mint 41682891880 also carry the v1.69-v1.73 redesign (ENV-254-01).
+- `phase254-mounted-disclosure-focus-w1280-light` -> A11Y-254-28: Phase 254 change: owner-approved AMD-254-06 Linux refresh after the CSS focus and overflow corrections (A11Y-254-28). Re-pinned to the v1.74 mint 48471846309 (637dcf85); the bytes since mint 41682891880 also carry the v1.69-v1.73 redesign (ENV-254-01).
+- `phase254-mounted-disclosure-focus-w320-dark` -> A11Y-254-28: Phase 254 change: owner-approved AMD-254-06 Linux refresh after the CSS focus and overflow corrections (A11Y-254-28). Re-pinned to the v1.74 mint 48471846309 (637dcf85); the bytes since mint 41682891880 also carry the v1.69-v1.73 redesign (ENV-254-01).
+- `phase254-mounted-disclosure-focus-w320-light` -> A11Y-254-28: Phase 254 change: owner-approved AMD-254-06 Linux refresh after the CSS focus and overflow corrections (A11Y-254-28). Re-pinned to the v1.74 mint 48471846309 (637dcf85); the bytes since mint 41682891880 also carry the v1.69-v1.73 redesign (ENV-254-01).
+- `phase254-mounted-review-open-w320-dark` -> A11Y-254-28: Phase 254 change: owner-approved AMD-254-06 Linux refresh after the CSS focus and overflow corrections (A11Y-254-28). Re-pinned to the v1.74 mint 48471846309 (637dcf85); the bytes since mint 41682891880 also carry the v1.69-v1.73 redesign (ENV-254-01).
+- `phase254-mounted-review-open-w320-light` -> A11Y-254-28: Phase 254 change: owner-approved AMD-254-06 Linux refresh after the CSS focus and overflow corrections (A11Y-254-28). Re-pinned to the v1.74 mint 48471846309 (637dcf85); the bytes since mint 41682891880 also carry the v1.69-v1.73 redesign (ENV-254-01).
+- `phase254-page-active-w1280-dark` -> A11Y-254-28: Phase 254 change: owner-approved AMD-254-06 Linux refresh after the CSS focus and overflow corrections (A11Y-254-28). Re-pinned to the v1.74 mint 48471846309 (637dcf85); the bytes since mint 41682891880 also carry the v1.69-v1.73 redesign (ENV-254-01).
+- `phase254-page-active-w1280-light` -> A11Y-254-28: Phase 254 change: owner-approved AMD-254-06 Linux refresh after the CSS focus and overflow corrections (A11Y-254-28). Re-pinned to the v1.74 mint 48471846309 (637dcf85); the bytes since mint 41682891880 also carry the v1.69-v1.73 redesign (ENV-254-01).
+- `phase254-page-active-w320-dark` -> A11Y-254-28: Phase 254 change: owner-approved AMD-254-06 Linux refresh after the CSS focus and overflow corrections (A11Y-254-28). Re-pinned to the v1.74 mint 48471846309 (637dcf85); the bytes since mint 41682891880 also carry the v1.69-v1.73 redesign (ENV-254-01).
+- `phase254-page-active-w320-light` -> A11Y-254-28: Phase 254 change: owner-approved AMD-254-06 Linux refresh after the CSS focus and overflow corrections (A11Y-254-28). Re-pinned to the v1.74 mint 48471846309 (637dcf85); the bytes since mint 41682891880 also carry the v1.69-v1.73 redesign (ENV-254-01).
+- `phase254-page-incomplete_evidence-w1280-dark` -> A11Y-254-28: Phase 254 change: owner-approved AMD-254-06 Linux refresh after the CSS focus and overflow corrections (A11Y-254-28). Re-pinned to the v1.74 mint 48471846309 (637dcf85); the bytes since mint 41682891880 also carry the v1.69-v1.73 redesign (ENV-254-01).
+- `phase254-page-incomplete_evidence-w1280-light` -> A11Y-254-28: Phase 254 change: owner-approved AMD-254-06 Linux refresh after the CSS focus and overflow corrections (A11Y-254-28). Re-pinned to the v1.74 mint 48471846309 (637dcf85); the bytes since mint 41682891880 also carry the v1.69-v1.73 redesign (ENV-254-01).
+- `phase254-page-incomplete_evidence-w320-dark` -> A11Y-254-28: Phase 254 change: owner-approved AMD-254-06 Linux refresh after the CSS focus and overflow corrections (A11Y-254-28). Re-pinned to the v1.74 mint 48471846309 (637dcf85); the bytes since mint 41682891880 also carry the v1.69-v1.73 redesign (ENV-254-01).
+- `phase254-page-incomplete_evidence-w320-light` -> A11Y-254-28: Phase 254 change: owner-approved AMD-254-06 Linux refresh after the CSS focus and overflow corrections (A11Y-254-28). Re-pinned to the v1.74 mint 48471846309 (637dcf85); the bytes since mint 41682891880 also carry the v1.69-v1.73 redesign (ENV-254-01).
+- `phase254-page-review_cancel_now-w320-dark` -> A11Y-254-28: Phase 254 change: owner-approved AMD-254-06 Linux refresh after the CSS focus and overflow corrections (A11Y-254-28). Re-pinned to the v1.74 mint 48471846309 (637dcf85); the bytes since mint 41682891880 also carry the v1.69-v1.73 redesign (ENV-254-01).
+- `phase254-page-review_cancel_now-w320-light` -> A11Y-254-28: Phase 254 change: owner-approved AMD-254-06 Linux refresh after the CSS focus and overflow corrections (A11Y-254-28). Re-pinned to the v1.74 mint 48471846309 (637dcf85); the bytes since mint 41682891880 also carry the v1.69-v1.73 redesign (ENV-254-01).
+- `phase254-page-scheduled_cancellation-w1280-dark` -> A11Y-254-28: Phase 254 change: owner-approved AMD-254-06 Linux refresh after the CSS focus and overflow corrections (A11Y-254-28). Re-pinned to the v1.74 mint 48471846309 (637dcf85); the bytes since mint 41682891880 also carry the v1.69-v1.73 redesign (ENV-254-01).
+- `phase254-page-scheduled_cancellation-w1280-light` -> A11Y-254-28: Phase 254 change: owner-approved AMD-254-06 Linux refresh after the CSS focus and overflow corrections (A11Y-254-28). Re-pinned to the v1.74 mint 48471846309 (637dcf85); the bytes since mint 41682891880 also carry the v1.69-v1.73 redesign (ENV-254-01).
+- `phase254-page-scheduled_cancellation-w320-dark` -> A11Y-254-28: Phase 254 change: owner-approved AMD-254-06 Linux refresh after the CSS focus and overflow corrections (A11Y-254-28). Re-pinned to the v1.74 mint 48471846309 (637dcf85); the bytes since mint 41682891880 also carry the v1.69-v1.73 redesign (ENV-254-01).
+- `phase254-page-scheduled_cancellation-w320-light` -> A11Y-254-28: Phase 254 change: owner-approved AMD-254-06 Linux refresh after the CSS focus and overflow corrections (A11Y-254-28). Re-pinned to the v1.74 mint 48471846309 (637dcf85); the bytes since mint 41682891880 also carry the v1.69-v1.73 redesign (ENV-254-01).
+- `subscription-detail` -> DR-254-03: Subscription detail: field labels take the 12px label role (DR-254-03), the page-tier gap overrides are removed (DR-254-01) and the 254-12 reflow rules apply; page grows 1859 to 1879 px. Re-pinned to the v1.74 mint 48471846309 (637dcf85); the bytes since mint 41682891880 also carry the v1.69-v1.73 redesign (ENV-254-01). The Phase 254 rule this maps to is still present in app.css at 637dcf85.
+- `subscription-detail-dark` -> DR-254-03: Subscription detail: field labels take the 12px label role (DR-254-03), the page-tier gap overrides are removed (DR-254-01) and the 254-12 reflow rules apply; page grows 1859 to 1879 px (dark). Re-pinned to the v1.74 mint 48471846309 (637dcf85); the bytes since mint 41682891880 also carry the v1.69-v1.73 redesign (ENV-254-01). The Phase 254 rule this maps to is still present in app.css at 637dcf85.
+- `subscriptions` -> A11Y-254-28: Subscriptions list: the wrapped identity secondary row gets a var(--ax-space-xs) row gap so each Customer details link keeps its 24px target spacing (A11Y-254-28, routed accessibility fix inside AMD-254-05); page 932 to 940 px; owner decision accept-attributable (254-15-02). Re-pinned to the v1.74 mint 48471846309 (637dcf85); the bytes since mint 41682891880 also carry the v1.69-v1.73 redesign (ENV-254-01). The Phase 254 rule this maps to is still present in app.css at 637dcf85.
+- `subscriptions-dark` -> A11Y-254-28: Subscriptions list: the wrapped identity secondary row gets a var(--ax-space-xs) row gap so each Customer details link keeps its 24px target spacing (A11Y-254-28, routed accessibility fix inside AMD-254-05); page 932 to 940 px; owner decision accept-attributable (254-15-02) (dark). Re-pinned to the v1.74 mint 48471846309 (637dcf85); the bytes since mint 41682891880 also carry the v1.69-v1.73 redesign (ENV-254-01). The Phase 254 rule this maps to is still present in app.css at 637dcf85.
+
+## Owner-decided environmental drift
+
+- ENV-254-01 (v1.74 candidate visual re-mint: AccrueAdmin Browser UAT workflow_dispatch run 48471846309, Mint visual baselines job (success) on 637dcf850da2669ca606826d1418244b3a19474d, committed in b18ce28ba. Not environmental drift: the pixel changes come from the v1.69-v1.73 redesign (Accrue profile, Public Sans/Besley/IBM Plex Mono, detail/collection layout, 24px target-size CSS, fixed-instant mounted fixtures), which no Phase 254 finding owns.): Relayed maintainer approval for PR #59 (2026-12-10, through the v1.74 repair task; not a verbatim quote): re-attest the Phase 254 confirmed evidence records honestly to the new visual mint. Standing verbatim owner instruction recorded with AMD-254-06: "Unless it's particularly controversial or there's big implications in terms of, yeah, you can go ahead and do it."
 
 ## Deferred
 
