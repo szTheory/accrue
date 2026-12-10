@@ -37,14 +37,13 @@ tokens, credentials, provider payloads, or PII.
 
 ## accrue
 
-### Unreleased candidate
+### 1.8.0
 
-The Event timestamp correction changes the `accrue_events.inserted_at`
-default so new values use UTC after an existing host applies the migration.
-Copy `20261203000000_set_accrue_event_timestamps_to_utc.exs` from Accrue's
-`priv/repo/migrations` into the host's `priv/repo/migrations` directory, then
-run `mix ecto.migrate` with the host Repo. Values written earlier under a
-non-UTC session cannot be reconstructed and may remain shifted.
+**UTC event timestamps, an opt-in Accrue Admin identity, and stricter recovery MRR evidence.**
+
+`1.8.0` corrects the `1.7.0` known issue: `accrue_events.inserted_at` now defaults to UTC after you apply the packaged migration. Copy `20261203000000_set_accrue_event_timestamps_to_utc.exs` from Accrue's `priv/repo/migrations` into your host's `priv/repo/migrations` directory, then run `mix ecto.migrate` with your host Repo. Values written earlier under a non-UTC session cannot be reconstructed and may remain shifted.
+
+`config :accrue, :admin_branding` also accepts `profile: :accrue`, an opt-in Accrue Admin identity; hosts that do not set it are unchanged, and the customer Portal keeps using `:branding`. Recovery analytics are stricter about evidence: `Accrue.Analytics.Dunning.recovered_vs_lost_mrr/1` and the dunning recovered and exhausted events report an amount as unavailable (`nil`) instead of a partial sum, `0`, or a defaulted monthly value when any contributing amount is missing or unsupported.
 
 ### 1.7.0
 
@@ -52,12 +51,11 @@ non-UTC session cannot be reconstructed and may remain shifted.
 
 `1.7.0` is mostly about the screens your operators and customers use. `accrue_admin` and `accrue_portal` carry most of the visible change: journeys that keep list and owner context, actions that recheck eligibility before they run, one Local/UTC time convention, and per-action authorization in the Portal. The core `accrue` package adds steadier checkout handling (atomic session claims, stable retries, paid-only return reconciliation, preserved Braintree declines), atomic webhook replay claims, dispatch-time checks on manual invoice items, an `:admin_branding` `theme` option, and self-only Portal policy defaults in the billing context that `mix accrue.install` generates.
 
-Historical 1.7.0 issue: `accrue_events.inserted_at` followed the database
+Known issue, fixed in 1.8.0: `accrue_events.inserted_at` followed the database
 session time zone, so UTC-windowed event queries could be wrong on a session
-that was not UTC. The correction is described above as an unreleased
-candidate; until a host applies its migration, new writes still depend on the
-session time zone. Previously written values cannot be reconstructed and may
-remain shifted.
+that was not UTC. Apply the `1.8.0` migration described above to correct the
+default for new writes; previously written values cannot be reconstructed and
+may remain shifted.
 
 ### 1.6.0
 
@@ -150,6 +148,10 @@ Early **CI and release pipeline** stabilization so public automation and docs pu
 ## accrue_admin
 
 The admin package is the **LiveView dashboard** that mounts into your Phoenix router. It tracks `accrue` closely—install the same version family for both.
+
+### 1.8.0
+
+Matches **accrue 1.8.0** and carries most of its operator-facing change. The Admin UI gains an opt-in Accrue Admin identity (`admin_branding: [profile: :accrue]`), regrouped navigation under "Customer billing", detail pages that lead with identity and evidence, clearer action and refund outcomes, filters and scope that survive browser history, local return links, and accessibility fixes for link targets and the skip link. `accrue_portal` 1.8.0 changes no runtime behavior and adds a test that the Admin profile does not alter Portal branding. Neither package changes how core decides entitlements or grants.
 
 ### 1.7.0
 
