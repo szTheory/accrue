@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "source_revision": "428511d06b64317758a19561e028b7ab75382a52",
-  "manifest_sha256": "94f0f2c62d8ba0d2c61ae87f43b1390cdd411e584e5fe211b23d183263db53a5",
+  "manifest_sha256": "c8d69659971e64e2cc7303f4b1ef328921bcfbdb40ea4549c341334d18c3b4c7",
   "selection": {
     "total": 165,
     "selected": 165,
@@ -17262,6 +17262,30 @@
       "from": "771bb49813df1e3017250c3a33d43c67f8e309e1e1e29d96d82cf5c349e9ee2f",
       "to": "94f0f2c62d8ba0d2c61ae87f43b1390cdd411e584e5fe211b23d183263db53a5",
       "cause": "257-06-review-fix",
+      "decision": "re-stamped to the committed manifest bytes after its owner regenerated them",
+      "status": "resolved",
+      "before": {
+        "cells": 165,
+        "owners": 2
+      },
+      "after": {
+        "cells": 165,
+        "owners": 2
+      }
+    },
+    {
+      "id": "DEV-254-28",
+      "kind": "manifest-restamp",
+      "target": {
+        "name": "manifest_sha256",
+        "source": "B-1: the budget digest follows a regenerated manifest only through restamp-manifest"
+      },
+      "measurement": {
+        "manifest_path": "storybook/phase252-manifest.json"
+      },
+      "from": "94f0f2c62d8ba0d2c61ae87f43b1390cdd411e584e5fe211b23d183263db53a5",
+      "to": "c8d69659971e64e2cc7303f4b1ef328921bcfbdb40ea4549c341334d18c3b4c7",
+      "cause": "v1.74-candidate-visual-remint",
       "decision": "re-stamped to the committed manifest bytes after its owner regenerated them",
       "status": "resolved",
       "before": {
