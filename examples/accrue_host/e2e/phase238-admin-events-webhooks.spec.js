@@ -152,10 +152,10 @@ test("Phase 238 seeded evidence and billing projections stay scoped and inspecti
   const fixture = readFixture();
   const owner = orgQuery(fixture);
 
-  await openAdmin(page, fixture, sandboxId, `/admin/webhooks?status=dead&${owner}`);
+  await openAdmin(page, fixture, sandboxId, `/admin/webhooks?status=dead&livemode=false&${owner}`);
   await assertCurrentAdminAssets(page, testInfo);
   await assertCorrectedInvoiceActionSpacing(page, fixture);
-  await page.goto(`/admin/webhooks?status=dead&${owner}`);
+  await page.goto(`/admin/webhooks?status=dead&livemode=false&${owner}`);
   await waitForLiveView(page);
   const firstRow = page.locator(`input[data-role="toggle-row"][data-row-id="${fixture.webhook_id}"]:visible`).first();
   const secondRow = page.locator(`input[data-role="toggle-row"][data-row-id="${fixture.second_webhook_id}"]:visible`).first();
@@ -163,30 +163,32 @@ test("Phase 238 seeded evidence and billing projections stay scoped and inspecti
   await expect(secondRow).toBeVisible();
   await expect(page.locator(`a[href^="/admin/webhooks/${fixture.webhook_id}"]:visible`).first()).toBeVisible();
 
-  await page.goto(`/admin/webhooks?status=dead&type=does-not-match&${owner}`);
+  await page.goto(`/admin/webhooks?status=dead&livemode=false&type=does-not-match&${owner}`);
   await waitForLiveView(page);
   await expect(page.getByText(/No webhook deliveries match these filters/)).toBeVisible();
   await expect(page.getByRole("link", { name: /reset filters/i }).first()).toBeVisible();
 
   await page.goto(`/admin/webhooks/${fixture.webhook_id}?${owner}`);
   await waitForLiveView(page);
-  await expect(page.locator('[data-role="webhook-page-header"]').getByText("invoice.payment_failed", { exact: true })).toBeVisible();
-  const payloadDisclosure = page.locator("details").filter({ hasText: /payload/i }).first();
-  await expect(payloadDisclosure).toBeVisible();
-  await payloadDisclosure.locator("summary").focus();
-  await expect(payloadDisclosure.locator("summary")).toBeFocused();
+  await expect(page.locator('[data-role="webhook-page-header"] h1').getByText("Invoice payment failed", { exact: true })).toBeVisible();
+  // The payload is an always-rendered JSON viewer with Tree/Raw tabs (no longer a lazy disclosure).
+  const payload = page.locator("#webhook-payload");
+  await expect(payload).toBeVisible();
+  const rawTab = payload.getByRole("tab", { name: "Raw" });
+  await rawTab.focus();
+  await expect(rawTab).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(payloadDisclosure).not.toContainText("Open Raw payload to inspect");
-  await expect(payloadDisclosure).toContainText("evt_host_browser_replay");
-  await payloadDisclosure.evaluate((details) => { details.open = true; });
-  await expect(page.locator("#webhook-payload")).toBeVisible();
+  await expect(rawTab).toHaveAttribute("aria-selected", "true");
+  await expect(payload).toContainText("evt_host_browser_replay");
   await expectNoAxeViolations(page);
-  const activity = page.locator("details[data-ax-lazy-activity]").first();
-  await expect(activity).toBeVisible();
-  await activity.locator("summary").click();
-  await expect(activity).not.toContainText("Open Activity to load dispatch attempts");
+  // Delivery activity is an always-rendered section whose audit event rows disclose their details.
+  await expect(page.getByRole("heading", { name: "Webhook activity", level: 2 })).toBeVisible();
+  const auditSummary = page.locator("details > summary", { hasText: /^Audit event details$/ }).first();
+  await expect(auditSummary).toBeVisible();
+  await auditSummary.click();
+  await expect(auditSummary.locator("xpath=..")).toHaveJSProperty("open", true);
 
-  await page.goto(`/admin/webhooks?status=dead&${owner}`);
+  await page.goto(`/admin/webhooks?status=dead&livemode=false&${owner}`);
   await waitForLiveView(page);
   const toolbar = page.locator("[data-role='bulk-action']");
   await expect(toolbar).toHaveCount(0);
@@ -263,7 +265,7 @@ test("Phase 238 seeded evidence and billing projections stay scoped and inspecti
 
   await page.goto(`/admin/events?${owner}&q=invoice.payment_failed`);
   await waitForLiveView(page);
-  await expect(page.getByRole("heading", { name: "Billing events" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Audit Events", level: 1 })).toBeVisible();
   await expect(page.getByText("Invoice payment failed", { exact: false }).first()).toBeVisible();
   const eventLink = page.locator('a[href^="/admin/events/"]').first();
   await expect(eventLink).toBeVisible();
@@ -274,7 +276,7 @@ test("Phase 238 seeded evidence and billing projections stay scoped and inspecti
   ).toBeVisible();
   await page.goto(`/admin/events?${owner}&q=does-not-match-phase238`);
   await waitForLiveView(page);
-  await expect(page.getByText("No events match these filters.", { exact: true })).toBeVisible();
+  await expect(page.getByText("No billing events found for these filters.", { exact: true })).toBeVisible();
 
   await page.goto(`/admin/coupons?${owner}`);
   await waitForLiveView(page);
@@ -345,22 +347,26 @@ test("Phase 238 seeded evidence and billing projections stay scoped and inspecti
 test("Phase 238 admin evidence remains keyboard reachable, themed, and contained at narrow widths", async ({ page, sandboxId }) => {
   test.skip(Boolean(process.env.ACCRUE_HOST_ADMIN_THEME), "The host locks the Admin theme in this lane");
   const fixture = readFixture();
-  await openAdmin(page, fixture, sandboxId, `/admin/webhooks?status=dead&${orgQuery(fixture)}`);
+  await openAdmin(page, fixture, sandboxId, `/admin/webhooks?status=dead&livemode=false&${orgQuery(fixture)}`);
 
   const filter = page.getByRole("combobox", { name: "Status" });
   await filter.focus();
   await expect(filter).toBeFocused();
   await expect(page.locator("[data-role='bulk-action']")).toHaveCount(0);
-  await expect(page.locator("article").filter({ hasText: "evt_host_browser_replay" }).first()).toContainText("Dead");
+  await expect(page.locator("article").filter({ hasText: "evt_host_browser_replay" }).first()).toContainText("Retries exhausted");
 
+  // The theme picker labels the `system` preference "Auto".
+  const themeLabels = { light: "Light", dark: "Dark", system: "Auto" };
   for (const theme of ["light", "dark", "system"]) {
-    await page.getByRole("radio", { name: theme, exact: false }).check();
+    await page.getByRole("radio", { name: themeLabels[theme], exact: true }).check();
     await waitForLiveView(page);
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-    await expect(page.locator("[data-role='selection-bar']")).toBeVisible();
+    // The mobile selection bar is only rendered in the card layout; at this desktop width the table's
+    // row-selection controls are the visible selection affordance.
+    await expect(page.locator("input[data-role='toggle-row']:visible").first()).toBeVisible();
   }
   await page.emulateMedia({ colorScheme: "dark" });
-  await page.getByRole("radio", { name: "System", exact: false }).check();
+  await page.getByRole("radio", { name: themeLabels.system, exact: true }).check();
   await waitForLiveView(page);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "system");
 
@@ -390,7 +396,7 @@ if (process.env.ACCRUE_HOST_ADMIN_THEME) {
     const origin = `http://127.0.0.1:${process.env.ACCRUE_HOST_BROWSER_PORT || "4101"}`;
     await page.context().addCookies([{ name: "accrue_theme", value: "light", url: origin }]);
     await page.addInitScript(() => window.localStorage.setItem("accrue_theme", "light"));
-    await openAdmin(page, fixture, sandboxId, `/admin/webhooks?status=dead&${orgQuery(fixture)}`);
+    await openAdmin(page, fixture, sandboxId, `/admin/webhooks?status=dead&livemode=false&${orgQuery(fixture)}`);
 
     await expect(page.locator("html")).toHaveAttribute("data-theme", process.env.ACCRUE_HOST_ADMIN_THEME);
     await expect.poll(() => page.evaluate(() => window.localStorage.getItem("accrue_theme"))).toBe("light");
@@ -400,7 +406,7 @@ if (process.env.ACCRUE_HOST_ADMIN_THEME) {
       `${process.env.ACCRUE_HOST_ADMIN_THEME[0].toUpperCase()}${process.env.ACCRUE_HOST_ADMIN_THEME.slice(1)} theme set by host`
     );
     await expect(page.getByRole("radiogroup", { name: "Color theme" })).toHaveCount(0);
-    await expect(page.locator("article").filter({ hasText: "evt_host_browser_replay" }).first()).toContainText("Dead");
+    await expect(page.locator("article").filter({ hasText: "evt_host_browser_replay" }).first()).toContainText("Retries exhausted");
     await expect(page.getByRole("combobox", { name: "Status" })).toBeEnabled();
     await expectNoAxeViolations(page);
   });

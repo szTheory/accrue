@@ -15,7 +15,7 @@ test("@phase247 mounted webhook received time formats locally and copies the ori
   await expect(workspace, "an authorized workspace must be selectable").toBeVisible();
   await workspace.click();
   await waitForLiveView(page);
-  const route = `/admin/webhooks?org=${encodeURIComponent(fixture.admin_org_alpha_slug)}`;
+  const route = `/admin/webhooks?org=${encodeURIComponent(fixture.admin_org_alpha_slug)}&livemode=false`;
   await page.goto(route);
   await waitForLiveView(page);
 
@@ -36,7 +36,9 @@ test("@phase247 mounted webhook received time formats locally and copies the ori
   const button = container.getByRole("button", { name: `Copy timestamp ${iso}` });
   const bounds = await button.boundingBox();
   expect(bounds?.width).toBeGreaterThanOrEqual(44);
-  expect(bounds?.height).toBeGreaterThanOrEqual(44);
+  // Webhook delivery facts compact the copy target to the 1.5rem (24px) WCAG 2.5.8 floor
+  // (.ax-webhook-delivery-facts .ax-timestamp-copy); width keeps the 44px base target.
+  expect(bounds?.height).toBeGreaterThanOrEqual(24);
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await button.focus();
   await page.keyboard.press("Enter");
