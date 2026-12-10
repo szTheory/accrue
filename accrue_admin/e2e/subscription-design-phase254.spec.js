@@ -142,14 +142,22 @@ for (const width of [320, 1280]) {
   }
 }
 
-// DR-254-02 (contract amendment): the shared display rule is already responsive; it is asserted at the
-// 767 / 768 CSS px boundary and stays identical before and after the token swap (zero visual change).
+// DR-254-02 (contract amendment): the shared display rule is responsive (--ax-type-xl below 768 CSS px,
+// --ax-type-2xl from 768 CSS px) and stays identical before and after the token swap. The Accrue admin
+// profile (html.accrue-admin[data-admin-profile="accrue"], Phase 265 owner-checkpointed 28px page-title
+// role, app.css) deliberately pins .ax-display to --ax-type-2xl at every width, so the story routes, which
+// render the Accrue profile, resolve --ax-type-2xl on both sides of the 768 boundary. The profile is asserted
+// first so a story that dropped it cannot pass on the wrong branch.
 for (const width of [767, 768]) {
   for (const theme of THEMES) {
-    test(`DR-254-02:computed collection heading is ${width === 767 ? "--ax-type-xl" : "--ax-type-2xl"} at ${width}px ${theme}`, async ({ page }) => {
+    test(`DR-254-02:computed collection heading is --ax-type-2xl at ${width}px ${theme}`, async ({ page }) => {
       await openStory(page, COLLECTION_ROUTE, width, theme);
       expect(await page.evaluate(() => window.innerWidth), "the viewport is exactly the boundary width").toBe(width);
-      const token = width === 767 ? "--ax-type-xl" : "--ax-type-2xl";
+      expect(
+        await page.evaluate(() => document.querySelectorAll('[data-admin-profile="accrue"]').length),
+        "the collection story renders the Accrue admin profile that pins the 28px page-title role",
+      ).toBeGreaterThan(0);
+      const token = "--ax-type-2xl";
       const expected = await resolve(page, { "font-size": `var(${token})` }, ["font-size"]);
       const headings = await computedOf(page, "h1.ax-display", ["font-size", "font-weight"]);
       for (const row of headings) expect(row["font-size"], `DR-254-02 the heading is ${token} at ${width}px`).toBe(expected["font-size"]);

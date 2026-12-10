@@ -453,7 +453,7 @@ test.describe("Phase 257.1 selected material transitions", () => {
     await expect(review).toContainText(`Customer ID: ${fixtures.customer_id}`);
     await expect(review).toContainText("Owner and active scope");
     const reviewText = await review.innerText();
-    expect(reviewText).toMatch(/Current state\s+Active/);
+    expect(reviewText).toMatch(/Current status\s+Active/);
     const confirm = drawer.locator('[data-role="confirm-action"]');
     await expect(confirm, "the separate dispatch action remains visible but untouched").toBeVisible();
     await expect(confirm).toBeEnabled();
@@ -515,7 +515,7 @@ test.describe("Phase 257.1 selected material transitions", () => {
         customer_id: fixtures.customer_id,
         subscription_id: fixtures.subscription_id,
         fixture_profile: "phase241-review-matrix",
-        owner_context_from_staged_review: reviewText.match(/Owner and active scope[\s\S]*?(?=\n(?:Current state|Current plan|Current charge)|$)/)?.[0] || "See staged review screenshot; exact owner assertion was visible.",
+        owner_context_from_staged_review: reviewText.match(/Owner and active scope[\s\S]*?(?=\n(?:Current status|Current plan|Current charge)|$)/)?.[0] || "See staged review screenshot; exact owner assertion was visible.",
       },
       starting_context: {
         route: listRoute,
