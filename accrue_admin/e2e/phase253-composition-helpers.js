@@ -511,7 +511,8 @@ async function collectionGeometryRecheck(story, key) {
 async function pageGeometryRecheck(page, key) {
   const messages = [];
   try {
-    assertPageGeometryClean(await readPageGeometry(page), key);
+    const [kind, variationId] = String(key).split("::");
+    assertPageGeometryClean(await readPageGeometry(page, kind === "page" ? variationId : null), key);
   } catch (error) {
     messages.push(firstLine(error));
   }
@@ -1099,8 +1100,13 @@ async function runGeometryNegativeControls(page, entry, identity, testInfo) {
   }
 }
 
-async function readPageGeometry(page) {
-  return page.evaluate(() => {
+// SubscriptionLive withholds the whole action band while the outcome is unconfirmed (the operator
+// must review scoped activity and reload first), so the band is only an essential region elsewhere.
+const ACTION_BAND_WITHHELD_VARIATIONS = Object.freeze(["result_unconfirmed"]);
+
+async function readPageGeometry(page, variationId = null) {
+  const actionBandWithheld = ACTION_BAND_WITHHELD_VARIATIONS.includes(variationId);
+  return page.evaluate((withheld) => {
     const documentElement = document.documentElement;
     const root = document.querySelector(".psb-sandbox .ax-subscription-detail-page");
     const isVisible = (element) => {
@@ -1113,7 +1119,7 @@ async function readPageGeometry(page) {
     const required = [
       ["page heading", root?.querySelector("h1")],
       ["summary facts", root?.querySelector("[data-ax-summary-list]")],
-      ["action band", root?.querySelector("[data-ax-action-band]")],
+      ...(withheld ? [] : [["action band", root?.querySelector("[data-ax-action-band]")]]),
       ["return navigation", root?.querySelector(".ax-breadcrumbs a")],
       ["related resources", root?.querySelector("[data-ax-related-resources]")],
     ];
@@ -1128,7 +1134,7 @@ async function readPageGeometry(page) {
       page_rendered_width: rootRect ? Math.round(rootRect.width) : 0,
       hidden_essential: hiddenEssential,
     };
-  });
+  }, actionBandWithheld);
 }
 
 function assertPageGeometryClean(geometry, label) {
@@ -1195,6 +1201,9 @@ async function assertPageContent(page, story, entry) {
   expect(relatedHrefs.every((href) => href && href.startsWith("/billing/"))).toBe(true);
   if (["result_confirmed", "result_unconfirmed"].includes(entry.variation_id)) {
     await expect(root.locator("[data-ax-primary-action]")).toHaveCount(0);
+    if (ACTION_BAND_WITHHELD_VARIATIONS.includes(entry.variation_id)) {
+      await expect(root.locator("[data-ax-action-band]")).toHaveCount(0);
+    }
   } else {
     await expect(root.locator("[data-ax-action-band]")).toBeVisible();
   }
@@ -1453,7 +1462,7 @@ async function runPageCase(page, testCase, identity, testInfo) {
       row.synthetic_stress = await addPageSyntheticStress(page, entry.variation_id);
       row.assertion_ids.push("long_source_preserving_synthetic_stress_is_visible_and_unclipped");
     }
-    row.geometry = await readPageGeometry(page);
+    row.geometry = await readPageGeometry(page, entry.variation_id);
     assertPageGeometryClean(row.geometry, key);
     expect(row.geometry.viewport_width).toBe(viewportWidth);
     if (containerWidth != null) expect(row.geometry.page_rendered_width).toBe(containerWidth);
