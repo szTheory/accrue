@@ -227,8 +227,11 @@ test.describe("VERIFY-01 admin Connect account detail (auxiliary)", () => {
     await waitForLiveView(page);
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 
-    await expect(page.getByText(copyStrings.connect_account_eyebrow)).toBeVisible();
-    await expect(page.getByRole("heading", { name: copyStrings.connect_account_actions_heading })).toBeVisible();
+    // The redesigned detail header is the "Connected account" title; the "Connect account detail" eyebrow
+    // was retired with the summary-card header.
+    await expect(page.getByRole("heading", { name: "Connected account", level: 1 })).toBeVisible();
+    // The "Platform fee override" actions heading was retired; the override action is the summary-card
+    // button asserted below.
     await expect(
       page.locator("button", { hasText: copyStrings.connect_account_action_edit_platform_fee_override })
     ).toBeVisible();
@@ -471,6 +474,9 @@ test.describe("VERIFY-01 admin customer detail payment_methods tab (v1.24 ADM-15
 
     const paymentMethods = page.locator("[data-ax-drill-section='payment-methods']");
     await expect(paymentMethods.getByText(copyStrings.customer_payment_methods_section_heading)).toBeVisible();
+    // The payment methods section is a collapsed disclosure; open it so its handoff copy, rows and actions are rendered.
+    await paymentMethods.locator("summary").first().click();
+    await expect(paymentMethods).toHaveJSProperty("open", true);
     await expect(
       page.getByText(copyStrings.customer_payment_methods_replace_handoff)
     ).toBeVisible();
@@ -516,6 +522,9 @@ test.describe("VERIFY-01 admin customer detail payment_methods tab (v1.24 ADM-15
     await page.goto(pmUrl, { waitUntil: "domcontentloaded" });
     await waitForLiveView(page);
 
+    const paymentMethods = page.locator("[data-ax-drill-section='payment-methods']");
+    await paymentMethods.locator("summary").first().click();
+    await expect(paymentMethods).toHaveJSProperty("open", true);
     await expect(page.getByText(copyStrings.customer_payment_methods_replace_handoff)).toBeVisible();
     await expect(page.getByText(/drop-in/i)).toHaveCount(0);
     await expect(page.getByText(/hosted fields/i)).toHaveCount(0);
