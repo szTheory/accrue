@@ -1,7 +1,7 @@
 ---
 phase: "273"
 slug: "candidate-lineage-and-source-reconciliation"
-status: complete
+status: validated
 nyquist_compliant: true
 wave_0_complete: true
 created: "2026-12-05"
@@ -67,3 +67,15 @@ All phase claims are checkable from local Git objects and the recorded Phase 254
 - [x] Nyquist sampling coverage is complete for both tasks and all six explicit edge truths.
 
 **Evidence:** Current local run on 2026-12-05 after code review fixes. Both syntax checks, the focused Node suite, 26 ledger corruption controls, real CLI clean/invalid subjects, pinned ledger check and whitespace check passed. Completion summaries must match their source phase/quick-task identity and carry authoritative completion metadata; unrelated research and completed tasks fail. A disposable Git fixture proves later milestone-index bookkeeping leaves pinned proof valid while changed proof bytes/assertions fail. The canonical ledger and source references resolve in an archived-only layout; missing/ambiguous artifacts fail. All six task-owned fixture roots were removed. Invalid UTF-8 paths fail explicitly; no generation mode exists, so checks cannot publish partial success artifacts. Semantic provenance review remains separate from structural assertion coverage.
+
+## Nyquist Audit — 2026-12-07
+
+The Phase 273 plan, summary, UAT, verification report, and existing test suite were checked against both mapped requirements and the nine plan truths. Existing behavior tests cover exact tuple reconciliation, parser/path edge cases, immutable revisions, completion-provenance boundaries, SHA/run-ID precision, fail-closed CLI behavior, archived evidence resolution, cleanup, and every named ledger corruption control. No uncovered behavioral requirement was found, so no test was added.
+
+On the pinned candidate checkout (`50b4cb311692796afd7cf7cd95e4c58071b7aed2`), the two mapped commands were rerun:
+
+- `node scripts/ci/verify_candidate_lineage.mjs --check` — passed; 407 package changes, 9,415 repository changes, and 115 evidence groups matched the pinned base/candidate.
+- `node --test scripts/ci/verify_candidate_lineage.test.mjs` — 45 passed, 0 failed, 0 skipped, in 12.1 seconds. The run included the existing `main_module` tests reached through the test module's dependency graph; those passed too.
+- Cheap preflight: `node --check` for the implementation and test files, plus `git diff --check` for this validation artifact — passed.
+
+All disposable Git and ledger fixtures assert cleanup in `finally`; the test run's cleanup assertion passed. No implementation or test file was changed. CAND-01 and CAND-02 remain covered by the existing behavioral suite and repository check; semantic source provenance continues to be distinguished from structural test coverage as documented above.

@@ -12,7 +12,7 @@
 
 ### Package release
 
-- [ ] **PKG-01**: The linked release output agrees across Release Please configuration and manifest, all three package `@version` values and dependencies, package changelogs and release notes, and the release runbook. The readiness dry-run finds all three packages and does not truncate the commit window. Local contracts and archives are verified; the exact-candidate remote dry-run, target version, and nontruncation remain unavailable. See the [Phase 274 verification report](phases/274-linked-packages-and-migration-readiness/274-VERIFICATION.md).
+- [x] **PKG-01**: The linked release output agrees across Release Please configuration and manifest, all three package `@version` values and dependencies, package changelogs and release notes, and the release runbook. The readiness dry-run finds all three packages and does not truncate the commit window. A read-only readiness dry-run on `main` at `9e25c4049` passed all six assertions; that tree is identical to candidate `226d936d2`. It plans 1.7.0 → 1.8.0 for all three packages with no truncation, and `Release manifest SSOT` passed on the exact SHA. See the [Phase 274 re-verification](phases/274-linked-packages-and-migration-readiness/274-VERIFICATION.md).
 
 ### Migration delivery
 
@@ -20,12 +20,12 @@
 
 ### Release verification
 
-- [ ] **GATE-01**: Required deterministic CI and release checks pass against the exact candidate revision. Confirmed failures are fixed at their cause; required checks and coverage are not weakened.
-- [ ] **GATE-02**: Provider evidence follows the existing release trigger and policy. Required provider checks are completed; skipped or unavailable external checks are recorded as limits and are not reported as passes.
+- [ ] **GATE-01**: Required deterministic CI and release checks pass against the exact candidate revision. Confirmed failures are fixed at their cause; required checks and coverage are not weakened. All required hosted jobs pass on `226d936d2`. Coverage preservation is not evidenced for six tests that left default hosted execution during the repair. See the [Phase 275 verification](phases/275-exact-candidate-gates-and-blocker-closure/275-VERIFICATION.md).
+- [x] **GATE-02**: Provider evidence follows the existing release trigger and policy. Required provider checks are completed; skipped or unavailable external checks are recorded as limits and are not reported as passes. Stripe test-mode parity and the provider-proof jobs passed on `226d936d2` through the existing `workflow_dispatch` path; pull requests skip them by design. Only test mode was used.
 
 ### Release handoff
 
-- [ ] **HAND-01**: The release handoff identifies the exact candidate, linked package versions, verification evidence, migration steps, known limits, measured CI critical path, and a clear ship/hold recommendation. Public merge and package publication remain a separate release decision.
+- [x] **HAND-01**: The release handoff identifies the exact candidate, linked package versions, verification evidence, migration steps, known limits, measured CI critical path, and a clear ship/hold recommendation. Public merge and package publication remain a separate release decision. The handoff tracks the release recommendation; it does not satisfy the other release gates. See the [Phase 276 handoff](phases/276-release-decision-handoff/276-RELEASE-HANDOFF.md).
 
 ## Future Requirements
 
@@ -46,11 +46,11 @@ None added by this milestone.
 |-------------|-------|--------|
 | CAND-01 | 273 | Complete |
 | CAND-02 | 273 | Complete |
-| PKG-01 | 274 | Partial — remote readiness unavailable |
+| PKG-01 | 274 | Complete |
 | MIG-01 | 274 | Complete |
-| GATE-01 | 275 | Pending |
-| GATE-02 | 275 | Pending |
-| HAND-01 | 276 | Pending |
+| GATE-01 | 275 | Partial — all required hosted jobs pass on `226d936d2`; coverage preservation for six reclassified tests is not evidenced |
+| GATE-02 | 275 | Complete |
+| HAND-01 | 276 | Complete |
 
 **Coverage:**
 - v1.74 requirements: 7 total
@@ -59,4 +59,4 @@ None added by this milestone.
 
 ---
 *Requirements defined: 2026-12-03*  
-*Last updated: 2026-12-05 after roadmap approval*
+*Last updated: 2026-12-10 after hosted exact-SHA evidence for candidate `226d936d2`*

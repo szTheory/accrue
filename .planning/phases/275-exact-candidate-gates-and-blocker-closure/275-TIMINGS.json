@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "candidate_source_sha": "50b4cb311692796afd7cf7cd95e4c58071b7aed2",
+  "candidate_lineage": [
+    "7703ad59eb3b1343b15dbe27227a255bce7a7c29",
+    "7ec86094a530a48e50c789859051ce79c40538a1",
+    "4f33ab72d412f19fd7fd62fd0efc2ad9bc18a6c4",
+    "9d95c35759156e6484d3d6601f60aadf37509e1e",
+    "e1c1ca88e6e68ed9f48857ebe13dd208ba04b6de",
+    "93659a44846266bbac3c6285b58cfb022d8645c1",
+    "ef74ef1f0fb561ee7db32d61666cf225bd4bd4ac",
+    "d5ea3c82cffa98386025127dc2c32484b1346b75",
+    "ef93786eff5b5a5a5742a34f543c0b483449ab01",
+    "bbe07c0a2b4aefb2059ee2654906133c04ff9681",
+    "d9e70f3f8026ebe0bf8aa56bd6ef938c41c37cbd",
+    "da05e232ac0125dfaa52fe71ae77f4ff86d45841",
+    "fc745fef730cb5b4fc41f5e249bdb8743953be9c",
+    "f525c3771b5eef45698b034e0b8c61317ba8d711",
+    "50b4cb311692796afd7cf7cd95e4c58071b7aed2"
+  ],
+  "timing_scope": "Local exact-candidate Phase 275 runner only. These are not hosted GitHub Actions timings.",
+  "cohort": {
+    "started_at": "2026-12-07T22:04:24.086Z",
+    "ended_at": "2026-12-07T22:17:32.419Z",
+    "wall_span_ms": 788333,
+    "sum_group_elapsed_ms": 682609,
+    "sum_child_step_duration_ms": 620308,
+    "between_group_and_operator_gaps_ms": 105724,
+    "largest_between_group_gap": {
+      "after": "static",
+      "before": "release",
+      "duration_ms": 69014
+    },
+    "accounting_valid": true,
+    "gate01_satisfied": false,
+    "gate02_satisfied": false,
+    "release_recommendation": "hold"
+  },
+  "groups": [
+    {
+      "group": "tracer",
+      "run_id": "20261207220419-b45989",
+      "started_at": "2026-12-07T22:04:24.086Z",
+      "ended_at": "2026-12-07T22:04:24.133Z",
+      "elapsed_ms": 47,
+      "child_step_duration_ms": 47,
+      "outcomes": {
+        "proved": 1,
+        "failed": 0,
+        "skipped": 0,
+        "advisory": 0,
+        "non_run": 0
+      },
+      "cleanup_verified": true
+    },
+    {
+      "group": "static",
+      "run_id": "20261207220431-cfeb74",
+      "started_at": "2026-12-07T22:04:31.663Z",
+      "ended_at": "2026-12-07T22:11:27.750Z",
+      "elapsed_ms": 416087,
+      "child_step_duration_ms": 408211,
+      "outcomes": {
+        "proved": 58,
+        "failed": 0,
+        "skipped": 5,
+        "advisory": 0,
+        "non_run": 3
+      },
+      "cleanup_verified": true
+    },
+    {
+      "group": "release",
+      "run_id": "20261207221236-c69db1",
+      "started_at": "2026-12-07T22:12:36.764Z",
+      "ended_at": "2026-12-07T22:12:42.374Z",
+      "elapsed_ms": 5610,
+      "child_step_duration_ms": 0,
+      "outcomes": {
+        "proved": 0,
+        "failed": 0,
+        "skipped": 0,
+        "advisory": 28,
+        "non_run": 87
+      },
+      "cleanup_verified": true
+    },
+    {
+      "group": "browser-host",
+      "run_id": "20261207221249-d6a361",
+      "started_at": "2026-12-07T22:12:49.882Z",
+      "ended_at": "2026-12-07T22:12:56.021Z",
+      "elapsed_ms": 6139,
+      "child_step_duration_ms": 972,
+      "outcomes": {
+        "proved": 9,
+        "failed": 0,
+        "skipped": 0,
+        "advisory": 0,
+        "non_run": 90
+      },
+      "cleanup_verified": true
+    },
+    {
+      "group": "docker",
+      "run_id": "20261207221303-3409ec",
+      "started_at": "2026-12-07T22:13:08.313Z",
+      "ended_at": "2026-12-07T22:17:17.605Z",
+      "elapsed_ms": 249292,
+      "child_step_duration_ms": 211078,
+      "outcomes": {
+        "proved": 3,
+        "failed": 0,
+        "skipped": 1,
+        "advisory": 0,
+        "non_run": 0
+      },
+      "cleanup_verified": true
+    },
+    {
+      "group": "annotation",
+      "run_id": "20261207221726-7868eb",
+      "started_at": "2026-12-07T22:17:26.985Z",
+      "ended_at": "2026-12-07T22:17:32.419Z",
+      "elapsed_ms": 5434,
+      "child_step_duration_ms": 0,
+      "outcomes": {
+        "proved": 0,
+        "failed": 0,
+        "skipped": 0,
+        "advisory": 0,
+        "non_run": 1
+      },
+      "cleanup_verified": true
+    }
+  ],
+  "required_step_states": {
+    "proved": 66,
+    "failed": 0,
+    "skipped": 6,
+    "advisory": 0,
+    "non_run": 181
+  },
+  "measured_critical_path": {
+    "step_id": "docs-contracts-shift-left#47:CI script contract (D-32)",
+    "current_duration_ms": 204633,
+    "previous_measured_candidate_duration_ms": 201803,
+    "static_group_elapsed_ms": 416087,
+    "docker_build_boot_ms": 127241,
+    "docker_service_wait_ms": 81990,
+    "hosted_workflow_timing": null
+  },
+  "efficiency_review": {
+    "cheap_preflight": "Candidate/source identity, recorder self-test, shell syntax and target checks, and focused UAT checks ran before the full candidate cohort.",
+    "observed_bottleneck": "docs-contracts-shift-left#47:CI script contract (D-32) remained the longest required local check at 204633 ms; the static group took 416087 ms. The Docker build/boot and app-start smoke took 127241 ms and 81990 ms respectively.",
+    "orchestration_gap": "The six local groups consumed 682609 ms over 788333 ms wall time; 105724 ms fell between group commands, with the largest 69014 ms gap between static and release. These are local orchestration timings, not GitHub Actions timings.",
+    "change_made": "No CI coverage, concurrency, cache, or dependency change. A future supervised sequential invocation could reduce local group handoff time; changing hosted CI concurrency still needs a per-script side-effect and cleanup audit.",
+    "next_measurement": "For a later local cohort, run the six existing group commands in one supervised sequential invocation and compare wall time. Before changing hosted CI concurrency, measure per-script duration and audit temporary files, ports, databases, generated writes, child processes, TAP/non-vacuity controls, and cleanup.",
+    "dependencies_caches_or_coverage_changes": "None."
+  }
+}
