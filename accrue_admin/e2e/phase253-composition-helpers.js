@@ -627,6 +627,12 @@ async function locateCollectionStory(page, entry) {
   return { story };
 }
 
+async function waitForLiveViewConnected(page) {
+  const main = page.locator("[data-phx-main]").first();
+  if ((await main.count()) === 0) return;
+  await expect(main).toHaveClass(/phx-connected/);
+}
+
 async function setTheme(story, theme) {
   await story.evaluate((sandbox, selectedTheme) => {
     sandbox.classList.add("accrue-admin");
@@ -688,7 +694,7 @@ async function assertCollectionContent(story, entry, manifest) {
   const state = entry.collection_state;
   await expect(story.locator("h1[data-ax-page-title]")).toHaveText("Subscriptions");
   await expect(story.locator("[data-ax-page-filter-toolbar]")).toBeVisible();
-  await expect(story.getByLabel("Search")).toBeVisible();
+  await expect(story.getByLabel("Search", { exact: true })).toBeVisible();
   const dataTable = story.locator('[data-role="data-table"][data-ax-list="subscriptions"]');
   await expect(dataTable).toBeVisible();
   await expect(story.locator(`[data-storybook-subscription-state="${state}"]`)).toBeVisible();
@@ -713,7 +719,7 @@ async function assertCollectionContent(story, entry, manifest) {
     filtered_empty: ["No subscriptions match these filters.", "Try a different search or reset the filters."],
     queue_empty: ["Nothing at risk."],
     loading: ["Loading subscriptions."],
-    unavailable: ["History unavailable", "This history could not be loaded. Try again."],
+    unavailable: ["Subscription collection unavailable.", "The subscription collection could not be loaded. Try again."],
     partial_cursor_error: ["Some results could not be loaded. The rows shown may be incomplete. Try again."],
   }[state] || [];
   for (const text of expectedCopy) {
@@ -796,7 +802,10 @@ async function assertCollectionContent(story, entry, manifest) {
       : dataTable.locator(".ax-data-table-cards .ax-data-table-card");
     const link = visibleRows.first().locator(`a[href^="/billing/subscriptions/${row.expected.subscription_id}"]`).first();
     await expect(link).toBeVisible();
-    await expect(link).toHaveText(row.expected.customer_name);
+    // The visible link text is "<customer> subscription"; its accessible name is the fuller
+    // "Subscription details for <customer>" (subscriptions_live.ex identity_cell).
+    await expect(link).toHaveText(`${row.expected.customer_name} subscription`);
+    await expect(link).toHaveAttribute("aria-label", `Subscription details for ${row.expected.customer_name}`);
     await expect(link).toHaveAttribute("href", new RegExp(`^/billing/subscriptions/${row.expected.subscription_id}(?:\\?|$)`));
     const visibleText = await dataTable.innerText();
     for (const exactFact of [row.expected.processor_id, row.expected.plan_price_id, "Active"]) {
@@ -823,7 +832,7 @@ async function assertCollectionContent(story, entry, manifest) {
     visible_layout: visibleLayout,
     semantic_elements: {
       h1: await story.locator("h1[data-ax-page-title]").count(),
-      search_label: await story.getByLabel("Search").count(),
+      search_label: await story.getByLabel("Search", { exact: true }).count(),
       native_links: await dataTable.locator("a[href]").count(),
       native_buttons: await dataTable.locator("button").count(),
     },
@@ -988,7 +997,7 @@ async function runSyntheticTextStress(page, entry, identity, theme, testInfo) {
       throw new Error("synthetic subscription identifier is clipped inside its rendered boundary");
     }
 
-    const search = story.getByLabel("Search");
+    const search = story.getByLabel("Search", { exact: true });
     await search.fill(syntheticFilter);
     await expect(search).toHaveValue(syntheticFilter);
     const resetFilters = story.getByRole("link", { name: "Reset filters" });
@@ -1237,7 +1246,7 @@ async function assertPageSnapshot(page, story, entry) {
     await expect(panel).toContainText(expected.subscription_id);
     await expect(panel).toContainText(expected.processor_id);
     await expect(panel).toContainText("Unavailable; no estimate is shown.");
-    await expect(panel).toContainText("Current state");
+    await expect(panel).toContainText("Current status");
     const confirm = drawer.locator('[data-role="confirm-action"]');
     await expect(confirm).toBeVisible();
     if (variationId === "review_cancel_now") await expect(confirm).toBeEnabled();
@@ -1248,7 +1257,10 @@ async function assertPageSnapshot(page, story, entry) {
     if (variationId === "awaiting_step_up") {
       const modal = page.locator("#accrue-admin-step-up-dialog");
       await expect(modal).toBeVisible();
-      await expect(modal).toContainText("Verify admin action");
+      // The shared step-up modal keeps its fixed title; SubscriptionLive replaces the generic
+      // provider challenge ("Verify admin action") with the target-specific cancellation message.
+      await expect(modal).toContainText("Step-up required");
+      await expect(modal).toContainText(`Verify canceling subscription ${expected.subscription_id} now`);
       await expect(modal.locator("#step-up-code")).toBeVisible();
       await expect(modal.locator('[data-role="step-up-cancel"]')).toBeVisible();
       await expect(modal.locator('[data-role="step-up-submit"]')).toBeVisible();
@@ -1265,13 +1277,23 @@ async function assertPageSnapshot(page, story, entry) {
   if (variationId.startsWith("result_")) {
     const result = story.locator('[data-role="subscription-action-result"]');
     await expect(result).toBeVisible();
-    await expect(result).toHaveAttribute("role", "status");
-    await expect(result).toHaveAttribute("aria-live", "polite");
+    // The shared FlashGroup.notice renders the result as `<article role="status">`. role=status is an
+    // implicit polite live region, so the contract is the role plus the absence of any explicit
+    // override (an `aria-live="assertive"` or `"off"` would silently break the polite semantics).
+    // A rejected/failed provider outcome is the error tone, which FlashGroup.notice announces as
+    // role=alert (implicit assertive); confirmed, pending and unconfirmed outcomes stay role=status.
+    const failedOutcome = variationId === "result_failed";
+    await expect(result).toHaveAttribute("role", failedOutcome ? "alert" : "status");
+    const explicitLive = await result.getAttribute("aria-live");
+    expect(
+      failedOutcome ? [null, "assertive"] : [null, "polite"],
+      failedOutcome ? "failed result live region is assertive (role=alert implies it)" : "result live region is polite (role=status implies it)",
+    ).toContain(explicitLive);
     const expectedMessage = {
       result_confirmed: "Subscription action recorded.",
       result_pending: "The provider requires another action. The subscription change remains pending; check scoped subscription activity for the next supported step.",
       result_failed: "The provider rejected the action. No change was accepted.",
-      result_unconfirmed: "Outcome not confirmed. The request may have reached the provider. Check scoped subscription activity before deciding whether another action is needed; Accrue will not retry automatically.",
+      result_unconfirmed: "Outcome not confirmed. The request may have reached the provider. Check scoped subscription activity before deciding whether another action is needed. After reviewing it, reload this subscription before starting another action. Accrue will not retry automatically.",
     }[variationId];
     await expect(result).toContainText(expectedMessage);
     if (variationId === "result_unconfirmed") {
@@ -1287,7 +1309,7 @@ async function assertPageSnapshot(page, story, entry) {
     return {
       composition: variationId,
       result_role: await result.getAttribute("role"),
-      aria_live: await result.getAttribute("aria-live"),
+      aria_live: explicitLive ?? (failedOutcome ? "assertive (implicit via role=alert)" : "polite (implicit via role=status)"),
       result_copy: await result.innerText(),
       activity_href: await activity.getAttribute("href"),
     };
@@ -1402,6 +1424,10 @@ async function runPageCase(page, testCase, identity, testInfo) {
 
     const story = page.locator(".psb-sandbox").first();
     await expect(story).toBeVisible();
+    // The direct whole-page route is a LiveView: when the socket connects it patches the DOM and
+    // drops any inline style or class a cell added to the static render. Wait for the connected
+    // state before applying the theme and container constraint, or the constraint is raced away.
+    await waitForLiveViewConnected(page);
     await setTheme(story, theme);
     const root = story.locator(".ax-subscription-detail-page").first();
     await expect(root).toBeVisible();
