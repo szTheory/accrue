@@ -29,7 +29,7 @@
 - ✅ **v1.71 Systematic Admin UI Quality** — Phases 262–265 (completed locally 2026-11-25) — [archive](milestones/v1.71-ROADMAP.md)
 - ✅ **v1.72 Admin Invoice Investigation and Storybook Reliability** — Phases 266–268 (completed locally 2026-11-29) — [archive](milestones/v1.72-ROADMAP.md)
 - ✅ **v1.73 Admin UI Consistency** — Phases 269–272 (completed locally 2026-12-03) — [archive](milestones/v1.73-ROADMAP.md)
-- ◆ **v1.74 Release Readiness and Candidate Integration** — Phases 273–276 (planning started 2026-12-03; Phase 273 complete 2026-12-05) — [requirements](REQUIREMENTS.md)
+- ⚠ **v1.74 Release Readiness and Candidate Integration** — Phases 273–276 (audit refreshed 2026-12-10: 6/7 requirements satisfied; candidate `226d936d2` passes hosted gates; HOLD pending the GATE-01 coverage disposition) — [requirements](REQUIREMENTS.md) · [audit](v1.74-MILESTONE-AUDIT.md)
 
 ## Current Milestone: v1.74 Release Readiness and Candidate Integration
 
@@ -37,7 +37,9 @@
 
 **Scope:** The accepted v1.73 Admin baseline is included for release readiness, not reopened for UI work. The candidate includes the full completed post-1.7.0 source line and Event UTC correction. It covers `accrue`, `accrue_admin`, and `accrue_portal`. Public merge and Hex publication remain a separate release decision.
 
-**Release context:** Public `main` remains at the v1.67 / 1.7.0 baseline. Draft [PR #58](https://github.com/szTheory/accrue/pull/58) is older Phase 254 evidence and explicitly not for merge. Its checks do not prove the full candidate. The Event timestamp migration fixes new writes after application; historical rows may retain timezone shifts because the original session timezone is unavailable. See the [verified quick-task record](quick/261203-ggm-fix-event-timestamp-timezone-dependence/SUMMARY.md).
+**Release context:** Published packages remain at 1.7.0. Public `main` held the v1.67 / 1.7.0 baseline until 2026-12-10, when PR #59 merged the candidate (`9e25c4049`). Draft [PR #58](https://github.com/szTheory/accrue/pull/58) is older Phase 254 evidence and explicitly not for merge. Its checks do not prove the full candidate. The Event timestamp migration fixes new writes after application; historical rows may retain timezone shifts because the original session timezone is unavailable. See the [verified quick-task record](quick/261203-ggm-fix-event-timestamp-timezone-dependence/SUMMARY.md).
+
+**Audit status (refreshed 2026-12-10):** 6/7 requirements satisfied, and phases 273, 274, and 276 passed. Candidate `226d936d2e078c78b0a1489c5e1c3682b326b372`, the final PR #59 head, passed every required hosted job. That covers CI 48585728747 and Browser UAT 48585728725, and Stripe test mode passed in dispatch run 48592419586. The read-only Release Please readiness dry-run passed: 1.7.0 → 1.8.0, with no truncation. PR #59 was merged to `main` as `9e25c4049`. GATE-01 stays partial on its coverage clause: six tests left default hosted execution. See the [milestone audit](v1.74-MILESTONE-AUDIT.md) and [hosted evidence](phases/275-exact-candidate-gates-and-blocker-closure/275-HOSTED-EXACT-SHA-EVIDENCE.md). The 2026-12-07 local audit figures are historical.
 
 | Phase | Goal | Requirements | Depends on |
 |---|---|---|---|
@@ -66,6 +68,7 @@
 
 **Requirements:** PKG-01, MIG-01
 **Depends on:** Phase 273
+**Status:** Passed (re-verified 2026-12-10). MIG-01 is verified. PKG-01 is verified by the read-only readiness dry-run on `main` at `9e25c4049`, whose tree is identical to candidate `226d936d2`: all three packages 1.7.0 → 1.8.0, with no truncation.
 
 **Success criteria:**
 1. The Release Please dry-run finds all three linked packages, a stable target version, and an untruncated commit window; package versions, manifest, dependencies, changelogs, release notes, and runbook agree with the current automation.
@@ -78,6 +81,7 @@
 
 **Requirements:** GATE-01, GATE-02
 **Depends on:** Phase 274
+**Status:** Gaps found (re-verified 2026-12-10, 4/5). Every required hosted job passes on `226d936d2`. GATE-02 is verified through Stripe test mode via `workflow_dispatch`. GATE-01 is partial: coverage preservation for six reclassified tests is not evidenced.
 
 **Success criteria:**
 1. Required deterministic gates run against one exact candidate SHA; checks on old `main` and PR #58 do not substitute for candidate evidence.
@@ -90,6 +94,7 @@
 
 **Requirements:** HAND-01
 **Depends on:** Phase 275
+**Status:** Complete for HAND-01. The handoff was updated 2026-12-10 for candidate `226d936d2`. It recommends HOLD under the scope amendment until the GATE-01 coverage clause is resolved, and it lists the open publishing items.
 
 **Success criteria:**
 1. The handoff identifies the candidate SHA and included work, linked package versions, migration steps, verification evidence, provider limits, and measured CI critical path.
@@ -173,8 +178,11 @@ Consider the [Needs attention queue seed](seeds/SEED-261121-td4-billing-operator
 
 ## Next
 
-**Phase 274: Linked packages and migration readiness** — Prepare all three linked package release contracts and verify the Event migration path.
+**Owner disposition for v1.74.** Candidate `226d936d2` passes every required hosted gate and is merged to `main`. PKG-01 and GATE-02 are verified. One item keeps the [scope amendment](phases/275-exact-candidate-gates-and-blocker-closure/275-SCOPE-AMENDMENT.md)'s HOLD in place: GATE-01's coverage clause. Accept the six reclassified tests as limits, or run them on this SHA. Then refresh the [milestone audit](v1.74-MILESTONE-AUDIT.md).
 
-`$gsd-discuss-phase 274 --auto` — gather context and continue autonomous planning
+Before the 1.8.0 release PR can open, two items need attention:
 
-Or, to plan directly: `$gsd-plan-phase 274 --auto`
+- Confirm the merge-commit CI and Browser UAT results on `main`; they were in progress when this was recorded.
+- Investigate the failed Release Please workflow run 48600598335.
+
+Publishing steps belong to the owner's decision in the [Phase 276 handoff](phases/276-release-decision-handoff/276-RELEASE-HANDOFF.md): merging the release PR, publishing to Hex, and running released-package consumer checks.

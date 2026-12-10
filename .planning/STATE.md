@@ -2,21 +2,21 @@
 gsd_state_version: "1.0"
 milestone: v1.74
 milestone_name: Release Readiness and Candidate Integration
-current_phase: 274
-current_phase_name: Linked packages and migration readiness
+current_phase: 276
+current_phase_name: Release decision handoff
 current_plan: 1
 status: verifying
-stopped_at: Phase 273 complete, ready to verify Phase 274
-last_updated: "2026-12-07T17:41:15.820Z"
-last_activity: 2026-12-07
-last_activity_desc: Phase 273 complete, transitioned to Phase 274
-state_head: d5ea3c82cffa98386025127dc2c32484b1346b75
+stopped_at: "v1.74 hosted exact-SHA evidence recorded for 226d936d2; HOLD pending the GATE-01 coverage disposition"
+last_updated: "2026-12-10T17:20:00.000Z"
+last_activity: 2026-12-10
+last_activity_desc: "Recorded hosted exact-SHA evidence for PR #59 head 226d936d2 and the merge to main"
+state_head: 9e25c4049c655c2b8674d06e2abee43651509ede
 progress:
   total_phases: 4
-  completed_phases: 1
-  total_plans: 4
-  completed_plans: 2
-  percent: 25
+  completed_phases: 3
+  total_plans: 5
+  completed_plans: 5
+  percent: 75
 ---
 
 # Project State
@@ -26,7 +26,7 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-05)
 
 **Core value:** A Phoenix developer can install Accrue and its companion admin UI and launch a real SaaS with subscription billing on day one, without avoidable integration or release risk.
-**Current focus:** Phase 274 — Linked packages and migration readiness
+**Current focus:** v1.74 release readiness. Candidate `226d936d2e078c78b0a1489c5e1c3682b326b372` (PR #59 head, merged to `main` as `9e25c4049`) passes every required hosted gate. PKG-01 and GATE-02 are verified. GATE-01 is partial on one clause: coverage preservation for six reclassified tests. See the [hosted evidence](phases/275-exact-candidate-gates-and-blocker-closure/275-HOSTED-EXACT-SHA-EVIDENCE.md) and the [audit](v1.74-MILESTONE-AUDIT.md).
 **Cross-project knowledge:** [Scrypath handoff verification](notes/2026-11-18-scrypath-handoff-verification.md) records the locally verified UI, Storybook, and dependency lessons; its confirmed token-parity and dependency findings are tracked in the pending todos below.
 
 **Previous milestone:** v1.69 Audience & Brand-Aligned Admin Experience is archived locally with a `tech_debt` override closeout. The audit records 16/16 requirements, 17/18 phase verifications, 5/5 integration seams, and 5/5 end-to-end flows. See [the v1.69 milestone audit](milestones/v1.69-MILESTONE-AUDIT.md).
@@ -36,7 +36,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 **Previous Admin milestone:** v1.70 Admin UI Quality Continuation is archived locally. [Milestone audit](milestones/v1.70-MILESTONE-AUDIT.md)
 **Accepted evidence limit:** Phase 257.13 remains `gaps_found`: six of 142 assigned visual cases have exact current visual-region matches and 136 remain unassessed. The owner accepted this limit on 2026-11-20. Operator comprehension remains unmeasured and nonblocking under the approved automated-check and independent-review contract.
 **Delivery boundary:** Local implementation, verification and milestone archive. The mounted browser and refund checks used isolated test data and the Fake processor.
-**Next action:** Discuss and plan Phase 274 linked package release contracts and Event migration readiness.
+**Next action (2026-12-10 update):** Hosted runs on the exact SHA `226d936d2` passed: CI 48585728747 and Browser UAT 48585728725 (`pull_request`), plus CI 48592419586 (`workflow_dispatch`, Stripe test mode). The parked ratchet lane failed and is waived under ship-window row 11. The read-only Release Please readiness dry-run on `main` passed 6/6 and plans 1.7.0 → 1.8.0. PR #59 was merged to `main` as `9e25c4049` under owner authorization. HOLD remains under the scope amendment until the owner disposes of GATE-01's coverage clause: 4 lineage tests skip on filtered history, and 2 catalog evidence-capture tests are opt-in. The merge-commit CI and Browser UAT were in progress when this was recorded. The Release Please workflow on `main` (48600598335) failed at `Run Release Please`, cause undetermined, so no release PR exists yet. Not done: Hex publish, version change, release-PR merge, PR #58 change, and production Stripe use. Publishing decisions live in the [Phase 276 handoff](phases/276-release-decision-handoff/276-RELEASE-HANDOFF.md). The 2026-12-09 `dbb8fad9` failure history is in [275-DBB8-HOSTED-FAILURES.md](phases/275-exact-candidate-gates-and-blocker-closure/275-DBB8-HOSTED-FAILURES.md), which is now marked superseded.
 
 [Pre-kickoff worktree checkpoint and wider verification findings](notes/2026-11-21-pre-milestone-worktree-checkpoint.md)
 
@@ -62,12 +62,12 @@ The owner accepted the specific visual-evidence deferral on 2026-11-20 to unbloc
 
 ## Current Position
 
-Phase: 274 — Linked packages and migration readiness
+Phase: 276 — Release decision handoff
 Current Plan: 1
 Total Plans in Phase: 1
-Status: Phase complete — ready for verification
-Last activity: 2026-12-07 — Phase 273 complete, transitioned to Phase 274
-Progress: [███░░░░░░░] 25%
+Status: Hosted exact-SHA gates pass on 226d936d2; 6/7 requirements satisfied; GATE-01 coverage clause awaits owner disposition
+Last activity: 2026-12-10 — Hosted exact-SHA evidence recorded; Phases 274 and 276 re-verified; PR #59 merged to main
+Progress: [████████░░] 75%
 
 
 ## Performance Metrics
@@ -1161,8 +1161,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-12-05T21:16:29.181Z
-Stopped at: Phase 273 complete, ready to verify Phase 274
+Last session: 2026-12-10T17:20:00.000Z
+Stopped at: v1.74 hosted exact-SHA evidence recorded for 226d936d2; HOLD pending the GATE-01 coverage disposition
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
