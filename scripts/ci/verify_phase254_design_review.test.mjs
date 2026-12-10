@@ -384,6 +384,7 @@ test("the real confirmed record maps every changed Phase 211 and Phase 254 basel
   const changed = new Map(record.baselines_changed.map((entry) => [entry.key, entry.finding_id]));
   const changedLegacy = [...changed.keys()].filter((key) => !key.startsWith("phase254-")).sort();
   assert.deepEqual(changedLegacy, [
+    "component-kitchen", "component-kitchen-dark", "dashboard", "dashboard-dark",
     "invoice-detail", "invoice-detail-dark", "invoices", "invoices-dark",
     "subscription-detail", "subscription-detail-dark", "subscriptions", "subscriptions-dark"
   ]);
@@ -413,8 +414,14 @@ test("the real confirmed record maps every changed Phase 211 and Phase 254 basel
   for (const key of changedCases) assert.equal(changed.get(key), "A11Y-254-28", key);
   for (const key of ["subscription-detail", "subscription-detail-dark", "invoice-detail", "invoice-detail-dark"]) assert.equal(changed.get(key), "DR-254-03", key);
   for (const key of ["subscriptions", "subscriptions-dark", "invoices", "invoices-dark"]) assert.equal(changed.get(key), "A11Y-254-28", key);
-  assert.deepEqual(record.findings.filter((finding) => finding.verdict === "confirmed").map((finding) => finding.id), ["DR-254-01", "DR-254-02", "DR-254-03", "DR-254-04", "DR-254-05"]);
-  assert.ok(record.findings.filter((finding) => finding.verdict === "not-confirmed").every((finding) => finding.disposition === "deferred" && finding.verdict_reason));
+  // First minted by the v1.74 candidate re-mint; bytes changed by the v1.69-v1.73 redesign (ENV-254-01).
+  for (const key of ["component-kitchen", "component-kitchen-dark", "dashboard", "dashboard-dark"]) assert.equal(changed.get(key), "ENV-254-01", key);
+  // DR-254-02 and DR-254-04 are not-confirmed after the redesign: the amended contract rows no longer match the captures.
+  assert.deepEqual(record.findings.filter((finding) => finding.verdict === "confirmed").map((finding) => finding.id), ["DR-254-01", "DR-254-03", "DR-254-05"]);
+  const notConfirmed = record.findings.filter((finding) => finding.verdict === "not-confirmed");
+  assert.ok(notConfirmed.every((finding) => finding.verdict_reason), "every not-confirmed verdict states its reason");
+  // Only the two rows whose amended contract the redesign outdated are not-confirmed without being deferred.
+  assert.deepEqual(notConfirmed.filter((finding) => finding.disposition !== "deferred").map((finding) => finding.id), ["DR-254-02", "DR-254-04"]);
   const options = { root: ROOT, stage: "confirmed" };
   assert.doesNotThrow(() => verifyDesignReview(structuredClone(record), options), "positive control: the committed record passes");
   const tampered = structuredClone(record);
