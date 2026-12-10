@@ -142,11 +142,12 @@ for (const width of [320, 1280]) {
   }
 }
 
-// DR-254-02 (contract amendment): the shared display rule is responsive (--ax-type-xl below 768 CSS px,
-// --ax-type-2xl from 768 CSS px) and stays identical before and after the token swap. The Accrue admin
-// profile (html.accrue-admin[data-admin-profile="accrue"], Phase 265 owner-checkpointed 28px page-title
-// role, app.css) deliberately pins .ax-display to --ax-type-2xl at every width, so the story routes, which
-// render the Accrue profile, resolve --ax-type-2xl on both sides of the 768 boundary. The profile is asserted
+// DR-254-02 (contract amendment): the shared .ax-display rule is responsive (--ax-type-xl below 768 CSS px,
+// --ax-type-2xl from 768 CSS px) and DR-254-02:source below still pins those declared tokens. Brandbook v2's
+// Admin page-title role (app.css `.psb-sandbox.accrue-admin :is(.ax-summary-title, .ax-page-header h1)`,
+// 600 1.75rem/2.125rem; the Phase 265 owner-checkpointed 28px page title) deliberately applies to every
+// page header h1 in the Accrue sandbox at every width, so the collection story heading resolves
+// --ax-type-2xl on both sides of the 768 boundary. The sandbox class that role is scoped to is asserted
 // first so a story that dropped it cannot pass on the wrong branch.
 for (const width of [767, 768]) {
   for (const theme of THEMES) {
@@ -154,8 +155,8 @@ for (const width of [767, 768]) {
       await openStory(page, COLLECTION_ROUTE, width, theme);
       expect(await page.evaluate(() => window.innerWidth), "the viewport is exactly the boundary width").toBe(width);
       expect(
-        await page.evaluate(() => document.querySelectorAll('[data-admin-profile="accrue"]').length),
-        "the collection story renders the Accrue admin profile that pins the 28px page-title role",
+        await page.evaluate(() => document.querySelectorAll(".psb-sandbox.accrue-admin .ax-page-header h1.ax-display").length),
+        "the collection heading sits in the Accrue sandbox page header that carries the 28px page-title role",
       ).toBeGreaterThan(0);
       const token = "--ax-type-2xl";
       const expected = await resolve(page, { "font-size": `var(${token})` }, ["font-size"]);
