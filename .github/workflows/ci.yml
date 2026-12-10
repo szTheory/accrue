@@ -1257,7 +1257,9 @@ jobs:
     name: Admin Phase 200 deterministic guardrails
     if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # The Phase 252 focused gate (21 commands, ~25 min on a hosted runner incl. the cold
+    # production-package build) runs inside this job; 30 minutes cancelled it mid-gate.
+    timeout-minutes: 60
 
     services:
       postgres:
