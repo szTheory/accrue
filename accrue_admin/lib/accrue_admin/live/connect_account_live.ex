@@ -10,9 +10,11 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
   alias AccrueAdmin.Components.{
     AppShell,
     Breadcrumbs,
+    Button,
     Detail,
     DetailDrawer,
     FlashGroup,
+    IdBadge,
     JsonViewer,
     RelatedResources,
     StepUpAuthModal,
@@ -22,6 +24,7 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
   alias AccrueAdmin.Components.Timestamp
 
   alias AccrueAdmin.Copy
+  alias AccrueAdmin.Copy.Connect, as: ConnectCopy
   alias AccrueAdmin.ScopedPath
   alias AccrueAdmin.StepUp
 
@@ -162,25 +165,35 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
     >
       <section class="ax-page" phx-window-keydown="step_up_escape" phx-key="escape">
         <Breadcrumbs.breadcrumbs
-          group="Connect"
           items={[
             %{
               label: AccrueAdmin.Copy.connect_account_breadcrumb_connect(),
               href: @return_destination.path
             },
-            %{label: @account.stripe_account_id || @account.id}
+            %{label: "Connected account"}
           ]}
         />
 
+        <FlashGroup.flash_group flashes={@flashes} />
+
         <Detail.summary_card
-          eyebrow={AccrueAdmin.Copy.connect_account_eyebrow()}
-          title={@account.stripe_account_id || @account.id}
+          title="Connected account"
+          actions_label="Connected account actions"
         >
           <:facts>
+            <.account_identity_badge account={@account} />
             <span><%= @account.type |> humanize() %></span>
-            <span><%= owner_summary(@account) %></span>
-            <span><%= account_status(@account) %></span>
+            <span><%= ConnectCopy.connect_accounts_table_column_owner() %>: <%= owner_summary(@account) %></span>
           </:facts>
+          <:actions>
+            <Button.button
+              phx-click="open_override_drawer"
+              data-ax-primary-action
+              aria-label={AccrueAdmin.Copy.action_hidden_context("Change", resource: "platform fee override", object: @account.stripe_account_id || @account.id)}
+            >
+              <%= AccrueAdmin.Copy.connect_account_action_edit_platform_fee_override() %>
+            </Button.button>
+          </:actions>
         </Detail.summary_card>
 
         <p class="ax-body" data-role="connect-provider-snapshot-note">
@@ -188,29 +201,6 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
         </p>
 
         <Detail.summary_list rows={summary_rows(@account, @admin_mount_path, @current_owner_scope)} />
-
-        <FlashGroup.flash_group flashes={@flashes} />
-
-        <section class="ax-card ax-detail-action-band" data-ax-action-band>
-          <header class="ax-page-header">
-            <div>
-              <p class="ax-eyebrow"><%= AccrueAdmin.Copy.connect_account_actions_eyebrow() %></p>
-              <h2 class="ax-heading"><%= AccrueAdmin.Copy.connect_account_actions_heading() %></h2>
-            </div>
-            <div class="ax-page-actions">
-              <button
-                type="button"
-                class="ax-button ax-button-primary"
-                phx-click="open_override_drawer"
-                data-ax-primary-action
-                aria-label={AccrueAdmin.Copy.action_hidden_context("Change", resource: "platform fee override", object: @account.stripe_account_id || @account.id)}
-              >
-                <%= AccrueAdmin.Copy.connect_account_action_edit_platform_fee_override() %>
-              </button>
-            </div>
-          </header>
-          <p class="ax-body ax-measure"><%= AccrueAdmin.Copy.connect_account_actions_body() %></p>
-        </section>
 
         <section class="ax-stack-xl" aria-label={AccrueAdmin.Copy.connect_account_drills_aria_label()}>
           <details class="ax-detail-section" data-ax-drill-section="capabilities-requirements" open>
@@ -224,6 +214,7 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
             <summary class="ax-detail-section-head">
               <span class="ax-detail-section-title"><%= AccrueAdmin.Copy.connect_account_section_effective_fee_heading() %></span>
             </summary>
+            <p class="ax-body ax-measure"><%= AccrueAdmin.Copy.connect_account_actions_body() %></p>
             <Detail.detail_field_list fields={platform_fee_policy_fields(@account, @override_preview, @default_fee_config)} />
             <p :if={@override_preview.error} class="ax-body"><%= @override_preview.error %></p>
           </details>
@@ -263,9 +254,24 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
           <% end %>
         </details>
 
+        <section
+          :if={@storybook_static_preview? and drawer_open?(@drawer_action_type)}
+          class="ax-card ax-stack-md"
+          data-role="storybook-fee-review-preview"
+          aria-label="Platform fee review"
+        >
+          <div class="ax-stack-xs">
+            <h2 class="ax-heading">Review local platform fee</h2>
+          </div>
+
+          <Detail.detail_field_list
+            fields={override_review_fields(@account, @override_preview, @default_fee_config)}
+          />
+        </section>
+
         <DetailDrawer.detail_drawer
           id="connect-platform-fee-drawer"
-          open={drawer_open?(@drawer_action_type)}
+          open={drawer_open?(@drawer_action_type) and not @storybook_static_preview?}
           title={override_drawer_title(@account)}
           subtitle={AccrueAdmin.Copy.connect_account_drawer_subtitle()}
           close_event="cancel_override_drawer"
@@ -324,6 +330,7 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
     |> assign(:assets_js_path, admin["assets_js_path"])
     |> assign(:admin_mount_path, admin["mount_path"] || "/billing")
     |> assign(:current_path, admin_path(admin, "/connect"))
+    |> assign(:storybook_static_preview?, false)
   end
 
   defp assign_account(socket, account) do
@@ -413,6 +420,39 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
     |> Repo.update()
   rescue
     Ecto.StaleEntryError -> {:error, :stale}
+  end
+
+  defp override_review_fields(account, preview, default_fee_config) do
+    [
+      %{
+        label: AccrueAdmin.Copy.Connect.connect_account_detail_label_review_account(),
+        value: account.stripe_account_id || account.id
+      },
+      %{
+        label: AccrueAdmin.Copy.Connect.connect_account_detail_label_review_owner(),
+        value: owner_summary(account)
+      },
+      %{
+        label: AccrueAdmin.Copy.Connect.connect_account_detail_label_current_override(),
+        value: describe_override(account)
+      },
+      %{
+        label: AccrueAdmin.Copy.connect_account_detail_label_default_policy(),
+        value: describe_config(default_fee_config)
+      },
+      %{
+        label: AccrueAdmin.Copy.Connect.connect_account_detail_label_proposed_override(),
+        value: describe_proposed_override(preview.override_payload)
+      },
+      %{
+        label: AccrueAdmin.Copy.connect_account_detail_label_preview_gross(),
+        value: preview_gross_summary(preview.form)
+      },
+      %{
+        label: AccrueAdmin.Copy.Connect.connect_account_detail_label_computed_fee(),
+        value: preview.fee_label
+      }
+    ]
   end
 
   attr(:preview, :map, required: true)
@@ -537,11 +577,15 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
 
     [
       %{
-        label: "Last stored Stripe snapshot readiness",
+        label: ConnectCopy.connect_accounts_table_column_readiness(),
         value: readiness_summary(account)
       },
       %{
-        label: AccrueAdmin.Copy.connect_account_summary_label_owner(),
+        label: ConnectCopy.connect_accounts_table_column_status(),
+        value: local_authorization_summary(account)
+      },
+      %{
+        label: ConnectCopy.connect_accounts_table_column_owner(),
         value: owner_summary(account)
       },
       %{
@@ -561,7 +605,7 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
         value: observed_enabled_label(account, "details_submitted")
       },
       %{
-        label: "Local platform fee override",
+        label: ConnectCopy.connect_accounts_table_column_override(),
         value: override_state_label(account),
         action_label: "Change",
         action_context:
@@ -575,6 +619,43 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
     ]
     |> maybe_add_events_row(account, account_label, mount_path, scope)
   end
+
+  attr(:account, :map, required: true)
+
+  defp account_identity_badge(assigns) do
+    {identity_value, identity_label, copy_label} = account_identity(assigns.account)
+
+    assigns =
+      assigns
+      |> Phoenix.Component.assign(:identity_value, identity_value)
+      |> Phoenix.Component.assign(:identity_label, identity_label)
+      |> Phoenix.Component.assign(:copy_label, copy_label)
+
+    ~H"""
+    <span class="ax-summary-fact ax-connect-account-identity" data-role="connect-account-identity">
+      <span class="ax-data-table-identity-kind"><%= @identity_label %></span>
+      <IdBadge.id_badge
+        id={"ax-id-badge-connect-account-#{@account.id}"}
+        id_value={@identity_value}
+        label={@copy_label}
+        copy_label={@identity_label}
+        variant="plain"
+      />
+    </span>
+    """
+  end
+
+  defp account_identity(%{stripe_account_id: stripe_account_id, id: id})
+       when is_binary(stripe_account_id) and byte_size(stripe_account_id) > 0 do
+    if String.trim(stripe_account_id) == "" do
+      {to_string(id), "Connected account record ID", "Copy connected account record ID"}
+    else
+      {stripe_account_id, "Stripe account ID", "Copy Stripe account ID"}
+    end
+  end
+
+  defp account_identity(%{id: id}),
+    do: {to_string(id), "Connected account record ID", "Copy connected account record ID"}
 
   defp maybe_add_events_row(rows, account, account_label, mount_path, scope) do
     rows ++
@@ -939,13 +1020,13 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
 
   defp describe_override_payload(override) do
     [
-      override["percent"] && "#{override["percent"]}% percent",
+      override["percent"] && "#{override["percent"]}%",
       override["fixed_cents"] && "#{override["fixed_cents"]} fixed",
       override["min_cents"] && "#{override["min_cents"]} min",
       override["max_cents"] && "#{override["max_cents"]} max"
     ]
     |> Enum.reject(&is_nil/1)
-    |> Enum.join(" · ")
+    |> Enum.join(", ")
   end
 
   defp describe_config(config) when config in [nil, []],
@@ -1017,9 +1098,6 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
     do:
       "#{account.owner_type || AccrueAdmin.Copy.connect_accounts_row_owner_fallback()} #{account.owner_id || "--"}"
 
-  defp readiness_summary(%{deauthorized_at: %DateTime{} = value}),
-    do: account_status(%{deauthorized_at: value})
-
   defp readiness_summary(account) do
     observations =
       Enum.map(["charges_enabled", "payouts_enabled", "details_submitted"], fn key ->
@@ -1034,26 +1112,26 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
         AccrueAdmin.Copy.connect_account_readiness_needs_attention()
 
       true ->
-        "Unavailable"
+        ConnectCopy.connect_account_readiness_unknown()
     end
   end
 
-  defp account_status(%{deauthorized_at: %DateTime{} = value} = account) do
-    assigns = %{value: value, id: "connect-account-deauthorized-#{account.id}"}
+  defp local_authorization_summary(%{deauthorized_at: %DateTime{} = value, id: id}) do
+    assigns = %{value: value, id: "connect-account-local-deauthorization-#{id}"}
 
     ~H"""
-    <span><%= AccrueAdmin.Copy.connect_account_status_deauthorized_prefix() %> <Timestamp.timestamp value={@value} id={@id} /></span>
+    <span><%= ConnectCopy.connect_accounts_status_local_deauthorization() %> <Timestamp.timestamp value={@value} id={@id} /></span>
     """
   end
 
-  defp account_status(_account),
-    do: AccrueAdmin.Copy.connect_account_status_active_authorization()
+  defp local_authorization_summary(_account),
+    do: ConnectCopy.connect_accounts_status_no_deauthorization()
 
   defp observed_enabled_label(account, key) do
     case Map.fetch(account.data || %{}, key) do
       {:ok, true} -> AccrueAdmin.Copy.connect_account_enabled_label_true()
       {:ok, false} -> AccrueAdmin.Copy.connect_account_enabled_label_false()
-      _ -> "Unavailable"
+      _ -> AccrueAdmin.Copy.connect_account_enabled_label_unknown()
     end
   end
 
@@ -1074,7 +1152,7 @@ defmodule AccrueAdmin.Live.ConnectAccountLive do
       requirement_list(requirements["currently_due"] || requirements[:currently_due])
     ]
     |> Enum.reject(&is_nil/1)
-    |> Enum.join(" · ")
+    |> Enum.join(", ")
   end
 
   defp requirements_summary(_requirements), do: "Unavailable"

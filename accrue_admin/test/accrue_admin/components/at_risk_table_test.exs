@@ -4,6 +4,7 @@ defmodule AccrueAdmin.Components.AtRiskTableTest do
   import Phoenix.LiveViewTest
 
   alias AccrueAdmin.Components.AtRiskTable
+  alias AccrueAdmin.Copy
   alias AccrueAdmin.OwnerScope
 
   describe "at_risk_table/1" do
@@ -74,7 +75,10 @@ defmodule AccrueAdmin.Components.AtRiskTableTest do
       loading_html = render_component(&AtRiskTable.at_risk_table/1, rows: [], loading: true)
       assert loading_html =~ ~s(data-state="loading")
       assert loading_html =~ "Loading at-risk subscriptions"
-      refute loading_html =~ "subscriptions with active payment retries in this window"
+      assert loading_html =~ Copy.resource_state_copy(:dunning, :loading).body
+      assert loading_html =~ ~s(role="status")
+      refute loading_html =~ ~r/\b\d+ subscriptions?\b/
+      refute loading_html =~ "this recovery window"
 
       error_html =
         render_component(&AtRiskTable.at_risk_table/1,
@@ -83,14 +87,25 @@ defmodule AccrueAdmin.Components.AtRiskTableTest do
         )
 
       assert error_html =~ ~s(data-state="error")
+      assert error_html =~ ~s(role="alert")
       assert error_html =~ "Dunning query timed out"
-      refute error_html =~ "subscriptions with active payment retries in this window"
+      refute error_html =~ ~r/\b\d+ subscriptions?\b/
 
       empty_html = render_component(&AtRiskTable.at_risk_table/1, rows: [])
       assert empty_html =~ ~s(data-state="empty")
       assert empty_html =~ "No subscriptions currently need payment retry"
-      assert empty_html =~ "0 subscriptions with active payment retries in this window"
+      assert empty_html =~ Copy.resource_state_copy(:dunning, :queue_empty).body
+      refute empty_html =~ "recovered or exhausted"
+      refute empty_html =~ ~s(data-role="queue-summary")
       refute empty_html =~ ~s(data-role="load-more")
+
+      singular_html = render_component(&AtRiskTable.at_risk_table/1, rows: rows())
+      assert singular_html =~ "1 subscription currently needs payment retry"
+      assert singular_html =~ ~s(data-role="queue-summary")
+
+      plural_rows = rows() ++ [%{hd(rows()) | subscription_id: "sub_456", customer_id: "cus_456"}]
+      plural_html = render_component(&AtRiskTable.at_risk_table/1, rows: plural_rows)
+      assert plural_html =~ "2 subscriptions currently need payment retry"
 
       no_pagination_html =
         render_component(&AtRiskTable.at_risk_table/1, rows: rows(), next_cursor: nil)

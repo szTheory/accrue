@@ -60,6 +60,7 @@ defmodule AccrueHostWeb.Phase239RouteCoverageContractTest do
         |> Enum.filter(fn {row_mount, _path} -> row_mount == mount end)
         |> Enum.map(fn {_mount, path} -> current_asset_path(path, mount, routes) end)
         |> MapSet.new()
+        |> MapSet.union(post_freeze_package_asset_paths(mount, routes))
 
       assert compiled_paths == ledger_paths,
              "#{mount} route ledger drift; missing rows: #{inspect(MapSet.difference(compiled_paths, ledger_paths) |> MapSet.to_list() |> Enum.sort())}; stale rows: #{inspect(MapSet.difference(ledger_paths, compiled_paths) |> MapSet.to_list() |> Enum.sort())}"
@@ -69,6 +70,29 @@ defmodule AccrueHostWeb.Phase239RouteCoverageContractTest do
 
     assert ledger_mounts == package_mounts,
            "package_route rows must cover exactly the compiled package mounts"
+  end
+
+  # Static profile assets (fonts, lockup SVGs) were added to the Admin router after the
+  # v1.63 ledger froze, so the archived ledger has no rows for them. They are derived from
+  # the package authority (`AccrueAdmin.Assets.profile_assets/0`, the same list the router
+  # compiles routes from) rather than hardcoded, so a profile asset route still must exist
+  # exactly when the package declares it. Served bytes/content types are covered by
+  # accrue_admin/test/accrue_admin/assets_test.exs.
+  defp post_freeze_package_asset_paths(mount, routes) do
+    asset_route =
+      Enum.find(
+        routes,
+        &(is_binary(&1.helper) and String.ends_with?(&1.helper, "_assets") and
+            String.starts_with?(&1.path, mount <> "/assets/"))
+      )
+
+    if String.starts_with?(asset_route.helper, "accrue_admin_") do
+      AccrueAdmin.Assets.profile_assets()
+      |> Enum.map(&(mount <> "/assets/" <> &1.filename))
+      |> MapSet.new()
+    else
+      MapSet.new()
+    end
   end
 
   # The archived ledger records route identities and the assets at its acceptance

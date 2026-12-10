@@ -180,6 +180,12 @@ export const EVALUATORS = Object.freeze({
   path_exists(repo, claim) {
     return fs.existsSync(readRepoFile(repo, claim.path, `${claim.id}.path`));
   },
+  path_exists_at_commit(repo, claim, timeoutMs) {
+    VALIDATORS.path(claim.path, `${claim.id}.path`);
+    const sourceSha = resolveCommit(repo, claim.source_sha, timeoutMs, `${claim.id}.source_sha`);
+    const output = runGit(repo, ["ls-tree", "-r", "--name-only", sourceSha, "--", `:(literal)${claim.path}`], timeoutMs);
+    return output.split("\n").some((entry) => entry === claim.path || entry.startsWith(`${claim.path}/`));
+  },
   file_sha256(repo, claim) {
     const target = resolveContentTarget(repo, claim.path, `${claim.id}.path`);
     if (!fs.existsSync(target)) fail(`${claim.id}: file_sha256 target does not exist: ${claim.path}`);
@@ -190,6 +196,12 @@ export const EVALUATORS = Object.freeze({
     if (!fs.existsSync(target)) fail(`${claim.id}: fixed_string_count target does not exist: ${claim.path}`);
     const text = fs.readFileSync(target, "utf8");
     return text.split("\n").filter((line) => line.includes(claim.needle)).length;
+  },
+  fixed_string_count_at_commit(repo, claim, timeoutMs) {
+    VALIDATORS.path(claim.path, `${claim.id}.path`);
+    const sourceSha = resolveCommit(repo, claim.source_sha, timeoutMs, `${claim.id}.source_sha`);
+    const blob = runGit(repo, ["cat-file", "blob", `${sourceSha}:${claim.path}`], timeoutMs);
+    return blob.split("\n").filter((line) => line.includes(claim.needle)).length;
   },
   tracked_path_count(repo, claim, timeoutMs) {
     VALIDATORS.path(claim.pathspec, `${claim.id}.pathspec`);
@@ -461,7 +473,7 @@ function scenarioUnknownKindIsNeverSkipped() {
   const sidecar = sidecarWith([{ id: "C1", kind: "exec_shell", text: "x", expected: 0 }]);
   assert.throws(
     () => assertSchema(sidecar),
-    /unknown kind "exec_shell"; the frozen table declares: merge_count, commit_reachable, path_exists, file_sha256, fixed_string_count, tracked_path_count, attested\. An unknown kind is never skipped\./
+    /unknown kind "exec_shell"; the frozen table declares: merge_count, commit_reachable, path_exists, path_exists_at_commit, file_sha256, fixed_string_count, fixed_string_count_at_commit, tracked_path_count, attested\. An unknown kind is never skipped\./
   );
 }
 
@@ -511,6 +523,71 @@ function scenarioTrueExpectedValuePasses() {
     ]);
     assertSchema(sidecar);
     assert.equal(evaluateClaims(dir, sidecar), 5);
+  });
+}
+
+function scenarioCommitBoundContentCountUsesFrozenBlob() {
+  withScratch((dir) => {
+    fixtureGit(dir, ["init", "-q", "-b", "main"]);
+    fs.mkdirSync(path.join(dir, ".planning"), { recursive: true });
+    fs.writeFileSync(path.join(dir, ".planning", "WINDOWS.md"), "open_count: 0\nopen_count: 0\n");
+    fixtureGit(dir, ["add", ".planning/WINDOWS.md"]);
+    fixtureGit(dir, ["commit", "-q", "-m", "frozen evidence"]);
+    const evidenceSha = fixtureGit(dir, ["rev-parse", "HEAD"]).trim();
+    fs.writeFileSync(path.join(dir, ".planning", "WINDOWS.md"), "open_count: 1\n");
+    fixtureGit(dir, ["add", ".planning/WINDOWS.md"]);
+    fixtureGit(dir, ["commit", "-q", "-m", "later ledger state"]);
+
+    const historical = sidecarWith([{
+      id: "C1", kind: "fixed_string_count_at_commit", path: ".planning/WINDOWS.md",
+      source_sha: evidenceSha, needle: "open_count: 0", expected: 2,
+      text: "The frozen evidence commit recorded two closed windows."
+    }]);
+    assert.equal(assertSchema(historical), 1);
+    assert.equal(evaluateClaims(dir, historical), 1, "later changes to the live ledger must not retarget the historical claim");
+
+    const retargeted = structuredClone(historical);
+    retargeted.claims[0].source_sha = fixtureGit(dir, ["rev-parse", "HEAD"]).trim();
+    retargeted.claims[0].expected = 0;
+    assert.equal(assertSchema(retargeted), 1);
+    assert.equal(evaluateClaims(dir, retargeted), 1, "a claim may be retargeted only when its pinned SHA and expected measurement both change");
+
+    const staleExpectation = structuredClone(historical);
+    staleExpectation.claims[0].source_sha = retargeted.claims[0].source_sha;
+    assert.throws(() => evaluateClaims(dir, staleExpectation), /asserts 2 but the measured value is 0/);
+  });
+}
+
+function scenarioCommitBoundPathExistenceUsesFrozenTree() {
+  withScratch((dir) => {
+    const shadowPath = path.posix.join(".planning", "phases", "200-shadow");
+    fixtureGit(dir, ["init", "-q", "-b", "main"]);
+    fs.mkdirSync(path.join(dir, ".planning"), { recursive: true });
+    fs.writeFileSync(path.join(dir, ".planning", "seed.md"), "seed\n");
+    fixtureGit(dir, ["add", ".planning/seed.md"]);
+    fixtureGit(dir, ["commit", "-q", "-m", "path absent in evidence"]);
+    const evidenceSha = fixtureGit(dir, ["rev-parse", "HEAD"]).trim();
+    fs.mkdirSync(path.join(dir, shadowPath), { recursive: true });
+    fs.writeFileSync(path.join(dir, shadowPath, "fixture.md"), "later fixture\n");
+    fixtureGit(dir, ["add", path.posix.join(shadowPath, "fixture.md")]);
+    fixtureGit(dir, ["commit", "-q", "-m", "later planning fixture"]);
+
+    const historical = sidecarWith([{
+      id: "C1", kind: "path_exists_at_commit", path: shadowPath,
+      source_sha: evidenceSha, expected: false,
+      text: "The shadow path was absent in the archived evidence tree."
+    }]);
+    assert.equal(assertSchema(historical), 1);
+    assert.equal(evaluateClaims(dir, historical), 1, "a later fixture must not falsify the historical path claim");
+
+    const staleExpectation = structuredClone(historical);
+    const laterSha = fixtureGit(dir, ["rev-parse", "HEAD"]).trim();
+    const presentAtLaterCommit = structuredClone(historical);
+    presentAtLaterCommit.claims[0].source_sha = laterSha;
+    presentAtLaterCommit.claims[0].expected = true;
+    assert.equal(evaluateClaims(dir, presentAtLaterCommit), 1, "a positive historical presence result remains observable");
+    staleExpectation.claims[0].source_sha = laterSha;
+    assert.throws(() => evaluateClaims(dir, staleExpectation), /asserts false but the measured value is true/);
   });
 }
 
@@ -758,6 +835,8 @@ const SCENARIOS = [
   ["a sidecar whose repository does not match --expected-repository fails", scenarioExpectedRepositoryMismatch],
   ["the render table and the evaluator table declare exactly the same frozen kinds", scenarioTablesAgree],
   ["a conforming sidecar passes every strict flag at once and reports the evaluated claim count", scenarioConformingPositiveControl],
+  ["historical content claims read the pinned commit blob, not a later mutable working-tree file", scenarioCommitBoundContentCountUsesFrozenBlob],
+  ["historical path claims read the pinned tree, not a later reintroduced fixture", scenarioCommitBoundPathExistenceUsesFrozenTree],
   ["SL-B: a claim whose base is the bare local branch main fails, naming the field and instructing origin/main", scenarioBareMainRefFails],
   ["SL-B: a claim whose head is a bare master, develop, trunk, or release fails", scenarioOtherWellKnownBareRefsFail],
   ["SL-B: a bare local ref fails EVEN WHEN its expected value is measured correct -- ref hygiene and claim truth are separable", scenarioBareRefFailsEvenWhenExpectedValueIsCorrect],

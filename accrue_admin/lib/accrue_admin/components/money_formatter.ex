@@ -40,6 +40,22 @@ defmodule AccrueAdmin.Components.MoneyFormatter do
 
   def format_money(_amount_minor, _currency, _locale), do: "--"
 
+  @doc "Formats a minor-unit amount for a decimal input without a symbol or grouping."
+  def decimal_input(amount_minor, currency) when is_integer(amount_minor) do
+    case Elixir.Money.Currency.currency_for_code(currency) do
+      {:ok, %{iso_digits: digits}} when is_integer(digits) ->
+        sign = if amount_minor < 0, do: -1, else: 1
+
+        Decimal.new(sign, abs(amount_minor), -digits)
+        |> Decimal.to_string(:normal)
+
+      _ ->
+        ""
+    end
+  end
+
+  def decimal_input(_amount_minor, _currency), do: ""
+
   defp formatted_money(assigns) do
     with {:ok, amount_minor, currency} <- resolve_money(assigns) do
       format_money(amount_minor, currency, resolved_locale(assigns.locale, assigns.customer))

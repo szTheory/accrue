@@ -34,7 +34,10 @@ test.describe("@mobile mounted admin shell and customers", () => {
     await page.goto(customersUrl, { waitUntil: "domcontentloaded" });
     await waitForLiveView(page);
 
+    // At phone width the active-organization context lives in the collapsed navigation drawer.
+    await page.getByRole("button", { name: "Menu" }).click();
     await expect(page.getByText("Active organization", { exact: true })).toBeVisible({ timeout: 15_000 });
+    await page.keyboard.press("Escape");
     await expectNoHorizontalOverflow(page, "customers index");
 
     await page.goto(

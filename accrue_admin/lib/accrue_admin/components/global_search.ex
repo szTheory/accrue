@@ -12,6 +12,24 @@ defmodule AccrueAdmin.Components.GlobalSearch do
   @result_limit 5
   @groups [:customers, :invoices, :subscriptions]
 
+  attr(:id, :string, required: true)
+
+  def search_trigger(assigns) do
+    ~H"""
+    <button
+      id={@id}
+      type="button"
+      class="ax-search-trigger"
+      aria-label="Global search for customers, invoices, and subscriptions (Command or Control K)"
+      data-command-palette-trigger="true"
+    >
+      <Icon.icon name={:search} size="sm" class="ax-search-trigger-icon" />
+      <span class="ax-search-trigger-text">Global search</span>
+      <kbd class="ax-kbd">⌘K</kbd>
+    </button>
+    """
+  end
+
   @impl true
   def mount(socket) do
     {:ok,
@@ -172,7 +190,7 @@ defmodule AccrueAdmin.Components.GlobalSearch do
     )
   end
 
-  defp search_metadata(values), do: values |> Enum.reject(&(&1 in [nil, ""])) |> Enum.join(" · ")
+  defp search_metadata(values), do: values |> Enum.reject(&(&1 in [nil, ""])) |> Enum.join(", ")
 
   defp empty_results, do: %{customers: [], invoices: [], subscriptions: []}
 
@@ -235,6 +253,7 @@ defmodule AccrueAdmin.Components.GlobalSearch do
       |> Phoenix.Component.assign_new(:failures, fn -> [] end)
       |> Phoenix.Component.assign_new(:loading, fn -> false end)
       |> Phoenix.Component.assign_new(:active_result_status, fn -> "" end)
+      |> Phoenix.Component.assign_new(:focus_fallback, fn -> "#search-trigger" end)
 
     ~H"""
     <div
@@ -250,7 +269,7 @@ defmodule AccrueAdmin.Components.GlobalSearch do
         data-target={@myself}
         data-focus-trap-close-event="close"
         data-focus-trap-close-target={@myself}
-        data-focus-trap-fallback="#search-trigger"
+        data-focus-trap-fallback={@focus_fallback}
       >
         <%= if @is_open do %>
           <div
@@ -376,7 +395,7 @@ defmodule AccrueAdmin.Components.GlobalSearch do
                     <li :for={sub <- @results.subscriptions} class="ax-command-palette-list-item">
                       <a id={"global-search-option-subscriptions-#{sub.id}"} role="option" aria-selected="false" class="ax-command-palette-item" href={scoped_path(@mount_path, "/subscriptions/#{sub.id}", @current_owner_scope)} data-path={scoped_path(@mount_path, "/subscriptions/#{sub.id}", @current_owner_scope)}>
                         <span><strong title={sub.customer_name || sub.customer_email || sub.id}><%= sub.customer_name || sub.customer_email || sub.id %></strong>
-                          <small><%= sub.status %><%= if sub.customer_email, do: " · #{sub.customer_email}" %><%= if sub.processor_id, do: " · #{sub.processor_id}" %></small>
+                          <small><%= search_metadata([sub.status, sub.customer_email, sub.processor_id]) %></small>
                           <code>Subscription ID: <%= sub.id %></code>
                         </span>
                       </a>

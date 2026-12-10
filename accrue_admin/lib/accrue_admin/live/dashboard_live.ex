@@ -5,7 +5,7 @@ defmodule AccrueAdmin.Live.DashboardLive do
 
   alias AccrueAdmin.Components.{AppShell, FlashGroup, PageHeader, Timeline}
   alias AccrueAdmin.Copy
-  alias AccrueAdmin.Queries.Events
+  alias AccrueAdmin.Queries.{Events, Invoices}
   alias AccrueAdmin.ScopedPath
 
   @impl true
@@ -24,6 +24,8 @@ defmodule AccrueAdmin.Live.DashboardLive do
     <AppShell.app_shell
       brand={@brand}
       current_path={@current_path}
+      dom_id_suffix={assigns[:storybook_dom_id_suffix] || ""}
+      global_search_id={assigns[:storybook_global_search_id] || "global-search"}
       mount_path={@admin_mount_path}
       page_title={@page_title}
       theme={@theme}
@@ -31,27 +33,21 @@ defmodule AccrueAdmin.Live.DashboardLive do
       active_organization_name={@active_organization_name}
     >
       <section class="ax-page ax-home">
-        <PageHeader.page_header
-          breadcrumb_group="Billing"
-          breadcrumbs={[%{label: Copy.home_intro_headline()}]}
-          title={Copy.home_intro_headline()}
-        >
-          <:description>
-            <p class="ax-body">See what changed in customer billing, and open an event for details.</p>
-          </:description>
-        </PageHeader.page_header>
+        <.page_header {assigns} />
 
         <FlashGroup.flash_group flashes={flash_messages(@flash)} />
 
         <section class="ax-home-section" aria-label="Recent billing activity">
-          <header class="ax-section-head">
-            <a class="ax-link-quiet" href={ScopedPath.build(@admin_mount_path, "/events", @current_owner_scope)}>View events</a>
-          </header>
           <Timeline.timeline
+            variant={:activity}
             label="Recent billing activity"
             empty_label="No recent billing activity in this scope."
+            id_suffix={assigns[:storybook_dom_id_suffix] || ""}
             items={@recent_events}
           />
+          <footer class="ax-section-head ax-activity-history">
+            <a class="ax-link-quiet" href={ScopedPath.build(@admin_mount_path, "/events", @current_owner_scope)}><%= Copy.billing_events_dashboard_history_link_label() %></a>
+          </footer>
         </section>
       </section>
     </AppShell.app_shell>
@@ -81,6 +77,15 @@ defmodule AccrueAdmin.Live.DashboardLive do
   defp recent_events(owner_scope, mount_path) do
     {events, _cursor} = Events.list(limit: 6, owner_scope: owner_scope)
 
+    activity_items(events, owner_scope, mount_path)
+  end
+
+  @doc false
+  def activity_items(events, owner_scope, mount_path) do
+    invoice_ids = for %{subject_type: "Invoice", subject_id: id} <- events, do: id
+    invoice_numbers = Invoices.numbers_by_id(invoice_ids, owner_scope)
+    return_path = ScopedPath.build(mount_path, "", owner_scope)
+
     Enum.map(events, fn event ->
       %{
         title: Copy.billing_event_label(event.type),
@@ -89,11 +94,15 @@ defmodule AccrueAdmin.Live.DashboardLive do
         at: event.inserted_at,
         subject_type: event.subject_type,
         subject_id: event.subject_id,
+        subject_reference:
+          if(event.subject_type == "Invoice", do: invoice_numbers[event.subject_id]),
         actor: event.actor_type,
         actor_id: event.actor_id,
         tone: AccrueAdmin.EventPresentation.for(event.type).tone,
-        href: ScopedPath.build(mount_path, "/events/#{event.id}", owner_scope),
-        href_label: "Open event"
+        href:
+          ScopedPath.build(mount_path, "/events/#{event.id}", owner_scope, %{
+            "return" => return_path
+          })
       }
     end)
   end
@@ -115,5 +124,14 @@ defmodule AccrueAdmin.Live.DashboardLive do
       "secondary_color" => "#667085",
       "accent_color" => "#12b76a"
     }
+  end
+
+  @doc false
+  def page_header(assigns) do
+    ~H"""
+    <PageHeader.page_header
+      title={Copy.home_intro_headline()}
+    />
+    """
   end
 end

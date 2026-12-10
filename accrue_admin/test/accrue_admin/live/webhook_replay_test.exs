@@ -7,6 +7,7 @@ defmodule AccrueAdmin.WebhookReplayTest do
   alias Accrue.Events.Event
   alias Accrue.Webhook.WebhookEvent
   alias Accrue.Webhooks.DLQ
+  alias AccrueAdmin.Copy
   alias AccrueAdmin.TestRepo
 
   defmodule AuthAdapter do
@@ -94,7 +95,7 @@ defmodule AccrueAdmin.WebhookReplayTest do
     challenge = render_click(element(view, "[data-role='confirm-replay']"))
     assert challenge =~ "Step-up required"
     html = render_submit(view, "step_up_submit", %{"code" => "123456"})
-    assert html =~ "Webhook replay requested."
+    assert html =~ "Replay queued"
     refute html =~ "Webhook processing completed."
     refute html =~ "Delivery processed successfully."
 
@@ -194,14 +195,14 @@ defmodule AccrueAdmin.WebhookReplayTest do
          webhook: webhook
        } do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
-    {:ok, view, _html} = live(conn, "/billing/webhooks?status=dead")
+    {:ok, view, _html} = live(conn, "/billing/webhooks?status=dead&livemode=false")
     send(view.pid, {:data_table_bulk_action, "retry_selected", [webhook.id]})
     _ = render(view)
     _ = render_click(element(view, "[data-role='confirm-retry-selected']"))
 
     html = render_submit(view, "step_up_submit", %{"code" => "000000"})
 
-    assert html =~ "Step-up verification failed"
+    assert html =~ Copy.step_up_error(:invalid_code)
     assert TestRepo.get!(WebhookEvent, webhook.id).status == :dead
     assert dispatch_jobs(webhook.id) == []
 
@@ -214,7 +215,7 @@ defmodule AccrueAdmin.WebhookReplayTest do
 
   test "empty selection opens no confirmation and records no replay completion", %{conn: conn} do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
-    {:ok, view, _html} = live(conn, "/billing/webhooks?status=dead")
+    {:ok, view, _html} = live(conn, "/billing/webhooks?status=dead&livemode=false")
 
     send(view.pid, {:data_table_bulk_action, "retry_selected", []})
     html = render(view)
@@ -244,7 +245,7 @@ defmodule AccrueAdmin.WebhookReplayTest do
     |> TestRepo.update!()
 
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
-    {:ok, view, _html} = live(conn, "/billing/webhooks?status=failed,dead")
+    {:ok, view, _html} = live(conn, "/billing/webhooks?status=failed,dead&livemode=false")
     html = submit_selection(view, [eligible.id, webhook.id, eligible.id, ineligible.id])
 
     assert html =~ "Queued 2 deliveries. 1 skipped; 0 denied; 0 failed; 0 unknown."
@@ -273,7 +274,7 @@ defmodule AccrueAdmin.WebhookReplayTest do
     webhook: webhook
   } do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
-    {:ok, view, _html} = live(conn, "/billing/webhooks?status=dead")
+    {:ok, view, _html} = live(conn, "/billing/webhooks?status=dead&livemode=false")
     send(view.pid, {:data_table_bulk_action, "retry_selected", [webhook.id]})
     _ = render(view)
 
@@ -321,7 +322,9 @@ defmodule AccrueAdmin.WebhookReplayTest do
         admin_organization_ids: ["org_allowed"]
       )
 
-    {:ok, view, _html} = live(conn, "/billing/webhooks?org=allowed-org&status=dead")
+    {:ok, view, _html} =
+      live(conn, "/billing/webhooks?org=allowed-org&status=dead&livemode=false")
+
     html = submit_selection(view, [foreign_webhook.id])
 
     assert html =~ "No eligible deliveries were queued. 1 skipped; 0 denied; 0 failed; 0 unknown."
@@ -369,7 +372,9 @@ defmodule AccrueAdmin.WebhookReplayTest do
         admin_organization_ids: ["org_allowed"]
       )
 
-    {:ok, view, _html} = live(conn, "/billing/webhooks?org=allowed-org&status=dead")
+    {:ok, view, _html} =
+      live(conn, "/billing/webhooks?org=allowed-org&status=dead&livemode=false")
+
     html = submit_selection(view, [webhook.id])
 
     assert html =~ "No deliveries were queued. 0 skipped; 1 denied; 0 failed; 0 unknown."
@@ -415,7 +420,7 @@ defmodule AccrueAdmin.WebhookReplayTest do
     end)
 
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
-    {:ok, view, _html} = live(conn, "/billing/webhooks?status=failed,dead")
+    {:ok, view, _html} = live(conn, "/billing/webhooks?status=failed,dead&livemode=false")
     html = submit_selection(view, [last.id, failed.id, first.id])
 
     assert html =~ "Queued 2 deliveries. 0 skipped; 0 denied; 1 failed; 0 unknown."
@@ -445,7 +450,7 @@ defmodule AccrueAdmin.WebhookReplayTest do
     end)
 
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
-    {:ok, view, _html} = live(conn, "/billing/webhooks?status=dead")
+    {:ok, view, _html} = live(conn, "/billing/webhooks?status=dead&livemode=false")
     html = submit_selection(view, [webhook.id])
 
     assert html =~ "0 skipped; 0 denied; 0 failed; 1 unknown."
@@ -484,7 +489,7 @@ defmodule AccrueAdmin.WebhookReplayTest do
     end)
 
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
-    {:ok, view, _html} = live(conn, "/billing/webhooks?status=failed,dead")
+    {:ok, view, _html} = live(conn, "/billing/webhooks?status=failed,dead&livemode=false")
     html = submit_selection(view, [queued_after.id, unknown.id, queued_before.id])
     document = Floki.parse_document!(html)
 
@@ -519,7 +524,7 @@ defmodule AccrueAdmin.WebhookReplayTest do
 
     on_exit(fn -> if Process.alive?(counter), do: Agent.stop(counter) end)
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
-    {:ok, view, _html} = live(conn, "/billing/webhooks?status=dead")
+    {:ok, view, _html} = live(conn, "/billing/webhooks?status=dead&livemode=false")
     html = submit_selection(view, [webhook.id])
 
     assert html =~ "Queued 1 delivery"
@@ -565,7 +570,7 @@ defmodule AccrueAdmin.WebhookReplayTest do
 
     on_exit(fn -> if Process.alive?(counter), do: Agent.stop(counter) end)
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
-    {:ok, view, _html} = live(conn, "/billing/webhooks?status=dead")
+    {:ok, view, _html} = live(conn, "/billing/webhooks?status=dead&livemode=false")
     html = submit_selection(view, [webhook.id])
 
     assert html =~ "No deliveries were queued. 0 skipped; 0 denied; 0 failed; 1 unknown."
@@ -593,7 +598,7 @@ defmodule AccrueAdmin.WebhookReplayTest do
     webhook: webhook
   } do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
-    {:ok, view, _html} = live(conn, "/billing/webhooks?status=dead")
+    {:ok, view, _html} = live(conn, "/billing/webhooks?status=dead&livemode=false")
     send(view.pid, {:data_table_bulk_action, "retry_selected", [webhook.id]})
     _ = render(view)
     html = render_click(element(view, "[phx-click='cancel_bulk_replay']"))
@@ -611,7 +616,7 @@ defmodule AccrueAdmin.WebhookReplayTest do
   test "confirmation refuses a changed reviewed ID set", %{conn: conn, webhook: webhook} do
     replacement = insert_webhook(%{processor_event_id: "evt_replacement", status: :dead})
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
-    {:ok, view, _html} = live(conn, "/billing/webhooks?status=dead")
+    {:ok, view, _html} = live(conn, "/billing/webhooks?status=dead&livemode=false")
     send(view.pid, {:data_table_bulk_action, "retry_selected", [webhook.id]})
     _ = render(view)
 

@@ -64,7 +64,7 @@ defmodule AccrueAdmin.CopyTest do
     assert Enum.uniq(bodies) == bodies
 
     assert states.true_empty.body =~ "Accrue records activity"
-    assert states.filtered_empty.body =~ "Clear filters"
+    assert states.filtered_empty.body =~ "Change the filters"
     assert states.data_unavailable.body =~ "webhook delivery data"
     assert String.downcase(states.data_unavailable.body) =~ "retry from the webhooks queue"
     assert states.permission_denied.body =~ "invoice in_phase191"
@@ -75,9 +75,9 @@ defmodule AccrueAdmin.CopyTest do
     refute_vague_copy!(states)
   end
 
-  test "billing ownership and tax use one concise shared column label" do
+  test "billing ownership and tax keep a shared label outside the invoice queue" do
     assert Copy.billing_owner_tax_label() == "Ownership and tax"
-    assert Copy.invoices_column_billing_signals() == Copy.billing_owner_tax_label()
+    assert Copy.invoices_column_collection() == "Collection method"
   end
 
   test "CPY-02 destructive and consequential helpers name object, billing effect, and audit consequence" do
@@ -122,6 +122,7 @@ defmodule AccrueAdmin.CopyTest do
     assert subscription =~ "billing period"
     assert subscription =~ "admin audit row"
     assert subscription =~ "evt_phase191"
+    assert single_webhook =~ "Owner scope: organization org_phase191"
 
     assert charge =~ "Refund charge ch_phase191"
     assert charge =~ "$12.00 USD"
@@ -184,7 +185,7 @@ defmodule AccrueAdmin.CopyTest do
       %{
         heading: Copy.customers_list_heading(),
         subtitle: Copy.customers_list_subtitle(),
-        expected_heading: "Find a customer",
+        expected_heading: "Customers",
         expected_subtitle: "Look up a customer and inspect their billing state.",
         states: [
           Copy.customers_list_first_run_empty_title(),
@@ -235,8 +236,8 @@ defmodule AccrueAdmin.CopyTest do
       %{
         heading: Copy.coupons_list_heading(),
         subtitle: Copy.coupons_list_subtitle(),
-        expected_heading: "Review usable discounts",
-        expected_subtitle: "Check which coupon definitions can still be applied.",
+        expected_heading: "Coupons",
+        expected_subtitle: "Review stored terms and recorded validity for each coupon.",
         states: [
           Copy.coupons_list_first_run_empty_title(),
           Copy.coupons_list_queue_empty_title(),
@@ -252,7 +253,7 @@ defmodule AccrueAdmin.CopyTest do
       %{
         heading: Copy.promotion_codes_list_heading(),
         subtitle: Copy.promotion_codes_list_subtitle(),
-        expected_heading: "Find active codes",
+        expected_heading: "Promotion codes",
         expected_subtitle: "Review customer-facing codes tied to coupons.",
         states: [
           Copy.promotion_codes_list_first_run_empty_title(),
@@ -269,7 +270,7 @@ defmodule AccrueAdmin.CopyTest do
       %{
         heading: Copy.webhooks_list_heading(),
         subtitle: Copy.webhooks_list_subtitle(),
-        expected_heading: "Replay failed deliveries",
+        expected_heading: "Webhooks",
         expected_subtitle: "Inspect webhook deliveries that need operator action.",
         states: [
           Copy.webhooks_list_first_run_empty_title(),
@@ -278,15 +279,15 @@ defmodule AccrueAdmin.CopyTest do
           Copy.webhooks_list_loading_label()
         ],
         labels: [
-          Copy.webhooks_list_default_lens_label(),
-          Copy.webhooks_list_all_lens_label()
+          Copy.webhook_endpoint_label(:default, "stripe"),
+          Copy.webhook_endpoint_label(:connect, "stripe")
         ],
         result_label: Copy.webhooks_list_result_label_pair()
       },
       %{
         heading: Copy.events_list_heading(),
         subtitle: Copy.events_list_subtitle(),
-        expected_heading: "Billing events",
+        expected_heading: "Audit Events",
         expected_subtitle: "Find what changed, when it happened, and how it was recorded.",
         states: [
           Copy.events_list_first_run_empty_title(),
@@ -303,7 +304,7 @@ defmodule AccrueAdmin.CopyTest do
       %{
         heading: Copy.connect_accounts_list_heading(),
         subtitle: Copy.connect_accounts_list_subtitle(),
-        expected_heading: "Finish account readiness",
+        expected_heading: "Connected accounts",
         expected_subtitle: "Find connected accounts that need onboarding or capability work.",
         states: [
           Copy.connect_accounts_list_first_run_empty_title(),
@@ -381,7 +382,8 @@ defmodule AccrueAdmin.CopyTest do
   end
 
   test "routine collection labels are humanized while unknown values stay unknown" do
-    assert Copy.invoices_collection_method_label(:charge_automatically) == "Automatic"
+    assert Copy.invoices_collection_method_label(:charge_automatically) == "Auto-charge"
+    assert Copy.invoices_collection_method_label("automatic") == "Auto-charge"
     assert Copy.invoices_collection_method_label("send_invoice") == "Send invoice"
     assert Copy.invoices_collection_method_label(nil) == "Unknown"
     assert Copy.invoices_collection_method_label("future_provider_enum") == "Unknown"
@@ -460,7 +462,11 @@ defmodule AccrueAdmin.CopyTest do
           assert heading != body
 
           text = String.downcase("#{heading} #{body}")
-          assert text =~ label
+
+          accepted_terms =
+            if resource == :dunning, do: ["dunning", "payment retry"], else: [label]
+
+          assert Enum.any?(accepted_terms, &String.contains?(text, &1))
 
           {state, copy}
         end)
@@ -470,11 +476,38 @@ defmodule AccrueAdmin.CopyTest do
 
       assert Enum.uniq(headings) == headings
       assert Enum.uniq(bodies) == bodies
-      assert copies.filtered_empty.body =~ "Clear filters"
+      next_step = if resource == :customers, do: "change the filters", else: "reset the filters"
+      assert copies.filtered_empty.body =~ next_step
       assert copies.permission_denied.body =~ "organization org_phase199"
+      assert copies.loading.heading =~ "Loading"
+      assert copies.error.heading =~ "could not load"
+      assert copies.error.body =~ "reload"
+      assert copies.permission_denied.heading =~ "restricted"
+      refute copies.permission_denied.body =~ "reload"
+      refute copies.permission_denied.body =~ "retry"
 
       refute_vague_copy!(Map.values(copies))
     end
+  end
+
+  test "dunning collection feedback stays separate from subscription history" do
+    queue_empty = Copy.resource_state_copy(:dunning, :queue_empty)
+    loading = Copy.resource_state_copy(:dunning, :loading)
+
+    subscription_history =
+      Copy.resource_state_copy(:dunning, :queue_empty, surface: :subscription_detail)
+
+    assert queue_empty.heading == "No subscriptions currently need payment retry"
+    assert queue_empty.body == "No subscriptions are currently in an active payment retry."
+    refute queue_empty.body =~ "recovered"
+    refute queue_empty.body =~ "exhausted"
+
+    assert loading.heading == "Loading at-risk subscriptions"
+    assert loading.body == "Checking which subscriptions currently need payment retry."
+    refute loading.body =~ "window"
+
+    assert subscription_history.body == Copy.dunning_empty_state_body()
+    refute subscription_history.body == queue_empty.body
   end
 
   test "CPY-01 list and recovery page call sites use the shared resource-state helpers" do
@@ -516,24 +549,24 @@ defmodule AccrueAdmin.CopyTest do
       ],
       "lib/accrue_admin/live/webhook_live.ex" => [
         "Copy.Locked.replay_blocked()",
-        "Copy.webhook_replay_unavailable_status(webhook.status)"
+        "Copy.webhook_replay_unavailable_status(@webhook.status)"
       ],
       "lib/accrue_admin/live/connect_account_live.ex" => [
         "Copy.action_hidden_context(",
         "AccrueAdmin.Copy.Connect.connect_account_provider_snapshot_note()"
       ],
       "lib/accrue_admin/live/subscription_live.ex" => [
-        "Copy.action_hidden_context(",
+        "Copy.action_hidden_object_context(",
         "Copy.resource_state_copy(:subscriptions",
-        "Copy.resource_state_copy(:dunning"
+        "Copy.dunning_empty_state_body()"
       ],
       "lib/accrue_admin/live/coupon_live.ex" => [
-        "AccrueAdmin.Copy.resource_state_copy(:coupons",
-        "AccrueAdmin.Copy.resource_state_copy(:promotion_codes"
+        "AccrueAdmin.Copy.coupon_detail_promotion_codes_description()",
+        "AccrueAdmin.Copy.coupon_detail_promotion_codes_empty()"
       ],
       "lib/accrue_admin/live/promotion_code_live.ex" => [
-        "AccrueAdmin.Copy.resource_state_copy(:promotion_codes",
-        "AccrueAdmin.Copy.resource_state_copy(:coupons"
+        "Copy.PromotionCode.promotion_code_coupon_unavailable(",
+        "Copy.PromotionCode.promotion_code_status_unknown()"
       ],
       "lib/accrue_admin/live/event_live.ex" => [
         "Copy.event_detail_related_resources_empty()",

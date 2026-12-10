@@ -64,8 +64,12 @@ test.describe("Motion trace — animated surface capture", () => {
     await login(page, "/billing");
     await expect(page.locator("#main-content")).toBeVisible();
 
-    // Open the command palette via the search trigger in the topbar
-    await page.click("#search-trigger");
+    // Open the command palette via the search trigger. The sidebar trigger (#search-trigger) is the
+    // visible one at lg+; below lg the sidebar is off-canvas and the topbar trigger
+    // (#mobile-search-trigger) is the visible one. Both are .ax-search-trigger; click whichever is shown.
+    const searchTrigger = page.locator("#search-trigger:visible, #mobile-search-trigger:visible");
+    await expect(searchTrigger).toHaveCount(1);
+    await searchTrigger.click();
 
     // The palette wrapper is always in the DOM; data-open toggles to "true" when open
     const palette = page.locator(".ax-command-palette-wrapper");
@@ -129,16 +133,22 @@ test.describe("Motion trace — animated surface capture", () => {
     await login(page, "/billing");
     await expect(page.locator("#main-content")).toBeVisible();
 
-    const menuToggle = page.locator('[data-sidebar-toggle="true"]');
+    // Two controls carry data-sidebar-toggle: the topbar Menu button and the sidebar's own Close
+    // button, so the topbar toggle is addressed by its stable id. Its accessible name flips
+    // Open/Close navigation menu with aria-expanded.
+    const menuToggle = page.locator("#admin-navigation-toggle");
     await expect(menuToggle).toBeVisible();
+    await expect(menuToggle).toHaveAttribute("aria-expanded", "false");
 
     // Open: Menu toggle adds ax-shell-nav-open and slides the sidebar overlay in.
     await menuToggle.click();
     await expect(page.locator("html")).toHaveClass(/ax-shell-nav-open/);
     await expect(page.locator(".ax-sidebar")).toBeVisible();
 
-    // Close: clicking the toggle again removes the overlay and hides the sidebar.
-    await menuToggle.click();
+    // Close: while the overlay is open the topbar toggle sits underneath it, so the sidebar's own
+    // Close button (also data-sidebar-toggle) removes the overlay and hides the sidebar.
+    await expect(menuToggle).toHaveAttribute("aria-expanded", "true");
+    await page.locator(".ax-sidebar .ax-sidebar-mobile-close").click();
     await expect(page.locator("html")).not.toHaveClass(/ax-shell-nav-open/);
     await expect(page.locator(".ax-sidebar")).toBeHidden();
   });

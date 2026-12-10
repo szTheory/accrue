@@ -146,3 +146,8 @@ from `branding` for backwards compatibility. Its theme defaults to `:system`,
 which follows the saved operator preference and keeps the theme picker available.
 Set `theme: :light` or `:dark` in `:admin_branding` to force that theme for the
 mounted Admin UI; the `accrue_theme` cookie is ignored and the picker is hidden.
+This Admin theme policy is separate from `branding[:theme]`, which continues to
+control the customer Portal. To opt into the package-owned Accrue Admin identity,
+use `admin_branding: [profile: :accrue]`. The compatibility matrix, explicit
+override rules, packaged assets, and token-pair contrast evidence are documented
+in the [Admin brand profile guide](https://github.com/szTheory/accrue/blob/main/accrue_admin/guides/admin-brand-profile.md).

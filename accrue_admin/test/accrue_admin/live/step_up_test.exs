@@ -245,7 +245,7 @@ defmodule AccrueAdmin.StepUpTest do
     assert render_click(element(view, "button")) =~ "Step-up required"
     html = render_submit(view, "step_up_submit", %{"code" => "000000"})
 
-    assert html =~ "invalid_code"
+    assert html =~ AccrueAdmin.Copy.step_up_error(:invalid_code)
     assert html =~ "Step-up required"
 
     denied =

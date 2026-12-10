@@ -77,7 +77,7 @@ Your app owns the billing facade, routes, and auth boundary. Accrue owns the bil
 Get started
 Browse the source
 
-MIT · Elixir 1.17+ · Phoenix 1.8+
+MIT license. Requires Elixir 1.17+ and Phoenix 1.8+.
 
 ---
 

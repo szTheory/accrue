@@ -61,11 +61,11 @@
 // unrelated, already-closed phase directories; this guard only re-verifies
 // the phase actively being worked on.
 //
-// ANTI-VACUITY. Each of the three checks fails outright when it would
-// otherwise inspect zero items (zero edges, zero regenerable artifacts, zero
-// covered_digest artifacts) rather than silently reporting a pass. The PASS
-// line names artifacts inspected, edges built, regenerations compared, and
-// digests checked.
+// ANTI-VACUITY. Cycle and digest checks fail when they inspect zero items.
+// Fixed-point fails on zero generated artifacts unless every tracked plan in
+// the active phase explicitly declares `generated_uat_artifacts: none`; only
+// then is that check reported as NOT_APPLICABLE, never as a zero-item pass.
+// The PASS line names the fixed-point disposition and counts for all checks.
 
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
@@ -221,28 +221,28 @@ export function assertFixedPoint(pairs) {
 
 // -- CHECK 3: digest truth -------------------------------------------------------
 
-// The `covered_digest` field is NOT this guard's to define. It is GSD's
-// covered-input fingerprint (#4155): the GSD runtime reads the same field, under
-// the same `v1:sha256:` version tag, to decide whether a phase is `passed` or
-// permanently `stale`. An independent formula here -- even a perfectly
-// deterministic one -- makes this guard a SECOND writer to a field that already
-// has an owner, and `FINGERPRINT_VERSION` cannot arbitrate between them because
-// both would stamp `v1`. That is exactly what shipped in the first cut of this
-// file: a rolling `path \0 bytes \0` hash that agreed with itself and with
-// nothing else, which read phase 232 as matching while GSD read it as stale
-// forever. The formula below is GSD's, reproduced byte-for-byte from
-// gsd-core/bin/lib/verification.cjs#computeCoveredDigest:
-//
-//   canonicalize (posix-normalize -> de-dup -> sort)
-//   per file:   parts.push(`${rel}\n${sha256(bytes)}\n`)
-//   aggregate:  sha256(`v1\n` + parts.join("")) over utf-8
-//
-// If GSD bumps FINGERPRINT_VERSION, this function must be updated in lockstep or
-// removed -- never left to stamp a stale `v1` under a new definition.
-const FINGERPRINT_VERSION = 1;
+// `covered_digest` is GSD-owned evidence. Recompute according to the version
+// stored in each report, matching verification.cjs: v1 retains raw declared
+// bytes, v2 excludes shared planning documents, v3 also excludes verification
+// reports and unions live phase plans/summaries, and v4 normalizes CRLF pairs.
+const SUPPORTED_FINGERPRINT_VERSIONS = new Set([1, 2, 3, 4]);
 
-function canonicalizeCoveredFiles(files) {
-  return Array.from(new Set(files.map((f) => path.posix.normalize(String(f).split(path.sep).join("/"))))).sort();
+function fingerprintVersion(digest) {
+  const match = /^v(\d+):sha256:[a-f0-9]{64}$/.exec(digest || "");
+  const version = match ? Number(match[1]) : null;
+  if (!SUPPORTED_FINGERPRINT_VERSIONS.has(version)) fail(`unsupported covered_digest version: ${digest || "<missing>"}`);
+  return version;
+}
+
+function isVerificationReportPath(relativePath) {
+  const basename = path.posix.basename(relativePath);
+  return basename === "VERIFICATION.md" || basename.endsWith("-VERIFICATION.md");
+}
+
+function canonicalizeCoveredFiles(files, version = 1) {
+  const normalized = files.map((file) => path.posix.normalize(String(file).replace(/\\/g, "/")));
+  const filtered = version >= 3 ? normalized.filter((file) => !isVerificationReportPath(file)) : normalized;
+  return Array.from(new Set(filtered)).sort();
 }
 
 // A covered_files entry is recorded relative to the repo at mint time. A later
@@ -263,11 +263,26 @@ function resolveCoveredPath(repo, rel) {
   return null;
 }
 
-function digestOver(coveredFiles, readBlob) {
+function resolveContainedPath(repo, absolutePath, label) {
+  let realRoot, realPath;
+  try {
+    realRoot = fs.realpathSync(repo);
+    realPath = fs.realpathSync(absolutePath);
+  } catch {
+    fail(`${label} is unreadable`);
+  }
+  const relative = path.relative(realRoot, realPath);
+  if (relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
+    fail(`${label} escapes the repository root`);
+  }
+  return realPath;
+}
+
+function digestOver(coveredFiles, readBlob, version = 1) {
   if (!Array.isArray(coveredFiles) || coveredFiles.length === 0) {
     fail("covered_files is empty -- refusing to compute a digest over zero files");
   }
-  const uniqueSorted = canonicalizeCoveredFiles(coveredFiles);
+  const uniqueSorted = canonicalizeCoveredFiles(coveredFiles, version);
   if (uniqueSorted.length === 0) {
     fail("covered_files canonicalized to zero entries -- refusing to compute a digest over zero files");
   }
@@ -284,17 +299,112 @@ function digestOver(coveredFiles, readBlob) {
   }
   const aggregate = crypto
     .createHash("sha256")
-    .update(`v${FINGERPRINT_VERSION}\n${parts.join("")}`, "utf-8")
+    .update(`v${version}\n${parts.join("")}`, "utf-8")
     .digest("hex");
-  return `v${FINGERPRINT_VERSION}:sha256:${aggregate}`;
+  return `v${version}:sha256:${aggregate}`;
 }
 
-export function computeDigest(repo, coveredFiles) {
-  return digestOver(coveredFiles, (rel) => {
-    const absolute = resolveCoveredPath(repo, rel);
-    if (!absolute) fail(`covered file missing on disk: ${rel}`);
-    return fs.readFileSync(absolute);
-  });
+function isRootPlanFile(name) {
+  if (/-OUTLINE\.md$/i.test(name) || /\.pre-bounce\.md$/i.test(name) || /-PLAN-REVIEW\.md$/i.test(name)) return false;
+  if (name.endsWith("-PLAN.md") || name === "PLAN.md") return true;
+  if (name.endsWith("-SUMMARY.md") || name === "SUMMARY.md") return false;
+  return /(^|-)PLAN(-\d+.*)?\.md$/i.test(name);
+}
+
+function phaseArtifactPaths(repo, phaseDir) {
+  if (!phaseDir) fail("v3+ covered_digest requires the phase directory for its live-plan union");
+  const absolutePhase = path.resolve(phaseDir);
+  const safePhase = resolveContainedPath(repo, absolutePhase, "phase directory");
+  if (!fs.statSync(safePhase).isDirectory()) fail("phase directory is not a directory");
+  const relativePhase = path.relative(path.resolve(repo), absolutePhase).split(path.sep).join("/");
+  if (!relativePhase || relativePhase === ".." || relativePhase.startsWith("../") || path.isAbsolute(relativePhase)) {
+    fail("phase directory escapes the repository root");
+  }
+  let rootNames;
+  try { rootNames = fs.readdirSync(safePhase); }
+  catch { fail(`phase directory is unreadable: ${relativePhase}`); }
+  const names = [
+    ...rootNames.filter(isRootPlanFile),
+    ...rootNames.filter((name) => name.endsWith("-SUMMARY.md") || name === "SUMMARY.md")
+  ];
+  const plansDir = path.join(safePhase, "plans");
+  if (fs.existsSync(plansDir)) {
+    let nestedNames;
+    try { nestedNames = fs.readdirSync(plansDir); }
+    catch { fail(`nested plans directory is unreadable: ${relativePhase}/plans`); }
+    names.push(
+      ...nestedNames.filter((name) => !/-OUTLINE\.md$/i.test(name) && !/\.pre-bounce\.md$/i.test(name) && (/^PLAN-\d+.*\.md$/i.test(name) || /-PLAN-\d+.*\.md$/i.test(name))).map((name) => `plans/${name}`),
+      ...nestedNames.filter((name) => /^SUMMARY-\d+.*\.md$/i.test(name) || /-SUMMARY-\d+.*\.md$/i.test(name)).map((name) => `plans/${name}`)
+    );
+  }
+  return names.filter((name) => !isVerificationReportPath(name)).map((name) =>
+    path.posix.join(relativePhase, name.split(path.sep).join("/"))
+  );
+}
+
+function sharedPlanningRoots(repo, phaseDir) {
+  const roots = [".planning"];
+  if (!phaseDir) return roots;
+  const phasesDir = path.dirname(path.resolve(phaseDir));
+  const planningDir = path.dirname(phasesDir);
+  const relative = path.relative(path.resolve(repo), planningDir).split(path.sep).join("/");
+  if (path.basename(phasesDir) === "phases" && relative.startsWith(".planning/") && !relative.includes("/../") && !roots.includes(relative)) roots.push(relative);
+  return roots;
+}
+
+function isSharedPlanningDocument(relativePath, roots) {
+  return roots.includes(path.posix.dirname(relativePath));
+}
+
+function hashBytes(bytes, version) {
+  const digest = crypto.createHash("sha256");
+  if (version < 4) return digest.update(bytes).digest("hex");
+  let start = 0;
+  for (let crlf = bytes.indexOf("\r\n"); crlf !== -1; crlf = bytes.indexOf("\r\n", start)) {
+    digest.update(bytes.subarray(start, crlf));
+    start = crlf + 1;
+  }
+  digest.update(bytes.subarray(start));
+  return digest.digest("hex");
+}
+
+function computeVersionedDigest(repo, coveredFiles, version, phaseDir) {
+  if (!Array.isArray(coveredFiles) || coveredFiles.length === 0) fail("covered_files is empty -- refusing to compute a digest over zero files");
+  let files = canonicalizeCoveredFiles(coveredFiles, version);
+  if (version >= 3) files = canonicalizeCoveredFiles([...files, ...phaseArtifactPaths(repo, phaseDir)], version);
+  if (files.length === 0) fail("covered_files canonicalized to zero entries -- refusing to compute a digest over zero files");
+  const roots = version >= 2 ? sharedPlanningRoots(repo, phaseDir) : [];
+  const parts = [];
+  for (const relativePath of files) {
+    if (relativePath === "" || relativePath === ".." || relativePath.startsWith("../") || path.isAbsolute(relativePath)) {
+      fail(`covered file escapes the repository root: ${relativePath}`);
+    }
+    const unresolved = resolveCoveredPath(repo, relativePath);
+    if (!unresolved) fail(`covered file missing on disk: ${relativePath}`);
+    const absolute = resolveContainedPath(repo, unresolved, `covered file ${relativePath}`);
+    let stat;
+    try { stat = fs.statSync(absolute); }
+    catch { fail(`covered file is unreadable: ${relativePath}`); }
+    if (!stat.isFile()) fail(`covered path is not a regular file: ${relativePath}`);
+    if (isSharedPlanningDocument(relativePath, roots)) continue;
+    const fileHash = hashBytes(fs.readFileSync(absolute), version);
+    parts.push(`${relativePath}\n${fileHash}\n`);
+  }
+  if (version >= 2 && parts.length === 0) fail("covered_files contains no non-shared evidence to fingerprint");
+  const aggregate = crypto.createHash("sha256").update(`v${version}\n${parts.join("")}`, "utf-8").digest("hex");
+  return `v${version}:sha256:${aggregate}`;
+}
+
+export function computeDigest(repo, coveredFiles, version = 1, phaseDir = null) {
+  if (!SUPPORTED_FINGERPRINT_VERSIONS.has(version)) fail(`unsupported covered_digest version: ${version}`);
+  if (version === 1) {
+    return digestOver(coveredFiles, (rel) => {
+      const unresolved = resolveCoveredPath(repo, rel);
+      if (!unresolved) fail(`covered file missing on disk: ${rel}`);
+      return fs.readFileSync(resolveContainedPath(repo, unresolved, `covered file ${rel}`));
+    }, version);
+  }
+  return computeVersionedDigest(repo, coveredFiles, version, phaseDir);
 }
 
 // Same digest, but every recorded path is read as a git blob at `commit`: the
@@ -325,7 +435,8 @@ export function assertDigestMatch(repo, verificationArtifacts) {
     fail("zero covered_digest artifacts discovered -- refusing to report a pass over zero inspected digests");
   }
   for (const artifact of verificationArtifacts) {
-    const fresh = computeDigest(repo, artifact.coveredFiles);
+    const version = fingerprintVersion(artifact.coveredDigest);
+    const fresh = computeDigest(repo, artifact.coveredFiles, version, artifact.phaseDir);
     if (fresh !== artifact.coveredDigest) {
       fail(
         `${artifact.relativePath}: covered_digest mismatch over ${artifact.coveredFiles.length} covered files -- ` +
@@ -415,7 +526,10 @@ export function liveEdges(repo, phase) {
 
 export function liveVerificationArtifacts(repo, phase) {
   const files = liveArtifactFiles(repo, phase).filter((file) => /-VERIFICATION\.md$/.test(file));
-  return loadArtifacts(repo, files).filter((artifact) => artifact.coveredDigest && artifact.coveredFiles.length > 0);
+  const phaseDir = resolveActivePhaseDir(repo, phase).absolute;
+  return loadArtifacts(repo, files)
+    .filter((artifact) => artifact.coveredDigest && artifact.coveredFiles.length > 0)
+    .map((artifact) => ({ ...artifact, phaseDir }));
 }
 
 // The narrow, documented generator registry (see header CHECK 2): only
@@ -440,6 +554,38 @@ export function liveGeneratedUatPairs(repo, phase) {
   } finally {
     fs.rmSync(scratch, { recursive: true, force: true });
   }
+}
+
+// Fixed-point validation remains anti-vacuous. A phase with no generated UAT
+// may opt out only when every tracked plan says so explicitly; if a generator
+// artifact appears under that declaration, treat it as plan drift.
+export function fixedPointApplicability(pairCount, planDeclarations) {
+  if (!Number.isInteger(pairCount) || pairCount < 0) fail("generated artifact count must be a non-negative integer");
+  if (!Array.isArray(planDeclarations)) fail("active phase plan declarations must be an array");
+  for (const declaration of planDeclarations) {
+    if (declaration !== null && declaration !== undefined && !["none", "required"].includes(declaration)) {
+      fail(`unknown generated_uat_artifacts declaration: ${declaration}`);
+    }
+  }
+  if (pairCount > 0 && planDeclarations.includes("none")) {
+    fail("generated UAT artifacts exist while an active plan declares generated_uat_artifacts: none");
+  }
+  if (pairCount === 0 && planDeclarations.length > 0 && planDeclarations.every((value) => value === "none")) {
+    return {
+      status: "not_applicable",
+      reason: "every tracked active phase plan declares generated_uat_artifacts: none"
+    };
+  }
+  return { status: "required", reason: null };
+}
+
+function liveGeneratedUatPlanDeclarations(repo, phase) {
+  const { prefix } = resolveActivePhaseDir(repo, phase);
+  const plans = git(repo, ["ls-files", `${prefix}/*`]).split("\n").filter((file) => /-PLAN\.md$/.test(file)).sort();
+  return plans.map((file) => {
+    const source = fs.readFileSync(path.join(repo, file), "utf8");
+    return scalar(frontmatter(source, file), "generated_uat_artifacts") ?? null;
+  });
 }
 
 // -- fixtures ------------------------------------------------------------------
@@ -508,6 +654,33 @@ const SCENARIOS = [
     }
   ],
   [
+    "a phase with no generated UAT is not applicable only when every tracked plan declares none",
+    () => {
+      assert.deepEqual(fixedPointApplicability(0, ["none"]), {
+        status: "not_applicable",
+        reason: "every tracked active phase plan declares generated_uat_artifacts: none"
+      });
+      assert.deepEqual(fixedPointApplicability(0, ["none", "none"]), {
+        status: "not_applicable",
+        reason: "every tracked active phase plan declares generated_uat_artifacts: none"
+      });
+      assert.equal(fixedPointApplicability(0, []).status, "required");
+      assert.equal(fixedPointApplicability(0, [null]).status, "required");
+      assert.throws(() => assertFixedPoint([]), /zero generated artifacts discovered/);
+    }
+  ],
+  [
+    "a generated UAT contradicting a plan declaration of none fails closed",
+    () => {
+      assert.throws(
+        () => fixedPointApplicability(1, ["none"]),
+        /generated UAT artifacts exist while an active plan declares generated_uat_artifacts: none/
+      );
+      assert.equal(fixedPointApplicability(1, ["required"]).status, "required");
+      assert.throws(() => fixedPointApplicability(0, ["unknown"]), /unknown generated_uat_artifacts declaration/);
+    }
+  ],
+  [
     "a run inspecting zero covered_digest artifacts fails rather than reporting a pass (digest-match)",
     () => {
       assert.throws(() => assertDigestMatch(process.cwd(), []), /zero covered_digest artifacts discovered/);
@@ -552,6 +725,52 @@ const SCENARIOS = [
     }
   ],
   [
+    "stored v2, v3, and v4 fingerprints match their versioned GSD input rules",
+    () => {
+      withScratch((dir) => {
+        const phaseRel = path.posix.join(".planning", "phases", "299-digest-fixture");
+        const phaseDir = path.join(dir, phaseRel);
+        fs.mkdirSync(phaseDir, { recursive: true });
+        fs.mkdirSync(path.join(dir, ".planning"), { recursive: true });
+        fs.writeFileSync(path.join(dir, ".planning/REQUIREMENTS.md"), "shared\r\nplanning\r\n");
+        fs.writeFileSync(path.join(dir, "README.md"), Buffer.from("alpha\r\nbeta\rgamma\r\n", "utf8"));
+        fs.writeFileSync(path.join(phaseDir, "299-01-PLAN.md"), "plan\r\nbody\r\n");
+        fs.writeFileSync(path.join(phaseDir, "299-01-SUMMARY.md"), "summary\n");
+        fs.writeFileSync(path.join(phaseDir, "299-VERIFICATION.md"), "must be excluded\n");
+        const files = [
+          ".planning/REQUIREMENTS.md", "README.md", "./README.md",
+          `${phaseRel}/299-01-PLAN.md`, `${phaseRel}/299-01-SUMMARY.md`, `${phaseRel}/299-VERIFICATION.md`
+        ];
+        assert.equal(computeDigest(dir, files, 2, phaseDir), "v2:sha256:6cd52a1e320767a5f756165595ab4a68e38b7ee5cd28ad4f58aa9cee25caa1a6");
+        assert.equal(computeDigest(dir, files, 3, phaseDir), "v3:sha256:59ba537fbecd1e225943437a944668acc9a2c9803f160ba5546639eb3f22a335");
+        assert.equal(computeDigest(dir, files, 4, phaseDir), "v4:sha256:25228d2c65e903ccdcb2680aaf96f53ba0090a80ad3ebd4e61fc51c88c3665a0");
+
+        const declaredOnlyReadme = ["README.md"];
+        const v2BeforePlanChange = computeDigest(dir, declaredOnlyReadme, 2, phaseDir);
+        const v3BeforePlanChange = computeDigest(dir, declaredOnlyReadme, 3, phaseDir);
+        fs.appendFileSync(path.join(phaseDir, "299-01-PLAN.md"), "changed\n");
+        assert.equal(computeDigest(dir, declaredOnlyReadme, 2, phaseDir), v2BeforePlanChange, "v2 does not union phase artifacts");
+        assert.notEqual(computeDigest(dir, declaredOnlyReadme, 3, phaseDir), v3BeforePlanChange, "v3 unions the live phase plan");
+      });
+    }
+  ],
+  [
+    "covered-file and phase-directory symlinks that escape the checkout fail closed",
+    () => {
+      withScratch((dir) => {
+        const repo = path.join(dir, "repo");
+        const outside = path.join(dir, "outside");
+        fs.mkdirSync(path.join(repo, ".planning", "phases"), { recursive: true });
+        fs.mkdirSync(outside, { recursive: true });
+        fs.writeFileSync(path.join(outside, "secret.txt"), "outside evidence\n");
+        fs.symlinkSync(path.join(outside, "secret.txt"), path.join(repo, "README.md"));
+        fs.symlinkSync(outside, path.join(repo, ".planning", "phases", "299-external"), "dir");
+        assert.throws(() => computeDigest(repo, ["README.md"]), /covered file README\.md escapes the repository root/);
+        assert.throws(() => computeDigest(repo, ["README.md"], 4, path.join(repo, ".planning", "phases", "299-external")), /phase directory escapes the repository root/);
+      });
+    }
+  ],
+  [
     "computeDigest canonicalizes like GSD does -- de-duplicated, posix-normalized, sorted",
     () => {
       withScratch((dir) => {
@@ -572,6 +791,10 @@ const SCENARIOS = [
         fs.writeFileSync(path.join(dir, "covered.txt"), "hello\n");
         const digest = computeDigest(dir, ["covered.txt"]);
         assert.doesNotThrow(() => assertDigestMatch(dir, [{ relativePath: "fixtures/V.md", coveredFiles: ["covered.txt"], coveredDigest: digest }]));
+        assert.throws(
+          () => assertDigestMatch(dir, [{ relativePath: "fixtures/V.md", coveredFiles: ["covered.txt"], coveredDigest: `v99:sha256:${"a".repeat(64)}` }]),
+          /unsupported covered_digest version/
+        );
       });
     }
   ],
@@ -668,13 +891,22 @@ function main() {
   const files = liveArtifactFiles(repo, phase);
   if (files.length === 0) fail(`phase ${phase}: zero artifacts discovered -- refusing to report a pass over zero inspected artifacts`);
 
-  let edgesBuilt = 0, regenerationsCompared = 0, digestsChecked = 0;
+  let edgesBuilt = 0, regenerationsCompared = 0, digestsChecked = 0, fixedPointStatus = null;
   if (parsed.flags.has("require-acyclic")) edgesBuilt = assertAcyclic(liveEdges(repo, phase));
-  if (parsed.flags.has("require-fixed-point")) regenerationsCompared = assertFixedPoint(liveGeneratedUatPairs(repo, phase));
+  if (parsed.flags.has("require-fixed-point")) {
+    const pairs = liveGeneratedUatPairs(repo, phase);
+    const applicability = fixedPointApplicability(pairs.length, liveGeneratedUatPlanDeclarations(repo, phase));
+    if (applicability.status === "not_applicable") {
+      fixedPointStatus = `NOT_APPLICABLE (${applicability.reason})`;
+    } else {
+      regenerationsCompared = assertFixedPoint(pairs);
+      fixedPointStatus = `PASS (${regenerationsCompared} regenerations compared)`;
+    }
+  }
   if (parsed.flags.has("require-digest-match")) digestsChecked = assertDigestMatch(repo, liveVerificationArtifacts(repo, phase));
 
   const suffix = requestedStrictFlags.length
-    ? ` (verified: ${requestedStrictFlags.join(", ")}; phase ${phase}, artifacts: ${files.length}, edges: ${edgesBuilt}, regenerations compared: ${regenerationsCompared}, digests checked: ${digestsChecked})`
+    ? ` (verified: ${requestedStrictFlags.join(", ")}; phase ${phase}, artifacts: ${files.length}, edges: ${edgesBuilt}, fixed point: ${fixedPointStatus || "not requested"}, digests checked: ${digestsChecked})`
     : ` (schema-only: no strict flags supplied; phase ${phase}, ${files.length} artifacts)`;
   console.log(`artifact fixed point: PASS${suffix}`);
 }

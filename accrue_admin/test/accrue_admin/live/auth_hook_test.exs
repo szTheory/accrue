@@ -1,6 +1,8 @@
 defmodule AccrueAdmin.AuthHookTest do
   use AccrueAdmin.LiveCase, async: false
 
+  require Phoenix.ChannelTest
+
   defmodule AuthAdapter do
     @behaviour Accrue.Auth
 
@@ -40,5 +42,50 @@ defmodule AccrueAdmin.AuthHookTest do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "staff")
 
     assert {:error, {:redirect, %{to: "/"}}} = live(conn, "/billing")
+  end
+
+  test "router-mounted LiveView joins without a URL are rejected", %{conn: conn} do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    conn = get(conn, "/billing")
+    document = Floki.parse_document!(html_response(conn, 200))
+    [root] = Floki.find(document, "[data-phx-main]")
+    [view_id] = Floki.attribute(root, "id")
+    [session_token] = Floki.attribute(root, "data-phx-session")
+    [static_token] = Floki.attribute(root, "data-phx-static")
+
+    {:ok, socket} =
+      Phoenix.ChannelTest.connect(Phoenix.LiveView.Socket, %{},
+        connect_info: %{session: Plug.Conn.get_session(conn)}
+      )
+
+    assert {:error, %{reason: "unauthorized"}} =
+             Phoenix.ChannelTest.join(socket, "lv:#{view_id}", %{
+               "session" => session_token,
+               "static" => static_token
+             })
+  end
+
+  test "invalid and non-admin sessions are denied before collection routes render" do
+    collections = [
+      {"customers", "/billing/customers"},
+      {"subscriptions", "/billing/subscriptions"},
+      {"invoices", "/billing/invoices"},
+      {"payments", "/billing/payments"},
+      {"events", "/billing/events"},
+      {"webhooks", "/billing/webhooks"},
+      {"coupons", "/billing/coupons"},
+      {"promotion codes", "/billing/promotion-codes"},
+      {"Connect", "/billing/connect"}
+    ]
+
+    for {access, token} <- [support: "staff", invalid: "invalid"] do
+      for {collection, path} <- collections do
+        conn =
+          Phoenix.ConnTest.init_test_session(Phoenix.ConnTest.build_conn(), admin_token: token)
+
+        assert {:error, {:redirect, %{to: "/"}}} = live(conn, path),
+               "#{access} access rendered the #{collection} collection"
+      end
+    end
   end
 end

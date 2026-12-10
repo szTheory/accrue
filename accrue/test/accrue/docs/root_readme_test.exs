@@ -31,13 +31,13 @@ defmodule Accrue.Docs.RootReadmeTest do
     assert readme =~ "Billing state, modeled clearly."
 
     assert readme =~
-             "Accrue is an open-source billing library for Elixir, Ecto, and Phoenix."
+             "Accrue is an open-source Elixir billing library for Ecto and Phoenix applications."
 
     assert readme =~
-             "Your app owns the billing facade, routes, auth boundary, and runtime config; Accrue owns the billing engine behind them."
+             "Your app owns its billing facade, routes, authentication, authorization policy, sessions, and runtime configuration."
 
     assert readme =~
-             "Start one Fake-backed subscription. Post one signed webhook. Inspect and replay the result in admin. Run the focused proof suite."
+             "from package installation and host-owned setup through a Fake-backed subscription and signed-webhook proof."
 
     Enum.each(@required_links, fn path ->
       assert readme =~ path

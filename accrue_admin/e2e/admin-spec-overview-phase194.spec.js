@@ -10,7 +10,7 @@
  *   - SC2: ⌘K trigger visible + focusable (data-command-palette-trigger)
  *   - D-05: Current Home header precedes its recent-activity section
  *   - D-06: Empty recent activity state has no action controls
- *   - D-01: Recovery hero metric pair < work queue < supporting funnel
+ *   - D-01: Recovery order is work queue, then recorded outcomes (hero metric pair, supporting funnel)
  */
 
 const { test, expect } = require("@playwright/test");
@@ -64,8 +64,8 @@ test.describe("Phase 194 SPEC-OVERVIEW invariants", () => {
     // SC1 — one h1 per page
     await expect(page.locator("h1")).toHaveCount(1);
 
-    // SC2 — ⌘K trigger visible + focusable (3d7d949d: the shell topbar owns the trigger)
-    const kbd = page.locator("[data-command-palette-trigger]");
+    // SC2 — The current shell search trigger is visible and focusable.
+    const kbd = page.locator("[data-command-palette-trigger]:visible");
     await expect(kbd).toBeVisible();
     await kbd.focus();
     await assertFocusWithin(page, kbd, "command palette trigger");
@@ -132,6 +132,7 @@ test.describe("Phase 194 SPEC-OVERVIEW invariants", () => {
     await expect(page.locator('[data-ax-overview="recovery"]')).toHaveCount(1);
     await expect(page.locator("[data-ax-recovery-hero]")).toHaveCount(1);
     await expect(page.locator("[data-ax-recovery-work-queue]")).toHaveCount(1);
+    await expect(page.locator("[data-ax-recovery-recorded-outcomes]")).toHaveCount(1);
     await expect(page.locator("[data-ax-recovery-supporting-funnel]")).toHaveCount(1);
 
     // D-01 — Recovery has its own overview grammar. It is not judged by the
@@ -142,17 +143,25 @@ test.describe("Phase 194 SPEC-OVERVIEW invariants", () => {
 
       return [
         ...root.querySelectorAll(
-          "[data-ax-recovery-hero], [data-ax-recovery-work-queue], [data-ax-recovery-supporting-funnel]"
+          "[data-ax-recovery-hero], [data-ax-recovery-work-queue], [data-ax-recovery-recorded-outcomes], [data-ax-recovery-supporting-funnel]"
         ),
       ].map((node) => {
         if (node.hasAttribute("data-ax-recovery-hero")) return "hero";
         if (node.hasAttribute("data-ax-recovery-work-queue")) return "work-queue";
+        if (node.hasAttribute("data-ax-recovery-recorded-outcomes")) return "recorded-outcomes";
         if (node.hasAttribute("data-ax-recovery-supporting-funnel")) return "supporting-funnel";
         return "unknown";
       });
     });
 
-    expect(order, "Recovery overview DOM order").toEqual(["hero", "work-queue", "supporting-funnel"]);
+    // The current retry queue leads; the outcome metric pair (hero) and funnel sit in the
+    // recorded-outcomes band after it (recovery_live_test D-18/D-19).
+    expect(order, "Recovery overview DOM order").toEqual([
+      "work-queue",
+      "recorded-outcomes",
+      "hero",
+      "supporting-funnel",
+    ]);
   });
 
   test("Recovery: work queue is Recovery-specific and not a Dashboard task-launcher clone", async ({

@@ -170,8 +170,16 @@ defmodule AccrueAdmin.DataTableTest do
        )
        |> Phoenix.Component.assign(:poll_interval_ms, Map.get(session, "poll_interval_ms", 5_000))
        |> Phoenix.Component.assign(:table_caption, Map.get(session, "table_caption"))
+       |> Phoenix.Component.assign(
+         :unavailable_action_label,
+         Map.get(session, "unavailable_action_label", "Retry")
+       )
        |> Phoenix.Component.assign(:limit, Map.get(session, "limit", 2))
        |> Phoenix.Component.assign(:total_count, Map.get(session, "total_count"))
+       |> Phoenix.Component.assign(
+         :show_pagination_summary,
+         Map.get(session, "show_pagination_summary", true)
+       )
        |> Phoenix.Component.assign(:test_pid, Map.get(session, "test_pid"))}
     end
 
@@ -192,11 +200,13 @@ defmodule AccrueAdmin.DataTableTest do
         render_filter_toolbar={@render_filter_toolbar}
         limit={@limit}
         total_count={@total_count}
+        show_pagination_summary={@show_pagination_summary}
         poll_interval_ms={@poll_interval_ms}
         selectable={true}
         bulk_action_label="Retry selected"
         bulk_action_event="retry_selected"
         row_label={{"result", "results"}}
+        unavailable_action_label={@unavailable_action_label}
         columns={[
           %{id: :label, label: "Label"},
           %{id: :status, label: "Status"},
@@ -244,6 +254,71 @@ defmodule AccrueAdmin.DataTableTest do
       end
 
       {:noreply, socket}
+    end
+  end
+
+  defmodule DefaultRetryTableLive do
+    use Phoenix.LiveView
+
+    alias AccrueAdmin.Components.DataTable
+
+    @impl true
+    def render(assigns) do
+      ~H"""
+      <.live_component
+        module={DataTable}
+        id="fixtures-default-retry"
+        query_module={AccrueAdmin.DataTableTest.FixtureQuery}
+        path="/admin/fixtures"
+        params={%{}}
+        columns={[%{id: :label, label: "Label"}]}
+      />
+      """
+    end
+  end
+
+  defmodule StatusTableLive do
+    use Phoenix.LiveView
+
+    alias AccrueAdmin.Components.DataTable
+
+    @impl true
+    def mount(_params, session, socket) do
+      {:ok,
+       socket
+       |> Phoenix.Component.assign(:params, Map.get(session, "params", %{}))
+       |> Phoenix.Component.assign(:loading_state?, Map.get(session, "loading_state?", false))
+       |> Phoenix.Component.assign(
+         :show_list_status_on_initial_error,
+         Map.get(session, "show_list_status_on_initial_error", false)
+       )}
+    end
+
+    @impl true
+    def render(assigns) do
+      ~H"""
+      <.live_component
+        module={DataTable}
+        id="status-fixtures"
+        query_module={AccrueAdmin.DataTableTest.FixtureQuery}
+        path="/admin/fixtures"
+        params={@params}
+        limit={2}
+        loading_state?={@loading_state?}
+        show_list_status_on_initial_error={@show_list_status_on_initial_error}
+        row_label={{"result", "results"}}
+        columns={[%{id: :label, label: "Label"}]}
+      >
+        <:list_status :let={status}>
+          <p
+            data-result-contract
+            data-visible-count={status.visible_count}
+            data-result-count={status.result_count}
+            data-list-state={status.list_state}
+          />
+        </:list_status>
+      </.live_component>
+      """
     end
   end
 
@@ -425,6 +500,8 @@ defmodule AccrueAdmin.DataTableTest do
     assert html =~ ~s(data-role="unavailable-state")
     assert html =~ ~s(role="alert")
     assert html =~ "History unavailable"
+    [retry_action] = Floki.find(Floki.parse_document!(html), "[data-role='retry-read']")
+    assert Floki.text(retry_action) |> String.trim() == "Retry"
     refute html =~ ~s(data-role="empty-state")
     refute html =~ "fixture database unavailable"
 
@@ -434,6 +511,29 @@ defmodule AccrueAdmin.DataTableTest do
     assert html =~ ~s(data-ax-state="populated")
     assert html =~ "Newest open"
     refute html =~ ~s(data-role="unavailable-state")
+  end
+
+  test "initial list failure can use a resource-specific retry label", %{conn: conn} do
+    FixtureStore.fail_lists()
+
+    {:ok, _view, html} =
+      live_isolated(conn, TableLive,
+        session: %{"params" => %{}, "unavailable_action_label" => "Retry read"}
+      )
+
+    [retry_action] = Floki.find(Floki.parse_document!(html), "[data-role='retry-read']")
+    assert Floki.text(retry_action) |> String.trim() == "Retry read"
+  end
+
+  test "initial list failure defaults to Retry when no resource-specific label is provided", %{
+    conn: conn
+  } do
+    FixtureStore.fail_lists()
+
+    {:ok, _view, html} = live_isolated(conn, DefaultRetryTableLive, session: %{})
+
+    [retry_action] = Floki.find(Floki.parse_document!(html), "[data-role='retry-read']")
+    assert Floki.text(retry_action) |> String.trim() == "Retry"
   end
 
   test "poll count failure keeps rows visible and an explicit retry recovers", %{conn: conn} do
@@ -470,31 +570,63 @@ defmodule AccrueAdmin.DataTableTest do
   end
 
   test "load-more failure keeps loaded rows and retry loads the failed page", %{conn: conn} do
-    {:ok, view, html} = live_isolated(conn, TableLive, session: %{"params" => %{}})
-    assert html =~ "Newest open"
+    FixtureStore.put_rows(event_rows())
+
+    {:ok, view, html} =
+      live_isolated(conn, TableLive,
+        session: %{"params" => %{"status" => "open"}, "table_caption" => "Audit Events"}
+      )
+
+    assert rendered_event_row_ids(html) == ["event_local_03", "event_local_02"]
+    assert html =~ "invoice_local_03"
+    assert html =~ "subscription_local_02"
     assert html =~ "Load more"
 
     FixtureStore.fail_lists()
     html = render_click(element(view, "[data-role='load-more']"))
 
     assert html =~ ~s(data-role="partial-read-error")
-    assert html =~ "Some results could not be loaded"
-    assert html =~ "Newest open"
-    refute html =~ "Oldest open"
+
+    assert html =~
+             "Some results could not be loaded. The rows shown may be incomplete. Try again."
+
+    assert html =~ ~s(role="alert")
+
+    [retry] = Floki.find(Floki.parse_document!(html), "[data-role='retry-read']")
+    assert Floki.text(retry) =~ "Retry loading remaining rows"
+    assert [target] = Floki.attribute(retry, "phx-target")
+    assert target != ""
+    assert rendered_event_row_ids(html) == ["event_local_03", "event_local_02"]
+    assert html =~ "invoice_local_03"
+    assert html =~ "subscription_local_02"
+    refute html =~ "customer_local_01"
 
     FixtureStore.recover_lists()
     html = render_click(element(view, "[data-role='retry-read']"))
 
-    assert html =~ "Newest closed"
+    assert rendered_event_row_ids(html) == ["event_local_03", "event_local_02", "event_local_01"]
+    assert html =~ "customer_local_01"
     refute html =~ ~s(data-role="partial-read-error")
+
+    calls = FixtureStore.list_calls()
+    assert Enum.all?(calls, &(&1[:filter] == %{status: "open"}))
+    [failed_page_call, retry_call] = Enum.filter(calls, &is_binary(&1[:cursor]))
+    assert is_binary(failed_page_call[:cursor])
+    assert retry_call[:cursor] == failed_page_call[:cursor]
   end
 
   test "first-page failure clears stale rows, pagination, and selection while preserving filters",
        %{
          conn: conn
        } do
+    FixtureStore.put_rows(event_rows())
+
     {:ok, view, _html} =
-      live_isolated(conn, TableLive, session: %{"params" => %{"status" => "open"}})
+      live_isolated(conn, TableLive,
+        session: %{"params" => %{"status" => "open"}, "table_caption" => "Audit Events"}
+      )
+
+    assert rendered_event_row_ids(render(view)) == ["event_local_03", "event_local_02"]
 
     html = render_click(element(view, "[data-role='toggle-all']"))
     assert html =~ "2 selected"
@@ -505,7 +637,11 @@ defmodule AccrueAdmin.DataTableTest do
 
     assert html =~ ~s(data-ax-state="unavailable")
     assert html =~ ~s(data-role="unavailable-state")
-    refute html =~ "Newest open"
+    assert html =~ "History unavailable"
+    assert html =~ ~s(role="alert")
+    assert rendered_event_row_ids(html) == []
+    refute html =~ "invoice_local_03"
+    refute html =~ "subscription_local_02"
     refute html =~ "2 selected"
     refute html =~ ~s(data-role="load-more")
     assert html =~ ~s(name="status")
@@ -513,9 +649,50 @@ defmodule AccrueAdmin.DataTableTest do
     FixtureStore.recover_lists()
     html = render_click(element(view, "[data-role='retry-read']"))
 
-    assert html =~ "Newest closed"
-    refute html =~ "Newest open"
+    assert rendered_event_row_ids(html) == ["event_local_04"]
+    assert html =~ "customer_local_04"
+    refute html =~ "invoice_local_03"
     assert List.last(FixtureStore.list_calls())[:filter] == %{status: "closed"}
+  end
+
+  defp event_rows do
+    [
+      %{
+        id: "event_local_04",
+        label: "customer.updated",
+        status: "closed",
+        category: "Customer ID customer_local_04",
+        inserted_at: ~U[2026-04-15 17:00:07Z]
+      },
+      %{
+        id: "event_local_03",
+        label: "invoice.payment_failed",
+        status: "open",
+        category: "Invoice ID invoice_local_03",
+        inserted_at: ~U[2026-04-15 17:00:06Z]
+      },
+      %{
+        id: "event_local_02",
+        label: "subscription.updated",
+        status: "open",
+        category: "Subscription ID subscription_local_02",
+        inserted_at: ~U[2026-04-15 17:00:05Z]
+      },
+      %{
+        id: "event_local_01",
+        label: "customer.updated",
+        status: "open",
+        category: "Customer ID customer_local_01",
+        inserted_at: ~U[2026-04-15 17:00:04Z]
+      }
+    ]
+  end
+
+  defp rendered_event_row_ids(html) do
+    html
+    |> Floki.parse_document!()
+    |> Floki.find("tbody tr[data-row-id]")
+    |> Floki.attribute("data-row-id")
   end
 
   test "exposes Phase 190 data-display group contract and cursor-gated pagination", %{
@@ -669,6 +846,56 @@ defmodule AccrueAdmin.DataTableTest do
     assert app_css =~ "@media (prefers-reduced-motion: reduce)"
   end
 
+  test "list status keeps raw visible_count and only exposes a resolved populated result_count",
+       %{
+         conn: conn
+       } do
+    {:ok, _view, populated_html} =
+      live_isolated(conn, StatusTableLive, session: %{"params" => %{"status" => "open"}})
+
+    assert [populated_status] =
+             Floki.find(Floki.parse_document!(populated_html), "[data-result-contract]")
+
+    assert Floki.attribute(populated_status, "data-visible-count") == ["2"]
+    assert Floki.attribute(populated_status, "data-result-count") == ["2"]
+    assert Floki.attribute(populated_status, "data-list-state") == ["populated"]
+
+    {:ok, _view, loading_html} =
+      live_isolated(conn, StatusTableLive,
+        session: %{
+          "params" => %{"status" => "open"},
+          "loading_state?" => true
+        }
+      )
+
+    assert [loading_status] =
+             Floki.find(Floki.parse_document!(loading_html), "[data-result-contract]")
+
+    assert Floki.attribute(loading_status, "data-visible-count") == ["2"]
+    assert Floki.attribute(loading_status, "data-result-count") == []
+    assert Floki.attribute(loading_status, "data-list-state") == ["loading-skeleton"]
+  end
+
+  test "initial read failure can retain the list-status slot without announcing a count", %{
+    conn: conn
+  } do
+    FixtureStore.fail_lists()
+
+    {:ok, _view, html} =
+      live_isolated(conn, StatusTableLive,
+        session: %{
+          "params" => %{"status" => "open"},
+          "show_list_status_on_initial_error" => true
+        }
+      )
+
+    assert html =~ ~s(data-role="unavailable-state")
+    assert [status] = Floki.find(Floki.parse_document!(html), "[data-result-contract]")
+    assert Floki.attribute(status, "data-visible-count") == ["0"]
+    assert Floki.attribute(status, "data-result-count") == []
+    assert Floki.attribute(status, "data-list-state") == ["unavailable"]
+  end
+
   test "does not add production-only fake delay hooks for the loading skeleton" do
     source = File.read!("lib/accrue_admin/components/data_table.ex")
 
@@ -714,14 +941,26 @@ defmodule AccrueAdmin.DataTableTest do
     assert html =~ ~s(href="/billing/subscriptions?view=all&amp;org=acme")
   end
 
-  test "keeps secondary categorical filters in an explicit disclosure with visible labels" do
+  test "groups primary controls before the secondary disclosure and preserves the form contract" do
     html =
       render_component(&DataTable.filter_toolbar/1, %{
         id: "invoices",
         path: "/billing/invoices?org=acme",
-        filter_params: %{"q" => "Atelier Café", "collection_method" => "send_invoice"},
+        filter_params: %{
+          "q" => "Atelier Café",
+          "status" => "open",
+          "collection_method" => "send_invoice",
+          "org" => "acme",
+          "view" => "all"
+        },
         filter_fields: [
           %{id: :q, label: "Search invoices", placeholder: "Search invoices"},
+          %{
+            id: :status,
+            label: "Status",
+            type: :checkbox_group,
+            options: [{"open", "Open"}, {"paid", "Paid"}]
+          },
           %{
             id: :collection_method,
             label: "Collection method",
@@ -729,17 +968,72 @@ defmodule AccrueAdmin.DataTableTest do
             secondary: true,
             options: [{"send_invoice", "Email invoice"}]
           }
-        ]
+        ],
+        clear_filters_patch: "/billing/invoices?view=all&org=acme"
       })
 
+    parsed = Floki.parse_document!(html)
+    [form] = Floki.find(parsed, "form[data-role='filter-form']")
+    [primary] = Floki.find(form, ".ax-data-table-filter-primary")
+
+    [outer_disclosure] =
+      Floki.find(form, "details#invoices-filter-secondary.ax-data-table-filter-disclosure")
+
+    [status_picker] = Floki.find(primary, "#invoices-filter-status-picker")
+    [search_group, status_group] = Floki.find(primary, ".ax-data-table-filter")
+
+    assert length(Floki.find(parsed, "form")) == 1
+    assert Floki.find(search_group, "#invoices-filter-q") != []
+
+    assert Floki.find(
+             status_group,
+             "#invoices-filter-status-picker[phx-hook='PreserveDisclosure']"
+           ) != []
+
+    assert Floki.attribute(outer_disclosure, "data-preserve-focus") != []
+    assert Floki.attribute(status_picker, "data-preserve-focus") == []
+    assert Floki.find(primary, "#invoices-filter-collection_method") == []
     assert html =~ ~s(<label for="invoices-filter-q" class="ax-label">Search invoices</label>)
-    assert html =~ ~s(<details class="ax-data-table-filter-disclosure">)
-    assert html =~ "Filters"
+
+    assert Floki.attribute(hd(Floki.find(outer_disclosure, "summary")), "aria-controls") == [
+             "invoices-filter-secondary-content"
+           ]
+
+    assert html =~
+             ~s(<div id="invoices-filter-secondary-content" class="ax-data-table-filter-secondary">)
+
+    assert Floki.text(hd(Floki.find(outer_disclosure, "summary"))) =~ "More filters"
 
     assert html =~
              ~s(<select id="invoices-filter-collection_method" name="collection_method" class="ax-select")
 
     assert html =~ ~s(<option value="send_invoice" selected>)
+    assert html =~ ~s(name="org" value="acme")
+    assert html =~ ~s(name="view" value="all")
+    assert html =~ ~s(data-role="clear-filters")
+    assert html =~ ~s(href="/billing/invoices?view=all&amp;org=acme")
+    assert html =~ ~s(phx-change="data_table_filter")
+    assert html =~ ~s(phx-submit="data_table_filter")
+    refute html =~ ~s(phx-target=)
+  end
+
+  test "reserves primary Reset geometry without exposing an inactive clear action" do
+    html =
+      render_component(&DataTable.filter_toolbar/1, %{
+        id: "subscriptions",
+        path: "/billing/subscriptions",
+        filter_params: %{},
+        filter_fields: [
+          %{id: :q, label: "Search subscriptions"},
+          %{id: :customer_id, label: "Customer ID", secondary: true}
+        ]
+      })
+
+    assert html =~
+             ~s(class="ax-button ax-button-ghost ax-data-table-filter-clear ax-data-table-filter-clear-placeholder")
+
+    assert html =~ ~s(aria-hidden="true" role="presentation")
+    refute html =~ ~s(data-role="clear-filters")
   end
 
   test "renders card mode fields and contextual selection controls", %{conn: conn} do
@@ -756,7 +1050,8 @@ defmodule AccrueAdmin.DataTableTest do
     assert html =~ "Reset filters"
     assert html =~ ~s(aria-label="Select visible fixture rows")
 
-    html = render_click(element(view, "[data-role='toggle-all']"))
+    assert has_element?(view, "thead th [data-role='toggle-all']")
+    html = render_click(element(view, "[data-role='toggle-all-mobile']"))
     assert html =~ ~s(data-role="selected-count">2 selected<)
     assert html =~ ~s(aria-label="Selected Newest open")
     assert html =~ ~s(aria-label="Clear visible fixture rows")
@@ -805,7 +1100,7 @@ defmodule AccrueAdmin.DataTableTest do
     assert html =~ ~s(<option value="open" disabled="")
 
     # :segmented — radiogroup of segments using the shared .ax-segmented* classes.
-    assert html =~ ~s(class="ax-segmented")
+    assert html =~ ~s(class="ax-segmented ax-segmented-flat")
     assert html =~ "ax-segmented-option"
     assert html =~ ~s(role="radiogroup")
   end
@@ -884,6 +1179,26 @@ defmodule AccrueAdmin.DataTableTest do
       # Sentinel reuses the existing load-more event (parity with the button).
       loaded = render_click(element(view, "[data-role='load-more']"))
       assert loaded =~ "Oldest open"
+    end
+
+    test "a separate result count can replace the summary without removing pagination", %{
+      conn: conn
+    } do
+      {:ok, view, _html} =
+        live_isolated(conn, TableLive,
+          session: %{"params" => %{"status" => "open"}, "show_pagination_summary" => false}
+        )
+
+      assert has_element?(view, "[data-role='load-more']")
+      assert has_element?(view, "[data-role='viewport-sentinel']")
+      assert has_element?(view, "[data-role='pagination-status'][aria-live='polite']")
+      refute has_element?(view, "[data-role='pagination-progress']")
+      refute has_element?(view, "[data-role='end-of-list']")
+
+      view |> element("[data-role='load-more']") |> render_click()
+      assert has_element?(view, "tbody", "Oldest open")
+      refute has_element?(view, "[data-role='load-more']")
+      refute has_element?(view, "#fixtures-scroll-container")
     end
 
     test "the filter form submit reaches the PARENT LiveView (no phx-target)", %{conn: conn} do

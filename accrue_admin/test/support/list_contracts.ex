@@ -23,11 +23,11 @@ defmodule AccrueAdmin.ListContracts do
         %{label: "Missing payment method", params: %{"has_default_payment_method" => "false"}}
       ],
       result_label: {"customer", "customers"},
-      page_header: %{title: "Find a customer", description_key: :customers_index_description},
+      page_header: %{title: "Customers", description_key: :customers_index_description},
       states: %{
         first_run_empty: "No customers yet.",
         queue_empty: nil,
-        filtered_empty: "No customers match these filters.",
+        filtered_empty: "No customers found.",
         loading: "Loading customers."
       },
       clear_all_on_default?: false
@@ -65,9 +65,8 @@ defmodule AccrueAdmin.ListContracts do
       owner: AccrueAdmin.ChargesLiveTest,
       live_view: AccrueAdmin.ChargesLive,
       list_id: "payments",
-      default_lens: %{label: "Failed payments", params: %{"status" => "failed"}},
+      default_lens: %{label: "All statuses", params: %{}},
       all_target: %{
-        "view" => "all",
         "q" => nil,
         "status" => nil,
         "customer_id" => nil,
@@ -75,7 +74,7 @@ defmodule AccrueAdmin.ListContracts do
         "cursor" => nil,
         @loading_fixture_key => nil
       },
-      quick_lenses: [%{label: "All payments", params: %{"view" => "all"}}],
+      quick_lenses: [],
       result_label: {"payment", "payments"},
       page_header: %{
         title: "Payments",
@@ -87,7 +86,7 @@ defmodule AccrueAdmin.ListContracts do
         filtered_empty: "No payments match these filters.",
         loading: "Loading payments."
       },
-      clear_all_on_default?: true
+      clear_all_on_default?: false
     },
     %{
       id: :coupons,
@@ -106,7 +105,7 @@ defmodule AccrueAdmin.ListContracts do
       quick_lenses: [%{label: "All coupons", params: %{"view" => "all"}}],
       result_label: {"coupon", "coupons"},
       page_header: %{
-        title: "Review usable discounts",
+        title: "Coupons",
         description_key: :coupons_index_description
       },
       states: %{
@@ -135,7 +134,7 @@ defmodule AccrueAdmin.ListContracts do
       quick_lenses: [%{label: "All promotion codes", params: %{"view" => "all"}}],
       result_label: {"promotion code", "promotion codes"},
       page_header: %{
-        title: "Find active codes",
+        title: "Promotion codes",
         description_key: :promotion_codes_index_description
       },
       states: %{
@@ -152,20 +151,19 @@ defmodule AccrueAdmin.ListContracts do
       owner: AccrueAdmin.WebhooksLiveTest,
       live_view: AccrueAdmin.WebhooksLive,
       list_id: "webhooks",
-      default_lens: %{label: "Needs replay", params: %{"status" => "failed,dead"}},
+      default_lens: %{label: "Live deliveries", params: %{}},
       all_target: %{
-        "view" => "all",
         "type" => nil,
         "status" => nil,
         "livemode" => nil,
         "cursor" => nil,
         @loading_fixture_key => nil
       },
-      quick_lenses: [%{label: "All deliveries", params: %{"view" => "all"}}],
+      quick_lenses: [],
       result_label: {"webhook delivery", "webhook deliveries"},
-      page_header: %{title: "Replay failed deliveries", description_key: :webhooks_index_subtitle},
+      page_header: %{title: "Webhooks", description_key: :webhooks_index_subtitle},
       states: %{
-        first_run_empty: "No webhook deliveries yet.",
+        first_run_empty: "No webhook deliveries in this mode.",
         queue_empty: "No webhook deliveries need replay.",
         filtered_empty: "No webhook deliveries match these filters.",
         loading: "Loading webhook deliveries."
@@ -183,13 +181,13 @@ defmodule AccrueAdmin.ListContracts do
       quick_lenses: [%{label: "Admin actions", params: %{"actor_type" => "admin"}}],
       result_label: {"event", "events"},
       page_header: %{
-        title: "Billing events",
+        title: "Audit Events",
         description_key: :billing_events_copy_global
       },
       states: %{
         first_run_empty: "No billing events yet.",
         queue_empty: nil,
-        filtered_empty: "No events match these filters.",
+        filtered_empty: "No billing events found for these filters.",
         loading: "Loading billing events."
       },
       clear_all_on_default?: false
@@ -216,7 +214,7 @@ defmodule AccrueAdmin.ListContracts do
       quick_lenses: [%{label: "All accounts", params: %{"view" => "all"}}],
       result_label: {"connected account", "connected accounts"},
       page_header: %{
-        title: "Finish account readiness",
+        title: "Connected accounts",
         description_key: :connect_accounts_page_copy_primary
       },
       states: %{

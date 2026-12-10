@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "common_paths": [
+    ".planning/phases/255-audience-jobs-journey-priorities/255-AUDIENCE-JOBS-JOURNEYS.md",
+    "accrue_admin/assets/css/app.css",
+    "accrue_admin/assets/css/theme.css",
+    "accrue_admin/assets/js/storybook_hooks.js",
+    "accrue_admin/deps/phoenix_storybook/lib/phoenix_storybook/templates/layout/root.html.heex",
+    "accrue_admin/lib/accrue_admin/application.ex",
+    "accrue_admin/lib/accrue_admin/assets.ex",
+    "accrue_admin/lib/accrue_admin/components/global_search.ex",
+    "accrue_admin/lib/accrue_admin/components/sidebar.ex",
+    "accrue_admin/lib/accrue_admin/components/step_up_auth_modal.ex",
+    "accrue_admin/lib/accrue_admin/data_table_nav.ex",
+    "accrue_admin/lib/accrue_admin/dev/admin_catalog.ex",
+    "accrue_admin/lib/accrue_admin/dev/storybook.ex",
+    "accrue_admin/lib/accrue_admin/layouts.ex",
+    "accrue_admin/lib/accrue_admin/router.ex",
+    "accrue_admin/mix.lock",
+    "accrue_admin/package-lock.json",
+    "accrue_admin/priv/static/storybook.css",
+    "accrue_admin/priv/static/storybook.js",
+    "accrue_admin/storybook/_support/preview_brand.ex",
+    "accrue_admin/test/accrue_admin/e2e_plug_isolation_test.exs",
+    "accrue_admin/test/support/admin_catalog_router_fixtures.ex",
+    "accrue_admin/test/support/admin_catalog_test_fixtures.ex",
+    "accrue_admin/test/support/e2e_auth_adapter.ex",
+    "accrue_admin/test/support/e2e_fixtures.ex",
+    "accrue_admin/test/support/e2e_plug.ex",
+    "accrue_admin/test/support/e2e_server.ex",
+    "brandbook-v2/BRAND.md",
+    "brandbook-v2/brand.json",
+    "brandbook-v2/tokens.json",
+    "storybook/_support/admin_catalog_story.ex",
+    "storybook/_support/subscription_page_scenarios.ex"
+  ],
+  "driver_paths": [
+    "accrue_admin/e2e/admin-storybook-a11y-phase200.spec.js",
+    "accrue_admin/e2e/phase200-storybook-helpers.js",
+    "accrue_admin/playwright.phase252.config.js",
+    "accrue_admin/test/accrue_admin/dev/storybook_coverage_test.exs",
+    "scripts/dev/admin_catalog_browser_sources.json",
+    "scripts/dev/phase252_lab.mjs",
+    "scripts/dev/reconcile_admin_catalog_2561.mjs",
+    "scripts/dev/verify_admin_catalog_artifacts.mjs"
+  ],
+  "support_discovery": {
+    "directory": "accrue_admin/storybook/_support",
+    "key_prefix": "storybook/_support",
+    "filename_pattern": "^admin_catalog_.*scenarios\\.ex$",
+    "maximum_matches": 64
+  }
+}

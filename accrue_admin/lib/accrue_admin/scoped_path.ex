@@ -5,12 +5,13 @@ defmodule AccrueAdmin.ScopedPath do
   alias AccrueAdmin.Queries.{ConnectAccounts, Coupons, Events, PromotionCodes, Webhooks}
 
   @return_routes %{
+    "" => [],
     "/subscriptions" => ~w(view status q customer_id),
-    "/customers" => ~w(q owner_type has_default_payment_method),
+    "/customers" => ~w(q owner_type has_default_payment_method provider),
     "/invoices" => ~w(view q status customer_id collection_method),
-    "/payments" => ~w(view q status customer_id fees_settled),
+    "/payments" => ~w(view q status customer_id fees_settled recorded_from recorded_through),
     "/analytics/recovery" => ~w(window),
-    "/events" => ~w(q type actor_type subject_type source_webhook_event_id),
+    "/events" => ~w(q type actor_type subject_type subject_id source_webhook_event_id),
     "/webhooks" => ~w(type status livemode),
     "/coupons" => ~w(view q valid),
     "/promotion-codes" => ~w(view q active coupon_id),
@@ -23,14 +24,18 @@ defmodule AccrueAdmin.ScopedPath do
     "q" => 200,
     "collection_method" => 64,
     "fees_settled" => 8,
+    "recorded_from" => 10,
+    "recorded_through" => 10,
     "customer_id" => 128,
     "tab" => 32,
     "owner_type" => 64,
     "has_default_payment_method" => 8,
+    "provider" => 9,
     "window" => 8,
     "type" => 128,
     "actor_type" => 128,
     "subject_type" => 128,
+    "subject_id" => 128,
     "source_webhook_event_id" => 128,
     "livemode" => 8,
     "valid" => 8,
@@ -65,6 +70,17 @@ defmodule AccrueAdmin.ScopedPath do
   end
 
   def build(mount_path, suffix, _owner_scope, _params), do: mount_path <> suffix
+
+  @doc """
+  Builds return query parameters for links from a billing collection.
+
+  The collection supplies its encoded filters and selected view. The receiving detail page
+  validates the resulting origin against its mounted scope before rendering a back link.
+  """
+  def collection_return_params(mount_path, suffix, owner_scope, filters, view) do
+    params = if view == "all", do: Map.put(filters, "view", "all"), else: filters
+    %{"return_to" => build(mount_path, suffix, owner_scope, params)}
+  end
 
   @doc """
   Validates a local list return URL and rebuilds it inside the current mount and owner scope.
@@ -135,7 +151,8 @@ defmodule AccrueAdmin.ScopedPath do
     do: "Back to customer subscriptions"
 
   defp return_label("/customers/" <> _id, _params), do: "Back to customers"
-  defp return_label("/events", _params), do: "Back to events"
+  defp return_label("", _params), do: "Back to Recent activity"
+  defp return_label("/events", _params), do: "Return to Events"
   defp return_label("/webhooks", _params), do: "Back to webhooks"
   defp return_label("/coupons", _params), do: "Back to coupons"
   defp return_label("/promotion-codes", _params), do: "Back to promotion codes"
@@ -280,6 +297,7 @@ defmodule AccrueAdmin.ScopedPath do
       (key != "view" or value == "all") and
       (key != "window" or value in ["7d", "30d", "90d"]) and
       (key != "tab" or value in ~w(subscriptions invoices payments)) and
-      (key != "fees_settled" or value in ["true", "false"])
+      (key != "fees_settled" or value in ["true", "false"]) and
+      (key not in ~w(recorded_from recorded_through) or match?({:ok, _}, Date.from_iso8601(value)))
   end
 end

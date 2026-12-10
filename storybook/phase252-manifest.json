@@ -1,0 +1,299 @@
+{
+  "entries": [
+    {
+      "key": "/groups/subscription_detail||active",
+      "url": "/dev/storybook/groups/subscription_detail?variation_id=active",
+      "expected": {
+        "identity": {
+          "actor": "vendor billing support operator",
+          "customer_id": "3a632d30-37d1-4c08-a5bf-2b14f2862520",
+          "customer_name": "Alder Basin Research",
+          "customer_processor_id": "cus_1R6dK3pL8mT2qV9nC7xA",
+          "owner_slug": "cadence-demo",
+          "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457",
+          "subscription_processor_id": "sub_1R6xK9pQ3vM2aT7cW8hN"
+        },
+        "actions": {
+          "owner": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
+          "proof": "rendered by production eligibility; no action dispatch claim"
+        },
+        "facts": {
+          "currency": "usd",
+          "amount_minor": 37920,
+          "price_ids": [
+            "price_1R5vK8mT6nP2xQ4cL9hB"
+          ],
+          "quantities": [
+            12
+          ]
+        },
+        "lifecycle": {
+          "status": "active",
+          "cancel_at_period_end": false,
+          "current_period_start": "2026-10-24T12:00:00Z",
+          "current_period_end": "2026-11-24T12:00:00Z"
+        }
+      },
+      "actor": "vendor billing support operator",
+      "job": "understand subscription state and choose a supported next action",
+      "story_path": "/groups/subscription_detail",
+      "variation_id": "active",
+      "input_source": "deterministic Cadence scenario facts",
+      "production_renderer": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
+      "proof_lane": "static render",
+      "composition_tier": "component",
+      "curation_classification": null,
+      "curation_record": null,
+      "depends_on": [
+        "accrue_admin/lib/accrue_admin/dev/storybook.ex",
+        "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
+        "accrue_admin/storybook/_support/subscription_manifest.ex",
+        "accrue_admin/storybook/_support/subscription_scenarios.ex",
+        "dev_support/ui_scenarios/cadence_subscriptions.exs",
+        "storybook/groups/subscription_detail.story.exs"
+      ],
+      "group_id": null,
+      "route_variation_id": "active",
+      "scenario_id": "active"
+    },
+    {
+      "key": "/groups/subscription_detail||braintree_pruned",
+      "url": "/dev/storybook/groups/subscription_detail?variation_id=braintree_pruned",
+      "expected": {
+        "identity": {
+          "actor": "vendor billing support operator",
+          "customer_id": "3a632d30-37d1-4c08-a5bf-2b14f2862520",
+          "customer_name": "Alder Basin Research",
+          "customer_processor_id": "f4q7yk",
+          "owner_slug": "cadence-demo",
+          "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457",
+          "subscription_processor_id": "hn6k2b"
+        },
+        "actions": {
+          "owner": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
+          "proof": "rendered by production eligibility; no action dispatch claim"
+        },
+        "facts": {
+          "currency": "usd",
+          "amount_minor": 37920,
+          "price_ids": [
+            "cadence-team-monthly"
+          ],
+          "quantities": [
+            12
+          ]
+        },
+        "lifecycle": {
+          "status": "active",
+          "cancel_at_period_end": false,
+          "current_period_start": "2026-10-24T12:00:00Z",
+          "current_period_end": "2026-11-24T12:00:00Z"
+        }
+      },
+      "actor": "vendor billing support operator",
+      "job": "understand subscription state and choose a supported next action",
+      "story_path": "/groups/subscription_detail",
+      "variation_id": "braintree_pruned",
+      "input_source": "deterministic Cadence scenario facts",
+      "production_renderer": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
+      "proof_lane": "static render",
+      "composition_tier": "component",
+      "curation_classification": "provider-boundary negative",
+      "curation_record": "CUR-254-04",
+      "depends_on": [
+        "accrue_admin/lib/accrue_admin/dev/storybook.ex",
+        "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
+        "accrue_admin/storybook/_support/subscription_manifest.ex",
+        "accrue_admin/storybook/_support/subscription_scenarios.ex",
+        "dev_support/ui_scenarios/cadence_subscriptions.exs",
+        "storybook/groups/subscription_detail.story.exs"
+      ],
+      "group_id": null,
+      "route_variation_id": "braintree_pruned",
+      "scenario_id": "braintree_pruned"
+    },
+    {
+      "key": "/groups/subscription_detail||dunning_active",
+      "url": "/dev/storybook/groups/subscription_detail?variation_id=dunning_active",
+      "expected": {
+        "identity": {
+          "actor": "vendor billing support operator",
+          "customer_id": "3a632d30-37d1-4c08-a5bf-2b14f2862520",
+          "customer_name": "Alder Basin Research",
+          "customer_processor_id": "cus_1R6dK3pL8mT2qV9nC7xA",
+          "owner_slug": "cadence-demo",
+          "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457",
+          "subscription_processor_id": "sub_1R6xK9pQ3vM2aT7cW8hN"
+        },
+        "actions": {
+          "owner": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
+          "proof": "rendered by production eligibility; no action dispatch claim"
+        },
+        "facts": {
+          "currency": "usd",
+          "amount_minor": 37920,
+          "price_ids": [
+            "price_1R5vK8mT6nP2xQ4cL9hB"
+          ],
+          "quantities": [
+            12
+          ]
+        },
+        "lifecycle": {
+          "status": "past_due",
+          "cancel_at_period_end": false,
+          "current_period_start": "2026-10-24T12:00:00Z",
+          "current_period_end": "2026-11-24T12:00:00Z"
+        }
+      },
+      "actor": "vendor billing support operator",
+      "job": "understand subscription state and choose a supported next action",
+      "story_path": "/groups/subscription_detail",
+      "variation_id": "dunning_active",
+      "input_source": "deterministic Cadence scenario facts",
+      "production_renderer": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
+      "proof_lane": "static render",
+      "composition_tier": "component",
+      "curation_classification": "recovery-claim drift",
+      "curation_record": "CUR-254-05",
+      "depends_on": [
+        "accrue_admin/lib/accrue_admin/dev/storybook.ex",
+        "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
+        "accrue_admin/storybook/_support/subscription_manifest.ex",
+        "accrue_admin/storybook/_support/subscription_scenarios.ex",
+        "dev_support/ui_scenarios/cadence_subscriptions.exs",
+        "storybook/groups/subscription_detail.story.exs"
+      ],
+      "group_id": null,
+      "route_variation_id": "dunning_active",
+      "scenario_id": "dunning_active"
+    },
+    {
+      "key": "/groups/subscription_detail||incomplete_evidence",
+      "url": "/dev/storybook/groups/subscription_detail?variation_id=incomplete_evidence",
+      "expected": {
+        "identity": {
+          "actor": "vendor billing support operator",
+          "customer_id": "3a632d30-37d1-4c08-a5bf-2b14f2862520",
+          "customer_name": "Alder Basin Research",
+          "customer_processor_id": "cus_1R6dK3pL8mT2qV9nC7xA",
+          "owner_slug": "cadence-demo",
+          "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457",
+          "subscription_processor_id": "sub_1R6xK9pQ3vM2aT7cW8hN"
+        },
+        "actions": {
+          "owner": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
+          "proof": "rendered by production eligibility; no action dispatch claim"
+        },
+        "facts": {
+          "currency": "usd",
+          "amount_minor": 37920,
+          "price_ids": [
+            null
+          ],
+          "quantities": [
+            12
+          ]
+        },
+        "lifecycle": {
+          "status": "active",
+          "cancel_at_period_end": false,
+          "current_period_start": null,
+          "current_period_end": null
+        }
+      },
+      "actor": "vendor billing support operator",
+      "job": "understand subscription state and choose a supported next action",
+      "story_path": "/groups/subscription_detail",
+      "variation_id": "incomplete_evidence",
+      "input_source": "deterministic Cadence scenario facts",
+      "production_renderer": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
+      "proof_lane": "static render",
+      "composition_tier": "component",
+      "curation_classification": null,
+      "curation_record": null,
+      "depends_on": [
+        "accrue_admin/lib/accrue_admin/dev/storybook.ex",
+        "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
+        "accrue_admin/storybook/_support/subscription_manifest.ex",
+        "accrue_admin/storybook/_support/subscription_scenarios.ex",
+        "dev_support/ui_scenarios/cadence_subscriptions.exs",
+        "storybook/groups/subscription_detail.story.exs"
+      ],
+      "group_id": null,
+      "route_variation_id": "incomplete_evidence",
+      "scenario_id": "incomplete_evidence"
+    },
+    {
+      "key": "/groups/subscription_detail||scheduled_cancellation",
+      "url": "/dev/storybook/groups/subscription_detail?variation_id=scheduled_cancellation",
+      "expected": {
+        "identity": {
+          "actor": "vendor billing support operator",
+          "customer_id": "3a632d30-37d1-4c08-a5bf-2b14f2862520",
+          "customer_name": "Alder Basin Research",
+          "customer_processor_id": "cus_1R6dK3pL8mT2qV9nC7xA",
+          "owner_slug": "cadence-demo",
+          "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457",
+          "subscription_processor_id": "sub_1R6xK9pQ3vM2aT7cW8hN"
+        },
+        "actions": {
+          "owner": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
+          "proof": "rendered by production eligibility; no action dispatch claim"
+        },
+        "facts": {
+          "currency": "usd",
+          "amount_minor": 37920,
+          "price_ids": [
+            "price_1R5vK8mT6nP2xQ4cL9hB"
+          ],
+          "quantities": [
+            12
+          ]
+        },
+        "lifecycle": {
+          "status": "active",
+          "cancel_at_period_end": true,
+          "current_period_start": "2026-10-24T12:00:00Z",
+          "current_period_end": "2026-11-24T12:00:00Z"
+        }
+      },
+      "actor": "vendor billing support operator",
+      "job": "understand subscription state and choose a supported next action",
+      "story_path": "/groups/subscription_detail",
+      "variation_id": "scheduled_cancellation",
+      "input_source": "deterministic Cadence scenario facts",
+      "production_renderer": "AccrueAdmin.Live.SubscriptionLive.subscription_area/1",
+      "proof_lane": "static render",
+      "composition_tier": "component",
+      "curation_classification": null,
+      "curation_record": null,
+      "depends_on": [
+        "accrue_admin/lib/accrue_admin/dev/storybook.ex",
+        "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
+        "accrue_admin/storybook/_support/subscription_manifest.ex",
+        "accrue_admin/storybook/_support/subscription_scenarios.ex",
+        "dev_support/ui_scenarios/cadence_subscriptions.exs",
+        "storybook/groups/subscription_detail.story.exs"
+      ],
+      "group_id": null,
+      "route_variation_id": "scheduled_cancellation",
+      "scenario_id": "scheduled_cancellation"
+    }
+  ],
+  "schema_version": 1,
+  "source_digests": {
+    "accrue_admin/lib/accrue_admin/dev/component_registry.ex": "a20f85f94e489a1f8c31dee074051d827ae232a8715b496f99e36e033a282433",
+    "accrue_admin/lib/accrue_admin/dev/storybook.ex": "569781c709dd6f553d91d48bde9e40ef8e87243fb3faf8aa9611eb53cf24eac9",
+    "accrue_admin/lib/accrue_admin/live/subscription_live.ex": "720e4f9152a2b4cefd677e490ea6ae82a8f32186a34558bb3a785003e4ebda58",
+    "accrue_admin/lib/accrue_admin/live/subscriptions_live.ex": "8499f7a8093ba47c65670203f042710b5c79fc7ca61165ac71bd31446b5a680a",
+    "accrue_admin/lib/accrue_admin/router.ex": "e9d7b90fdfaa5770c69a89b578cc68dd167400455cc605f21bf5298dd1db35b9",
+    "accrue_admin/storybook/_support/subscription_manifest.ex": "962105faa26224fc8cb549aa82beb4a27bde7402a05e1c8bae387b0d5cb996f8",
+    "accrue_admin/storybook/_support/subscription_scenarios.ex": "f2263f03b8b3a094a20745bb10ff3f4cbb2317f337a56408d41c0cebbd7918cb",
+    "accrue_portal/lib/accrue_portal/live/subscription_live.ex": "c10edb8274d0bade561f8fa6db716c22c7ee6919992194d7701e39535adee372",
+    "accrue_portal/lib/accrue_portal/live/subscriptions_live.ex": "5059ad186b7d393c41c538237a9b216e19ba587ca6bcaf80bfb5edfef0411bd2",
+    "accrue_portal/lib/accrue_portal/router.ex": "1877e2be0cf5c1fbc6f88ac3b6865995c7121f9a11680a5223b1966d3ef5f039",
+    "dev_support/ui_scenarios/cadence_subscriptions.exs": "84a5f2afee5aab5f615848feef88c828c6aaddee2b115437fd303dcee40fd122",
+    "storybook/groups/subscription_detail.story.exs": "54b2408f2cdce22145b8e6348bcd636141b0b51f92f1eeaa205c30ded2fb063d"
+  }
+}

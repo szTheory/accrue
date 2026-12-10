@@ -17,13 +17,12 @@ defmodule AccrueAdmin.Live.CustomerLive do
 
   alias AccrueAdmin.Components.{
     AppShell,
-    Breadcrumbs,
     Detail,
     DetailDrawer,
     FlashGroup,
+    IdBadge,
     JsonViewer,
     MoneyFormatter,
-    RelatedResources,
     StatusBadge,
     Timeline
   }
@@ -76,7 +75,14 @@ defmodule AccrueAdmin.Live.CustomerLive do
          |> assign(:entitlements_view, entitlements_view(customer))
          |> assign(:timeline_events, [])
          |> assign(:timeline_events_loaded?, false)
+         |> assign(:timeline_events_loading?, false)
+         |> assign(:timeline_events_error?, false)
+         |> assign(:timeline_events_loading_id, nil)
          |> assign(:raw_json_loaded?, false)
+         |> assign(:raw_json_loading?, false)
+         |> assign(:raw_json_error?, false)
+         |> assign(:raw_json_loading_id, nil)
+         |> assign(:raw_json_payload, nil)
          |> assign(:tab_counts, tab_counts(customer))
          |> assign(:tax_risk, tax_risk_summary(customer))
          |> assign(:tax_ownership_row, TaxOwnershipRow.from_customer(customer))
@@ -96,20 +102,23 @@ defmodule AccrueAdmin.Live.CustomerLive do
   def handle_params(params, _uri, socket) do
     return_destination = customer_return_destination(params, socket.assigns)
 
-    journey_path =
+    customer_tab_path =
       ScopedPath.build(
         socket.assigns.admin_mount_path,
         "/customers/#{socket.assigns.customer.id}",
         socket.assigns.current_owner_scope,
-        Map.take(params, ["tab"])
+        %{"tab" => peer_record_set_param(active_peer_record_set(params))}
       )
+
+    peer_return_path =
+      if Map.has_key?(params, "return_to"), do: return_destination.path, else: customer_tab_path
 
     {:noreply,
      socket
      |> assign(:params, params)
      |> assign(:return_path, return_destination.path)
      |> assign(:return_label, return_destination.label)
-     |> assign(:journey_path, journey_path)
+     |> assign(:peer_return_path, peer_return_path)
      |> assign_peer_record_set(params)}
   end
 
@@ -127,11 +136,40 @@ defmodule AccrueAdmin.Live.CustomerLive do
 
   @impl true
   def handle_event("load_activity", _params, socket) do
-    {:noreply, ensure_timeline_events(socket)}
+    if socket.assigns.timeline_events_loaded? or socket.assigns.timeline_events_loading? do
+      {:noreply, socket}
+    else
+      customer_id = socket.assigns.customer.id
+      request_ref = make_ref()
+
+      {:noreply,
+       socket
+       |> assign(:timeline_events_loading?, true)
+       |> assign(:timeline_events_error?, false)
+       |> assign(:timeline_events_loading_id, {customer_id, request_ref})
+       |> start_async(:load_activity, fn ->
+         {customer_id, request_ref, timeline_events(customer_id)}
+       end)}
+    end
   end
 
   def handle_event("load_raw_json", _params, socket) do
-    {:noreply, assign(socket, :raw_json_loaded?, true)}
+    if socket.assigns.raw_json_loaded? or socket.assigns.raw_json_loading? do
+      {:noreply, socket}
+    else
+      customer = socket.assigns.customer
+      entitlements_view = socket.assigns.entitlements_view
+      request_ref = make_ref()
+
+      {:noreply,
+       socket
+       |> assign(:raw_json_loading?, true)
+       |> assign(:raw_json_error?, false)
+       |> assign(:raw_json_loading_id, {customer.id, request_ref})
+       |> start_async(:load_raw_json, fn ->
+         {customer.id, request_ref, raw_payload(customer, entitlements_view)}
+       end)}
+    end
   end
 
   def handle_event("sync_payment_methods", _params, socket) do
@@ -244,7 +282,114 @@ defmodule AccrueAdmin.Live.CustomerLive do
   end
 
   @impl true
-  def render(assigns) do
+  def handle_async(:load_activity, {:ok, {customer_id, request_ref, events}}, socket) do
+    if socket.assigns.customer.id == customer_id and
+         socket.assigns.timeline_events_loading_id == {customer_id, request_ref} do
+      {:noreply,
+       socket
+       |> assign(:timeline_events, events)
+       |> assign(:timeline_events_loaded?, true)
+       |> assign(:timeline_events_loading?, false)
+       |> assign(:timeline_events_error?, false)
+       |> assign(:timeline_events_loading_id, nil)}
+    else
+      {:noreply, socket}
+    end
+  end
+
+  def handle_async(:load_activity, {:exit, _reason}, socket) do
+    if current_loading_request?(
+         socket.assigns.timeline_events_loading_id,
+         socket.assigns.customer.id
+       ) do
+      {:noreply,
+       socket
+       |> assign(:timeline_events_loading?, false)
+       |> assign(:timeline_events_error?, true)
+       |> assign(:timeline_events_loading_id, nil)}
+    else
+      {:noreply, socket}
+    end
+  end
+
+  def handle_async(:load_raw_json, {:ok, {customer_id, request_ref, payload}}, socket) do
+    if socket.assigns.customer.id == customer_id and
+         socket.assigns.raw_json_loading_id == {customer_id, request_ref} do
+      {:noreply,
+       socket
+       |> assign(:raw_json_payload, payload)
+       |> assign(:raw_json_loaded?, true)
+       |> assign(:raw_json_loading?, false)
+       |> assign(:raw_json_error?, false)
+       |> assign(:raw_json_loading_id, nil)}
+    else
+      {:noreply, socket}
+    end
+  end
+
+  def handle_async(:load_raw_json, {:exit, _reason}, socket) do
+    if current_loading_request?(
+         socket.assigns.raw_json_loading_id,
+         socket.assigns.customer.id
+       ) do
+      {:noreply,
+       socket
+       |> assign(:raw_json_loading?, false)
+       |> assign(:raw_json_error?, true)
+       |> assign(:raw_json_loading_id, nil)}
+    else
+      {:noreply, socket}
+    end
+  end
+
+  defp current_loading_request?({record_id, _request_ref}, record_id), do: true
+  defp current_loading_request?(_loading_request, _record_id), do: false
+
+  @impl true
+  def render(assigns), do: customer_page(assigns)
+
+  attr(:brand, :map, required: true)
+  attr(:current_path, :string, required: true)
+  attr(:admin_mount_path, :string, required: true)
+  attr(:page_title, :string, required: true)
+  attr(:theme, :string, default: "system")
+  attr(:active_organization_name, :string, default: nil)
+  attr(:current_owner_scope, :any, default: nil)
+  attr(:current_admin, :any, default: nil)
+  attr(:customer, :any, required: true)
+  attr(:return_path, :string, required: true)
+  attr(:return_label, :string, required: true)
+  attr(:tab, :string, required: true)
+  attr(:tab_counts, :map, required: true)
+  attr(:peer_records, :list, required: true)
+  attr(:journey_path, :string, required: true)
+  attr(:peer_return_path, :string, required: true)
+  attr(:payment_methods, :list, default: [])
+  attr(:active_subscription_payment_method_ids, :any, default: nil)
+  attr(:entitlements_view, :map, required: true)
+  attr(:tax_risk, :map, required: true)
+  attr(:tax_ownership_row, :any, required: true)
+  attr(:related_items, :list, default: [])
+  attr(:flashes, :list, default: [])
+  attr(:timeline_events, :list, default: [])
+  attr(:timeline_events_loaded?, :boolean, default: false)
+  attr(:timeline_events_loading?, :boolean, default: false)
+  attr(:timeline_events_error?, :boolean, default: false)
+  attr(:raw_json_loaded?, :boolean, default: false)
+  attr(:raw_json_loading?, :boolean, default: false)
+  attr(:raw_json_error?, :boolean, default: false)
+  attr(:raw_json_payload, :map, default: nil)
+  attr(:drawer_action_type, :string, default: nil)
+  attr(:pending_payment_method_action, :map, default: nil)
+
+  def customer_page(assigns) do
+    assigns =
+      assign(
+        assigns,
+        :billed_owner_display,
+        billed_owner_display(assigns.customer, assigns.current_owner_scope)
+      )
+
     ~H"""
     <AppShell.app_shell
       brand={@brand}
@@ -256,50 +401,139 @@ defmodule AccrueAdmin.Live.CustomerLive do
       active_organization_name={@active_organization_name}
     >
       <section class="ax-page ax-customer-detail-page">
-        <Breadcrumbs.breadcrumbs
-          group="Billing"
-          items={[
-            %{
-              label: "Customers",
-              href: scoped_mount_path(@admin_mount_path, "/customers", @current_owner_scope)
-            },
-            %{label: customer_label(@customer)}
-          ]}
+        <Detail.record_navigation
+          list_label="Customers"
+          list_path={scoped_mount_path(@admin_mount_path, "/customers", @current_owner_scope)}
+          title={customer_label(@customer)}
+          return_path={@return_path}
+          return_label={@return_label}
         />
-        <p class="ax-detail-back-link">
-          <a class="ax-link" href={@return_path}><%= @return_label %></a>
-        </p>
 
-        <Detail.summary_card eyebrow="Customer detail" title={customer_label(@customer)}>
+        <Detail.summary_card title={customer_label(@customer)}>
           <:facts>
-            <span><strong>Owner</strong> <%= owner_summary(@customer) %></span>
-            <span><strong>Processor customer ID</strong> <%= @customer.processor_id || "Unavailable" %></span>
-            <span>locale <%= @customer.preferred_locale || "Unavailable" %></span>
-            <span>timezone <%= @customer.preferred_timezone || "Unavailable" %></span>
+            <div class="ax-customer-context">
+              <p :if={@customer.email} class="ax-record-contact"><%= @customer.email %></p>
+              <dl class="ax-record-fields" data-customer-context>
+                <div>
+                  <dt>Viewing scope</dt>
+                  <dd><%= customer_scope_summary(@current_owner_scope) %></dd>
+                </div>
+                <div>
+                  <dt>Billed owner</dt>
+                  <dd>
+                    <span><%= @billed_owner_display.label %></span>
+                    <span class="ax-record-note"><%= @billed_owner_display.note %></span>
+                  </dd>
+                </div>
+              </dl>
+              <details class="ax-record-details" data-ax-drill-section="customer-record-details">
+                <Detail.disclosure_summary title="Record details" hint="Identifiers, preferences and Admin session" />
+                <dl class="ax-record-fields">
+                  <div>
+                    <dt>Customer record ID</dt>
+                    <dd><IdBadge.id_badge id="customer-record-id" id_value={to_string(@customer.id)} label="Copy customer record ID" copy_label="customer record ID" variant="plain" /></dd>
+                  </div>
+                  <div>
+                    <dt>Processor customer ID</dt>
+                    <dd>
+                      <IdBadge.id_badge :if={@customer.processor_id} id="customer-processor-id" id_value={@customer.processor_id} label="Copy processor customer ID" copy_label="processor customer ID" variant="plain" />
+                      <span :if={!@customer.processor_id}>Unavailable</span>
+                    </dd>
+                  </div>
+                  <div><dt>Owner record</dt><dd class="ax-record-identifier"><%= owner_summary(@customer) %></dd></div>
+                  <div><dt>Current Admin</dt><dd><%= current_admin_summary(@current_admin) %></dd></div>
+                  <div><dt>Preferred locale</dt><dd><%= @customer.preferred_locale || "Unavailable" %></dd></div>
+                  <div><dt>Timezone</dt><dd><%= @customer.preferred_timezone || "Unavailable" %></dd></div>
+                </dl>
+              </details>
+            </div>
           </:facts>
         </Detail.summary_card>
 
+        <Detail.detail_section title="Billing overview">
+          <Detail.summary_list rows={summary_rows(@customer, @payment_methods, @tax_risk, @entitlements_view)} />
+        </Detail.detail_section>
+
         <nav class="ax-tabs ax-customer-peer-tabs" aria-label="Customer peer record sets">
-          <a
+          <.link
             :for={tab <- peer_record_set_links(@customer, @tab_counts, @admin_mount_path, @current_owner_scope, @return_path)}
-            href={tab.href}
+            patch={tab.href}
             class={["ax-tab", @tab == tab.id && "ax-tab-active"]}
             aria-current={if(@tab == tab.id, do: "page", else: nil)}
           >
             <span><%= tab.label %></span>
             <span :if={tab.count} class="ax-tab-count"><%= tab.count %></span>
-          </a>
+          </.link>
         </nav>
 
         <FlashGroup.flash_group flashes={@flashes} />
 
-        <Detail.summary_list rows={summary_rows(@customer, @payment_methods, @tax_risk, @entitlements_view, @tab_counts)} />
+        <section class="ax-detail-section" aria-label="Customer record sets">
+          <%= case @tab do %>
+            <% "subscriptions" -> %>
+              <div :for={subscription <- @peer_records} class="ax-list-row">
+                <div class="ax-record-reference">
+                  <IdBadge.id_badge
+                    id={"customer-peer-subscription-#{subscription.id}"}
+                    id_value={subscription.processor_id || subscription.id}
+                    label="Copy subscription ID"
+                    copy_label="subscription ID"
+                    variant="plain"
+                  />
+                  <a
+                    href={ScopedPath.build(@admin_mount_path, "/subscriptions/#{subscription.id}", @current_owner_scope, %{"return_to" => @peer_return_path})}
+                    class="ax-link ax-body-sm"
+                    aria-label={"View subscription " <> (subscription.processor_id || subscription.id)}
+                  >
+                    View subscription
+                  </a>
+                </div>
+                <div class="ax-customer-peer-state">
+                  <StatusBadge.status_badge status={subscription.status} />
+                  <span :for={note <- subscription_peer_notes(subscription)} class="ax-body"><%= note %></span>
+                </div>
+              </div>
+              <p :if={@peer_records == []} class="ax-body"><%= customer_peer_empty_body(:subscriptions) %></p>
 
-        <section class="ax-stack-xl" aria-label="Customer details">
-          <details class="ax-detail-section" data-ax-drill-section="payment-methods" open>
-            <summary class="ax-detail-section-head">
-              <span class="ax-detail-section-title"><%= Copy.customer_payment_methods_section_heading() %></span>
-            </summary>
+            <% "invoices" -> %>
+              <div :for={invoice <- @peer_records} class="ax-list-row">
+                <a
+                  href={ScopedPath.build(@admin_mount_path, "/invoices/#{invoice.id}", @current_owner_scope, %{"return_to" => @peer_return_path})}
+                  class="ax-link"
+                >
+                  <%= invoice.number || invoice.processor_id || invoice.id %>
+                </a>
+                <MoneyFormatter.money_formatter amount_minor={invoice.amount_remaining_minor} currency={invoice.currency} customer={@customer} />
+              </div>
+              <p :if={@peer_records == []} class="ax-body"><%= customer_peer_empty_body(:invoices) %></p>
+
+            <% "charges" -> %>
+              <div :for={charge <- @peer_records} class="ax-list-row">
+                <div class="ax-record-reference">
+                  <IdBadge.id_badge
+                    id={"customer-peer-payment-#{charge.id}"}
+                    id_value={charge.processor_id || charge.id}
+                    label="Copy payment ID"
+                    copy_label="payment ID"
+                    variant="plain"
+                  />
+                  <a
+                    href={ScopedPath.build(@admin_mount_path, "/payments/#{charge.id}", @current_owner_scope, %{"return_to" => @peer_return_path})}
+                    class="ax-link ax-body-sm"
+                    aria-label={"View payment " <> (charge.processor_id || charge.id)}
+                  >
+                    View payment
+                  </a>
+                </div>
+                <MoneyFormatter.money_formatter amount_minor={charge.amount_cents} currency={charge.currency} customer={@customer} />
+              </div>
+              <p :if={@peer_records == []} class="ax-body"><%= customer_peer_empty_body(:payments) %></p>
+          <% end %>
+        </section>
+
+        <section class="ax-customer-supporting-details" aria-label="Customer details">
+          <details class="ax-detail-section" data-ax-drill-section="payment-methods">
+            <Detail.disclosure_summary title={Copy.customer_payment_methods_section_heading()} hint="Saved methods and default billing method" />
             <div class="ax-stack-md">
               <p class="ax-body"><%= Copy.customer_payment_methods_section_body() %></p>
               <Detail.detail_field_list fields={payment_method_drill_rows(@customer, @payment_methods, @active_subscription_payment_method_ids)} />
@@ -344,9 +578,7 @@ defmodule AccrueAdmin.Live.CustomerLive do
           </details>
 
           <details class="ax-detail-section" data-ax-drill-section="access-entitlements">
-            <summary class="ax-detail-section-head">
-              <span class="ax-detail-section-title">Access and entitlements</span>
-            </summary>
+            <Detail.disclosure_summary title="Billing entitlements" hint="Plans and features recorded by billing" />
             <div class="ax-stack-md" data-role="accrue-access-canonical">
               <h3 class="ax-detail-section-title"><%= Copy.entitlements_canonical_group_title() %></h3>
               <Detail.detail_field_list fields={canonical_access_fields(@entitlements_view)} />
@@ -369,61 +601,20 @@ defmodule AccrueAdmin.Live.CustomerLive do
           </details>
 
           <details class="ax-detail-section" data-ax-drill-section="tax-ownership">
-            <summary class="ax-detail-section-head">
-              <span class="ax-detail-section-title">Tax and ownership</span>
-            </summary>
+            <Detail.disclosure_summary title="Tax and ownership" hint="Tax configuration and recorded warnings" />
             <Detail.detail_field_list fields={tax_ownership_fields(@tax_ownership_row, @tax_risk)} />
           </details>
 
-          <section class="ax-detail-section" aria-label="Customer record sets">
-            <%= case @tab do %>
-              <% "subscriptions" -> %>
-                <div :for={subscription <- @peer_records} class="ax-list-row">
-                  <a
-                    href={ScopedPath.build(@admin_mount_path, "/subscriptions/#{subscription.id}", @current_owner_scope, %{"return_to" => @journey_path})}
-                    class="ax-link"
-                  >
-                    <%= subscription.processor_id %>
-                  </a>
-                  <span class="ax-body"><%= predicate_summary(subscription) %></span>
-                </div>
-                <p :if={@peer_records == []} class="ax-body"><%= customer_peer_empty_body(:subscriptions) %></p>
-
-              <% "invoices" -> %>
-                <div :for={invoice <- @peer_records} class="ax-list-row">
-                  <a
-                    href={ScopedPath.build(@admin_mount_path, "/invoices/#{invoice.id}", @current_owner_scope, %{"return_to" => @journey_path})}
-                    class="ax-link"
-                  >
-                    <%= invoice.number || invoice.processor_id || invoice.id %>
-                  </a>
-                  <MoneyFormatter.money_formatter amount_minor={invoice.amount_remaining_minor} currency={invoice.currency} customer={@customer} />
-                </div>
-                <p :if={@peer_records == []} class="ax-body"><%= customer_peer_empty_body(:invoices) %></p>
-
-              <% "charges" -> %>
-                <div :for={charge <- @peer_records} class="ax-list-row">
-                  <a
-                    href={ScopedPath.build(@admin_mount_path, "/payments/#{charge.id}", @current_owner_scope, %{"return_to" => @journey_path})}
-                    class="ax-link"
-                  >
-                    <%= charge.processor_id || charge.id %>
-                  </a>
-                  <MoneyFormatter.money_formatter amount_minor={charge.amount_cents} currency={charge.currency} customer={@customer} />
-                </div>
-                <p :if={@peer_records == []} class="ax-body"><%= customer_peer_empty_body(:payments) %></p>
-            <% end %>
-          </section>
         </section>
 
-        <div data-ax-related-resources>
-          <RelatedResources.related_resources items={@related_items} />
-        </div>
-
-        <details class="ax-detail-section" data-ax-lazy-activity phx-click="load_activity">
-          <summary class="ax-detail-section-head">
-            <span class="ax-detail-section-title">Activity</span>
-          </summary>
+        <details
+          class="ax-detail-section"
+          data-ax-lazy-activity
+          aria-busy={if(@timeline_events_loading?, do: "true", else: "false")}
+          phx-click="load_activity"
+          open={@timeline_events_loaded? || @timeline_events_loading? || @timeline_events_error?}
+        >
+          <Detail.disclosure_summary title="Activity" hint="Events for this customer" />
           <%= if @timeline_events_loaded? do %>
             <Timeline.timeline
               label="Customer activity"
@@ -431,7 +622,9 @@ defmodule AccrueAdmin.Live.CustomerLive do
               items={timeline_items(@timeline_events)}
             />
           <% else %>
-            <p class="ax-body">Open this section to load customer activity.</p>
+            <p :if={@timeline_events_loading?} class="ax-body" role="status" aria-live="polite">Loading customer activity…</p>
+            <p :if={!@timeline_events_loading? && !@timeline_events_error?} class="ax-body">Open this section to load customer activity.</p>
+            <p :if={@timeline_events_error?} class="ax-body" role="alert">Customer activity could not be loaded. Open the section to try again.</p>
           <% end %>
         </details>
 
@@ -439,15 +632,16 @@ defmodule AccrueAdmin.Live.CustomerLive do
           class="ax-detail-section"
           data-ax-lazy-json
           phx-click="load_raw_json"
-          open={@raw_json_loaded?}
+          aria-busy={if(@raw_json_loading?, do: "true", else: "false")}
+          open={@raw_json_loaded? || @raw_json_loading? || @raw_json_error?}
         >
-          <summary class="ax-detail-section-head">
-            <span class="ax-detail-section-title">Raw data</span>
-          </summary>
+          <Detail.disclosure_summary title="Raw data" hint="Technical record for investigation" />
           <%= if @raw_json_loaded? do %>
-            <JsonViewer.json_viewer id="customer-raw-data" label="Customer raw data" payload={raw_payload(@customer, @entitlements_view)} />
+            <JsonViewer.json_viewer id="customer-raw-data" label="Customer raw data" payload={@raw_json_payload} />
           <% else %>
-            <p class="ax-body">Open this section to load the escaped customer payload.</p>
+            <p :if={@raw_json_loading?} class="ax-body" role="status" aria-live="polite">Loading customer payload…</p>
+            <p :if={!@raw_json_loading? && !@raw_json_error?} class="ax-body">Open this section to load the escaped customer payload.</p>
+            <p :if={@raw_json_error?} class="ax-body" role="alert">Customer payload could not be loaded. Open the section to try again.</p>
           <% end %>
         </details>
 
@@ -490,6 +684,7 @@ defmodule AccrueAdmin.Live.CustomerLive do
             <.payment_method_action_content
               :if={@pending_payment_method_action}
               pending_action={@pending_payment_method_action}
+              id_suffix="-mirror"
             />
             <button
               :if={@pending_payment_method_action}
@@ -509,12 +704,13 @@ defmodule AccrueAdmin.Live.CustomerLive do
   end
 
   attr(:pending_action, :map, required: true)
+  attr(:id_suffix, :string, default: "")
 
   defp payment_method_action_content(assigns) do
     ~H"""
     <div class="ax-stack-md" data-role="payment-method-action-content">
       <p class="ax-body"><%= payment_method_action_copy(@pending_action) %></p>
-      <Detail.detail_field_list fields={payment_method_action_fields(@pending_action)} />
+      <Detail.detail_field_list fields={payment_method_action_fields(@pending_action, @id_suffix)} />
       <p class="ax-body ax-measure"><%= payment_method_action_consequence(@pending_action) %></p>
     </div>
     """
@@ -533,21 +729,13 @@ defmodule AccrueAdmin.Live.CustomerLive do
     |> assign(:current_path, admin_path(admin, "/customers"))
   end
 
-  defp summary_rows(customer, payment_methods, tax_risk, entitlements_view, counts) do
+  defp summary_rows(customer, payment_methods, tax_risk, entitlements_view) do
     [
-      %{label: "Owner", value: owner_summary(customer)},
-      %{label: "Processor customer ID", value: customer.processor_id || "Unavailable"},
-      %{
-        label: "Locale / timezone",
-        value:
-          "#{customer.preferred_locale || "Unavailable"} / #{customer.preferred_timezone || "Unavailable"}"
-      },
       %{
         label: "Default payment method",
         value: default_payment_method_label(customer, payment_methods)
       },
-      %{label: "Billing health", value: billing_health_headline(counts)},
-      %{label: "Tax risk", value: "#{tax_risk.headline} - #{tax_risk.detail}"},
+      %{label: "Tax risk", value: tax_risk.headline},
       %{label: "Access", value: access_headline(entitlements_view)}
     ]
   end
@@ -574,7 +762,7 @@ defmodule AccrueAdmin.Live.CustomerLive do
               Copy.customer_payment_methods_in_use_badge()
           ]
           |> Enum.reject(&(&1 in [false, nil, ""]))
-          |> Enum.join(" · ")
+          |> Enum.join(", ")
       }
     end)
   end
@@ -590,8 +778,44 @@ defmodule AccrueAdmin.Live.CustomerLive do
     end)
   end
 
-  defp owner_summary(customer),
-    do: "#{customer.owner_type || "Owner"} #{customer.owner_id || "-"}"
+  defp owner_summary(customer) do
+    owner_type = customer.owner_type || "Owner"
+    owner_id = customer.owner_id || "Unavailable"
+
+    "#{owner_type} #{owner_id}"
+  end
+
+  defp customer_scope_summary(%OwnerScope{mode: :organization} = scope) do
+    organization =
+      scope.organization_display_name || scope.organization_slug || "selected organization"
+
+    "Organization #{organization}"
+  end
+
+  defp customer_scope_summary(%OwnerScope{mode: :global}), do: "All customers"
+  defp customer_scope_summary(_scope), do: "Active owner scope"
+
+  defp billed_owner_display(customer, scope) do
+    case OwnerScope.billed_organization_name(customer, scope) do
+      nil ->
+        %{
+          label: customer.owner_type || "Owner type unavailable",
+          note: Copy.billed_owner_identity_unavailable()
+        }
+
+      name ->
+        %{label: name, note: "Organization"}
+    end
+  end
+
+  defp current_admin_summary(nil), do: "Signed-in Admin"
+
+  defp current_admin_summary(admin) do
+    case Auth.actor_id(admin) do
+      id when is_binary(id) and id != "" -> "Admin user #{id}"
+      _ -> "Signed-in Admin"
+    end
+  end
 
   defp default_payment_method_label(customer, payment_methods) do
     payment_methods
@@ -612,15 +836,6 @@ defmodule AccrueAdmin.Live.CustomerLive do
     |> Enum.join(" ")
   end
 
-  defp billing_health_headline(counts) do
-    [
-      simple_count_label(counts.subscriptions, "subscription"),
-      simple_count_label(counts.invoices, "invoice"),
-      simple_count_label(counts.charges, "payment")
-    ]
-    |> Enum.join(" · ")
-  end
-
   defp access_headline(%{local: {:error, :unavailable}}), do: Copy.entitlements_error_copy()
 
   defp access_headline(%{local: {:ok, %{resolved: resolved, unmapped_price_ids: unmapped}}}) do
@@ -628,7 +843,7 @@ defmodule AccrueAdmin.Live.CustomerLive do
 
     cond do
       active_count > 0 and unmapped == [] -> "#{active_count} active access grants"
-      active_count > 0 -> "#{active_count} active access grants · #{length(unmapped)} unmapped"
+      active_count > 0 -> "#{active_count} active access grants and #{length(unmapped)} unmapped"
       unmapped != [] -> "#{length(unmapped)} unmapped prices"
       true -> Copy.entitlements_empty_title()
     end
@@ -791,18 +1006,18 @@ defmodule AccrueAdmin.Live.CustomerLive do
 
     [
       %{label: "Ownership", value: BillingPresentation.ownership_label(row)},
-      %{label: "Owner ID", value: row[:owner_id] || "-"},
+      %{
+        label: "Owner ID",
+        value:
+          if(row[:owner_id],
+            do: IdBadge.plain_value("customer-tax-owner-id", row.owner_id, "owner ID"),
+            else: "-"
+          )
+      },
       %{label: "Tax health", value: BillingPresentation.tax_health_label(tax_health)},
-      %{label: "Tax risk", value: "#{tax_risk.headline} - #{tax_risk.detail}"}
+      %{label: "Tax risk", value: tax_risk.headline},
+      %{label: "Tax check details", value: tax_risk.detail}
     ]
-  end
-
-  defp ensure_timeline_events(%{assigns: %{timeline_events_loaded?: true}} = socket), do: socket
-
-  defp ensure_timeline_events(socket) do
-    socket
-    |> assign(:timeline_events, timeline_events(socket.assigns.customer.id))
-    |> assign(:timeline_events_loaded?, true)
   end
 
   defp timeline_events(customer_id),
@@ -1091,16 +1306,47 @@ defmodule AccrueAdmin.Live.CustomerLive do
 
   defp payment_method_action_copy(_action), do: Copy.customer_payment_methods_delete_warning()
 
-  defp payment_method_action_fields(%{payment_method: %PaymentMethod{} = payment_method} = action) do
+  defp payment_method_action_fields(
+         %{payment_method: %PaymentMethod{} = payment_method} = action,
+         id_suffix
+       ) do
     customer = action.customer
 
     [
       %{label: "Customer", value: customer_label(customer)},
-      %{label: "Customer ID", value: customer.id},
+      %{
+        label: "Customer ID",
+        value:
+          IdBadge.plain_value(
+            "payment-method-review-customer-id#{id_suffix}",
+            customer.id,
+            "customer ID"
+          )
+      },
       %{label: "Owner", value: owner_summary(customer)},
       %{label: "Payment method", value: payment_method_label(payment_method)},
-      %{label: "Payment method record ID", value: payment_method.id},
-      %{label: "Processor ID", value: payment_method.processor_id || payment_method.id},
+      %{
+        label: "Payment method record ID",
+        value:
+          IdBadge.plain_value(
+            "payment-method-review-record-id#{id_suffix}",
+            payment_method.id,
+            "payment method record ID"
+          )
+      },
+      %{
+        label: "Processor ID",
+        value:
+          if(payment_method.processor_id,
+            do:
+              IdBadge.plain_value(
+                "payment-method-review-processor-id#{id_suffix}",
+                payment_method.processor_id,
+                "processor payment method ID"
+              ),
+            else: "Unavailable"
+          )
+      },
       %{
         label: "Current default",
         value: if(action.reviewed_default?, do: "Yes", else: "No")
@@ -1177,6 +1423,7 @@ defmodule AccrueAdmin.Live.CustomerLive do
     case Customers.detail(customer_id, socket.assigns.current_owner_scope) do
       {:ok, customer} ->
         socket
+        |> invalidate_customer_evidence_loads()
         |> assign(:customer, customer)
         |> assign(:payment_methods, payment_methods(customer))
         |> assign(
@@ -1200,6 +1447,20 @@ defmodule AccrueAdmin.Live.CustomerLive do
       :not_found ->
         socket
     end
+  end
+
+  defp invalidate_customer_evidence_loads(socket) do
+    socket
+    |> assign(:timeline_events, [])
+    |> assign(:timeline_events_loaded?, false)
+    |> assign(:timeline_events_loading?, false)
+    |> assign(:timeline_events_error?, false)
+    |> assign(:timeline_events_loading_id, nil)
+    |> assign(:raw_json_loaded?, false)
+    |> assign(:raw_json_loading?, false)
+    |> assign(:raw_json_error?, false)
+    |> assign(:raw_json_loading_id, nil)
+    |> assign(:raw_json_payload, nil)
   end
 
   defp fetch_customer_payment_method(customer, payment_method_id) do
@@ -1323,8 +1584,8 @@ defmodule AccrueAdmin.Live.CustomerLive do
 
     if subscription_risks == [] and invoice_risks == [] do
       %{
-        headline: "No local tax risk",
-        detail: "No disabled recurring tax or finalization failures",
+        headline: "No tax warnings in local records",
+        detail: "Checked tax disablements and invoice finalization errors.",
         tone: "moss"
       }
     else
@@ -1342,15 +1603,12 @@ defmodule AccrueAdmin.Live.CustomerLive do
       count_label(length(invoice_risks), "invoice")
     ]
     |> Enum.reject(&is_nil/1)
-    |> Enum.join(" · ")
+    |> Enum.join(", ")
   end
 
   defp count_label(0, _label), do: nil
   defp count_label(1, label), do: "1 #{label} needs attention"
   defp count_label(count, label), do: "#{count} #{label}s need attention"
-
-  defp simple_count_label(1, label), do: "1 #{label}"
-  defp simple_count_label(count, label), do: "#{count} #{label}s"
 
   defp present?(value) when value in [nil, ""], do: false
   defp present?(_value), do: true
@@ -1362,24 +1620,28 @@ defmodule AccrueAdmin.Live.CustomerLive do
         id: event.id,
         at: event.inserted_at,
         body: event.subject_type <> " " <> event.subject_id,
+        actor: timeline_actor(event.actor_type),
+        actor_id: if(to_string(event.actor_type) == "admin", do: event.actor_id),
         status: event.actor_type,
         tone: if(event.actor_type == "admin", do: :cobalt, else: :slate)
       }
     end)
   end
 
-  defp predicate_summary(subscription) do
-    Enum.join(
-      [
-        subscription.status && "status #{subscription.status}",
-        Accrue.Billing.Subscription.active?(subscription) && "active",
-        Accrue.Billing.Subscription.canceling?(subscription) && "canceling",
-        Accrue.Billing.Subscription.paused?(subscription) && "paused",
-        Accrue.Billing.Subscription.canceled?(subscription) && "canceled"
-      ]
-      |> Enum.reject(&is_nil/1),
-      " · "
-    )
+  defp timeline_actor(actor_type) do
+    case to_string(actor_type) do
+      "admin" -> "Admin user"
+      "system" -> "Accrue system"
+      actor -> humanize(actor)
+    end
+  end
+
+  defp subscription_peer_notes(subscription) do
+    [
+      if(Subscription.canceling?(subscription), do: "Cancellation scheduled"),
+      if(Subscription.paused?(subscription), do: "Collection paused")
+    ]
+    |> Enum.reject(&is_nil/1)
   end
 
   defp customer_label(customer),

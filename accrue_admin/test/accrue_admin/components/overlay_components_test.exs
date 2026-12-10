@@ -80,6 +80,39 @@ defmodule AccrueAdmin.OverlayComponentsTest do
       assert html =~ ~s(data-focus-trap-fallback="#subscription-step-up-title")
     end
 
+    # Phase 254 A11Y-254-27: the drawer body scrolls on its own, so it is a labelled, keyboard
+    # focusable region (axe scrollable-region-focusable). The modal and popover bodies do not scroll
+    # independently and keep plain markup.
+    test "makes the independently scrolling drawer body a labelled focusable region" do
+      render = fn presentation ->
+        render_component(
+          fn assigns ->
+            assigns = assign(assigns, :presentation, presentation)
+
+            ~H"""
+            <Overlay.overlay id="body-probe" open presentation={@presentation} title="Probe">
+              <button type="button">Save change</button>
+            </Overlay.overlay>
+            """
+          end,
+          %{}
+        )
+      end
+
+      drawer = render.(:drawer)
+      assert drawer =~ ~r/<div class="ax-detail-drawer-body"[^>]*tabindex="0"/
+      assert drawer =~ ~r/<div class="ax-detail-drawer-body"[^>]*role="region"/
+
+      assert drawer =~
+               ~r/<div class="ax-detail-drawer-body"[^>]*aria-labelledby="body-probe-title"/
+
+      for presentation <- [:modal, :popover] do
+        html = render.(presentation)
+        refute html =~ ~s(tabindex="0")
+        refute html =~ ~s(role="region")
+      end
+    end
+
     test "renders popover presentation without modal semantics" do
       html =
         render_component(fn assigns ->
@@ -94,7 +127,7 @@ defmodule AccrueAdmin.OverlayComponentsTest do
             close_label="Close actions"
             close_event="close_subscription_actions"
           >
-            <button type="button" role="menuitem">Pause collection</button>
+            <button type="button">Pause collection</button>
           </Overlay.overlay>
           """
         end)
@@ -103,7 +136,8 @@ defmodule AccrueAdmin.OverlayComponentsTest do
       assert html =~ ~s(data-presentation="popover")
       assert html =~ ~s(data-ax-overlay-shell)
       assert html =~ ~s(data-ax-overlay-panel)
-      assert html =~ ~s(role="menu")
+      assert html =~ ~s(role="dialog")
+      refute html =~ ~s(role="menu")
       assert html =~ ~s(phx-hook="Overlay")
       refute html =~ ~s(aria-modal="true")
       refute html =~ ~s(data-scroll-lock)
@@ -190,12 +224,15 @@ defmodule AccrueAdmin.OverlayComponentsTest do
       assert html =~ ~s(phx-target="#subscription-live")
       assert html =~ ~s(phx-value-action_type="swap_plan")
       assert html =~ ~s(<span>Change</span>)
-      assert html =~ ~s(<span class="ax-visually-hidden"> for subscription sub_123</span>)
+
+      assert html =~
+               ~s(<span class="ax-visually-hidden" aria-hidden="true"> for subscription sub_123</span>)
+
       assert html =~ ~s(href="#dunning-recovery")
       assert html =~ ~s(<span>View</span>)
 
       assert html =~
-               ~s(<span class="ax-visually-hidden"> dunning activity for subscription sub_123</span>)
+               ~s(<span class="ax-visually-hidden" aria-hidden="true"> dunning activity for subscription sub_123</span>)
     end
 
     test "renders summary-list row context from hidden_context and context aliases" do
@@ -225,10 +262,10 @@ defmodule AccrueAdmin.OverlayComponentsTest do
         end)
 
       assert html =~
-               ~s(<span class="ax-visually-hidden"> default payment method for customer cus_123</span>)
+               ~s(<span class="ax-visually-hidden" aria-hidden="true"> default payment method for customer cus_123</span>)
 
       assert html =~
-               ~s(<span class="ax-visually-hidden"> invoice INV-1024 for customer cus_123</span>)
+               ~s(<span class="ax-visually-hidden" aria-hidden="true"> invoice INV-1024 for customer cus_123</span>)
     end
 
     test "keeps detail_field_list available for read-only drill groups" do
@@ -241,9 +278,9 @@ defmodule AccrueAdmin.OverlayComponentsTest do
           """
         end)
 
-      assert html =~ "ax-field-list"
-      assert html =~ ~s(class="ax-field-label")
-      assert html =~ ~s(class="ax-field-value")
+      fields = Floki.parse_fragment!(html)
+      assert Floki.text(Floki.find(fields, "dl.ax-field-list dt.ax-field-label")) == "Processor"
+      assert Floki.text(Floki.find(fields, "dl.ax-field-list dd.ax-field-value")) == "stripe"
     end
   end
 
@@ -338,7 +375,7 @@ defmodule AccrueAdmin.OverlayComponentsTest do
           <EmptyState.empty_state
             icon={:inbox}
             title="No invoices match these filters."
-            body="Clear filters or adjust the search to see invoices."
+            body="Try a different search or reset the filters."
           >
             <:actions>
               <a
@@ -392,7 +429,7 @@ defmodule AccrueAdmin.OverlayComponentsTest do
       app_css = File.read!(app_css_path())
 
       assert app_css =~
-               ~r/@media \(min-width: 768px\).*?\.ax-detail-drawer\s*\{.*?inset: 0 0 0 auto;.*?width: min\(34rem, 92vw\);.*?border-left: 1px solid var\(--ax-border\);.*?border-radius: 0;.*?\}.*?\.ax-drawer-enter-from\s*\{.*?transform: translateX\(100%\);/s
+               ~r/@media \(min-width: 768px\).*?\.ax-detail-drawer\s*\{.*?inset: 0 0 0 auto;.*?width: min\(34rem, 92vw\);.*?max-height: none;.*?border-radius: 0;.*?\}.*?\.ax-drawer-enter-from\s*\{.*?transform: translateX\(100%\);/s
 
       assert app_css =~
                ~r/@media \(max-width: 767\.98px\).*?\.ax-detail-drawer\s*\{.*?inset: auto 0 0 0;.*?width: 100%;.*?max-height: min\(42rem, calc\(100dvh - var\(--ax-space-lg\)\)\);.*?border-radius: var\(--ax-radius-lg\) var\(--ax-radius-lg\) 0 0;.*?\}.*?\.ax-drawer-enter-from\s*\{.*?transform: translateY\(100%\);/s
@@ -504,7 +541,7 @@ defmodule AccrueAdmin.OverlayComponentsTest do
       assert html =~ ~s(phx-click="step_up_dismiss")
       assert html =~ ~s(id="step-up-title")
       assert html =~ ~s(tabindex="-1")
-      assert html =~ ~s(<label class="ax-visually-hidden" for="step-up-code">)
+      assert html =~ ~s(<label class="ax-label" for="step-up-code">Password</label>)
       assert html =~ ~s(id="step-up-code")
       assert html =~ ~s(data-focus-trap-initial)
       assert String.match?(html, ~r/phx-click="step_up_dismiss".*type="submit"/s)
@@ -542,6 +579,8 @@ defmodule AccrueAdmin.OverlayComponentsTest do
           name: "charge refund",
           path: "lib/accrue_admin/live/charge_live.ex",
           drawer_mirror: "charge-refund-drawer-test-mirror",
+          # The refund flow is a modal-confirm presented directly through the Overlay wrapper.
+          wrapper: "<Overlay.overlay",
           step_up?: true
         },
         %{
@@ -567,8 +606,10 @@ defmodule AccrueAdmin.OverlayComponentsTest do
       for client <- clients do
         source = project_source(client.path)
 
-        assert source =~ "<DetailDrawer.detail_drawer",
-               "#{client.name} must route drawer UI through DetailDrawer"
+        wrapper = Map.get(client, :wrapper, "<DetailDrawer.detail_drawer")
+
+        assert source =~ wrapper,
+               "#{client.name} must route overlay UI through #{wrapper}"
 
         assert source =~
                  ~r/<div\s+:if=.*?hidden\s+aria-hidden="true"\s+data-role="#{client.drawer_mirror}"/s,
@@ -579,7 +620,7 @@ defmodule AccrueAdmin.OverlayComponentsTest do
                  "#{client.name} must route sensitive confirmation through StepUpAuthModal"
 
           assert source =~
-                   ~r/<div\s+:if=\{@step_up_pending\}\s+hidden\s+aria-hidden="true"\s+data-role="step-up-test-mirror"/s,
+                   ~r/<div\s+:if=\{[^}]*@step_up_pending[^}]*\}\s+hidden\s+aria-hidden="true"\s+data-role="step-up-test-mirror"/s,
                  "#{client.name} step-up mirror must stay hidden and aria-hidden"
         end
       end

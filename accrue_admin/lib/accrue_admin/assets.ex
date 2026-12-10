@@ -12,6 +12,34 @@ defmodule AccrueAdmin.Assets do
   @js_file Application.app_dir(:accrue_admin, "priv/static/accrue_admin.js")
   @font_sans_file Application.app_dir(:accrue_admin, "priv/static/fonts/geist-sans-vf.woff2")
   @font_mono_file Application.app_dir(:accrue_admin, "priv/static/fonts/geist-mono-vf.woff2")
+  @profile_symbol_32_light_file Application.app_dir(
+                                  :accrue_admin,
+                                  "priv/static/brand/accrue-symbol-32-light.svg"
+                                )
+  @profile_symbol_32_dark_file Application.app_dir(
+                                 :accrue_admin,
+                                 "priv/static/brand/accrue-symbol-32-dark.svg"
+                               )
+  @profile_lockup_light_file Application.app_dir(
+                               :accrue_admin,
+                               "priv/static/brand/accrue-lockup-light.svg"
+                             )
+  @profile_lockup_dark_file Application.app_dir(
+                              :accrue_admin,
+                              "priv/static/brand/accrue-lockup-dark.svg"
+                            )
+  @profile_font_public_sans_file Application.app_dir(
+                                   :accrue_admin,
+                                   "priv/static/fonts/PublicSans-normal-400-700.woff2"
+                                 )
+  @profile_font_besley_file Application.app_dir(
+                              :accrue_admin,
+                              "priv/static/fonts/Besley-normal-400-900.woff2"
+                            )
+  @profile_font_plex_mono_file Application.app_dir(
+                                 :accrue_admin,
+                                 "priv/static/fonts/IBMPlexMono-normal-400.woff2"
+                               )
 
   @storybook_css_file Application.app_dir(:accrue_admin, "priv/static/storybook.css")
   @storybook_js_file Application.app_dir(:accrue_admin, "priv/static/storybook.js")
@@ -21,6 +49,13 @@ defmodule AccrueAdmin.Assets do
   @external_resource @js_file
   @external_resource @font_sans_file
   @external_resource @font_mono_file
+  @external_resource @profile_symbol_32_light_file
+  @external_resource @profile_symbol_32_dark_file
+  @external_resource @profile_lockup_light_file
+  @external_resource @profile_lockup_dark_file
+  @external_resource @profile_font_public_sans_file
+  @external_resource @profile_font_besley_file
+  @external_resource @profile_font_plex_mono_file
   @external_resource @storybook_css_file
   @external_resource @storybook_js_file
 
@@ -29,6 +64,68 @@ defmodule AccrueAdmin.Assets do
   @js_body File.read!(@js_file)
   @font_sans_body File.read!(@font_sans_file)
   @font_mono_body File.read!(@font_mono_file)
+  @profile_asset_specs [
+    %{
+      kind: :profile_symbol_32_light,
+      filename: "accrue-symbol-32-light.svg",
+      package_path: "priv/static/brand/accrue-symbol-32-light.svg",
+      content_type: "image/svg+xml"
+    },
+    %{
+      kind: :profile_symbol_32_dark,
+      filename: "accrue-symbol-32-dark.svg",
+      package_path: "priv/static/brand/accrue-symbol-32-dark.svg",
+      content_type: "image/svg+xml"
+    },
+    %{
+      kind: :profile_lockup_light,
+      filename: "accrue-lockup-light.svg",
+      package_path: "priv/static/brand/accrue-lockup-light.svg",
+      content_type: "image/svg+xml"
+    },
+    %{
+      kind: :profile_lockup_dark,
+      filename: "accrue-lockup-dark.svg",
+      package_path: "priv/static/brand/accrue-lockup-dark.svg",
+      content_type: "image/svg+xml"
+    },
+    %{
+      kind: :profile_font_public_sans,
+      filename: "PublicSans-normal-400-700.woff2",
+      package_path: "priv/static/fonts/PublicSans-normal-400-700.woff2",
+      content_type: "font/woff2"
+    },
+    %{
+      kind: :profile_font_besley,
+      filename: "Besley-normal-400-900.woff2",
+      package_path: "priv/static/fonts/Besley-normal-400-900.woff2",
+      content_type: "font/woff2"
+    },
+    %{
+      kind: :profile_font_plex_mono,
+      filename: "IBMPlexMono-normal-400.woff2",
+      package_path: "priv/static/fonts/IBMPlexMono-normal-400.woff2",
+      content_type: "font/woff2"
+    }
+  ]
+
+  @profile_assets Enum.map(@profile_asset_specs, fn spec ->
+                    body = File.read!(Application.app_dir(:accrue_admin, spec.package_path))
+                    hash = :md5 |> :crypto.hash(body) |> Base.encode16(case: :lower)
+                    Map.merge(spec, %{body: body, hash: hash})
+                  end)
+
+  @profile_asset_kinds Enum.map(@profile_assets, & &1.kind)
+  @asset_kinds [
+                 :brand,
+                 :css,
+                 :js,
+                 :font_sans,
+                 :font_mono,
+                 :storybook_css,
+                 :storybook_js
+               ] ++ @profile_asset_kinds
+
   @storybook_css_body File.read!(@storybook_css_file)
   @storybook_js_body File.read!(@storybook_js_file)
 
@@ -43,16 +140,27 @@ defmodule AccrueAdmin.Assets do
   # Variable WOFF2 faces (Geist Sans/Mono, OFL). Referenced via a relative `url()`
   # from the admin stylesheet, so they resolve to `<mount>/assets/geist-*.woff2`
   # regardless of host mount path — no runtime mount-path threading required.
-  @type kind :: :brand | :css | :js | :font_sans | :font_mono | :storybook_css | :storybook_js
+  @type kind ::
+          :brand
+          | :css
+          | :js
+          | :font_sans
+          | :font_mono
+          | :storybook_css
+          | :storybook_js
+          | :profile_symbol_32_light
+          | :profile_symbol_32_dark
+          | :profile_lockup_light
+          | :profile_lockup_dark
+          | :profile_font_public_sans
+          | :profile_font_besley
+          | :profile_font_plex_mono
 
   @spec init(kind()) :: kind()
-  def init(kind)
-      when kind in [:brand, :css, :js, :font_sans, :font_mono, :storybook_css, :storybook_js],
-      do: kind
+  def init(kind) when kind in @asset_kinds, do: kind
 
   @spec call(Plug.Conn.t(), kind()) :: Plug.Conn.t()
-  def call(conn, kind)
-      when kind in [:brand, :css, :js, :font_sans, :font_mono, :storybook_css, :storybook_js] do
+  def call(conn, kind) when kind in @asset_kinds do
     {body, content_type, etag} = asset(kind)
 
     conn
@@ -83,6 +191,7 @@ defmodule AccrueAdmin.Assets do
   @spec hashed_path(kind(), String.t()) :: String.t()
   def hashed_path(kind, mount_path) when kind in [:brand, :css, :js] and is_binary(mount_path) do
     normalized_mount = normalize_mount_path(mount_path)
+    mount_prefix = if normalized_mount == "/", do: "", else: normalized_mount
 
     suffix =
       case kind do
@@ -91,12 +200,21 @@ defmodule AccrueAdmin.Assets do
         :js -> "js-#{@js_hash}"
       end
 
-    normalized_mount <> "/assets/" <> suffix
+    mount_prefix <> "/assets/" <> suffix
+  end
+
+  def hashed_path(kind, mount_path) when kind in @profile_asset_kinds and is_binary(mount_path) do
+    asset = Enum.find(@profile_assets, &(&1.kind == kind))
+    normalized_mount = normalize_mount_path(mount_path)
+    mount_prefix = if normalized_mount == "/", do: "", else: normalized_mount
+
+    mount_prefix <> "/assets/" <> asset.filename <> "?v=" <> asset.hash
   end
 
   def hashed_path(kind, mount_path)
       when kind in [:storybook_css, :storybook_js] and is_binary(mount_path) do
     normalized = normalize_mount_path(mount_path)
+    mount_prefix = if normalized == "/", do: "", else: normalized
 
     suffix =
       case kind do
@@ -104,7 +222,7 @@ defmodule AccrueAdmin.Assets do
         :storybook_js -> "storybook-js-#{@storybook_js_hash}"
       end
 
-    normalized <> "/assets/" <> suffix
+    mount_prefix <> "/assets/" <> suffix
   end
 
   @spec normalize_mount_path(String.t()) :: String.t()
@@ -131,4 +249,14 @@ defmodule AccrueAdmin.Assets do
   def asset(:font_mono), do: {@font_mono_body, "font/woff2", @font_mono_hash}
   def asset(:storybook_css), do: {@storybook_css_body, "text/css", @storybook_css_hash}
   def asset(:storybook_js), do: {@storybook_js_body, "application/javascript", @storybook_js_hash}
+
+  def asset(kind) when kind in @profile_asset_kinds do
+    asset = Enum.find(@profile_assets, &(&1.kind == kind))
+    {asset.body, asset.content_type, asset.hash}
+  end
+
+  @spec profile_assets() :: [map()]
+  def profile_assets do
+    Enum.map(@profile_assets, &Map.delete(&1, :body))
+  end
 end

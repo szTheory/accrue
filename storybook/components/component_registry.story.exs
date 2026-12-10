@@ -7,10 +7,6 @@ defmodule AccrueAdmin.Storybook.Components.ComponentRegistry do
 
   alias AccrueAdmin.Storybook.RegistryStory
 
-  def doc do
-    "Dynamic registry coverage for component families, variants, states, and generated Storybook variation IDs."
-  end
-
   def variations, do: RegistryStory.component_variations()
 
   def coverage_rows do
@@ -31,25 +27,20 @@ defmodule AccrueAdmin.Storybook.Components.ComponentRegistry do
     assigns = assign(assigns, :rows, coverage_rows())
 
     ~H"""
-    <section class="ax-stack-xl" data-storybook-component-registry>
-      <header class="ax-stack-sm">
-        <p class="ax-eyebrow">Registry coverage</p>
-        <h1 class="ax-heading-xl">Component Registry</h1>
-        <p class="ax-body">
-          Every row below is derived from AccrueAdmin.Dev.ComponentRegistry at compile/test time.
-        </p>
-      </header>
+    <section class="psb psb:space-y-6 psb:text-slate-700 psb:dark:text-slate-300" data-storybook-component-registry>
+      <p class="psb psb:max-w-xl psb:text-sm psb:leading-6">
+        Check which component variants and states have Storybook coverage. Open a Primitive or Pattern from the sidebar to see it in use.
+      </p>
 
-      <article
+      <details
         :for={row <- @rows}
         id={row.dom_id}
-        class="ax-card ax-stack-md"
+        class="psb psb:space-y-2"
         data-storybook-family={row.family}
       >
-        <header class="ax-stack-xs">
-          <p class="ax-eyebrow">{row.family}</p>
-          <h2 class="ax-heading-md">{String.replace(row.family, "-", " ")}</h2>
-        </header>
+        <summary class="psb psb:cursor-pointer psb:font-semibold">
+          {row.family |> String.replace("-", " ") |> String.capitalize()}
+        </summary>
 
         <dl class="ax-description-list">
           <div>
@@ -100,7 +91,7 @@ defmodule AccrueAdmin.Storybook.Components.ComponentRegistry do
             </dd>
           </div>
         </dl>
-      </article>
+      </details>
     </section>
     """
   end

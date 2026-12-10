@@ -9,14 +9,14 @@ web
 ## Users
 
 - **Elixir, Ecto, and Phoenix developers** adopt Accrue to add billing to an existing application. They integrate the library, configure processors and webhooks, connect application policy, and maintain that integration over time.
-- **Engineers and support/billing operators are equal primary users of Accrue Admin.** They investigate customer billing, understand subscriptions and invoices, handle payment and recovery work, and inspect events and webhook failures. The interface must support operators who do not know Accrue's internal modules while retaining useful diagnostic detail for engineers.
+- **Support staff, billing admins, and engineers are primary users of Accrue Admin.** Support staff answer customer billing questions. Billing admins review invoices, payments, and recovery. Engineers trace events and webhook failures. These roles can overlap. Make common tasks understandable to people who are new to Accrue and keep exact diagnostic details available.
 - **Customers of the host application** use customer billing and Portal flows to subscribe, review invoices, and manage supported subscription and payment-method actions. They may act for themselves or, when authorized by the host, for a company, team, or another billed account. A customer's company billing manager remains a Portal user; vendor staff use Accrue Admin under a separate operator permission boundary.
 
 ## Product Purpose
 
 Accrue gives Elixir applications a reusable billing engine and practical interfaces for operating it. It brings subscriptions, invoices, payments, recovery, entitlements, and billing history into the application's own domain without requiring each host team to build that machinery again.
 
-Success means a developer can integrate a working billing loop, an operator can understand a customer's current billing state and take an appropriate action, and a customer can complete the supported self-service task. The result and its limitations must be understandable afterward.
+Success means a developer can integrate a working billing loop, a staff member can understand a customer's billing state and decide what to do next, and a customer can complete the supported self-service task. The result and its limitations must be understandable afterward.
 
 ## Positioning
 
@@ -42,8 +42,15 @@ Stripe or Braintree remains authoritative for the money movement it processes. A
 - Missing, stale, or unavailable evidence must not be presented as a confirmed success or failure. In particular, incomplete local information alone does not prove that a customer's billing is inactive.
 - Preserve authorization, tenant scope, action eligibility, and required confirmation or step-up checks. The interface must make the affected object, action, and consequence clear, including distinctions such as immediate cancellation versus cancellation at period end.
 - Host authorization, exact customer/resource ownership, and supported provider behavior all constrain an action. An old form must not silently act on a different billed account after a context switch. A read-only customer must not receive a broader provider-hosted management grant merely because they may view local billing information.
-- Keep domain language consistent across UI, documentation, and public APIs. Customers, subscriptions, invoices, payments/charges, entitlements, webhook deliveries, and audit events have distinct meanings. Use understandable operator language while retaining exact identifiers and technical evidence where they support investigation.
+- Keep domain language consistent across UI, documentation, and public APIs. Customers, subscriptions, invoices, payments/charges, entitlements, webhook deliveries, and audit events have distinct meanings. Use familiar billing terms in the UI and keep exact identifiers and technical evidence where they help someone investigate.
+- In planning and Storybook, describe who is doing the job, what prompted it, and what they need to understand or do next. Use the specific role when it matters. Write scenario and step names in task language, such as “Check what’s still due on the invoice” or “Find the webhook delivery that failed.” Ground the wording in the evidence available and refine it as we learn more from users.
+- Build walkthrough datasets as credible slices of a working business. Give the target record enough normal neighbors to make searching, filtering, or paging meaningful. Keep dates, amounts, relationships, and outcomes coherent across steps. Give unusual volumes and stress inputs their own examples.
+- Open Admin lists to all records in the current scope. Use a narrower default or a separate quick filter when a demonstrated, common job justifies it.
+- Webhooks opens in Live mode with every status visible. Use Test for test deliveries. Keep the selected mode on links back from delivery detail.
+- Use the shared summary card for record detail headers. Place record actions below the facts whether there is one action or several. Keep field actions with their fields.
+- Update the owning flow, state examples, and terminology guidance together when feedback changes the task or its wording. End a walkthrough when the person has what they need to complete the job. Keep optional navigation available on the screen.
 - Production operator copy is host-visible. `accrue_admin/lib/accrue_admin/copy.ex` and its related modules hold shared language; locked legal and replay wording has an existing contract. Improving wording must preserve its factual meaning, action scope, and safety requirements.
+- Avoid inline middle dots and bullet separators in UI copy, including Storybook. Express relationships in plain language or use labeled fields and spacing to group distinct facts.
 - Accrue follows a stable-core, demand-driven expansion posture. Refining an existing interface does not itself approve new billing capabilities or expand the advertised support boundary.
 
 ## Brand Commitments
@@ -67,6 +74,7 @@ The established voice is measured, exact, native, and durable. Use direct, calm 
 3. **Serve routine work and deeper investigation together.** Keep common tasks discoverable and preserve precise diagnostic information for operators who need it.
 4. **Reduce surprise and inconsistency.** Use familiar interaction conventions and coherent domain language; each refinement should strengthen the shared system.
 5. **Reduce operator effort without hiding consequences.** Automate supported work where useful, retain necessary human decisions, and make action outcomes truthful and inspectable.
+6. **Group related information with spacing first.** Use proximity, alignment, and typography to establish hierarchy across Admin and customer-facing UI. Use cards and separator lines sparingly where they make a meaningful boundary clearer.
 
 ## Accessibility & Inclusion
 

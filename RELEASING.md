@@ -23,6 +23,8 @@ The `1.0.x` line treats the documented public facade as the SemVer boundary: gen
 9. **Verification lanes.** Fake stays the canonical deterministic gate, while provider parity remains a separate lane for Stripe-specific validation that Fake cannot cover.
 10. **Last verified line.** Update the line below whenever `release-please-config.json`, `.release-please-manifest.json`, or `.github/workflows/release-please.yml` change.
 
+**Pipeline efficiency:** When CI or a release/CD run is active or complete, review measured critical-path time and duplicated setup, waits, dependency work, and reusable artifacts. Preserve required release proofs and gates; make only evidence-backed changes. See the [shift-left verification and CI/CD efficiency policy](.planning/notes/2026-11-04-shift-left-verification-and-ci-efficiency.md).
+
 **Last verified against** `release-please-config.json`, `.release-please-manifest.json`,
 and `.github/workflows/release-please.yml` on **2026-09-16** (UTC), commit `0327347a`. Update
 this line when automation semantics change.
@@ -48,6 +50,29 @@ One configuration key backs the proof:
   walks looking for the last release SHA of every tracked package; the walk breaks early once
   every package's release SHA is seen, so raising the ceiling costs nothing in steady state,
   and the readiness proof fails closed if the walk is ever truncated regardless.
+
+#### Local candidate artifact proof
+
+Local package proof must name one immutable full source SHA: record the SHA after the last
+package or release-contract input change, then create a complete `git archive` from that
+commit. Run the existing manifest, linked-contract, release-notes, and curated-changelog
+validators from the extracted snapshot. Build the `accrue` Hex archive and build
+`accrue_admin` and `accrue_portal` with `ACCRUE_ADMIN_HEX_RELEASE=1` and
+`ACCRUE_PORTAL_HEX_RELEASE=1`. Unpack and inspect those exact archive bytes for package
+identity, version, dependencies, allowed payload, and required documentation. Compare the
+core archive's `20261203000000_set_accrue_event_timestamps_to_utc.exs` byte-for-byte with the
+committed blob, copy that archived migration into a disposable host's migration directory,
+and apply it with the host Repo's `mix ecto.migrate`. Record the source SHA, three archive
+hashes, migration hash, command results, and cleanup. This proves local archive contents and
+the archive-to-host migration path; a local path dependency on the unpacked archive does not
+prove Hex registry resolution.
+
+This local procedure does not replace REL-05. The readiness script reads the pushed remote
+branch through GitHub and ignores the local worktree. Its default target,
+`integration/v1.62-candidate-recut`, is a historical candidate and cannot prove a newer local
+source SHA. The exact-candidate remote dry-run, computed target version, and observed
+nontruncation are unavailable until a candidate is prepared remotely and the readiness run is
+separately authorized. Do not infer them from local archives or validators.
 
 ### Why there is deliberately no `group-pull-request-title-pattern`
 

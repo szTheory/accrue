@@ -5,6 +5,8 @@ defmodule AccrueAdmin.Components.FilterChipBar do
 
   use Phoenix.Component
 
+  alias AccrueAdmin.Components.Icon
+
   attr(:items, :list, required: true)
   attr(:label, :string, default: "Active filters")
   attr(:empty_label, :string, default: "No filters applied")
@@ -32,24 +34,19 @@ defmodule AccrueAdmin.Components.FilterChipBar do
       </header>
 
       <div :if={@has_items || !is_nil(@result_count)} class="ax-filter-chip-content">
+        <.result_count count={@result_count} labels={@result_label_pair} />
         <div class="ax-filter-chip-list" data-ax-filter-chips>
-          <.chip :for={item <- @active_items} item={item} />
+          <.filter_chip :for={item <- @active_items} item={item} />
         </div>
-
-        <div class="ax-filter-chip-meta">
-          <p :if={!is_nil(@result_count)} class="ax-body ax-filter-chip-count" data-ax-result-count>
-            <%= result_count_label(@result_count, @result_label_pair) %>
-          </p>
-          <a
-            :if={@clear_all_href}
-            href={@clear_all_href}
-            class="ax-filter-chip-clear-all"
-            data-ax-clear-all
-            data-phase191-focus="filter-chip-clear-all"
-          >
-            <%= @clear_all_label %>
-          </a>
-        </div>
+        <a
+          :if={@clear_all_href}
+          href={@clear_all_href}
+          class="ax-filter-chip-clear-all"
+          data-ax-clear-all
+          data-phase191-focus="filter-chip-clear-all"
+        >
+          <%= @clear_all_label %>
+        </a>
       </div>
 
       <p :if={!@has_items && is_nil(@result_count)} class="ax-body ax-filter-chip-empty"><%= @empty_label %></p>
@@ -57,9 +54,27 @@ defmodule AccrueAdmin.Components.FilterChipBar do
     """
   end
 
+  attr(:count, :integer, required: true)
+  attr(:labels, :any, required: true)
+
+  def result_count(assigns) do
+    ~H"""
+    <p
+      :if={!is_nil(@count)}
+      class="ax-body-sm ax-filter-chip-count"
+      data-ax-result-count
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+    >
+      <%= result_count_label(@count, @labels) %>
+    </p>
+    """
+  end
+
   attr(:item, :map, required: true)
 
-  defp chip(assigns) do
+  def filter_chip(assigns) do
     assigns =
       assigns
       |> assign(:tone, chip_tone(assigns.item))
@@ -71,15 +86,17 @@ defmodule AccrueAdmin.Components.FilterChipBar do
 
     ~H"""
     <span class={["ax-filter-chip", "ax-filter-chip-" <> @tone]} data-filter={Map.get(@item, :id)}>
-      <a
-        :if={@activation_href}
-        href={@activation_href}
-        class="ax-filter-chip-label ax-filter-chip-activation"
-        data-phase191-focus="filter-chip-apply"
-        aria-label={"Apply #{chip_accessible_label(@item)} filter"}
-      ><%= @label_text %></a>
-      <span :if={!@activation_href} class="ax-filter-chip-label"><%= @label_text %></span>
-      <span :if={@value_text} class="ax-filter-chip-value"><%= @value_text %></span>
+      <span class="ax-filter-chip-text">
+        <a
+          :if={@activation_href}
+          href={@activation_href}
+          class="ax-filter-chip-label ax-filter-chip-activation"
+          data-phase191-focus="filter-chip-apply"
+          aria-label={"Apply #{chip_accessible_label(@item)} filter"}
+        ><%= @label_text %></a>
+        <span :if={!@activation_href} class={["ax-filter-chip-label", @value_text && "ax-filter-chip-key"]}><%= @label_text %></span>
+        <span :if={@value_text} class="ax-filter-chip-value"><%= @value_text %></span>
+      </span>
       <a
         :if={Map.get(@item, :remove_href)}
         href={Map.get(@item, :remove_href)}
@@ -87,7 +104,7 @@ defmodule AccrueAdmin.Components.FilterChipBar do
         data-phase191-focus="filter-chip-clear"
         aria-label={"Remove #{chip_accessible_label(@item)} filter"}
       >
-        ×
+        <Icon.icon name={:x_mark} size="sm" />
       </a>
     </span>
     """

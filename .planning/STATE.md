@@ -1,46 +1,80 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.67
-milestone_name: Integration & CI Green
-status: Awaiting next milestone
-stopped_at: Completed 251-07-PLAN.md
-last_updated: "2026-10-26T18:11:25.197Z"
-last_activity: 2026-10-26
-last_activity_desc: Milestone v1.67 completed and archived
-state_head: dbd509e0f4d8d2e84a189ea6167fdcaade3c8ab6
+milestone: v1.74
+milestone_name: Release Readiness and Candidate Integration
+current_phase: 274
+current_phase_name: Linked packages and migration readiness
+current_plan: 1
+status: verifying
+stopped_at: Phase 273 complete, ready to verify Phase 274
+last_updated: "2026-12-07T17:41:15.820Z"
+last_activity: 2026-12-07
+last_activity_desc: Phase 273 complete, transitioned to Phase 274
+state_head: d5ea3c82cffa98386025127dc2c32484b1346b75
 progress:
-  total_phases: 3
-  completed_phases: 3
-  total_plans: 32
-  completed_plans: 32
-current_phase: 251
-current_phase_name: 1.7.0 Release Alignment
+  total_phases: 4
+  completed_phases: 1
+  total_plans: 4
+  completed_plans: 2
+  percent: 25
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-10-12)
+See: .planning/PROJECT.md (updated 2026-12-05)
 
 **Core value:** A Phoenix developer can install Accrue and its companion admin UI and launch a real SaaS with subscription billing on day one, without avoidable integration or release risk.
+**Current focus:** Phase 274 — Linked packages and migration readiness
+**Cross-project knowledge:** [Scrypath handoff verification](notes/2026-11-18-scrypath-handoff-verification.md) records the locally verified UI, Storybook, and dependency lessons; its confirmed token-parity and dependency findings are tracked in the pending todos below.
 
-**Current focus:** No active milestone. v1.67 is shipped and archived (1.7.0 released 2026-10-26); `current_phase: 251` is kept so archive-aware SL-G keeps checking the last phase. Next is `/gsd-new-milestone`, opened only on a concrete trigger.
-**Progress:** [██████████] 100% (3/3 phases)
-**Completed work:** v1.66 archived locally;16/16requirements,4phases,18plans,41task entries. Pre-archive verification and known limits are in milestones/v1.66-*.
+**Previous milestone:** v1.69 Audience & Brand-Aligned Admin Experience is archived locally with a `tech_debt` override closeout. The audit records 16/16 requirements, 17/18 phase verifications, 5/5 integration seams, and 5/5 end-to-end flows. See [the v1.69 milestone audit](milestones/v1.69-MILESTONE-AUDIT.md).
+**Latest completed milestone:** v1.73 Admin UI Consistency passed its audit and is archived locally. [Audit](milestones/v1.73-MILESTONE-AUDIT.md) · [Roadmap](milestones/v1.73-ROADMAP.md) · [Requirements](milestones/v1.73-REQUIREMENTS.md)
+**Previous milestone:** v1.72 Admin Invoice Investigation and Storybook Reliability passed its audit and is archived locally. [Audit](milestones/v1.72-MILESTONE-AUDIT.md)
+**Previous milestone:** v1.71 Systematic Admin UI Quality is archived locally. [Audit](milestones/v1.71-MILESTONE-AUDIT.md)
+**Previous Admin milestone:** v1.70 Admin UI Quality Continuation is archived locally. [Milestone audit](milestones/v1.70-MILESTONE-AUDIT.md)
+**Accepted evidence limit:** Phase 257.13 remains `gaps_found`: six of 142 assigned visual cases have exact current visual-region matches and 136 remain unassessed. The owner accepted this limit on 2026-11-20. Operator comprehension remains unmeasured and nonblocking under the approved automated-check and independent-review contract.
+**Delivery boundary:** Local implementation, verification and milestone archive. The mounted browser and refund checks used isolated test data and the Fake processor.
+**Next action:** Discuss and plan Phase 274 linked package release contracts and Event migration readiness.
+
+[Pre-kickoff worktree checkpoint and wider verification findings](notes/2026-11-21-pre-milestone-worktree-checkpoint.md)
+
+## Historical archive directories
+
+Five historical working directories remain under `.planning/phases` (200, 233, 240, 246, and 256.1), each with an existing archive under its original milestone. The v1.71 cleanup archived only Phases 262–265.
+
+v1.71 continued at Phase 262 from the authoritative v1.70 archive. The installed GSD init query's v1.67 completion/archive pointer is stale. The kickoff used GSD's scoped milestone state writer and skipped the stock unscoped `phases.clear` to preserve those four folders; no global GSD installation change is required for planning. [Integrity note](notes/2026-11-21-admin-ui-quality-continuation.md#gsd-kickoff-integrity-note-21-november-2026)
+
+v1.72 continued at Phase 266 from the v1.71 archive and moved only Phases 266–268 at close.
+
+v1.73 moved only Phases 269–272 into its archive. The retained historical phase directories remain in their original paths.
+
+v1.74 continued at Phase 273 from the authoritative v1.73 roadmap and state; the installed GSD init query's v1.72 completion/archive pointer was stale. The kickoff skipped unscoped `phases.clear`, preserving all five historical directories.
+
+## Deferred Verification
+
+The owner accepted the specific visual-evidence deferral on 2026-11-20 to unblock Phase 258. Phase 257.13 remains `gaps_found`; 136 of 142 assigned visual cases are unassessed. Resume closure only if new evidence or a concrete defect warrants it.
+
+| Phase | State | Resume |
+|-------|-------|--------|
+| 257.13 | verification_deferred_gaps | $gsd-plan-phase 257.13 --gaps |
 
 ## Current Position
 
-Phase: Milestone v1.67 complete
-Plan: —
-Status: Awaiting next milestone
-Last activity: 2026-10-26 — Milestone v1.67 completed and archived
+Phase: 274 — Linked packages and migration readiness
+Current Plan: 1
+Total Plans in Phase: 1
+Status: Phase complete — ready for verification
+Last activity: 2026-12-07 — Phase 273 complete, transitioned to Phase 274
+Progress: [███░░░░░░░] 25%
+
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 130
+- Total plans completed: 274
 - Average duration: —
 - Total execution time: —
 
@@ -71,6 +105,40 @@ Last activity: 2026-10-26 — Milestone v1.67 completed and archived
 | 246 | 6 | - | - |
 | 247 | 8 | - | - |
 | 248 | 2 | - | - |
+| 252 | 10 | - | - |
+| 253 | 6 | - | - |
+| 254 | 18 | - | - |
+| 255 | 1 | - | - |
+| 256 | 6 | - | - |
+| 256.1 | 12 | - | - |
+| 257 | 8 | - | - |
+| 257.1 | 12 | - | - |
+| 257.2 | 6 | - | - |
+| 257.3 | 6 | - | - |
+| 257.4 | 4 | - | - |
+| 257.5 | 7 | - | - |
+| 257.6 | 5 | - | - |
+| 257.7 | 4 | - | - |
+| 257.8 | 2 | - | - |
+| 257.9 | 3 | - | - |
+| 257.10 | 3 | - | - |
+| 257.11 | 3 | - | - |
+| 257.12 | 4 | - | - |
+| 258 | 1 | - | - |
+| 259 | 1 | - | - |
+| 260 | 1 | - | - |
+| 261 | 1 | - | - |
+| 262 | 3 | - | - |
+| 263 | 3 | - | - |
+| 264 | 2 | - | - |
+| 265 | 4 | - | - |
+| 266 | 1 | - | - |
+| 267 | 1 | - | - |
+| 268 | 2 | - | - |
+| 270 | 1 | - | - |
+| 271 | 1 | - | - |
+| 272 | 1 | - | - |
+| 273 | 1 | - | - |
 **Per-Plan Metrics:**
 
 | Plan | Duration | Tasks | Files |
@@ -217,10 +285,126 @@ Last activity: 2026-10-26 — Milestone v1.67 completed and archived
 | Phase 251 P04 | ~70min | 3 tasks | 4 files |
 | Phase 251 P05 | ~65min | 3 tasks | 11 files |
 | Phase 251 P06 | 50min | 3 tasks | 5 files |
+| Phase 252 P01 | 15min | 2 tasks | 9 files |
+| Phase 252 P2 | 16min | 2 tasks | 8 files |
+| Phase 252 P03 | 43min | 2 tasks | 14 files |
+| Phase 252 P04 | 25min | 2 tasks | 11 files |
+| Phase 252 P05 | 15min | 2 tasks | 8 files |
+| Phase 252 P06 | 80min | 2 tasks | 15 files |
+| Phase 252 P7 | 35min | 2 tasks | 7 files |
+| Phase 252 P08 | 82min | 3 tasks | 18 files |
+| Phase 252 P09 | 17min | 2 tasks | 10 files |
+| Phase 252 P10 | 56min | 3 tasks | 13 files |
+| Phase 253 P01 | 25min | 2 tasks | 10 files |
+| Phase 253 P02 | 33m | 2 tasks | 6 files |
+| Phase 253 P03 | 23m | 2 tasks | 8 files |
+| Phase 253 P04 | 22m | 2 tasks | 3 files |
+| Phase 253 P05 | 96min | 3 tasks | 20 files |
+| Phase 253 P06 | 1h 44m | 3 tasks | 17 files |
+| Phase 254 P01 | 26 min | 3 tasks | 8 files |
+| Phase 254 P02 | 14 min | 3 tasks | 9 files |
+| Phase 254 P03 | 9h | 3 tasks | 14 files |
+| Phase 254 P04 | 40min | 3 tasks | 12 files |
+| Phase 254 P05 | 4h | 3 tasks | 15 files |
+| Phase 254 P06 | 3h | 3 tasks | 13 files |
+| Phase 254 P07 | 3h | 3 tasks | 14 files |
+| Phase 254 P08 | 25min | 2 tasks | 11 files |
+| Phase 254 P09 | 3 h | 3 tasks | 15 files |
+| Phase 254 P10 | 2h | 2 tasks | 8 files |
+| Phase 254 P11 | 1h 20m | 3 tasks | 7 files |
+| Phase 254 P12 | 5h | 2 tasks | 21 files |
+| Phase 254 P13 | 30min | 3 tasks | 15 files |
+| Phase 254 P14 | 2h10m | 3 tasks | 14 files |
+| Phase 254 P15 | about 5 days across sessions | 3 tasks | 77 files |
+| Phase 255 P01 | 24min | 3 tasks | 1 files |
+| Phase 256 P01 | 35m | 2 tasks | 7 files |
+| Phase 256 P02 | 51min | 2 tasks | 6 files |
+| Phase 256 P03 | 35min | 2 tasks | 13 files |
+| Phase 256 P04 | 12min | 3 tasks | 11 files |
+| Phase 256 P05 | 26min | 2 tasks | 11 files |
+| Phase 256 P06 | 253min | 2 tasks | 14 files |
+| Phase 257 P01 | 25min | 2 tasks | 7 files |
+| Phase 257 P02 | 24min | 2 tasks | 8 files |
+| Phase 257 P03 | 22min | 2 tasks | 6 files |
+| Phase 257 P04 | 12min | 2 tasks | 11 files |
+| Phase 257 P07 | 5min | 2 tasks | 5 files |
+| Phase 257 P05 | 35min | 2 tasks | 11 files |
+| Phase 257 P06 | 269min | 3 tasks | 28 files |
+| Phase 256.1 P01 | 38min | 2 tasks | 11 files |
+| Phase 256.1 P02 | 46m | 2 tasks | 7 files |
+| Phase 256.1 P03 | 44min | 2 tasks | 7 files |
+| Phase 256.1 P04 | 46m | 2 tasks | 7 files |
+| Phase 256.1 P05 | 8h45m | 2 tasks | 7 files |
+| Phase 256.1 P06 | 70m | 2 tasks | 7 files |
+| Phase 256.1 P07 | 36min | 2 tasks | 9 files |
+| Phase 256.1 P08 | 41min | 2 tasks | 7 files |
+| Phase 256.1 P09 | 512min | 2 tasks | 15 files |
+| Phase 257.3 P01 | 1h 35m | 2 tasks | 8 files |
+| Phase 257.3 P02 | 2h 50m | 2 tasks | 10 files |
+| Phase 257.3 P03 | 1h 13m | 2 tasks | 7 files |
+| Phase 257.3 P04 | 22m | 2 tasks | 4 files |
+| Phase 257.3 P05 | 17m | 3 tasks | 6 files |
+| Phase 257.4 P01 | 448min | 2 tasks | 20 files |
+| Phase 257.4 P02 | 51min | 2 tasks | 49 files |
+| Phase 257.4 P3 | 75min | 3 tasks | 37 files |
+| Phase 257.4 P04 | 36min | 2 tasks | 9 files |
+| Phase 257.5 P01 | 72min | 3 tasks | 21 files |
+| Phase 257.5 P02 | 50m | 2 tasks | 10 files |
+| Phase 257.5 P03 | 35m | 3 tasks | 27 files |
+| Phase 257.5 P04 | 25min | 2 tasks | 4 files |
+| Phase 257.5 P05 | 35m | 3 tasks | 8 files |
+| Phase 257.5 P06 | 38m | 2 tasks | 6 files |
+| Phase 257.6 P01 | 39min | 2 tasks | 8 files |
+| Phase 257.6 P02 | 18min | 2 tasks | 7 files |
+| Phase 257.6 P03 | 21min | 2 tasks | 6 files |
+| Phase 257.6 P04 | 70min | 2 tasks | 28 files |
+| Phase 257.7 P257.7-01 | 68m | 3 tasks | 13 files |
+| Phase 257.7 P02 | 34m | 2 tasks | 10 files |
+| Phase 257.7 P03 | 28m | 2 tasks | 7 files |
+| Phase 257.7 P04 | 75m | 3 tasks | 15 files |
+| Phase 257.8 P01 | 89min | 3 tasks | 6 files |
+| Phase 257.8 P02 | 149min | 3 tasks | 12 files |
+| Phase 257.9 P01 | 146min | 3 tasks | 54 files |
+| Phase 257.9 P02 | 50m | 2 tasks | 6 files |
+| Phase 257.9 P03 | 115min | 2 tasks | 23 files |
+| Phase 257.10 P01 | 57m | 3 tasks | 42 files |
+| Phase 257.10 P02 | 96min | 3 tasks | 64 files |
+| Phase 257.10 P03 | 75min | 2 tasks | 23 files |
+| Phase 257.11 P01 | 25m | 2 tasks | 5 files |
+| Phase 257.11 P02 | 45 minutes | 3 tasks | 37 files |
+| Phase 257.12 P01 | unmeasured (resumed execution; initial timestamp unavailable) | 2 tasks | 10 files |
+| Phase 257.12 P02 | unmeasured | 2 tasks | 5 files |
+| Phase 257.12 P03 | 55m | 2 tasks | 13 files |
+| Phase 257.12 P4 | 61m | 2 tasks | 6 files |
+| Phase 257.13 P01 | 31min | 3 tasks | 5 files |
+| Phase 257.13 P02 | 36min | 2 tasks | 8 files |
+| Phase 257.13 P03 | 62min | 3 tasks | 17 files |
+| Phase 262 P01 | 59min | 2 tasks | 9 files |
+| Phase 262 P02 | 73min | 2 tasks | 34 files |
+| Phase 262 P03 | 30min | 2 tasks | 6 files |
+| Phase 263 P01 | 20min | 2 tasks | 9 files |
+| Phase 263 P02 | 17min | 2 tasks | 9 files |
+| Phase 264 P01 | 48min | 2 tasks | 30 files |
+| Phase 264 P02 | 136min | 2 tasks | 115 files |
+| Phase 265 P01 | 29m 30s | 2 tasks | 14 files |
+| Phase 265 P02 | 27min | 2 tasks | 10 files |
+| Phase 265 P04 | 52h 50m | 3 tasks | 79 files |
+| Phase 273 P01 | 10 min | 2 tasks | 5 files |
+| Phase 274 P01 | 59min | 3 tasks | 11 files |
+| Phase 274 P01 | 60min | 3 tasks | 11 files |
 
 ## Accumulated Context
 
 ### Decisions
+
+- [Phase 273]: Keep the source comparison anchored at shared base `20a3982c2b0fe834773efcd7be803d19981a2b26` and immutable candidate `fba997d62ebda741350fe0c5cd8f7829bb1bbe4d`; Phase 274 must pin the release-metadata successor.
+- [Phase 273]: Keep PR #58 CI outcomes bound to tested SHA `48500df706abda8afbf760c49bf5fb0f18f00625`; do not use them as candidate evidence.
+- [Phase 273]: Preserve exact Git change tuples, separate package and repository paths, and group source provenance without hiding explicit dispositions.
+
+- [v1.71 kickoff]: Apply the approved Primitive → Pattern → Area → Screen → Flow vocabulary and adversarial source-to-visible-action review; improve complete jobs and fix repeated findings at shared owners. Existing UI may be removed, consolidated, or reshaped when supported by the job.
+- [v1.71 closeout]: Run GSD Autonomous through Phase 265 with `--to 265` to keep final audit/archive separate. Phase 265 owns the stable Storybook walkthrough and source-linked feedback iteration; leave that requirement open until satisfied, then run lifecycle without `--to`. Owner feedback does not establish operator comprehension.
+
+- [Phase 254]: Reuse the identity-bound third-party build cache in Browser UAT and prune first-party outputs before compilation; keep concurrency at one worker pending repeated timing evidence. The observed compile and browser-test improvements come from one comparison. The owner accepted three UI polish findings as follow-ups for a later scoped pass.
 
 - [Work done outside GSD]: Commits 3d7d949d..b4a7eeac (11 commits, 2026-10-12 to 2026-10-19) were owner-feedback work done outside any GSD phase. Receipts are the five `admin-owner-feedback` notes in `.planning/notes/` (2026-10-11, -12, -13, -14, -18). No plan, summary, verification or phase verdict is claimed. Recorded in MILESTONES.md.
 - [Phase 248]: Keep ordinary preview unchanged; isolate held-out 4102 SQL-sandbox scenarios and guard exact five-ID teardown, including partial-seed failure.
@@ -345,6 +529,7 @@ Last activity: 2026-10-26 — Milestone v1.67 completed and archived
 - [Phase 235]: Explicit trusted zero-price POST eligibility requires all existing trusted context, offer, terms, and authorization checks; missing, negative, mismatched, and replayed terms remain rejected. — Plan 235-05 aligned the actual POST with visible checkout eligibility without treating an absent amount as zero or weakening existing validation.
 - [Phase 235]: Expired checkout recovery uses the already validated safe recovery URL and leaves payment submission unavailable; hostile cancellation URLs fall back to billing. — Plan 235-05 closes the UI recovery gap while preserving the expired session's non-payment state and safe navigation boundary.
 - [Phase 235]: Default to shift-left verification: automate stable acceptance with focused tests, integration/E2E/smoke/seam checks, and CI when recurring value exists; target zero human UAT and hand off only irreducible human judgment or external/live-provider evidence, with the reason recorded. Do not reopen a verified closure absent new evidence. — The user explicitly asked GSD to automate verification wherever feasible, minimize human UAT, make recurring checks part of CI, and record closure so the workflow does not churn on already-automated coverage.
+- [Cross-cutting workflow, reaffirmed 2026-11-04]: During active or completed CI and release/CD work, inspect measured critical-path time, duplicated setup, dependency work, polling/waits, and cache/artifact reuse; preserve all coverage and gate strength, and apply only evidence-backed efficiency improvements. Prefer existing measured-good artifacts/caches and before/after timing; do not add concurrency, caches, or dependencies without evidence. See [shift-left verification and CI/CD efficiency](notes/2026-11-04-shift-left-verification-and-ci-efficiency.md). Do not repeat completed UAT absent new evidence or regression.
 - [Phase 235]: Braintree returns locate, but do not prove, payment; display completion only after a current authorized Customer and exact completed LocalSession match.
 - [Phase 235]: Keep Stripe cs_ validation and fetched paid-session reconciliation authoritative.
 - [Phase 235]: Use explicitly fixture-backed LocalSession evidence for the deterministic Braintree browser return; do not claim live-provider success.
@@ -504,10 +689,302 @@ Last activity: 2026-10-26 — Milestone v1.67 completed and archived
 - [Phase 251]: 1.7.0 merged via fail-closed gate (merge commit 20a3982c) and published to Hex for all three packages; classifier-skipped live Stripe jobs at M recorded, not claimed
 - [Phase 251]: v1.68 follow-up: 250-ci-head-status push mode should read the provider-proof classifier should_run=false
 - [Phase 251]: 251-07: RLS-01/02 Complete only at the close after the 251-06 publication evidence; VERIFICATION 3/3 re-minted over seven SUMMARYs; close bookkeeping squash-merged to main from docs/251-close; v1.67 milestone completion is a separate step (tags local, archive-invariant sweep immediately after)
+- [Phase 252]: The static Storybook variation delegates to the production-owned subscription area and makes no claims about mounted authorization, action dispatch, provider success, or persistence.
+- [Phase 252]: Contextual summary actions use Copy.action_hidden_context as the full aria-label and hide its duplicate span from the accessibility tree.
+- [Phase 252]: EDGE-SCEN-01-unclassified remains unresolved; this plan proves deterministic fetch, adapter consumption, and DB-free/package separation.
+- [Phase 252]: Incomplete historical projections remain valid where the domain permits them and render production-owned unavailable values and ordered caveats.
+- [Phase 252]: The launcher derives target databases from fresh numeric partitions and refuses existing targets or mismatched local resources before mutation.
+- [Phase 252]: Review and reset lanes stay on distinct databases, ports, and processes; Playwright never reuses an existing endpoint.
+- [Phase 252]: The host-heldout lane retains its fixed port and guard contract.
+- [Phase 252]: The host seed accepts only explicitly selected ordinary launch or growing-team facts after lane and disposable database checks.
+- [Phase 252]: Held-out facts use independent stable identities, and cleanup locks and verifies the fixture customer owner before deleting.
+- [Phase 252]: Build caller coverage from compiled declarations, checked production source markers, current routes, and ComponentRegistry contracts so missing links fail closed.
+- [Phase 252]: Keep static-render reachability separate from browser DOM proof and mounted Admin or Portal behavior; record broader gaps for their owning plans.
+- [Phase 252]: Reuse the application existing LiveView hook implementations in Storybook iframe.
+- [Phase 252]: Static story evidence establishes content and presentation only; it does not claim mounted authorization, provider completion, or persistence.
+- [Phase 252]: Left-align and border-box the action menu to keep it within the narrow Storybook preview.
+- [Phase 252]: Use the existing admin and portal Hex release switches only for actual package metadata generation.
+- [Phase 252]: Canonicalize the temporary root for isolated Mix builds on macOS.
+- [Phase 252]: Run the full owner serially with unique numeric partitions and isolated Mix build outputs so every mutable lane belongs to this run.
+- [Phase 252]: Treat static browser cells, mounted authorization, persisted state, and reset isolation as separate evidence claims.
+- [Phase 252]: Keep four unclassified assumptions and two descriptor-less prohibitions visibly unresolved while reporting their concrete behavior coverage separately.
+- [Phase 252]: Upload structured result bundles and per-run browser JSON; keep raw command logs out of CI artifacts.
+- [Phase 252]: Keep claims finite and lexical over enumerated public surfaces; do not represent the checker as universal semantic or customer research validation.
+- [Phase 252]: Use the same assertion functions for current repository subjects and injected fixtures; injection changes content only.
+- [Phase 252]: Keep the browser-generated held-out clone distinct from CadenceSubscriptionFacts.held_out!/1 and manifest fixtures.
+- [Phase 252]: Keep the original prohibition statements and historical reasons; modify only their authorized metadata and append remediation notes.
+- [Phase 252]: Require each resolved prohibition resolution to name its exact bounded target path.
+- [Phase 252]: Bound the transparency checks to finite public attribution and contradiction-control surfaces.
+- [Phase 253]: Keep production query, owner scope, filter patches, and route lifecycle in SubscriptionsLive; share only the rendered collection composition.
+- [Phase 253]: Use PhoenixStorybook 1.2's connected LiveComponent story transport to mount the actual DataTable and preserve its child event target.
+- [Phase 253]: Keep the existing truthful Amount unavailable display because the production list has a processor price ID but no numeric price source.
+- [Phase 253]: Keep production Amount unavailable wherever the source provides only a processor price ID and no numeric amount.
+- [Phase 253]: Isolate each Storybook variation in its own iframe to avoid duplicate LiveView-generated DOM IDs while retaining the connected production DataTable.
+- [Phase 253]: Leave SubscriptionsLive production code unchanged because mounted route assertions confirmed the existing scope and cursor behavior.
+- [Phase 253]: Keep route scope, authorization, event handlers, and lazy reads in SubscriptionLive while sharing only the page composition.
+- [Phase 253]: Use validated Cadence facts, production copy, and scoped links for static review/result snapshots without dispatch claims.
+- [Phase 253]: Keep collection transport evidence focused on its unique one-row component and validate page story entries separately.
+- [Phase 253]: Reused the real list/detail routes, existing Auth adapter seam, Processor.Fake, TestRepo and event ledger for execution evidence.
+- [Phase 253]: Only an authenticated, authorized active organization from session scope may be used to preserve the initial missing-detail denial path.
+- [Phase 253]: Keep the page-boundary fixture one-row limit in the deterministic story adapter and preserve Behaviour.paginate cursor generation.
+- [Phase 253]: Select whole-page Storybook scenarios through supported tabs and use only a story wrapper for nested LiveComponents and the overlay target.
+- [Phase 253]: Refresh Phase252 source digests through the existing manifest writer without changing its compiled cases.
+- [Phase 253]: Keep unavailable amounts truthful and retain presentation-only and synthetic-stress labels.
+- [Phase 253]: Keep both current and four historical unclassified assumptions unresolved; acceptance verifies their preservation instead of inferring runtime resolution.
+- [Phase 253]: Promote the two Phase 05 prohibition descriptors only after native projection proves current and clean passes and two independent content violations fail.
+- [Phase 253]: Keep presentation evidence separate from mounted dispatch, persistence, and provider-completion claims.
+- [Phase 254]: 254-01: missing Playwright durations parse as null so committed Phase 252/253 fixtures keep parsing; the measurement harness requires finite durations itself.
+- [Phase 254]: 254-01: local cold/warm/focused samples are informs_only; freeze eligibility requires an ubuntu image, a clean tree and the full D-21 protocol. DEV-254-01 (D-24 attribution, 415 s local vs 300 s target, compile 262 s) stays open until 254-09-03.
+- [Phase 254]: 254-02: guard test registration requires argv.length <= 2 so argument-bearing CLI spawns under node --test keep the CLI path
+- [Phase 254]: 254-02: default Playwright projects share one LAUNCHER_OWNED_AND_VISUAL_SPECS ignore list; spec ownership enforced by phase254_project_ownership.test.mjs
+- [Phase 254]: 254-03: owner chose fix-in-phase for KR-254-01..05 (incl. CI-only RFC 1918 lab server address) and accept-known-red for the SL-G/UAT-contract reds until 254-18
+- [Phase 254]: 254-03: overlay popover shell is role=dialog; Phase 200 guardrails job runs OTP 28.1; Phase 253 aggregate produces the transport proof before the manifest lane
+- [Phase 254]: 254-04: the ledger carries an additive current block so registry and kitchen rules are data-driven; AMD-254-01 derives the pinned Phase 252 counts from the ledger (15/12/3 stays the frozen-baseline positive control)
+- [Phase 254]: 254-04: duplicate evidence is the subject and survivor fact/expected blocks cross-checked against the frozen manifest at source_commit, not a boolean flag
+- [Phase 254]: 254-05: the project a reconcile step depends on holds only the composition cells because Playwright runs a dependency project in full; story and review specs live in phase252-owned-stories
+- [Phase 254]: 254-05: unowned loads of the composition specs register no tests; the aggregate's exact 151-cell-plus-reconcile inventory keeps real runs fail-closed
+- [Phase 254]: 254-06: populated retired (CUR-254-06) as a commit-anchored duplicate of active; reference scans use per-record contexts proven at the origin commit
+- [Phase 254]: 254-06: provider_pruned merged (CUR-254-07) on a declared mechanical shape (story state, group labels, item kinds); item count and description text are not part of the shape
+- [Phase 254]: [254-07] Selection projection is built from the compositions module's public discovery functions, not write!/1, because write!/1 needs the gitignored run-time transport proof; depends_on precision stays group level (D-09), shared sources that are also global roots broaden to full
+- [Phase 254]: [254-07] Selector adds fail-closed rules beyond D-10: empty diff, invalid base/head and unreachable head broaden to full; the projection is hard-stale on any source_digests, Phase 252 manifest or curation ledger change, so those regenerations must end with project --write (R3)
+- [Phase 254]: 254-08: report invariants live in a CommonJS module (accrue_admin/e2e/phase254-selection-invariants.js) shared by the selector and the Playwright lane, because Playwright's loader cannot require() the ES-module selector
+- [Phase 254]: 254-08: in affected mode an assertion binding with no selected case kind is skipped; full mode is strict, and an affected result cannot be validated without its selection (acceptance evidence stays a full sweep)
+- [Phase 254]: 254-09: critical-path delta is the owner job's end offset minus the main workflow wall (queue excluded); the owner job's own added time is frozen as owner_job_added_s
+- [Phase 254]: 254-09: D-24 shard rule tripped (serial per-cell p90 x cells 156.9 s vs 60 s, isolation green) so composition cells run on 3 bounded workers; remaining focused-check gap (84.4 s vs 60 s) accepted in DEV-254-07
+- [Phase 254]: 254-09: Phase 252 and 253 aggregates share one admin test build via PHASE254_SHARED_BUILD_ID (validated hex id); isolated production and host builds are not shared
+- [Phase 254]: 254-10: storybook.css is composed deterministically (header, PhoenixStorybook CSS, brand.css, accrue_admin.css bundle, byte-preserved dark shim tail) and CI fails when it drifts; the design review record opens at stage assessment with DR-254-01..09 (DR-254-06..09 deferred under D-36)
+- [Phase 254]: 254-11: probe findings share the a11y register with axe findings (probe-<name> rule ids, exact stable targets); journey checkpoints use cell ids journey::D-29::<checkpoint> and are decided by admin-interactions.spec.js
+- [Phase 254]: 254-11: 30 routed-defect entries (axe, probes and the journey) are fixed and deleted by 254-12; 8 composition cells are inside the D-36 16-cell bound and 102 outside, journey entries inside
+- [Phase 254]: Red evidence is derived only from a parsed Playwright or ExUnit report (assertion errors with parsable Expected and Received values); --check-red re-parses the report and the spec sha256 binds the evidence to the spec (254-12)
+- [Phase 254]: Routed accessibility defects are fixed at their lowest owning tier (token scope, component markup, focus hook, page CSS) and their register entries deleted, so the zero-match rule and the strict D-29 journey prove each fix (254-12)
+- [Phase 254]: The delayed focus return in focus_trap.js runs only when focus is lost, and content of a closed details is never a focus target (254-12)
+- [Phase 254]: 254-13: the correction batch tests run in the Phase 253 aggregate as two appended lanes (phase254-action-copy db-free ExUnit, phase254-design-browser with a playwright-titles reporter and source-bound per-key counts), because the composition browser lane validates an exact cell universe and rejects any extra spec.
+- [Phase 254]: 254-13: design review record stands at stage corrected with fix_commit 88cd27cdc (last correction commit); DR-254-08 re-dispositioned and stays deferred because no accessibility defect was routed on summary.ax-detail-section-head.
+- [Phase 254]: 254-14: A4 story routes render on the legacy server (sourcing.a4 story-routes); mounted cases capture elements (drawer panel, dunning disclosure) to keep seed-time dates out of the frame with an empty mask allowlist
+- [Phase 255]: Use the plan-selected phase-local artifact path as the reversible home for the audience and journey inputs.
+- [Phase 255]: Keep owner direction, repository behavior, synthetic scenarios, inference, and adopter research separate; no adopter research was found in the reviewed source set.
+- [Phase 255]: Keep Portal identity, account selection, authorization policy, and branding host-owned, and make no Portal runtime or presentation change.
+- [Phase 256]: The :accrue Admin profile remains explicitly opt-in; unset and empty configuration retain host-derived defaults.
+- [Phase 256]: Profile identity and theme policy remain independent, and Portal identity remains host-owned.
+- [Phase 256]: Apply the owner-approved questioned-charge navigation order without describing it as measured adopter frequency.
+- [Phase 256]: Pass scope-aware NavBadgeHook counts through DashboardLive and verify positive/zero invoice badges in the mounted Recent Activity shell.
+- [Phase 256]: Serve only registered package-owned mark files through the mounted asset handler.
+- [Phase 256]: Preserve a configured host logo before profile marks, with the legacy mark for unselected profiles.
+- [Phase 256]: Use existing theme state and prefers-color-scheme media handling for favicon selection.
+- [Phase 256]: Extend the finite mounted asset flow for fonts and preserve no-profile Geist plus Portal font ownership.
+- [Phase 256]: Use only the required normal face files and retain every matching SIL OFL notice.
+- [Phase 256]: Use Besley 600 for titles and IBM Plex Mono 400 for money, IDs, and numeric roles.
+- [Phase 256]: Keep profile colors and type roles within html.accrue-admin[data-admin-profile=accrue].
+- [Phase 256]: Use supplied-key provenance for explicit accents; do not infer overrides by comparing color strings.
+- [Phase 256]: Keep browser-composited contrast and rendered appearance evidence in Plan 256-06.
+- [Phase 256]: Serve the E2E profile only through the explicit test environment selector, so host branding remains the default.
+- [Phase 256]: Use a profile-scoped solid body canvas in all themes to measure text against the selected palette base.
+- [Phase 256]: Build the package with ACCRUE_ADMIN_HEX_RELEASE=1 to replace the local Core path dependency without downloads.
+- [Phase 257]: Preserve the ScopedPath return allowlist and pass validated list context to peer records — This retains allowed filters without expanding authorization policy.
+- [Phase 257]: Display active scope, current Admin, billed owner, local customer ID, and processor customer ID separately — These facts describe different identities and authorization roles.
+- [Phase 257]: Keep tax and entitlement facts unavailable in deterministic story data when source evidence is absent — Static examples should not imply unsupported customer outcomes.
+- [Phase 257]: Keep exact stored provider status and provider-created versus Accrue-recorded times separate; show unavailable evidence explicitly.
+- [Phase 257]: Route four action result states through Copy.Subscription while preserving SubscriptionLive.action_result_message/1.
+- [Phase 257]: Direct customer detail peer returns preserve the selected tab without nesting the default customer-list path.
+- [Phase 257]: Use the production payment renderer for the static story, and bind refund continuation to the reviewed provider/customer/owner identity. — Static page reuse keeps the story aligned with the routed composition while preserving its explicit non-mounted proof boundary. Provider IDs and billed ownership may change after review, so current actor/scope and exact target identity must be checked again before dispatch.
+- [Phase 257]: Represent the unconfirmed subscription state through the existing runtime result owner. — Mapping the static snapshot to put_result(:unconfirmed) preserves the production result message and scoped activity recovery without adding a new action result policy.
+- [Phase 257]: Keep the new subscription result story explicitly static and attribution-validated. — The story exercises SubscriptionLive.subscription_page/1, while its attribution and verification preserve the boundary that static facts do not prove mounted authorization, dispatch, provider completion, or adopter fit.
+- [Phase 257]: Refresh exact inventories from compiled stories and current-run transport evidence while preserving frozen curation history. — The exact whole-page key list and generated source digests must match current compiled output; the pinned frozen baseline and kitchen evidence remain unchanged as derived curation data is regenerated.
+- [Phase 257]: Use scoped inline-size containers and existing theme tokens for customer, subscription, and payment detail reflow. — Inline-size containment lets the production detail layouts adapt to both phone viewports and embedded content widths without changing the shared shell.
+- [Phase 257]: Keep raw JSON evidence as an explicitly named technical disclosure and preserve exact IDs in copy controls. — Support staff can read structured evidence without presenting it as user-facing diagnosis, and exact provider/customer identifiers remain available for investigation.
+- [Phase 257]: Discover every customer and payment page-story tab from rendered navigation and test at phone, wide, and embedded widths in both themes. — Dynamic discovery keeps responsive accessibility coverage aligned with the actual Storybook composition and retains the existing kitchen scan.
+- [Phase 257]: Calculate primary-button text contrast against the actual derived light-theme fill while retaining dark and profile contrast behavior. — The rendered CTA uses a blended fill that differs from the host accent, so contrast must be computed from the effective color.
+- [Phase 257]: Bind production renderers, their shared copy/components, scenarios and page stories into both Phase 253 consumers and the Phase 252 story owner.
+- [Phase 257]: Use the canonical archive resolver for historical Phase 252/253 inputs so recurring verification remains valid after milestone archival.
+- [Phase 257]: Restamp only the generated manifest digest after the current case universe changed; preserve existing thresholds, limits and frozen history.
+- [Phase 257]: Keep all nine source-probe assumptions and four descriptor-less intent constraints explicitly unresolved.
+- [Phase 256.1]: AdminCatalog adds JTBD and evidence crosswalks while ComponentRegistry remains the owner of primitive and group records.
+- [Phase 256.1]: Phoenix Storybook 1.2 requires *.index.exs entry points; preserve the planned index.exs modules and connect them through recognized symlinks.
+- [Phase 256.1]: Static story evidence keeps billed customer, billed owner, current Admin, and event actor distinct; comprehension and adopter preference remain unmeasured.
+- [Phase 256.1]: Keep customer billing entries as a fragment of the canonical shared catalog; dispatch through explicit story references.
+- [Phase 256.1]: Represent unsupported states and internal events with source-backed reasons; catalog visible controls separately.
+- [Phase 256.1]: Kept invoice and payment examples tied to existing renderers instead of duplicating screen markup or simulating mounted actions.
+- [Phase 256.1]: Mapped the legacy charges list and detail routes to their exact payment destinations.
+- [Phase 256.1]: Normalized only ChargeLive's generated source-event DOM ID in the shared-render equality assertion.
+- [Phase 256.1]: Keep coupon and promotion-code identities distinct and describe only fields and controls supported by their production LiveViews.
+- [Phase 256.1]: Use TestRepo fixtures and direct render functions for static stories; do not mount LiveViews or trigger mutations or provider sessions.
+- [Phase 256.1]: Preserve unknown owner identity and static evidence limits instead of inferring authority or adopter comprehension.
+- [Phase 256.1]: Keep connected-account scenarios static and source-bounded; do not mount authenticated LiveViews, submit actions, or contact providers.
+- [Phase 256.1]: Keep account identity, billed customer, owner reference, current Admin, and event actor distinct; unknown host identity stays unknown.
+- [Phase 256.1]: Use resolved catalog entries in the all-fragment render sweep to avoid repeating full catalog discovery for each state.
+- [Phase 256.1]: Render each state through existing production templates with deterministic assigns; do not mount routes or submit replay actions.
+- [Phase 256.1]: Keep the shared ownership map to its four canonical identity roles; represent the processor delivery target separately in the webhook flow contract.
+- [Phase 256.1]: Treat queue acceptance, unavailable reads, stored local status, and provider processing as distinct evidence states.
+- [Phase 256.1]: Render recovery state stories through the existing LiveView templates using deterministic assigns; do not mount routes or contact providers.
+- [Phase 256.1]: Keep aggregate outcomes, the current retry queue, and a subscription timeline as distinct evidence with separate denominators and meanings.
+- [Phase 256.1]: Keep host scope and identity roles distinct; static stories do not assert authorization, live provider status, or operator comprehension.
+- [Phase 256.1]: Keep reusable component and group facts in ComponentRegistry; the activity area links to those records.
+- [Phase 256.1]: Use only synthetic, non-recipient and non-customer examples, and invoke existing production render functions without mounting routes or submitting actions.
+- [Phase 256.1]: Keep Storybook navigation state IDs static so story validation does not depend on the full catalog being compiled first.
+- [Phase 256.1]: Use Phoenix Storybook's five recognized `.index.exs` paths; preserve existing Area, Screen, and Flow symlinks and story paths.
+- [Phase 256.1]: Keep ordinary ExUnit runs read-only and allow snapshot writes only to the phase CATALOG.json artifact.
+- [Phase 256.1]: Compare Area DOM IDs and data-catalog-section identities against source-backed anchors and records.
+- [Phase 257.3]: Customer filters replace history only for a single q change target; deliberate criteria and Reset push. — This keeps transient typing out of Back history while preserving explicit filter states, and query context remains separate from server authorization scope.
+- [Phase 257.3]: Derive filter-history intent before removing `_target`, CSRF and `_unused_*` transport metadata; public URL context never replaces server-side owner authorization.
+- [Phase 257.3]: Keep Coupon and PromotionCode as global catalog projections; do not treat organization query context as tenant ownership.
+- [Phase 257.4]: Keep the existing Clipboard hook and showToast API; one toast remains the sole live result announcement.
+- [Phase 257.4]: Use a native plain button and button-associated readonly textarea so exact multiline values remain reachable without moving focus.
+- [Phase 257.4]: Keep normal LiveView detail navigation and validate only the local return path with ScopedPath.
+- [Phase 257.4]: Use Customer record when a subscription row lacks name/email; never treat a raw customer ID as a human name.
+- [Phase 257.4]: Use Processor subscription ID for the projected processor value and Subscription record ID for the local fallback because the projection does not identify a provider.
+- [Phase 257.4]: Keep the subscription as the primary detail destination, provide Customer details separately, and use existing ScopedPath return construction.
+- [Phase 257.4]: Preserve billed owner, billing customer, owner record, and Current Admin as separate source-backed identities.
+- [Phase 257.4]: Use neutral human-facing invoice and account labels; show exact source-labelled IDs as separate copyable evidence.
+- [Phase 257.4]: Keep payment and customer detail destinations distinct and preserve existing scoped routes and action targets.
+- [Phase 257.4]: Capture one representative case per source family; preserve every other canonical case as explicitly unassessed.
+- [Phase 257.4]: Keep the Connect account ID secondary to a neutral heading and preserve its separate owner, type, stored status, and action targets.
+- [Phase 257.4]: The owner-waived manual-comprehension gate stays waived; comprehension remains unmeasured.
+- [Phase 257.4]: Keep historical capture-time source hashes immutable; record later source changes separately and bound claims to their visual impact.
+- [Phase 257.4]: Close only observable and independently reviewed claims; retain the waived operator-comprehension gate and unobserved provider, adopter, and OS clipboard outcomes as unmeasured.
+- [Phase 257.4]: Assign F10 raw plan-key wrapping to Phase 257.11 and the contradictory one-row Webhook summary to Phase 257.5 with exact reopening evidence.
+- [Phase 257.5]: Keep visible_count as the raw loaded integer and add nullable result_count only for resolved populated rows.
+- [Phase 257.5]: When the at-risk queue has an active search or secondary filter, show filtered-empty copy instead of queue-empty copy.
+- [Phase 257.5]: Let the subscriptions caller pass collection-specific initial read-error title and body into DataTable.
+- [Phase 257.5]: Wait for the main LiveView mount and verify collection controls before capturing full-shell pilot evidence.
+- [Phase 257.5]: Removed only the invoice navigation badge because the draft/open count does not describe the open/uncollectible default queue.
+- [Phase 257.5]: Used the delegated Invoices label while preserving the route, owner scope, status lens, and other attention indicators.
+- [Phase 257.5]: Keep raw visible_count compatibility; invoice and payment summaries consume nullable result_count only for resolved rows.
+- [Phase 257.5]: Keep the existing customer summary row and render its numerical count only when result_count has resolved.
+- [Phase 257.5]: Keep Failed payments selected for an empty queue and omit the numeric result count.
+- [Phase 257.5]: Use status.result_count for resolved Event and Webhook summaries; keep raw visible_count out of unresolved and empty states.
+- [Phase 257.5]: Preserve Webhook queue, selection, copy, owner-scope, return, and replay guards; Phase 257.8 owns broader replay reachability.
+- [Phase 257.5]: Keep catalog aggregate queries global and label their visible scope as catalog totals.
+- [Phase 257.5]: Describe promotion-code expiry using the existing nonpast predicate without a new soon-window.
+- [Phase 257.5]: Use a neutral Parent coupon heading while keeping the actual coupon link conditional on a loaded projection.
+- [Phase 257.5]: Label compact redemptions and retain the lower boundary facts.
+- [Phase 257.5]: Keep Connect scope predicates and aggregates unchanged; label stored account context separately and source result counts from resolved DataTable state.
+- [Phase 257.5]: Preserve the Router/AuthHook/OwnerScope pre-render halt and redirect for missing Admin access; do not add a generic collection permission panel.
+- [Phase 257.5]: Leave recovery outcome meaning with Phase 257.6 and Connect readiness/status meaning with Phase 257.9.
+- [Phase 257.5]: DES-02 was already complete; leave the already-dirty REQUIREMENTS.md untouched.
+- [Phase 257.6]: The 7/30/90-day selector scopes recorded outcomes only; the current retry queue stays owner-scoped and independent.
+- [Phase 257.6]: Exact bounds are visible as ISO UTC timestamps so the displayed values cannot silently localize under the page’s time-display preference.
+- [Phase 257.6]: The campaign detail route remains unchanged; its validated return preserves owner and selected window.
+- [Phase 257.6]: Only supported JSON integers within the prior int32 range count as measured MRR evidence.
+- [Phase 257.6]: Apply organization scope and time windows before calculating group completeness, preserving global delegation and response shape.
+- [Phase 257.6]: Store unavailable MRR as nil for empty or unsupported canonical evidence while retaining explicit zero and existing interval arithmetic.
+- [Phase 257.6]: Keep the terminal event writers, lifecycle transitions, schema, adapter, API, and historical rows unchanged.
+- [Phase 257.6]: Use local Braintree structs to prove the existing writer path; make no live provider or payload claim.
+- [Phase 257.6]: Add quiet_queue as a production-shared situation linked to its existing source finding without adding or renaming canonical case IDs.
+- [Phase 257.6]: Capture current queue and recorded outcomes separately when the full content does not fit in one viewport.
+- [Phase 257.6]: Keep assigned cases visually unassessed until Plan 05 performs the independent review.
+- [Phase 257.7]: Rebuild return destinations from the active owner scope and accept only the exact mounted dashboard root; reject other origins to the existing Audit Events fallback.
+- [Phase 257.7]: Render unknown actor evidence explicitly and keep event type or color from implying a provider result or causal sequence.
+- [Phase 257.7]: Use a useful matched mounted pilot for automated and independent expert evidence; preserve the manual operator-comprehension waiver.
+- [Phase 257.7]: Use existing :clock and :events glyphs to distinguish Recent activity and Audit Events without changing routes or group ownership.
+- [Phase 257.7]: Render unsupported or missing actor types as Unknown actor while preserving known source labels and exact IDs.
+- [Phase 257.7]: Derive event return copy from the validated destination and keep filter, scope, and authorization boundaries unchanged.
+- [Phase 257.7]: DES-02 remains support-only; its already-complete requirement status does not change.
+- [Phase 257.7]: Reuse one existing AuditDelivery event across activity flow steps and validate the scoped Recent activity return with ScopedPath.
+- [Phase 257.7]: Cover history partial-read retries with event-shaped DataTable controls; keep absent full-screen visuals explicitly unassessed.
+- [Phase 257.7]: Keep operator comprehension unmeasured under the owner waiver; static stories and tests remain observable evidence only.
+- [Phase 257.7]: Preserve exact Phase 257.7 19/257/159 counts separately from Phase 257.6 45/518/350.
+- [Phase 257.7]: Accept only the two exact canonical visual cases; keep the mounted event-detail capture supplemental.
+- [Phase 257.7]: Keep F12 viewport/zoom unknown, full-screen partial-history visuals unassessed, comprehension/adopter fit unmeasured, and provider outcomes unclaimed.
+- [Phase 257.7]: Leave DES-02 support-only and already complete under Phase 257.2; do not change REQUIREMENTS.md.
+- [Phase 257.8]: Reuse the unchanged IdBadge and clipboard hook; display processor event and local delivery IDs as separate labeled values.
+- [Phase 257.8]: Preserve scoped reread, validated return, fresh step-up, eligibility, and claim-time owner checks without changing replay production code.
+- [Phase 257.8]: Use separate narrow identity and recovery screenshots and bind acceptance to current source, receipt, image, and reviewer hashes.
+- [Phase 257.9]: Stored readiness uses only recorded snapshot fields; absent fields stay Unknown and local deauthorization remains separate.
+- [Phase 257.9]: The mounted pilot preserves session-resolved global scope and the validated filtered return path; no provider outcome is inferred.
+- [Phase 257.9]: DES-02 is supporting authority for this pilot; this plan does not independently complete it.
+- [Phase 257.9]: Needs attention remains the exact local predicate; All accounts is a separate lens with neutral copy.
+- [Phase 257.9]: Connect failure recovery uses existing DataTable copy options and a test-only runtime Repo forwarder; no production failure seam was added.
+- [Phase 257.9]: Storybook stress fixtures use a named owner scope while stable fixture identities remain unchanged.
+- [Phase 257.9]: Compare S2 at the same route, scenario, viewport, theme, zoom, and DPR; retain the missing historical product-width measurement as a limit.
+- [Phase 257.9]: Only visibly captured content supports visual claims; initial-error, Unknown-snapshot, and local-deauthorization remain visually unassessed.
+- [Phase 257.9]: Preserve the Storybook owner routing key and assign a separate human-facing label and resting detail-link review to Phase 257.12 with exact reopening evidence.
+- [Phase 257.9]: DES-02 is supporting authority and Plan 03 does not independently close the milestone requirement.
+- [Phase 257.10]: Keep stored coupon validity distinct from current provider applicability.
+- [Phase 257.10]: Use explicit missing-field provenance to distinguish unknown coupon terms from known absence.
+- [Phase 257.10]: Require separate expert acceptance of source-matched pilot evidence before promotion-code expansion.
+- [Phase 257.10]: Require joined coupon ID to equal the promotion code foreign key before rendering a coupon destination.
+- [Phase 257.10]: Keep missing code, parent, expiry, count, and limit evidence distinct from known absence.
+- [Phase 257.10]: Use a full compact viewport capture after moving the Storybook scroll wrapper below the sticky toolbar.
+- [Phase 257.10]: Keep collection-specific unavailable copy at each DataTable consumer while preserving shared table retry behavior.
+- [Phase 257.10]: Reuse the shared exact-cursor contract and add one >25-row Coupon seam fixture rather than duplicate it for promotion codes.
+- [Phase 257.10]: Keep unpictured initial-error and partial-page states explicitly visually unassessed; automated recovery and independent review do not substitute for those images.
+- [Phase 257.11]: Reuse the existing Riverside Dental customer and subscription identities; keep duplicate-label and hostile records in their named edge states.
+- [Phase 257.11]: Keep the production predicates and authorization unchanged because the fresh-source browser baseline already passed.
+- [Phase 257.11]: Use one trusted, owner-scoped Riverside fixture projection for the investigation and native queue return. — This keeps the customer, subscription, and static return on the exact same owner and filter scope.
+- [Phase 257.11]: Keep action, step-up, dispatch, and outcome panels static and tied to the same subscription identity. — Storybook previews are illustrative only; mounted Fake-provider checks cover guarded local behavior.
+- [Phase 257.11]: Show truthful plan and amount unavailability before the labeled exact price reference; do not infer plan details from the ID. — A raw processor ID does not establish the friendly plan name or amount.
+- [Phase 257.11]: Preserve the original flow baseline images and correct their fixture-provenance claims rather than overwrite them. — Historical evidence remains immutable; provenance mismatches stay visible.
+- [Phase 257.11]: Keep eight unrelated Storybook copy assertion failures visible for the owning specimen/contract phase. — The mismatches concern other catalog flows and belong to Phase 257.12.
+- [Phase 257.12]: Keep the effective-Light theme reset and mark visibility in the Storybook-only preview stylesheet.
+- [Phase 257.12]: Pass static coupon-preview behavior only from Storybook adapters; mounted routes keep interactive defaults.
+- [Phase 257.12]: Assert the compact caption where compact_preview is enabled and preserve each older flow’s substantive route checks.
+- [Phase 257.12]: Use stable, provider-shaped fictional IDs for ordinary payment/refund examples while preserving local associations, stored facts, and stress fixtures.
+- [Phase 257.12]: Opt Storybook into a static payment presentation; keep mounted ChargeLive interactive by default.
+- [Phase 257.12]: Hand off missing-evidence UUID fallback and payment hierarchy to Phase 257.13 with immutable captures.
+- [Phase 257.12]: Display the organization name only when connected-account owner type and stable owner ID match; otherwise retain the honest local reference.
+- [Phase 257.12]: Keep the mounted Connect style nonce-authorized and scope the Storybook rule to its preview sandbox; leave shared CSS out of this change.
+- [Phase 257.12]: Assert the synthetic Storybook organization href without opening it; verify detail and return on the seeded global mounted route.
+- [Phase 257.12]: Generate the specimen and finding crosswalk from canonical sources and derive exact case sets; keep source-backed gaps explicitly open.
+- [Phase 257.12]: Keep the Plan 02 static-preview guard; update its stale source-contract assertion without weakening hidden and aria-hidden checks.
+- [Phase 257.13]: Keep the canonical Riverside payment fixture and add Braintree as an internal capability variation without expanding public story navigation.
+- [Phase 257.13]: Use the existing refundable-minor calculation for a positive-balance guard while preserving currency precision and current authorization checks.
+- [Phase 257.13]: Keep payment_page/1 mounted by default and explicitly mark Storybook catalog detail fixtures static.
+- [Phase 257.13]: Payment results follow the investigation order; static previews navigate to already-rendered Activity evidence.
+- [Phase 257.13]: RelatedResources owns accessible decorative icon semantics and theme-token focus treatment while caller hrefs remain scoped.
+- [Phase 257.13]: Build and commit Plan 02 CSS in isolation; keep the combined Webhook source and output diff unstaged.
+- [Phase 257.13]: Preserve ConnectionState.ensurePageFocus; record the actual main-to-breadcrumb first Tab and reverse keyboard path to the skip link.
+- [Phase 257.13]: Keep embedded width/refund CSS unchanged until Plan 04 measures the registered Storybook invoice specimen on a fresh route.
+- [Phase 262]: Event detail reuses ScopedPath.return_destination and the current owner scope for billing return context.
+- [Phase 262]: Invoice and Payment lead related resources; duplicate Source and Actor webhook destinations are consolidated while actor facts remain visible.
+- [Phase 262]: UIQ-08 is complete from the visible canonical Storybook job and source-linked evidence; Phase 265 still owns the promised owner feedback checkpoint.
+- [Phase 262]: Keep the paid invoice as the primary billing path and do not invent a source webhook.
+- [Phase 262]: Use local Storybook targets while preserving production href metadata.
+- [Phase 262]: Treat historical generic screenshots as unmatched context for the canonical invoice.paid scenario.
+- [Phase 262]: Keep mounted authorization, static composition, and visual geometry as separate evidence claims.
+- [Phase 262]: Static Invoice events links use exact subject_type and subject_id criteria matching production.
+- [Phase 262]: The actor-ID decoy is isolated with transaction rollback because the event ledger rejects deletes.
+- [Phase 262]: Phase 262 remains in verification pending independent gap re-verification.
+- [Phase 263]: Use direct Storybook route links for static refund previews. — This keeps static product specimens free of LiveView business events while routing reviewers to named review and result states; the composed flow uses local fragments.
+- [Phase 263]: Keep mounted refund confirmation and dispatch in the existing ChargeLive owner. — Storybook remains preview-only; existing eligibility and server-side step-up and fresh-target guards continue to own real money movement.
+- [Phase 263]: Use actual viewport-region screenshots when Storybook content is inside nested scrolling. — The browser fullPage output covered the workbench viewport but omitted lower flow content, so it cannot prove a below-fold specimen or state.
+- [Phase 263]: Keep stable result_failed key while labeling the visible state Refund declined; mounted failed remains Not confirmed. — The static provider-decline specimen and unexpected stored mounted failure have different meanings and next steps.
+- [Phase 263]: Catalog the static Refund charge anchor separately from mounted event controls. — The preview link is visible navigation and does not invoke refund handlers or provider dispatch.
+- [Phase 263]: Use one processor-support predicate for refund entry availability and its unsupported-processor explanation. — This keeps visible unavailability consistent with the source action gate while missing evidence remains eligible.
+- [Phase 264]: Activity links preserve the exact invoice, owner-scoped source context, and local static return.
+- [Phase 264]: The Event unavailable specimen uses production failure rendering with an inert retry and visible local return.
+- [Phase 264]: Preserve the filtered invoice queue and active owner in production source URLs while keeping Storybook preview links local.
+- [Phase 264]: Defer the two mobile-visible duplicate invoice actions to Phase 265 with source-linked reopening evidence.
+- [Phase 264]: Independent verification passed; UIQ-11 is complete. Preserve all seven Phase 263 carry-forward flags as unresolved.
+- [Phase 264 review]: Carry narrow failure-heading clipping, the narrow Event-title size mismatch, duplicate mobile invoice links, and the invoice-cause wording limit into Phase 265 for source-linked disposition.
+- [Phase 265]: Consolidate the duplicate invoice detail destination at the row/action owner and retain the invoice-number link with an explicit accessible name.
+- [Phase 265]: Keep the ordinary invoice story balance-only because the specimen stores no original charge cause.
+- [Phase 265]: Reuse the existing deterministic payment_dom_suffix for collection and detail specimens; preserve unsuffixed mounted IDs.
+- [Phase 265]: Apply the suffix to payment table/filter and row-copy IDs because the full-document RED test exposed those collisions.
+- [Phase 265]: Compare reload-stable IDs within the product flow; Phoenix Storybook wrapper IDs are runtime-generated.
+- [Phase 265]: Keep the invoice queue focused on invoice/customer identity, status, balance due, due date, and collection method; move processor ID and tax/ownership diagnostics to detail.
+- [Phase 265]: Separate account-wide invoice totals from matching-row counts and use unified search plus status and collection-method filters.
+- [Phase 265]: Use No due date for automatic collection and a real deadline for Send invoice; show paid-of-total detail only for partial payment.
+- [Phase 265]: Show realistic Storybook controls as Preview only and keep them inert; mounted checks cover working filters.
+- [Phase 265]: Treat the owner response as preference feedback on invoice examples only; do not infer operator comprehension or preference on other flows.
+- [Phase 273]: Preserve the pinned source snapshot independently of planning commits; Phase 274 must name the release-metadata successor.
+- [Phase 274]: Keep package versions at 1.7.0; do not guess a target version without candidate-specific Release Please output.
+- [Phase 274]: Treat exact-candidate remote readiness as unavailable and leave PKG-01 partial.
+- [Phase 274]: Use actual Hex archive bytes for package and host migration evidence; a local path dependency does not establish registry resolution.
+- [Phase 274]: Describe the UTC migration as a default correction for new writes; historical non-UTC values may remain shifted.
 
 ### Pending Todos
 
-None. The next workflow action is recorded under Operator Next Steps; completed Phase 241 discussion and its named spacing closure are not pending work.
+- [2026-11-11] [ui] Clarify Admin navigation counts and invoice naming — [todo file](.planning/todos/pending/2026-11-11-clarify-admin-navigation-counts-and-invoice-naming.md)
+- [2026-11-11] [ui] Recompose Recent activity hierarchy — [todo file](.planning/todos/pending/2026-11-11-recompose-recent-activity-hierarchy.md)
+- [2026-11-11] [ui] Recompose recovery controls funnel and empty states — [todo file](.planning/todos/pending/2026-11-11-recompose-recovery-controls-funnel-and-empty-states.md)
+- [2026-11-11] [ui] Standardize collection summaries and empty states — [todo file](.planning/todos/pending/2026-11-11-standardize-collection-summaries-and-empty-states.md)
+- [2026-11-11] [ui] Unify Admin filters and stabilize layout — [todo file](.planning/todos/pending/2026-11-11-unify-admin-filters-and-stabilize-layout.md)
+- [2026-11-11] [ui] Unify record identity hierarchy and copy feedback — [todo file](.planning/todos/pending/2026-11-11-unify-record-identity-hierarchy-and-copy-feedback.md)
+- [2026-11-16] [testing] Add route-target reconciliation coverage — [todo file](.planning/todos/pending/2026-11-15-add-route-target-reconciliation-coverage.md)
+- [2026-11-15] [testing] Keep Phase 257.2 evidence-consumer tests valid after later invoice-source changes — [todo file](.planning/todos/pending/2026-11-15-refresh-phase2572-historical-source-binding-consumer.md)
+- [2026-11-15] [planning] Resume whole-number phase numbering — [todo file](.planning/todos/pending/2026-11-15-resume-whole-number-phase-numbering.md)
+- [2026-11-18] [testing] Add Admin brand v2 token parity — [todo file](.planning/todos/pending/2026-11-18-add-admin-brand-v2-token-parity.md)
+- [2026-11-18] [security] Update advisory-affected Hex dependencies — [todo file](.planning/todos/pending/2026-11-18-update-advisory-affected-hex-dependencies.md)
 
 ### Deferred / Dormant
 
@@ -526,6 +1003,14 @@ None. The next workflow action is recorded under Operator Next Steps; completed 
   unfixed and belongs to whoever owns that gate. Recorded in `230-REVIEW.md` as an observation.
 
 ### Blockers/Concerns
+
+- **Phase 263 carry-forward:** Five plan prohibitions and two unclassified edge probes remain unresolved. The owner accepted carrying them forward as flagged; this does not assert behavioral resolution. Preserve the flags and evidence limit while continuing Phases 264–265.
+
+- **Phase 257.3 nonblocking UI findings:** Clarify the Webhooks queue status wording in Phase 257.8 and correct the Connect Status column in Phase 257.9. The full-pane focus outline remains a visual warning; the edited filters retain visible keyboard focus. No operator-comprehension result is claimed.
+
+- **Workflow metadata follow-up:** The broader executable-UAT contract flags unchanged Phase 255 document-review coverage as human judgment. Phase 256.1's scoped contract and canonical completion pass. Preserve the completed Phase 255 review; reconcile metadata separately instead of repeating UAT. See the current reconciliation note.
+
+- **Phase 254:** No phase blocker remains. Three UI polish follow-ups are deferred by owner disposition; two non-owner CI reds were classified. The independent HIGH event-session-timezone correctness candidate remains unresolved and outside v1.68 scope.
 
 - **Archived v1.65:** Phase 244 has no remaining verification blockers; milestone audit passed and archival is complete. Preserve revision-specific evidence and distinguish local acceptance from remote delivery.
 - **Resolved by v1.62:** the `main`/v1.61 divergence, the stale local `main` ref, the four unpublished audit-closure commits, and the unavailable live-CI monitor. All are reconciled into the integration candidate with committed evidence.
@@ -551,6 +1036,64 @@ None. The next workflow action is recorded under Operator Next Steps; completed 
 | 261008-lbv | Repair Phase 236 Hosted Fields security gaps: retry stale asynchronous setup after LiveView updates and guarantee readable malformed-token styles with automated browser coverage | 2026-10-08 | adcdbbfa | complete | [261008-lbv-fix-phase-236-security-audit-gaps-retry-](./quick/261008-lbv-fix-phase-236-security-audit-gaps-retry-/) |
 | 261024-pla | Route archive-unaware phase 245/248 verifier literals through phase_evidence_path so the archive sweep passes | 2026-10-24 | 193a8a8e | — | [261024-pla-route-archive-unaware-phase-245-248-veri](./quick/261024-pla-route-archive-unaware-phase-245-248-veri/) |
 | 261025-vdn | CI/CD efficiency PR #52: pruned third-party `_build` cache, PR-only cancellation, deps partition count, per-job timeouts, SHA-pinned setup-beam, release-gate docs dedupe, SL-D builtin-producer ban (CI 37.9m/151 runner-min -> 21.1m/88 warm) | 2026-10-26 | 671f02d8 | — | [261025-vdn-ci-cd-efficiency-pr](./quick/261025-vdn-ci-cd-efficiency-pr/) |
+| 261129-pvb | Explain and link each Storybook flow step | 2026-11-29 | f717a88bf | Verified | [261129-pvb-explain-and-link-each-storybook-flow-ste](./quick/261129-pvb-explain-and-link-each-storybook-flow-ste/) |
+| 261129-qg1 | Polish Admin walkthroughs and subscription detail | 2026-11-29 | d22c8ac7f | Verified | [261129-qg1-name-storybook-steps-for-the-operator-ta](./quick/261129-qg1-name-storybook-steps-for-the-operator-ta/) |
+| 261129-s02 | Remove Component coverage from the Storybook sidebar | 2026-11-29 | 46dd3e0d5 | Verified | [261129-s02-remove-the-component-registry-from-story](./quick/261129-s02-remove-the-component-registry-from-story/) |
+| 261129-s4q | Improve the Recent activity overview hierarchy | 2026-11-29 | ed58e70a1 | Verified | [261129-s4q-make-recent-activity-easier-to-scan-in-t](./quick/261129-s4q-make-recent-activity-easier-to-scan-in-t/) |
+| 261130-cfc | Name the Storybook Accrue Admin | 2026-11-30 | c47760715 | Verified | [261130-cfc-name-the-storybook-accrue-admin](./quick/261130-cfc-name-the-storybook-accrue-admin/) |
+| 261130-d9f | Make Storybook Area indexes plain and unify Flow walkthroughs | 2026-11-30 | f0c87d3e2 | Verified | [261130-d9f-make-storybook-area-indexes-plain-and-na](./quick/261130-d9f-make-storybook-area-indexes-plain-and-na/) |
+| 261130-dyl | Keep Storybook preview search below the workbench header | 2026-11-30 | dc6bd0726 | Verified | [261130-dyl-keep-storybook-preview-search-below-the-](./quick/261130-dyl-keep-storybook-preview-search-below-the-/) |
+| 261130-e45 | Refine Audit Events filters and catalog their controls | 2026-11-30 | c824f8ec1 | Verified | [261130-e45-refine-audit-events-filters-and-show-the](./quick/261130-e45-refine-audit-events-filters-and-show-the/) |
+| 261130-ekm | Fix the Filter Field Storybook specimen width | 2026-11-30 | f518c1d83 | Verified | [261130-ekm-fix-the-filter-field-storybook-specimen-](./quick/261130-ekm-fix-the-filter-field-storybook-specimen-/) |
+| 261130-f4j | Standardize Phoenix Storybook primitive previews and code samples | 2026-11-30 | a37f12556 | Verified | [261130-f4j-standardize-phoenix-storybook-primitive-](./quick/261130-f4j-standardize-phoenix-storybook-primitive-/) |
+| 261130-ffy | Show clipboard feedback inside the Copyable ID preview | 2026-11-30 | af8000366 | Verified | [261130-ffy-show-clipboard-feedback-inside-the-copya](./quick/261130-ffy-show-clipboard-feedback-inside-the-copya/) |
+| 261130-ft9 | Show production Page Headers and move actions below the description | 2026-11-30 | 80aa39c08 | Verified | [261130-ft9-reuse-the-live-subscriptions-description](./quick/261130-ft9-reuse-the-live-subscriptions-description/) |
+| 261130-g1l | Keep the Page Header gallery production-backed | 2026-11-30 | 9def87b41 | Verified | [261130-g1l-remove-the-invented-subscriptions-action](./quick/261130-g1l-remove-the-invented-subscriptions-action/) |
+| 261130-g50 | Remove redundant descriptions from Admin screen headers | 2026-11-30 | 2b856cd4a | Verified | [261130-g50-remove-redundant-descriptions-from-admin](./quick/261130-g50-remove-redundant-descriptions-from-admin/) |
+| 261130-gjq | Label and compact the sidebar display preferences | 2026-11-30 | b0fb5157b | Verified | [261130-gjq-label-and-compact-the-sidebar-display-pr](./quick/261130-gjq-label-and-compact-the-sidebar-display-pr/) |
+| 261130-go3 | Add flat icon segments for sidebar display preferences | 2026-11-30 | 9d25098d2 | Verified | [261130-go3-add-icon-labels-and-segment-the-sidebar-](./quick/261130-go3-add-icon-labels-and-segment-the-sidebar-/) |
+| 261130-gv8 | Shorten global search and show connection status as a toast | 2026-11-30 | 72f2b505d | Verified | [261130-gv8-shorten-global-search-and-show-connectio](./quick/261130-gv8-shorten-global-search-and-show-connectio/) |
+| 261130-h0y | Add Active organization variant to the Sidebar story | 2026-11-30 | f60e66802 | Verified | [261130-h0y-add-active-organization-variant-to-the-s](./quick/261130-h0y-add-active-organization-variant-to-the-s/) |
+| 261130-h4w | Simplify main screen headers, order Storybook, and catalog display preferences | 2026-11-30 | c40181d0d | Verified | [261130-h4w-simplify-main-screen-headers-and-order-s](./quick/261130-h4w-simplify-main-screen-headers-and-order-s/) |
+| 261130-hfu | Clarify subscription details and organize Storybook screens and areas | 2026-11-30 | 98f4128a2 | Verified | [261130-hfu-bring-subscription-status-and-actions-ab](./quick/261130-hfu-bring-subscription-status-and-actions-ab/) |
+| 261130-hpo | Make Admin Areas easy to browse and link to focused screens | 2026-11-30 | 2c570ef10 | Verified | [261130-hpo-make-admin-areas-easy-to-browse-and-link](./quick/261130-hpo-make-admin-areas-easy-to-browse-and-link/) |
+| 261130-sua | Align the Storybook taxonomy and put sections under screens | 2026-11-30 | 6897a6946 | Verified | [261130-sua-align-the-storybook-taxonomy-and-put-sec](./quick/261130-sua-align-the-storybook-taxonomy-and-put-sec/) |
+| 261130-t53 | Catalog payment detail sections and remove the domain directory | 2026-11-30 | d90ec83b5 | Verified | [261130-t53-catalog-payment-detail-sections-and-remo](./quick/261130-t53-catalog-payment-detail-sections-and-remo/) |
+| 261130-tbc | Use the same ID label on payment overview states | 2026-11-30 | 5a8ba3a94 | Verified | [261130-tbc-use-the-same-id-label-on-payment-overvie](./quick/261130-tbc-use-the-same-id-label-on-payment-overvie/) |
+| 261130-tgu | Refine Admin payment history and Storybook screens | 2026-11-30 | 1dcd1095f | Verified | [261130-tgu-clarify-payment-refund-history-and-activ](./quick/261130-tgu-clarify-payment-refund-history-and-activ/) |
+| 261130-uga | Align Admin collection title and filter spacing | 2026-11-30 | 95545a31f | Verified | [261130-uga-unify-title-to-filter-spacing-across-adm](./quick/261130-uga-unify-title-to-filter-spacing-across-adm/) |
+| 261130-ukz | Refine Customers and shared detail and collection layouts | 2026-11-30 | 775d29734 | Verified | [261130-ukz-polish-customers-filters-and-copyable-id](./quick/261130-ukz-polish-customers-filters-and-copyable-id/) |
+| 261203-ggm | Fix Event timestamp timezone dependence | 2026-12-03 | 913596e44 | Verified | [261203-ggm-fix-event-timestamp-timezone-dependence](./quick/261203-ggm-fix-event-timestamp-timezone-dependence/) |
+
+### Roadmap Evolution
+
+- Phase 256.1 inserted after Phase 256: Move the comprehensive JTBD-led Admin inventory into v1.69 before Phase 257 gap closure and Phase 258; treat it as the prerequisite for further Admin UI polish. (URGENT)
+- Phase 257.1 inserted after Phase 257: Owner approved systematic scenario design review across the full Admin catalog within v1.69 before Phase 258; Phase 257 pilot subsequently completed under owner-revised automated/expert acceptance. (URGENT)
+- Phase 257.2 inserted after Phase 257.1: Repair shared patterns selected from the scenario review ledger; further bounded flow phases follow findings before Phase 258. (URGENT)
+- Phase 257.4 inserted after Phase 257.3: Record identity and copy affordances (URGENT)
+- Phase 257.5 inserted after Phase 257.4: Collection summaries and empty/loading/error states (URGENT)
+- Phase 257.6 inserted after Phase 257.5: Recovery queue and recorded-outcome truth (URGENT)
+- Phase 257.7 inserted after Phase 257.6: Activity, actor, and return context (URGENT)
+- Phase 257.8 inserted after Phase 257.7: Webhook failure and replay reachability (URGENT)
+- Phase 257.9 inserted after Phase 257.8: Connected-account readiness and attention (URGENT)
+- Phase 257.10 inserted after Phase 257.9: Commercial coupon and promotion-code recovery (URGENT)
+- Phase 257.11 inserted after Phase 257.10: Coherent customer-to-subscription investigation (URGENT)
+- Phase 257.12 inserted after Phase 257.11: Phoenix Storybook specimens and contract documentation (URGENT)
+- Phase 257.13 inserted after Phase 257.12: Residual billing detail evidence and legibility (URGENT)
+- Phase 257.3 edited: Recorded the owner-approved scope, acceptance criteria, and dependencies from Phase 257.2 FOLLOWUPS.
+- Phase 257.4 edited: Recorded the owner-approved scope, acceptance criteria, and dependencies from Phase 257.2 FOLLOWUPS.
+- Phase 257.5 edited: Recorded the owner-approved scope, acceptance criteria, and dependencies from Phase 257.2 FOLLOWUPS.
+- Phase 257.6 edited: Recorded the owner-approved scope, acceptance criteria, and dependencies from Phase 257.2 FOLLOWUPS.
+- Phase 257.7 edited: Recorded the owner-approved scope, acceptance criteria, and dependencies from Phase 257.2 FOLLOWUPS.
+- Phase 257.8 edited: Recorded the owner-approved scope, acceptance criteria, and dependencies from Phase 257.2 FOLLOWUPS.
+- Phase 257.9 edited: Recorded the owner-approved scope, acceptance criteria, and dependencies from Phase 257.2 FOLLOWUPS.
+- Phase 257.10 edited: Recorded the owner-approved scope, acceptance criteria, and dependencies from Phase 257.2 FOLLOWUPS.
+- Phase 257.11 edited: Recorded the owner-approved scope, acceptance criteria, and dependencies from Phase 257.2 FOLLOWUPS.
+- Phase 257.12 edited: Recorded the owner-approved scope, acceptance criteria, and dependencies from Phase 257.2 FOLLOWUPS.
+- Phase 257.13 edited: Recorded the owner-approved scope, acceptance criteria, and dependencies from Phase 257.2 FOLLOWUPS.
+- Phase 257.2 edited: Recorded owner-decision closeout and approved all residual finding assignments.
+- Phase 258 edited: Made the Phase 258 barrier explicit: required work from owner-approved Phases 257.3–257.13 must finish or receive specific owner deferral acceptance.
+- Phase 258 edited: Enumerated every approved prerequisite phase ID in the Phase 258 dependency barrier.
 
 ## Deferred Items
 
@@ -558,7 +1101,23 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 | Category | Item | Status | Deferred At | Milestone |
 |---|---|---|---|---|
-| requirement | `accrue_events.inserted_at` session-timezone dependence (`timestamp without time zone` DEFAULT now(); non-UTC adopter DB mislabels local time as UTC) — needs migration or app-side timestamps; found by Phase 250 research, deferred per D2 | deferred (HIGH, v1.68) | 2026-10-25 | v1.67 |
+| seeds | SEED-261121-td4 | dormant until repeated actionable work is established | 2026-11-29 | v1.72 |
+| seeds | SEED-261125-113 | dormant until the Admin work and adopter criteria are met | 2026-11-29 | v1.72 |
+| todos | 2026-11-11-recompose-recent-activity-hierarchy.md | (presence-only) | 2026-11-20 | v1.69 |
+| todos | 2026-11-15-add-route-target-reconciliation-coverage.md | (presence-only) | 2026-11-20 | v1.69 |
+| todos | 2026-11-15-resume-whole-number-phase-numbering.md | (presence-only) | 2026-11-20 | v1.69 |
+| todos | 2026-11-18-add-admin-brand-v2-token-parity.md | (presence-only) | 2026-11-20 | v1.69 |
+| verification_gaps | 257.13/257.13-VERIFICATION.md | gaps_found; 136/142 visual cases unassessed | 2026-11-20 | v1.69 |
+| deferred_items | 256/deferred-items.md: package-doc verifier annotation issue | acknowledged; resolved record | 2026-11-20 | v1.69 |
+| deferred_items | 256/deferred-items.md: selected-profile accent opacity boundary | acknowledged; approved compatibility boundary | 2026-11-20 | v1.69 |
+| deferred_items | 257.1/deferred-items.md: existing unused `resource` compiler warning | acknowledged | 2026-11-20 | v1.69 |
+| deferred_items | 257.11/deferred-items.md: existing compiler, exchange-rate, and Playwright warnings | acknowledged | 2026-11-20 | v1.69 |
+| deferred_items | 257.4/deferred-items.md: existing Storybook asset-path and TestRepo build notices | acknowledged | 2026-11-20 | v1.69 |
+| deferred_items | 257.5/deferred-items.md: existing format and unused-variable warnings | acknowledged | 2026-11-20 | v1.69 |
+| deferred_items | 257.7/deferred-items.md: existing unused-variable warnings in source and test | acknowledged | 2026-11-20 | v1.69 |
+| deferred_items | 257.9/deferred-items.md: existing unused `resource` compiler warning | acknowledged | 2026-11-20 | v1.69 |
+| deferred_items | 252/deferred-items.md: Deferred Items  - The guarded host integration run still prints the existing ExMoney warning that automatic exchange-rate service startup is deprecated. It originates from the test runtime, is already tracked in `.planning/REQUIREMENTS.md` under preserved prior backlog, and is outside 252-04's source and acceptance scope. | acknowledged | 2026-11-04 | v1.68 |
+| requirement | `accrue_events.inserted_at` session-timezone dependence, found by Phase 250 research | resolved by [Quick task 261203-ggm](quick/261203-ggm-fix-event-timestamp-timezone-dependence/SUMMARY.md) for new writes after migration | 2026-12-03 | v1.67 |
 | deferred_items | 240/deferred-items.md: Admin asset build reports unavailable development Storybook CSS/JS asset paths while completing the package build successfully | acknowledged | 2026-10-10 | v1.64 |
 | deferred_items | 240/deferred-items.md: ExMoney reports deprecated automatic exchange-rate service startup during the Admin ExUnit suite | acknowledged | 2026-10-10 | v1.64 |
 | requirement | HOST-01..03 | Deferred at v1.60 override closeout | — | v1.60 |
@@ -602,8 +1161,8 @@ Active v1.59 clears the reopen rule through a concrete adopter requirement and e
 
 ## Session Continuity
 
-Last session: 2026-10-26T17:18:03.044Z
-Stopped at: Completed 251-07-PLAN.md
+Last session: 2026-12-05T21:16:29.181Z
+Stopped at: Phase 273 complete, ready to verify Phase 274
 Resume file: None
 
 229-20 outcome (commits 024eaeca, ddd9a137, c6677152):
@@ -733,4 +1292,6 @@ any published package. Closed -- no decision pending, no remediation warranted.
 
 ## Operator Next Steps
 
-- Start the next milestone with /gsd-new-milestone
+
+
+- Start the next milestone with $gsd-new-milestone

@@ -368,6 +368,7 @@ defmodule Accrue.Webhook.DunningCampaignKeyingTest do
       # Ledger: data carries source (bounded enum), no PII.
       assert [ledger] = ledger_events("dunning.recovered", sub.id)
       assert ledger.data["source"] == "stripe_native"
+      assert is_nil(ledger.data["mrr_value_cents"])
 
       # DAN-02 (Phase 144 Plan 02): the cleared anchor must be snapshotted onto
       # the ledger event BEFORE the clear_anchor write fires, so the DAN-01

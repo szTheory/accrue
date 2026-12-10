@@ -48,51 +48,40 @@ defmodule AccrueAdmin.PromotionCodeLiveTest do
     {:ok, promotion_code: promotion_code}
   end
 
-  test "D-02 D-14 D-15 D-16 D-17 renders promotion code summary-first read-only detail contract",
-       %{
-         conn: conn,
-         promotion_code: promotion_code
-       } do
+  test "shows code identity, status and terms ahead of a single linked coupon", %{
+    conn: conn,
+    promotion_code: promotion_code
+  } do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    assert {:ok, view, html} = live(conn, "/billing/promotion-codes/#{promotion_code.id}")
 
-    assert {:ok, _view, html} = live(conn, "/billing/promotion-codes/#{promotion_code.id}")
+    assert has_element?(view, ".ax-summary-card h1", "REFER15")
+    assert has_element?(view, ".ax-summary-card .ax-status-badge", "Active")
 
-    assert heading_count(html, "h1") == 1
-    assert data_attr_count(html, "data-ax-summary-list") == 1
-    assert data_attr_count(html, "data-ax-related-resources") == 1
-    assert data_attr_count(html, "data-ax-lazy-activity") == 1
-    assert data_attr_count(html, "data-ax-lazy-json") == 1
-    assert data_attr_count(html, "data-ax-action-band") == 0
-    assert data_attr_count(html, "data-ax-action-overflow-menu") == 0
+    assert has_element?(
+             view,
+             ".ax-summary-card [aria-label='Copy promotion code ID']",
+             "promo_referral"
+           )
 
-    assert html =~ "REFER15"
-    assert html =~ "Active state"
-    assert html =~ "Code"
-    assert html =~ "Parent coupon"
-    assert html =~ "Expiry"
-    assert html =~ "Redemption count"
-    assert html =~ "Redemption limit"
-    assert html =~ "Customer restriction"
-    assert html =~ Copy.promotion_code_section_navigate_heading()
-    assert html =~ "Referral coupon"
-    assert html =~ "/billing/coupons/"
-    assert html =~ "Open this section to load"
+    assert has_element?(view, ".ax-summary-card li", "0 redemptions")
+    assert has_element?(view, ".ax-summary-card li", "No expiry")
+    assert parent_coupon_heading(html) == "Coupon"
 
-    refute html =~ ~s(class="ax-kpi-grid")
+    document = Floki.parse_document!(html)
+    assert [link] = Floki.find(document, "a[href='/billing/coupons/#{promotion_code.coupon_id}']")
+    assert String.trim(Floki.text(link)) == "Referral coupon"
+
+    assert Floki.find(
+             document,
+             "[data-ax-summary-list], [data-ax-related-resources], [data-ax-lazy-activity], [data-ax-lazy-json]"
+           ) == []
+
     refute html =~ "campaign"
-    refute html =~ "processor"
-
-    assert major_band_order(html) == [
-             :summary_card,
-             :summary_list,
-             :drill_section,
-             :related_resources,
-             :lazy_activity,
-             :lazy_json
-           ]
+    refute html =~ "Customer restriction not recorded"
   end
 
-  test "promotion code detail identifies unrecorded limits and counts", %{conn: conn} do
+  test "shows a recorded redemption cap, including zero", %{conn: conn} do
     code =
       insert_promotion_code(nil, %{
         code: "INCOMPLETE",
@@ -104,9 +93,8 @@ defmodule AccrueAdmin.PromotionCodeLiveTest do
 
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
     assert {:ok, _view, html} = live(conn, "/billing/promotion-codes/#{code.id}")
-    assert html =~ "Limit not recorded"
-    assert html =~ "Redemption count"
-    assert html =~ "Customer restriction not recorded"
+    refute html =~ "Redemption limit not recorded"
+    assert html =~ "0 redemptions"
 
     zero_code =
       insert_promotion_code(nil, %{
@@ -118,91 +106,30 @@ defmodule AccrueAdmin.PromotionCodeLiveTest do
       })
 
     assert {:ok, _view, zero_html} = live(conn, "/billing/promotion-codes/#{zero_code.id}")
-    assert zero_html =~ "0 max"
+    assert zero_html =~ "Recorded as active"
+    assert zero_html =~ "0 of 0 redemptions"
   end
 
-  test "renders RelatedResources card with coupon link and events link", %{
-    conn: conn,
-    promotion_code: promotion_code
-  } do
+  test "shows a recorded customer restriction without exposing raw provider data", %{conn: conn} do
+    code =
+      insert_promotion_code(nil, %{
+        code: "CLINIC25",
+        processor_id: "promo_clinic",
+        data: %{"customer" => "cus_clinic", "other" => "internal-value"}
+      })
+
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    assert {:ok, view, html} = live(conn, "/billing/promotion-codes/#{code.id}")
 
-    assert {:ok, _view, html} = live(conn, "/billing/promotion-codes/#{promotion_code.id}")
+    assert has_element?(view, ".ax-summary-card p", "Restricted to customer")
 
-    # Related resources card must be present
-    assert html =~ ~s(class="ax-card ax-related ax-related-resources")
-    # Source coupon link in related resources
-    assert html =~ "/billing/coupons/#{promotion_code.coupon_id}"
-    # Events filtered by PromotionCode subject in related resources
-    assert html =~ "subject_type=PromotionCode"
-    assert html =~ "subject_id=#{promotion_code.id}"
-  end
+    assert has_element?(
+             view,
+             ".ax-summary-card .ax-id-badge-plain[data-clipboard-text='cus_clinic']",
+             "cus_clinic"
+           )
 
-  test "keeps activity collapsed until the operator opens the marker", %{
-    conn: conn,
-    promotion_code: promotion_code
-  } do
-    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
-
-    assert {:ok, view, html} = live(conn, "/billing/promotion-codes/#{promotion_code.id}")
-
-    assert html =~ "Open this section to load activity."
-    refute html =~ "This record has no recorded activity yet."
-
-    html = render_click(view, "load_activity", %{})
-
-    assert html =~ "This record has no recorded activity yet."
-    assert html =~ "Core details remain available above."
-  end
-
-  test "keeps raw promotion code payload collapsed until the operator opens the marker", %{
-    conn: conn,
-    promotion_code: promotion_code
-  } do
-    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
-
-    assert {:ok, view, html} = live(conn, "/billing/promotion-codes/#{promotion_code.id}")
-
-    assert html =~ Copy.promotion_code_json_payload_label()
-    refute html =~ "campaign"
-    refute html =~ "processor"
-
-    html = render_click(view, "load_raw_json", %{})
-
-    assert html =~ "campaign"
-    assert html =~ "processor"
-  end
-
-  test "renders Detail.summary_card hero not a hand-rolled page header", %{
-    conn: conn,
-    promotion_code: promotion_code
-  } do
-    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
-
-    assert {:ok, _view, html} = live(conn, "/billing/promotion-codes/#{promotion_code.id}")
-
-    # Detail.summary_card renders ax-summary-card — not a raw ax-page-header standalone element
-    assert html =~ "ax-summary-card"
-    # Title is rendered in the summary card
-    assert html =~ "REFER15"
-    # Eyebrow present (from promotion_code_detail_eyebrow)
-    assert html =~ Copy.promotion_code_detail_eyebrow()
-  end
-
-  test "renders parent coupon section in Detail.detail_section wrapper", %{
-    conn: conn,
-    promotion_code: promotion_code
-  } do
-    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
-
-    assert {:ok, _view, html} = live(conn, "/billing/promotion-codes/#{promotion_code.id}")
-
-    # Detail.detail_section renders ax-detail-section class
-    assert html =~ "ax-detail-section"
-    # Parent coupon navigate heading
-    assert html =~ Copy.promotion_code_section_navigate_heading()
-    # Parent coupon link
-    assert html =~ "Referral coupon"
+    refute html =~ "internal-value"
   end
 
   test "promotion code detail returns to its validated context and never substitutes another parent",
@@ -222,8 +149,7 @@ defmodule AccrueAdmin.PromotionCodeLiveTest do
     return_href =
       html
       |> Floki.parse_document!()
-      |> Floki.find("a")
-      |> Enum.find(&(Floki.text(&1) == "Back to promotion codes"))
+      |> Floki.find("nav.ax-breadcrumbs a")
       |> Floki.attribute("href")
       |> hd()
 
@@ -243,8 +169,10 @@ defmodule AccrueAdmin.PromotionCodeLiveTest do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
 
     assert {:ok, _view, html} = live(conn, "/billing/promotion-codes/#{code.id}")
+    assert parent_coupon_heading(html) == "Coupon"
     assert html =~ Copy.promotion_codes_coupon_none_label()
     refute html =~ ~s(href="/billing/coupons/)
+    refute html =~ "Navigate back to the discount definition"
   end
 
   test "breadcrumbs preserve active organization scope", %{
@@ -289,6 +217,33 @@ defmodule AccrueAdmin.PromotionCodeLiveTest do
       end
 
     assert flash["error"] != nil
+  end
+
+  test "redirects with flash when promotion_code id is malformed", %{conn: conn} do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    test_pid = self()
+
+    log =
+      ExUnit.CaptureLog.capture_log(fn ->
+        result =
+          try do
+            {:returned, live(conn, "/billing/promotion-codes/not-a-uuid")}
+          rescue
+            error -> {:raised, error}
+          end
+
+        send(test_pid, {:malformed_id_live_result, result})
+      end)
+
+    assert_receive {:malformed_id_live_result, result}
+
+    assert match?({:returned, {:error, {:redirect, _redirect_info}}}, result),
+           "expected a not-found redirect, got #{inspect(result)}; captured log: #{log}"
+
+    assert {:returned, {:error, {:redirect, redirect_info}}} = result
+    assert redirect_info.to =~ "/billing/promotion-codes"
+    assert redirect_info[:flash] != nil
+    refute log =~ "Ecto.Query.CastError"
   end
 
   test "detail read failure is distinct from not-found and retry restores code restrictions", %{
@@ -339,39 +294,11 @@ defmodule AccrueAdmin.PromotionCodeLiveTest do
     |> TestRepo.insert!()
   end
 
-  defp data_attr_count(html, attr) do
-    attr
-    |> Regex.escape()
-    |> then(&Regex.compile!("\\b" <> &1 <> "(?:\\s|=|>)"))
-    |> Regex.scan(html)
-    |> length()
-  end
-
-  defp heading_count(html, tag) do
-    tag
-    |> Regex.escape()
-    |> then(&Regex.compile!("<" <> &1 <> "\\b"))
-    |> Regex.scan(html)
-    |> length()
-  end
-
-  defp major_band_order(html) do
-    [
-      summary_card: ~s(class="ax-card ax-summary-card"),
-      summary_list: "data-ax-summary-list",
-      drill_section: ~s(class="ax-detail-section"),
-      related_resources: "data-ax-related-resources",
-      lazy_activity: "data-ax-lazy-activity",
-      lazy_json: "data-ax-lazy-json",
-      kpi_grid: ~s(class="ax-kpi-grid")
-    ]
-    |> Enum.flat_map(fn {band, marker} ->
-      case :binary.match(html, marker) do
-        :nomatch -> []
-        {position, _length} -> [{position, band}]
-      end
-    end)
-    |> Enum.sort()
-    |> Enum.map(fn {_position, band} -> band end)
+  defp parent_coupon_heading(html) do
+    html
+    |> Floki.parse_document!()
+    |> Floki.find("[data-ax-drill-section=parent-coupon] h2")
+    |> Floki.text()
+    |> String.trim()
   end
 end

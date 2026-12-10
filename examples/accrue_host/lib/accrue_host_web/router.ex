@@ -103,8 +103,7 @@ defmodule AccrueHostWeb.Router do
           @live_acceptance_hooks ++
             [
               {AccrueHostWeb.UserAuth, :require_authenticated},
-              {AccrueAdmin.AuthHook, :ensure_admin},
-              {AccrueAdmin.NavBadgeHook, :default}
+              {AccrueAdmin.AuthHook, :ensure_admin}
             ] do
         live("/__phase246/states", AccrueHostWeb.Phase246StatesLive, :index)
       end

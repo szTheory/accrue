@@ -10,6 +10,43 @@ defmodule AccrueAdmin.Components.Detail do
 
   use Phoenix.Component
 
+  alias AccrueAdmin.Components.{Breadcrumbs, Icon}
+
+  @doc "Links to the scoped list and preserves a distinct return destination."
+  attr(:list_label, :string, required: true)
+  attr(:list_path, :string, required: true)
+  attr(:title, :string, required: true)
+  attr(:return_path, :string, required: true)
+  attr(:return_label, :string, required: true)
+
+  def record_navigation(assigns) do
+    list_return? = URI.parse(assigns.return_path).path == URI.parse(assigns.list_path).path
+    assigns = assign(assigns, :list_return?, list_return?)
+
+    ~H"""
+    <Breadcrumbs.breadcrumbs items={[
+      %{label: @list_label, href: if(@list_return?, do: @return_path, else: @list_path)},
+      %{label: @title}
+    ]} />
+    <p :if={!@list_return?} class="ax-detail-back-link">
+      <a class="ax-link" href={@return_path}><%= @return_label %></a>
+    </p>
+    """
+  end
+
+  attr(:title, :string, required: true)
+  attr(:hint, :string, default: nil)
+
+  def disclosure_summary(assigns) do
+    ~H"""
+    <summary class="ax-record-disclosure-summary">
+      <span class="ax-detail-section-title"><%= @title %></span>
+      <span :if={@hint} class="ax-record-disclosure-hint"><%= @hint %></span>
+      <Icon.icon name={:chevron_down} size="sm" class="ax-record-disclosure-chevron" />
+    </summary>
+    """
+  end
+
   @doc """
   A titled section wrapper. Optional `:actions` slot renders on the right
   of the section header.
@@ -39,6 +76,7 @@ defmodule AccrueAdmin.Components.Detail do
   @doc """
   A label → value field list (two columns). `fields` is a list of
   `%{label: ..., value: ...}` maps; values may be strings or rendered content.
+  Set `:label_icon` to add a decorative icon beside a field label.
   Monetary/numeric values inherit tabular figures from the admin root.
   """
   attr(:fields, :list, required: true)
@@ -48,7 +86,7 @@ defmodule AccrueAdmin.Components.Detail do
     ~H"""
     <dl class={["ax-field-list", @class]}>
       <div :for={field <- @fields} class="ax-field">
-        <dt class="ax-field-label"><%= field.label %></dt>
+        <dt class={["ax-field-label", field[:label_icon] && "ax-field-label-with-icon"]}><Icon.icon :if={field[:label_icon]} name={field.label_icon} size="sm" /><%= field.label %></dt>
         <dd class="ax-field-value"><%= field.value %></dd>
       </div>
     </dl>
@@ -81,20 +119,30 @@ defmodule AccrueAdmin.Components.Detail do
             :if={row_action_href(row)}
             href={row_action_href(row)}
             class="ax-summary-list-action"
+            aria-label={row_action_context(row)}
           >
             <span><%= row_action_label(row) %></span>
-            <span :if={row_action_context(row)} class="ax-visually-hidden"><%= " " <> row_action_context(row) %></span>
+            <span
+              :if={row_action_context(row)}
+              class="ax-visually-hidden"
+              aria-hidden="true"
+            ><%= " " <> row_action_context(row) %></span>
           </a>
           <button
             :if={!row_action_href(row) and row_action_event(row)}
             type="button"
             class="ax-summary-list-action"
+            aria-label={row_action_context(row)}
             phx-click={row_action_event(row)}
             phx-target={row_action_target(row)}
             phx-value-action_type={row_action_value(row)}
           >
             <span><%= row_action_label(row) %></span>
-            <span :if={row_action_context(row)} class="ax-visually-hidden"><%= " " <> row_action_context(row) %></span>
+            <span
+              :if={row_action_context(row)}
+              class="ax-visually-hidden"
+              aria-hidden="true"
+            ><%= " " <> row_action_context(row) %></span>
           </button>
         </dd>
       </div>
@@ -103,27 +151,33 @@ defmodule AccrueAdmin.Components.Detail do
   end
 
   @doc """
-  Summary header for a detail page: an eyebrow + identifier title, an optional
-  status pill, and a primary-facts row, with an `:actions` slot on the right.
+  Record summary with optional status, facts, and actions. Record actions share
+  a row below the facts. Keep actions for individual fields in the facts or the
+  section they affect.
   """
   attr(:eyebrow, :string, default: nil)
   attr(:title, :string, required: true)
+  attr(:class, :any, default: nil)
+  attr(:actions_label, :string, default: "Record actions")
+  attr(:rest, :global)
   slot(:status)
   slot(:facts)
   slot(:actions)
 
   def summary_card(assigns) do
     ~H"""
-    <header class="ax-card ax-summary-card" data-component-group="detail-header-metadata-actions">
+    <header class={["ax-card ax-summary-card", @class]} data-component-group="detail-header-metadata-actions" {@rest}>
       <div class="ax-summary-main">
         <p :if={@eyebrow} class="ax-eyebrow"><%= @eyebrow %></p>
         <div class="ax-summary-title-row">
           <h1 class="ax-summary-title"><%= @title %></h1>
           <%= render_slot(@status) %>
         </div>
-        <div :if={@facts != []} class="ax-summary-facts"><%= render_slot(@facts) %></div>
       </div>
-      <div :if={@actions != []} class="ax-summary-actions"><%= render_slot(@actions) %></div>
+      <div :if={@facts != []} class="ax-summary-facts"><%= render_slot(@facts) %></div>
+      <div :if={@actions != []} class="ax-summary-actions" role="group" aria-label={@actions_label} data-ax-action-band>
+        <%= render_slot(@actions) %>
+      </div>
     </header>
     """
   end

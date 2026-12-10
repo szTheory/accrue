@@ -44,10 +44,14 @@ defmodule AccrueAdmin.BrandPlug do
     accent_hex = branding[:accent_color] || "#5D79F6"
 
     %{
+      profile: Keyword.get(branding, :profile),
       app_name: present_or(branding[:app_name], "Billing"),
       logo_url: present_or_nil(branding[:logo_url]),
       accent_hex: accent_hex,
       accent_contrast_hex: pick_contrast(accent_hex),
+      accent_strong_contrast_hex: pick_contrast(accent_strong_hex(accent_hex)),
+      accent_color_explicit?: Keyword.get(branding, :accent_color_explicit?, false),
+      logo_url_explicit?: Keyword.get(branding, :logo_url_explicit?, false),
       theme_forced?: theme_forced?
     }
   end
@@ -59,7 +63,42 @@ defmodule AccrueAdmin.BrandPlug do
   defp present_or(value, _fallback), do: value
 
   defp pick_contrast(hex) do
-    if relative_luminance(hex) > 0.45, do: "#111418", else: "#FFFFFF"
+    dark_ratio = contrast_ratio("#111418", hex)
+    light_ratio = contrast_ratio("#FFFFFF", hex)
+
+    if dark_ratio >= light_ratio, do: "#111418", else: "#FFFFFF"
+  end
+
+  defp accent_strong_hex(hex) do
+    [red, green, blue] =
+      hex
+      |> String.trim_leading("#")
+      |> expand_hex()
+      |> String.codepoints()
+      |> Enum.chunk_every(2)
+      |> Enum.map(fn [high, low] ->
+        <<value::8>> = Base.decode16!(high <> low, case: :mixed)
+        value
+      end)
+
+    [red, green, blue]
+    |> Enum.zip([10, 22, 64])
+    |> Enum.map_join(fn {channel, navy_channel} ->
+      channel
+      |> Kernel.*(0.7)
+      |> Kernel.+(navy_channel * 0.3)
+      |> round()
+      |> Integer.to_string(16)
+      |> String.pad_leading(2, "0")
+    end)
+    |> String.upcase()
+    |> then(&("#" <> &1))
+  end
+
+  defp contrast_ratio(foreground, background) do
+    lighter = max(relative_luminance(foreground), relative_luminance(background))
+    darker = min(relative_luminance(foreground), relative_luminance(background))
+    (lighter + 0.05) / (darker + 0.05)
   end
 
   defp relative_luminance("#" <> hex) do

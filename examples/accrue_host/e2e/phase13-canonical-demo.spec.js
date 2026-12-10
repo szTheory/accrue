@@ -185,14 +185,14 @@ test("@phase15-trust canonical first-run and admin replay walkthrough stays rele
     page,
     "/admin/webhooks/:id detail",
     () => page.goto(`/admin/webhooks/${fixture.webhook_id}`),
-    page.locator('[data-role="webhook-page-header"]').getByText("invoice.payment_failed", { exact: true })
+    page.locator('[data-role="webhook-page-header"] h1').getByText("Invoice payment failed", { exact: true })
   );
 
   expect(webhookElapsedMs).toBeGreaterThanOrEqual(0);
   await expect(page).toHaveURL(new RegExp(`/admin/webhooks/${fixture.webhook_id}$`));
   await assertResponsiveState(page, "webhook replay detail", [
     {
-      locator: page.locator('[data-role="webhook-page-header"]').getByText("invoice.payment_failed", { exact: true }),
+      locator: page.locator('[data-role="webhook-page-header"] h1').getByText("Invoice payment failed", { exact: true }),
       label: "webhook detail heading"
     },
     {
@@ -205,14 +205,13 @@ test("@phase15-trust canonical first-run and admin replay walkthrough stays rele
   await page.locator("[data-role='replay-single']").click();
   const replayConfirm = page.getByRole("dialog", { name: "Confirm webhook replay" });
   await expect(replayConfirm).toBeVisible({ timeout: 15_000 });
-  // Confirm copy is AccrueAdmin.Copy.Locked.single_replay_confirmation/2, which embeds the
-  // dynamic webhook id ("Replay webhook <id> for the active organization: ..."); match the
-  // stable explanatory tail so the assertion can't drift on the id or scope wording.
-  await expect(
-    replayConfirm.getByText(/This will requeue the webhook delivery and record an admin audit event/)
-  ).toBeVisible({
+  // The redesigned replay drawer states the effect in its description
+  // (AccrueAdmin.Copy webhook replay drawer description) and carries the webhook identity
+  // and scope as labelled facts, so assert the stable description plus the exact processor id.
+  await expect(replayConfirm.getByText("This queues another delivery attempt.")).toBeVisible({
     timeout: 15_000
   });
+  await expect(replayConfirm.getByText("evt_host_browser_replay", { exact: true })).toBeVisible();
   await replayConfirm.locator("[data-role='confirm-replay']").click();
   const stepUpDialog = page.getByRole("dialog", { name: "Step-up required" });
   await expect(stepUpDialog).toBeVisible({ timeout: 15_000 });
@@ -220,11 +219,10 @@ test("@phase15-trust canonical first-run and admin replay walkthrough stays rele
   await stepUpDialog.getByRole("button", { name: "Verify identity" }).click();
   await expect(stepUpDialog).toBeHidden({ timeout: 15_000 });
   await waitForLiveView(page);
-  await expect(
-    page
-      .getByText("Replay requested for the active organization.")
-      .or(page.getByText("Webhook replay requested."))
-  ).toBeVisible({ timeout: 15_000 });
+  // The replay outcome is the "Replay queued" notice (AccrueAdmin.Copy.webhook_replay_queued_notice/0).
+  await expect(page.locator(".ax-flash").getByText("Replay queued", { exact: true })).toBeVisible({
+    timeout: 15_000
+  });
 
   const auditElapsedMs = await measureVisibleTransition(
     page,

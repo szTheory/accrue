@@ -7,6 +7,7 @@ defmodule AccrueAdmin.Queries.Events do
 
   import Ecto.Query
 
+  alias Accrue.Billing.{Charge, Invoice}
   alias Accrue.Events.Event
   alias Accrue.Repo
   alias AccrueAdmin.OwnerScope
@@ -75,6 +76,7 @@ defmodule AccrueAdmin.Queries.Events do
         query
         |> organization_page(scope, limit)
         |> Behaviour.paginate(limit, @time_field)
+        |> annotate_billing_subject_availability(scope)
 
       _global_or_unscoped ->
         query
@@ -84,6 +86,7 @@ defmodule AccrueAdmin.Queries.Events do
         |> Repo.all()
         |> Enum.map(&Map.delete(&1, :data))
         |> Behaviour.paginate(limit, @time_field)
+        |> annotate_billing_subject_availability(owner_scope)
     end
   end
 
@@ -113,8 +116,9 @@ defmodule AccrueAdmin.Queries.Events do
     end
   end
 
-  def scoped_base_query(owner_scope) do
+  def scoped_base_query(owner_scope, filter \\ %{}) do
     Event
+    |> filter_query(filter)
     |> scope_query(owner_scope)
   end
 
@@ -155,6 +159,8 @@ defmodule AccrueAdmin.Queries.Events do
         Behaviour.normalize_string(
           Map.get(params, "subject_type") || Map.get(params, :subject_type)
         ),
+      subject_id:
+        Behaviour.normalize_string(Map.get(params, "subject_id") || Map.get(params, :subject_id)),
       source_webhook_event_id:
         Behaviour.normalize_string(
           Map.get(params, "source_webhook_event_id") ||
@@ -193,12 +199,22 @@ defmodule AccrueAdmin.Queries.Events do
       {:subject_type, subject_type}, query ->
         where(query, [event], event.subject_type == ^subject_type)
 
+      {:subject_id, subject_id}, query ->
+        where(query, [event], event.subject_id == ^subject_id)
+
       {:source_webhook_event_id, webhook_event_id}, query ->
         where(
           query,
           [event],
           event.caused_by_webhook_event_id == ^webhook_event_id or
             (event.subject_type == "WebhookEvent" and event.subject_id == ^webhook_event_id)
+        )
+
+      {:exclude_webhook_delivery_ids, ids}, query ->
+        where(
+          query,
+          [event],
+          is_nil(event.caused_by_webhook_event_id) or event.caused_by_webhook_event_id not in ^ids
         )
 
       {_unknown, _value}, query ->
@@ -225,6 +241,82 @@ defmodule AccrueAdmin.Queries.Events do
     |> Enum.sort(&newer_event?/2)
     |> Enum.take(Enum.max([limit + 1, 2]))
     |> Enum.map(&Map.delete(&1, :data))
+  end
+
+  defp annotate_billing_subject_availability({rows, next_cursor}, %OwnerScope{
+         mode: :organization
+       }) do
+    rows =
+      Enum.map(rows, fn
+        %{subject_type: "Invoice"} = row -> Map.put(row, :billing_subject_available?, true)
+        %{subject_type: "Charge"} = row -> Map.put(row, :billing_subject_available?, true)
+        row -> row
+      end)
+
+    {rows, next_cursor}
+  end
+
+  defp annotate_billing_subject_availability({rows, next_cursor}, _global_scope) do
+    invoice_ids = subject_ids(rows, "Invoice")
+    charge_ids = subject_ids(rows, "Charge")
+    available_invoice_ids = existing_record_ids(Invoice, invoice_ids)
+    available_charge_ids = existing_record_ids(Charge, charge_ids)
+
+    rows =
+      Enum.map(rows, fn
+        %{subject_type: "Invoice", subject_id: id} = row ->
+          Map.put(
+            row,
+            :billing_subject_available?,
+            subject_record_available?(available_invoice_ids, id)
+          )
+
+        %{subject_type: "Charge", subject_id: id} = row ->
+          Map.put(
+            row,
+            :billing_subject_available?,
+            subject_record_available?(available_charge_ids, id)
+          )
+
+        row ->
+          row
+      end)
+
+    {rows, next_cursor}
+  end
+
+  defp subject_ids(rows, subject_type) do
+    rows
+    |> Enum.filter(&(&1.subject_type == subject_type))
+    |> Enum.map(& &1.subject_id)
+    |> Enum.flat_map(fn
+      id when is_binary(id) ->
+        case Ecto.UUID.cast(id) do
+          {:ok, uuid} -> [uuid]
+          :error -> []
+        end
+
+      _id ->
+        []
+    end)
+    |> Enum.uniq()
+  end
+
+  defp subject_record_available?(available_ids, id) do
+    case Ecto.UUID.cast(id) do
+      {:ok, uuid} -> Map.has_key?(available_ids, uuid)
+      :error -> false
+    end
+  end
+
+  defp existing_record_ids(_queryable, []), do: %{}
+
+  defp existing_record_ids(queryable, ids) do
+    queryable
+    |> where([record], record.id in ^ids)
+    |> select([record], record.id)
+    |> Repo.all()
+    |> Map.new(&{&1, true})
   end
 
   defp select_event_rows(query) do

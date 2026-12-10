@@ -1,0 +1,34 @@
+{
+  "source_revision": "0805be49c3d4d66286ab6731ef5ccd576ae19a04",
+  "source_sha256": {
+    "lib/accrue_admin/live/subscriptions_live.ex": "5c52e4d24e4fdd5051b8ef3c0ebbdf5e038a7f6d94b5230a35fb672234b067ea",
+    "lib/accrue_admin/components/data_table.ex": "f00a6a4a24bbf4aaedb0a856d7d5a36e5045181c8b4f42cbffdf056a82189b11",
+    "assets/css/app.css": "c25539a83bd96123260061d4747027b66ac28aec35c0a7487436dec98d5f6ad3",
+    "priv/static/accrue_admin.css": "3c76116e30a3e0f8afb34c70be386c8486d2bea2657062a0be6a5354799a426b",
+    "e2e/subscription-history-phase2573.spec.js": "1821a3dd5e817c697f97932d05f6b3ce29e2501079acdf8d35304e78f8671750"
+  },
+  "captures": [
+    {
+      "path": "tmp/phase2575/before-20261115-01/subscription-history-phase-c3d67-coped-detail-return-aligned-chromium-desktop/subscription-presets-after-queue-light-1280x900.png",
+      "sha256": "8f719edb38238cd78f4a1c6c96de66ee61c1c96867c8a5ea356757d72547de07",
+      "route": "/billing/subscriptions?status=past_due%2Ccanceling",
+      "scenario": "phase191-matrix / at-risk Subscription queue and visible preset group",
+      "fixture_subscription_id": "19100000-0000-4000-8000-000000000010",
+      "fixture_customer_id": "19100000-0000-4000-8000-000000000001",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "theme": "light",
+      "zoom": 1,
+      "capture_mode": "element screenshot of #accrue-admin-shell",
+      "shell_box": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 900
+      }
+    }
+  ],
+  "claim": "matched mounted after screenshot of the visible Subscription preset group at the fixed Admin shell viewport"
+}

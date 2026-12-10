@@ -475,7 +475,11 @@ async function assertRepresentativeRoute(page, route) {
 
   if (route.category === "detail") {
     await expect(groupLocator(page, "detail-header-metadata-actions").first()).toBeVisible();
-    await expect(page.getByRole("heading", { name: /Invoice/i }).first()).toBeVisible();
+    const invoiceId = decodeURIComponent(route.path.split("/").filter(Boolean).at(-1));
+    // Primary identity is the human invoice number; the raw record ID is demoted to
+    // secondary, copyable detail and must not be the page heading.
+    await expect(page.locator("#main-content h1.ax-summary-title").first()).toHaveText("E2E-191-JPY-001");
+    await expect(page.getByRole("heading", { name: invoiceId, exact: true })).toHaveCount(0);
     return;
   }
 
@@ -490,19 +494,19 @@ async function assertRepresentativeRoute(page, route) {
         .map((node) => node.hasAttribute("data-ax-recovery-hero") ? "hero" :
           node.hasAttribute("data-ax-recovery-work-queue") ? "work-queue" : "supporting-funnel")
     );
+    // Phase 198: the work queue leads; the outcome metric pair (hero) follows it.
     expect(order, "Recovery overview keeps its three current zones in order").toEqual([
-      "hero", "work-queue", "supporting-funnel"
+      "work-queue", "hero", "supporting-funnel"
     ]);
     await expect(groupLocator(page, "tabs-subviews").first()).toBeVisible();
     return;
   }
 
   if (route.category === "overlay-path") {
-    // Webhook detail moved to the shared PageHeader with its own group id (e6f39cef, 247-04).
-    await expect(groupLocator(page, "webhook-detail-header").first()).toBeVisible();
+    await expect(groupLocator(page, "detail-header-metadata-actions").first()).toBeVisible();
     await expect(page.locator('[data-role="webhook-observed-status"]').first()).toBeVisible();
     await expect(page.locator('[data-role="replay-single"]').first()).toBeVisible();
-    await expect(page.getByText(/Queues another delivery attempt\. Queue acceptance does not confirm processing\.|Replay is unavailable/i).first()).toBeVisible();
+    await expect(page.locator('[data-role="webhook-page-header"]')).toContainText("Last error");
     return;
   }
 

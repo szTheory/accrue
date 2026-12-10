@@ -83,7 +83,7 @@ defmodule AccrueAdmin.ConnectAccountLiveTest do
 
     for label <- [
           "Last stored Stripe snapshot readiness",
-          "Owner",
+          "Local owner reference",
           "Country",
           "Charges enabled",
           "Payouts enabled",
@@ -100,12 +100,186 @@ defmodule AccrueAdmin.ConnectAccountLiveTest do
 
     assert html =~ "this page does not track when Stripe last reported them"
     assert html =~ "Platform fee policy"
-    assert html =~ "Unavailable"
+    assert html =~ "Unknown"
 
     assert has_element?(view, "[data-ax-primary-action]", "Edit platform fee override")
     refute has_element?(view, "form[phx-submit='save_override']")
     refute has_element?(view, "[data-role='save-override']")
     refute html =~ ~s(class="ax-kpi-grid")
+  end
+
+  test "stored readiness and local owner reference remain distinct from deauthorization", %{
+    conn: conn,
+    account: account
+  } do
+    account =
+      account
+      |> Account.changeset(%{
+        data: %{
+          "charges_enabled" => true,
+          "payouts_enabled" => true,
+          "details_submitted" => true
+        }
+      })
+      |> TestRepo.update!()
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    assert {:ok, _view, html} = live(conn, "/billing/connect/#{account.id}")
+
+    assert html =~ "Last stored Stripe snapshot readiness"
+    assert html =~ "Ready"
+    assert html =~ "Local owner reference"
+    assert html =~ "Team team_override"
+    assert html =~ "Local authorization"
+    assert html =~ "No local deauthorization recorded"
+  end
+
+  test "detail preserves unknown snapshot fields and reports local evidence ownership", %{} do
+    all_true = %{
+      "charges_enabled" => true,
+      "payouts_enabled" => true,
+      "details_submitted" => true
+    }
+
+    cases = [
+      {"acct_detail_all_true", all_true, "Ready", nil},
+      {"acct_detail_explicit_false", %{"charges_enabled" => false}, "Needs attention", nil},
+      {"acct_detail_mixed_unknown", %{"charges_enabled" => true}, "Unknown", nil},
+      {"acct_detail_all_missing", %{}, "Unknown", nil},
+      {
+        "acct_detail_deauthorized_all_true",
+        all_true,
+        "Ready",
+        ~U[2026-11-17 12:00:00Z]
+      }
+    ]
+
+    results =
+      Enum.map(cases, fn {stripe_account_id, data, _expected_readiness, deauthorized_at} ->
+        account =
+          insert_account(%{
+            stripe_account_id: stripe_account_id,
+            data: data,
+            deauthorized_at: deauthorized_at
+          })
+
+        conn =
+          Phoenix.ConnTest.init_test_session(Phoenix.ConnTest.build_conn(), admin_token: "admin")
+
+        assert {:ok, _view, html} = live(conn, "/billing/connect/#{account.id}")
+        document = Floki.parse_document!(html)
+
+        readiness_row =
+          document
+          |> Floki.find(".ax-summary-list-row")
+          |> Enum.find(fn row ->
+            row |> Floki.find("dt") |> Floki.text() |> String.trim() ==
+              "Last stored Stripe snapshot readiness"
+          end)
+
+        authorization_row =
+          document
+          |> Floki.find(".ax-summary-list-row")
+          |> Enum.find(fn row ->
+            row |> Floki.find("dt") |> Floki.text() |> String.trim() == "Local authorization"
+          end)
+
+        assert readiness_row
+        assert authorization_row
+
+        readiness_value =
+          readiness_row
+          |> Floki.find("dd.ax-summary-list-value")
+          |> List.first()
+          |> Floki.text()
+          |> String.trim()
+
+        authorization_value =
+          authorization_row
+          |> Floki.find("dd.ax-summary-list-value")
+          |> List.first()
+          |> Floki.text()
+          |> String.trim()
+
+        authorization_value =
+          if deauthorized_at do
+            assert String.starts_with?(authorization_value, "Local deauthorization recorded")
+            "Local deauthorization recorded"
+          else
+            authorization_value
+          end
+
+        {stripe_account_id, readiness_value, authorization_value, html}
+      end)
+
+    observed =
+      Enum.map(results, fn {stripe_account_id, readiness, authorization, _html} ->
+        {stripe_account_id, readiness, authorization}
+      end)
+
+    expected =
+      Enum.map(cases, fn {stripe_account_id, _data, expected_readiness, deauthorized_at} ->
+        expected_authorization =
+          if deauthorized_at,
+            do: "Local deauthorization recorded",
+            else: "No local deauthorization recorded"
+
+        {stripe_account_id, expected_readiness, expected_authorization}
+      end)
+
+    assert observed == expected
+
+    recovery_view_html = results |> List.last() |> elem(3)
+    assert recovery_view_html =~ "Missing values remain unknown."
+    assert recovery_view_html =~ "ask the team responsible for your Stripe integration"
+
+    recovery_copy = AccrueAdmin.Copy.Connect.connect_account_not_found()
+    assert recovery_copy =~ "host authorization"
+    assert recovery_copy =~ "integration owner"
+    assert recovery_copy =~ "stored Stripe evidence"
+  end
+
+  @tag :phase2574_connect_identity
+  test "long Stripe account ID stays escaped, labelled, and secondary to a neutral heading", %{
+    conn: conn
+  } do
+    stripe_account_id =
+      "acct_<script>phase256-connected-account" <>
+        String.duplicate("顧客🧾-", 8) <> "</script>"
+
+    account =
+      insert_account(%{
+        stripe_account_id: stripe_account_id,
+        owner_type: "Organization",
+        owner_id: "storybook-connected-accounts",
+        type: "express"
+      })
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    assert {:ok, _view, html} = live(conn, "/billing/connect/#{account.id}")
+    document = Floki.parse_document!(html)
+    summary_card = Floki.find(document, ".ax-summary-card") |> List.first()
+
+    assert summary_card
+    heading = Floki.find(summary_card, "h1.ax-summary-title") |> List.first()
+    assert String.trim(Floki.text(heading)) == "Connected account"
+
+    identity = Floki.find(summary_card, "[data-role='connect-account-identity']") |> List.first()
+    assert identity
+    assert Floki.text(identity) =~ "Stripe account ID"
+    assert Floki.text(identity) =~ stripe_account_id
+    assert Floki.find(identity, "script") == []
+
+    assert length(
+             Floki.find(
+               identity,
+               "[data-clipboard-text='#{stripe_account_id}'][data-clipboard-label='Stripe account ID'][aria-label='Copy Stripe account ID']"
+             )
+           ) == 1
+
+    assert Floki.text(summary_card) =~ "Organization storybook-connected-accounts"
+    assert Floki.text(summary_card) =~ "Local owner reference"
+    assert html =~ "No local deauthorization recorded"
   end
 
   test "renders RelatedResources card with events link", %{
@@ -138,7 +312,7 @@ defmodule AccrueAdmin.ConnectAccountLiveTest do
     assert html =~ "Default policy"
     assert html =~ "Account under review:"
     assert html =~ account.stripe_account_id
-    assert html =~ "Owner under review:"
+    assert html =~ "Local owner reference under review:"
     assert html =~ "Team team_override"
     assert html =~ "Remove local override; use the global default"
 
@@ -161,7 +335,7 @@ defmodule AccrueAdmin.ConnectAccountLiveTest do
     assert html =~ "Current local override:"
     assert html =~ "No override saved"
     assert html =~ "Proposed local override:"
-    assert html =~ "1.9% percent · 30 fixed"
+    assert html =~ "1.9%, 30 fixed"
 
     assert {:ok, expected_fee} =
              Accrue.Connect.platform_fee(Money.new(10_000, :usd),
@@ -191,7 +365,7 @@ defmodule AccrueAdmin.ConnectAccountLiveTest do
     html = render_submit(view, "step_up_submit", %{"code" => "123456"})
 
     assert html =~ "Platform fee override saved."
-    assert html =~ "1.9% percent"
+    assert html =~ "1.9%"
 
     updated = TestRepo.get!(Account, account.id)
     assert updated.data["platform_fee_override"] == %{"percent" => "1.9", "fixed_cents" => "30"}

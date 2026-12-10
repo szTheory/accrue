@@ -10,7 +10,11 @@ defmodule AccrueAdmin.Storybook.Components.Button do
 
   use PhoenixStorybook.Story, :component
 
+  alias AccrueAdmin.Storybook.PreviewSurface
+
   def function, do: &AccrueAdmin.Components.Button.button/1
+
+  def template, do: PreviewSurface.variation_template()
 
   def variations do
     if Code.ensure_loaded?(AccrueAdmin.Storybook.RegistryStory) do

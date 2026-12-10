@@ -6,6 +6,7 @@ const AxeBuilder = require("@axe-core/playwright").default;
 const {
   PHASE191_VIEWPORTS,
   assertNoStaleOverlayState,
+  assertNoHorizontalClip,
   assertRouteFocusAndScroll,
   phase191PageFlows,
   resolvePhase191Route,
@@ -26,6 +27,28 @@ const PAGE_FLOW_BASELINE_PATH = path.join(
 );
 const ADMIN_E2E_ORIGIN = `http://127.0.0.1:${process.env.ACCRUE_ADMIN_E2E_PORT || "4017"}`;
 const PHASE200_THEMES = Object.freeze(["light", "dark"]);
+const PHASE257_DETAIL_WIDTHS = Object.freeze([320, 321, 768, 1280]);
+const PHASE257_DETAIL_SURFACES = Object.freeze({
+  "customer-detail": {
+    identity: "#customer-record-id",
+    copyControls: ["#customer-record-id", "#customer-processor-id"],
+    action: "section[aria-label='Customer record sets'] a.ax-link",
+    evidence: "[data-ax-drill-section='access-entitlements'] > summary",
+  },
+  "subscription-detail": {
+    identity: "#subscription-summary-id",
+    copyControls: ["#subscription-summary-id"],
+    action: "[data-ax-action-band] button[data-ax-primary-action]",
+    evidence: "[data-ax-lazy-json] > summary",
+  },
+  "charge-detail": {
+    // The payment heading is the human label; its raw provider ID is the copyable identity.
+    identity: "#charge-provider-id",
+    copyControls: ["#charge-provider-id"],
+    action: "[data-ax-primary-action]",
+    evidence: "[data-role='payment-diagnostics'] > summary",
+  },
+});
 const PHASE200_THEME_CASES = Object.freeze([
   {
     name: "cookie wins over localStorage",
@@ -128,6 +151,264 @@ test.describe("Phase 200 page-flow final evidence", () => {
     expect(rows.every((row) => row.coverage_status === "covered")).toBe(true);
     expect(rows.every((row) => row.score >= 2)).toBe(true);
     expect(rows.every((row) => row.evidence_refs.length > 0)).toBe(true);
+  });
+
+  test("keeps customer, subscription, and payment detail facts inside narrow and embedded widths", async ({
+    page,
+    request,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "chromium-desktop", "bounded detail reflow scan runs once");
+    testInfo.setTimeout(180_000);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+
+    const fixtures = await seedPhase200Fixtures(request);
+    const routes = resolvePhase200PageFlowRoutes(fixtures);
+    const detailRoutes = routes.filter((route) => PHASE257_DETAIL_SURFACES[route.surface]);
+    expect(detailRoutes.map((route) => route.surface)).toEqual([
+      "customer-detail",
+      "subscription-detail",
+      "charge-detail",
+    ]);
+
+    for (const route of detailRoutes) {
+      const surface = PHASE257_DETAIL_SURFACES[route.surface];
+
+      for (const width of PHASE257_DETAIL_WIDTHS) {
+        await page.setViewportSize({ width, height: 900 });
+        await openPhase200Route(page, route.path);
+
+        for (const theme of PHASE200_THEMES) {
+          await setPhase191Theme(page, theme);
+          await assertNoHorizontalClip(page, "#main-content, main, .ax-page", `${route.surface} ${width}px ${theme}`);
+          await assertDetailContentFits(page, route.surface, surface, `${width}px ${theme}`);
+        }
+      }
+
+      for (const theme of PHASE200_THEMES) {
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await openPhase200Route(page, route.path);
+        await setPhase191Theme(page, theme);
+        await constrainDetailContent(page, 320);
+        await assertNoHorizontalClip(page, "#main-content, main, .ax-page", `${route.surface} embedded 320px ${theme}`);
+        await assertDetailContentFits(page, route.surface, surface, `embedded 320px ${theme}`);
+      }
+    }
+  });
+
+  test("keeps customer and subscription investigation answers ahead of secondary facts", async ({
+    page,
+    request,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "chromium-desktop", "investigation hierarchy proof runs once");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+
+    const fixtures = await seedPhase200Fixtures(request);
+    const customerPath = `/billing/customers/${fixtures.dashboard.customer_id}?tab=subscriptions`;
+    const subscriptionPath = `/billing/subscriptions/${fixtures.dashboard.subscription_id}`;
+
+    await openPhase200Route(page, customerPath);
+    const customer = page.locator(".ax-customer-detail-page");
+    const customerHero = customer.locator(".ax-summary-card");
+    const customerContext = customerHero.locator("[data-customer-context]");
+    await expect(customerContext).toContainText("Viewing scope");
+    await expect(customerContext).toContainText(/Billed owner\s+User\s+Human identity unavailable/);
+    await expect(customerContext).not.toContainText("Current Admin");
+    await expect(customerContext).not.toContainText(/[0-9a-f]{8}-[0-9a-f-]{27}/);
+    const recordDetails = customerHero.locator('[data-ax-drill-section="customer-record-details"]');
+    await expect(recordDetails).not.toHaveAttribute("open", "");
+    await expect(customer.locator("#customer-record-id")).not.toBeVisible();
+    const recordSummary = recordDetails.locator("summary");
+    await recordSummary.focus();
+    await expectVisibleKeyboardFocus(page, recordSummary, "customer record details disclosure");
+    await page.keyboard.press("Enter");
+    await expect(customer.locator("#customer-record-id")).toBeVisible();
+    await expect(recordDetails).toContainText("Current Admin");
+    const primaryGrid = await customerContext.locator(":scope > div").evaluateAll((fields) =>
+      fields.map((field) => ({ top: field.getBoundingClientRect().top, width: field.getBoundingClientRect().width }))
+    );
+    expect(primaryGrid).toHaveLength(2);
+    expect(Math.abs(primaryGrid[0].top - primaryGrid[1].top)).toBeLessThanOrEqual(1);
+    expect(Math.abs(primaryGrid[0].width - primaryGrid[1].width)).toBeLessThanOrEqual(1);
+
+    const customerOrder = await customer.evaluate((root) =>
+      [
+        root.querySelector(".ax-summary-card"),
+        root.querySelector(".ax-summary-list"),
+        root.querySelector('[aria-label="Customer peer record sets"]'),
+        root.querySelector('[aria-label="Customer record sets"]'),
+      ].map((element) => (element ? Array.from(root.querySelectorAll("*")).indexOf(element) : -1))
+    );
+    expect(customerOrder, "customer answer precedes peer tabs and the selected record list").not.toContain(-1);
+    expect(customerOrder).toEqual([...customerOrder].sort((left, right) => left - right));
+
+    await openPhase200Route(page, subscriptionPath);
+    const subscription = page.locator(".ax-subscription-detail-page");
+    const primaryFacts = subscription.locator(".ax-summary-list").first();
+    await expect(primaryFacts).toContainText("Current period ends");
+    await expect(primaryFacts).not.toContainText("Active authorization scope");
+    await expect(primaryFacts).not.toContainText("Billed owner");
+    await expect(subscription.locator(".ax-summary-card .ax-status-badge")).toBeVisible();
+    await expect(primaryFacts).not.toContainText("Provider status");
+    await expect(primaryFacts).not.toContainText("Subscription record ID");
+
+    const providerDetails = subscription.locator('[data-ax-drill-section="provider-record-details"]');
+    await expect(providerDetails).not.toHaveAttribute("open", "");
+    await expect(providerDetails.locator("summary")).toHaveAccessibleName("Billing and record details");
+    const subscriptionOrder = await subscription.evaluate((root) =>
+      [
+        root.querySelector(".ax-summary-card"),
+        root.querySelector(".ax-summary-list"),
+        root.querySelector("[data-ax-action-band]"),
+        root.querySelector('[data-ax-drill-section="provider-record-details"]'),
+      ].map((element) => (element ? Array.from(root.querySelectorAll("*")).indexOf(element) : -1))
+    );
+    expect(subscriptionOrder, "subscription answer and supported action precede provider details").not.toContain(-1);
+    expect(subscriptionOrder).toEqual([...subscriptionOrder].sort((left, right) => left - right));
+
+    const providerSummary = providerDetails.locator("summary");
+    await providerSummary.focus();
+    await expectVisibleKeyboardFocus(page, providerSummary, "provider details disclosure");
+    await page.keyboard.press("Enter");
+    await expect(providerDetails).toHaveAttribute("open", "");
+    await expect(providerDetails).toContainText(/User \(Human identity unavailable\)/);
+  });
+
+  test("ordinary business investigation names its billed organization and retains exact review context", async ({ page, request }) => {
+    await reset(request);
+    const fixture = await seedScenario(request, "customer-investigation");
+    const customerPath = `/billing/customers/${fixture.customer_id}?org=${fixture.organization.slug}&tab=subscriptions`;
+    await page.goto(`/__e2e__/login?scenario=customer-investigation&to=${encodeURIComponent(customerPath)}`);
+    await expect(page.locator("[data-phx-main]")).toHaveClass(/phx-connected/);
+    const context = page.locator("[data-customer-context]");
+    await expect(context).toContainText("Northstar Research");
+    await expect(context).toContainText("Organization");
+    await expect(context).not.toContainText("Human identity unavailable");
+    await expect(context).not.toContainText("e2e_admin");
+    await expect(page.locator(".ax-summary-card")).toContainText("billing@northstar-research.example");
+    await expect(page.locator(".ax-summary-list")).toContainText("4242");
+    await expect(page.locator(".ax-summary-list")).not.toContainText("unmapped");
+    await expect(page.locator(".ax-summary-list")).toContainText("active access grants");
+    await page.getByRole("link", { name: "View subscription sub_N8rQ4tY6mK2pL9", exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/subscriptions/${fixture.subscription_id}`));
+    await page.locator('[data-ax-drill-section="provider-record-details"] summary').click();
+    const ownerRow = page.locator(".ax-summary-list-row").filter({ has: page.locator("dt", { hasText: /^Billed owner$/ }) });
+    await expect(ownerRow).toContainText("Northstar Research");
+    await expect(ownerRow).not.toContainText("Human identity unavailable");
+    const renewal = page.locator(".ax-summary-list").first().locator(".ax-summary-list-row")
+      .filter({ has: page.locator("dt", { hasText: "Current period ends" }) });
+    const renewalDate = await renewal.locator("time[datetime]").getAttribute("datetime");
+    expect(Date.parse(renewalDate), "ordinary data has a future renewal at capture time").toBeGreaterThan(Date.now());
+    if (page.viewportSize().width >= 1280) {
+      await expect(page.locator("[data-ax-action-band] [data-ax-primary-action]").first(),
+        "supported next action is available in the first desktop scan").toBeInViewport({ ratio: 1 });
+    }
+    await page.locator('[data-ax-action-band] button[phx-value-action_type="cancel_at_period_end"]').click();
+    const drawer = page.locator("#subscription-action-drawer");
+    await drawer.locator('form button[type="submit"]').click();
+    await expect(page.locator("#subscription-action-confirm")).toBeVisible();
+    await expect(drawer).toContainText(fixture.subscription_id);
+    await drawer.locator('button[phx-click="cancel_pending_action"]').last().click();
+    await expect(drawer).not.toBeVisible();
+    await page.getByRole("link", { name: "Back to customer subscriptions", exact: true }).click();
+    await expect(context).toContainText("Northstar Research");
+    expect(new URL(page.url()).searchParams.get("org")).toBe(fixture.organization.slug);
+    await expect(page.locator('[aria-label="Customer record sets"]')).toContainText("Active");
+  });
+
+  test("customer peer tabs preserve the mounted view and URL history without document navigation", async ({ page, request }) => {
+    const fixtures = await seedPhase200Fixtures(request);
+    const returnTo = "/billing/customers?q=dashboard";
+    await openPhase200Route(page, `/billing/customers/${fixtures.dashboard.customer_id}?tab=subscriptions&return_to=${encodeURIComponent(returnTo)}`);
+    const liveRoot = page.locator("[data-phx-main]");
+    await expect(liveRoot).toHaveClass(/phx-connected/);
+    const liveId = await liveRoot.getAttribute("id");
+    await page.evaluate(() => { window.customerTabContinuity = "same-document"; });
+    const documentRequests = [];
+    page.on("request", (request) => {
+      if (request.isNavigationRequest() && request.frame() === page.mainFrame()) {
+        documentRequests.push(request.url());
+      }
+    });
+    const tabs = page.getByRole("navigation", { name: "Customer peer record sets" });
+    for (const [label, tab] of [["Invoices", "invoices"], ["Payments", "payments"], ["Subscriptions", "subscriptions"]]) {
+      const link = tabs.getByRole("link", { name: new RegExp(`^${label}`) });
+      await link.click();
+      await expect(link).toHaveAttribute("aria-current", "page");
+      await expect.poll(() => new URL(page.url()).searchParams.get("tab")).toBe(tab);
+      expect(new URL(page.url()).searchParams.get("return_to")).toBe(returnTo);
+      expect(await liveRoot.getAttribute("id")).toBe(liveId);
+      expect(await page.evaluate(() => window.customerTabContinuity)).toBe("same-document");
+    }
+    await page.goBack();
+    await expect(tabs.getByRole("link", { name: /^Payments/ })).toHaveAttribute("aria-current", "page");
+    await page.goForward();
+    await expect(tabs.getByRole("link", { name: /^Subscriptions/ })).toHaveAttribute("aria-current", "page");
+    expect(documentRequests).toEqual([]);
+    await page.reload();
+    await expect(tabs.getByRole("link", { name: /^Subscriptions/ })).toHaveAttribute("aria-current", "page");
+    expect(new URL(page.url()).searchParams.get("return_to")).toBe(returnTo);
+  });
+
+  test("preserves keyboard disclosure access and refund review dismissal focus", async ({ page, request }, testInfo) => {
+    test.skip(testInfo.project.name !== "chromium-desktop", "mounted review focus proof runs once");
+    testInfo.setTimeout(90_000);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+
+    const fixtures = await seedPhase200Fixtures(request);
+    const routes = resolvePhase200PageFlowRoutes(fixtures);
+    const customerRoute = routes.find((route) => route.surface === "customer-detail");
+    const paymentRoute = routes.find((route) => route.surface === "charge-detail");
+    expect(customerRoute).toBeDefined();
+    expect(paymentRoute).toBeDefined();
+
+    await openPhase200Route(page, customerRoute.path);
+    await page.locator('[data-ax-drill-section="customer-record-details"] > summary').click();
+    const recordId = page.locator("#customer-record-id");
+    const processorId = page.locator("#customer-processor-id");
+    await expect(recordId).toBeVisible();
+    await expect(processorId).toBeVisible();
+    await recordId.focus();
+    await page.keyboard.press("Tab");
+    await expect(processorId, "copy controls follow the record ID in reading order").toBeFocused();
+    await expectVisibleKeyboardFocus(page, processorId, "customer processor ID");
+
+    const customerEvidence = page.locator(PHASE257_DETAIL_SURFACES["customer-detail"].evidence);
+    await customerEvidence.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("[data-ax-drill-section='access-entitlements']")).toHaveAttribute("open", "");
+    await expectVisibleKeyboardFocus(page, customerEvidence, "customer evidence disclosure");
+
+    await openPhase200Route(page, paymentRoute.path);
+    const refundTrigger = page.locator("[data-ax-primary-action]").first();
+    await expect(refundTrigger).toBeVisible();
+    await refundTrigger.focus();
+    await expectVisibleKeyboardFocus(page, refundTrigger, "refund review trigger");
+    await page.keyboard.press("Enter");
+
+    const refundDrawer = page.locator("#charge-refund-drawer [data-ax-overlay-panel]");
+    await expect(refundDrawer).toBeVisible();
+    await expect(refundDrawer).toHaveAttribute("data-presentation", "modal");
+    const refundForm = refundDrawer.locator("[data-role='refund-form']");
+    const amountField = refundForm.locator("[name='amount']");
+    const prepareButton = refundForm.locator("[data-role='prepare-refund']");
+    await expect(amountField).toBeVisible();
+    await amountField.focus();
+    await page.keyboard.press("Tab");
+    await expect(prepareButton, "confirm action follows the refund amount").toBeFocused();
+    await expectVisibleKeyboardFocus(page, prepareButton, "refund confirmation");
+    await page.keyboard.press("Enter");
+
+    const verification = page.locator("#accrue-admin-step-up-dialog");
+    await expect(verification).toBeVisible();
+    await expect(verification).toContainText("Refund amount");
+
+    await page.keyboard.press("Escape");
+    await expect(verification).toBeHidden();
+
+    await page.keyboard.press("Escape");
+    await expect(refundDrawer).toBeHidden();
+    await expect(refundTrigger, "dismissal returns focus to the refund review trigger").toBeFocused();
+    await expect(page.locator("[data-ax-lazy-json]")).toHaveCount(1);
   });
 
   test("proves production accrue_theme boot without direct data-theme mutation", async ({ browser }, testInfo) => {
@@ -265,6 +546,101 @@ function baselineEvidenceRows(baselineRows, routes, scanRows) {
 async function openPhase200Route(page, target = "/billing") {
   await page.goto(`/__e2e__/login?to=${encodeURIComponent(target)}`);
   await expect(page.locator("#main-content, main").first(), `${target}: main content`).toBeVisible();
+}
+
+async function assertDetailContentFits(page, surfaceName, surface, label) {
+  const rootSelector = {
+    "customer-detail": ".ax-customer-detail-page",
+    "subscription-detail": ".ax-subscription-detail-page",
+    "charge-detail": ".ax-payment-page",
+  }[surfaceName];
+  const root = page.locator(rootSelector);
+  await expect(root, `${label}: ${surfaceName} root`).toBeVisible();
+  if (surfaceName === "customer-detail") {
+    const details = root.locator('[data-ax-drill-section="customer-record-details"]');
+    if (!(await details.evaluate((element) => element.open))) await details.locator("summary").click();
+  }
+  await expect(root.locator(surface.identity), `${label}: copyable record identity`).toBeVisible();
+  await expect(root.locator(surface.action).first(), `${label}: primary investigation action`).toBeVisible();
+  await expect(root.locator(surface.evidence), `${label}: named evidence disclosure`).toBeVisible();
+
+  const facts = await root.evaluate((element, copySelectors) => {
+    const rootRect = element.getBoundingClientRect();
+    const essential = [
+      ...element.querySelectorAll(
+        ".ax-summary-card, .ax-summary-list, .ax-summary-actions, [data-ax-drill-section] > summary, [data-ax-lazy-json] > summary"
+      ),
+    ];
+    const outside = essential
+      .filter((node) => {
+        const rect = node.getBoundingClientRect();
+        return rect.left < rootRect.left - 1 || rect.right > rootRect.right + 1;
+      })
+      .map((node) => ({ selector: node.className || node.tagName, left: node.getBoundingClientRect().left, right: node.getBoundingClientRect().right }));
+    const copyControls = copySelectors.map((selector) => element.querySelector(selector)).map((button) => ({
+      value: button?.getAttribute("data-clipboard-text"),
+      text: button?.querySelector(".ax-id-badge-text")?.textContent?.trim(),
+      visible: Boolean(button && button.getBoundingClientRect().width > 0),
+      scrollWidth: button?.scrollWidth || 0,
+      clientWidth: button?.clientWidth || 0,
+    }));
+    const wrapping = [...element.querySelectorAll(".ax-summary-title, .ax-summary-list-value, .ax-field-list, .ax-id-badge-text")]
+      .filter((node) => node.getBoundingClientRect().width > 0)
+      .map((node) => ({
+        selector: node.className || node.tagName,
+        whiteSpace: getComputedStyle(node).whiteSpace,
+        overflowWrap: getComputedStyle(node).overflowWrap,
+        scrollWidth: node.scrollWidth,
+        clientWidth: node.clientWidth,
+      }));
+
+    return { width: rootRect.width, outside, copyControls, wrapping };
+  }, surface.copyControls);
+
+  expect(facts.width, `${label}: detail area has available width`).toBeGreaterThan(0);
+  expect(facts.outside, `${label}: summary, actions, and disclosures stay in the detail area`).toEqual([]);
+  expect(facts.copyControls.length, `${label}: expected copyable IDs are present`).toBeGreaterThan(0);
+  for (const control of facts.copyControls) {
+    expect(control.value, `${label}: copyable ID control exists`).toBeTruthy();
+    expect(control.visible, `${label}: copyable ID remains visible`).toBe(true);
+    expect(control.text, `${label}: displayed ID remains exact`).toBe(control.value);
+    expect(control.scrollWidth, `${label}: copy button does not clip its ID`).toBeLessThanOrEqual(control.clientWidth + 1);
+  }
+
+  if (facts.width <= 400) {
+    expect(facts.wrapping.length, `${label}: text-bearing detail fields remain available`).toBeGreaterThan(0);
+    expect(
+      facts.wrapping.every((item) => item.whiteSpace !== "nowrap"),
+      `${label}: long facts and identifiers can wrap at narrow widths`
+    ).toBe(true);
+  }
+}
+
+async function constrainDetailContent(page, width) {
+  await page.locator("#main-content .ax-page").first().evaluate((element, inlineSize) => {
+    element.style.inlineSize = `${inlineSize}px`;
+    element.style.maxInlineSize = `${inlineSize}px`;
+    element.style.marginInlineStart = "0";
+  }, width);
+}
+
+async function expectVisibleKeyboardFocus(page, locator, label) {
+  const focus = await locator.evaluate((element) => {
+    const style = getComputedStyle(element);
+    const rect = element.getBoundingClientRect();
+    const outline = style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0;
+    const shadow = style.boxShadow !== "none";
+    const withinViewport =
+      rect.width > 0 &&
+      rect.height > 0 &&
+      rect.left >= -1 &&
+      rect.top >= -1 &&
+      rect.right <= window.innerWidth + 1 &&
+      rect.bottom <= window.innerHeight + 1;
+    return { outline, shadow, withinViewport };
+  });
+  expect(focus.outline || focus.shadow, `${label}: keyboard focus has a visible outline or ring`).toBe(true);
+  expect(focus.withinViewport, `${label}: focused control stays inside the viewport`).toBe(true);
 }
 
 async function assertProductionThemeBoot(context, themeCase) {

@@ -11,7 +11,7 @@ defmodule AccrueAdmin.Copy.PromotionCode do
     do:
       "Customer-facing codes that apply a coupon at checkout. Search by code, or open one to see its coupon and redemptions."
 
-  def promotion_codes_list_heading, do: "Find active codes"
+  def promotion_codes_list_heading, do: promotion_codes_breadcrumb_index()
 
   def promotion_codes_list_subtitle, do: "Review customer-facing codes tied to coupons."
 
@@ -28,7 +28,7 @@ defmodule AccrueAdmin.Copy.PromotionCode do
   def promotion_codes_list_filtered_empty_title, do: "No promotion codes match these filters."
 
   def promotion_codes_list_filtered_empty_body,
-    do: "Clear filters or adjust the search to see promotion codes."
+    do: "Try a different search or reset the filters."
 
   def promotion_codes_list_loading_label, do: "Loading promotion codes."
 
@@ -38,19 +38,19 @@ defmodule AccrueAdmin.Copy.PromotionCode do
 
   def promotion_codes_list_result_label_pair, do: {"promotion code", "promotion codes"}
 
-  def promotion_codes_index_kpi_section_aria_label, do: "Promotion code summary"
+  def promotion_codes_index_kpi_section_aria_label, do: "Catalog totals"
 
-  def promotion_codes_kpi_label_codes, do: "Codes"
+  def promotion_codes_kpi_label_codes, do: "All catalog promotion codes"
 
   def promotion_codes_kpi_meta_all_local_rows, do: "All local promotion code rows"
 
-  def promotion_codes_kpi_label_active, do: "Active"
+  def promotion_codes_kpi_label_active, do: "Codes marked active"
 
   def promotion_codes_kpi_inactive_suffix, do: " inactive"
 
   def promotion_codes_kpi_meta_activation_state, do: "Operator-visible activation state"
 
-  def promotion_codes_kpi_label_expiring, do: "Expiring"
+  def promotion_codes_kpi_label_expiring, do: "Codes with an expiry not in the past"
 
   def promotion_codes_kpi_redemptions_suffix, do: " redemptions"
 
@@ -99,7 +99,7 @@ defmodule AccrueAdmin.Copy.PromotionCode do
 
   def promotion_code_section_parent_coupon_eyebrow, do: "Parent coupon"
 
-  def promotion_code_section_navigate_heading, do: "Navigate back to the discount definition"
+  def promotion_code_section_navigate_heading, do: "Parent coupon"
 
   def promotion_code_redemption_boundaries_heading, do: "Redemption boundaries"
 
@@ -139,7 +139,7 @@ defmodule AccrueAdmin.Copy.PromotionCode do
 
   def promotion_codes_status_inactive, do: "Inactive"
 
-  def promotion_codes_status_active_expires_separator, do: "Active · expires "
+  def promotion_codes_status_active_expires_separator, do: "Active until "
 
   def promotion_code_redeem_by_no_expiry, do: "No expiry"
 
@@ -147,7 +147,7 @@ defmodule AccrueAdmin.Copy.PromotionCode do
 
   def promotion_code_kpi_meta_unlimited_cap, do: "Limit not recorded"
 
-  def promotion_code_status_unknown, do: "Activity state not recorded"
+  def promotion_code_status_unknown, do: "Status not recorded"
 
   def promotion_code_not_found,
     do:

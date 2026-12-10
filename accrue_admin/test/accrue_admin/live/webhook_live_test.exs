@@ -71,7 +71,13 @@ defmodule AccrueAdmin.WebhookLiveTest do
           Jason.encode!(%{
             "id" => "evt_detail",
             "type" => "invoice.payment_failed",
-            "data" => %{"object" => %{"customer" => "cus_123", "attempt_count" => 3}}
+            "data" => %{
+              "object" => %{
+                "customer" => "cus_123",
+                "attempt_count" => 3,
+                "note" => "顧客 <script>"
+              }
+            }
           }),
         data: %{"redacted" => true}
       })
@@ -91,6 +97,42 @@ defmodule AccrueAdmin.WebhookLiveTest do
     {:ok, webhook: webhook}
   end
 
+  test "connected webhook activity shows a completed attempt without reloading", %{
+    conn: conn,
+    webhook: webhook
+  } do
+    webhook = webhook |> Ecto.Changeset.change(status: :received) |> TestRepo.update!()
+    now = DateTime.utc_now()
+
+    job =
+      TestRepo.insert!(%Oban.Job{
+        state: "available",
+        queue: "accrue_webhooks",
+        worker: "Accrue.Webhook.DispatchWorker",
+        args: %{"webhook_event_id" => webhook.id},
+        attempt: 0,
+        max_attempts: 25,
+        inserted_at: now
+      })
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    {:ok, view, html} = live(conn, "/billing/webhooks/#{webhook.id}")
+    assert html =~ "Waiting to run"
+
+    webhook |> Ecto.Changeset.change(status: :succeeded, processed_at: now) |> TestRepo.update!()
+
+    job
+    |> Ecto.Changeset.change(state: "completed", attempt: 1, completed_at: now)
+    |> TestRepo.update!()
+
+    assert Enum.any?(1..60, fn _ ->
+             Process.sleep(50)
+             render(view) =~ "Completed"
+           end)
+
+    refute render(view) =~ "Waiting to run"
+  end
+
   test "D-12 D-13 D-14 D-15 D-16 D-17 renders replayable webhook detail contract", %{
     conn: conn,
     webhook: webhook
@@ -102,48 +144,66 @@ defmodule AccrueAdmin.WebhookLiveTest do
 
     assert heading_count(html, "h1") == 1
     assert has_element?(view, "[data-role='webhook-page-header']")
-    assert has_element?(view, "h1", webhook.processor_event_id)
+    assert has_element?(view, "h1", "Invoice payment failed")
     assert has_element?(view, "[aria-label='Breadcrumb'] a", "Webhooks")
-    assert has_element?(view, "[aria-label='Breadcrumb'] [aria-current='page']", "Webhook")
+
+    assert has_element?(
+             view,
+             "[aria-label='Breadcrumb'] [aria-current='page']",
+             "Webhook #{webhook.processor_event_id}"
+           )
+
     refute html =~ "Webhook inspector"
-    refute html =~ "Processor event ID"
     refute html =~ "Replay eligibility"
     refute html =~ "Dispatch / retry lifecycle"
     refute html =~ "Derived ledger rows"
-    assert data_attr_count(html, "data-ax-summary-list") == 1
     assert data_attr_count(html, "data-ax-action-band") == 1
     assert data_attr_count(html, "data-ax-primary-action") == 1
-    assert data_attr_count(html, "data-ax-related-resources") == 1
-    assert data_attr_count(html, "data-ax-lazy-activity") == 1
-    assert data_attr_count(html, "data-ax-lazy-json") == 1
-    assert length(Regex.scan(~r/phx-hook="PreserveDisclosure"/, html)) == 2
+    assert has_element?(view, "section[data-role='webhook-activity'] .ax-timeline-compact")
+    refute has_element?(view, "details section[data-role='webhook-activity']")
+    assert has_element?(view, "section#webhook-raw-payload h2", "Webhook payload")
+    assert has_element?(view, "#webhook-payload-raw-panel:not([hidden])")
 
-    assert length(
-             Floki.find(Floki.parse_document!(html), "details > summary.ax-disclosure-summary")
-           ) == 2
+    assert has_element?(view, "[data-role='webhook-page-header'] dt", "Endpoint")
+    assert has_element?(view, "[data-role='webhook-page-header'] dt", "Received")
+    refute has_element?(view, "[data-role='webhook-page-header'] dt", "Processed")
+    assert has_element?(view, ".ax-webhook-delivery-error", "processor timeout")
 
-    for label <- [
-          "Endpoint",
-          "Received / processed",
-          "Livemode",
-          "Failure"
-        ] do
-      assert html =~ label
-    end
+    assert has_element?(
+             view,
+             "[data-role='webhook-page-header'] [data-ax-primary-action]",
+             "Replay webhook"
+           )
 
-    assert html =~ "processor timeout"
     refute html =~ "data-role=\"webhook-payload\""
 
     assert has_element?(view, "[data-ax-primary-action]", "Replay webhook")
-
-    assert html =~
-             "Queues another delivery attempt. Queue acceptance does not confirm processing."
 
     refute has_element?(view, "[data-role='replay-confirm']")
 
     html = render_click(element(view, "[data-ax-primary-action]", "Replay webhook"))
 
     assert has_element?(view, "[data-ax-action-drawer-form][data-role='replay-confirm']")
+
+    assert has_element?(
+             view,
+             "[data-role='webhook-replay-processor-event-label']",
+             "Processor event ID"
+           )
+
+    assert has_element?(
+             view,
+             "[data-role='webhook-replay-processor-event-id']",
+             webhook.processor_event_id
+           )
+
+    assert has_element?(
+             view,
+             "[data-role='webhook-replay-delivery-label']",
+             "Webhook delivery ID"
+           )
+
+    assert has_element?(view, "[data-role='webhook-replay-delivery-id']", webhook.id)
     assert html =~ "Confirm replay"
     assert html =~ "Cancel replay"
     assert length(Regex.scan(~r/Cancel replay/, html)) == 2
@@ -185,11 +245,9 @@ defmodule AccrueAdmin.WebhookLiveTest do
   } do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
 
-    assert {:ok, view, html} = live(conn, "/billing/webhooks/#{webhook.id}")
+    assert {:ok, _view, html} = live(conn, "/billing/webhooks/#{webhook.id}")
 
-    # UX-03: one page shell; summary rows replace the old KPI band.
     assert Regex.scan(~r/class="ax-page"/, html) |> length() == 1
-    assert html =~ "data-ax-summary-list"
     refute html =~ "ax-kpi-grid"
 
     refute html =~ "Signature verification passed"
@@ -198,17 +256,126 @@ defmodule AccrueAdmin.WebhookLiveTest do
     assert html =~ "invoice.payment_failed"
     assert [_ | _] = Floki.find(Floki.parse_document!(html), "[data-time-display]")
 
-    activity_html = render_click(element(view, "[data-ax-lazy-activity]"))
-    assert activity_html =~ "Webhook attempt history"
-    assert activity_html =~ "Derived event count"
-    assert activity_html =~ "Attempts"
-    assert activity_html =~ "data-time-display"
-    assert length(Floki.find(Floki.parse_document!(activity_html), "[data-time-display]")) >= 2
-    assert activity_html =~ "Attempt 3/25"
-    assert activity_html =~ "/billing/events?source_webhook_event_id=#{webhook.id}"
+    activity =
+      html
+      |> Floki.parse_document!()
+      |> Floki.find("[data-role='webhook-activity']")
 
-    html = render_click(element(view, "[data-ax-lazy-json]"))
+    assert Floki.text(activity) =~ "Attempt 3 of 25"
+
+    assert [
+             event_timestamp,
+             "2026-04-15T10:03:00.000000Z"
+           ] =
+             Floki.attribute(
+               activity,
+               ".ax-timeline-header [data-time-show-zone='false']",
+               "data-iso"
+             )
+
+    assert DateTime.compare(
+             elem(DateTime.from_iso8601(event_timestamp), 1),
+             ~U[2026-04-15 10:03:00Z]
+           ) == :gt
+
+    refute html =~ "View all related audit events"
+
     assert html =~ "cus_123"
+    assert html =~ "顧客 &lt;script&gt;"
+    refute html =~ "<script>"
+  end
+
+  @tag :phase2578_identity_contract
+  test "D-04 D-05 shows the heading and exact processor event identity", %{
+    conn: conn,
+    webhook: webhook
+  } do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+
+    assert {:ok, view, html} = live(conn, "/billing/webhooks/#{webhook.id}")
+
+    assert has_element?(view, "h1", "Invoice payment failed")
+    assert has_element?(view, "[data-role='webhook-processor-event-label']", "Event ID")
+
+    processor_button =
+      html
+      |> Floki.parse_document!()
+      |> Floki.find("[data-role='webhook-processor-event-id']")
+      |> hd()
+
+    assert Floki.attribute(processor_button, "type") == ["button"]
+
+    assert Floki.attribute(processor_button, "data-clipboard-text") == [
+             webhook.processor_event_id
+           ]
+
+    assert Floki.attribute(processor_button, "data-clipboard-label") == ["Stripe event ID"]
+    assert Floki.attribute(processor_button, "class") == ["ax-id-badge ax-id-badge-plain"]
+    assert Floki.find(processor_button, "svg") == []
+    assert html =~ "Copy Stripe event ID"
+
+    refute has_element?(view, "details > summary", "Record details")
+  end
+
+  test "unknown processor uses a generic copy label for its exact event identity", %{
+    conn: conn,
+    webhook: webhook
+  } do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    unknown_processor_webhook = %{webhook | processor: "unlisted"}
+
+    Application.put_env(:accrue_admin, :webhook_detail_fun, fn requested_id, _scope ->
+      if requested_id == to_string(webhook.id) do
+        {:ok, unknown_processor_webhook, [], []}
+      else
+        :not_found
+      end
+    end)
+
+    assert {:ok, _view, html} = live(conn, "/billing/webhooks/#{webhook.id}")
+
+    [button] =
+      html
+      |> Floki.parse_document!()
+      |> Floki.find("[data-role='webhook-processor-event-id']")
+
+    assert Floki.attribute(button, "data-clipboard-text") == [webhook.processor_event_id]
+    assert Floki.attribute(button, "data-clipboard-label") == ["Processor event ID"]
+    assert Floki.attribute(button, "aria-label") == ["Copy Processor event ID"]
+  end
+
+  @tag :phase2578_identity_contract
+  test "D-04 keeps a missing processor event ID unavailable instead of substituting delivery ID",
+       %{
+         conn: conn,
+         webhook: webhook
+       } do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    unavailable_webhook = %{webhook | processor_event_id: nil}
+
+    Application.put_env(:accrue_admin, :webhook_detail_fun, fn requested_id, _scope ->
+      if requested_id == to_string(webhook.id) do
+        {:ok, unavailable_webhook, [], []}
+      else
+        :not_found
+      end
+    end)
+
+    assert {:ok, view, html} = live(conn, "/billing/webhooks/#{webhook.id}")
+
+    assert has_element?(view, "h1", "Invoice payment failed")
+    assert has_element?(view, "[aria-current='page']", "Webhook #{webhook.id}")
+
+    assert has_element?(
+             view,
+             "[data-role='webhook-processor-event-unavailable']",
+             "Event ID unavailable"
+           )
+
+    refute has_element?(view, "[data-role='webhook-processor-event-id']")
+
+    refute html =~
+             ~s(data-clipboard-text="#{webhook.id}" data-clipboard-label="Webhook delivery ID")
   end
 
   test "related activity shares event meaning and discloses exact evidence and destination", %{
@@ -229,33 +396,40 @@ defmodule AccrueAdmin.WebhookLiveTest do
 
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
 
-    assert {:ok, view, html} = live(conn, "/billing/webhooks/#{webhook.id}")
-    assert html =~ "Dead"
-
-    html = render_click(element(view, "[data-ax-lazy-activity]"))
+    assert {:ok, _view, html} = live(conn, "/billing/webhooks/#{webhook.id}")
+    assert html =~ "Retries exhausted"
 
     event_item =
       html
       |> Floki.parse_fragment!()
-      |> Floki.find("[aria-label='Derived events'] .ax-timeline-item")
-      |> Enum.find(&(Floki.text(&1) =~ "event ##{event.id}"))
+      |> Floki.find("[data-role='webhook-activity'] .ax-timeline-item")
+      |> Enum.find(
+        &(Floki.attribute(&1, "a.ax-timeline-link", "href") == ["/billing/events/#{event.id}"])
+      )
 
-    assert html =~ "Webhook attempt history"
-    assert html =~ "Derived events"
     assert Floki.text(event_item) =~ "Customer updated"
-    assert Floki.text(event_item) =~ "Inspect event evidence"
-    assert Floki.text(event_item) =~ "Stored event key: customer.updated"
-    assert Floki.text(event_item) =~ "Event ID: #{event.id}"
-    assert Floki.text(event_item) =~ "Webhook delivery ID: #{webhook.id}"
-    assert Floki.text(event_item) =~ "Recorded: #{DateTime.to_iso8601(event.inserted_at)}"
+    assert Floki.text(event_item) =~ "Audit event details"
+    assert Floki.text(Floki.find(event_item, ".ax-field-list")) =~ "customer.updated"
+
+    [json] =
+      Floki.attribute(
+        event_item,
+        "button[aria-label='Copy audit event json']",
+        "data-clipboard-text"
+      )
+
+    evidence = Jason.decode!(json)
+    assert evidence["id"] == event.id
+    assert evidence["caused_by_webhook_event_id"] == webhook.id
+    assert evidence["inserted_at"] == DateTime.to_iso8601(event.inserted_at)
 
     event_link =
       Floki.find(event_item, "a.ax-timeline-link")
 
     assert Floki.text(event_link) |> String.trim() == "Open event"
     assert Floki.attribute(event_link, "href") == ["/billing/events/#{event.id}"]
-    assert html =~ "Attempt 3/25"
-    assert html =~ "Dead"
+    assert html =~ "Attempt 3 of 25"
+    assert html =~ "Retries exhausted"
   end
 
   test "empty webhook activity has one truthful empty state", %{
@@ -269,19 +443,16 @@ defmodule AccrueAdmin.WebhookLiveTest do
       })
 
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
-    assert {:ok, view, html} = live(conn, "/billing/webhooks/#{webhook.id}")
+    assert {:ok, view, _html} = live(conn, "/billing/webhooks/#{webhook.id}")
 
-    assert html =~
-             "Open Activity to review processing attempts and linked billing events."
+    assert has_element?(
+             view,
+             "[data-role='webhook-activity'] .ax-timeline-empty",
+             "No activity has been recorded for this webhook."
+           )
 
-    html = render_click(element(view, "[data-ax-lazy-activity]"))
-
-    assert html =~
-             "No dispatch attempts or derived billing events are recorded for this webhook yet."
-
-    refute html =~ "No dispatch attempts recorded yet"
-    refute html =~ "No derived event rows linked to this webhook yet"
-    refute html =~ "Inspect event evidence"
+    refute has_element?(view, "[data-role='webhook-activity'] .ax-timeline-item")
+    refute has_element?(view, "[data-role='webhook-activity'] a")
   end
 
   test "multiple derived activity rows retain each label, evidence, and event destination", %{
@@ -311,13 +482,13 @@ defmodule AccrueAdmin.WebhookLiveTest do
       })
 
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
-    assert {:ok, view, _html} = live(conn, "/billing/webhooks/#{webhook.id}")
-    html = render_click(element(view, "[data-ax-lazy-activity]"))
+    assert {:ok, _view, html} = live(conn, "/billing/webhooks/#{webhook.id}")
 
     rows =
       html
       |> Floki.parse_fragment!()
-      |> Floki.find("[aria-label='Derived events'] .ax-timeline-item")
+      |> Floki.find("[data-role='webhook-activity'] .ax-timeline-item")
+      |> Enum.filter(&(Floki.find(&1, "a.ax-timeline-link") != []))
 
     assert length(rows) == 3
 
@@ -325,32 +496,34 @@ defmodule AccrueAdmin.WebhookLiveTest do
           {first_event, "Customer updated"},
           {second_event, "Customer record updated locally"}
         ] do
-      row = Enum.find(rows, &(Floki.text(&1) =~ "event ##{event.id}"))
+      row =
+        Enum.find(
+          rows,
+          &(Floki.attribute(&1, "a.ax-timeline-link", "href") == ["/billing/events/#{event.id}"])
+        )
+
       assert row
       assert Floki.text(row) =~ label
-      assert Floki.text(row) =~ "Stored event key: #{event.type}"
+      assert Floki.text(Floki.find(row, ".ax-field-list")) =~ event.type
 
       assert Floki.attribute(Floki.find(row, "a.ax-timeline-link"), "href") ==
                ["/billing/events/#{event.id}"]
     end
   end
 
-  test "WebhookLive Related card renders event links pointing to /events/:id", %{
+  test "Webhook Activity links to related audit events", %{
     conn: conn,
     webhook: webhook
   } do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
 
-    assert {:ok, _view, html} = live(conn, "/billing/webhooks/#{webhook.id}")
-
-    # Related card is rendered (ax-related section)
-    assert html =~ "ax-related"
-    # Contains a link to the derived event at /events/:id
-    # The event was created in setup with caused_by_webhook_event_id = webhook.id
+    assert {:ok, view, html} = live(conn, "/billing/webhooks/#{webhook.id}")
     assert html =~ "/billing/events/"
+    assert has_element?(view, "[data-role='webhook-activity'] a.ax-timeline-link", "Open event")
+    refute has_element?(view, "[data-role='webhook-activity'] a", "View all related audit events")
   end
 
-  test "in-scope replay uses the exact confirmation and success copy", %{conn: conn} do
+  test "in-scope replay identifies the target and explains queue acceptance", %{conn: conn} do
     conn =
       conn
       |> Phoenix.ConnTest.init_test_session(
@@ -391,14 +564,40 @@ defmodule AccrueAdmin.WebhookLiveTest do
 
     html = render_click(element(view, "[data-ax-primary-action]", "Replay webhook"))
 
-    assert html =~
-             "This will requeue the webhook delivery and record an admin audit event. Confirm replay."
+    assert has_element?(
+             view,
+             "[data-role='webhook-replay-processor-event-id']",
+             "evt_scope_confirm"
+           )
+
+    assert has_element?(view, "[data-role='webhook-replay-delivery-id']", webhook.id)
+
+    assert has_element?(
+             view,
+             "[data-role='webhook-replay-scope']",
+             "Organization allowed-org"
+           )
+
+    assert html =~ Copy.webhook_replay_consequence()
+
+    assert has_element?(
+             view,
+             "[data-role='replay-confirm']",
+             "You may need to verify your identity."
+           )
 
     html = render_click(element(view, "[data-ax-action-drawer-confirm]", "Confirm replay"))
     assert html =~ Copy.step_up_title()
 
     html = render_submit(view, "step_up_submit", %{"code" => "123456"})
-    assert html =~ "Replay requested for the active organization."
+    assert html =~ "Check Webhook activity for the next delivery attempt."
+    assert has_element?(view, ".ax-flash", "Replay queued")
+
+    assert has_element?(
+             view,
+             "[data-role='webhook-activity'] .ax-timeline-item",
+             "Delivery queued"
+           )
   end
 
   test "single replay rechecks current status after fresh step-up", %{
@@ -634,6 +833,15 @@ defmodule AccrueAdmin.WebhookLiveTest do
     Application.put_env(:accrue_admin, :phase238_read_failure_fixture, :webhook_detail)
     html = render_click(view, "retry_read", %{})
 
+    assert has_element?(view, "[aria-current='page']", "Webhook #{webhook.id}")
+    assert heading_count(html, "h1") == 1
+
+    assert has_element?(
+             view,
+             "[data-role='webhook-unavailable'] h1",
+             "Webhook history unavailable"
+           )
+
     assert html =~ ~s(data-role="webhook-unavailable")
     assert html =~ "Webhook history unavailable"
     assert html =~ "Retry read"
@@ -647,7 +855,7 @@ defmodule AccrueAdmin.WebhookLiveTest do
     refute html =~ ~s(data-role="webhook-unavailable")
   end
 
-  test "forensic payload section uses Detail.detail_section not hand-rolled ax-card", %{
+  test "shows the stored webhook JSON inline with alternate tree view and copy", %{
     conn: conn,
     webhook: webhook
   } do
@@ -657,13 +865,11 @@ defmodule AccrueAdmin.WebhookLiveTest do
 
     # Detail.detail_section renders ax-detail-section class
     assert html =~ "ax-detail-section"
-    assert html =~ "data-ax-lazy-json"
-    assert html =~ "Raw payload"
-    # Endpoint and processed fields should appear via detail_field_list
-    assert html =~ "Endpoint"
-    assert html =~ "Processed"
+    refute html =~ "data-ax-lazy-json"
+    assert html =~ "Webhook payload"
+    assert has_element?(view, "[data-role='webhook-page-header'] dt", "Endpoint")
+    assert has_element?(view, "[data-role='webhook-page-header'] dt", "Received")
 
-    html = render_click(element(view, "[data-ax-lazy-json]"))
     assert html =~ "webhook-payload"
     assert html =~ "evt_detail"
 
@@ -671,11 +877,11 @@ defmodule AccrueAdmin.WebhookLiveTest do
     tabs = Floki.find(document, "#webhook-payload [role=tab]")
     assert Enum.map(tabs, &(Floki.text(&1) |> String.trim())) == ["Tree", "Raw"]
 
-    tree_tab = Floki.find(document, "#webhook-payload-tree-tab") |> hd()
-    assert Floki.attribute(tree_tab, "aria-selected") == ["true"]
+    raw_tab = Floki.find(document, "#webhook-payload-raw-tab") |> hd()
+    assert Floki.attribute(raw_tab, "aria-selected") == ["true"]
 
     raw_panel = Floki.find(document, "#webhook-payload-raw-panel") |> hd()
-    assert Floki.attribute(raw_panel, "hidden") == [""]
+    assert Floki.attribute(raw_panel, "hidden") == []
 
     copy_button = Floki.find(document, "#webhook-payload-copy") |> hd()
     assert Floki.attribute(copy_button, "role") == []
@@ -683,22 +889,6 @@ defmodule AccrueAdmin.WebhookLiveTest do
     assert Floki.attribute(copy_button, "data-clipboard-text") == [
              Jason.encode!(Jason.decode!(webhook.raw_body), pretty: true)
            ]
-  end
-
-  test "keeps activity feed path and lazy Activity marker in DETAIL layout", %{
-    conn: conn,
-    webhook: webhook
-  } do
-    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
-
-    assert {:ok, view, html} = live(conn, "/billing/webhooks/#{webhook.id}")
-
-    assert html =~ "data-ax-lazy-activity"
-
-    html = render_click(element(view, "[data-ax-lazy-activity]"))
-    assert html =~ "Webhook attempt history"
-    assert html =~ "Derived events"
-    assert html =~ "/billing/events?source_webhook_event_id=#{webhook.id}"
   end
 
   test "webhook loader distinguishes in-scope, out-of-scope, and ambiguous ownership" do
@@ -968,9 +1158,9 @@ defmodule AccrueAdmin.WebhookLiveTest do
 
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
 
-    # The page must render without crashing; it falls back to the :data field
-    assert {:ok, _view, html} = live(conn, "/billing/webhooks/#{webhook.id}")
-    assert html =~ "invoice.payment_failed"
+    assert {:ok, view, html} = live(conn, "/billing/webhooks/#{webhook.id}")
+    assert has_element?(view, "#webhook-payload", "invoice.payment_failed")
+    assert html =~ "evt_invalid_utf8"
   end
 
   defp insert_webhook(attrs) do

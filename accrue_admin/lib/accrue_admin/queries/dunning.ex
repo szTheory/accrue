@@ -172,16 +172,38 @@ defmodule AccrueAdmin.Queries.Dunning do
   end
 
   defp group_by_recovery_currency(query) do
-    from(event in query,
-      group_by: [event.type, fragment("?->>'currency'", event.data)],
+    amount_rows =
+      from(event in query,
+        select: %{
+          type: event.type,
+          currency: fragment("?->>'currency'", event.data),
+          raw_amount: fragment("?->>'mrr_value_cents'", event.data),
+          amount_supported:
+            fragment(
+              """
+              CASE
+                WHEN jsonb_typeof(?->'mrr_value_cents') = 'number' THEN
+                  (?->>'mrr_value_cents') ~ '^(-[0-9]+|[0-9]+)$'
+                  AND (?->>'mrr_value_cents')::numeric BETWEEN -2147483648 AND 2147483647
+                ELSE FALSE
+              END
+              """,
+              event.data,
+              event.data,
+              event.data
+            )
+        }
+      )
+
+    from(amount in subquery(amount_rows),
+      group_by: [amount.type, amount.currency],
       select:
-        {event.type, fragment("?->>'currency'", event.data),
-         sum(
-           fragment(
-             "CASE WHEN jsonb_typeof((?->'mrr_value_cents')) = 'number' THEN (?->>'mrr_value_cents')::integer ELSE NULL END",
-             event.data,
-             event.data
-           )
+        {amount.type, amount.currency,
+         fragment(
+           "CASE WHEN bool_and(?) THEN sum(CASE WHEN ? THEN (?::integer) ELSE NULL END) ELSE NULL END",
+           amount.amount_supported,
+           amount.amount_supported,
+           amount.raw_amount
          )}
     )
   end

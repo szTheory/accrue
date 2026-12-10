@@ -12,9 +12,9 @@ defmodule AccrueAdmin.Live.EventsLive do
     DataTable,
     EventIcon,
     FilterChipBar,
+    FlashGroup,
     IdBadge,
     PageHeader,
-    StatStrip,
     Timestamp
   }
 
@@ -51,11 +51,21 @@ defmodule AccrueAdmin.Live.EventsLive do
 
   @impl true
   def handle_event("data_table_filter", params, socket) do
+    patch_options = AccrueAdmin.DataTableNav.filter_patch_options(params)
+
+    filter_params =
+      params
+      |> Map.drop(["_target", "_csrf_token"])
+      |> Map.reject(fn {key, _value} ->
+        is_binary(key) and String.starts_with?(key, "_unused_")
+      end)
+
     {:noreply,
      AccrueAdmin.DataTableNav.patch_with_filters(
        socket,
        socket.assigns.table_path,
-       Map.drop(params, ["_target", "_csrf_token"])
+       filter_params,
+       patch_options
      )}
   end
 
@@ -73,74 +83,51 @@ defmodule AccrueAdmin.Live.EventsLive do
 
   @impl true
   def render(assigns) do
+    assigns =
+      assigns
+      |> assign_new(:storybook_dom_id_suffix, fn -> "" end)
+      |> assign_new(:storybook_static_preview?, fn -> false end)
+      |> assign(:events_dom_id, "events" <> (assigns[:storybook_dom_id_suffix] || ""))
+
     ~H"""
     <AppShell.app_shell
       brand={@brand}
       current_path={@current_path}
+      dom_id_suffix={@storybook_dom_id_suffix}
+      global_search_id={assigns[:storybook_global_search_id] || "global-search"}
       mount_path={@admin_mount_path}
       page_title={@page_title}
       theme={@theme}
       current_owner_scope={assigns[:current_owner_scope]}
       active_organization_name={@active_organization_name}
     >
-      <section class="ax-page">
-        <PageHeader.page_header
-          breadcrumb_group="Audit"
-          breadcrumbs={[
-            %{label: Copy.billing_events_breadcrumb_events()}
-          ]}
-          title={Copy.events_list_heading()}
+      <section class="ax-page ax-event-list-page">
+        <.page_header {assigns} />
+
+        <FlashGroup.notice
+          :if={@summary == :unavailable}
+          kind={:warning}
+          role="alert"
+          title="Event summary unavailable"
+          message="The event history summary could not be loaded. Current evidence may be incomplete."
+          data-role="event-summary-unavailable"
         >
-          <:description>
-            <p class="ax-body"><%= Copy.events_list_subtitle() %></p>
-          </:description>
-
-          <:stat_strip>
-            <StatStrip.stat_strip label={Copy.billing_events_kpi_section_aria_label()}>
-              <:stat
-                label={Copy.billing_events_kpi_label_ledger_rows()}
-                value={summary_value(@summary, :total_count)}
-              />
-              <:stat
-                label={Copy.billing_events_kpi_label_webhook_sourced()}
-                value={summary_value(@summary, :webhook_linked_count)}
-              />
-              <:stat
-                label={Copy.billing_events_kpi_label_last_24h()}
-                value={summary_value(@summary, :last_day_count)}
-              />
-            </StatStrip.stat_strip>
-          </:stat_strip>
-
-          <:filter_toolbar>
-            <DataTable.filter_toolbar
-              id="events"
-              filter_fields={event_filter_fields()}
-              filter_params={filter_params(@params)}
-              path={@table_path}
-              clear_href={clear_all_href(@params, @table_path)}
-              clear_visible={filter_active?(@params)}
-              clear_label="Reset filters"
-            />
-          </:filter_toolbar>
-        </PageHeader.page_header>
-
-        <div :if={@summary == :unavailable} class="ax-card ax-data-table-unavailable" data-role="event-summary-unavailable" role="alert">
-          <p class="ax-heading">Event summary unavailable</p>
-          <p class="ax-body">The event history summary could not be loaded. Current evidence may be incomplete.</p>
-          <button type="button" phx-click="retry_summary" class="ax-button ax-button-secondary" data-role="retry-event-summary">
-            Retry summary
-          </button>
-        </div>
+          <:actions>
+            <button type="button" phx-click={if !@storybook_static_preview?, do: "retry_summary"} disabled={@storybook_static_preview?} class="ax-button ax-button-secondary ax-button-sm" data-role="retry-event-summary">
+              Retry summary
+            </button>
+          </:actions>
+        </FlashGroup.notice>
 
         <.live_component
           module={DataTable}
-          id="events"
-          query_module={Events}
+          id={@events_dom_id}
+          query_module={assigns[:storybook_query_module] || Events}
           current_owner_scope={@current_owner_scope}
           path={@table_path}
           params={@params}
-          list_id="events"
+          list_id={@events_dom_id}
+          static_preview?={@storybook_static_preview?}
           list_state={list_state(@params)}
           empty_reason={empty_reason(@params, @summary)}
           loading_fixture={phase197_loading_fixture?(@params)}
@@ -148,31 +135,36 @@ defmodule AccrueAdmin.Live.EventsLive do
           render_filter_toolbar={false}
           empty_action_label="Reset filters"
           clear_href={clear_all_href(@params, @table_path)}
+          unavailable_action_label="Retry read"
           row_label={Copy.events_list_result_label_pair()}
           filter_submit_label={Copy.billing_events_apply_filters()}
-          unavailable_copy="Event history could not be loaded. Current results are not a complete history. Retry the read."
+          unavailable_copy="Event history is unavailable, so these results are incomplete. Retry the read to refresh them."
           partial_load_copy="More event history could not be loaded. The rows shown are incomplete. Retry to continue."
           columns={[
             %{
               id: :type,
               label: Copy.billing_events_table_column_event(),
-              render: fn row -> event_cell(row, @admin_mount_path, @current_owner_scope, @params, :table) end
+              render: fn row -> event_cell(row, @admin_mount_path, @current_owner_scope, @params, :table, @storybook_dom_id_suffix) end
             },
             %{
               label: Copy.billing_events_table_column_subject(),
-              render: fn row -> subject_cell(row, @admin_mount_path, @current_owner_scope, :table) end
+              render: fn row ->
+                subject_cell(row, @admin_mount_path, @current_owner_scope, @params, :table, @storybook_dom_id_suffix)
+              end
             },
-            %{label: Copy.billing_events_table_column_when(), render: &when_summary(&1, :table)},
+            %{label: Copy.billing_events_table_column_when(), render: &when_summary(&1, :table, @storybook_dom_id_suffix)},
             %{label: Copy.billing_events_table_column_actor(), render: &actor_summary/1},
             %{label: Copy.billing_events_table_column_webhook_source(), render: &webhook_source_summary(&1, @admin_mount_path, @current_owner_scope)}
           ]}
-          card_title={&event_cell(&1, @admin_mount_path, @current_owner_scope, @params, :card)}
+          card_title={&event_cell(&1, @admin_mount_path, @current_owner_scope, @params, :card, @storybook_dom_id_suffix)}
           card_fields={[
             %{
               label: Copy.billing_events_table_column_subject(),
-              render: fn row -> subject_cell(row, @admin_mount_path, @current_owner_scope, :card) end
+              render: fn row ->
+                subject_cell(row, @admin_mount_path, @current_owner_scope, @params, :card, @storybook_dom_id_suffix)
+              end
             },
-            %{label: Copy.billing_events_table_column_when(), render: &when_summary(&1, :card)},
+            %{label: Copy.billing_events_table_column_when(), render: &when_summary(&1, :card, @storybook_dom_id_suffix)},
             %{label: Copy.billing_events_table_column_actor(), render: &actor_summary/1},
             %{label: Copy.billing_events_table_column_webhook_source(), render: &webhook_source_summary(&1, @admin_mount_path, @current_owner_scope)}
           ]}
@@ -183,18 +175,47 @@ defmodule AccrueAdmin.Live.EventsLive do
           filtered_empty_copy={empty_copy(@params, @summary)}
         >
           <:list_status :let={status}>
-            <FilterChipBar.filter_chip_bar
-              items={event_lens_chips(@params, @table_path)}
-              label="Event view"
-              compact={true}
-              result_count={status.visible_count}
-              result_label={Copy.events_list_result_label_pair()}
-              clear_all_label={Copy.data_table_clear_filters_label()}
-            />
+            <.event_filter_results count={status.result_count} />
           </:list_status>
         </.live_component>
       </section>
     </AppShell.app_shell>
+    """
+  end
+
+  attr(:id, :string, required: true)
+  attr(:path, :string, required: true)
+  attr(:params, :map, default: %{})
+  attr(:static_preview?, :boolean, default: false)
+  attr(:filters_open, :boolean, default: nil)
+  attr(:summary, :any, default: nil)
+
+  def event_filters(assigns) do
+    ~H"""
+    <DataTable.filter_toolbar
+      id={@id}
+      compact
+      static_preview?={@static_preview?}
+      filters_open={@filters_open}
+      filter_fields={event_filter_fields()}
+      filter_params={filter_params(@params)}
+      path={@path}
+      preserve_params={Map.take(@params, ["view"])}
+      clear_href={clear_all_href(@params, @path)}
+      clear_visible={filter_active?(@params)}
+    >
+      <:primary_controls>
+        <DataTable.view_filter label="Event view" items={event_views(@params, @path, @summary)} static_preview?={@static_preview?} />
+      </:primary_controls>
+    </DataTable.filter_toolbar>
+    """
+  end
+
+  attr(:count, :integer, required: true)
+
+  def event_filter_results(assigns) do
+    ~H"""
+    <FilterChipBar.result_count count={@count} labels={Copy.events_list_result_label_pair()} />
     """
   end
 
@@ -214,38 +235,19 @@ defmodule AccrueAdmin.Live.EventsLive do
   defp event_summary(owner_scope) do
     try do
       raise_fixture_read_failure!(:events_summary)
-      day_ago = DateTime.add(DateTime.utc_now(), -86_400, :second)
       base_query = Events.scoped_base_query(owner_scope)
 
       %{
         total_count: Repo.aggregate(base_query, :count, :id),
-        webhook_linked_count:
-          base_query
-          |> where(
-            [event],
-            not is_nil(event.caused_by_webhook_event_id) or event.subject_type == "WebhookEvent"
-          )
-          |> Repo.aggregate(:count, :id),
         admin_count:
           base_query
           |> where([event], event.actor_type == "admin")
-          |> Repo.aggregate(:count, :id),
-        last_day_count:
-          base_query
-          |> where([event], event.inserted_at >= ^day_ago)
-          |> Repo.aggregate(:count, :id),
-        unique_subject_types:
-          base_query
-          |> select([event], count(fragment("distinct ?", event.subject_type)))
-          |> Repo.one()
+          |> Repo.aggregate(:count, :id)
       }
     rescue
       _error in DBConnection.ConnectionError -> :unavailable
     end
   end
-
-  defp summary_value(:unavailable, _key), do: "Unavailable"
-  defp summary_value(summary, key), do: summary |> Map.fetch!(key) |> Integer.to_string()
 
   defp raise_fixture_read_failure!(source) do
     if Application.get_env(:accrue_admin, :env) == :test and
@@ -258,8 +260,9 @@ defmodule AccrueAdmin.Live.EventsLive do
     [
       %{
         id: :q,
-        label: "Search events",
-        placeholder: "Event type, record ID, or person ID"
+        type: :search,
+        label: "Search",
+        placeholder: "Event type or record ID"
       },
       %{id: :type, label: Copy.billing_events_filter_label_event_type(), secondary: true},
       %{
@@ -286,6 +289,7 @@ defmodule AccrueAdmin.Live.EventsLive do
       %{
         id: :source_webhook_event_id,
         label: "Linked webhook ID",
+        placeholder: "evt_…",
         secondary: true
       }
     ]
@@ -298,76 +302,29 @@ defmodule AccrueAdmin.Live.EventsLive do
     |> Map.new(fn {key, value} -> {to_string(key), to_string(value)} end)
   end
 
-  defp event_lens_chips(params, table_path) do
+  defp event_views(params, table_path, summary) do
+    counts = if is_map(summary), do: summary, else: %{}
     admin_active? = Map.get(params, "actor_type") == "admin"
-    clear_href = clear_all_href(params, table_path)
-
-    filter_chips =
-      params
-      |> filter_params()
-      |> Enum.reject(fn {key, value} -> key == "actor_type" and value == "admin" end)
-      |> Enum.map(fn {key, value} ->
-        %{
-          id: String.to_atom(key),
-          label: filter_chip_label(key),
-          value: filter_chip_value(key, value),
-          tone: :slate,
-          active: true,
-          remove_href:
-            AccrueAdmin.DataTableNav.merge_query(table_path, %{
-              key => nil,
-              "cursor" => nil,
-              "phase197_state" => nil
-            })
-        }
-      end)
 
     [
       %{
-        id: :all_ledger,
-        label: Copy.events_list_all_lens_label(),
-        tone: if(filter_active?(params), do: :slate, else: :cobalt),
-        active: true,
-        href: if(filter_active?(params), do: clear_href)
+        label: Copy.counted_filter_label(Copy.events_list_all_lens_label(), counts[:total_count]),
+        current: not admin_active?,
+        href: clear_all_href(params, table_path)
       },
       %{
-        id: :admin_changes,
-        label: Copy.events_list_admin_changes_label(),
-        tone: if(admin_active?, do: :cobalt, else: :slate),
-        active: true,
+        label:
+          Copy.counted_filter_label(Copy.events_list_admin_changes_label(), counts[:admin_count]),
+        current: admin_active?,
         href:
-          if admin_active? do
-            nil
-          else
-            AccrueAdmin.DataTableNav.merge_query(table_path, %{
-              "actor_type" => "admin",
-              "cursor" => nil,
-              "phase197_state" => nil
-            })
-          end,
-        remove_href:
-          if admin_active? do
-            AccrueAdmin.DataTableNav.merge_query(table_path, %{
-              "actor_type" => nil,
-              "cursor" => nil,
-              "phase197_state" => nil
-            })
-          end
+          AccrueAdmin.DataTableNav.merge_query(table_path, %{
+            "actor_type" => "admin",
+            "cursor" => nil,
+            "phase197_state" => nil
+          })
       }
-    ] ++ filter_chips
+    ]
   end
-
-  defp filter_chip_label("q"), do: "Search"
-  defp filter_chip_label("type"), do: Copy.billing_events_filter_label_event_type()
-  defp filter_chip_label("actor_type"), do: Copy.billing_events_filter_label_actor_type()
-  defp filter_chip_label("subject_type"), do: Copy.billing_events_filter_label_subject_type()
-
-  defp filter_chip_label("source_webhook_event_id"),
-    do: Copy.billing_events_filter_label_source_webhook_id()
-
-  defp filter_chip_label(key), do: humanize(key)
-
-  defp filter_chip_value(_key, value), do: value
 
   defp clear_all_href(_params, table_path) do
     AccrueAdmin.DataTableNav.merge_query(table_path, %{
@@ -376,6 +333,7 @@ defmodule AccrueAdmin.Live.EventsLive do
       "type" => nil,
       "actor_type" => nil,
       "subject_type" => nil,
+      "subject_id" => nil,
       "source_webhook_event_id" => nil,
       "cursor" => nil,
       "phase197_state" => nil
@@ -433,35 +391,49 @@ defmodule AccrueAdmin.Live.EventsLive do
       Map.get(params, "phase197_state") == "loading-skeleton"
   end
 
-  defp subject_cell(row, mount_path, owner_scope, surface) do
-    label =
+  defp subject_cell(row, mount_path, owner_scope, params, surface, id_suffix) do
+    record_label =
       case row.subject_type do
         "Charge" -> "Payment"
         "WebhookEvent" -> "Webhook"
         other -> other || "Record"
       end
 
+    action_label =
+      case row.subject_type do
+        "Invoice" -> "View invoice"
+        "Charge" -> "View payment"
+        _ -> record_label
+      end
+
+    href = subject_href(row, mount_path, owner_scope, params)
+    primary_action? = href && row.subject_type in ["Invoice", "Charge"]
+
+    copy_label = String.downcase(record_label)
+
     assigns = %{
-      label: label,
+      label: if(href, do: action_label, else: record_label),
       value: row.subject_id,
-      href: subject_href(row, mount_path, owner_scope),
-      id: "event-record-#{surface}-#{row.id}"
+      copy_label: copy_label,
+      href: href,
+      primary_action?: primary_action?,
+      id: "event-record-#{surface}-#{row.id}#{id_suffix}"
     }
 
     ~H"""
     <DataTable.identity_cell layout="inline">
       <:primary>
-        <a :if={@href} href={@href} class="ax-link"><%= @label %></a>
+        <a :if={@href} href={@href} class={if(@primary_action?, do: "ax-link ax-billing-subject-action", else: "ax-link")}><%= @label %></a>
         <span :if={!@href}><%= @label %></span>
       </:primary>
       <:secondary :if={@value}>
-        <IdBadge.id_badge id={@id} id_value={@value} label={"Copy #{String.downcase(@label)} ID"} copy_label={String.downcase(@label) <> " ID"} variant="plain" />
+        <IdBadge.id_badge id={@id} id_value={@value} label={"Copy #{@copy_label} ID"} copy_label={@copy_label <> " ID"} variant="plain" />
       </:secondary>
     </DataTable.identity_cell>
     """
   end
 
-  defp event_cell(row, mount_path, owner_scope, params, presentation) do
+  defp event_cell(row, mount_path, owner_scope, params, presentation, id_suffix) do
     label = Copy.billing_event_label(row.type)
     key = row.type
     list_return = scoped_events_return(mount_path, owner_scope, params)
@@ -473,7 +445,7 @@ defmodule AccrueAdmin.Live.EventsLive do
       href: href,
       label: label,
       badge_id:
-        "ax-id-badge-event-type-#{row.id}#{if presentation == :card, do: "-card", else: ""}",
+        "ax-id-badge-event-type-#{row.id}#{if presentation == :card, do: "-card", else: ""}#{id_suffix}",
       event_key: key
     }
 
@@ -498,35 +470,48 @@ defmodule AccrueAdmin.Live.EventsLive do
     ScopedPath.return_destination(mount_path, raw, owner_scope, nil, "/events").path
   end
 
-  defp subject_href(%{subject_type: "Customer", subject_id: id}, mount_path, scope),
+  defp subject_href(%{subject_type: "Customer", subject_id: id}, mount_path, scope, _params),
     do: ScopedPath.build(mount_path, "/customers/#{id}", scope)
 
-  defp subject_href(%{subject_type: "Subscription", subject_id: id}, mount_path, scope),
+  defp subject_href(%{subject_type: "Subscription", subject_id: id}, mount_path, scope, _params),
     do: ScopedPath.build(mount_path, "/subscriptions/#{id}", scope)
 
-  defp subject_href(%{subject_type: "Invoice", subject_id: id}, mount_path, scope),
-    do: ScopedPath.build(mount_path, "/invoices/#{id}", scope)
+  defp subject_href(
+         %{subject_type: "Invoice", subject_id: id} = row,
+         mount_path,
+         scope,
+         params
+       )
+       when is_binary(id) do
+    if Map.get(row, :billing_subject_available?) do
+      return_to = scoped_events_return(mount_path, scope, params)
+      ScopedPath.build(mount_path, "/invoices/#{id}", scope, %{"return_to" => return_to})
+    end
+  end
 
-  defp subject_href(%{subject_type: "Charge", subject_id: id}, mount_path, scope),
-    do: ScopedPath.build(mount_path, "/payments/#{id}", scope)
+  defp subject_href(
+         %{subject_type: "Charge", subject_id: id} = row,
+         mount_path,
+         scope,
+         params
+       )
+       when is_binary(id) do
+    if Map.get(row, :billing_subject_available?) do
+      return_to = scoped_events_return(mount_path, scope, params)
+      ScopedPath.build(mount_path, "/payments/#{id}", scope, %{"return_to" => return_to})
+    end
+  end
 
-  defp subject_href(%{subject_type: "WebhookEvent", subject_id: id}, mount_path, scope),
+  defp subject_href(%{subject_type: "WebhookEvent", subject_id: id}, mount_path, scope, _params),
     do: ScopedPath.build(mount_path, "/webhooks/#{id}", scope)
 
-  defp subject_href(_row, _mount_path, _scope), do: nil
+  defp subject_href(_row, _mount_path, _scope, _params), do: nil
 
   defp actor_summary(row) do
-    label =
-      case row.actor_type do
-        "system" -> "App"
-        "oban" -> "Background job"
-        "admin" -> "Admin"
-        "webhook" -> "Webhook"
-        nil -> "Unavailable"
-        other -> humanize(other)
-      end
-
-    assigns = %{label: label, value: row.actor_id}
+    assigns = %{
+      label: Copy.billing_event_actor_label(row.actor_type),
+      value: row.actor_id
+    }
 
     ~H"""
     <span title={@value}><%= @label %></span>
@@ -560,28 +545,39 @@ defmodule AccrueAdmin.Live.EventsLive do
     """
   end
 
-  defp when_summary(%{inserted_at: %DateTime{} = value} = row, surface) do
-    assigns = %{value: value, id: "event-row-timestamp-#{surface}-#{row.id}"}
+  defp when_summary(%{inserted_at: %DateTime{} = value} = row, surface, id_suffix) do
+    assigns = %{value: value, id: "event-row-timestamp-#{surface}-#{row.id}#{id_suffix}"}
 
     ~H"""
     <Timestamp.timestamp value={@value} id={@id} />
     """
   end
 
-  defp when_summary(_row, _surface), do: Copy.billing_events_when_unknown()
-
-  defp humanize(value) when is_atom(value), do: value |> Atom.to_string() |> humanize()
-
-  defp humanize(value) when is_binary(value) do
-    value
-    |> String.replace("_", " ")
-    |> String.split()
-    |> Enum.map_join(" ", &String.capitalize/1)
-  end
+  defp when_summary(_row, _surface, _id_suffix), do: Copy.billing_events_when_unknown()
 
   defp admin_path(admin, suffix), do: (admin["mount_path"] || "/billing") <> suffix
 
   defp default_brand do
     %{app_name: "Billing", logo_url: nil, accent_hex: "#5D79F6", accent_contrast_hex: "#FAFBFC"}
+  end
+
+  @doc false
+  def page_header(assigns) do
+    ~H"""
+    <PageHeader.page_header
+      title={Copy.events_list_heading()}
+    >
+
+      <:filter_toolbar>
+        <.event_filters
+          id={@events_dom_id}
+          path={@table_path}
+          params={@params}
+          static_preview?={@storybook_static_preview?}
+          summary={@summary}
+        />
+      </:filter_toolbar>
+    </PageHeader.page_header>
+    """
   end
 end

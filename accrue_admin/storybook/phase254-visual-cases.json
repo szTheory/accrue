@@ -1,0 +1,1525 @@
+{
+  "schema_version": 1,
+  "human_judgment": false,
+  "determinism": {
+    "timezone": "UTC",
+    "locale": "en-US",
+    "reduced_motion": "reduce",
+    "fixed_clock": "2026-10-25T12:00:00Z",
+    "scenario_file": "dev_support/ui_scenarios/cadence_subscriptions.exs"
+  },
+  "sourcing": {
+    "a4": "story-routes",
+    "probe_error": null
+  },
+  "amendments": [
+    {
+      "id": "AMD-254-02",
+      "decisions": [
+        "D-16",
+        "D-33"
+      ],
+      "original": "D-16 lists 24 new PNGs: the page variations active, scheduled_cancellation, incomplete_evidence and review_cancel_now plus the collection variations multiple_rows and partial_cursor_error, each at 320 and 1280 in both themes.",
+      "amended": "The matrix is 24 story captures plus 8 mounted captures (review-open and disclosure-open with the summary focused, each at 320 and 1280 in both themes); the case count is derived from cases.length of this file and never written as a literal.",
+      "rationale": "D-33 requires the review-open and focus/disclosure captures to come from mounted routes and to be committed baselines, which the D-16 count of 24 did not include (RESEARCH Open Question 3).",
+      "evidence": "254-RESEARCH.md Open Question 3; 254-CONTEXT.md D-16 and D-33; the 16 design capture keys of 254-DESIGN-REVIEW.json are all keys of this file.",
+      "owner_ack": {
+        "date": "2026-10-28",
+        "status": "owner-accepted at plan time"
+      }
+    },
+    {
+      "id": "AMD-254-06",
+      "decisions": [
+        "D-08",
+        "D-20"
+      ],
+      "original": "mint once, after corrections",
+      "amended": [
+        "48471846309"
+      ],
+      "owner_decision": "Why do I have to authorize all these little freaking things? Unless it's particularly controversial or there's big implications in terms of, yeah, you can go ahead and do it. And please remember this going forward. Don't waste my time.",
+      "rationale": "The owner-approved additional Linux mint re-attests the existing visual identities after the approved CSS focus and overflow corrections. The stability proof passed; 20 Phase 254 case PNGs changed under A11Y-254-28, no Phase 211 PNG changed, and the subscriptions list PNGs stayed byte-identical. v1.74 re-mint: after the v1.69-v1.73 admin redesign (Accrue profile, new fonts, detail/collection layout, 24px target-size CSS, fixed-instant mounted fixtures) every committed visual identity was re-minted on the Linux runner by AccrueAdmin Browser UAT workflow_dispatch run 48471846309 (Mint visual baselines job, success) on 637dcf850da2669ca606826d1418244b3a19474d and committed in b18ce28ba; it supersedes mint 41682891880, so the committed manifest now carries the single mint run 48471846309. The attempt-1 pull_request Browser UAT run 48575462083 on 2f8e04260deff96a36106d564fe203fa2e359c80 passed the identity manifest check and the visual regression gate. The design review re-attestation of the 16 captures and its owner decision for the changed baselines are recorded in 254-DESIGN-REVIEW.json (confirmation_evidence, ENV-254-01).",
+      "owner_ack": {
+        "date": "2026-10-28",
+        "status": "owner-accepted at plan time"
+      }
+    }
+  ],
+  "manifest_sha256": "f64be107e179898c48824d1b60270e700c52d04f267b04fe8d34e0d19fa497ce",
+  "mounted_fixture": {
+    "seed": "phase191-matrix-fixed",
+    "subscription_id": "19100000-0000-4000-8000-000000000002",
+    "processor_id": "sub_e2e_phase191_active",
+    "customer_name": "E2E Phase 191 株式会社 Café Boundary Customer",
+    "status_label": "Active",
+    "route_template": "/billing/subscriptions/:id",
+    "review_target": "#subscription-action-drawer aside[role=\"dialog\"]",
+    "disclosure_target": "[data-ax-drill-section=\"tax-compliance\"]",
+    "disclosure_title": "Tax settings"
+  },
+  "design_capture_keys": [
+    "phase254-collection-multiple_rows-w1280-dark",
+    "phase254-collection-multiple_rows-w1280-light",
+    "phase254-collection-multiple_rows-w320-dark",
+    "phase254-collection-multiple_rows-w320-light",
+    "phase254-mounted-disclosure-focus-w1280-dark",
+    "phase254-mounted-disclosure-focus-w1280-light",
+    "phase254-mounted-disclosure-focus-w320-dark",
+    "phase254-mounted-disclosure-focus-w320-light",
+    "phase254-mounted-review-open-w1280-dark",
+    "phase254-mounted-review-open-w1280-light",
+    "phase254-mounted-review-open-w320-dark",
+    "phase254-mounted-review-open-w320-light",
+    "phase254-page-active-w1280-dark",
+    "phase254-page-active-w1280-light",
+    "phase254-page-active-w320-dark",
+    "phase254-page-active-w320-light"
+  ],
+  "cases": [
+    {
+      "key": "phase254-collection-multiple_rows-w1280-dark",
+      "kind": "story",
+      "tier": "collection",
+      "variation_id": "multiple_rows",
+      "state": "settled",
+      "route": "/billing/dev/storybook/iframe/groups/subscriptions_collection?variation_id=multiple_rows",
+      "target": ".psb-sandbox",
+      "width": 1280,
+      "theme": "dark",
+      "depends_on": [
+        "accrue_admin/lib/accrue_admin/dev/storybook.ex",
+        "accrue_admin/lib/accrue_admin/live/subscriptions_live.ex",
+        "accrue_admin/lib/accrue_admin/queries/subscriptions.ex",
+        "accrue_admin/lib/accrue_admin/router.ex",
+        "accrue_admin/storybook/_support/subscription_collection.ex",
+        "accrue_admin/storybook/_support/subscription_compositions_manifest.ex",
+        "dev_support/ui_scenarios/cadence_subscriptions.exs",
+        "storybook/groups/subscriptions_collection.story.exs"
+      ],
+      "expected": {
+        "scope": "target",
+        "identity": {
+          "texts": [
+            "Northstar Research",
+            "sub_1R7tL8qK4mN2pV6xC9hD"
+          ],
+          "subscription_id": "c134aee0-b71a-44f5-a030-f6146577dba5"
+        },
+        "amount": {
+          "text": "Amount unavailable"
+        },
+        "status": {
+          "text": "Active",
+          "also": []
+        },
+        "actions": [
+          {
+            "role": "searchbox",
+            "name": "Search"
+          }
+        ]
+      }
+    },
+    {
+      "key": "phase254-collection-multiple_rows-w1280-light",
+      "kind": "story",
+      "tier": "collection",
+      "variation_id": "multiple_rows",
+      "state": "settled",
+      "route": "/billing/dev/storybook/iframe/groups/subscriptions_collection?variation_id=multiple_rows",
+      "target": ".psb-sandbox",
+      "width": 1280,
+      "theme": "light",
+      "depends_on": [
+        "accrue_admin/lib/accrue_admin/dev/storybook.ex",
+        "accrue_admin/lib/accrue_admin/live/subscriptions_live.ex",
+        "accrue_admin/lib/accrue_admin/queries/subscriptions.ex",
+        "accrue_admin/lib/accrue_admin/router.ex",
+        "accrue_admin/storybook/_support/subscription_collection.ex",
+        "accrue_admin/storybook/_support/subscription_compositions_manifest.ex",
+        "dev_support/ui_scenarios/cadence_subscriptions.exs",
+        "storybook/groups/subscriptions_collection.story.exs"
+      ],
+      "expected": {
+        "scope": "target",
+        "identity": {
+          "texts": [
+            "Northstar Research",
+            "sub_1R7tL8qK4mN2pV6xC9hD"
+          ],
+          "subscription_id": "c134aee0-b71a-44f5-a030-f6146577dba5"
+        },
+        "amount": {
+          "text": "Amount unavailable"
+        },
+        "status": {
+          "text": "Active",
+          "also": []
+        },
+        "actions": [
+          {
+            "role": "searchbox",
+            "name": "Search"
+          }
+        ]
+      }
+    },
+    {
+      "key": "phase254-collection-multiple_rows-w320-dark",
+      "kind": "story",
+      "tier": "collection",
+      "variation_id": "multiple_rows",
+      "state": "settled",
+      "route": "/billing/dev/storybook/iframe/groups/subscriptions_collection?variation_id=multiple_rows",
+      "target": ".psb-sandbox",
+      "width": 320,
+      "theme": "dark",
+      "depends_on": [
+        "accrue_admin/lib/accrue_admin/dev/storybook.ex",
+        "accrue_admin/lib/accrue_admin/live/subscriptions_live.ex",
+        "accrue_admin/lib/accrue_admin/queries/subscriptions.ex",
+        "accrue_admin/lib/accrue_admin/router.ex",
+        "accrue_admin/storybook/_support/subscription_collection.ex",
+        "accrue_admin/storybook/_support/subscription_compositions_manifest.ex",
+        "dev_support/ui_scenarios/cadence_subscriptions.exs",
+        "storybook/groups/subscriptions_collection.story.exs"
+      ],
+      "expected": {
+        "scope": "target",
+        "identity": {
+          "texts": [
+            "Northstar Research",
+            "sub_1R7tL8qK4mN2pV6xC9hD"
+          ],
+          "subscription_id": "c134aee0-b71a-44f5-a030-f6146577dba5"
+        },
+        "amount": {
+          "text": "Amount unavailable"
+        },
+        "status": {
+          "text": "Active",
+          "also": []
+        },
+        "actions": [
+          {
+            "role": "searchbox",
+            "name": "Search"
+          }
+        ]
+      }
+    },
+    {
+      "key": "phase254-collection-multiple_rows-w320-light",
+      "kind": "story",
+      "tier": "collection",
+      "variation_id": "multiple_rows",
+      "state": "settled",
+      "route": "/billing/dev/storybook/iframe/groups/subscriptions_collection?variation_id=multiple_rows",
+      "target": ".psb-sandbox",
+      "width": 320,
+      "theme": "light",
+      "depends_on": [
+        "accrue_admin/lib/accrue_admin/dev/storybook.ex",
+        "accrue_admin/lib/accrue_admin/live/subscriptions_live.ex",
+        "accrue_admin/lib/accrue_admin/queries/subscriptions.ex",
+        "accrue_admin/lib/accrue_admin/router.ex",
+        "accrue_admin/storybook/_support/subscription_collection.ex",
+        "accrue_admin/storybook/_support/subscription_compositions_manifest.ex",
+        "dev_support/ui_scenarios/cadence_subscriptions.exs",
+        "storybook/groups/subscriptions_collection.story.exs"
+      ],
+      "expected": {
+        "scope": "target",
+        "identity": {
+          "texts": [
+            "Northstar Research",
+            "sub_1R7tL8qK4mN2pV6xC9hD"
+          ],
+          "subscription_id": "c134aee0-b71a-44f5-a030-f6146577dba5"
+        },
+        "amount": {
+          "text": "Amount unavailable"
+        },
+        "status": {
+          "text": "Active",
+          "also": []
+        },
+        "actions": [
+          {
+            "role": "searchbox",
+            "name": "Search"
+          }
+        ]
+      }
+    },
+    {
+      "key": "phase254-collection-partial_cursor_error-w1280-dark",
+      "kind": "story",
+      "tier": "collection",
+      "variation_id": "partial_cursor_error",
+      "state": "settled",
+      "route": "/billing/dev/storybook/iframe/groups/subscriptions_collection?variation_id=partial_cursor_error",
+      "target": ".psb-sandbox",
+      "width": 1280,
+      "theme": "dark",
+      "depends_on": [
+        "accrue_admin/lib/accrue_admin/dev/storybook.ex",
+        "accrue_admin/lib/accrue_admin/live/subscriptions_live.ex",
+        "accrue_admin/lib/accrue_admin/queries/subscriptions.ex",
+        "accrue_admin/lib/accrue_admin/router.ex",
+        "accrue_admin/storybook/_support/subscription_collection.ex",
+        "accrue_admin/storybook/_support/subscription_compositions_manifest.ex",
+        "dev_support/ui_scenarios/cadence_subscriptions.exs",
+        "storybook/groups/subscriptions_collection.story.exs"
+      ],
+      "expected": {
+        "scope": "target",
+        "identity": {
+          "texts": [
+            "Northstar Research",
+            "sub_1R7tL8qK4mN2pV6xC9hD"
+          ],
+          "subscription_id": "c134aee0-b71a-44f5-a030-f6146577dba5"
+        },
+        "amount": {
+          "text": "Amount unavailable"
+        },
+        "status": {
+          "text": "Active",
+          "also": []
+        },
+        "actions": [
+          {
+            "role": "button",
+            "name": "Retry loading remaining rows"
+          }
+        ]
+      }
+    },
+    {
+      "key": "phase254-collection-partial_cursor_error-w1280-light",
+      "kind": "story",
+      "tier": "collection",
+      "variation_id": "partial_cursor_error",
+      "state": "settled",
+      "route": "/billing/dev/storybook/iframe/groups/subscriptions_collection?variation_id=partial_cursor_error",
+      "target": ".psb-sandbox",
+      "width": 1280,
+      "theme": "light",
+      "depends_on": [
+        "accrue_admin/lib/accrue_admin/dev/storybook.ex",
+        "accrue_admin/lib/accrue_admin/live/subscriptions_live.ex",
+        "accrue_admin/lib/accrue_admin/queries/subscriptions.ex",
+        "accrue_admin/lib/accrue_admin/router.ex",
+        "accrue_admin/storybook/_support/subscription_collection.ex",
+        "accrue_admin/storybook/_support/subscription_compositions_manifest.ex",
+        "dev_support/ui_scenarios/cadence_subscriptions.exs",
+        "storybook/groups/subscriptions_collection.story.exs"
+      ],
+      "expected": {
+        "scope": "target",
+        "identity": {
+          "texts": [
+            "Northstar Research",
+            "sub_1R7tL8qK4mN2pV6xC9hD"
+          ],
+          "subscription_id": "c134aee0-b71a-44f5-a030-f6146577dba5"
+        },
+        "amount": {
+          "text": "Amount unavailable"
+        },
+        "status": {
+          "text": "Active",
+          "also": []
+        },
+        "actions": [
+          {
+            "role": "button",
+            "name": "Retry loading remaining rows"
+          }
+        ]
+      }
+    },
+    {
+      "key": "phase254-collection-partial_cursor_error-w320-dark",
+      "kind": "story",
+      "tier": "collection",
+      "variation_id": "partial_cursor_error",
+      "state": "settled",
+      "route": "/billing/dev/storybook/iframe/groups/subscriptions_collection?variation_id=partial_cursor_error",
+      "target": ".psb-sandbox",
+      "width": 320,
+      "theme": "dark",
+      "depends_on": [
+        "accrue_admin/lib/accrue_admin/dev/storybook.ex",
+        "accrue_admin/lib/accrue_admin/live/subscriptions_live.ex",
+        "accrue_admin/lib/accrue_admin/queries/subscriptions.ex",
+        "accrue_admin/lib/accrue_admin/router.ex",
+        "accrue_admin/storybook/_support/subscription_collection.ex",
+        "accrue_admin/storybook/_support/subscription_compositions_manifest.ex",
+        "dev_support/ui_scenarios/cadence_subscriptions.exs",
+        "storybook/groups/subscriptions_collection.story.exs"
+      ],
+      "expected": {
+        "scope": "target",
+        "identity": {
+          "texts": [
+            "Northstar Research",
+            "sub_1R7tL8qK4mN2pV6xC9hD"
+          ],
+          "subscription_id": "c134aee0-b71a-44f5-a030-f6146577dba5"
+        },
+        "amount": {
+          "text": "Amount unavailable"
+        },
+        "status": {
+          "text": "Active",
+          "also": []
+        },
+        "actions": [
+          {
+            "role": "button",
+            "name": "Retry loading remaining rows"
+          }
+        ]
+      }
+    },
+    {
+      "key": "phase254-collection-partial_cursor_error-w320-light",
+      "kind": "story",
+      "tier": "collection",
+      "variation_id": "partial_cursor_error",
+      "state": "settled",
+      "route": "/billing/dev/storybook/iframe/groups/subscriptions_collection?variation_id=partial_cursor_error",
+      "target": ".psb-sandbox",
+      "width": 320,
+      "theme": "light",
+      "depends_on": [
+        "accrue_admin/lib/accrue_admin/dev/storybook.ex",
+        "accrue_admin/lib/accrue_admin/live/subscriptions_live.ex",
+        "accrue_admin/lib/accrue_admin/queries/subscriptions.ex",
+        "accrue_admin/lib/accrue_admin/router.ex",
+        "accrue_admin/storybook/_support/subscription_collection.ex",
+        "accrue_admin/storybook/_support/subscription_compositions_manifest.ex",
+        "dev_support/ui_scenarios/cadence_subscriptions.exs",
+        "storybook/groups/subscriptions_collection.story.exs"
+      ],
+      "expected": {
+        "scope": "target",
+        "identity": {
+          "texts": [
+            "Northstar Research",
+            "sub_1R7tL8qK4mN2pV6xC9hD"
+          ],
+          "subscription_id": "c134aee0-b71a-44f5-a030-f6146577dba5"
+        },
+        "amount": {
+          "text": "Amount unavailable"
+        },
+        "status": {
+          "text": "Active",
+          "also": []
+        },
+        "actions": [
+          {
+            "role": "button",
+            "name": "Retry loading remaining rows"
+          }
+        ]
+      }
+    },
+    {
+      "key": "phase254-mounted-disclosure-focus-w1280-dark",
+      "kind": "mounted",
+      "tier": "mounted",
+      "variation_id": "disclosure-focus",
+      "state": "focus-visible",
+      "route": "/billing/subscriptions/:id",
+      "target": "[data-ax-drill-section=\"tax-compliance\"]",
+      "width": 1280,
+      "theme": "dark",
+      "depends_on": [],
+      "expected": {
+        "scope": "main",
+        "identity": {
+          "texts": [
+            "E2E Phase 191 株式会社 Café Boundary Customer",
+            "sub_e2e_phase191_active"
+          ],
+          "subscription_id": "19100000-0000-4000-8000-000000000002"
+        },
+        "amount": {
+          "text": "Price ID",
+          "rendered_money": false
+        },
+        "status": {
+          "text": "Active",
+          "also": []
+        },
+        "actions": [
+          {
+            "selector": "[data-ax-drill-section=\"tax-compliance\"] > summary",
+            "text": "Tax settings"
+          }
+        ]
+      }
+    },
+    {
+      "key": "phase254-mounted-disclosure-focus-w1280-light",
+      "kind": "mounted",
+      "tier": "mounted",
+      "variation_id": "disclosure-focus",
+      "state": "focus-visible",
+      "route": "/billing/subscriptions/:id",
+      "target": "[data-ax-drill-section=\"tax-compliance\"]",
+      "width": 1280,
+      "theme": "light",
+      "depends_on": [],
+      "expected": {
+        "scope": "main",
+        "identity": {
+          "texts": [
+            "E2E Phase 191 株式会社 Café Boundary Customer",
+            "sub_e2e_phase191_active"
+          ],
+          "subscription_id": "19100000-0000-4000-8000-000000000002"
+        },
+        "amount": {
+          "text": "Price ID",
+          "rendered_money": false
+        },
+        "status": {
+          "text": "Active",
+          "also": []
+        },
+        "actions": [
+          {
+            "selector": "[data-ax-drill-section=\"tax-compliance\"] > summary",
+            "text": "Tax settings"
+          }
+        ]
+      }
+    },
+    {
+      "key": "phase254-mounted-disclosure-focus-w320-dark",
+      "kind": "mounted",
+      "tier": "mounted",
+      "variation_id": "disclosure-focus",
+      "state": "focus-visible",
+      "route": "/billing/subscriptions/:id",
+      "target": "[data-ax-drill-section=\"tax-compliance\"]",
+      "width": 320,
+      "theme": "dark",
+      "depends_on": [],
+      "expected": {
+        "scope": "main",
+        "identity": {
+          "texts": [
+            "E2E Phase 191 株式会社 Café Boundary Customer",
+            "sub_e2e_phase191_active"
+          ],
+          "subscription_id": "19100000-0000-4000-8000-000000000002"
+        },
+        "amount": {
+          "text": "Price ID",
+          "rendered_money": false
+        },
+        "status": {
+          "text": "Active",
+          "also": []
+        },
+        "actions": [
+          {
+            "selector": "[data-ax-drill-section=\"tax-compliance\"] > summary",
+            "text": "Tax settings"
+          }
+        ]
+      }
+    },
+    {
+      "key": "phase254-mounted-disclosure-focus-w320-light",
+      "kind": "mounted",
+      "tier": "mounted",
+      "variation_id": "disclosure-focus",
+      "state": "focus-visible",
+      "route": "/billing/subscriptions/:id",
+      "target": "[data-ax-drill-section=\"tax-compliance\"]",
+      "width": 320,
+      "theme": "light",
+      "depends_on": [],
+      "expected": {
+        "scope": "main",
+        "identity": {
+          "texts": [
+            "E2E Phase 191 株式会社 Café Boundary Customer",
+            "sub_e2e_phase191_active"
+          ],
+          "subscription_id": "19100000-0000-4000-8000-000000000002"
+        },
+        "amount": {
+          "text": "Price ID",
+          "rendered_money": false
+        },
+        "status": {
+          "text": "Active",
+          "also": []
+        },
+        "actions": [
+          {
+            "selector": "[data-ax-drill-section=\"tax-compliance\"] > summary",
+            "text": "Tax settings"
+          }
+        ]
+      }
+    },
+    {
+      "key": "phase254-mounted-review-open-w1280-dark",
+      "kind": "mounted",
+      "tier": "mounted",
+      "variation_id": "review-open",
+      "state": "review-open",
+      "route": "/billing/subscriptions/:id",
+      "target": "#subscription-action-drawer aside[role=\"dialog\"]",
+      "width": 1280,
+      "theme": "dark",
+      "depends_on": [],
+      "expected": {
+        "scope": "target",
+        "identity": {
+          "texts": [
+            "E2E Phase 191 株式会社 Café Boundary Customer",
+            "sub_e2e_phase191_active"
+          ],
+          "subscription_id": "19100000-0000-4000-8000-000000000002"
+        },
+        "amount": {
+          "text": "Unavailable; no estimate is shown."
+        },
+        "status": {
+          "text": "Active",
+          "also": []
+        },
+        "actions": [
+          {
+            "role": "button",
+            "name": "Cancel subscription now"
+          },
+          {
+            "role": "button",
+            "name": "Back to subscription"
+          }
+        ]
+      }
+    },
+    {
+      "key": "phase254-mounted-review-open-w1280-light",
+      "kind": "mounted",
+      "tier": "mounted",
+      "variation_id": "review-open",
+      "state": "review-open",
+      "route": "/billing/subscriptions/:id",
+      "target": "#subscription-action-drawer aside[role=\"dialog\"]",
+      "width": 1280,
+      "theme": "light",
+      "depends_on": [],
+      "expected": {
+        "scope": "target",
+        "identity": {
+          "texts": [
+            "E2E Phase 191 株式会社 Café Boundary Customer",
+            "sub_e2e_phase191_active"
+          ],
+          "subscription_id": "19100000-0000-4000-8000-000000000002"
+        },
+        "amount": {
+          "text": "Unavailable; no estimate is shown."
+        },
+        "status": {
+          "text": "Active",
+          "also": []
+        },
+        "actions": [
+          {
+            "role": "button",
+            "name": "Cancel subscription now"
+          },
+          {
+            "role": "button",
+            "name": "Back to subscription"
+          }
+        ]
+      }
+    },
+    {
+      "key": "phase254-mounted-review-open-w320-dark",
+      "kind": "mounted",
+      "tier": "mounted",
+      "variation_id": "review-open",
+      "state": "review-open",
+      "route": "/billing/subscriptions/:id",
+      "target": "#subscription-action-drawer aside[role=\"dialog\"]",
+      "width": 320,
+      "theme": "dark",
+      "depends_on": [],
+      "expected": {
+        "scope": "target",
+        "identity": {
+          "texts": [
+            "E2E Phase 191 株式会社 Café Boundary Customer",
+            "sub_e2e_phase191_active"
+          ],
+          "subscription_id": "19100000-0000-4000-8000-000000000002"
+        },
+        "amount": {
+          "text": "Unavailable; no estimate is shown."
+        },
+        "status": {
+          "text": "Active",
+          "also": []
+        },
+        "actions": [
+          {
+            "role": "button",
+            "name": "Cancel subscription now"
+          },
+          {
+            "role": "button",
+            "name": "Back to subscription"
+          }
+        ]
+      }
+    },
+    {
+      "key": "phase254-mounted-review-open-w320-light",
+      "kind": "mounted",
+      "tier": "mounted",
+      "variation_id": "review-open",
+      "state": "review-open",
+      "route": "/billing/subscriptions/:id",
+      "target": "#subscription-action-drawer aside[role=\"dialog\"]",
+      "width": 320,
+      "theme": "light",
+      "depends_on": [],
+      "expected": {
+        "scope": "target",
+        "identity": {
+          "texts": [
+            "E2E Phase 191 株式会社 Café Boundary Customer",
+            "sub_e2e_phase191_active"
+          ],
+          "subscription_id": "19100000-0000-4000-8000-000000000002"
+        },
+        "amount": {
+          "text": "Unavailable; no estimate is shown."
+        },
+        "status": {
+          "text": "Active",
+          "also": []
+        },
+        "actions": [
+          {
+            "role": "button",
+            "name": "Cancel subscription now"
+          },
+          {
+            "role": "button",
+            "name": "Back to subscription"
+          }
+        ]
+      }
+    },
+    {
+      "key": "phase254-page-active-w1280-dark",
+      "kind": "story",
+      "tier": "page",
+      "variation_id": "active",
+      "state": "settled",
+      "route": "/billing/dev/storybook/pages/subscription?tab=active",
+      "target": ".psb-sandbox",
+      "width": 1280,
+      "theme": "dark",
+      "depends_on": [
+        "accrue_admin/lib/accrue_admin/dev/storybook.ex",
+        "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
+        "accrue_admin/lib/accrue_admin/queries/subscriptions.ex",
+        "accrue_admin/lib/accrue_admin/router.ex",
+        "accrue_admin/storybook/_support/subscription_compositions_manifest.ex",
+        "accrue_admin/storybook/_support/subscription_page_scenarios.ex",
+        "dev_support/ui_scenarios/cadence_subscriptions.exs",
+        "storybook/pages/subscription.story.exs"
+      ],
+      "expected": {
+        "scope": "target",
+        "identity": {
+          "texts": [
+            "Alder Basin Research",
+            "sub_1R6xK9pQ3vM2aT7cW8hN"
+          ],
+          "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457"
+        },
+        "amount": {
+          "text": "Price ID",
+          "rendered_money": false
+        },
+        "status": {
+          "text": "Active",
+          "also": []
+        },
+        "actions": [
+          {
+            "role": "button",
+            "name": "Change plan for subscription sub_1R6xK9pQ3vM2aT7cW8hN"
+          },
+          {
+            "role": "button",
+            "name": "Cancel renewal for subscription sub_1R6xK9pQ3vM2aT7cW8hN"
+          }
+        ]
+      }
+    },
+    {
+      "key": "phase254-page-active-w1280-light",
+      "kind": "story",
+      "tier": "page",
+      "variation_id": "active",
+      "state": "settled",
+      "route": "/billing/dev/storybook/pages/subscription?tab=active",
+      "target": ".psb-sandbox",
+      "width": 1280,
+      "theme": "light",
+      "depends_on": [
+        "accrue_admin/lib/accrue_admin/dev/storybook.ex",
+        "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
+        "accrue_admin/lib/accrue_admin/queries/subscriptions.ex",
+        "accrue_admin/lib/accrue_admin/router.ex",
+        "accrue_admin/storybook/_support/subscription_compositions_manifest.ex",
+        "accrue_admin/storybook/_support/subscription_page_scenarios.ex",
+        "dev_support/ui_scenarios/cadence_subscriptions.exs",
+        "storybook/pages/subscription.story.exs"
+      ],
+      "expected": {
+        "scope": "target",
+        "identity": {
+          "texts": [
+            "Alder Basin Research",
+            "sub_1R6xK9pQ3vM2aT7cW8hN"
+          ],
+          "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457"
+        },
+        "amount": {
+          "text": "Price ID",
+          "rendered_money": false
+        },
+        "status": {
+          "text": "Active",
+          "also": []
+        },
+        "actions": [
+          {
+            "role": "button",
+            "name": "Change plan for subscription sub_1R6xK9pQ3vM2aT7cW8hN"
+          },
+          {
+            "role": "button",
+            "name": "Cancel renewal for subscription sub_1R6xK9pQ3vM2aT7cW8hN"
+          }
+        ]
+      }
+    },
+    {
+      "key": "phase254-page-active-w320-dark",
+      "kind": "story",
+      "tier": "page",
+      "variation_id": "active",
+      "state": "settled",
+      "route": "/billing/dev/storybook/pages/subscription?tab=active",
+      "target": ".psb-sandbox",
+      "width": 320,
+      "theme": "dark",
+      "depends_on": [
+        "accrue_admin/lib/accrue_admin/dev/storybook.ex",
+        "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
+        "accrue_admin/lib/accrue_admin/queries/subscriptions.ex",
+        "accrue_admin/lib/accrue_admin/router.ex",
+        "accrue_admin/storybook/_support/subscription_compositions_manifest.ex",
+        "accrue_admin/storybook/_support/subscription_page_scenarios.ex",
+        "dev_support/ui_scenarios/cadence_subscriptions.exs",
+        "storybook/pages/subscription.story.exs"
+      ],
+      "expected": {
+        "scope": "target",
+        "identity": {
+          "texts": [
+            "Alder Basin Research",
+            "sub_1R6xK9pQ3vM2aT7cW8hN"
+          ],
+          "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457"
+        },
+        "amount": {
+          "text": "Price ID",
+          "rendered_money": false
+        },
+        "status": {
+          "text": "Active",
+          "also": []
+        },
+        "actions": [
+          {
+            "role": "button",
+            "name": "Change plan for subscription sub_1R6xK9pQ3vM2aT7cW8hN"
+          },
+          {
+            "role": "button",
+            "name": "Cancel renewal for subscription sub_1R6xK9pQ3vM2aT7cW8hN"
+          }
+        ]
+      }
+    },
+    {
+      "key": "phase254-page-active-w320-light",
+      "kind": "story",
+      "tier": "page",
+      "variation_id": "active",
+      "state": "settled",
+      "route": "/billing/dev/storybook/pages/subscription?tab=active",
+      "target": ".psb-sandbox",
+      "width": 320,
+      "theme": "light",
+      "depends_on": [
+        "accrue_admin/lib/accrue_admin/dev/storybook.ex",
+        "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
+        "accrue_admin/lib/accrue_admin/queries/subscriptions.ex",
+        "accrue_admin/lib/accrue_admin/router.ex",
+        "accrue_admin/storybook/_support/subscription_compositions_manifest.ex",
+        "accrue_admin/storybook/_support/subscription_page_scenarios.ex",
+        "dev_support/ui_scenarios/cadence_subscriptions.exs",
+        "storybook/pages/subscription.story.exs"
+      ],
+      "expected": {
+        "scope": "target",
+        "identity": {
+          "texts": [
+            "Alder Basin Research",
+            "sub_1R6xK9pQ3vM2aT7cW8hN"
+          ],
+          "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457"
+        },
+        "amount": {
+          "text": "Price ID",
+          "rendered_money": false
+        },
+        "status": {
+          "text": "Active",
+          "also": []
+        },
+        "actions": [
+          {
+            "role": "button",
+            "name": "Change plan for subscription sub_1R6xK9pQ3vM2aT7cW8hN"
+          },
+          {
+            "role": "button",
+            "name": "Cancel renewal for subscription sub_1R6xK9pQ3vM2aT7cW8hN"
+          }
+        ]
+      }
+    },
+    {
+      "key": "phase254-page-incomplete_evidence-w1280-dark",
+      "kind": "story",
+      "tier": "page",
+      "variation_id": "incomplete_evidence",
+      "state": "settled",
+      "route": "/billing/dev/storybook/pages/subscription?tab=incomplete_evidence",
+      "target": ".psb-sandbox",
+      "width": 1280,
+      "theme": "dark",
+      "depends_on": [
+        "accrue_admin/lib/accrue_admin/dev/storybook.ex",
+        "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
+        "accrue_admin/lib/accrue_admin/queries/subscriptions.ex",
+        "accrue_admin/lib/accrue_admin/router.ex",
+        "accrue_admin/storybook/_support/subscription_compositions_manifest.ex",
+        "accrue_admin/storybook/_support/subscription_page_scenarios.ex",
+        "dev_support/ui_scenarios/cadence_subscriptions.exs",
+        "storybook/pages/subscription.story.exs"
+      ],
+      "expected": {
+        "scope": "target",
+        "identity": {
+          "texts": [
+            "Alder Basin Research",
+            "sub_1R6xK9pQ3vM2aT7cW8hN"
+          ],
+          "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457"
+        },
+        "amount": {
+          "text": "Unavailable"
+        },
+        "status": {
+          "text": "Active",
+          "also": [
+            "Check the billing provider before confirming the price or renewal date."
+          ]
+        },
+        "actions": [
+          {
+            "role": "button",
+            "name": "Change plan for subscription sub_1R6xK9pQ3vM2aT7cW8hN"
+          },
+          {
+            "role": "button",
+            "name": "Cancel renewal for subscription sub_1R6xK9pQ3vM2aT7cW8hN"
+          }
+        ]
+      }
+    },
+    {
+      "key": "phase254-page-incomplete_evidence-w1280-light",
+      "kind": "story",
+      "tier": "page",
+      "variation_id": "incomplete_evidence",
+      "state": "settled",
+      "route": "/billing/dev/storybook/pages/subscription?tab=incomplete_evidence",
+      "target": ".psb-sandbox",
+      "width": 1280,
+      "theme": "light",
+      "depends_on": [
+        "accrue_admin/lib/accrue_admin/dev/storybook.ex",
+        "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
+        "accrue_admin/lib/accrue_admin/queries/subscriptions.ex",
+        "accrue_admin/lib/accrue_admin/router.ex",
+        "accrue_admin/storybook/_support/subscription_compositions_manifest.ex",
+        "accrue_admin/storybook/_support/subscription_page_scenarios.ex",
+        "dev_support/ui_scenarios/cadence_subscriptions.exs",
+        "storybook/pages/subscription.story.exs"
+      ],
+      "expected": {
+        "scope": "target",
+        "identity": {
+          "texts": [
+            "Alder Basin Research",
+            "sub_1R6xK9pQ3vM2aT7cW8hN"
+          ],
+          "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457"
+        },
+        "amount": {
+          "text": "Unavailable"
+        },
+        "status": {
+          "text": "Active",
+          "also": [
+            "Check the billing provider before confirming the price or renewal date."
+          ]
+        },
+        "actions": [
+          {
+            "role": "button",
+            "name": "Change plan for subscription sub_1R6xK9pQ3vM2aT7cW8hN"
+          },
+          {
+            "role": "button",
+            "name": "Cancel renewal for subscription sub_1R6xK9pQ3vM2aT7cW8hN"
+          }
+        ]
+      }
+    },
+    {
+      "key": "phase254-page-incomplete_evidence-w320-dark",
+      "kind": "story",
+      "tier": "page",
+      "variation_id": "incomplete_evidence",
+      "state": "settled",
+      "route": "/billing/dev/storybook/pages/subscription?tab=incomplete_evidence",
+      "target": ".psb-sandbox",
+      "width": 320,
+      "theme": "dark",
+      "depends_on": [
+        "accrue_admin/lib/accrue_admin/dev/storybook.ex",
+        "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
+        "accrue_admin/lib/accrue_admin/queries/subscriptions.ex",
+        "accrue_admin/lib/accrue_admin/router.ex",
+        "accrue_admin/storybook/_support/subscription_compositions_manifest.ex",
+        "accrue_admin/storybook/_support/subscription_page_scenarios.ex",
+        "dev_support/ui_scenarios/cadence_subscriptions.exs",
+        "storybook/pages/subscription.story.exs"
+      ],
+      "expected": {
+        "scope": "target",
+        "identity": {
+          "texts": [
+            "Alder Basin Research",
+            "sub_1R6xK9pQ3vM2aT7cW8hN"
+          ],
+          "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457"
+        },
+        "amount": {
+          "text": "Unavailable"
+        },
+        "status": {
+          "text": "Active",
+          "also": [
+            "Check the billing provider before confirming the price or renewal date."
+          ]
+        },
+        "actions": [
+          {
+            "role": "button",
+            "name": "Change plan for subscription sub_1R6xK9pQ3vM2aT7cW8hN"
+          },
+          {
+            "role": "button",
+            "name": "Cancel renewal for subscription sub_1R6xK9pQ3vM2aT7cW8hN"
+          }
+        ]
+      }
+    },
+    {
+      "key": "phase254-page-incomplete_evidence-w320-light",
+      "kind": "story",
+      "tier": "page",
+      "variation_id": "incomplete_evidence",
+      "state": "settled",
+      "route": "/billing/dev/storybook/pages/subscription?tab=incomplete_evidence",
+      "target": ".psb-sandbox",
+      "width": 320,
+      "theme": "light",
+      "depends_on": [
+        "accrue_admin/lib/accrue_admin/dev/storybook.ex",
+        "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
+        "accrue_admin/lib/accrue_admin/queries/subscriptions.ex",
+        "accrue_admin/lib/accrue_admin/router.ex",
+        "accrue_admin/storybook/_support/subscription_compositions_manifest.ex",
+        "accrue_admin/storybook/_support/subscription_page_scenarios.ex",
+        "dev_support/ui_scenarios/cadence_subscriptions.exs",
+        "storybook/pages/subscription.story.exs"
+      ],
+      "expected": {
+        "scope": "target",
+        "identity": {
+          "texts": [
+            "Alder Basin Research",
+            "sub_1R6xK9pQ3vM2aT7cW8hN"
+          ],
+          "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457"
+        },
+        "amount": {
+          "text": "Unavailable"
+        },
+        "status": {
+          "text": "Active",
+          "also": [
+            "Check the billing provider before confirming the price or renewal date."
+          ]
+        },
+        "actions": [
+          {
+            "role": "button",
+            "name": "Change plan for subscription sub_1R6xK9pQ3vM2aT7cW8hN"
+          },
+          {
+            "role": "button",
+            "name": "Cancel renewal for subscription sub_1R6xK9pQ3vM2aT7cW8hN"
+          }
+        ]
+      }
+    },
+    {
+      "key": "phase254-page-review_cancel_now-w1280-dark",
+      "kind": "story",
+      "tier": "page",
+      "variation_id": "review_cancel_now",
+      "state": "review-open",
+      "route": "/billing/dev/storybook/pages/subscription?tab=review_cancel_now",
+      "target": ".psb-sandbox",
+      "width": 1280,
+      "theme": "dark",
+      "depends_on": [
+        "accrue_admin/lib/accrue_admin/dev/storybook.ex",
+        "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
+        "accrue_admin/lib/accrue_admin/queries/subscriptions.ex",
+        "accrue_admin/lib/accrue_admin/router.ex",
+        "accrue_admin/storybook/_support/subscription_compositions_manifest.ex",
+        "accrue_admin/storybook/_support/subscription_page_scenarios.ex",
+        "dev_support/ui_scenarios/cadence_subscriptions.exs",
+        "storybook/pages/subscription.story.exs"
+      ],
+      "expected": {
+        "scope": "target",
+        "identity": {
+          "texts": [
+            "Alder Basin Research",
+            "sub_1R6xK9pQ3vM2aT7cW8hN"
+          ],
+          "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457"
+        },
+        "amount": {
+          "text": "Unavailable; no estimate is shown."
+        },
+        "status": {
+          "text": "Active",
+          "also": []
+        },
+        "actions": [
+          {
+            "role": "button",
+            "name": "Cancel subscription now"
+          },
+          {
+            "role": "button",
+            "name": "Back to subscription"
+          }
+        ]
+      }
+    },
+    {
+      "key": "phase254-page-review_cancel_now-w1280-light",
+      "kind": "story",
+      "tier": "page",
+      "variation_id": "review_cancel_now",
+      "state": "review-open",
+      "route": "/billing/dev/storybook/pages/subscription?tab=review_cancel_now",
+      "target": ".psb-sandbox",
+      "width": 1280,
+      "theme": "light",
+      "depends_on": [
+        "accrue_admin/lib/accrue_admin/dev/storybook.ex",
+        "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
+        "accrue_admin/lib/accrue_admin/queries/subscriptions.ex",
+        "accrue_admin/lib/accrue_admin/router.ex",
+        "accrue_admin/storybook/_support/subscription_compositions_manifest.ex",
+        "accrue_admin/storybook/_support/subscription_page_scenarios.ex",
+        "dev_support/ui_scenarios/cadence_subscriptions.exs",
+        "storybook/pages/subscription.story.exs"
+      ],
+      "expected": {
+        "scope": "target",
+        "identity": {
+          "texts": [
+            "Alder Basin Research",
+            "sub_1R6xK9pQ3vM2aT7cW8hN"
+          ],
+          "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457"
+        },
+        "amount": {
+          "text": "Unavailable; no estimate is shown."
+        },
+        "status": {
+          "text": "Active",
+          "also": []
+        },
+        "actions": [
+          {
+            "role": "button",
+            "name": "Cancel subscription now"
+          },
+          {
+            "role": "button",
+            "name": "Back to subscription"
+          }
+        ]
+      }
+    },
+    {
+      "key": "phase254-page-review_cancel_now-w320-dark",
+      "kind": "story",
+      "tier": "page",
+      "variation_id": "review_cancel_now",
+      "state": "review-open",
+      "route": "/billing/dev/storybook/pages/subscription?tab=review_cancel_now",
+      "target": ".psb-sandbox",
+      "width": 320,
+      "theme": "dark",
+      "depends_on": [
+        "accrue_admin/lib/accrue_admin/dev/storybook.ex",
+        "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
+        "accrue_admin/lib/accrue_admin/queries/subscriptions.ex",
+        "accrue_admin/lib/accrue_admin/router.ex",
+        "accrue_admin/storybook/_support/subscription_compositions_manifest.ex",
+        "accrue_admin/storybook/_support/subscription_page_scenarios.ex",
+        "dev_support/ui_scenarios/cadence_subscriptions.exs",
+        "storybook/pages/subscription.story.exs"
+      ],
+      "expected": {
+        "scope": "target",
+        "identity": {
+          "texts": [
+            "Alder Basin Research",
+            "sub_1R6xK9pQ3vM2aT7cW8hN"
+          ],
+          "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457"
+        },
+        "amount": {
+          "text": "Unavailable; no estimate is shown."
+        },
+        "status": {
+          "text": "Active",
+          "also": []
+        },
+        "actions": [
+          {
+            "role": "button",
+            "name": "Cancel subscription now"
+          },
+          {
+            "role": "button",
+            "name": "Back to subscription"
+          }
+        ]
+      }
+    },
+    {
+      "key": "phase254-page-review_cancel_now-w320-light",
+      "kind": "story",
+      "tier": "page",
+      "variation_id": "review_cancel_now",
+      "state": "review-open",
+      "route": "/billing/dev/storybook/pages/subscription?tab=review_cancel_now",
+      "target": ".psb-sandbox",
+      "width": 320,
+      "theme": "light",
+      "depends_on": [
+        "accrue_admin/lib/accrue_admin/dev/storybook.ex",
+        "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
+        "accrue_admin/lib/accrue_admin/queries/subscriptions.ex",
+        "accrue_admin/lib/accrue_admin/router.ex",
+        "accrue_admin/storybook/_support/subscription_compositions_manifest.ex",
+        "accrue_admin/storybook/_support/subscription_page_scenarios.ex",
+        "dev_support/ui_scenarios/cadence_subscriptions.exs",
+        "storybook/pages/subscription.story.exs"
+      ],
+      "expected": {
+        "scope": "target",
+        "identity": {
+          "texts": [
+            "Alder Basin Research",
+            "sub_1R6xK9pQ3vM2aT7cW8hN"
+          ],
+          "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457"
+        },
+        "amount": {
+          "text": "Unavailable; no estimate is shown."
+        },
+        "status": {
+          "text": "Active",
+          "also": []
+        },
+        "actions": [
+          {
+            "role": "button",
+            "name": "Cancel subscription now"
+          },
+          {
+            "role": "button",
+            "name": "Back to subscription"
+          }
+        ]
+      }
+    },
+    {
+      "key": "phase254-page-scheduled_cancellation-w1280-dark",
+      "kind": "story",
+      "tier": "page",
+      "variation_id": "scheduled_cancellation",
+      "state": "settled",
+      "route": "/billing/dev/storybook/pages/subscription?tab=scheduled_cancellation",
+      "target": ".psb-sandbox",
+      "width": 1280,
+      "theme": "dark",
+      "depends_on": [
+        "accrue_admin/lib/accrue_admin/dev/storybook.ex",
+        "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
+        "accrue_admin/lib/accrue_admin/queries/subscriptions.ex",
+        "accrue_admin/lib/accrue_admin/router.ex",
+        "accrue_admin/storybook/_support/subscription_compositions_manifest.ex",
+        "accrue_admin/storybook/_support/subscription_page_scenarios.ex",
+        "dev_support/ui_scenarios/cadence_subscriptions.exs",
+        "storybook/pages/subscription.story.exs"
+      ],
+      "expected": {
+        "scope": "target",
+        "identity": {
+          "texts": [
+            "Alder Basin Research",
+            "sub_1R6xK9pQ3vM2aT7cW8hN"
+          ],
+          "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457"
+        },
+        "amount": {
+          "text": "Price ID",
+          "rendered_money": false
+        },
+        "status": {
+          "text": "Cancellation scheduled",
+          "also": [
+            "Ends on"
+          ]
+        },
+        "actions": [
+          {
+            "role": "button",
+            "name": "Change plan for subscription sub_1R6xK9pQ3vM2aT7cW8hN"
+          },
+          {
+            "role": "button",
+            "name": "Resume subscription for subscription sub_1R6xK9pQ3vM2aT7cW8hN"
+          }
+        ]
+      }
+    },
+    {
+      "key": "phase254-page-scheduled_cancellation-w1280-light",
+      "kind": "story",
+      "tier": "page",
+      "variation_id": "scheduled_cancellation",
+      "state": "settled",
+      "route": "/billing/dev/storybook/pages/subscription?tab=scheduled_cancellation",
+      "target": ".psb-sandbox",
+      "width": 1280,
+      "theme": "light",
+      "depends_on": [
+        "accrue_admin/lib/accrue_admin/dev/storybook.ex",
+        "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
+        "accrue_admin/lib/accrue_admin/queries/subscriptions.ex",
+        "accrue_admin/lib/accrue_admin/router.ex",
+        "accrue_admin/storybook/_support/subscription_compositions_manifest.ex",
+        "accrue_admin/storybook/_support/subscription_page_scenarios.ex",
+        "dev_support/ui_scenarios/cadence_subscriptions.exs",
+        "storybook/pages/subscription.story.exs"
+      ],
+      "expected": {
+        "scope": "target",
+        "identity": {
+          "texts": [
+            "Alder Basin Research",
+            "sub_1R6xK9pQ3vM2aT7cW8hN"
+          ],
+          "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457"
+        },
+        "amount": {
+          "text": "Price ID",
+          "rendered_money": false
+        },
+        "status": {
+          "text": "Cancellation scheduled",
+          "also": [
+            "Ends on"
+          ]
+        },
+        "actions": [
+          {
+            "role": "button",
+            "name": "Change plan for subscription sub_1R6xK9pQ3vM2aT7cW8hN"
+          },
+          {
+            "role": "button",
+            "name": "Resume subscription for subscription sub_1R6xK9pQ3vM2aT7cW8hN"
+          }
+        ]
+      }
+    },
+    {
+      "key": "phase254-page-scheduled_cancellation-w320-dark",
+      "kind": "story",
+      "tier": "page",
+      "variation_id": "scheduled_cancellation",
+      "state": "settled",
+      "route": "/billing/dev/storybook/pages/subscription?tab=scheduled_cancellation",
+      "target": ".psb-sandbox",
+      "width": 320,
+      "theme": "dark",
+      "depends_on": [
+        "accrue_admin/lib/accrue_admin/dev/storybook.ex",
+        "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
+        "accrue_admin/lib/accrue_admin/queries/subscriptions.ex",
+        "accrue_admin/lib/accrue_admin/router.ex",
+        "accrue_admin/storybook/_support/subscription_compositions_manifest.ex",
+        "accrue_admin/storybook/_support/subscription_page_scenarios.ex",
+        "dev_support/ui_scenarios/cadence_subscriptions.exs",
+        "storybook/pages/subscription.story.exs"
+      ],
+      "expected": {
+        "scope": "target",
+        "identity": {
+          "texts": [
+            "Alder Basin Research",
+            "sub_1R6xK9pQ3vM2aT7cW8hN"
+          ],
+          "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457"
+        },
+        "amount": {
+          "text": "Price ID",
+          "rendered_money": false
+        },
+        "status": {
+          "text": "Cancellation scheduled",
+          "also": [
+            "Ends on"
+          ]
+        },
+        "actions": [
+          {
+            "role": "button",
+            "name": "Change plan for subscription sub_1R6xK9pQ3vM2aT7cW8hN"
+          },
+          {
+            "role": "button",
+            "name": "Resume subscription for subscription sub_1R6xK9pQ3vM2aT7cW8hN"
+          }
+        ]
+      }
+    },
+    {
+      "key": "phase254-page-scheduled_cancellation-w320-light",
+      "kind": "story",
+      "tier": "page",
+      "variation_id": "scheduled_cancellation",
+      "state": "settled",
+      "route": "/billing/dev/storybook/pages/subscription?tab=scheduled_cancellation",
+      "target": ".psb-sandbox",
+      "width": 320,
+      "theme": "light",
+      "depends_on": [
+        "accrue_admin/lib/accrue_admin/dev/storybook.ex",
+        "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
+        "accrue_admin/lib/accrue_admin/queries/subscriptions.ex",
+        "accrue_admin/lib/accrue_admin/router.ex",
+        "accrue_admin/storybook/_support/subscription_compositions_manifest.ex",
+        "accrue_admin/storybook/_support/subscription_page_scenarios.ex",
+        "dev_support/ui_scenarios/cadence_subscriptions.exs",
+        "storybook/pages/subscription.story.exs"
+      ],
+      "expected": {
+        "scope": "target",
+        "identity": {
+          "texts": [
+            "Alder Basin Research",
+            "sub_1R6xK9pQ3vM2aT7cW8hN"
+          ],
+          "subscription_id": "ea26f232-b276-42bb-b862-d5c1b7d9d457"
+        },
+        "amount": {
+          "text": "Price ID",
+          "rendered_money": false
+        },
+        "status": {
+          "text": "Cancellation scheduled",
+          "also": [
+            "Ends on"
+          ]
+        },
+        "actions": [
+          {
+            "role": "button",
+            "name": "Change plan for subscription sub_1R6xK9pQ3vM2aT7cW8hN"
+          },
+          {
+            "role": "button",
+            "name": "Resume subscription for subscription sub_1R6xK9pQ3vM2aT7cW8hN"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -16,15 +16,11 @@ defmodule AccrueAdmin.Queries.Charges do
 
   @impl true
   def list(opts \\ []) do
-    filter = Keyword.get(opts, :filter, %{})
     limit = Behaviour.normalize_limit(opts)
     cursor = Behaviour.decode_cursor(opts)
-    owner_scope = Keyword.get(opts, :owner_scope)
 
-    Charge
-    |> join(:inner, [charge], customer in Customer, on: customer.id == charge.customer_id)
-    |> scope_query(owner_scope)
-    |> filter_query(filter)
+    opts
+    |> filtered_charges()
     |> Behaviour.apply_cursor(@time_field, cursor)
     |> order_by([charge, _customer], desc: charge.inserted_at, desc: charge.id)
     |> limit(^Enum.max([limit + 1, 2]))
@@ -52,16 +48,32 @@ defmodule AccrueAdmin.Queries.Charges do
 
   @impl true
   def count_newer_than(opts \\ []) do
-    filter = Keyword.get(opts, :filter, %{})
     cursor = Behaviour.decode_cursor(opts)
-    owner_scope = Keyword.get(opts, :owner_scope)
 
-    Charge
-    |> join(:inner, [charge], customer in Customer, on: customer.id == charge.customer_id)
-    |> scope_query(owner_scope)
-    |> filter_query(filter)
+    opts
+    |> filtered_charges()
     |> Behaviour.count_newer(@time_field, cursor)
     |> Repo.aggregate(:count)
+  end
+
+  @doc "Counts payments by recorded status within the given scope."
+  def status_summary(opts) do
+    status_counts =
+      opts
+      |> filtered_charges()
+      |> group_by([charge, _customer], charge.status)
+      |> select([charge, _customer], {charge.status, count(charge.id)})
+      |> Repo.all()
+      |> Map.new()
+
+    %{status_counts: status_counts, total_count: status_counts |> Map.values() |> Enum.sum()}
+  end
+
+  defp filtered_charges(opts) do
+    Charge
+    |> join(:inner, [charge], customer in Customer, on: customer.id == charge.customer_id)
+    |> scope_query(Keyword.get(opts, :owner_scope))
+    |> filter_query(Keyword.get(opts, :filter, %{}))
   end
 
   def detail(id, owner_scope) when is_binary(id) do
@@ -89,6 +101,10 @@ defmodule AccrueAdmin.Queries.Charges do
         Behaviour.normalize_string(
           Map.get(params, "customer_id") || Map.get(params, :customer_id)
         ),
+      recorded_from:
+        date_filter(Map.get(params, "recorded_from") || Map.get(params, :recorded_from)),
+      recorded_through:
+        date_filter(Map.get(params, "recorded_through") || Map.get(params, :recorded_through)),
       fees_settled:
         Behaviour.parse_boolean(Map.get(params, "fees_settled") || Map.get(params, :fees_settled))
     }
@@ -97,6 +113,15 @@ defmodule AccrueAdmin.Queries.Charges do
 
   @impl true
   def encode_filter(filter) when is_map(filter), do: Behaviour.compact_filter(filter)
+
+  defp date_filter(value) when is_binary(value) do
+    case Date.from_iso8601(value) do
+      {:ok, _date} -> value
+      {:error, _reason} -> nil
+    end
+  end
+
+  defp date_filter(_value), do: nil
 
   defp filter_query(query, filter) do
     Enum.reduce(filter, query, fn
@@ -107,6 +132,7 @@ defmodule AccrueAdmin.Queries.Charges do
           dynamic(
             [charge, customer],
             ilike(charge.processor_id, ^pattern) or
+              ilike(customer.processor_id, ^pattern) or
               ilike(customer.email, ^pattern) or
               ilike(customer.name, ^pattern)
           )
@@ -130,6 +156,14 @@ defmodule AccrueAdmin.Queries.Charges do
 
       {:customer_id, customer_id}, query ->
         where(query, [charge, _customer], charge.customer_id == ^customer_id)
+
+      {:recorded_from, value}, query ->
+        start = DateTime.new!(Date.from_iso8601!(value), ~T[00:00:00.000000])
+        where(query, [charge, _customer], charge.inserted_at >= ^start)
+
+      {:recorded_through, value}, query ->
+        finish = DateTime.new!(Date.from_iso8601!(value), ~T[23:59:59.999999])
+        where(query, [charge, _customer], charge.inserted_at <= ^finish)
 
       {:fees_settled, true}, query ->
         where(query, [charge, _customer], not is_nil(charge.fees_settled_at))

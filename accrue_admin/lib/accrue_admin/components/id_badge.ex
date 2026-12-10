@@ -18,11 +18,20 @@ defmodule AccrueAdmin.Components.IdBadge do
 
   alias AccrueAdmin.Components.Icon
 
+  @doc "Renders a copyable ID as the value of a detail or summary field."
+  def plain_value(id, id_value, copy_label) do
+    assigns = %{id: id, id_value: to_string(id_value), copy_label: copy_label}
+
+    ~H"""
+    <.id_badge id={@id} id_value={@id_value} label={"Copy " <> @copy_label} copy_label={@copy_label} variant="plain" />
+    """
+  end
+
   attr(:id, :string, default: nil)
   attr(:id_value, :string, required: true)
   attr(:label, :string, default: nil)
   attr(:copy_label, :string, default: "ID")
-  attr(:variant, :string, values: ["default", "plain"], default: "default")
+  attr(:variant, :string, values: ["default", "plain", "icon"], default: "default")
   attr(:class, :any, default: nil)
   attr(:rest, :global)
 
@@ -40,11 +49,11 @@ defmodule AccrueAdmin.Components.IdBadge do
       phx-hook="Clipboard"
       data-clipboard-text={@id_value}
       data-clipboard-label={@copy_label}
-      title={@id_value}
+      title={if @variant == "icon", do: @aria_label, else: @id_value}
       aria-label={@aria_label}
       {@rest}
     >
-      <span class="ax-id-badge-text"><%= @id_value %></span>
+      <span :if={@variant != "icon"} class="ax-id-badge-text"><%= @id_value %></span>
       <Icon.icon :if={@variant != "plain"} name={:copy} size="sm" />
     </button>
     """

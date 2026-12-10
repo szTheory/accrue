@@ -88,6 +88,68 @@ defmodule AccrueAdmin.DataTableNavTest do
     end
   end
 
+  describe "filter_patch_options/1" do
+    test "replaces history only for one q change target" do
+      assert DataTableNav.filter_patch_options(%{
+               "_target" => ["q"],
+               "q" => "Northstar"
+             }) == [replace: true]
+    end
+
+    test "pushes history for missing, malformed, multi-field, and non-q targets" do
+      assert DataTableNav.filter_patch_options(%{"q" => "Northstar"}) == [replace: false]
+      assert DataTableNav.filter_patch_options(%{"_target" => ["q"]}) == [replace: false]
+
+      assert DataTableNav.filter_patch_options(%{"_target" => ["q"], "q" => ["Northstar"]}) == [
+               replace: false
+             ]
+
+      assert DataTableNav.filter_patch_options(%{"_target" => "q", "q" => "Northstar"}) == [
+               replace: false
+             ]
+
+      assert DataTableNav.filter_patch_options(%{
+               "_target" => ["filters", "q"],
+               "q" => "Northstar"
+             }) == [replace: false]
+
+      assert DataTableNav.filter_patch_options(%{"_target" => ["q", "owner_type"]}) == [
+               replace: false
+             ]
+
+      assert DataTableNav.filter_patch_options(%{"_target" => ["has_default_payment_method"]}) ==
+               [replace: false]
+    end
+  end
+
+  describe "patch_with_filters/4 (history kind)" do
+    test "sets replace or push while preserving the merged route" do
+      socket = %Phoenix.LiveView.Socket{}
+
+      replaced =
+        DataTableNav.patch_with_filters(
+          socket,
+          "/billing/customers?org=acme",
+          %{"q" => "Northstar"},
+          replace: true
+        )
+
+      assert {:live, :patch, %{to: replaced_to, kind: :replace}} = replaced.redirected
+      assert %{"org" => "acme", "q" => "Northstar"} = decoded_query(replaced_to)
+
+      pushed =
+        DataTableNav.patch_with_filters(
+          socket,
+          "/billing/customers?org=acme",
+          %{"has_default_payment_method" => "true"},
+          replace: false
+        )
+
+      assert {:live, :patch, %{to: pushed_to, kind: :push}} = pushed.redirected
+      assert %{"org" => "acme", "has_default_payment_method" => "true"} = decoded_query(pushed_to)
+    end
+  end
+
   defp query_separator_count(url), do: url |> String.graphemes() |> Enum.count(&(&1 == "?"))
 
   defp decoded_query(url) do

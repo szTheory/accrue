@@ -48,7 +48,7 @@ defmodule AccrueAdmin.Copy.Invoice do
   def invoices_list_filtered_empty_title, do: "No invoices match these filters."
 
   def invoices_list_filtered_empty_body,
-    do: "Clear filters or adjust the search to see invoices."
+    do: "Try a different search or reset the filters."
 
   def invoices_list_loading_label, do: "Loading invoices."
 
@@ -57,6 +57,9 @@ defmodule AccrueAdmin.Copy.Invoice do
   def invoices_list_all_lens_label, do: "All invoices"
 
   def invoices_list_result_label_pair, do: {"invoice", "invoices"}
+
+  def invoices_list_matching_result_label_pair,
+    do: {"matching invoice", "matching invoices"}
 
   def invoices_kpi_section_aria_label, do: "Invoice summary"
 
@@ -76,15 +79,15 @@ defmodule AccrueAdmin.Copy.Invoice do
 
   def invoices_column_invoice, do: "Invoice"
   def invoices_column_customer, do: "Customer"
-  def invoices_column_billing_signals, do: "Ownership and tax"
   def invoices_column_status, do: "Status"
   def invoices_column_due_date, do: "Due date"
-  def invoices_column_balance, do: "Balance"
-  def invoices_column_collection, do: "Collection"
+  def invoices_column_balance, do: "Balance due"
+  def invoices_column_collection, do: "Collection method"
 
   def invoices_card_customer, do: "Customer"
   def invoices_card_action, do: "Action"
   def invoices_card_action_label, do: "View invoice"
+  def invoices_due_date_no_due, do: "No due date"
   def invoices_due_date_unavailable, do: "Due date unavailable"
   def invoices_overdue_signal, do: "Overdue"
 
@@ -99,11 +102,11 @@ defmodule AccrueAdmin.Copy.Invoice do
   def invoices_filter_status_uncollectible, do: "Uncollectible"
   def invoices_filter_status_void, do: "Void"
 
-  def invoices_filter_collection_automatic, do: "Automatic"
+  def invoices_filter_collection_automatic, do: "Auto-charge"
   def invoices_filter_collection_send_invoice, do: "Send invoice"
 
   def invoices_collection_method_label(value)
-      when value in [:charge_automatically, "charge_automatically"],
+      when value in [:charge_automatically, "charge_automatically", "automatic"],
       do: invoices_filter_collection_automatic()
 
   def invoices_collection_method_label(value) when value in [:send_invoice, "send_invoice"],
@@ -114,7 +117,7 @@ defmodule AccrueAdmin.Copy.Invoice do
   def invoices_balance_word_due, do: "due"
   def invoices_balance_word_paid, do: "paid"
   def invoices_balance_word_remaining, do: "remaining"
-  def invoices_balance_sep, do: " · "
+  def invoices_balance_sep, do: ", "
 
   def invoices_balance_summary(due, paid, remaining) do
     sep = invoices_balance_sep()
@@ -162,7 +165,8 @@ defmodule AccrueAdmin.Copy.Invoice do
   def invoice_actions_heading, do: "Invoice workflow controls"
 
   def invoice_actions_body,
-    do: "Actions run through the existing billing facade and record admin audit rows."
+    do:
+      "Review the invoice status and available evidence before choosing an applicable next step."
 
   def invoice_action_finalize, do: "Finalize invoice"
   def invoice_action_add_line_item, do: "Add line item"
@@ -171,7 +175,7 @@ defmodule AccrueAdmin.Copy.Invoice do
   def invoice_action_mark_uncollectible, do: "Mark uncollectible"
   def invoice_action_documents, do: "Review documents"
 
-  def invoice_drill_collection_actions, do: "Collection and actions"
+  def invoice_drill_collection_actions, do: "Collection details"
 
   def invoice_drill_tax_documents, do: "Tax and documents"
 
@@ -182,7 +186,21 @@ defmodule AccrueAdmin.Copy.Invoice do
 
   def invoice_lazy_activity_prompt, do: "Open this section to load invoice activity."
 
+  def invoice_static_activity_unloaded,
+    do: "Invoice activity has not loaded."
+
+  def invoice_collection_cause_unknown,
+    do: "This invoice does not show why a balance is still due."
+
+  def invoice_payment_dates_unavailable,
+    do: "The invoice records how much was paid. See Activity for any payment dates on record."
+
+  def invoice_collection_tax_blocker,
+    do: "See Tax and documents for the recorded finalization issue."
+
   def invoice_lazy_json_prompt, do: "Open this section to load the escaped invoice payload."
+
+  def invoice_static_payload_intro, do: "Invoice data recorded in Accrue."
 
   def invoice_json_payload_label, do: "Invoice payload"
 
@@ -203,6 +221,19 @@ defmodule AccrueAdmin.Copy.Invoice do
   def invoice_review_owner_label, do: "Owner target"
 
   def invoice_review_owner_scope_label, do: "Owner scope"
+
+  def invoice_review_status_label, do: "Current status"
+
+  def invoice_review_admin_label, do: "Current Admin"
+
+  def invoice_step_up_challenge_message("void", invoice_id),
+    do: "Verify void invoice #{invoice_id}"
+
+  def invoice_step_up_challenge_message("mark_uncollectible", invoice_id),
+    do: "Verify marking invoice #{invoice_id} uncollectible"
+
+  def invoice_step_up_challenge_message(action_type, invoice_id),
+    do: "Verify #{action_type} action for invoice #{invoice_id}"
 
   def invoice_confirm_workflow_message(action_label, source_suffix),
     do:
@@ -251,7 +282,7 @@ defmodule AccrueAdmin.Copy.Invoice do
 
   def invoice_line_item_qty_prefix, do: "qty "
 
-  def invoice_line_item_proration_suffix, do: " · proration"
+  def invoice_line_item_proration_suffix, do: "(proration)"
 
   def invoice_line_item_period_separator, do: " to "
 
@@ -259,7 +290,7 @@ defmodule AccrueAdmin.Copy.Invoice do
 
   def invoice_timeline_eyebrow, do: "Timeline"
 
-  def invoice_timeline_heading, do: "Invoice events"
+  def invoice_timeline_heading, do: "Activity"
 
   def invoice_timeline_label, do: "Invoice events"
 

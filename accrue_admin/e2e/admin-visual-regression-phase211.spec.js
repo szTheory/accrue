@@ -45,29 +45,18 @@ function timestampAnchors(page, name) {
           .filter({ hasText: TIMESTAMP_RE })
       ];
     case "subscription-detail":
-      return [
-        // "Activity audit log" section — all three render `subscription.inserted_at`
-        // (seed-time now(), drifts every run). The selected fixture mounts this
-        // audit summary even when there are no loaded timeline events; detail
-        // overview dates are intentionally static unavailable copy for this record.
-        page
-          .locator(".ax-audit-summary-row span")
-          .filter({ hasText: "Timestamp" })
-          .locator("em"),
-        // Audit-list data-row <time> cells, excluding its static header row.
-        page
-          .locator(".ax-audit-list .ax-audit-row:not(.ax-audit-row-head) time")
-          .filter({ hasText: TIMESTAMP_RE })
-      ];
-    case "invoices":
-      // The selected invoice fixtures have no due/finalized boundary, so the
-      // Due date column renders its static unavailable copy rather than a date.
-      return [];
+      // The redesigned detail page no longer mounts the audit-summary/audit-list rows. Its identity
+      // card renders the static "Unavailable" copy for the period end, its "Subscription activity"
+      // section lazy-loads the subscription's own events (the dashboard fixture records a Customer
+      // event, so the section shows its empty copy), and every dated record field lives in a closed
+      // <details>. No volatile value is visible, which assertMaskExcludesProtectedFacts proves
+      // (no visible rendered date/time text) instead of assuming it.
     case "component-kitchen":
     case "invoices":
     case "invoice-detail":
-      // Invoice fixtures have no due/finalized boundary, and invoice detail
-      // leaves its lazy activity section closed; no volatile value is shown.
+      // The selected invoice fixtures have no due/finalized boundary (the Due date column renders
+      // its static unavailable copy rather than a date), and invoice detail leaves its lazy
+      // activity section closed; no volatile value is shown.
       return [];
     default:
       return [];
@@ -128,26 +117,104 @@ async function maskLocators(page, name) {
   return await page.locator("[data-ax-visual-timestamp-mask]").all();
 }
 
-async function assertMaskExcludesProtectedFacts(name, masks) {
+// D-19: the protected facts (identity, amount, state, actions) are located by geometry, never by the
+// text of the masks. Each fact is a visible leaf element; a violation is any fact whose rectangle
+// overlaps a mask rectangle (the timestamp wrappers, plus any extra rectangle a control supplies).
+// The in-page function is a plain function so a negative control can run the very same code.
+function protectedFactViolationsInPage({ extraMaskRects }) {
+  // What remains of a control's text once its masked timestamp is removed (a time zone label at most).
+  const textOutsideMasks = (element) => {
+    const clone = element.cloneNode(true);
+    clone.querySelectorAll("[data-ax-visual-timestamp-mask]").forEach((mask) => mask.remove());
+    return (clone.textContent || "").replace(/\s+/g, " ").trim();
+  };
+  const timestampControl = (element) => element.querySelector("[data-ax-visual-timestamp-mask]") !== null && /^(?:[A-Z]{2,5}(?: [A-Z]{2,5})?)?$/.test(textOutsideMasks(element));
+  const visible = (element) => {
+    const style = getComputedStyle(element);
+    const rect = element.getBoundingClientRect();
+    return style.display !== "none" && style.visibility !== "hidden" && Number(style.opacity) !== 0 && rect.width > 0 && rect.height > 0 && !element.closest("[hidden],[aria-hidden='true']");
+  };
+  const rectOf = (element) => {
+    const rect = element.getBoundingClientRect();
+    return { x: rect.x + window.scrollX, y: rect.y + window.scrollY, width: rect.width, height: rect.height };
+  };
+  const leaves = (pattern) => [...document.querySelectorAll("body *")].filter((element) =>
+    element.children.length === 0 && pattern.test((element.textContent || "").trim()) && visible(element) && !element.closest("script,style,[data-ax-visual-timestamp-mask]"));
+  const bySelector = (selector) => [...document.querySelectorAll(selector)].filter(visible);
+  const categories = {
+    identity: bySelector("h1, [data-ax-page-title], #subscription-summary-id, a[href^='/billing/subscriptions/'], a[href^='/billing/invoices/'], a[href^='/billing/customers/']"),
+    amount: leaves(/^(?:[¥$€£]\s?[\d,.]+|\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+\.\d{2}|Amount unavailable|Unavailable)$/),
+    status: leaves(/^(?:Open|Active|Past due|Paid|Void|Canceled|Succeeded|Failed|Dead|Replayed|Pending|Draft)$/i),
+    // A control whose whole text is a masked timestamp is the time display's copy button: it is the masked
+    // value itself, not an action, so it is the one thing allowed to sit under a mask.
+    action: bySelector("button, [role='button'], [role='menuitem'], a.ax-button, [data-ax-primary-action]")
+      .filter((element) => !timestampControl(element)),
+  };
+  const masks = [...document.querySelectorAll("[data-ax-visual-timestamp-mask]")].filter(visible).map(rectOf).concat(extraMaskRects || []);
+  const overlaps = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+  const violations = [];
+  const counts = {};
+  const rects = {};
+  for (const [category, elements] of Object.entries(categories)) {
+    counts[category] = elements.length;
+    rects[category] = elements.slice(0, 3).map(rectOf);
+    for (const element of elements) {
+      const rect = rectOf(element);
+      if (masks.some((mask) => overlaps(rect, mask))) violations.push({ category, text: (element.textContent || "").trim().slice(0, 40) });
+    }
+  }
+  return { counts, rects, mask_count: masks.length, violations };
+}
+
+// Visible text nodes (outside closed <details>, hidden and aria-hidden subtrees) whose text carries a
+// rendered absolute date/time. The same function backs the negative control below.
+function visibleVolatileTimestampsInPage(patternSource) {
+  const pattern = new RegExp(patternSource);
+  const found = [];
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    const element = node.parentElement;
+    if (!element || element.closest("script,style,noscript,[hidden],[aria-hidden='true'],[data-ax-visual-timestamp-mask]")) continue;
+    if (!pattern.test(node.nodeValue || "")) continue;
+    // checkVisibility treats the skipped contents of a closed <details> (content-visibility: hidden) as
+    // not visible, although the boxes still report a layout rectangle.
+    const rect = element.getBoundingClientRect();
+    const rendered = element.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+    if (rendered && rect.width > 0 && rect.height > 0) found.push((node.nodeValue || "").trim().slice(0, 60));
+  }
+  return found;
+}
+
+async function visibleVolatileTimestamps(page) {
+  return page.evaluate(visibleVolatileTimestampsInPage, TIMESTAMP_RE.source);
+}
+
+async function protectedFactGeometry(page, extraMaskRects = []) {
+  return page.evaluate(protectedFactViolationsInPage, { extraMaskRects });
+}
+
+async function assertMaskExcludesProtectedFacts(page, name, masks) {
   if (masks.length === 0) {
     expect(name, "surfaces without rendered volatile values have no timestamp anchors").toMatch(
-      /^(component-kitchen|invoices|invoice-detail)$/
+      /^(component-kitchen|invoices|invoice-detail|subscription-detail)$/
     );
-    return;
+    // An empty anchor list is only valid while nothing volatile is actually visible: any rendered
+    // absolute date/time would reach the pixel comparison unmasked, so fail on it here.
+    // The component kitchen is a static gallery whose dates are literals in source (deterministic by
+    // construction), so only the database-backed surfaces are held to this.
+    if (name !== "component-kitchen") {
+      const unmasked = await visibleVolatileTimestamps(page);
+      expect(unmasked, `${name}: no visible unmasked volatile timestamp on a surface with no anchors`).toEqual([]);
+    }
+  } else {
+    const text = (await Promise.all(masks.map((mask) => mask.innerText()))).join(" ");
+    expect(text, `${name}: timestamp masks match volatile date text`).toMatch(TIMESTAMP_RE);
   }
-  const text = (await Promise.all(masks.map((mask) => mask.innerText()))).join(" ");
-  expect(text, `${name}: timestamp masks match volatile date text`).toMatch(TIMESTAMP_RE);
-  const protectedFacts = [
-    ["identity", /customer|invoice|subscription|owner|plan/i],
-    ["money", /amount|balance|¥|\$|\bUSD\b|\bJPY\b/i],
-    ["state", /open|active|past due|succeeded|failed|dead|replayed/i],
-    ["action", /void|cancel|refund|replay|confirm|retry|queue/i],
-    ["error", /error|denied|unavailable|unknown/i],
-    ["label", /timestamp|renews|ends|issued|created|due date|current period|renewal/i]
-  ];
-  for (const [category, pattern] of protectedFacts) {
-    expect(text, `${name}: timestamp masks exclude ${category} copy`).not.toMatch(pattern);
-  }
+  const geometry = await protectedFactGeometry(page);
+  expect(geometry.counts.identity, `${name}: identity is visible`).toBeGreaterThan(0);
+  expect(geometry.mask_count, `${name}: the geometry check saw every mask rectangle`).toBe(masks.length);
+  expect(geometry.violations, `${name}: no mask rectangle intersects identity, amount, state or action elements`).toEqual([]);
 }
 
 test.describe("Phase 211 visual regression", () => {
@@ -202,10 +269,7 @@ test.describe("Phase 211 visual regression", () => {
         await expect(detail).toContainText("E2E Phase 191 株式会社 Café Boundary Customer");
         await expect(detail).toContainText("100,000");
         await expect(detail).toContainText("Open");
-        const menu = page.locator("[data-ax-action-overflow-menu]").first();
-        await expect(menu).toBeVisible();
-        await menu.locator("summary").click();
-        await page.getByRole("menuitem", { name: /Void invoice/i }).first().click();
+        await detail.locator("[data-ax-action-band]").getByRole("button", { name: /Void invoice/i }).click();
         const drawer = page.locator("#ax-overlay-root [data-presentation='drawer']:visible").first();
         await expect(drawer).toBeVisible();
         await drawer.locator('[data-role="void-form"]').evaluate((form) => form.requestSubmit());
@@ -224,7 +288,7 @@ test.describe("Phase 211 visual regression", () => {
         // Assert mounted values separately in both visual compositions. The
         // second pass recognizes existing wrappers without changing the DOM.
         const masks = await maskLocators(page, name);
-        await assertMaskExcludesProtectedFacts(name, masks);
+        await assertMaskExcludesProtectedFacts(page, name, masks);
         const file = theme === "dark" ? `${name}-dark.png` : `${name}.png`;
         if (name === "invoices") {
           const row = page.locator(`[data-row-id="${phase191.phase191_invoice_id}"]:visible`).first();
@@ -232,7 +296,11 @@ test.describe("Phase 211 visual regression", () => {
           await expect(row).toContainText("E2E Phase 191 株式会社 Café Boundary Customer");
           await expect(row).toContainText("100,000");
           await expect(row).toContainText("Open");
-          await expect(row.locator(`a[href="/billing/invoices/${phase191.phase191_invoice_id}"]`).first()).toBeVisible();
+          // Row links carry a return_to query (Phase 267 list-to-detail return context), so the href is
+          // the invoice path optionally followed by a query string, never a different record.
+          const invoiceLink = row.getByRole("link", { name: "View invoice E2E-191-JPY-001" }).first();
+          await expect(invoiceLink).toBeVisible();
+          await expect(invoiceLink).toHaveAttribute("href", new RegExp(`^/billing/invoices/${phase191.phase191_invoice_id}(?:\\?|$)`));
         }
         await expect(page).toHaveScreenshot(file, {
           fullPage,
@@ -242,5 +310,35 @@ test.describe("Phase 211 visual regression", () => {
         });
       }
     }
+  });
+
+  test("geometry check negative control: a mask over the amount is detected and the real masks pass", async ({ page, request }) => {
+    test.setTimeout(60_000);
+    const phase191 = await seed(request, "phase191-matrix");
+    await login(page, `/billing/invoices/${phase191.phase191_invoice_id}`);
+    await expect(page.locator("#main-content")).toBeVisible();
+    const clean = await protectedFactGeometry(page);
+    expect(clean.counts.amount, "the invoice detail renders an amount fact").toBeGreaterThan(0);
+    expect(clean.counts.status, "the invoice detail renders a state fact").toBeGreaterThan(0);
+    expect(clean.counts.action, "the invoice detail renders an action").toBeGreaterThan(0);
+    expect(clean.violations, "positive control: with no mask nothing is violated").toEqual([]);
+    const hiddenAmount = await protectedFactGeometry(page, [clean.rects.amount[0]]);
+    expect(hiddenAmount.violations.map((item) => item.category), "a mask placed over the amount fails the check").toContain("amount");
+    const hiddenIdentity = await protectedFactGeometry(page, [clean.rects.identity[0]]);
+    expect(hiddenIdentity.violations.map((item) => item.category)).toContain("identity");
+
+    // The no-anchor guard can fail: a visible absolute date injected into the page is reported, and
+    // removing it restores the earlier result.
+    const before = await visibleVolatileTimestamps(page);
+    await page.evaluate(() => {
+      const probe = document.createElement("p");
+      probe.id = "visual-timestamp-probe";
+      probe.textContent = "Dec 09, 2026, 10:15:00 AM UTC";
+      document.querySelector("#main-content").append(probe);
+    });
+    const injected = await visibleVolatileTimestamps(page);
+    expect(injected.length, "positive control: an unmasked visible timestamp is detected").toBe(before.length + 1);
+    await page.evaluate(() => document.querySelector("#visual-timestamp-probe").remove());
+    expect(await visibleVolatileTimestamps(page), "removing the probe restores the earlier result").toEqual(before);
   });
 });

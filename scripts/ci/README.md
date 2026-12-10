@@ -1,5 +1,7 @@
 # scripts/ci — contributor map
 
+**Pipeline efficiency:** When changing CI workflows or reviewing a run, follow the [shift-left verification and CI/CD efficiency policy](../../.planning/notes/2026-11-04-shift-left-verification-and-ci-efficiency.md) for critical-path measurement, safe artifact reuse, and coverage-preserving before/after checks.
+
 ## Phase 226 CI evidence: read this first
 
 Phase 226 keeps one durable baseline and two small, privacy-safe runtime records. Read every incident in this order: **fact**, **literal state**, **owner**, **next command**, then the linked evidence artifact or log. A green job conclusion is a raw fact; it is not provider proof by itself.
@@ -398,6 +400,12 @@ bundle membership is:
 - `bash scripts/ci/verify_adoption_proof_matrix.sh` — thin host proof taxonomy in `examples/accrue_host/docs/adoption-proof-matrix.md`
 - `bash scripts/ci/verify_stable_core_posture.sh` — stable-core posture alignment across public docs and planning mirrors
 
+### Cadence identity and first-hour routes (Phase 258)
+
+`bash scripts/ci/verify_verify01_readme_contract.sh` also binds the fictional Cadence name in the host source and visible home page to the root README, First Hour route map, and example-host entry guide. It protects the distinction between `/admin` (Accrue Admin), `/billing` (personal customer Portal), `/shared-billing` (optional context Portal), and `/app/billing` (workspace billing), as well as the Fake-vs-live evidence boundary.
+
+The `docs-contracts-shift-left` workflow runs this Bash-only gate immediately after checkout, before Node setup, BEAM setup, and `mix deps.get`. That catches this class of documentation/source drift before toolchain installation. Passing runs still pay the remaining job setup cost; this placement improves failure feedback time, not successful-run duration.
+
 Run the full bundle from the repo root when you touch support wording:
 
 ```bash
@@ -600,3 +608,5 @@ prefer that over weakening the pattern.
 | --- | --- | --- |
 | `verify_ci_efficiency_contract.mjs` | Whether `ci.yml` and `accrue_admin_browser.yml` keep the efficiency shape without weakening a gate: workflow concurrency cancels only `pull_request` runs and gives every other event a `run_id`-unique group, `MIX_OS_DEPS_COMPILE_PARTITION_COUNT: 4` is set workflow-wide and never overridden, every job has `timeout-minutes` in [10, 60], and every third-party `uses:` in every `.github/workflows/*.yml` file is pinned to a 40-hex commit SHA with a `# vX.Y.Z` comment, and release-gate `mix docs` plus every doc/-consuming step runs only in the `sigra=off`/`opentelemetry=off` cells (Floor and Primary), and every third-party `_build` cache (release-gate x3 projects, playwright-e2e shard trees) is split restore/save, pruned right after restore, saved right after a `--warnings-as-errors` compile, and keyed on runner.os, OTP, Elixir, MIX_ENV, mix.lock and config | `node --test --test-reporter=tap scripts/ci/verify_ci_efficiency_contract.mjs && node scripts/ci/verify_ci_efficiency_contract.mjs --fixtures && node scripts/ci/verify_ci_efficiency_contract.mjs --repo .` |
 | `prune_first_party_build.sh` | Deletes the first-party app dirs (`accrue`, `accrue_admin`, `accrue_portal`, `accrue_host`, `sigra`) from a restored `_build/<env>` so they always compile fresh; a cache miss is a no-op | `bash scripts/ci/prune_first_party_build.sh --self-test` (positive case, missing-dir case, and a negative control that empties the prune list) |
+
+When reviewing an active or completed CI run, check its measured critical path and repeated setup, waits, dependency work, and cache/artifact reuse for low-risk iteration savings. Keep required checks and coverage intact; make changes only when evidence supports them. The [shift-left verification and CI/CD policy](../../.planning/notes/2026-11-04-shift-left-verification-and-ci-efficiency.md) is the durable default.

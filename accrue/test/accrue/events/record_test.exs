@@ -3,6 +3,7 @@ defmodule Accrue.Events.RecordTest do
 
   alias Accrue.Events
   alias Accrue.Events.Event
+  alias Accrue.TestRepo
 
   @valid_attrs %{
     type: "subscription.created",
@@ -28,6 +29,21 @@ defmodule Accrue.Events.RecordTest do
       assert event.schema_version == 1
       assert event.data == %{}
       assert %DateTime{} = event.inserted_at
+    end
+
+    test "the database default records UTC and matches UTC bounds in a non-UTC session" do
+      TestRepo.query!("SET LOCAL TIME ZONE 'Asia/Tokyo'")
+
+      %{rows: [[utc_timestamp]]} =
+        TestRepo.query!("SELECT transaction_timestamp() AT TIME ZONE 'UTC'")
+
+      expected = DateTime.from_naive!(utc_timestamp, "Etc/UTC")
+
+      assert {:ok, event} = Events.record(@valid_attrs)
+      assert DateTime.compare(event.inserted_at, expected) == :eq
+
+      filters = [type: event.type, since: expected, until: expected]
+      assert [{_bucket, 1}] = Events.bucket_by(filters, :day)
     end
 
     test "actor auto-populated from Accrue.Actor.current/0" do

@@ -87,6 +87,25 @@ defmodule AccrueAdmin.Queries.Invoices do
     end
   end
 
+  @doc false
+  def numbers_by_id(ids, owner_scope) do
+    ids = for id <- ids, {:ok, uuid} <- [Ecto.UUID.cast(id)], uniq: true, do: uuid
+
+    case ids do
+      [] ->
+        %{}
+
+      _ ->
+        Invoice
+        |> join(:inner, [invoice], customer in Customer, on: customer.id == invoice.customer_id)
+        |> scope_query(owner_scope)
+        |> where([invoice, _customer], invoice.id in ^ids and not is_nil(invoice.number))
+        |> select([invoice, _customer], {invoice.id, invoice.number})
+        |> Repo.all()
+        |> Map.new()
+    end
+  end
+
   @impl true
   def decode_filter(params) when is_map(params) do
     %{
@@ -135,6 +154,7 @@ defmodule AccrueAdmin.Queries.Invoices do
             [invoice, customer],
             ilike(invoice.number, ^pattern) or
               ilike(invoice.processor_id, ^pattern) or
+              ilike(customer.processor_id, ^pattern) or
               ilike(customer.email, ^pattern) or
               ilike(customer.name, ^pattern)
           )
@@ -157,7 +177,20 @@ defmodule AccrueAdmin.Queries.Invoices do
         filter_status(query, status)
 
       {:customer_id, customer_id}, query ->
-        where(query, [invoice, _customer], invoice.customer_id == ^customer_id)
+        case Ecto.UUID.cast(customer_id) do
+          {:ok, uuid} ->
+            where(query, [invoice, _customer], invoice.customer_id == ^uuid)
+
+          :error ->
+            where(query, [invoice, _customer], false)
+        end
+
+      {:collection_method, "charge_automatically"}, query ->
+        where(
+          query,
+          [invoice, _customer],
+          invoice.collection_method in ^["charge_automatically", "automatic"]
+        )
 
       {:collection_method, collection_method}, query ->
         where(query, [invoice, _customer], invoice.collection_method == ^collection_method)

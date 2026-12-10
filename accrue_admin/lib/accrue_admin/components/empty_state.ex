@@ -18,17 +18,19 @@ defmodule AccrueAdmin.Components.EmptyState do
 
   attr(:icon, :atom, required: true)
   attr(:title, :string, required: true)
+  attr(:title_tag, :string, values: ["p", "h1"], default: "p")
   attr(:body, :string, required: true)
   attr(:class, :string, default: nil)
+  attr(:rest, :global)
 
   slot(:actions)
 
   def empty_state(assigns) do
     ~H"""
-    <div class={["ax-empty", @class]}>
+    <div class={["ax-empty", @class]} {@rest}>
       <Icon.icon name={@icon} size="lg" class="ax-empty-icon ax-empty-icon-muted" />
       <div class="ax-empty-content">
-        <p class="ax-type-title ax-empty-title"><%= @title %></p>
+        <.dynamic_tag tag_name={@title_tag} class="ax-type-title ax-empty-title"><%= @title %></.dynamic_tag>
         <p class="ax-type-body-sm ax-muted ax-empty-copy"><%= @body %></p>
         <div :if={@actions != []} class="ax-empty-actions">
           <%= render_slot(@actions) %>

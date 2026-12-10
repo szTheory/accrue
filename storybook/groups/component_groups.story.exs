@@ -37,42 +37,31 @@ defmodule AccrueAdmin.Storybook.Groups.ComponentGroups do
     assigns = assign(assigns, :rows, coverage_rows())
 
     ~H"""
-    <section class="ax-stack-xl" data-storybook-component-groups>
-      <header class="ax-stack-sm">
-        <p class="ax-eyebrow">Registry coverage</p>
-        <h1 class="ax-heading-xl">Component Groups</h1>
-        <p class="ax-body">
-          Every group proof below is derived from ComponentRegistry.group_contracts/0.
-        </p>
-      </header>
-
-      <article
+    <section class="psb psb:space-y-3 psb:font-sans psb:text-slate-700 psb:dark:text-slate-300" data-storybook-component-groups>
+      <details
         :for={row <- @rows}
         id={row.dom_id}
-        class="ax-card ax-stack-md"
+        class="psb psb:rounded psb:border psb:border-slate-300 psb:p-4 psb:text-sm psb:dark:border-slate-700"
         data-component-group={row.slug}
         data-storybook-group={row.slug}
       >
-        <header class="ax-stack-xs">
-          <p class="ax-eyebrow">{row.slug}</p>
-          <h2 class="ax-heading-md">{row.name}</h2>
-          <p class="ax-body-sm">Proof root: <code>{row.proof_id}</code></p>
-        </header>
-
-        <dl class="ax-description-list">
+        <summary class="psb psb:cursor-pointer psb:font-semibold">
+          <h2 class="psb psb:inline">{row.name}</h2>
+        </summary>
+        <dl class="psb psb:mt-4 psb:space-y-3">
+          <div>
+            <dt>Proof root</dt>
+            <dd><code>{row.proof_id}</code></dd>
+          </div>
           <div>
             <dt>Primary components</dt>
-            <dd>
-              <span :for={component <- row.primary_components} class="ax-token">
-                {component}
-              </span>
-            </dd>
+            <dd>{Enum.join(row.primary_components, ", ")}</dd>
           </div>
 
           <div>
             <dt>Required states</dt>
             <dd>
-              <span :for={state <- row.required_states} class="ax-token" data-group-state={state}>
+              <span :for={state <- row.required_states} class="psb psb:mr-2" data-group-state={state}>
                 {state}
               </span>
             </dd>
@@ -81,19 +70,15 @@ defmodule AccrueAdmin.Storybook.Groups.ComponentGroups do
           <div>
             <dt>Behavior contracts</dt>
             <dd>
-              <span :for={contract <- row.behavior_contracts} class="ax-token">
-                {contract}
-              </span>
+              <ul>
+                <li :for={contract <- row.behavior_contracts}>{contract}</li>
+              </ul>
             </dd>
           </div>
 
           <div>
             <dt>Hierarchy</dt>
-            <dd>
-              <span :for={item <- row.hierarchy} class="ax-token">
-                {item}
-              </span>
-            </dd>
+            <dd>{Enum.join(row.hierarchy, " → ")}</dd>
           </div>
 
           <div>
@@ -103,7 +88,7 @@ defmodule AccrueAdmin.Storybook.Groups.ComponentGroups do
             </dd>
           </div>
         </dl>
-      </article>
+      </details>
     </section>
     """
   end

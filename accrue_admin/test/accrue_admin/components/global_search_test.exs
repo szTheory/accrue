@@ -412,9 +412,9 @@ defmodule AccrueAdmin.Components.GlobalSearchTest do
     end
 
     test "topbar trigger is a single-line billing search with destinations and shortcut" do
-      html = render_component(&Topbar.topbar/1, %{theme: "light", theme_forced: false})
+      html = render_component(&Topbar.topbar/1, %{})
 
-      assert html =~ "Search billing"
+      assert html =~ "Global search"
       assert html =~ "customers, invoices, and subscriptions"
       assert html =~ "⌘K"
       refute html =~ "Customer billing lookup"

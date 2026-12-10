@@ -1085,24 +1085,18 @@ defmodule Accrue.Docs.PackageDocsVerifierTest do
 
     theme_path = Path.join(tmp_dir, "accrue_admin/assets/css/theme.css")
 
-    # Drift a token in the subtree dark scope (html.accrue-admin [data-theme="dark"] /
-    # .accrue-admin [data-theme="dark"]) so its contrast ratio fails in that scope.
-    # Strategy: replace the --ax-disabled-text value in the subtree dark block to a
-    # near-zero contrast color (#252e3c ≈ the disabled bg #202832 — both very dark).
-    # The explicit dark block (html.accrue-admin[data-theme="dark"]) is unmodified so
-    # only the subtreeDark scope check triggers the failure.
+    # The explicit page and nested subtree selectors share one dark-token block.
+    # Drift its disabled text value to a near-zero contrast color (#252e3c ≈ the
+    # disabled background #202832) and verify both scopes are read from that block.
     original = File.read!(theme_path)
 
-    # The subtree dark block is the second occurrence of --ax-disabled-text in theme.css.
-    # Split on the known block opener to target only the subtree dark block.
-    subtree_open =
-      "html.accrue-admin [data-theme=\"dark\"],\n.accrue-admin [data-theme=\"dark\"] {"
+    # Split on the final selector in the shared dark-token block.
+    shared_dark_open = ".accrue-admin [data-theme=\"dark\"]:not(.ax-shell) {"
 
-    assert original =~ subtree_open,
-           "subtree dark block opener not found in theme.css — update fixture anchor"
+    assert original =~ shared_dark_open,
+           "shared subtree dark block opener not found in theme.css — update fixture anchor"
 
-    # Replace --ax-disabled-text only within the subtree dark block by splitting on the opener
-    [before_subtree, subtree_and_after] = String.split(original, subtree_open, parts: 2)
+    [before_subtree, subtree_and_after] = String.split(original, shared_dark_open, parts: 2)
 
     drifted_subtree =
       String.replace(
@@ -1112,7 +1106,7 @@ defmodule Accrue.Docs.PackageDocsVerifierTest do
         global: false
       )
 
-    drifted = before_subtree <> subtree_open <> drifted_subtree
+    drifted = before_subtree <> shared_dark_open <> drifted_subtree
 
     File.write!(theme_path, drifted)
 

@@ -326,6 +326,22 @@ mix setup
 mix phx.server
 ```
 
+When an existing host upgrades to an Accrue release that includes the Event
+timestamp correction, copy the migration from Accrue's
+`priv/repo/migrations` into the host migration directory and apply it with the
+host Repo. In this monorepo example, the source is `../../accrue`; a Hex host
+uses `deps/accrue` instead:
+
+```bash
+cp ../../accrue/priv/repo/migrations/20261203000000_set_accrue_event_timestamps_to_utc.exs \
+  priv/repo/migrations/
+mix ecto.migrate
+```
+
+After the migration is applied, new `inserted_at` values use a UTC database
+default. Historical values written under non-UTC sessions cannot be
+reconstructed and may remain shifted.
+
 Then walk the public Cadence story in this order:
 
 1. Sign in, open workspace billing, and choose the Launch plan

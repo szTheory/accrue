@@ -1,10 +1,10 @@
 ---
 schema_version: 1
 open_count: 0
-waived_count: 12
-fixed_count: 26
-total_count: 38
-last_updated: 2026-10-25T01:38:50.931Z
+waived_count: 13
+fixed_count: 39
+total_count: 52
+last_updated: 2026-12-07T20:34:44Z
 ---
 
 # Broken Windows Ledger
@@ -53,6 +53,20 @@ last_updated: 2026-10-25T01:38:50.931Z
 | 36 | 244 | deviation | examples/accrue_host/e2e/phase244-operator-evidence.spec.js |  | Mounted browser read-outage state remained unobserved; focused LiveView tests verify read-retry behavior. | waived | Owner: Accrue maintainer (szTheory). Rationale: the mounted browser read-outage state cannot be observed in the browser harness; focused LiveView tests cover read-retry. Release impact: none. | 2026-10-11T02:32:19.747Z | 2026-10-25T01:38:50.931Z |
 | 37 | 246 | deviation | accrue_admin/lib/accrue_admin/live/coupons_live.ex |  | Direct coupon q URLs preserve the default Valid selection. | fixed |  | 2026-10-11T16:56:32.083Z | 2026-10-25T01:38:42.214Z |
 | 38 | 247 | deviation | accrue_admin/assets/js/hooks/time_display.js | 4 | Rejected impossible ISO date/time components before browser formatting to prevent normalized, invented instants. | fixed |  | 2026-10-11T21:25:35.951Z | 2026-10-25T01:38:42.306Z |
+| 39 | 252 | deviation | accrue_admin/lib/accrue_admin/live/subscription_live.ex |  | Replaced unsupported HEEx fragment syntax with valid sibling roots, preserving the current page layout and DOM order. | fixed |  | 2026-10-26T23:05:45.518Z | 2026-10-26T23:05:56.929Z |
+| 40 | 252 | deviation | accrue_admin/test/accrue_admin/dev/subscription_story_slice_test.exs |  | Added a local TAP formatter to the self-starting DB-free ExUnit script so RED evidence could be classified without global test configuration changes. | fixed |  | 2026-10-26T23:05:45.601Z | 2026-10-26T23:05:57.006Z |
+| 41 | 252 | deviation | accrue_admin/test/accrue_admin/dev/subscription_scenarios_test.exs |  | Standalone DB-free tests start the installed Localize application and restore the Fake clock so Money.new/2 can run without Repo bootstrap. | fixed |  | 2026-10-26T23:26:11.679Z | 2026-10-28T19:31:59.030Z |
+| 42 | 253 | deviation | accrue_admin/lib/accrue_admin/live/subscription_live.ex | 2430 | Preserve authorized active organization scope on initial missing-detail denial. | fixed |  | 2026-10-27T18:50:44.929Z | 2026-10-28T19:31:59.142Z |
+| 43 | 256 | deviation | accrue_admin/lib/accrue_admin/nav.ex |  | Root-mounted navigation href composition duplicated the slash before existing route suffixes; fixed by normalizing the mount prefix. | fixed |  | 2026-11-05T02:07:42.414Z | 2026-11-05T02:08:01.669Z |
+| 44 | 256 | deviation | accrue_admin/lib/accrue_admin/live/dashboard_live.ex |  | Mounted DashboardLive shell does not pass nav_attention_counts to AppShell, so dynamic badges are not rendered. | fixed |  | 2026-11-05T02:07:42.489Z | 2026-11-05T02:25:43.890Z |
+| 45 | 257.1 | deviation | accrue_admin/e2e/admin-storybook-a11y-phase200.spec.js | 286 | Added a narrowly selected invoice-success content capture after the existing broader mode rejected a success-only request. | fixed |  | 2026-11-12T00:08:05.203Z | 2026-11-12T00:08:14.615Z |
+| 46 | 257.4 | deviation | accrue_admin/lib/accrue_admin/live/webhook_live.ex |  | Refresh the validated local Webhook return destination after LiveView parameter changes so the settled breadcrumb retains list context. | fixed |  | 2026-11-15T01:16:23.296Z | 2026-11-15T01:17:04.317Z |
+| 47 | 257.4 | deviation | accrue_admin/priv/static/accrue_admin.js |  | Rebuild and include only the tracked mounted JS bundle changed by the source edit; the generated CSS output was unchanged and omitted. | fixed |  | 2026-11-15T01:16:23.822Z | 2026-11-15T01:17:04.695Z |
+| 48 | 257.6 | deviation | accrue/lib/accrue/analytics/dunning.ex |  | Rule 3: replaced the regex question-mark quantifier with equivalent integer alternation after Ecto treated it as a fragment placeholder. | fixed |  | 2026-11-17T00:30:42.819Z | 2026-11-17T00:31:25.111Z |
+| 49 | 257.7 | deviation | accrue_admin/lib/accrue_admin/copy.ex |  | Expose shared BillingEvent actor labels through the existing Copy facade for both event views. | fixed |  | 2026-11-17T18:28:05.703Z | 2026-11-17T18:28:17.108Z |
+| 50 | 257.7 | deviation | accrue_admin/test/support/list_contracts.ex |  | Align the test-only page title contract with the Audit Events destination copy. | fixed |  | 2026-11-17T18:28:17.208Z | 2026-11-17T18:28:17.305Z |
+| 51 | 257.7 | deviation | accrue_admin/test/accrue_admin/copy_test.exs |  | Update the stale Phase 197 heading expectation and regenerate the adjacent browser copy snapshot after the Admin gate found both consumers. | fixed |  | 2026-11-17T18:36:19.966Z | 2026-11-17T18:36:20.055Z |
+| 52 | 257.13 | unrun-verify | .planning/phases/257.13-residual-billing-detail-evidence-and-legibility/257.13-03-PLAN.md |  | Embedded invoice workbench geometry remains visually unassessed after the fresh-route attempt. | waived | Owner accepted the bounded Phase 257.13 visual-evidence limit on 2026-11-20: 6 of 142 assigned cases have exact current visual-region matches; 136 remain unassessed, including this geometry. This waiver preserves the unassessed state and is not a visual pass. Reopen only for new evidence or a concrete defect. Release impact: no visual compatibility claim is made for this case. | 2026-11-19T20:00:31.764Z | 2026-12-07T20:34:44Z |
 
 ````json
 [
@@ -539,6 +553,188 @@ last_updated: 2026-10-25T01:38:50.931Z
     "recorded_at": "2026-10-11T21:25:35.951Z",
     "resolved_at": "2026-10-25T01:38:42.306Z",
     "milestone": "v1.66"
+  },
+  {
+    "id": 39,
+    "kind": "deviation",
+    "phase": "252",
+    "file": "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
+    "line": null,
+    "description": "Replaced unsupported HEEx fragment syntax with valid sibling roots, preserving the current page layout and DOM order.",
+    "status": "fixed",
+    "reason": "",
+    "recorded_at": "2026-10-26T23:05:45.518Z",
+    "resolved_at": "2026-10-26T23:05:56.929Z",
+    "milestone": "v1.68"
+  },
+  {
+    "id": 40,
+    "kind": "deviation",
+    "phase": "252",
+    "file": "accrue_admin/test/accrue_admin/dev/subscription_story_slice_test.exs",
+    "line": null,
+    "description": "Added a local TAP formatter to the self-starting DB-free ExUnit script so RED evidence could be classified without global test configuration changes.",
+    "status": "fixed",
+    "reason": "",
+    "recorded_at": "2026-10-26T23:05:45.601Z",
+    "resolved_at": "2026-10-26T23:05:57.006Z",
+    "milestone": "v1.68"
+  },
+  {
+    "id": 41,
+    "kind": "deviation",
+    "phase": "252",
+    "file": "accrue_admin/test/accrue_admin/dev/subscription_scenarios_test.exs",
+    "line": null,
+    "description": "Standalone DB-free tests start the installed Localize application and restore the Fake clock so Money.new/2 can run without Repo bootstrap.",
+    "status": "fixed",
+    "reason": "",
+    "recorded_at": "2026-10-26T23:26:11.679Z",
+    "resolved_at": "2026-10-28T19:31:59.030Z",
+    "milestone": "v1.68"
+  },
+  {
+    "id": 42,
+    "kind": "deviation",
+    "phase": "253",
+    "file": "accrue_admin/lib/accrue_admin/live/subscription_live.ex",
+    "line": 2430,
+    "description": "Preserve authorized active organization scope on initial missing-detail denial.",
+    "status": "fixed",
+    "reason": "",
+    "recorded_at": "2026-10-27T18:50:44.929Z",
+    "resolved_at": "2026-10-28T19:31:59.142Z",
+    "milestone": "v1.68"
+  },
+  {
+    "id": 43,
+    "kind": "deviation",
+    "phase": "256",
+    "file": "accrue_admin/lib/accrue_admin/nav.ex",
+    "line": null,
+    "description": "Root-mounted navigation href composition duplicated the slash before existing route suffixes; fixed by normalizing the mount prefix.",
+    "status": "fixed",
+    "reason": "",
+    "recorded_at": "2026-11-05T02:07:42.414Z",
+    "resolved_at": "2026-11-05T02:08:01.669Z",
+    "milestone": "v1.69"
+  },
+  {
+    "id": 44,
+    "kind": "deviation",
+    "phase": "256",
+    "file": "accrue_admin/lib/accrue_admin/live/dashboard_live.ex",
+    "line": null,
+    "description": "Mounted DashboardLive shell does not pass nav_attention_counts to AppShell, so dynamic badges are not rendered.",
+    "status": "fixed",
+    "reason": "",
+    "recorded_at": "2026-11-05T02:07:42.489Z",
+    "resolved_at": "2026-11-05T02:25:43.890Z",
+    "milestone": "v1.69"
+  },
+  {
+    "id": 45,
+    "kind": "deviation",
+    "phase": "257.1",
+    "file": "accrue_admin/e2e/admin-storybook-a11y-phase200.spec.js",
+    "line": 286,
+    "description": "Added a narrowly selected invoice-success content capture after the existing broader mode rejected a success-only request.",
+    "status": "fixed",
+    "reason": "",
+    "recorded_at": "2026-11-12T00:08:05.203Z",
+    "resolved_at": "2026-11-12T00:08:14.615Z",
+    "milestone": "v1.69"
+  },
+  {
+    "id": 46,
+    "kind": "deviation",
+    "phase": "257.4",
+    "file": "accrue_admin/lib/accrue_admin/live/webhook_live.ex",
+    "line": null,
+    "description": "Refresh the validated local Webhook return destination after LiveView parameter changes so the settled breadcrumb retains list context.",
+    "status": "fixed",
+    "reason": "",
+    "recorded_at": "2026-11-15T01:16:23.296Z",
+    "resolved_at": "2026-11-15T01:17:04.317Z",
+    "milestone": "v1.69"
+  },
+  {
+    "id": 47,
+    "kind": "deviation",
+    "phase": "257.4",
+    "file": "accrue_admin/priv/static/accrue_admin.js",
+    "line": null,
+    "description": "Rebuild and include only the tracked mounted JS bundle changed by the source edit; the generated CSS output was unchanged and omitted.",
+    "status": "fixed",
+    "reason": "",
+    "recorded_at": "2026-11-15T01:16:23.822Z",
+    "resolved_at": "2026-11-15T01:17:04.695Z",
+    "milestone": "v1.69"
+  },
+  {
+    "id": 48,
+    "kind": "deviation",
+    "phase": "257.6",
+    "file": "accrue/lib/accrue/analytics/dunning.ex",
+    "line": null,
+    "description": "Rule 3: replaced the regex question-mark quantifier with equivalent integer alternation after Ecto treated it as a fragment placeholder.",
+    "status": "fixed",
+    "reason": "",
+    "recorded_at": "2026-11-17T00:30:42.819Z",
+    "resolved_at": "2026-11-17T00:31:25.111Z",
+    "milestone": "v1.69"
+  },
+  {
+    "id": 49,
+    "kind": "deviation",
+    "phase": "257.7",
+    "file": "accrue_admin/lib/accrue_admin/copy.ex",
+    "line": null,
+    "description": "Expose shared BillingEvent actor labels through the existing Copy facade for both event views.",
+    "status": "fixed",
+    "reason": "",
+    "recorded_at": "2026-11-17T18:28:05.703Z",
+    "resolved_at": "2026-11-17T18:28:17.108Z",
+    "milestone": "v1.69"
+  },
+  {
+    "id": 50,
+    "kind": "deviation",
+    "phase": "257.7",
+    "file": "accrue_admin/test/support/list_contracts.ex",
+    "line": null,
+    "description": "Align the test-only page title contract with the Audit Events destination copy.",
+    "status": "fixed",
+    "reason": "",
+    "recorded_at": "2026-11-17T18:28:17.208Z",
+    "resolved_at": "2026-11-17T18:28:17.305Z",
+    "milestone": "v1.69"
+  },
+  {
+    "id": 51,
+    "kind": "deviation",
+    "phase": "257.7",
+    "file": "accrue_admin/test/accrue_admin/copy_test.exs",
+    "line": null,
+    "description": "Update the stale Phase 197 heading expectation and regenerate the adjacent browser copy snapshot after the Admin gate found both consumers.",
+    "status": "fixed",
+    "reason": "",
+    "recorded_at": "2026-11-17T18:36:19.966Z",
+    "resolved_at": "2026-11-17T18:36:20.055Z",
+    "milestone": "v1.69"
+  },
+  {
+    "id": 52,
+    "kind": "unrun-verify",
+    "phase": "257.13",
+    "file": ".planning/phases/257.13-residual-billing-detail-evidence-and-legibility/257.13-03-PLAN.md",
+    "line": null,
+    "description": "Embedded invoice workbench geometry remains visually unassessed after the fresh-route attempt.",
+    "status": "waived",
+    "reason": "Owner accepted the bounded Phase 257.13 visual-evidence limit on 2026-11-20: 6 of 142 assigned cases have exact current visual-region matches; 136 remain unassessed, including this geometry. This waiver preserves the unassessed state and is not a visual pass. Reopen only for new evidence or a concrete defect. Release impact: no visual compatibility claim is made for this case.",
+    "recorded_at": "2026-11-19T20:00:31.764Z",
+    "resolved_at": "2026-12-07T20:34:44Z",
+    "milestone": "v1.69"
   }
 ]
 ````

@@ -309,6 +309,7 @@ defmodule Accrue.Webhook.DunningExhaustionTest do
       assert [ledger] = ledger_events("dunning.exhausted", sub.id)
       assert ledger.data["to_status"] == "canceled"
       assert ledger.data["source"] == "stripe_native"
+      assert is_nil(ledger.data["mrr_value_cents"])
 
       # Telemetry: %{count: 1}; metadata IDs + bounded enums only.
       assert_received {:telemetry, [:accrue, :ops, :dunning_exhausted], %{count: 1}, meta}

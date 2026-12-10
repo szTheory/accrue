@@ -140,7 +140,17 @@ async function assertInitialDetailInvariants(page, label) {
   await expect(page.locator("[data-ax-action-overflow-menu]"), `${label}: overflow menu`).toHaveCount(1);
   await expect(page.locator("[data-ax-related-resources]"), `${label}: one related strip`).toHaveCount(1);
   await expect(page.locator("[data-role='subscription-related-billing']"), `${label}: duplicate related card removed`).toHaveCount(0);
-  await expect(page.locator("[data-ax-summary-list]"), `${label}: summary list`).toHaveCount(1);
+  // One identity summary list in the header; the provider record-details disclosure also renders its
+  // own summary list inside a drill section, so scope both rather than counting the page total.
+  await expect(
+    page.locator("header[data-component-group='detail-header-metadata-actions'] [data-ax-summary-list]"),
+    `${label}: header summary list`
+  ).toHaveCount(1);
+  await expect(
+    page.locator("[data-ax-drill-section='provider-record-details'] [data-ax-summary-list]"),
+    `${label}: record-details summary list`
+  ).toHaveCount(1);
+  await expect(page.locator("[data-ax-summary-list]"), `${label}: no other summary lists`).toHaveCount(2);
   await expect(page.locator("[data-ax-drill-section]"), `${label}: drill sections`).toHaveCount(3);
   await expect(page.locator("[data-ax-lazy-activity]"), `${label}: lazy activity`).toHaveCount(1);
   await expect(page.locator("[data-ax-lazy-json]"), `${label}: lazy raw JSON`).toHaveCount(1);

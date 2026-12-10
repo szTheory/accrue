@@ -11,8 +11,7 @@ defmodule AccrueAdmin.Components.PageHeader do
 
   alias AccrueAdmin.Components.Breadcrumbs
 
-  attr(:breadcrumbs, :list, required: true)
-  attr(:breadcrumb_group, :string, default: nil)
+  attr(:breadcrumbs, :list, default: [])
   attr(:title, :string, required: true)
   attr(:heading_id, :string, default: nil)
   attr(:class, :any, default: nil)
@@ -20,7 +19,6 @@ defmodule AccrueAdmin.Components.PageHeader do
   attr(:rest, :global)
 
   slot(:description)
-  slot(:stat_strip)
   slot(:actions)
   slot(:filter_toolbar)
 
@@ -33,7 +31,7 @@ defmodule AccrueAdmin.Components.PageHeader do
       {@rest}
     >
       <div class="ax-page-header-main">
-        <Breadcrumbs.breadcrumbs :if={@breadcrumbs != []} items={@breadcrumbs} group={@breadcrumb_group} />
+        <Breadcrumbs.breadcrumbs :if={@breadcrumbs != []} items={@breadcrumbs} />
         <div class="ax-page-header-title-row">
           <div class="ax-page-header-title-copy">
             <h1 id={@heading_id} class="ax-display" data-ax-page-title><%= @title %></h1>
@@ -45,10 +43,6 @@ defmodule AccrueAdmin.Components.PageHeader do
             <%= render_slot(@actions) %>
           </div>
         </div>
-      </div>
-
-      <div :if={@stat_strip != []} class="ax-page-header-stat-strip">
-        <%= render_slot(@stat_strip) %>
       </div>
 
       <div :if={@filter_toolbar != []} class="ax-page-header-filter-toolbar" data-ax-page-filter-toolbar>

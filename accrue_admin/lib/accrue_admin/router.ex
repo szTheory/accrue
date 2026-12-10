@@ -7,8 +7,7 @@ defmodule AccrueAdmin.Router do
   import Plug.Conn, only: [get_session: 2]
 
   @default_on_mount [
-    {AccrueAdmin.AuthHook, :ensure_admin},
-    {AccrueAdmin.NavBadgeHook, :default}
+    {AccrueAdmin.AuthHook, :ensure_admin}
   ]
   @default_session_keys []
   @owner_scope_session_keys AccrueAdmin.OwnerScope.session_keys()
@@ -32,12 +31,14 @@ defmodule AccrueAdmin.Router do
     on_mount = validated[:on_mount]
     dev_routes? = validated[:allow_live_reload]
 
-    quote bind_quoted: [
-            mount_path: mount_path,
-            session_keys: session_keys,
-            on_mount: on_mount,
-            dev_routes?: dev_routes?
-          ] do
+    profile_asset_routes =
+      for %{filename: filename, kind: kind} <- AccrueAdmin.Assets.profile_assets() do
+        quote do
+          get(unquote("/assets/" <> filename), AccrueAdmin.Assets, unquote(kind))
+        end
+      end
+
+    quote do
       import Phoenix.LiveView.Router, only: [fetch_live_flash: 2]
 
       pipeline :accrue_admin_browser do
@@ -48,7 +49,7 @@ defmodule AccrueAdmin.Router do
         plug(AccrueAdmin.BrandPlug)
       end
 
-      scope mount_path, as: :accrue_admin do
+      scope unquote(mount_path), as: :accrue_admin do
         get("/assets/brand-#{AccrueAdmin.Assets.brand_hash()}", AccrueAdmin.Assets, :brand)
         get("/assets/css-#{AccrueAdmin.Assets.css_hash()}", AccrueAdmin.Assets, :css)
         get("/assets/js-#{AccrueAdmin.Assets.js_hash()}", AccrueAdmin.Assets, :js)
@@ -57,6 +58,7 @@ defmodule AccrueAdmin.Router do
         # `<mount>/assets/geist-*.woff2` under any host mount path.
         get("/assets/geist-sans-vf.woff2", AccrueAdmin.Assets, :font_sans)
         get("/assets/geist-mono-vf.woff2", AccrueAdmin.Assets, :font_mono)
+        unquote_splicing(profile_asset_routes)
 
         pipe_through(:accrue_admin_browser)
 
@@ -67,8 +69,9 @@ defmodule AccrueAdmin.Router do
 
         live_session :accrue_admin,
           root_layout: {AccrueAdmin.Layouts, :root},
-          on_mount: on_mount,
-          session: {AccrueAdmin.Router, :__session__, [session_keys, mount_path]} do
+          on_mount: unquote(on_mount),
+          session:
+            {AccrueAdmin.Router, :__session__, [unquote(session_keys), unquote(mount_path)]} do
           live("/", AccrueAdmin.Live.DashboardLive, :index)
           live("/customers", AccrueAdmin.Live.CustomersLive, :index)
           live("/customers/:id", AccrueAdmin.Live.CustomerLive, :show)
@@ -94,7 +97,7 @@ defmodule AccrueAdmin.Router do
             live("/recovery/subscriptions/:id", CampaignLive, :show)
           end
 
-          if dev_routes? do
+          if unquote(dev_routes?) do
             live("/dev/clock", AccrueAdmin.Dev.ClockLive, :index)
             live("/dev/email-preview", AccrueAdmin.Dev.EmailPreviewLive, :index)
             live("/dev/webhook-fixtures", AccrueAdmin.Dev.WebhookFixtureLive, :index)
@@ -152,9 +155,24 @@ defmodule AccrueAdmin.Router do
   # the entire block when PhoenixStorybook.Router is not available — ensuring host
   # apps without the dep compile cleanly in both dev and prod. (T-193-07 mitigation)
   defp wrap_with_storybook_dev_routes(base_ast, true, mount_path) do
+    storybook_route_path = String.trim_trailing(mount_path, "/") <> "/dev/storybook"
+
     if Code.ensure_loaded?(PhoenixStorybook.Router) do
+      storybook_profile_asset_routes =
+        for %{filename: filename, kind: kind} <- AccrueAdmin.Assets.profile_assets() do
+          quote do
+            get(unquote("/dev/storybook/assets/" <> filename), AccrueAdmin.Assets, unquote(kind))
+          end
+        end
+
       dev_ast =
-        quote bind_quoted: [mount_path: mount_path] do
+        quote do
+          # PhoenixStorybook's own iframe loads these assets from its default
+          # root path. Keep them in the same dev-only route block as the book.
+          import PhoenixStorybook.Router
+          unquote_splicing(storybook_profile_asset_routes)
+          storybook_assets()
+
           # AccrueAdmin.Dev.Storybook configures absolute css_path/js_path values
           # under /dev/storybook, so these committed bundle routes live beside the
           # Storybook root route and stay behind allow_live_reload.
@@ -170,11 +188,58 @@ defmodule AccrueAdmin.Router do
             :storybook_js
           )
 
-          scope mount_path do
+          get("/dev/storybook/assets/geist-sans-vf.woff2", AccrueAdmin.Assets, :font_sans)
+          get("/dev/storybook/assets/geist-mono-vf.woff2", AccrueAdmin.Assets, :font_mono)
+
+          # PhoenixStorybook builds every sidebar and in-page navigation link from
+          # the path passed to live_storybook/2. Pass the complete mounted path at
+          # the root scope so those links retain a configurable Admin mount prefix.
+          scope "/" do
             pipe_through(:accrue_admin_browser)
             import PhoenixStorybook.Router
-            live_storybook("/dev/storybook", backend_module: AccrueAdmin.Dev.Storybook)
+
+            get(
+              unquote(storybook_route_path <> "/components/payment_overview"),
+              AccrueAdmin.RedirectController,
+              :legacy_payment_patterns
+            )
+
+            get(
+              unquote(storybook_route_path <> "/components/subscription_detail"),
+              AccrueAdmin.RedirectController,
+              :legacy_subscription_detail_pattern
+            )
+
+            get(
+              unquote(storybook_route_path <> "/groups/payments/refund_review"),
+              AccrueAdmin.RedirectController,
+              :legacy_refund_review_pattern
+            )
+
+            live_storybook(unquote(storybook_route_path),
+              backend_module: AccrueAdmin.Dev.Storybook,
+              csp_nonce_assign_key: :accrue_admin_csp_nonce
+            )
           end
+
+          unquote(
+            if mount_path == "/" do
+              quote do
+                :ok
+              end
+            else
+              quote do
+                # Preserve older root-relative Storybook links by redirecting them
+                # to the configured Admin mount. Keep this after the explicit asset
+                # routes above so Storybook bundles continue to be served normally.
+                scope "/", private: %{accrue_admin_mount_path: unquote(mount_path)} do
+                  get("/dev/storybook", AccrueAdmin.RedirectController, :legacy_storybook_root)
+
+                  get("/dev/storybook/*path", AccrueAdmin.RedirectController, :legacy_storybook)
+                end
+              end
+            end
+          )
         end
 
       quote do
@@ -192,6 +257,7 @@ defmodule AccrueAdmin.Router do
   def __session__(conn, session_keys, mount_path)
       when is_list(session_keys) and is_binary(mount_path) do
     threaded_keys = Enum.uniq(session_keys ++ @owner_scope_session_keys)
+    brand = profile_brand_paths(conn.assigns[:accrue_admin_brand], mount_path)
 
     host_session =
       Map.new(threaded_keys, fn key ->
@@ -205,12 +271,25 @@ defmodule AccrueAdmin.Router do
         "assets_css_path" => AccrueAdmin.Assets.hashed_path(:css, mount_path),
         "assets_js_path" => AccrueAdmin.Assets.hashed_path(:js, mount_path),
         "mount_path" => AccrueAdmin.Assets.normalize_mount_path(mount_path),
-        "brand" => conn.assigns[:accrue_admin_brand],
+        "brand" => brand,
         "theme" => conn.assigns[:accrue_admin_theme] || "system",
         "csp_nonce" => conn.assigns[:accrue_admin_csp_nonce]
       }
     })
   end
+
+  defp profile_brand_paths(%{profile: :accrue} = brand, mount_path) do
+    Map.merge(brand, %{
+      profile_mark_light_path:
+        AccrueAdmin.Assets.hashed_path(:profile_symbol_32_light, mount_path),
+      profile_mark_dark_path: AccrueAdmin.Assets.hashed_path(:profile_symbol_32_dark, mount_path),
+      profile_lockup_light_path:
+        AccrueAdmin.Assets.hashed_path(:profile_lockup_light, mount_path),
+      profile_lockup_dark_path: AccrueAdmin.Assets.hashed_path(:profile_lockup_dark, mount_path)
+    })
+  end
+
+  defp profile_brand_paths(brand, _mount_path), do: brand
 
   @spec assets_path(:css | :js, String.t()) :: String.t()
   def assets_path(kind, mount_path) when kind in [:css, :js] and is_binary(mount_path) do

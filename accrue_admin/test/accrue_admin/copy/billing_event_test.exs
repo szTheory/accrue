@@ -17,15 +17,39 @@ defmodule AccrueAdmin.Copy.BillingEventTest do
     assert Copy.billing_events_kpi_label_webhook_sourced() == "Linked webhooks"
   end
 
+  test "Audit Events names the history destination without changing generic event nouns" do
+    assert Copy.billing_events_page_title() == "Audit Events"
+    assert Copy.billing_events_breadcrumb_events() == "Audit Events"
+    assert Copy.events_list_heading() == "Audit Events"
+    assert Copy.billing_events_kpi_label_ledger_rows() == "Events"
+    assert Copy.events_list_result_label_pair() == {"event", "events"}
+  end
+
+  test "dashboard activity names its full history destination consistently" do
+    assert Copy.billing_events_dashboard_history_link_label() ==
+             "View full history in Audit Events"
+  end
+
   test "events filter toolbar CTA" do
     assert Copy.billing_events_apply_filters() == "Apply filters"
   end
 
   test "billing events remain distinct from webhook deliveries" do
-    assert Copy.events_list_heading() == "Billing events"
+    assert Copy.events_list_heading() == "Audit Events"
     assert Copy.events_list_result_label_pair() == {"event", "events"}
     assert Copy.webhooks_list_result_label_pair() == {"webhook delivery", "webhook deliveries"}
     assert Copy.webhooks_retry_cancel_label() == "Keep deliveries"
+  end
+
+  test "actor labels preserve known sources and make unavailable types explicit" do
+    assert Copy.billing_event_actor_label("system") == "App"
+    assert Copy.billing_event_actor_label("oban") == "Background job"
+    assert Copy.billing_event_actor_label("admin") == "Admin"
+    assert Copy.billing_event_actor_label("webhook") == "Webhook"
+    assert Copy.billing_event_actor_label("user") == "User"
+    assert Copy.billing_event_actor_label(nil) == "Unknown actor"
+    assert Copy.billing_event_actor_label("") == "Unknown actor"
+    assert Copy.billing_event_actor_label("future_actor_kind") == "Unknown actor"
   end
 
   test "confirmed event keys describe the operation without changing raw keys" do

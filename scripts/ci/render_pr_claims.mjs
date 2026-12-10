@@ -95,9 +95,22 @@ export const VALIDATORS = Object.freeze({
 //
 // renderCommand's output is OUTPUT ONLY. Nothing anywhere parses it back into
 // a command, an argv, or a shell word -- verify_pr_claims.mjs measures from
-// the TYPED FIELDS, never from this string. This is the line a future
-// maintainer is most likely to undo, so it is stated here, immediately above
-// the function it constrains.
+// the TYPED FIELDS, never from this string. Since a reviewer may paste the
+// displayed command, every untrusted value still needs POSIX-shell quoting.
+// This is the line a future maintainer is most likely to undo, so it is stated
+// here, immediately above the function it constrains.
+function shellQuote(value) {
+  return `'${String(value).replaceAll("'", "'\"'\"'")}'`;
+}
+
+function inlineCode(value) {
+  const source = String(value);
+  let delimiter = "`";
+  while (source.includes(delimiter)) delimiter += "`";
+  const padding = source.startsWith("`") || source.endsWith("`") ? " " : "";
+  return `${delimiter}${padding}${source}${padding}${delimiter}`;
+}
+
 export const CLAIM_KINDS = Object.freeze({
   merge_count: Object.freeze({
     args: Object.freeze({ base: "ref", head: "ref" }),
@@ -112,22 +125,32 @@ export const CLAIM_KINDS = Object.freeze({
   path_exists: Object.freeze({
     args: Object.freeze({ path: "path" }),
     expected: "boolean",
-    renderCommand: (claim) => `test -e ${claim.path} && echo true || echo false`
+    renderCommand: (claim) => `test -e ${shellQuote(claim.path)} && echo true || echo false`
+  }),
+  path_exists_at_commit: Object.freeze({
+    args: Object.freeze({ path: "path", source_sha: "sha" }),
+    expected: "boolean",
+    renderCommand: (claim) => `git cat-file -e ${shellQuote(`${claim.source_sha}:${claim.path}`)} 2>/dev/null && echo true || echo false`
   }),
   file_sha256: Object.freeze({
     args: Object.freeze({ path: "path" }),
     expected: "string",
-    renderCommand: (claim) => `shasum -a 256 ${claim.path} | cut -d' ' -f1`
+    renderCommand: (claim) => `shasum -a 256 ${shellQuote(claim.path)} | cut -d' ' -f1`
   }),
   fixed_string_count: Object.freeze({
     args: Object.freeze({ path: "path", needle: "string" }),
     expected: "integer",
-    renderCommand: (claim) => `grep -c -F -- ${JSON.stringify(claim.needle)} ${claim.path}`
+    renderCommand: (claim) => `grep -c -F -- ${shellQuote(claim.needle)} ${shellQuote(claim.path)}`
+  }),
+  fixed_string_count_at_commit: Object.freeze({
+    args: Object.freeze({ path: "path", source_sha: "sha", needle: "string" }),
+    expected: "integer",
+    renderCommand: (claim) => `git cat-file blob ${shellQuote(`${claim.source_sha}:${claim.path}`)} | grep -c -F -- ${shellQuote(claim.needle)}`
   }),
   tracked_path_count: Object.freeze({
     args: Object.freeze({ pathspec: "path" }),
     expected: "integer",
-    renderCommand: (claim) => `git ls-files -- ${claim.pathspec} | wc -l`
+    renderCommand: (claim) => `git ls-files -- ${shellQuote(claim.pathspec)} | wc -l`
   }),
   // The waiver pressure-valve, reusing this repo's expiring-waiver idiom. It
   // is NOT a measurement: it records a human attestation with an owner and a
@@ -152,7 +175,7 @@ export function renderClaimBlock(claim) {
   const kind = CLAIM_KINDS[claim.kind];
   if (!kind) fail(`claim ${claim.id}: unknown kind "${claim.kind}"; the frozen table declares: ${Object.keys(CLAIM_KINDS).join(", ")}`);
   const lines = [`- ${claim.text} [claim:${claim.id}]`];
-  lines.push(`  Verify: \`${kind.renderCommand(claim)}\` -> \`${renderExpected(claim.expected)}\`.`);
+  lines.push(`  Verify: ${inlineCode(kind.renderCommand(claim))} -> ${inlineCode(renderExpected(claim.expected))}.`);
   for (const note of claim.notes || []) lines.push(note);
   return lines;
 }
@@ -214,7 +237,7 @@ function scenarioRendersDeterministically() {
   assert.equal(first, second, "the projection must be byte-identical across runs");
   assert.match(first, /\[claim:C1\]/);
   assert.match(first, /Verify: `git rev-list --count --merges origin\/main\.\.origin\/topic` -> `4`\./);
-  assert.match(first, /Verify: `test -e \.planning\/FIXTURE\.md && echo true \|\| echo false` -> `false`\./);
+  assert.match(first, /Verify: `test -e '\.planning\/FIXTURE\.md' && echo true \|\| echo false` -> `false`\./);
   assert.match(first, /^ {2}Extra authored note line\.$/m);
   assert.ok(first.endsWith("\n"));
 }
@@ -275,6 +298,41 @@ function scenarioRejectsMalformedPr() {
   assert.throws(() => renderBody(noRepo), /sidecar\.pr requires sidecar\.repository/);
 }
 
+function scenarioRendersCommitBoundContentCommand() {
+  const claim = {
+    id: "C1", kind: "fixed_string_count_at_commit", source_sha: "9b50ce6a080b684263de6c53d54e0726df077fa2",
+    path: ".planning/WINDOWS.md", needle: "open_count: 0", expected: 1,
+    text: "The frozen evidence commit recorded one closed window."
+  };
+  assert.equal(
+    renderClaimBlock(claim)[1],
+    "  Verify: `git cat-file blob '9b50ce6a080b684263de6c53d54e0726df077fa2:.planning/WINDOWS.md' | grep -c -F -- 'open_count: 0'` -> `1`."
+  );
+}
+
+function scenarioRendersCommitBoundPathCommand() {
+  const claim = {
+    id: "C1", kind: "path_exists_at_commit", source_sha: "9b50ce6a080b684263de6c53d54e0726df077fa2",
+    path: ".planning/phases/200-idempotent-verification-sign-off", expected: false,
+    text: "The shadow path was absent in the archived evidence tree."
+  };
+  assert.match(renderClaimBlock(claim)[1], /git cat-file -e '9b50ce6a080b684263de6c53d54e0726df077fa2:\.planning\/phases\/200-idempotent-verification-sign-off'/);
+}
+
+function scenarioShellMetacharactersAreQuotedInCopyableCommands() {
+  const command = renderClaimBlock({
+    id: "C1", kind: "fixed_string_count_at_commit",
+    source_sha: "9b50ce6a080b684263de6c53d54e0726df077fa2",
+    path: ".planning/a'$(touch pwn).md", needle: "$(touch pwn) `id`",
+    expected: 1, text: "A hostile-looking value remains a literal argument."
+  })[1];
+  assert.ok(command.startsWith("  Verify: ``"), "the Markdown delimiter must exceed the embedded backtick run");
+  assert.ok(command.includes("'9b50ce6a080b684263de6c53d54e0726df077fa2:.planning/a'\"'\"'$(touch pwn).md'"));
+  assert.ok(command.includes("'$(touch pwn) `id`'"));
+  assert.ok(command.includes("$(touch pwn) `id`'`` -> `1`."), "the internal backticks must remain inside the rendered code span");
+  assert.equal(shellQuote("a'b"), "'a'\"'\"'b'");
+}
+
 const SCENARIOS = [
   ["the projection is deterministic and emits a pasteable command plus the claim id marker", scenarioRendersDeterministically],
   ["an unknown claim kind fails the render, naming the frozen table's keys", scenarioUnknownKindInRender],
@@ -283,7 +341,10 @@ const SCENARIOS = [
   ["a sidecar with an empty body fails the render", scenarioEmptyBodyFails],
   ["the pure validators reject flag-like values, range syntax, traversal, and non-integer expectations", scenarioValidatorsRejectFlagLikeAndTraversal],
   ["a sidecar declaring pr emits the SL-F declaration as the first two lines", scenarioRendersPrDeclaration],
-  ["a sidecar declaring a malformed pr, or a pr without a repository, is rejected rather than rendered", scenarioRejectsMalformedPr]
+  ["a sidecar declaring a malformed pr, or a pr without a repository, is rejected rather than rendered", scenarioRejectsMalformedPr],
+  ["historical content claims render the pinned commit in the human verification command", scenarioRendersCommitBoundContentCommand],
+  ["historical path claims render the pinned commit in the human verification command", scenarioRendersCommitBoundPathCommand],
+  ["shell metacharacters in copyable claim commands are passed as literal values", scenarioShellMetacharactersAreQuotedInCopyableCommands]
 ];
 
 export function verifyFixtures() {

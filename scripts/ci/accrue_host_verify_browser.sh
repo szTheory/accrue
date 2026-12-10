@@ -148,6 +148,14 @@ run_classified fixture_or_database bash "$repo_root/scripts/ci/verify_e2e_fixtur
 )
 run_classified fixture_or_database env MIX_ENV=test mix deps.compile accrue_admin --force
 
+# The bounded dev-boot smoke that runs earlier in `mix verify.full` starts a dev
+# `mix phx.server` whose esbuild `--watch` watcher rewrites the shared
+# priv/static/assets/js/app.js (inline-sourcemap dev bundle) and is killed
+# without waiting. Rebuild the host bundle in the browser build environment so
+# Playwright always serves a complete, test-env bundle, and prove it parses.
+run_classified fixture_or_database env MIX_ENV=test mix assets.build
+run_classified fixture_or_database node --check "$host_dir/priv/static/assets/js/app.js"
+
 run_classified npm_lock_or_registry npm ci
 run_classified playwright_binary_or_revision npm run e2e:install
 

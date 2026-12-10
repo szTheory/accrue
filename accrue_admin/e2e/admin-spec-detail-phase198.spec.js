@@ -1,10 +1,13 @@
 /**
  * Phase 198 - SPEC-DETAIL and analytics propagation contract.
  *
- * Wave 0 contract for the remaining detail and analytics pages. These tests
- * are expected to stay red until the Phase 198 page migrations land; failures
- * should identify missing DETAIL/overview conformance, not route, seed, import,
- * or command wiring problems.
+ * Contract for the detail and analytics pages. Each detail page declares which
+ * shared DETAIL markers it currently owns (see `contract` per target): the
+ * redesigned Charge/Coupon/Promotion-code pages deliberately do not render a
+ * summary list or the shared related-resources strip, and the matching ExUnit
+ * contracts (coupon_live_test, promotion_code_live_test, charge_live_test)
+ * pin that. Failures should identify DETAIL/overview drift, not route, seed,
+ * import, or command wiring problems.
  */
 
 const { test, expect } = require("@playwright/test");
@@ -25,28 +28,44 @@ const DETAIL_TARGETS = Object.freeze([
     name: "Customer",
     route: ({ dashboard }) => `/billing/customers/${dashboard.customer_id}`,
     customerPeerNav: true,
+    // The customer's related record sets are the peer-set tabs, not a related-resources strip.
+    contract: { summaryLists: 1, related: "nav[aria-label='Customer peer record sets']", bottom: "lazy" },
   },
   {
     name: "Invoice",
     route: ({ edgeStates }) => `/billing/invoices/${edgeStates.jpy_invoice_id}`,
+    contract: { summaryLists: 1, related: "[data-ax-related-resources]", bottom: "lazy" },
   },
   {
     name: "Charge",
     route: ({ operatorFlows }) => `/billing/payments/${operatorFlows.charge_id}`,
+    // Payment identity lives in the payment overview header; related references are a drill section.
+    contract: {
+      identity: "header[data-role='payment-overview']",
+      summaryLists: null,
+      related: "[data-ax-drill-section='related-references']",
+      bottom: "lazy-json",
+    },
   },
   {
     name: "Coupon",
     route: ({ edgeStates }) => `/billing/coupons/${edgeStates.coupon_id}`,
     readOnly: true,
+    // Read-only coupon: no summary list, one coupon-events link, no lazy Activity/Raw data (coupon_live_test D-02).
+    contract: { summaryLists: 0, related: "a[data-ax-related-resources]", bottom: "none" },
   },
   {
     name: "Promotion code",
     route: ({ edgeStates }) => `/billing/promotion-codes/${edgeStates.promo_code_id}`,
     readOnly: true,
+    // Read-only promotion code: the parent coupon section is its only related record
+    // (promotion_code_live_test asserts none of the shared summary/related/lazy markers).
+    contract: { summaryLists: 0, related: "[data-ax-drill-section='parent-coupon']", bottom: "none" },
   },
   {
     name: "Connect account",
     route: ({ edgeStates }) => `/billing/connect/${edgeStates.connect_account_id}`,
+    contract: { summaryLists: 1, related: "[data-ax-related-resources]", bottom: "lazy" },
   },
   {
     name: "Webhook",
@@ -59,6 +78,7 @@ const DETAIL_TARGETS = Object.freeze([
     // 3d7d949d: an event is itself the activity record, so it has no lazy Activity
     // section; its payload is a disclosure that is open on load.
     inlinePayload: true,
+    contract: { summaryLists: 1, related: "[data-ax-related-resources]", bottom: "inline" },
   },
 ]);
 
@@ -81,7 +101,6 @@ const DRAWER_FLOW_TARGETS = Object.freeze([
     route: ({ edgeStates }) => `/billing/invoices/${edgeStates.jpy_invoice_id}`,
     trigger: /void invoice|mark uncollectible/i,
     confirm: /confirm|void|mark uncollectible|continue/i,
-    preferMenu: true,
   },
   {
     name: "Charge",
@@ -89,7 +108,6 @@ const DRAWER_FLOW_TARGETS = Object.freeze([
     trigger: /refund charge/i,
     confirm: /confirm|refund|continue/i,
     prepare: "refund",
-    allowOffscreenConfirm: true,
   },
   {
     name: "Webhook",
@@ -148,14 +166,29 @@ async function assertInlinePayloadBottom(page, label) {
   await expect(page.locator("[data-ax-event-payload]"), `${label}: payload disclosure`).toHaveCount(1);
 }
 
-async function assertLazyBottom(page, label) {
+async function assertNoLazyBottom(page, label) {
+  await expect(page.locator("[data-ax-lazy-activity]"), `${label}: read-only record has no lazy Activity`).toHaveCount(0);
+  await expect(page.locator("[data-ax-lazy-json]"), `${label}: read-only record has no lazy Raw data`).toHaveCount(0);
+  await expect(page.locator("[data-ax-event-payload]"), `${label}: read-only record has no payload disclosure`).toHaveCount(0);
+}
+
+async function assertLazyBottom(page, label, { activityAutoloads = false } = {}) {
   await expect(page.locator("[data-ax-lazy-activity]"), `${label}: lazy Activity marker`).toHaveCount(1);
   await expect(page.locator("[data-ax-lazy-json]"), `${label}: lazy Raw data marker`).toHaveCount(1);
 
-  await expect(
-    page.locator("[data-ax-lazy-activity] .ax-timeline-list:visible"),
-    `${label}: Activity does not eagerly render timeline rows`
-  ).toHaveCount(0);
+  if (activityAutoloads) {
+    // Payment activity is a compact timeline that loads asynchronously once the LiveView connects
+    // (charge_live_test "charge activity shows newest amounts first"); only Raw data stays click-loaded.
+    await expect(
+      page.locator("[data-ax-lazy-activity][aria-busy='false'] .ax-timeline-compact"),
+      `${label}: Activity timeline loads after connect`
+    ).toBeVisible();
+  } else {
+    await expect(
+      page.locator("[data-ax-lazy-activity] .ax-timeline-list:visible"),
+      `${label}: Activity does not eagerly render timeline rows`
+    ).toHaveCount(0);
+  }
   await expect(
     page.locator("[data-ax-lazy-json] pre:visible"),
     `${label}: Raw data does not eagerly render JSON`
@@ -165,12 +198,27 @@ async function assertLazyBottom(page, label) {
 async function assertInitialDetailInvariants(page, target) {
   const label = target.name;
   await expect(page.locator("h1"), `${label}: exactly one h1`).toHaveCount(1);
-  await expect(page.locator("[data-ax-summary-list]"), `${label}: summary list`).toHaveCount(1);
-  await expect(page.locator("[data-ax-related-resources]"), `${label}: one related strip`).toHaveCount(1);
-  if (target.inlinePayload) {
-    await assertInlinePayloadBottom(page, label);
+  if (target.name === "Webhook") {
+    await expect(page.locator('[data-role="webhook-page-header"]')).toBeVisible();
+    await expect(page.locator('[data-role="webhook-activity"] .ax-timeline-compact')).toBeVisible();
+    await expect(page.locator("[data-ax-lazy-json] pre:visible")).toHaveCount(0);
   } else {
-    await assertLazyBottom(page, label);
+    const { identity, summaryLists, related, bottom } = target.contract;
+    await expect(
+      page.locator(identity || "header[data-component-group='detail-header-metadata-actions']"),
+      `${label}: one identity/summary header`
+    ).toHaveCount(1);
+    if (summaryLists !== null) {
+      await expect(page.locator("[data-ax-summary-list]"), `${label}: summary list`).toHaveCount(summaryLists);
+    }
+    await expect(page.locator(related), `${label}: one related strip`).toHaveCount(1);
+    if (bottom === "inline") {
+      await assertInlinePayloadBottom(page, label);
+    } else if (bottom === "none") {
+      await assertNoLazyBottom(page, label);
+    } else {
+      await assertLazyBottom(page, label, { activityAutoloads: bottom === "lazy-json" });
+    }
   }
 
   const actionBand = page.locator("[data-ax-action-band]");
@@ -187,12 +235,21 @@ async function assertInitialDetailInvariants(page, target) {
     const primaryActionRects = await primaryActions.evaluateAll((elements) =>
       elements.map((element) => element.getBoundingClientRect().height)
     );
+    // Touch (coarse pointer) and narrow viewports keep the 44px hit area; a fine pointer at
+    // desktop width gets the shared .ax-button base height (2.25rem = 36px).
+    const touchTarget = await page.evaluate(
+      () => matchMedia("(pointer: coarse)").matches || window.innerWidth < 600
+    );
+    const minimumHit = touchTarget ? 44 : 36;
+    expect(primaryActionRects.length, "Invoice exposes a visible primary action").toBeGreaterThan(0);
     expect(
-      primaryActionRects.every((height) => height >= 44),
-      "Invoice task actions retain the shared 44px minimum hit area"
+      primaryActionRects.every((height) => height >= minimumHit),
+      `Invoice task actions retain the shared ${minimumHit}px minimum hit area`
     ).toBe(true);
 
-    const sectionGeometry = await page.locator(".ax-detail-section").first().evaluate((element) => ({
+    // The line-items section is the primary content block (4px rhythm); the secondary
+    // disclosures below it keep the intentional dense 2px rhythm.
+    const sectionGeometry = await page.locator("details.ax-detail-section").first().evaluate((element) => ({
       gap: getComputedStyle(element).rowGap,
       structuralRule: (() => {
         const probe = document.createElement("div");
@@ -266,25 +323,36 @@ async function assertRecoveryOrder(page) {
   await expect(page.locator("h1"), "Recovery: exactly one h1").toHaveCount(1);
   await expect(page.locator("[data-ax-recovery-hero]"), "Recovery: hero metric pair").toHaveCount(1);
   await expect(page.locator("[data-ax-recovery-work-queue]"), "Recovery: work queue").toHaveCount(1);
+  await expect(page.locator("[data-ax-recovery-recorded-outcomes]"), "Recovery: recorded outcomes").toHaveCount(1);
   await expect(page.locator("[data-ax-recovery-supporting-funnel]"), "Recovery: supporting funnel").toHaveCount(1);
 
+  // The current retry queue is the first band; the outcome metric pair (hero) and the supporting
+  // funnel both live inside the recorded-outcomes band after it (recovery_live_test D-18/D-19).
   const order = await page.evaluate(() => {
     const hero = document.querySelector("[data-ax-recovery-hero]");
     const queue = document.querySelector("[data-ax-recovery-work-queue]");
+    const outcomes = document.querySelector("[data-ax-recovery-recorded-outcomes]");
     const funnel = document.querySelector("[data-ax-recovery-supporting-funnel]");
 
-    if (!hero || !queue || !funnel) return { hasAll: false };
+    if (!hero || !queue || !outcomes || !funnel) return { hasAll: false };
+    const follows = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 
     return {
       hasAll: true,
-      heroBeforeQueue: Boolean(hero.compareDocumentPosition(queue) & Node.DOCUMENT_POSITION_FOLLOWING),
-      queueBeforeFunnel: Boolean(queue.compareDocumentPosition(funnel) & Node.DOCUMENT_POSITION_FOLLOWING),
+      queueBeforeOutcomes: follows(queue, outcomes),
+      queueBeforeHero: follows(queue, hero),
+      heroBeforeFunnel: follows(hero, funnel),
+      heroInOutcomes: outcomes.contains(hero),
+      funnelInOutcomes: outcomes.contains(funnel),
     };
   });
 
   expect(order.hasAll, "Recovery markers should all be present").toBe(true);
-  expect(order.heroBeforeQueue, "Recovery hero should precede work queue").toBe(true);
-  expect(order.queueBeforeFunnel, "Recovery work queue should precede supporting funnel").toBe(true);
+  expect(order.queueBeforeOutcomes, "Recovery work queue should precede recorded outcomes").toBe(true);
+  expect(order.queueBeforeHero, "Recovery work queue should precede the outcome metric pair").toBe(true);
+  expect(order.heroBeforeFunnel, "Recovery outcome metric pair should precede supporting funnel").toBe(true);
+  expect(order.heroInOutcomes, "Recovery metric pair belongs to recorded outcomes").toBe(true);
+  expect(order.funnelInOutcomes, "Recovery funnel belongs to recorded outcomes").toBe(true);
   await assertNoHorizontalClipping(page, "Recovery");
 }
 
@@ -330,28 +398,37 @@ async function assertDrawerFlow(page, flow) {
 
   await clickActionTrigger(page, flow);
 
-  let drawer = page.locator("#ax-overlay-root [data-presentation='drawer']").first();
+  const presentation = flow.prepare === "refund" ? "modal" : "drawer";
+  const panel = `#ax-overlay-root [data-ax-overlay-panel][data-presentation='${presentation}']`;
+  const drawer = page.locator(panel).first();
   await expect(drawer, `${flow.name}: drawer opens after intent`).toBeVisible();
 
   if (flow.prepare === "refund") {
+    // The refund modal collects only the amount; submitting it opens the separate step-up
+    // verification dialog, and nothing is dispatched until that code is verified.
     const refundForm = drawer.locator("form[data-role='refund-form']").first();
     await expect(refundForm, `${flow.name}: refund preparation form`).toBeVisible();
-    await refundForm.locator("input[name='amount_minor']").fill("1000");
-    await refundForm.locator("input[name='reason']").fill("requested_by_customer");
-    await refundForm.getByRole("button", { name: /review refund|continue/i }).click();
-    await expect(
-      page.locator("#ax-overlay-root [data-presentation='drawer'] [data-role='confirm-panel']").first(),
-      `${flow.name}: refund confirmation panel after preparation`
-    ).toBeVisible();
-    drawer = page.locator("#ax-overlay-root [data-presentation='drawer']").first();
+    await refundForm.locator("input[name='amount']").fill("100");
+    await refundForm.locator("[data-role='prepare-refund']").click();
+
+    const stepUp = page.locator("#ax-overlay-root #accrue-admin-step-up-dialog [data-ax-overlay-panel]");
+    await expect(stepUp, `${flow.name}: step-up challenge dialog`).toBeVisible();
+    await expect(stepUp, `${flow.name}: step-up names the staged refund amount`).toContainText("Refund amount ¥100");
+    await expect(stepUp.locator("#step-up-code"), `${flow.name}: step-up code input`).toBeVisible();
+    await assertFocusWithin(page, stepUp, `${flow.name}: step-up dialog`);
+    await expect(page.locator("body"), `${flow.name}: step-up challenge`).toContainText(
+      /confirm your identity|verify your identity|step-up|verification code/i
+    );
+    return;
   }
 
   let confirm = drawer.getByRole("button", { name: flow.confirm }).first();
   await expect(confirm, `${flow.name}: drawer confirm action`).toBeVisible();
-  await drawer.locator(".ax-detail-drawer-body").evaluate((body) => {
-    body.scrollTop = body.scrollHeight;
-  });
-  confirm = page.locator("#ax-overlay-root [data-presentation='drawer']").getByRole("button", { name: flow.confirm }).first();
+  if (presentation === "drawer") {
+    await drawer.locator(".ax-detail-drawer-body").evaluate((body) => {
+      body.scrollTop = body.scrollHeight;
+    });
+  }
   await confirm.scrollIntoViewIfNeeded();
   const clickMode = await confirmPointerClickMode(confirm, flow);
   await confirm.focus();
@@ -436,7 +513,7 @@ test.describe("Phase 240 invoice detail and review responsive contract", () => {
       await expect(detail, `exact JPY-formatted amount at ${width}px`).toContainText("¥100,000");
       await expect(detail, `open state at ${width}px`).toContainText("Open");
       await expect(detail, `missing due date remains explicit at ${width}px`).toContainText(
-        "No due or finalized boundary"
+        "Due date unavailable"
       );
       await assertNoHorizontalClipping(page, `Invoice detail ${width}px`);
     }
@@ -445,7 +522,6 @@ test.describe("Phase 240 invoice detail and review responsive contract", () => {
     await clickActionTrigger(page, {
       name: "Invoice",
       trigger: /void invoice/i,
-      preferMenu: true,
     });
     const drawer = page.locator("#ax-overlay-root [data-presentation='drawer']:visible").first();
     await expect(drawer, "invoice action drawer opens without dispatch").toBeVisible();
@@ -551,7 +627,7 @@ test.describe("Phase 240 intermediate coarse-pointer invoice review", () => {
     });
     expect(primarySize.height).toBeGreaterThanOrEqual(44);
 
-    await clickActionTrigger(page, { name: "Invoice", trigger: /void invoice/i, preferMenu: true });
+    await clickActionTrigger(page, { name: "Invoice", trigger: /void invoice/i });
     const drawer = page.locator("#ax-overlay-root [data-presentation='drawer']:visible").first();
     await expect(drawer).toBeVisible();
     const reviewButton = drawer.locator("form[data-action-type='void'] button[type='submit']");

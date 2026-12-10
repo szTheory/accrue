@@ -181,7 +181,8 @@ if Mix.env() != :prod do
           behavior_contracts: [
             "Object identity appears before metadata and actions.",
             "Metadata wraps IDs and external identifiers intentionally.",
-            "Actions stay adjacent to object identity across breakpoints."
+            "A single record action sits beside the title when space permits and below it on narrow previews.",
+            "Related record actions can share a full-width row below the facts. Field actions stay with their field."
           ],
           hierarchy: ["eyebrow", "title or ID", "status", "primary facts", "actions"],
           representative_route_category: "detail page",
@@ -1018,74 +1019,6 @@ if Mix.env() != :prod do
           specimens: [
             %{label: "All (default)", props: %{value: ""}, content: nil},
             %{label: "Live active", props: %{value: "true"}, content: nil}
-          ]
-        },
-
-        # ── Stat strip family ─────────────────────────────────────────────────────────
-        # Compact inline metric <dl> for list/index pages. The default specimen MUST
-        # render the variant class `ax-stat-value` (render-coverage guardrail splits
-        # ax_class on space and asserts the second class appears in the markup) — the
-        # dedicated do_render_specimen("stat-strip", …) clause emits it.
-        %{
-          family: "stat-strip",
-          variant: "inline",
-          ax_class: "ax-stat-strip ax-stat-value",
-          tokens: [
-            "--ax-space-sm",
-            "--ax-space-md",
-            "--ax-space-lg",
-            "--ax-space-xs",
-            "--ax-border",
-            "--ax-muted",
-            "--ax-primary",
-            "--ax-type-label-font",
-            "--ax-type-lg",
-            "--ax-leading-tight",
-            "--ax-success-readable",
-            "--ax-accent-readable",
-            "--ax-warning-readable",
-            "--ax-radius-2xs",
-            "--ax-focus-ring"
-          ],
-          applicable_states: ["default"],
-          na_states: [
-            %{
-              state: "hover",
-              reason:
-                "only linked stats have a hover underline — a CSS shift, not a distinct static specimen"
-            },
-            %{
-              state: "focus",
-              reason:
-                "focus ring shows on keyboard focus of a linked stat — a live state, not a forced static specimen"
-            },
-            %{state: "selected", reason: "a read-only metric strip has no selection state"},
-            %{state: "active", reason: "a read-only metric strip has no active/pressed state"},
-            %{
-              state: "pressed",
-              reason: "metrics are not interactive controls — no pressed visual"
-            },
-            %{state: "disabled", reason: "a display-only strip is never disabled"},
-            %{
-              state: "loading",
-              reason: "metrics are server-rendered with the page — no async loading state"
-            },
-            %{
-              state: "error",
-              reason: "no validation — a metric strip cannot be in an error state"
-            },
-            %{
-              state: "empty",
-              reason: "list pages always render at least one metric — no empty state"
-            },
-            %{
-              state: "overflow",
-              reason:
-                "values are short counts; the strip wraps via flex-wrap rather than overflowing"
-            }
-          ],
-          specimens: [
-            %{label: "Default", props: %{}, content: nil}
           ]
         },
 
@@ -1948,7 +1881,50 @@ if Mix.env() != :prod do
             }
           ],
           specimens: [
-            %{label: "Default ID chip", props: %{id_value: "cus_phase191_host_1"}, content: nil}
+            %{label: "Default ID chip", props: %{id_value: "cus_R7qM4nL8xK2pV6"}, content: nil}
+          ]
+        },
+        %{
+          family: "breadcrumbs",
+          variant: "trail",
+          ax_class: "ax-breadcrumbs",
+          tokens: ["--ax-muted", "--ax-primary", "--ax-space-sm"],
+          applicable_states: ["default", "focus", "overflow"],
+          na_states: [],
+          specimens: [
+            %{label: "Payment details", props: %{current: "Payment details"}, content: nil},
+            %{
+              label: "Long customer name",
+              props: %{current: "Northbank Community Dental and Orthodontics"},
+              content: nil
+            }
+          ]
+        },
+        %{
+          family: "disclosure",
+          variant: "inline",
+          ax_class: "ax-detail-section-head ax-disclosure-summary",
+          tokens: ["--ax-muted", "--ax-accent-readable", "--ax-focus-ring", "--ax-space-xs"],
+          applicable_states: ["default", "expanded", "focus", "overflow"],
+          na_states: [],
+          specimens: [
+            %{
+              label: "Default billing references",
+              props: %{label: "Billing references"},
+              content: nil
+            },
+            %{
+              label: "Expanded billing references",
+              props: %{label: "Billing references", open: true},
+              content: nil
+            },
+            %{
+              label: "Overflow",
+              props: %{
+                label: "Billing references for Riverside Dental’s October invoice adjustment"
+              },
+              content: nil
+            }
           ]
         },
 

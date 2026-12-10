@@ -134,7 +134,15 @@ defmodule AccrueHostWeb.AdminWebhookReplayTest do
              live(conn, "/admin/events?source_webhook_event_id=#{webhook.id}")
 
     assert events_html =~ AccrueAdmin.Copy.events_list_heading()
-    assert events_html =~ AccrueAdmin.Copy.events_list_subtitle()
+    # The redesigned Events page header carries the title and filter toolbar only;
+    # the page-level subtitle was intentionally retired (see accrue_admin
+    # events_live_test "renders Events through PageHeader with exactly one h1").
+    refute events_html =~ AccrueAdmin.Copy.events_list_subtitle()
+    assert length(Regex.scan(~r/<h1[\s>]/, events_html)) == 1
+
+    assert events_html =~
+             ~r/<h1[^>]*>\s*#{Regex.escape(AccrueAdmin.Copy.events_list_heading())}\s*<\/h1>/
+
     assert events_html =~ AccrueAdmin.Copy.billing_event_label("invoice.payment_failed")
     assert events_html =~ AccrueAdmin.Copy.billing_events_table_column_webhook_source()
   end

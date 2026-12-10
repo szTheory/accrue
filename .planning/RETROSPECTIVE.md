@@ -1928,10 +1928,98 @@ No reliable model-cost or session totals were available. Bounded existing owners
 
 
 
+## Milestone: v1.68 — UI Storybook Stress Testing
+
+**Completed:** 2026-11-04 (local archive; v1.68 tag stays local; no package release)
+**Phases:** 3 (252–254) | **Plans:** 34 | **Tasks:** 73
+**Closeout:** Override closeout. All three phase verifications passed and all 22 requirements are complete. No separate milestone audit was produced; 12 earlier acknowledgements were carried forward, with no new artifact-audit items open.
+
+### What Was Built
+- Production-backed Storybook compositions for subscription collection, detail and supported action states, including deterministic ordinary and held-out data.
+- A guarded lab and mounted list → detail → action → return journey with fresh authority, exact targets, inert dismissal and truthful outcomes.
+- Recurring source-bound case selection across 151 browser cells, plus axe, deep accessibility probes, visual evidence, measured cost and curated coverage.
+
+### What Worked
+- Source, build and served-asset identities tied browser evidence to the implementation under review; stale reports were regenerated against current sources.
+- Negative controls proved that invalid scenarios, resets, unrelated cleanup, unauthorized actions and missing dependencies fail closed.
+- The owner accepted four Phase 252 presentation findings and three Phase 254 polish findings as redesign follow-ups, preserving behavior, accessibility, security and data-correctness checks.
+
+### What Was Inefficient
+- Phase 252 and 253 verification records were stale at closeout, so current owner runs and generated acceptance had to be refreshed before the archive was safe.
+- The first Phase 253 aggregate attempt stopped at sandbox process inspection (`spawnSync ps EPERM`); the authorized rerun passed all 12 commands and 151 browser cells.
+- The archive generator emitted 28 plan-level accomplishment lines; the milestone record needed a concise editorial summary.
+
+### Patterns Established
+- Define explicit scenario and composition levels from primitives through patterns, areas and screens; stories should call production rendering owners.
+- Keep static visual proof separate from mounted authority, persistence and provider-effect proof.
+- Bind each recurring browser case to current compiled inputs and the test that actually ran; select conservatively and disclose exclusions.
+
+### Key Lessons
+1. Start the next UI overhaul with audience jobs, personas, flows and information hierarchy, then use `brandbook-v2` to guide visual design, voice, microcopy and documentation.
+2. Names in test-only fixtures are lower stakes; demo-visible names and documentation examples should make the product domain clear without translation.
+3. Keep Phoenix Storybook as the live tool while borrowing Fablebook's useful process ideas; revisit Vale after the preferred language rules stabilize.
+4. Defer presentation-only checks that a planned redesign will replace, while retaining checks for behavior, accessibility, security and data correctness.
+5. Remove comments that merely narrate self-documenting code; keep intent, invariants, tradeoffs and safety constraints.
+
+### Cost Observations
+- Model mix and session count: not tracked.
+- The final Phase 253 aggregate completed 12 owner commands, including 151 browser cells. Phase 254's recurring browser budget was measured and recorded in its archived evidence.
+- The existing ExMoney automatic exchange-rate service startup deprecation warning remains in Phase 252 deferred items.
+
+Source trail and the owner's direction are recorded in [the brand, language and UI direction note](notes/2026-11-04-brand-language-ui-direction.md).
+
+## Milestone: v1.69 — Audience & Brand-Aligned Admin Experience
+
+**Completed:** 2026-11-20 (local archive; `v1.69` tag stays local; no package release)
+**Audit:** `tech_debt` override closeout — 16/16 requirements, 17/18 phase verifications passed, 5/5 integration seams and 5/5 end-to-end flows wired. The owner accepted Phase 257.13's bounded visual-evidence gap; operator comprehension remains unmeasured.
+
+### What Shipped
+- JTBD-led Admin inventory, Accrue-branded navigation and shared patterns, and production-backed Phoenix Storybook scenarios for customer billing, recovery, activity, webhooks, Connect, coupons, and promotions.
+- An audience-led Cadence demo and First Hour path with dependency-free route and documentation checks moved ahead of Node and BEAM setup in CI.
+- Phoenix LiveView dependency locks updated to the approved fixed version for the reported security advisory, with authorization-hook regression coverage.
+
+### What Worked
+- The owner-approved automated review criteria kept visual assertions separate from real operator-comprehension evidence.
+- A fresh source-bound capture receipt reused six prior visual judgments and disclosed the remaining 136 of 142 unassessed cases instead of implying full visual coverage.
+- A cheap source/scope preflight, recursive evidence verifier, and corruption controls caught consistency errors before any broader run.
+- Cross-phase route, authorization, data, and display tracing found all five expected flows connected without another test suite.
+
+### What Was Inefficient
+- Updating a validation record after linked reports had been fingerprinted made four otherwise-passing reports stale; finish evidence edits first, then refresh dependent fingerprints once.
+- The broad integration audit took longer than needed before narrowing to the five user-facing seams. Start from the acceptance flows and expand only on an uncovered dependency.
+- A legacy table-shaped deferred record could not be acknowledged by the GSD writer; converting it to the supported bullet record preserved its meaning and let the audit close cleanly.
+- No remote CI run was needed for this closeout, so the fail-fast CI ordering has no measured before/after time claim. Revisit timings when a normal CI run can measure it.
+
+### Key Lessons
+1. Run the cheapest meaningful syntax, scope, and evidence-manifest checks before long browser or suite work.
+2. Measure repeated CI critical-path work before adding caches, parallelism, or dependencies; keep the gate coverage unchanged.
+3. Finalize evidence and source records before refreshing reports whose fingerprints bind those files.
+4. Preserve exact limits for visual evidence, provider effects, and human comprehension even when automated behavior checks pass.
+5. Keep deferred records in the writer-supported bullet format so closeout acknowledgements remain machine-verifiable.
+
+## Milestone v1.71 — Systematic Admin UI Quality
+
+Completed locally on 2026-11-25. The owner checkpoint surfaced concrete invoice collection changes, and the focused mounted and Storybook checks verified the selected billing handoffs and their returns. [Milestone audit](milestones/v1.71-MILESTONE-AUDIT.md)
+
+- Check shared render changes against every affected phase before archiving. Reuse mounted evidence for stable routes and rerun the changed composed entry and return paths.
+- Start headless Storybook checks with the standard isolated database configuration. Preserve the exact failed step and rerun only the affected cases. The final Payment rerun passed, while changing both scheduling and pool settings left the first timeout's cause uncertain.
+- Keep observed screenshot paths and source hashes intact. Resolve archived evidence at read time, and run the integrity checker and its corruption controls after moving the phases.
+- Keep the repeated Event and Activity preview IDs visible for the next review. Narrow browser checks verify the recorded behavior and leave provider outcomes and operator comprehension unmeasured. [Closeout receipts](milestones/v1.71-phases/265-shared-ui-quality-and-owner-feedback-checkpoint/265-CLOSEOUT.md)
+
+## Milestone v1.72 — Admin Invoice Investigation and Storybook Reliability
+
+Completed locally on 2026-11-29. [Milestone audit](milestones/v1.72-MILESTONE-AUDIT.md)
+
+- Review the complete invoice job before choosing what to emphasize. The owner preferred grouped balance and collection facts, visible line items, and supporting records on demand. [Owner checkpoint](milestones/v1.72-phases/268-seeded-storybook-review-and-next-admin-priority/268-OWNER-REVIEW.md)
+- Keep Storybook labels in the surrounding workbench. Use believable billing facts, including plausible failure and boundary cases, inside the shared product renderer.
+- Reuse focused mounted and browser evidence at close. Confirm current routes and saved capture hashes, then remove temporary browser and test output.
+
 ### Process Evolution
 
 | Milestone | Sessions | Phases | Key Change |
 |-----------|----------|--------|------------|
+| v1.69 | not measured | 18 | **AUDIENCE/JTBD/BRAND/ADMIN/DEMO** — completed all 16 requirements, 17/18 phase verifications, and 5/5 integration seams/flows. Added source-mapped Admin inventory, branded shared patterns, production-backed billing Storybook, and a Cadence first-hour path. `tech_debt` override records the owner-accepted 136/142 unassessed Phase 257.13 visual cases and mixed Nyquist metadata. No operator-comprehension, live-provider, or remote-CI timing claim. |
+| v1.68 | not measured | 3 | **STORYBOOK/JTBD/BRAND** — production-backed subscription stories and a guarded mounted job; 151 source-bound browser cells with recurring accessibility/cost checks. Closeout carries 12 earlier acknowledgements; next planning direction starts from jobs/flows and the new brand book, while redesign-bound polish is deferred. |
 | v1.65 | not measured | 1 | Existing Admin language and evidence; audit passed 4/4 requirements, 4/4 seams, 4/4 flows; no new acknowledgements, six carried forward. |
 | v1.64 | multi (2026-10-09→10-10) | 4 | **ADMIN/BILLING/INVESTIGATION/EVIDENCE** — completed scoped operator journeys and current served proof across the 21-route inventory; passed current-source Ubuntu comparison and isolated Fake preview acceptance. Audit `tech_debt`: 18/18 requirements, 4/4 phases, 10/10 integration seams, 6/6 flows, 0 blockers. Override closeout: 2 newly acknowledged and 4 carried forward. |
 | v1.63 | multi (2026-10-07→10-09) | 7 | **ADMIN/PORTAL/CHECKOUT** — completed the scoped Admin and customer journeys, revalidated host/provider identity at action time, and shifted acceptance into recurring automated evidence. Audit `tech_debt`: 34/34 requirements, 7/7 phase verifications, 5/5 integration seams, 4/4 E2E flows, 0 blockers; four acknowledged closeout items. |
@@ -1978,6 +2066,8 @@ No reliable model-cost or session totals were available. Bounded existing owners
 
 | Milestone | Tests | Coverage | Zero-Dep Additions |
 |-----------|-------|----------|-------------------|
+| v1.69 | Focused current-source Playwright receipt: 21 captures; evidence verifier: 142 assigned cases, six exact-region matches, 136 unassessed; recursive corruption controls rejected modified source/receipt/image/region inputs. | 16/16 requirements; 17/18 phase verifications; 5/5 integration seams and 5/5 flows; Phase 257.13 remains owner-accepted `gaps_found`. | No CI cache, concurrency, or runtime dependency added. CI now runs the dependency-free Cadence contract before Node/BEAM setup; timing impact not measured. |
+| v1.68 | Phase UAT 124/124, 24/24, 70/70; Phase 253 aggregate 12 commands and 151 browser cells. | 22/22 requirements; 3/3 phase verifications passed. No milestone audit; 12 prior acknowledgements carried forward. | No adopter runtime dependency added; Storybook and review tooling remain outside production packages. |
 | v1.65 | Admin 693/693; browser 6/6 at its recorded revision; 13 automated UAT items. | 4/4 requirements; 9/9 phase truths; 4/4 seams and flows. Two unavailable-read states remain unobserved in browser. | No dependency, new feature, or CI-lane addition. |
 | v1.63 | Core 2,078 tests + 70 property checks; Admin 614; Portal 111; host 223; configured Braintree host 8; docs verifier 46. | 34/34 requirements; 7/7 phase verifications; 5/5 integration seams; 4/4 E2E flows; zero audit blockers; four acknowledged closeout items. | No new runtime dependencies or billing capabilities; existing packages and host were refined. |
 | v1.61 | Phase 227 strict verifier 11/11 plus exact-three live reconciliation; Phase 228 runtime/fixture/live-terminal suite 46/46 focused Elixir tests; recurring Stripe provider run 2/2 selected, 0 skipped. | 10/10 requirements; 4/4 phase verifications; Phase 227 UAT 7/7 and Phase 228 UAT 6/6; audit-open 0. | No new runtime dependency; CI evidence scripts and planning artifacts only, plus Stripe adapter/action compatibility fixes against the existing `lattice_stripe` dependency. |
@@ -2015,6 +2105,8 @@ No reliable model-cost or session totals were available. Bounded existing owners
 2. Planning state needs to be updated at release boundaries, not just phase boundaries.
 3. User-facing host-app proof catches integration gaps that package-local tests miss.
 4. Docs and security contracts are worth writing for release-process wording, not only runtime code.
+5. Put cheap source and evidence consistency checks before expensive suites, and measure CI savings without weakening coverage.
+6. Keep deferred records in the writer-supported bullet format so closeout acknowledgements remain machine-verifiable.
 
 ---
 
@@ -2027,3 +2119,10 @@ related comments so public docs read as product documentation rather than
 planning appendices. Follow-up: deeper editorial pass on remaining `lib/`
 section comments and any straggling requirement shorthand if it resurfaces in
 ExDoc output.
+
+## Milestone v1.73 — Admin UI Consistency
+
+Completed locally on 2026-12-03. [Milestone audit](milestones/v1.73-MILESTONE-AUDIT.md)
+
+- Check what the operator sees immediately after confirming an action. The original refund check proved the new row existed, but the owner had to scroll past the still-available Refund charge button to find it. The shared detail now shows the result near the top and links directly to the row. [Refund feedback evidence](milestones/v1.73-phases/272-storybook-consistency-review/evidence/2026-12-03-refund-feedback/README.md)
+- Verify unique IDs and local label targets across the complete walkthrough. Separate step previews can pass while their composed controls still conflict. Keep the browser walkthrough and mounted fake-processor checks for the different claims they establish. [Review and verification notes](notes/2026-12-03-fablebook-admin-review-efficiency.md)

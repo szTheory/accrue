@@ -29,6 +29,8 @@ defmodule AccrueAdmin.EventPresentationTest do
     assert EventPresentation.for("invoice.paid").tone == :moss
     assert EventPresentation.for("dunning.recovered").tone == :moss
     assert EventPresentation.for("charge.refunded").tone == :slate
+    assert EventPresentation.for("charge.created").label == "Payment recorded"
+    assert EventPresentation.for("charge.fees_settled").label == "Processing fees finalized"
     assert EventPresentation.for("admin.subscription.action.completed").tone == :slate
 
     assert EventPresentation.for("admin.webhook.replay.completed").label ==

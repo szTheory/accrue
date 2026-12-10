@@ -9,7 +9,7 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
 
   alias AccrueAdmin.Components.{
     AppShell,
-    Breadcrumbs,
+    Button,
     Detail,
     DetailDrawer,
     DropdownMenu,
@@ -25,6 +25,7 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
 
   alias AccrueAdmin.BillingPresentation
   alias AccrueAdmin.Copy
+  alias AccrueAdmin.OwnerScope
   alias AccrueAdmin.Queries.Subscriptions
   alias AccrueAdmin.ScopedPath
   alias AccrueAdmin.StepUp
@@ -48,9 +49,7 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
         {:ok,
          socket
          |> put_flash(:error, Copy.Locked.owner_access_denied())
-         |> redirect(
-           to: scoped_admin_path(admin, socket.assigns.current_owner_scope, "/subscriptions")
-         )}
+         |> redirect(to: missing_subscription_path(admin, socket.assigns.current_owner_scope))}
 
       {:ok, subscription} ->
         mount_path = admin["mount_path"] || "/billing"
@@ -231,7 +230,8 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
                 {:noreply, socket}
 
               {:challenge, socket} ->
-                {:noreply, socket}
+                {:noreply,
+                 target_subscription_step_up_challenge(socket, action, fresh_subscription)}
 
               {:error, _reason, socket} ->
                 {:noreply,
@@ -249,8 +249,176 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
     end
   end
 
+  attr(:subscription, :any, required: true)
+  attr(:customer, :any, required: true)
+  attr(:admin_mount_path, :string, required: true)
+  attr(:current_owner_scope, :any, default: nil)
+  attr(:flashes, :list, default: [])
+  attr(:action_result, :any, default: nil)
+  attr(:show_record_details, :boolean, default: true)
+
+  def subscription_area(assigns) do
+    assigns =
+      assigns
+      |> assign(:primary_rows, overview_rows(assigns.subscription))
+      |> assign(:can_swap_plan?, action_available?(assigns.subscription, "swap_plan"))
+      |> assign(
+        :can_schedule_cancellation?,
+        !assigns.subscription.cancel_at_period_end &&
+          action_available?(assigns.subscription, "cancel_at_period_end")
+      )
+      |> assign(
+        :can_keep_subscription?,
+        assigns.subscription.cancel_at_period_end &&
+          action_available?(assigns.subscription, "resume")
+      )
+      |> assign(:action_menu_groups, action_menu_groups(assigns.subscription))
+
+    ~H"""
+      <div class="ax-stack-md">
+        <Detail.summary_card title={customer_label(@customer)} actions_label="Subscription actions" class="ax-subscription-summary">
+          <:status>
+            <StatusBadge.status_badge
+              status={@subscription.status}
+              label={lifecycle_health_label(@subscription)}
+              tone={lifecycle_tone(@subscription.status)}
+            />
+          </:status>
+          <:facts>
+            <span class="ax-summary-fact ax-subscription-reference">
+              <span class="ax-label">Subscription ID</span>
+              <%= if @subscription.processor_id do %>
+                <IdBadge.id_badge
+                  id="subscription-summary-id"
+                  id_value={@subscription.processor_id}
+                  label="Copy provider subscription ID"
+                  copy_label="provider subscription ID"
+                  variant="plain"
+                />
+              <% else %>
+                <span class="ax-body-sm">Unavailable</span>
+              <% end %>
+            </span>
+            <Detail.summary_list rows={@primary_rows} class="ax-subscription-overview-facts" />
+            <p
+              :if={Subscription.active?(@subscription) and is_nil(@subscription.current_period_end) and
+                not present?(current_price_id(@subscription))}
+              class="ax-body-sm ax-muted"
+            >
+              Check the billing provider before confirming the price or renewal date.
+            </p>
+          </:facts>
+          <:actions :if={
+            !unconfirmed_action_result?(@action_result) &&
+              (@can_swap_plan? || @can_schedule_cancellation? || @can_keep_subscription? || @action_menu_groups != [])
+          }>
+            <Button.button
+              :if={@can_swap_plan?}
+              variant={if @can_keep_subscription?, do: "secondary", else: "primary"}
+              phx-click="open_action_drawer"
+              phx-value-action_type="swap_plan"
+              data-ax-primary-action
+              aria-label={action_aria_label("swap_plan", @subscription)}
+            >
+              <%= action_label("swap_plan") %>
+            </Button.button>
+            <Button.button
+              :if={@can_schedule_cancellation?}
+              variant="secondary"
+              phx-click="open_action_drawer"
+              phx-value-action_type="cancel_at_period_end"
+              data-ax-primary-action
+              aria-label={action_aria_label("cancel_at_period_end", @subscription)}
+            >
+              <%= action_label("cancel_at_period_end") %>
+            </Button.button>
+            <Button.button
+              :if={@can_keep_subscription?}
+              phx-click="open_action_drawer"
+              phx-value-action_type="resume"
+              data-ax-primary-action
+              aria-label={action_aria_label("resume", @subscription)}
+            >
+              <%= action_label("resume") %>
+            </Button.button>
+            <DropdownMenu.action_menu
+              :if={@action_menu_groups != []}
+              label="More actions"
+              groups={@action_menu_groups}
+              id="subscription-action-menu"
+            />
+          </:actions>
+        </Detail.summary_card>
+
+        <section
+          :if={Subscription.dunning_campaign_active?(@subscription)}
+          class="ax-stack-xs"
+          data-ax-drill-section="dunning-recovery"
+          aria-label="Payment recovery"
+        >
+          <h2 class="ax-heading-md">Payment recovery</h2>
+          <p class="ax-body"><%= Copy.dunning_next_action_label() %> <%= next_action_summary(@subscription) %></p>
+          <p class="ax-body-sm ax-muted">
+            <%= Copy.dunning_started_label() %>
+            <Timestamp.timestamp value={@subscription.dunning_campaign_started_at} id="subscription-dunning-started-at" show_zone={false} />
+          </p>
+        </section>
+
+        <.record_details :if={@show_record_details} subscription={@subscription} customer={@customer} mount_path={@admin_mount_path} scope={@current_owner_scope} />
+      </div>
+    """
+  end
+
+  defp record_details(assigns) do
+    ~H"""
+      <details
+        class="ax-detail-section ax-subscription-technical"
+        data-ax-drill-section="provider-record-details"
+      >
+        <Detail.disclosure_summary title="Billing and record details" />
+        <Detail.summary_list
+          rows={record_rows(@subscription, @customer, @mount_path, @scope)}
+          class="ax-summary-list-compact"
+        />
+        <div :if={braintree_processor?(@subscription)} class="ax-stack-xs">
+          <p class="ax-body-sm"><%= provider_action_guidance(@subscription) %></p>
+          <p class="ax-body-sm"><%= Copy.subscription_action_braintree_swap_setup_guidance() %></p>
+          <p class="ax-body-sm"><%= Copy.subscription_action_braintree_quantity_item_guidance() %></p>
+        </div>
+      </details>
+    """
+  end
+
   @impl true
-  def render(assigns) do
+  def render(assigns), do: subscription_page(assigns)
+
+  attr(:brand, :map, required: true)
+  attr(:current_path, :string, required: true)
+  attr(:admin_mount_path, :string, required: true)
+  attr(:page_title, :string, required: true)
+  attr(:theme, :string, default: "system")
+  attr(:active_organization_name, :string, default: nil)
+  attr(:subscription, :any, required: true)
+  attr(:customer, :any, required: true)
+  attr(:current_owner_scope, :any, default: nil)
+  attr(:current_admin, :any, default: nil)
+  attr(:return_path, :string, required: true)
+  attr(:return_label, :string, required: true)
+  attr(:related_items, :list, default: [])
+  attr(:flashes, :list, default: [])
+  attr(:action_result, :any, default: nil)
+  attr(:timeline_events, :list, default: [])
+  attr(:timeline_events_loaded?, :boolean, default: true)
+  attr(:raw_json_loaded?, :boolean, default: false)
+  attr(:proration_options, :list, default: [])
+  attr(:drawer_action_type, :string, default: nil)
+  attr(:pending_action, :map, default: nil)
+  attr(:dispatch_state, :atom, default: :idle)
+  attr(:step_up_pending, :boolean, default: false)
+  attr(:step_up_challenge, :map, default: nil)
+  attr(:step_up_error, :string, default: nil)
+
+  def subscription_page(assigns) do
     ~H"""
     <AppShell.app_shell
       brand={@brand}
@@ -266,235 +434,80 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
         phx-window-keydown="step_up_escape"
         phx-key="escape"
       >
-        <Breadcrumbs.breadcrumbs
-          group="Billing"
-          items={[
-            %{
-              label: Copy.subscription_breadcrumb_subscriptions(),
-              href: ScopedPath.build(@admin_mount_path, "/subscriptions", @current_owner_scope)
-            },
-            %{
-              label: customer_label(@customer),
-              href: ScopedPath.build(@admin_mount_path, "/customers/#{@customer.id}", @current_owner_scope)
-            },
-            %{label: subscription_title(@subscription, @customer)}
-          ]}
-        />
-        <p class="ax-detail-back-link">
-          <a class="ax-link" href={@return_path}><%= @return_label %></a>
-        </p>
-
-        <Detail.summary_card
-          title={subscription_title(@subscription, @customer)}
-        >
-          <:status>
-            <StatusBadge.status_badge status={@subscription.status} label={lifecycle_health_label(@subscription)} tone={lifecycle_tone(@subscription.status)} />
-          </:status>
-          <:facts>
-            <IdBadge.id_badge id="subscription-summary-id" id_value={@subscription.processor_id || @subscription.id} label="Copy subscription ID" copy_label="subscription ID" variant="plain" />
-          </:facts>
-        </Detail.summary_card>
-
-        <Detail.summary_list
-          rows={summary_rows(@subscription, @customer, @admin_mount_path, @current_owner_scope)}
-          class="ax-summary-list-compact"
+        <Detail.record_navigation
+          list_label="Subscriptions"
+          list_path={ScopedPath.build(@admin_mount_path, "/subscriptions", @current_owner_scope)}
+          title={customer_label(@customer)}
+          return_path={@return_path}
+          return_label={@return_label}
         />
 
         <FlashGroup.flash_group flashes={@flashes} />
-        <section
+        <FlashGroup.notice
           :if={@action_result}
-          class="ax-card"
+          kind={action_result_tone(@action_result.kind)}
+          title={Copy.Subscription.subscription_action_result_heading(@action_result.kind)}
+          message={@action_result.message}
           data-role="subscription-action-result"
-          role="status"
-          aria-live="polite"
         >
-          <p class="ax-body"><%= @action_result.message %></p>
-          <a :if={@action_result.href} class="ax-link" href={@action_result.href}>
-            <%= @action_result.link_label %>
-          </a>
+          <:actions :if={@action_result.href}>
+            <a class="ax-link" href={@action_result.href}><%= @action_result.link_label %></a>
+          </:actions>
+        </FlashGroup.notice>
+
+        <.subscription_area
+          subscription={@subscription}
+          customer={@customer}
+          admin_mount_path={@admin_mount_path}
+          current_owner_scope={@current_owner_scope}
+          action_result={@action_result}
+          show_record_details={false}
+        />
+
+        <section class="ax-stack-sm" aria-labelledby="subscription-activity-title" data-ax-lazy-activity>
+          <h2 id="subscription-activity-title" class="ax-heading-md">Subscription activity</h2>
+          <Timeline.timeline
+            :if={@timeline_events_loaded?}
+            label="Subscription events"
+            empty_label="No subscription activity recorded."
+            items={timeline_items(@timeline_events, @admin_mount_path, @current_owner_scope)}
+            variant={:compact}
+            show_zone={false}
+          />
+          <Button.button :if={!@timeline_events_loaded?} variant="secondary" phx-click="load_activity">
+            Load activity
+          </Button.button>
+          <a
+            :if={@timeline_events != []}
+            class="ax-link ax-body-sm"
+            href={action_activity_path(@admin_mount_path, @current_owner_scope, @subscription.id)}
+          >View all subscription activity</a>
         </section>
 
-        <section class="ax-card ax-detail-action-band" data-ax-action-band>
-          <header class="ax-page-header">
-            <div>
-              <h2 class="ax-heading">Subscription actions</h2>
-            </div>
-            <div class="ax-page-actions">
-              <button
-                :if={action_available?(@subscription, "swap_plan")}
-                type="button"
-                class="ax-button ax-button-primary"
-                phx-click="open_action_drawer"
-                phx-value-action_type="swap_plan"
-                data-ax-primary-action
-                aria-label={action_aria_label("swap_plan", @subscription)}
-              >
-                <%= action_label("swap_plan") %>
-              </button>
-              <button
-                :if={action_available?(@subscription, "cancel_at_period_end")}
-                type="button"
-                class="ax-button ax-button-secondary"
-                phx-click="open_action_drawer"
-                phx-value-action_type="cancel_at_period_end"
-                data-ax-primary-action
-                aria-label={action_aria_label("cancel_at_period_end", @subscription)}
-              >
-                <%= action_label("cancel_at_period_end") %>
-              </button>
-              <DropdownMenu.action_menu
-                label="More actions"
-                groups={action_menu_groups(@subscription)}
-                id="subscription-action-menu"
-              />
-            </div>
-          </header>
+        <section class="ax-subscription-disclosures" aria-label="Additional subscription details">
+          <details :if={@related_items != []} class="ax-detail-section ax-subscription-technical" data-ax-related-resources>
+            <Detail.disclosure_summary title="Related billing" />
+            <RelatedResources.related_resources title="Customer invoices and payments" items={@related_items} />
+          </details>
 
-          <div :if={braintree_processor?(@subscription)} class="ax-stack-sm">
-            <p class="ax-body"><%= provider_action_guidance(@subscription) %></p>
-            <p class="ax-body"><%= Copy.subscription_action_braintree_swap_setup_guidance() %></p>
-            <p class="ax-body"><%= Copy.subscription_action_braintree_quantity_item_guidance() %></p>
-          </div>
-        </section>
+          <.record_details subscription={@subscription} customer={@customer} mount_path={@admin_mount_path} scope={@current_owner_scope} />
 
-        <div data-ax-related-resources>
-          <RelatedResources.related_resources items={@related_items} />
-        </div>
-
-        <section class="ax-stack-md" aria-label="Subscription details">
-          <details
-            class="ax-detail-section"
-            data-ax-drill-section="billing-items"
-            open={default_drill_open?(@subscription, :billing)}
-          >
-            <summary class="ax-detail-section-head">
-              <span class="ax-detail-section-title">Billing & items</span>
-            </summary>
+          <details class="ax-detail-section ax-subscription-technical" data-ax-drill-section="billing-items">
+            <Detail.disclosure_summary title="Billing items" />
+            <p :if={@subscription.subscription_items in [nil, []]} class="ax-body-sm ax-muted">No billing items are recorded.</p>
             <Detail.detail_field_list fields={billing_fields(@subscription)} class="ax-field-list-compact" />
           </details>
 
-          <details
-            class="ax-detail-section"
-            data-ax-drill-section="dunning-recovery"
-            open
-          >
-            <summary class="ax-detail-section-head">
-              <span class="ax-detail-section-title">Dunning & recovery</span>
-            </summary>
-
-            <div class="ax-stack-sm">
-              <p class="ax-body">
-                <span class={["ax-status-badge", dunning_badge_tone(@subscription)]}>
-                  <span class="ax-status-dot"></span><%= Copy.dunning_state_label(@subscription) %>
-                </span>
-              </p>
-
-              <%= if Subscription.dunning_campaign_active?(@subscription) do %>
-                <p class="ax-body">
-                  <strong class="ax-label"><%= Copy.dunning_started_label() %></strong>
-                  <Timestamp.timestamp value={@subscription.dunning_campaign_started_at} id="subscription-dunning-started-at" />
-                </p>
-                <p class="ax-body">
-                  <strong class="ax-label"><%= Copy.dunning_next_action_label() %></strong>
-                  <%= next_action_summary(@subscription) %>
-                </p>
-              <% else %>
-                <div class="ax-detail-dunning-summary" aria-label="Dunning funnel state for this subscription">
-                  <span><strong>Global dunning funnel</strong><em>No subscription-level campaign here; recovery analytics still shows at-risk accounts and funnel trends.</em></span>
-                  <a
-                    class="ax-link"
-                    href={ScopedPath.build(@admin_mount_path, "/analytics/recovery", @current_owner_scope)}
-                  >
-                    Open dunning funnel and at-risk analytics
-                  </a>
-                </div>
-                <p class="ax-body">
-                  <%= Copy.resource_state_copy(:dunning, :queue_empty, surface: :subscription_detail).body %>
-                </p>
-              <% end %>
-
-              <div :if={Subscription.dunning_campaign_active?(@subscription)} class="ax-detail-actions-row">
-                <a
-                  class="ax-link"
-                  href={ScopedPath.build(@admin_mount_path, "/analytics/recovery", @current_owner_scope)}
-                >
-                  Open dunning funnel and at-risk analytics
-                </a>
-              </div>
-            </div>
-          </details>
-
-          <details class="ax-detail-section ax-detail-section-separated" data-ax-drill-section="tax-compliance">
-            <summary class="ax-detail-section-head">
-              <span class="ax-detail-section-title">Tax & compliance</span>
-            </summary>
+          <details class="ax-detail-section ax-subscription-technical" data-ax-drill-section="tax-compliance">
+            <Detail.disclosure_summary title="Tax settings" />
             <Detail.detail_field_list fields={tax_fields(@subscription, @customer)} />
           </details>
+
+          <details class="ax-detail-section ax-subscription-technical" data-ax-lazy-json phx-click="load_raw_json">
+            <Detail.disclosure_summary title="Subscription payload" />
+            <JsonViewer.json_viewer :if={@raw_json_loaded?} id="subscription-data" label="Subscription payload" payload={subscription_payload(@subscription)} />
+          </details>
         </section>
-
-        <details class="ax-detail-section" data-ax-lazy-activity phx-click="load_activity" open>
-          <summary class="ax-detail-section-head">
-            <span class="ax-detail-section-title ax-detail-section-title-audit">Activity audit log</span>
-          </summary>
-          <div class="ax-card ax-activity-audit-strip">
-            <p class="ax-label ax-activity-audit-title">Audit event table: Actor / Action / Timestamp</p>
-            <% latest_audit = latest_audit_row(@timeline_events, @subscription) %>
-            <div class="ax-audit-summary-row" aria-label="Latest audit event summary">
-              <span><strong>Actor</strong><em><%= latest_audit.actor %></em></span>
-              <span><strong>Action</strong><em><%= latest_audit.action %></em></span>
-              <span><strong>Timestamp</strong><em><Timestamp.timestamp value={latest_audit.at} id="subscription-latest-audit-timestamp" /></em></span>
-            </div>
-            <p class="ax-body"><%= activity_audit_summary(@timeline_events, @subscription) %></p>
-            <div class="ax-activity-actions">
-              <a
-                class="ax-button ax-button-primary ax-button-sm"
-                href={
-                  ScopedPath.build(@admin_mount_path, "/events", @current_owner_scope, %{
-                    "subject_type" => "Subscription",
-                    "subject_id" => @subscription.id
-                  })
-                }
-              >
-                Open Events audit log with subscription filter
-              </a>
-            </div>
-            <ul class="ax-audit-list" aria-label="Actor action timestamp rows">
-              <li class="ax-audit-row ax-audit-row-head" aria-hidden="true">
-                <strong>Actor</strong>
-                <span>Action</span>
-                <time>Timestamp</time>
-              </li>
-              <li :for={row <- audit_rows(@timeline_events, @subscription)} class="ax-audit-row">
-                <strong><%= row.actor %></strong>
-                <span><%= row.action %></span>
-                <Timestamp.timestamp value={row.at} id={"subscription-audit-row-#{row.id}"} />
-              </li>
-            </ul>
-          </div>
-          <%= if @timeline_events_loaded? do %>
-            <Timeline.timeline
-              label="Subscription events"
-              empty_label="No subscription events yet"
-              items={timeline_items(@timeline_events, @subscription, @admin_mount_path, @current_owner_scope)}
-            />
-            <p class="ax-body ax-detail-hint">
-              Actor, timestamp, and source are shown per event. The full event log includes filters, pagination, webhook sources, and retry context.
-            </p>
-          <% else %>
-            <p class="ax-body">Open this section to load subscription activity.</p>
-          <% end %>
-        </details>
-
-        <details class="ax-detail-section" data-ax-lazy-json phx-click="load_raw_json">
-          <summary class="ax-detail-section-head">
-            <span class="ax-detail-section-title">Raw JSON</span>
-          </summary>
-          <%= if @raw_json_loaded? do %>
-            <JsonViewer.json_viewer id="subscription-data" label="Subscription payload" payload={subscription_payload(@subscription)} />
-          <% else %>
-            <p class="ax-body">Open this section to load the escaped subscription payload.</p>
-          <% end %>
-        </details>
 
         <DetailDrawer.detail_drawer
           id="subscription-action-drawer"
@@ -510,6 +523,9 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
               subscription={@subscription}
               customer={@customer}
               owner_scope={@current_owner_scope}
+              current_admin={@current_admin}
+              dispatch_state={@dispatch_state}
+              surface="drawer"
             />
           <% else %>
             <.action_form
@@ -529,9 +545,9 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
               data-role="confirm-action"
               data-ax-action-drawer-confirm
               disabled={@dispatch_state in [:awaiting_step_up, :dispatching, :submitted]}
-              phx-disable-with={"Submitting " <> action_label(@pending_action.type)}
+              phx-disable-with={dispatching_action_label(@pending_action.type)}
             >
-              Confirm <%= action_label(@pending_action.type) %>
+              <%= confirmation_action_label(@pending_action.type) %>
             </button>
             <button phx-click="cancel_pending_action" class="ax-button ax-button-ghost">
               <%= Copy.subscription_action_back_to_subscription() %>
@@ -552,6 +568,9 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
                 subscription={@subscription}
                 customer={@customer}
                 owner_scope={@current_owner_scope}
+                current_admin={@current_admin}
+                dispatch_state={@dispatch_state}
+                surface="test-mirror"
               />
               <button
                 phx-click="confirm_action"
@@ -559,9 +578,9 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
                 data-role="confirm-action"
                 data-ax-action-drawer-confirm
                 disabled={@dispatch_state in [:awaiting_step_up, :dispatching, :submitted]}
-                phx-disable-with={"Submitting " <> action_label(@pending_action.type)}
+                phx-disable-with={dispatching_action_label(@pending_action.type)}
               >
-                Confirm <%= action_label(@pending_action.type) %>
+                <%= confirmation_action_label(@pending_action.type) %>
               </button>
             <% else %>
               <.action_form
@@ -597,15 +616,36 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
   attr(:subscription, :map, required: true)
   attr(:customer, :map, required: true)
   attr(:owner_scope, :map, required: true)
+  attr(:current_admin, :any, default: nil)
+  attr(:dispatch_state, :atom, default: :idle)
+  attr(:surface, :string, default: "drawer")
 
   defp pending_action_content(assigns) do
+    current_admin = assigns.current_admin || Map.get(assigns.owner_scope, :current_admin)
+    assigns = assign(assigns, :current_admin_summary, current_admin_summary(current_admin))
+
     ~H"""
     <section class="ax-stack-md" data-role="confirm-panel">
-      <p class="ax-label">Confirm action · <%= action_label(@pending_action.type) %></p>
+      <p class="ax-label">
+        Review <%= String.downcase(action_label(@pending_action.type)) %>
+      </p>
+      <h3
+        :if={@pending_action.type == "cancel_now"}
+        class="ax-heading"
+        data-role="subscription-action-review-heading"
+      >
+        <%= Copy.Subscription.subscription_action_review_heading(@subscription.id) %>
+      </h3>
+      <p
+        :if={@pending_action.type == "cancel_now"}
+        class="ax-body"
+        data-role="subscription-action-consequence"
+      >
+        <%= review_consequence(@pending_action, @subscription) %>
+      </p>
       <dl class="ax-detail-field-list" data-role="subscription-action-review-facts">
         <div>
           <dt class="ax-label">Subscription</dt>
-          <dd class="ax-body"><%= customer_label(@customer) %></dd>
           <dd class="ax-body">Subscription ID: <%= @subscription.id %></dd>
           <dd :if={@subscription.processor_id} class="ax-body">
             Processor subscription ID: <%= @subscription.processor_id %>
@@ -613,7 +653,8 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
         </div>
         <div>
           <dt class="ax-label">Customer</dt>
-          <dd class="ax-body"><%= customer_label(@customer) %> · Customer ID: <%= @customer.id %></dd>
+          <dd class="ax-body"><%= customer_label(@customer) %></dd>
+          <dd class="ax-body">Customer ID: <%= @customer.id %></dd>
         </div>
         <div>
           <dt class="ax-label">Owner and active scope</dt>
@@ -623,7 +664,7 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
           </dd>
         </div>
         <div>
-          <dt class="ax-label">Current state</dt>
+          <dt class="ax-label">Current status</dt>
           <dd class="ax-body"><%= lifecycle_health_label(@subscription) %></dd>
         </div>
         <div>
@@ -631,8 +672,18 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
           <dd class="ax-body"><%= current_price_id(@subscription) || "Price unavailable" %></dd>
         </div>
         <div>
+          <dt class="ax-label">Current period</dt>
+          <dd class="ax-body">
+            <%= current_period_summary(@subscription, "review-#{@surface}") %>
+          </dd>
+        </div>
+        <div>
           <dt class="ax-label">Current charge amount</dt>
           <dd class="ax-body">Unavailable; no estimate is shown.</dd>
+        </div>
+        <div>
+          <dt class="ax-label">Current Admin</dt>
+          <dd class="ax-body"><%= @current_admin_summary %></dd>
         </div>
         <div :if={@pending_action[:item_id]}>
           <dt class="ax-label">Selected subscription item</dt>
@@ -648,6 +699,15 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
         </div>
       </dl>
       <p class="ax-body"><%= confirm_copy(@pending_action, @subscription, @customer) %></p>
+      <p
+        :if={@pending_action.type == "cancel_now" and @dispatch_state == :dispatching}
+        class="ax-body"
+        role="status"
+        aria-live="polite"
+        data-role="subscription-action-dispatch-status"
+      >
+        <%= Copy.Subscription.subscription_action_dispatch_message(@subscription.id) %>
+      </p>
       <section
         :if={match?(%UpcomingInvoice{}, @pending_action[:preview])}
         class="ax-stack-md"
@@ -843,169 +903,151 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
     |> assign(:timeline_events_loaded?, true)
   end
 
-  defp summary_rows(subscription, customer, mount_path, scope) do
-    subscription_label = subscription.processor_id || subscription.id
+  defp overview_rows(subscription) do
+    rows =
+      case subscription.subscription_items do
+        [%{price_id: price_id} = item] ->
+          price =
+            if present?(price_id),
+              do: IdBadge.plain_value("subscription-summary-price-id", price_id, "price ID"),
+              else: "Unavailable"
 
-    base_rows =
-      [
-        %{
-          label: "Lifecycle state",
-          value: lifecycle_health_label(subscription)
-        }
-      ] ++
-        setup_gap_summary_rows(subscription, mount_path, scope) ++
-        [
-          %{
-            label: "Customer",
-            value: customer_label(customer),
-            action_label: "View",
-            action_context:
-              Copy.action_hidden_context("View",
-                resource: "customer",
-                object: "subscription #{subscription_label}"
-              ),
-            action_href: ScopedPath.build(mount_path, "/customers/#{customer.id}", scope)
-          },
-          %{
-            label: "Plan / price",
-            value: current_price_id(subscription) || not_projected_copy(:price)
-          }
-          |> maybe_put_summary_action(swap_plan_available?(subscription), %{
-            action_label: "Change",
-            action_context:
-              Copy.action_hidden_context("Change",
-                resource: "plan",
-                object: "subscription #{subscription_label}"
-              ),
-            action_event: "open_action_drawer",
-            action_value: "swap_plan"
-          }),
-          %{label: "Current period", value: current_period_summary(subscription, :summary)},
-          %{label: "Cancellation", value: cancellation_summary(subscription)},
-          renews_or_ends_row(subscription),
-          %{label: "Amount (MRR)", value: mrr_summary(subscription)}
-        ]
+          [
+            %{label: "Price ID", value: price},
+            %{label: "Quantity", value: to_string(item.quantity || 1)}
+          ]
 
-    base_rows
-    |> maybe_add_quantity_row(subscription, subscription_label)
-    |> maybe_add_dunning_row(subscription, subscription_label)
+        [_ | _] = items ->
+          [%{label: "Billing items", value: Integer.to_string(length(items))}]
+
+        _ ->
+          [%{label: "Price ID", value: "Unavailable"}]
+      end
+
+    payment_collection =
+      if collection_summary(subscription) == "Paused",
+        do: [%{label: "Payment collection", value: "Paused"}],
+        else: []
+
+    [lifecycle_date_row(subscription) | rows] ++ payment_collection
   end
 
-  defp subscription_title(subscription, customer) do
-    customer_label(customer) || subscription.processor_id || subscription.id
-  end
+  defp lifecycle_date_row(subscription) do
+    {label, date} =
+      cond do
+        Subscription.canceled?(subscription) ->
+          {"Ended on", subscription.ended_at || subscription.canceled_at}
 
-  defp maybe_add_quantity_row(rows, subscription, subscription_label) do
-    if single_item_subscription?(subscription) do
-      rows ++
-        [
-          %{
-            label: "Seats / quantity",
-            value:
-              subscription.subscription_items
-              |> List.first()
-              |> Map.get(:quantity, 1)
-              |> to_string()
-          }
-          |> maybe_put_summary_action(quantity_change_available?(subscription), %{
-            action_label: "Change",
-            action_context:
-              Copy.action_hidden_context("Change",
-                resource: "quantity",
-                object: "subscription #{subscription_label}"
-              ),
-            action_event: "open_action_drawer",
-            action_value: "update_quantity"
-          })
-        ]
-    else
-      rows
-    end
-  end
+        subscription.cancel_at_period_end ->
+          {"Ends on", subscription.current_period_end}
 
-  defp maybe_put_summary_action(row, true, attrs), do: Map.merge(row, attrs)
-  defp maybe_put_summary_action(row, _available?, _attrs), do: row
+        Subscription.trialing?(subscription) ->
+          {"Trial ends", subscription.trial_end || subscription.current_period_end}
 
-  defp setup_gap_summary_rows(subscription, mount_path, scope) do
-    case projection_caveats(subscription) do
-      [] ->
-        []
+        true ->
+          {"Current period ends", subscription.current_period_end}
+      end
 
-      caveats ->
-        [
-          %{
-            label: "Billing evidence",
-            value: Enum.join(caveats, ", "),
-            action_label: "View events",
-            action_context:
-              Copy.action_hidden_context("View",
-                resource: "events",
-                object: "subscription #{subscription.processor_id || subscription.id}"
-              ),
-            action_href:
-              ScopedPath.build(mount_path, "/events", scope, %{
-                "subject_id" => subscription.id,
-                "subject_type" => "Subscription"
-              })
-          }
-        ]
-    end
-  end
-
-  defp maybe_add_dunning_row(rows, subscription, subscription_label) do
-    if subscription.dunning_campaign_started_at do
-      rows ++
-        [
-          %{
-            label: "Dunning",
-            value: Copy.dunning_state_label(subscription),
-            action_label: "View",
-            action_context:
-              Copy.action_hidden_context("View",
-                resource: "recovery",
-                object: "subscription #{subscription_label}"
-              ),
-            action_event: "load_activity",
-            action_value: "dunning"
-          }
-        ]
-    else
-      rows
-    end
-  end
-
-  defp renews_or_ends_row(subscription) do
     %{
-      label: "Renews / ends",
-      value: renews_or_ends_summary(subscription, :summary),
-      action_label: renews_or_ends_action_label(subscription),
-      action_context:
-        Copy.action_hidden_context("Change",
-          resource: "renewal",
-          object: "subscription #{subscription.processor_id || subscription.id}"
-        ),
-      action_event: renews_or_ends_action_event(subscription),
-      action_value: renews_or_ends_action_value(subscription)
+      label: label,
+      value: subscription_date(date, "subscription-lifecycle-date")
     }
   end
 
-  defp renews_or_ends_action_label(subscription) do
-    cond do
-      braintree_processor?(subscription) -> nil
-      Accrue.Billing.Subscription.canceling?(subscription) -> "Change"
-      true -> "Change"
+  defp subscription_date(%DateTime{} = value, id) do
+    assigns = %{value: value, id: id}
+
+    ~H"""
+    <Timestamp.timestamp value={@value} id={@id} format={:date} show_zone={false} />
+    """
+  end
+
+  defp subscription_date(_value, _id), do: "Unavailable"
+
+  defp record_rows(subscription, customer, mount_path, scope) do
+    [
+      %{label: Copy.Subscription.subscription_scope_label(), value: owner_scope_copy(scope)},
+      %{label: "Billed owner", value: billed_owner_summary(customer, scope)},
+      %{label: "Billed owner record", value: owner_record(customer)},
+      %{
+        label: "Billed customer",
+        value: customer_label(customer),
+        action_label: "View customer",
+        action_href: ScopedPath.build(mount_path, "/customers/#{customer.id}", scope)
+      },
+      %{label: "Provider", value: humanize(subscription.processor)},
+      %{label: "Provider status", value: stored_provider_status(subscription)},
+      %{label: "Current period", value: current_period_summary(subscription, :detail)},
+      %{label: "Provider-created time", value: provider_created_time(subscription)},
+      %{label: "Recorded in Accrue", value: recorded_time(subscription)},
+      %{
+        label: "Subscription record ID",
+        value:
+          IdBadge.plain_value(
+            "subscription-record-id-#{subscription.id}",
+            subscription.id,
+            "subscription record ID"
+          )
+      }
+    ]
+  end
+
+  defp billed_owner_summary(customer, scope) do
+    case OwnerScope.billed_organization_name(customer, scope) do
+      nil -> "#{customer.owner_type || "Owner"} (#{Copy.billed_owner_identity_unavailable()})"
+      name -> "#{name} (Organization)"
     end
   end
 
-  defp renews_or_ends_action_event(subscription) do
-    if braintree_processor?(subscription), do: nil, else: "open_action_drawer"
+  defp owner_record(customer),
+    do: "#{customer.owner_type || "Owner"} #{customer.owner_id || "Unavailable"}"
+
+  defp stored_provider_status(%Subscription{status: status}) when is_atom(status),
+    do: Atom.to_string(status)
+
+  defp stored_provider_status(%Subscription{status: status}) when is_binary(status), do: status
+  defp stored_provider_status(_subscription), do: "Unavailable"
+
+  defp provider_created_time(%Subscription{data: data}) when is_map(data) do
+    data
+    |> Map.get("created", Map.get(data, :created))
+    |> parse_provider_datetime()
+    |> evidence_timestamp("subscription-provider-created-at")
   end
 
-  defp renews_or_ends_action_value(subscription) do
-    if Accrue.Billing.Subscription.canceling?(subscription),
-      do: "resume",
-      else: "cancel_at_period_end"
+  defp provider_created_time(_subscription), do: "Unavailable"
+
+  defp recorded_time(%Subscription{inserted_at: %DateTime{} = value}),
+    do: evidence_timestamp(value, "subscription-recorded-at")
+
+  defp recorded_time(_subscription), do: "Unavailable"
+
+  defp parse_provider_datetime(%DateTime{} = value), do: {:ok, value}
+
+  defp parse_provider_datetime(value) when is_integer(value),
+    do: DateTime.from_unix(value)
+
+  defp parse_provider_datetime(value) when is_binary(value) do
+    case DateTime.from_iso8601(value) do
+      {:ok, date_time, _offset} -> {:ok, date_time}
+      _ -> :error
+    end
   end
+
+  defp parse_provider_datetime(_value), do: :error
+
+  defp evidence_timestamp({:ok, %DateTime{} = value}, id),
+    do: evidence_timestamp(value, id)
+
+  defp evidence_timestamp(%DateTime{} = value, id) do
+    assigns = %{value: value, id: id}
+
+    ~H"""
+    <Timestamp.timestamp value={@value} id={@id} show_zone={false} />
+    """
+  end
+
+  defp evidence_timestamp(_value, _id), do: "Unavailable"
 
   defp current_period_summary(
          %{
@@ -1022,25 +1064,11 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
     }
 
     ~H"""
-    <span><Timestamp.timestamp value={@starts_at} id={@start_id} /> – <Timestamp.timestamp value={@ends_at} id={@end_id} /></span>
+    <span><Timestamp.timestamp value={@starts_at} id={@start_id} format={:date} show_zone={false} /> to <Timestamp.timestamp value={@ends_at} id={@end_id} format={:date} show_zone={false} /></span>
     """
   end
 
-  defp current_period_summary(_subscription, _surface), do: not_projected_copy(:period)
-
-  defp cancellation_summary(%{
-         cancel_at_period_end: true,
-         current_period_end: %DateTime{} = ending
-       }),
-       do: timestamp_summary("Scheduled for", ending, "subscription-cancellation-summary")
-
-  defp cancellation_summary(%{cancel_at_period_end: true}),
-    do: "Scheduled; effective date not shown"
-
-  defp cancellation_summary(%{status: status}) when status in [:canceled, :incomplete_expired],
-    do: "Canceled"
-
-  defp cancellation_summary(_), do: "No cancellation scheduled"
+  defp current_period_summary(_subscription, _surface), do: "Current period unavailable"
 
   defp collection_summary(%{pause_collection: pause}) when not is_nil(pause),
     do: "Paused"
@@ -1052,19 +1080,6 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
   defp lifecycle_tone(:active), do: "moss"
   defp lifecycle_tone(:trialing), do: "cobalt"
   defp lifecycle_tone(_), do: "slate"
-
-  defp projection_caveats(subscription) do
-    [
-      unless(match?(%DateTime{}, subscription.current_period_end),
-        do: "Renewal date unavailable"
-      ),
-      unless(present?(current_price_id(subscription)), do: "Price unavailable"),
-      "Charge amount unavailable"
-    ]
-    |> Enum.reject(&is_nil/1)
-  end
-
-  defp mrr_summary(_subscription), do: not_projected_copy(:amount)
 
   defp lifecycle_health_label(subscription) do
     cond do
@@ -1089,59 +1104,30 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
       subscription.status == :paused ->
         "Paused"
 
-      Accrue.Billing.Subscription.active?(subscription) ->
-        if Subscription.trialing?(subscription), do: "Trialing", else: "Active"
+      Subscription.active?(subscription) and subscription.cancel_at_period_end ->
+        "Cancellation scheduled"
+
+      Subscription.active?(subscription) ->
+        "Active"
 
       true ->
         humanize(subscription.status)
     end
   end
 
-  defp renews_or_ends_summary(subscription, surface) do
-    cond do
-      Accrue.Billing.Subscription.canceled?(subscription) ->
-        ended_at = subscription.ended_at || subscription.canceled_at
-
-        if ended_at do
-          timestamp_summary("Ended", ended_at, "subscription-ended-at-#{surface}")
-        else
-          not_projected_copy(:end_date)
-        end
-
-      Accrue.Billing.Subscription.canceling?(subscription) ->
-        timestamp_summary(
-          "Ends",
-          subscription.current_period_end,
-          "subscription-ends-at-#{surface}"
-        )
-
-      subscription.cancel_at_period_end ->
-        not_projected_copy(:end_date)
-
-      match?(%DateTime{}, subscription.current_period_end) ->
-        timestamp_summary(
-          "Renews",
-          subscription.current_period_end,
-          "subscription-renews-at-#{surface}"
-        )
-
-      true ->
-        not_projected_copy(:renewal)
-    end
-  end
-
   defp billing_fields(subscription) do
-    [
-      %{label: "Processor", value: humanize(subscription.processor)},
-      %{
-        label: "Plan / price",
-        value: current_price_id(subscription) || not_projected_copy(:price)
-      },
-      %{label: "Current period", value: current_period_summary(subscription, :billing)},
-      %{label: "Renewal", value: renews_or_ends_summary(subscription, :billing)},
-      %{label: "Collection", value: collection_summary(subscription)},
-      %{label: "Quantity", value: quantity_summary(subscription)}
-    ]
+    item_fields =
+      subscription.subscription_items
+      |> List.wrap()
+      |> Enum.with_index(1)
+      |> Enum.flat_map(fn {item, index} ->
+        [
+          %{label: "Item #{index} price ID", value: item.price_id || "Unavailable"},
+          %{label: "Item #{index} quantity", value: to_string(item.quantity || 1)}
+        ]
+      end)
+
+    item_fields ++ [%{label: "Payment collection", value: collection_summary(subscription)}]
   end
 
   defp tax_fields(subscription, customer) do
@@ -1163,40 +1149,26 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
     ]
   end
 
-  defp quantity_summary(subscription) do
-    subscription.subscription_items
-    |> List.wrap()
-    |> Enum.map(&(&1.quantity || 1))
-    |> Enum.sum()
-    |> case do
-      0 -> "-"
-      quantity -> Integer.to_string(quantity)
-    end
-  end
-
-  defp not_projected_copy(:amount),
-    do: "Unavailable"
-
-  defp not_projected_copy(:end_date),
-    do: "End date unavailable"
-
-  defp not_projected_copy(:period),
-    do: "Current period unavailable"
-
-  defp not_projected_copy(:price),
-    do: "Price unavailable"
-
-  defp not_projected_copy(:renewal),
-    do: "Renewal date unavailable"
-
-  defp default_drill_open?(subscription, :billing),
-    do: not Subscription.dunning_campaign_active?(subscription)
+  defp action_result_tone(:confirmed), do: :success
+  defp action_result_tone(kind) when kind in [:rejected, :failed], do: :error
+  defp action_result_tone(:unconfirmed), do: :warning
+  defp action_result_tone(_kind), do: :info
 
   defp drawer_open?(nil, nil), do: false
   defp drawer_open?(_drawer_action_type, _pending_action), do: true
 
   defp drawer_title(_drawer_action_type, %{type: type}), do: action_label(type)
   defp drawer_title(action_type, _pending_action), do: action_label(action_type)
+
+  defp confirmation_action_label("cancel_now"),
+    do: Copy.Subscription.subscription_action_confirm_cancel_now()
+
+  defp confirmation_action_label(action_type), do: "Confirm " <> action_label(action_type)
+
+  defp dispatching_action_label("cancel_now"),
+    do: Copy.Subscription.subscription_action_dispatching_label()
+
+  defp dispatching_action_label(action_type), do: "Submitting " <> action_label(action_type)
 
   defp action_aria_label(action_type, subscription),
     do:
@@ -1226,7 +1198,8 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
         items:
           [
             action_available?(subscription, "pause") && action_item("pause", subscription_label),
-            action_available?(subscription, "resume") && action_item("resume", subscription_label)
+            !subscription.cancel_at_period_end && action_available?(subscription, "resume") &&
+              action_item("resume", subscription_label)
           ]
           |> Enum.reject(&(&1 in [false, nil]))
       },
@@ -1279,92 +1252,18 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
   defp action_label(nil), do: "Subscription action"
   defp action_label(action_type), do: humanize(action_type)
 
-  defp activity_audit_summary([event | _events], _subscription) do
-    "#{event.type} · #{event_actor_summary(event)}"
-  end
-
-  defp activity_audit_summary(_events, _subscription) do
-    "Subscription status reviewed · Accrue system"
-  end
-
-  defp latest_audit_row(events, subscription) do
-    events
-    |> audit_rows(subscription)
-    |> List.first()
-  end
-
-  defp audit_rows(events, subscription) do
-    events
-    |> List.wrap()
-    |> case do
-      [] ->
-        [
-          %{
-            actor: "Accrue system",
-            action: "Subscription status reviewed",
-            id: "projection",
-            at: subscription.inserted_at || subscription.current_period_start
-          }
-        ]
-
-      rows ->
-        rows
-        |> Enum.take(4)
-        |> Enum.map(fn event ->
-          %{
-            actor: event_actor_summary(event),
-            action: event.type,
-            id: event.id,
-            at: event.inserted_at
-          }
-        end)
-    end
-  end
-
-  defp timeline_items(events, subscription, mount_path, scope) do
-    events = List.wrap(events)
-
-    if events == [] do
-      [subscription_projection_timeline_item(subscription, mount_path, scope)]
-    else
-      Enum.map(events, &timeline_event_item(&1, mount_path, scope))
-    end
-  end
-
-  defp timeline_event_item(event, mount_path, scope) do
-    %{
-      title: event.type,
-      id: event.id,
-      at: event.inserted_at,
-      body: event_subject_summary(event),
-      status: event.actor_type,
-      tone: tone(event),
-      meta: event_actor_summary(event),
-      href: ScopedPath.build(mount_path, "/events/#{event.id}", scope),
-      href_label: "Open event"
-    }
-  end
-
-  defp subscription_projection_timeline_item(subscription, mount_path, scope) do
-    %{
-      title: "Subscription status reviewed",
-      id: "projection",
-      at: subscription.inserted_at || subscription.current_period_start,
-      body: "Accrue checked #{lifecycle_health_label(subscription)} for this customer",
-      status: "system",
-      tone: :cobalt,
-      meta: "Accrue system",
-      href:
-        ScopedPath.build(mount_path, "/events", scope, %{
-          "subject_type" => "Subscription",
-          "subject_id" => subscription.id
-        }),
-      href_label: "Open filtered log"
-    }
-  end
-
-  defp event_subject_summary(event) do
-    "#{humanize(event.subject_type)} activity"
+  defp timeline_items(events, mount_path, scope) do
+    Enum.map(events, fn event ->
+      %{
+        title: Copy.billing_event_label(event.type),
+        id: event.id,
+        at: event.inserted_at,
+        body: event_actor_summary(event),
+        tone: tone(event),
+        href: ScopedPath.build(mount_path, "/events/#{event.id}", scope),
+        href_label: "Open event"
+      }
+    end)
   end
 
   defp event_actor_summary(%{actor_type: actor_type, actor_id: actor_id}) do
@@ -1541,6 +1440,34 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
     }
   end
 
+  defp target_subscription_step_up_challenge(
+         socket,
+         %{type: "cancel_now"} = action,
+         subscription
+       ) do
+    challenge = socket.assigns[:step_up_challenge] || %{}
+
+    target_message =
+      Copy.Subscription.subscription_step_up_challenge_message(action.type, subscription.id)
+
+    provider_message = Map.get(challenge, :message)
+
+    message =
+      if is_binary(provider_message) and String.trim(provider_message) != "" and
+           provider_message not in [
+             "Verify admin action",
+             Copy.step_up_default_challenge_message()
+           ] do
+        "#{target_message}. #{provider_message}"
+      else
+        target_message
+      end
+
+    assign(socket, :step_up_challenge, Map.put(challenge, :message, message))
+  end
+
+  defp target_subscription_step_up_challenge(socket, _action, _subscription), do: socket
+
   defp execute_pending_action(socket, action) do
     current_action = socket.assigns[:pending_action]
 
@@ -1586,14 +1513,14 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
           {:ok, refreshed} ->
             refreshed
             |> record_admin_audit(action, updated_subscription.id, updated_subscription.id)
-            |> put_action_result(:confirmed, Copy.subscription_action_recorded_info())
+            |> put_action_result(:confirmed, action_result_message(:confirmed))
             |> finish_action_submission(:submitted, true)
 
           :not_found ->
             socket
             |> put_action_result(
               :unconfirmed,
-              "The provider returned a change, but the subscription is no longer available in this owner scope. Check scoped activity before taking another action."
+              action_result_message(:unconfirmed)
             )
             |> finish_action_submission(:submitted, true)
         end
@@ -1604,7 +1531,7 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
         socket
         |> put_action_result(
           :pending,
-          "The provider requires another action. A completed subscription change is not confirmed; check scoped activity before deciding what to do next."
+          action_result_message(:pending)
         )
         |> finish_action_submission(:submitted, true)
 
@@ -2011,7 +1938,7 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
       |> record_admin_audit(action, original.id, scoped_replacement.id)
       |> put_action_result(
         :confirmed,
-        "Compensation created a replacement subscription.",
+        "Compensation created a replacement subscription. " <> action_result_message(:confirmed),
         replacement_path,
         "Open replacement subscription"
       )
@@ -2021,7 +1948,7 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
         socket
         |> put_action_result(
           :unconfirmed,
-          "The compensation request returned, but its replacement is not available in this owner scope. Check scoped subscription activity before taking another action."
+          action_result_message(:unconfirmed)
         )
         |> finish_action_submission(:submitted, true)
     end
@@ -2032,7 +1959,7 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
       kind: kind,
       message: message,
       href: href || action_activity_path(socket),
-      link_label: link_label || "Open scoped subscription activity"
+      link_label: link_label || Copy.subscription_action_activity_link_label()
     })
   end
 
@@ -2049,16 +1976,30 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
   end
 
   defp action_activity_path(socket) do
-    ScopedPath.build(
+    action_activity_path(
       socket.assigns.admin_mount_path,
-      "/events",
       socket.assigns.current_owner_scope,
-      %{"subject_type" => "Subscription", "subject_id" => socket.assigns.subscription.id}
+      socket.assigns.subscription.id
     )
   end
 
+  @doc false
+  def action_activity_path(admin_mount_path, owner_scope, subscription_id) do
+    ScopedPath.build(admin_mount_path, "/events", owner_scope, %{
+      "subject_type" => "Subscription",
+      "subject_id" => subscription_id
+    })
+  end
+
+  @doc false
+  def action_result_message(kind), do: Copy.Subscription.subscription_action_result_message(kind)
+
   defp outcome_requires_reconciliation?(socket) do
     match?(%{kind: :unconfirmed}, socket.assigns[:action_result])
+  end
+
+  defp unconfirmed_action_result?(result) do
+    match?(%{kind: :unconfirmed}, result)
   end
 
   defp require_outcome_review(socket) do
@@ -2070,7 +2011,7 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
   end
 
   defp unconfirmed_action_copy(_socket, _action) do
-    "Outcome not confirmed. The request may have reached the provider. Check scoped subscription activity before deciding whether another action is needed; Accrue will not retry automatically."
+    action_result_message(:unconfirmed)
   end
 
   defp handle_action_error(socket, action, reason) do
@@ -2087,7 +2028,7 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
 
       definitive_provider_rejection?(reason) ->
         socket
-        |> put_action_result(:failed, "The provider rejected the action. No change was accepted.")
+        |> put_action_result(:failed, action_result_message(:failed))
         |> finish_action_submission(:submitted, true)
 
       true ->
@@ -2118,6 +2059,10 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
   defp present?(value) when value in [nil, ""], do: false
   defp present?(_value), do: true
 
+  defp confirm_copy(%{type: "cancel_now"} = action, _subscription, _customer) do
+    Copy.Subscription.subscription_action_audit_message(action.source_event_id)
+  end
+
   defp confirm_copy(action, subscription, customer) do
     base =
       Copy.subscription_confirm_workflow_message(action.type,
@@ -2130,7 +2075,7 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
   end
 
   defp review_consequence(%{type: "cancel_now"}, _subscription),
-    do: "This cancels the subscription immediately."
+    do: Copy.Subscription.subscription_action_cancel_now_consequence()
 
   defp review_consequence(%{type: "cancel_at_period_end"}, _subscription),
     do: "This schedules cancellation at period end."
@@ -2225,29 +2170,6 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
     |> Enum.map_join(" ", &String.capitalize/1)
   end
 
-  defp timestamp_summary(label, %DateTime{} = value, id) do
-    assigns = %{label: label, value: value, id: id}
-
-    ~H"""
-    <span><%= @label %> <Timestamp.timestamp value={@value} id={@id} /></span>
-    """
-  end
-
-  defp timestamp_summary(label, _value, _id), do: label
-
-  # The audit sentence keeps its existing human-readable event text; the exact
-  # copyable timestamp is rendered separately in the adjacent audit row.
-  # Read-only dunning-state panel (DUN-07 / SC#2). Tone is conveyed by the
-  # status-badge variant only — the panel has no accent fill and no actions.
-  # Amber = active dunning in progress; slate = no campaign has ever run.
-  defp dunning_badge_tone(%Subscription{} = subscription) do
-    if Subscription.dunning_campaign_active?(subscription) do
-      "ax-status-badge-amber"
-    else
-      "ax-status-badge-slate"
-    end
-  end
-
   # "Next scheduled action" derived from the PURE resolver
   # `Accrue.Dunning.Campaign.next_step/3` (D-14) — decoupled from Oban
   # internals and deterministic. `Accrue.Clock.utc_now/0` (NOT
@@ -2257,7 +2179,7 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
   defp next_action_summary(%Subscription{dunning_campaign_started_at: %DateTime{} = anchor}) do
     case Campaign.next_step(Config.dunning_campaign_steps(), anchor, Clock.utc_now()) do
       {:next, step, schedule_in} ->
-        step_key = step |> Keyword.fetch!(:key) |> Atom.to_string()
+        step_key = step |> Keyword.fetch!(:key) |> humanize()
         "#{step_key} in #{humanize_schedule_in(schedule_in)}"
 
       :done ->
@@ -2357,11 +2279,47 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
 
   defp scoped_admin_path(admin, _owner_scope, suffix), do: admin_path(admin, suffix)
 
+  defp missing_subscription_path(admin, %{mode: :organization} = owner_scope),
+    do: scoped_admin_path(admin, owner_scope, "/subscriptions")
+
+  defp missing_subscription_path(
+         admin,
+         %OwnerScope{
+           mode: :global,
+           active_organization_id: organization_id,
+           active_organization_slug: organization_slug,
+           platform_admin?: platform_admin?,
+           admin_org_ids: admin_org_ids
+         }
+       )
+       when is_binary(organization_id) and is_binary(organization_slug) do
+    if platform_admin? or organization_id in admin_org_ids do
+      scoped_admin_path(
+        admin,
+        %{mode: :organization, organization_slug: organization_slug},
+        "/subscriptions"
+      )
+    else
+      admin_path(admin, "/subscriptions")
+    end
+  end
+
+  defp missing_subscription_path(admin, _owner_scope), do: admin_path(admin, "/subscriptions")
+
   defp owner_scope_copy(%{mode: :organization, organization_slug: slug}) when is_binary(slug),
     do: "organization #{slug}"
 
   defp owner_scope_copy(%{mode: :global}), do: "global owner scope"
   defp owner_scope_copy(_owner_scope), do: "the active organization scope"
+
+  defp current_admin_summary(nil), do: "Signed-in Admin"
+
+  defp current_admin_summary(admin) do
+    case Auth.actor_id(admin) do
+      id when is_binary(id) and id != "" -> "Admin user #{id}"
+      _ -> "Signed-in Admin"
+    end
+  end
 
   defp customer_label(customer),
     do: customer.name || customer.email || customer.processor_id || customer.id
@@ -2382,7 +2340,7 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
 
   defp subscription_item_label(item) do
     quantity = item.quantity || 1
-    "#{item.price_id || item.processor_id || item.id} · qty #{quantity}"
+    "#{item.price_id || item.processor_id || item.id} (quantity #{quantity})"
   end
 
   defp integer_param(nil), do: nil
@@ -2405,8 +2363,8 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
 
   defp preview_line_summary(line) do
     description = line.description || line.price_id || "Preview line"
-    quantity = if line.quantity, do: " · qty #{line.quantity}", else: ""
-    "#{description}#{quantity} · #{money_or_dash(line.amount)}"
+    quantity = if line.quantity, do: " (quantity #{line.quantity})", else: ""
+    "#{money_or_dash(line.amount)} for #{description}#{quantity}"
   end
 
   defp money_or_dash(nil), do: "Amount not shown"
@@ -2415,29 +2373,12 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
     "#{money.amount_minor} #{money.currency}"
   end
 
-  defp related_items(subscription, mount_path, scope, return_path) do
-    customer_items =
-      if subscription.customer do
-        customer = subscription.customer
-        label = customer.name || customer.email || customer.id
-
-        [
-          %{
-            icon: :users,
-            label: "Customer",
-            value: label,
-            href: ScopedPath.build(mount_path, "/customers/#{subscription.customer_id}", scope)
-          }
-        ]
-      else
-        []
-      end
-
-    invoice_items = [
+  @doc false
+  def related_items(subscription, mount_path, scope, return_path) do
+    [
       %{
         icon: :invoices,
         label: "Open invoices for this customer",
-        value: "Customer-wide results; open status",
         href:
           ScopedPath.build(mount_path, "/invoices", scope, %{
             "customer_id" => subscription.customer_id,
@@ -2446,55 +2387,16 @@ defmodule AccrueAdmin.Live.SubscriptionLive do
           })
       },
       %{
-        icon: :invoices,
-        label: invoice_scope_label(scope),
-        value: "All authorized open invoices",
+        icon: :payments,
+        label: "Payments for this customer",
         href:
-          ScopedPath.build(mount_path, "/invoices", scope, %{
-            "status" => "open",
+          ScopedPath.build(mount_path, "/payments", scope, %{
+            "customer_id" => subscription.customer_id,
             "return_to" => return_path
           })
       }
     ]
-
-    customer_items ++
-      invoice_items ++
-      [
-        %{
-          icon: :payments,
-          label: Copy.subscription_drill_link_charges_for_customer(),
-          href:
-            ScopedPath.build(mount_path, "/payments", scope, %{
-              "customer_id" => subscription.customer_id,
-              "return_to" => return_path
-            })
-        },
-        %{
-          icon: :events,
-          label: Copy.subscription_drill_link_events_for_subscription(),
-          value: "Filtered subscription event log with actor and source context",
-          href:
-            ScopedPath.build(mount_path, "/events", scope, %{
-              "subject_type" => "Subscription",
-              "subject_id" => subscription.id
-            })
-        },
-        %{
-          icon: :events,
-          label: Copy.subscription_drill_link_events_index(),
-          href: ScopedPath.build(mount_path, "/events", scope)
-        }
-      ]
   end
-
-  defp invoice_scope_label(%{mode: :organization} = scope) do
-    organization =
-      scope.organization_display_name || scope.organization_slug || "selected organization"
-
-    "All open invoices for #{organization}"
-  end
-
-  defp invoice_scope_label(_scope), do: "All open invoices in global scope"
 
   defp default_brand do
     %{app_name: "Billing", logo_url: nil, accent_hex: "#5D79F6", accent_contrast_hex: "#FAFBFC"}

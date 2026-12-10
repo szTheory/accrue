@@ -16,7 +16,6 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
     FlashGroup,
     IdBadge,
     PageHeader,
-    StatStrip,
     Timestamp
   }
 
@@ -57,9 +56,12 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
 
   @impl true
   def handle_event("data_table_filter", params, socket) do
+    patch_options = DataTableNav.filter_patch_options(params)
+
     params =
       params
       |> Map.drop(["_target", "_csrf_token"])
+      |> Map.reject(fn {key, _value} -> String.starts_with?(key, "_unused_") end)
       |> Map.update("status", nil, &Subscriptions.normalize_status_selection/1)
 
     params = if is_nil(params["status"]), do: Map.put(params, "view", "all"), else: params
@@ -68,7 +70,8 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
      AccrueAdmin.DataTableNav.patch_with_filters(
        socket,
        socket.assigns.table_path,
-       params
+       params,
+       patch_options
      )}
   end
 
@@ -102,7 +105,7 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
       to = AccrueAdmin.DataTableNav.merge_query(socket.assigns.table_path, default)
 
       if connected?(socket) do
-        {:noreply, push_patch(socket, to: to)}
+        {:noreply, push_patch(socket, to: to, replace: true)}
       else
         {:noreply, assign(socket, :params, default)}
       end
@@ -124,99 +127,94 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
       active_organization_name={@active_organization_name}
     >
       <section class="ax-page">
-        <PageHeader.page_header
-          breadcrumb_group="Billing"
-          breadcrumbs={[
-            %{label: Copy.subscriptions_index_breadcrumb()}
-          ]}
-          title={Copy.subscriptions_index_breadcrumb()}
-        >
-          <:description>
-            <p class="ax-body"><%= Copy.subscriptions_route_line() %></p>
-          </:description>
-          <:stat_strip>
-            <StatStrip.stat_strip label={Copy.subscriptions_kpi_section_aria_label()}>
-              <:stat label="Subscriptions" value={to_string(@summary.total_count)} />
-              <:stat label="Past due" value={to_string(@summary.past_due_count)} tone={if @summary.past_due_count > 0, do: "amber"} />
-              <:stat label="Ending" value={to_string(@summary.canceling_count)} />
-            </StatStrip.stat_strip>
-          </:stat_strip>
-          <:filter_toolbar>
-            <DataTable.filter_toolbar
-              id="subscriptions"
-              filter_fields={subscription_filter_fields()}
-              filter_params={filter_params(@params)}
-              path={@table_path}
-              clear_href={@table_path}
-              clear_visible={reset_visible?(@params, @summary)}
-            />
-          </:filter_toolbar>
-        </PageHeader.page_header>
-
-        <FlashGroup.flash_group flashes={flash_messages(@flash)} />
-
-        <.live_component
-          module={DataTable}
-          row_label={Copy.subscriptions_list_result_label_pair()}
-          id="subscriptions"
-          query_module={Subscriptions}
+        <.subscriptions_collection
+          admin_mount_path={@admin_mount_path}
           current_owner_scope={@current_owner_scope}
-          path={@table_path}
+          table_path={@table_path}
           params={@params}
-          list_id="subscriptions"
-          list_state={list_state(@params, @summary)}
-          empty_reason={empty_reason(@params, @summary)}
-          loading_fixture={phase196_loading_fixture?(@params)}
-          loading_label={list_state_copy(:loading).heading}
-          render_filter_toolbar={false}
-          clear_href={@table_path}
-          columns={[
-            %{width: 34,
-              label: "Subscription",
-              render: &identity_cell(&1, @admin_mount_path, @current_owner_scope, @params, :table)
-            },
-            %{width: 14, label: "Status", render: &state_cell/1},
-            %{width: 18, label: "Plan", render: &plan_amount_cell/1},
-            %{width: 18, label: "Renews / ends", render: fn row -> time_cell(row, :table) end},
-            %{width: 16,
-              label: Copy.billing_owner_tax_label(),
-              render: &billing_signals_cell(&1, @admin_mount_path, @current_owner_scope)
-            }
-          ]}
-          card_title={&identity_cell(&1, @admin_mount_path, @current_owner_scope, @params, :card)}
-          card_fields={[
-            %{label: "Status", render: &state_cell/1},
-            %{label: "Plan", render: &plan_amount_cell/1},
-            %{label: "Renews / ends", render: fn row -> time_cell(row, :card) end},
-            %{
-              label: Copy.billing_owner_tax_label(),
-              render: &billing_signals_cell(&1, @admin_mount_path, @current_owner_scope)
-            }
-          ]}
-          filter_fields={subscription_filter_fields()}
-          empty_action_href={if empty_reason(@params, @summary) == "queue", do: clear_all_href(@params, @table_path), else: @table_path}
-          empty_action_label={if empty_reason(@params, @summary) == "queue", do: "View all " <> elem(Copy.subscriptions_list_result_label_pair(), 1), else: "Reset filters"}
-          empty_title={empty_title(@params, @summary)}
-          empty_copy={empty_copy(@params, @summary)}
-          filtered_empty_title={empty_title(@params, @summary)}
-          filtered_empty_copy={empty_copy(@params, @summary)}
-        >
-          <:list_status :let={status}>
-            <DataTable.view_nav label="Subscription view" items={[
-              %{label: "Past due or ending", current: queue_active?(@params), href: view_href(@params, @table_path, default_queue_status())},
-              %{label: "All subscriptions", current: is_nil(@params["status"]), href: view_href(@params, @table_path, nil)}
-            ]} />
-            <FilterChipBar.filter_chip_bar
-              items={work_queue_chips(@params, @table_path, @summary)}
-              label="Work queue" compact={true}
-              result_count={status.visible_count}
-              result_label={Copy.subscriptions_list_result_label_pair()}
-              clear_all_label={Copy.data_table_clear_filters_label()}
-            />
-          </:list_status>
-        </.live_component>
+          summary={@summary}
+          flash={@flash}
+          query_module={Subscriptions}
+        />
       </section>
     </AppShell.app_shell>
+    """
+  end
+
+  attr(:admin_mount_path, :string, default: "/billing")
+  attr(:current_owner_scope, :map, required: true)
+  attr(:table_path, :string, required: true)
+  attr(:params, :map, default: %{})
+  attr(:summary, :map, required: true)
+  attr(:flash, :map, default: %{})
+  attr(:query_module, :atom, default: nil)
+  attr(:limit, :integer, default: nil)
+
+  def subscriptions_collection(assigns) do
+    assigns = assign(assigns, :query_module, assigns[:query_module] || Subscriptions)
+
+    ~H"""
+    <.page_header {assigns} />
+
+    <FlashGroup.flash_group flashes={flash_messages(@flash)} />
+
+    <.live_component
+      module={DataTable}
+      row_label={Copy.subscriptions_list_result_label_pair()}
+      id="subscriptions"
+      query_module={@query_module}
+      current_owner_scope={@current_owner_scope}
+      path={@table_path}
+      params={@params}
+      list_id="subscriptions"
+      list_state={list_state(@params, @summary)}
+      empty_reason={empty_reason(@params, @summary)}
+      loading_fixture={phase196_loading_fixture?(@params)}
+      loading_label={list_state_copy(:loading).heading}
+      show_list_status_on_initial_error={true}
+      unavailable_title="Subscription collection unavailable."
+      unavailable_copy="The subscription collection could not be loaded. Try again."
+      render_filter_toolbar={false}
+      clear_href={@table_path}
+      limit={@limit}
+      columns={[
+        %{width: 34,
+          label: "Subscription",
+          render: &identity_cell(&1, @admin_mount_path, @current_owner_scope, @params, :table)
+        },
+        %{width: 14, label: "Status", render: &state_cell/1},
+        %{width: 18, label: "Plan", render: fn row -> plan_amount_cell(row, :table) end},
+        %{width: 18, label: "Renews / ends", render: fn row -> time_cell(row, :table) end},
+        %{width: 16,
+          label: Copy.billing_owner_tax_label(),
+          render: &billing_signals_cell(&1, @admin_mount_path, @current_owner_scope)
+        }
+      ]}
+      card_title={&identity_cell(&1, @admin_mount_path, @current_owner_scope, @params, :card)}
+      card_fields={[
+        %{label: "Status", render: &state_cell/1},
+        %{label: "Plan", render: fn row -> plan_amount_cell(row, :card) end},
+        %{label: "Renews / ends", render: fn row -> time_cell(row, :card) end},
+        %{
+          label: Copy.billing_owner_tax_label(),
+          render: &billing_signals_cell(&1, @admin_mount_path, @current_owner_scope)
+        }
+      ]}
+      filter_fields={subscription_filter_fields(@summary)}
+      empty_action_href={if empty_reason(@params, @summary) == "queue", do: clear_all_href(@params, @table_path), else: @table_path}
+      empty_action_label={if empty_reason(@params, @summary) == "queue", do: "View all " <> elem(Copy.subscriptions_list_result_label_pair(), 1), else: "Reset filters"}
+      empty_title={empty_title(@params, @summary)}
+      empty_copy={empty_copy(@params, @summary)}
+      filtered_empty_title={empty_title(@params, @summary)}
+      filtered_empty_copy={empty_copy(@params, @summary)}
+    >
+      <:list_status :let={status}>
+        <FilterChipBar.result_count
+          count={status.result_count}
+          labels={Copy.subscriptions_list_result_label_pair()}
+        />
+      </:list_status>
+    </.live_component>
     """
   end
 
@@ -239,9 +237,7 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
     subscriptions = scoped_subscriptions(owner_scope)
 
     %{
-      active_count: subscriptions |> Query.active() |> Repo.aggregate(:count, :id),
       canceling_count: subscriptions |> Query.canceling() |> Repo.aggregate(:count, :id),
-      paused_count: subscriptions |> Query.paused() |> Repo.aggregate(:count, :id),
       past_due_count: subscriptions |> Query.past_due() |> Repo.aggregate(:count, :id),
       total_count: subscriptions |> Repo.aggregate(:count, :id)
     }
@@ -266,9 +262,8 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
     """
   end
 
-  # Primary link resolves to the subscription's own detail page (D-01's literal href
-  # mandate) with customer-first TEXT for scannability; secondary link cross-navigates to
-  # the customer (mirrors invoices_live.ex's bidirectional identity-cell pattern).
+  # Keep the recognizable customer identity while making the primary destination explicit;
+  # the secondary link remains a separate customer-detail destination.
   defp identity_cell(row, mount_path, owner_scope, params, surface) do
     list_path =
       mount_path
@@ -287,28 +282,48 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
         "return_to" => return_to
       })
 
-    subscription_id = row.processor_id || row.id
+    {subscription_id, subscription_id_label} = subscription_identifier(row)
 
     assigns = %{
       customer_href: customer_href,
       customer_label: customer_label(row),
       subscription_href: subscription_href,
       badge_id: "ax-id-badge-subscription-#{surface}-#{row.id}",
-      subscription_id: subscription_id
+      subscription_id: subscription_id,
+      subscription_id_label: subscription_id_label
     }
 
     ~H"""
     <DataTable.identity_cell label={@customer_label}>
-      <:primary><.link href={@subscription_href} class="ax-link"><%= @customer_label %></.link></:primary>
+      <:primary>
+        <.link href={@subscription_href} class="ax-link" aria-label={"Subscription details for #{@customer_label}"}>
+          <%= @customer_label %> subscription
+        </.link>
+      </:primary>
       <:secondary>
-        <IdBadge.id_badge id={@badge_id} id_value={to_string(@subscription_id)} label="Copy subscription ID" copy_label="subscription ID" variant="plain" />
-        <.link href={@customer_href} class="ax-label ax-muted">Customer details</.link>
+        <div class="ax-data-table-value">
+          <span class="ax-label"><%= @subscription_id_label %></span>
+          <IdBadge.id_badge
+            id={@badge_id}
+            id_value={to_string(@subscription_id)}
+            label={"Copy " <> @subscription_id_label}
+            copy_label={@subscription_id_label}
+            variant="plain"
+          />
+        </div>
+        <.link href={@customer_href} class="ax-label ax-muted ax-secondary-link" aria-label={"Customer details for #{@customer_label}"}>Customer details</.link>
       </:secondary>
     </DataTable.identity_cell>
     """
   end
 
-  defp customer_label(row), do: row.customer_name || row.customer_email || row.customer_id
+  defp subscription_identifier(%{processor_id: processor_id})
+       when is_binary(processor_id) and processor_id != "",
+       do: {processor_id, "Processor subscription ID"}
+
+  defp subscription_identifier(row), do: {row.id, "Subscription record ID"}
+
+  defp customer_label(row), do: row.customer_name || row.customer_email || "Customer record"
 
   defp state_cell(row) do
     {status, label} = lifecycle_status(row)
@@ -348,27 +363,54 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
   defp status_tone(status) when status in [:neutral, :canceled, :paused], do: "slate"
   defp status_tone(_status), do: "ink"
 
-  defp plan_amount_cell(%{plan_price_id: price_id} = row) when is_binary(price_id) do
-    quantity = integerish(row[:plan_quantity]) || 1
-    item_count = integerish(row[:plan_item_count]) || 1
+  defp plan_amount_cell(%{plan_price_id: price_id} = row, surface)
+       when is_binary(price_id) and price_id != "" do
+    assigns = %{
+      price_id: price_id,
+      row_id: to_string(row.id),
+      surface: surface,
+      item_context: plan_item_context(row)
+    }
 
-    plan_context =
-      [
-        price_id,
-        quantity > 1 && "qty #{quantity}",
-        item_count > 1 && "#{item_count} items"
-      ]
-      |> Enum.reject(&(&1 in [false, nil, ""]))
-      |> Enum.join(" · ")
-
-    evidence_cell(plan_context, "Amount unavailable")
+    ~H"""
+    <span class="ax-data-table-value">
+      <span>Plan name unavailable</span>
+      <span class="ax-data-table-value-detail">Amount unavailable</span>
+      <span :if={@item_context} class="ax-data-table-value-detail"><%= @item_context %></span>
+      <span class="ax-data-table-value-detail">
+        <span class="ax-label">Price ID</span>
+        <IdBadge.id_badge
+          id={"ax-id-badge-subscription-price-#{@surface}-#{@row_id}"}
+          id_value={@price_id}
+          label="Copy Price ID"
+          copy_label="Price ID"
+          variant="plain"
+        />
+      </span>
+    </span>
+    """
   end
 
-  defp plan_amount_cell(%{cancel_at_period_end: true}),
+  defp plan_amount_cell(%{cancel_at_period_end: true}, _surface),
     do: evidence_cell("Renewal ending", "Price unavailable")
 
-  defp plan_amount_cell(_row),
+  defp plan_amount_cell(_row, _surface),
     do: evidence_cell("Plan unavailable", "Amount unavailable")
+
+  defp plan_item_context(row) do
+    item_count = integerish(row[:plan_item_count])
+    quantity = integerish(row[:plan_quantity])
+
+    [
+      if(is_integer(item_count) and item_count > 1, do: "#{item_count} items"),
+      if(is_integer(quantity) and quantity > 1, do: "Total quantity #{quantity}")
+    ]
+    |> Enum.reject(&is_nil/1)
+    |> case do
+      [] -> nil
+      context -> Enum.join(context, ", ")
+    end
+  end
 
   defp evidence_cell(context, detail) do
     assigns = %{value: context, detail: detail}
@@ -391,7 +433,7 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
        do: timestamp_cell("Ends", ends_at, row.id, surface)
 
   defp time_cell(%{cancel_at_period_end: true}, _surface),
-    do: "Cancellation scheduled · end date not shown"
+    do: "Cancellation scheduled (end date not shown)"
 
   defp time_cell(%{current_period_end: %DateTime{} = renews_at} = row, surface),
     do: timestamp_cell("Renews", renews_at, row.id, surface)
@@ -416,12 +458,12 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
   defp integerish(value) when is_integer(value), do: value
   defp integerish(_value), do: nil
 
-  defp subscription_filter_fields do
+  defp subscription_filter_fields(summary) do
     [
       %{
         id: :q,
-        label: "Search subscriptions",
-        placeholder: "Customer name, email, or ID"
+        label: "Search",
+        placeholder: "Customer name, email, or subscription ID"
       },
       {
         :status,
@@ -431,9 +473,9 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
           options: [
             {"active", "Active"},
             {"trialing", "Trialing"},
-            {"canceling", "Canceling"},
+            {"canceling", Copy.counted_filter_label("Canceling", summary.canceling_count)},
             {"paused", "Paused"},
-            {"past_due", "Past due"},
+            {"past_due", Copy.counted_filter_label("Past due", summary.past_due_count)},
             {"canceled", "Canceled"}
           ]
         ]
@@ -474,7 +516,8 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
     if connected?(socket) and canonical != params do
       {:noreply,
        Phoenix.LiveView.push_patch(socket,
-         to: AccrueAdmin.DataTableNav.merge_query(socket.assigns.table_path, canonical)
+         to: AccrueAdmin.DataTableNav.merge_query(socket.assigns.table_path, canonical),
+         replace: true
        )}
     else
       {:noreply, assign(socket, :params, canonical)}
@@ -489,37 +532,6 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
       end
     end)
   end
-
-  defp work_queue_chips(params, table_path, _summary) do
-    queue_active = Map.get(params, "status") == @default_queue_status
-
-    filters =
-      params
-      |> filter_params()
-      |> Enum.reject(fn {key, _} -> key == "status" and queue_active end)
-      |> Enum.map(fn {key, value} ->
-        %{
-          id: String.to_atom(key),
-          label: filter_chip_label(key),
-          value: filter_chip_value(key, value),
-          tone: :slate,
-          active: true,
-          remove_href: AccrueAdmin.DataTableNav.merge_query(table_path, %{key => nil})
-        }
-      end)
-
-    filters
-  end
-
-  defp filter_chip_label("q"), do: "Search"
-  defp filter_chip_label("status"), do: "Status"
-  defp filter_chip_label("customer_id"), do: "Customer"
-  defp filter_chip_label(key), do: humanize(key)
-
-  defp filter_chip_value("status", value),
-    do: value |> String.split(",") |> Enum.map_join(", ", &humanize/1)
-
-  defp filter_chip_value(_key, value), do: value
 
   defp clear_all_href(_params, table_path) do
     AccrueAdmin.DataTableNav.merge_query(table_path, %{
@@ -557,6 +569,7 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
     cond do
       phase196_loading_fixture?(params) -> nil
       first_run_empty?(params, summary) -> "first-run"
+      filtered_empty?(params) -> "filter"
       queue_active?(params) -> "queue"
       filter_active?(params) -> "filter"
       true -> nil
@@ -593,10 +606,16 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
   defp empty_state(params, summary) do
     cond do
       first_run_empty?(params, summary) -> :first_run_empty
+      filtered_empty?(params) -> :filtered_empty
       queue_active?(params) -> :queue_empty
       filter_active?(params) -> :filtered_empty
       true -> :first_run_empty
     end
+  end
+
+  defp filtered_empty?(params) do
+    filters = filter_params(params)
+    if queue_active?(params), do: Map.delete(filters, "status") != %{}, else: filters != %{}
   end
 
   defp list_state_copy(state), do: Copy.resource_state_copy(:subscriptions, state)
@@ -633,5 +652,45 @@ defmodule AccrueAdmin.Live.SubscriptionsLive do
 
   defp default_brand do
     %{app_name: "Billing", logo_url: nil, accent_hex: "#5D79F6", accent_contrast_hex: "#FAFBFC"}
+  end
+
+  @doc false
+  def page_header(assigns) do
+    ~H"""
+    <PageHeader.page_header
+      title={Copy.subscriptions_index_breadcrumb()}
+    >
+      <:filter_toolbar>
+        <DataTable.filter_toolbar
+          static_preview?={assigns[:storybook_header_preview?] == true}
+          id="subscriptions"
+          filter_fields={subscription_filter_fields(@summary)}
+          filter_params={filter_params(@params)}
+          path={@table_path}
+          clear_href={@table_path}
+          clear_visible={reset_visible?(@params, @summary)}
+        >
+          <:primary_controls>
+            <DataTable.view_filter
+              static_preview?={assigns[:storybook_header_preview?] == true}
+              label="Subscription presets"
+              items={[
+                %{
+                  label: Copy.counted_filter_label("Past due or ending", @summary.past_due_count + @summary.canceling_count),
+                  current: queue_active?(@params),
+                  href: view_href(@params, @table_path, default_queue_status())
+                },
+                %{
+                  label: Copy.counted_filter_label("All subscriptions", @summary.total_count),
+                  current: is_nil(@params["status"]),
+                  href: view_href(@params, @table_path, nil)
+                }
+              ]}
+            />
+          </:primary_controls>
+        </DataTable.filter_toolbar>
+      </:filter_toolbar>
+    </PageHeader.page_header>
+    """
   end
 end

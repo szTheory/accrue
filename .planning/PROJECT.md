@@ -20,8 +20,10 @@ Default future milestone posture:
 - Prefer **release-readiness, maintenance, documentation truth, verifier hardening, and adopter-proof closure** over new product surface.
 - Do **not** start broad feature milestones because a deferred idea exists. Require a concrete adopter failure mode, correctness/security risk, repeated support issue, or explicit strategy change.
 - Treat polish as backlog unless it removes a real onboarding, operational, verifier, or support-contract failure mode.
+- For small, stable behavior, prefer a concise local implementation over another dependency when it is easy to own. Add a dependency when its concrete correctness or maintenance benefit justifies its transitive security and upkeep cost.
 - Keep Stripe / Braintree / Fake support **capability-explicit**. Any processor-surface change must update behavior, support matrix, docs, examples/verifiers, and release notes together.
 - Preserve the architectural boundary: `accrue` owns billing domain and public facades; `accrue_admin` owns operator UI; `accrue_portal` owns customer self-serve UI; host apps own Repo, migrations, Oban supervision, auth, session, runtime secrets, and app-domain membership policy.
+- For Docker-backed phase and milestone work, plan and verify task-scoped cleanup using the [Docker resource lifecycle note](notes/2026-11-19-docker-resource-cleanup.md); keep shared services and persistent or unattributed data intact.
 
 ### Post-v1.48 pause rule
 
@@ -33,7 +35,32 @@ v1.49 **Realistic Demo App & Adoption Evidence** shipped on **2026-06-02**. The 
 
 ## Current State
 
-**Latest completed milestone: v1.67 — Integration & CI Green, shipped 2026-10-26, released as 1.7.0.** All 12 requirements are Complete across Phases 249–251 (32 plans). What it delivered:
+**Previous milestone: v1.69 — Audience & Brand-Aligned Admin Experience, completed and archived locally 2026-11-20.** It delivered 16 verified requirements across 18 phases, 101 plans, and 101 summaries. Seventeen phase reports passed; Phase 257.13 retains an owner-accepted bounded visual-evidence gap: six of 142 assigned cases have exact current visual-region matches and 136 remain unassessed. Operator comprehension, live-provider outcomes, remote CI, deployment, and publication are not claimed. The source-bound integration audit found all five intended flows wired with no cross-phase blocker. See the [v1.69 archive](milestones/v1.69-ROADMAP.md), [audit](milestones/v1.69-MILESTONE-AUDIT.md), [requirements](milestones/v1.69-REQUIREMENTS.md), and [phase records](milestones/v1.69-phases/).
+
+**Latest completed milestone:** v1.73 Admin UI Consistency was verified and archived locally on 2026-12-03. It aligned collection controls, record summaries, and guarded action feedback, then verified the composed Storybook and resolved the owner's refund result feedback. [Audit](milestones/v1.73-MILESTONE-AUDIT.md) · [Roadmap](milestones/v1.73-ROADMAP.md)
+
+**Previous milestone:** v1.72 Admin Invoice Investigation and Storybook Reliability restored composed walkthrough controls and reorganized invoice detail around the balance, collection terms, and line items. [Audit](milestones/v1.72-MILESTONE-AUDIT.md)
+
+**Current milestone:** v1.74 Release Readiness and Candidate Integration. Phase 273 is verified complete; the current focus is linked package metadata and Event migration readiness. Prepare one reviewable candidate from the completed post-1.7.0 work and the verified Event timestamp correction. Reopen Admin UI work only for a reproduced operational blocker or adopter need. [Rolling roadmap](ROADMAP.md#rolling-ui-roadmap)
+
+## Current Milestone: v1.74 Release Readiness and Candidate Integration
+
+**Goal:** Prepare a reviewable release candidate containing all completed work since v1.7.0 — v1.68 through v1.73 plus the verified Event timestamp migration — and provide exact-source readiness evidence and a ship/hold recommendation.
+
+**Target features:**
+- A source-bound candidate inventory reconciled with the published baseline, public refs, completed milestones, and the existing draft CI evidence.
+- Release metadata, changelogs, package contracts, migration instructions, and historical timestamp limits checked across `accrue`, `accrue_admin`, and `accrue_portal`.
+- Required exact-candidate release evidence, confirmed blocker resolution, and a ship/hold handoff with its evidence limits.
+
+**Boundaries:** No new billing capability or Admin UI redesign. The milestone prepares release readiness; public merge and package publication remain a separate release decision.
+
+**Authority:** The owner selected the full post-1.7.0 candidate scope at the v1.74 kickoff on 2026-12-03.
+
+**Release baseline:** The three Hex packages are at 1.7.0. Public `main` remains at the v1.67 release baseline. The completed v1.68–v1.73 work and Event timestamp correction are on the local candidate branch. Draft PR [#58](https://github.com/szTheory/accrue/pull/58) is older Phase 254 CI evidence and is explicitly not for merge; its checks do not establish readiness for the full candidate.
+
+**Previous milestone: v1.68 — UI Storybook Stress Testing, completed 2026-11-04.** All 22 requirements remain complete across Phases 252–254 (34 plans). See the [v1.68 archive](milestones/v1.68-ROADMAP.md), [requirements](milestones/v1.68-REQUIREMENTS.md), and [phase evidence](milestones/v1.68-phases/).
+
+**Previous milestone: v1.67 — Integration & CI Green, shipped 2026-10-26, released as 1.7.0.** All 12 requirements are Complete across Phases 249–251 (32 plans). What it delivered:
 - The never-CI'd v1.63–v1.66 line (993 commits) landed on `main` through PR #49, a merge commit, green on its exact head. Every red was fixed at its source.
 - CI is roughly twice as fast. A PR run went from about 38m to about 20m via a third-party `_build` cache, PR-only concurrency, docs dedupe and timeouts, and setup-beam is now SHA-pinned (#52, #53).
 - The release-please workflow no longer empties the release PR when `main` moves, and a wedge check now catches a merged PR still labelled `autorelease: pending` (#54).
@@ -43,21 +70,99 @@ v1.49 **Realistic Demo App & Adoption Evidence** shipped on **2026-06-02**. The 
 
 **Evidence limits:** Two live-Stripe jobs are skipped by the provider-proof path classifier on doc-only pushes. They are recorded, not claimed. No milestone audit was run for v1.67; requirement evidence comes from the per-phase VERIFICATION files, all `passed`. Milestone tags stay local. See [roadmap archive](milestones/v1.67-ROADMAP.md), [requirements](milestones/v1.67-REQUIREMENTS.md) and [phase records](milestones/v1.67-phases/).
 
+## Completed Milestone: v1.72 Admin Invoice Investigation and Storybook Reliability
+
+**Goal:** Help a billing operator explain what remains due on an invoice from the facts Accrue has recorded, and make the composed Event and Recent activity Storybook walkthroughs reliable to navigate and inspect.
+
+**Target features:** Step-local control references in the existing Event and Recent activity walkthroughs, a source-backed invoice queue → detail → filtered return review with corrections where findings warrant them, and a seeded Storybook feedback checkpoint before audit and archive.
+
+**Authority:** The owner approved the v1.72 goal and Phases 266–268 on 2026-11-25, with parallel review limited to milestone direction, scope, and verification efficiency. OpenGSD owns subsequent phase discussion, planning, execution, and verification.
+
+**Scope and evidence:** Existing Admin jobs and Phoenix Storybook, using the current JTBD inventory and v1.71 closeout evidence. Preserve the owner-scoped return path, static preview safety, and mounted behavior. Review the invoice explanation before choosing changes and preserve uncertainty where the record does not establish a reason. The work queue, CLI/API, Portal work, and new billing capabilities require separate scope. See the [archived roadmap](milestones/v1.72-ROADMAP.md), [requirements](milestones/v1.72-REQUIREMENTS.md), and [working priorities](notes/2026-11-21-admin-ui-quality-continuation.md#v172-kickoff-and-next-priorities).
+
+**Follow-up:** The failed webhook delivery review opens v1.73. [Ranking](milestones/v1.72-phases/268-seeded-storybook-review-and-next-admin-priority/268-NEXT-JOB.md)
+
+## Completed Milestone: v1.71 Systematic Admin UI Quality
+
+**Goal:** Improve selected Admin operator jobs through adversarial Phoenix Storybook slices: make real actions and decision-relevant states visible, correct job misunderstandings and domain language, improve hierarchy/layout, and make shared UI patterns more coherent. Continue the quality program across milestones until supported work reaches diminishing returns.
+
+**Authority:** On 2026-11-21, the owner approved the v1.71 direction and ordered roadmap after reviewing the next job, then asked for source-backed adversarial coverage and a final Storybook feedback/iteration checkpoint. Treat existing UI as material to critique and reshape; controls may be removed, consolidated, or redesigned when the job supports it.
+
+**Target features:**
+- Open a billing record from filtered Audit Events and return to the same filtered results within the current authorized owner scope; review and disposition the collection and Event-detail paths.
+- Reopen the Payment/refund Storybook slice on the source-confirmed omission of the actual **Refund charge** entry action; preserve non-dispatching static stories and use mounted evidence for behavior.
+- Review an ordinary invoice and Recent activity handoff as a complete job, including one useful failure or missing-evidence branch.
+- Fix high-impact repeated issues at their shared primitive, pattern, copy owner, or composition, check adjacent consumers, and disposition remaining findings.
+- Pause GSD Autonomous before final audit/archive, show the stable seeded Storybook to the owner with direct links and a guided review, iterate on in-scope feedback, then complete audit/archive.
+
+**Boundaries:** Existing Admin behavior and presentation only. No new billing capability, new Admin room, Portal redesign, brand or Storybook migration, broad dependency, paid critique framework, or blanket replay of the accepted 136 unassessed historical visual cases. Static stories never trigger provider actions. Operator comprehension and live-provider outcomes remain unclaimed. `accrue_events.inserted_at` remains a separate GSD quick correctness task.
+
+**Seed disposition:** Use SEED-010 as the continuing UI-quality context. Carry only SEED-004's delivered hierarchy/clarity principles; its diagnosis and new-room proposals remain out of scope. Apply the narrow GSD safety check from SEED-003 without turning general repo hygiene into milestone product work. Keep the billing work-queue seed dormant until recurring actionable work is evidenced.
+
+**Source and process record:** [Approved scope, kickoff synthesis, canonical vocabulary, and owner-review procedure](notes/2026-11-21-admin-ui-quality-continuation.md) · [Owner feedback and refund blind spot](notes/2026-11-11-admin-ui-owner-feedback.md#owner-direction-and-refund-storybook-blind-spot-21-november-2026) · [Requirements](milestones/v1.71-REQUIREMENTS.md) · [Roadmap](milestones/v1.71-ROADMAP.md)
+
+## Completed Milestone: v1.69 Audience & Brand-Aligned Admin Experience
+
+**Goal:** Define evidence-backed audience jobs and deliver a source-linked, job-based Admin experience and Phoenix Storybook map before broader UI refinement around `brandbook-v2`.
+
+**Delivered:**
+- A source-linked audience/journey map and complete Admin JTBD/Storybook inventory, with Portal identity, authorization, and branding boundaries kept host-owned.
+- An opt-in Accrue Admin brand profile that preserves legacy Admin configuration and Portal host branding.
+- A customer/subscription investigation experience and bounded follow-up remediation across shared filters, record identity, empty/loading/error summaries, recovery, activity, webhooks, Connect, coupons, and billing detail.
+- Production-backed Phoenix Storybook compositions with realistic scenarios and explicit source, static-render, mounted-behavior, provider, and operator-evidence limits.
+- A Cadence project/demo identity, audience-specific first-hour path, and source/docs route contract. A dependency-free README/identity check now runs before Node and BEAM setup in CI.
+
+**Evidence and limits:** Sixteen of sixteen mapped requirements are verified, and the static integration audit traced five of five expected flows with no blocker. Phase 257.13 remains `gaps_found`: six of 142 assigned visual cases have exact current visual-region matches and 136 remain unassessed, including dark theme, narrow outer viewports, and several long-content states. The owner accepted this limit on 2026-11-20 to proceed to Phase 258. Real operator comprehension remains unmeasured under the owner-approved automated-check and independent-expert-review contract. No live-provider outcome, remote CI run, deployment, or publication is claimed.
+
+**Authority and boundaries:** The owner approved the original direction on 2026-11-04, expanded the Admin review program on 2026-11-10, accepted Phase 257.13's bounded visual-evidence limit on 2026-11-20, and authorized local milestone closeout. The milestone adds no billing capability or Portal redesign. `brandbook-v2` is a design source, not a package SemVer commitment. Phoenix Storybook remains the workbench; no Fablebook migration was made. The project core value and stable-core posture remain unchanged.
+
+**Local closeout:** Planning artifacts are archived under v1.69; the tag remains local. No merge, push, deployment, or release publication is implied.
+
+## Planning Context for v1.69
+
+This direction from the owner is now scoped into v1.69. The durable [brand, language and UI direction note](notes/2026-11-04-brand-language-ui-direction.md) remains the detailed source:
+
+- Map audience jobs, personas, user flows and information hierarchy before any isolated or broad UI polish. Phase 256.1 is the comprehensive prerequisite: reconcile every Admin area, route/screen, section/subsection/group, pattern, state and flow to live sources; catalog it in Phoenix Storybook; audit each component, screen and full flow. Apply Fablebook's useful Primitive → Pattern → Area → Screen ideas without depending on its tooling.
+- Begin moving to `brandbook-v2` at the earliest clean phase boundary. Coordinate new visual identity, domain language, UX microcopy, README/package pitch, docs and demo examples. Keep `brandbook/` until the owner confirms the switch is complete.
+- Give the demo app a direct project/task-tracking name; Taskly is acceptable but not required. Test-only fixture names are lower stakes; anything users see in the demo or docs should clearly communicate the domain.
+- Preserve behavior, accessibility, security and data-correctness checks. Defer presentation checks likely to become obsolete during redesign, and revisit Vale only after copy rules stabilize.
+
 **Previous milestone: v1.66 — Admin Usability and Visual Consistency, archived locally 2026-10-12.** All16requirements satisfied across Phases245–248,18 actual plans and41 task entries. Canonical phase checks passed14/14,10/10,31/31 and3/3 before archival; independent integration verified7/7handoffs and7/7flows with zero blockers. Audit is tech_debt; five incumbent design notices newly acknowledged and six earlier acknowledgements carried forward. Existing Admin collection controls, search, tables, exact Local/UTC timestamps, detail/navigation/status language and currency-qualified recovery are delivered; host-only scenarios and the13-topic/five-finding ledger make bounded evidence reproducible. See [audit](milestones/v1.66-MILESTONE-AUDIT.md), [integration](milestones/v1.66-INTEGRATION.md) and [phase records](milestones/v1.66-phases/).
 
 **Evidence limits:** Historical receipts retain their recorded revisions and visual scores. Final Phase248 evidence is10inspectedcaptures across4scenarios at112d484d; ordinary1/1 and held-out3/3 are recorded, with fresh23Nodecontracts,13hosttests and4lifecycle controls for the later cleanup correction. This is representative evidence, not all-route or all-interaction subjective acceptance. Archival moves invalidate the runtime's path-bound digest projection; the archive preserves each passed pre-move receipt and does not claim a new post-move phase verification. Local completion does not claim remote CI, merge, publication or tag push.
 
 **Post-archive tooling:** Canonical archive lookup now keeps recorded proof commands usable. Fresh 27 Node controls and both validators pass; this is tooling evidence, not a new phase-level verification verdict. See [archive compatibility](milestones/v1.66-ARCHIVE-COMPATIBILITY.md).
 
-## Next Milestone Goals
+## Completed Milestone: v1.68 UI Storybook Stress Testing
 
-No milestone is open. The candidates for v1.68 are in `milestones/v1.67-REQUIREMENTS.md`, Future Requirements:
-- **HIGH:** the `accrue_events.inserted_at` session-timezone fix (needs a migration or app-side timestamps).
-- Extend the `_build` cache to host-integration, browser-uat and the admin jobs.
-- The 250 CI helper should read the provider-proof classifier's `should_run` output.
-- The smaller items deferred from v1.66.
+**Goal:** Make the existing subscription job inspectable and improvable through production-backed compositions, realistic scenarios and repeatable mobile/light/dark quality checks, then expand the demonstrated method across the UI.
 
-Open a milestone only on a concrete trigger (Planning Doctrine).
+**Authority:** On 2026-10-26 the owner identified compositional Storybook coverage as the next major UI quality opportunity, requested and received a bounded multi-role research/adversarial review, then approved the recommended three-phase proposal with “what do u rec? do that”. This explicit strategy decision reopens quality work on existing surfaces under the stable-core posture. It authorizes derived requirements, routine implementation choices and the recommended roadmap without repeated confirmation of the same scope.
+
+**Target features:**
+- Components → small groups → areas → sections → whole pages per job, starting with finding, understanding and safely acting on a subscription. Stories call production rendering and copy/eligibility/link owners; metadata or copied page markup cannot stand in for composition coverage.
+- Shared deterministic launch/team scenario facts and narrow story/test/seed adapters, with domain and persisted-conformance checks, explicit actor/billable/provider identities, and preserved ordinary/held-out fixture safety.
+- A variation-aware reachable-situation manifest, real toolbar/table and full subscription-page examples, and mounted acceptance for authorization, queries, patches, lifecycle, actions and truthful outcomes.
+- Mobile-first real/container/breakpoint-width coverage, both themes, professional typography, restrained colors, clear hierarchy, coherent journeys, consistent user-facing domain language and power-user depth. Bounded rendered review complements mechanical checks; baseline stability alone is not design excellence.
+- Safe isolated local lab launch, dev/test-only scenario packaging, first-slice CI trigger coverage, conservative consumer selection, selected visual regression, measured cost and evidence-backed scenario pruning.
+
+**Evidence and decisions:** [owner direction](notes/2026-10-26-ui-storybook-quality-direction.md), [research recommendations](research/ui-quality-engine/RECOMMENDATIONS.md), [approved scope and rolling roadmap](research/ui-quality-engine/MILESTONE-PROPOSAL.md), [adversarial review](research/ui-quality-engine/ADVERSARIAL-REVIEW.md). Research commit `ed4a9d68`. Existing group stories render metadata rather than described groups, and the subscription story copies an older screen; these source-backed process gaps justify the first slice without inventing current runtime UI defects.
+
+**Boundaries:** Existing subscription job first; no new billing capability, provider parity, Admin room, rebrand, broad page rewrite, dependency campaign or parked paid-critic revival. Retain the component kitchen's independent test purpose and existing token ownership. Keep DataTable/stateful lifecycle where it belongs; static stories do not prove authority or money movement. Preserve host policy, exact scope, technical evidence, current canonical-host mounts and local milestone tags. Story rendering may be DB-free while the reused lab bootstrap is DB-backed: isolate its disposable DB/port/process from reset-capable test runs and prove that separation. No weakening gates, silent rebaselines, fixture sprawl or all-prop Cartesian product.
+
+**Review/automation:** One assessment, one correction batch and one confirmation per coherent slice unless a named defect warrants reopening. Deterministic acceptance stays automated; owner taste is optional, not recurring manual UAT. Carry the known CI path-admission gap and review-server isolation findings into Phase 252. Measure startup separately from warm rendering before freezing preview/CI budgets. Prefer existing maintained tooling and small local helpers; justify any necessary dependency explicitly.
+
+**Selected seed context:** SEED-009 supplies the current proposal; SEED-004 supplies delivered M1 hierarchy/operator-clarity guardrails only, without M2/M3 expansion; SEED-003 supplies bounded prerequisite hygiene only. Seed files remain unchanged.
+
+**Sequence:** Phase 252 production-backed subscription stories → Phase 253 real groups and whole subscription job → Phase 254 recurring quality, reviewed fixes and curation. All three phases are complete as of 2026-11-04; no later milestone has been approved.
+
+**Closeout:** v1.68 completed all 34 plans and 22 requirements across Phases 252–254. Phase 254 finished 18/18 plans with all seven requirements accepted, independent verification passed 5/5, and executable UAT passed 70/70. The archive records 12 previously acknowledged items as carried-forward overrides; no new items were acknowledged.
+
+## Rolling Roadmap and Deferred Priorities
+
+The next UI and language effort should first establish audience jobs, personas, flows and content hierarchy, then align the demo, documentation and selected product surfaces to `brandbook-v2`. Treat the book as the quality north star for visual design, voice and microcopy while preserving technical accuracy and host branding boundaries. Keep Phoenix Storybook as the active tool until Fablebook's written readiness criteria are met. This is planning direction, not a committed phase sequence; the detailed note is [here](notes/2026-11-04-brand-language-ui-direction.md).
+
+The [Event timestamp correction](quick/261203-ggm-fix-event-timestamp-timezone-dependence/SUMMARY.md) gives new writes a UTC database default after migration. The remaining v1.67 future items are the broader `_build` cache, helper awareness of provider-proof `should_run`, and smaller deferred v1.66 fixes. [Prior future requirements](milestones/v1.67-REQUIREMENTS.md#future-requirements)
 
 ## Shipped Milestone: v1.67 Integration & CI Green (**shipped 2026-10-26, released 1.7.0**)
 
@@ -76,7 +181,7 @@ Open a milestone only on a concrete trigger (Planning Doctrine).
 <details>
 <summary>Completed v1.66 scope and delivery record</summary>
 
-## Current Milestone: v1.66 Admin Usability and Visual Consistency
+## Completed Milestone: v1.66 Admin Usability and Visual Consistency
 
 **Goal:** Make existing Admin journeys intentional, understandable and consistent through a complete rendered inventory, feedback-led shared refinements, truthful evidence presentation and realistic evaluation data.
 
@@ -780,11 +885,104 @@ The v1.50→v1.54 arc (Admin UI Foundation → Depth Pass → Brand System → D
 
 **Closeout proof:** Phases 159–162; planning tag `v1.48`; see `.planning/MILESTONES.md` v1.48 entry.
 
+## Completed Milestone: v1.70 Admin UI Quality Continuation
+
+**Goal:** Improve existing Admin jobs until no high-impact, source-backed improvement remains worth its cost; do not treat a milestone ending as a claim that the Admin UI is done.
+
+**Authority:** The owner selected this Admin UI quality continuation on 2026-11-21 after requesting the current UI state, the agent's role, and a prioritized rolling roadmap. This is an explicit strategy continuation under the stable-core posture, bounded to existing Admin behavior and UI.
+
+**Target features:**
+- Prove and improve one coherent questioned-payment investigation and eligible refund job through its real entry, supported facts/uncertainty, guarded action/result, and return context (Phase 259).
+- Fix only confirmed repeated cross-flow problems at shared source owners and check each affected Admin catalog consumer (Phase 260).
+- Review unresolved issue impact and cost, preserve evidence limits, and recommend continue-versus-change-focus with the next candidate visible (Phase 261).
+
+**Delivered:** Phase 259 verified the payment and refund investigation with production Storybook and mounted local Fake evidence. Phase 260 restored active billing collection context across the selected links, and Phase 261 ranked the next Admin job. Phase 257.13 retains 136 unassessed historical cases by owner-accepted disposition. [Phase evidence](milestones/v1.70-phases/) · [Milestone audit](milestones/v1.70-MILESTONE-AUDIT.md)
+
+**Boundaries:** No new billing capability, Portal redesign, new Admin room, rebrand, Fablebook migration, broad dependency change, paid/agent critic framework, or automatic 136-case capture matrix. Keep behavior, authority, monetary meaning, identity, provider limits and uncertainty truthful. The previously waived manual comprehension gate remains nonblocking and unmeasured.
+
+**Separate maintenance candidate:** The `accrue_events.inserted_at` session-timezone bug remains a bounded GSD quick task, separate from this milestone.
+
+## Admin UI Quality Working Role and Rolling Roadmap
+
+The agent leads first-pass whole-job design review and implementation from the canonical JTBD map, checks source-derived actions against the controls actually visible and reachable in Storybook, catches basic defects before asking the owner to inspect, groups fixes at shared owners, and shares matched before/after screenshots with route/scenario/viewport/theme/zoom/source identity. The owner steers priorities and taste; the owner is not the primary defect detector. At each milestone boundary, show the concrete next proposal and update the rolling roadmap. For an owner-approved final Storybook review, pause Autonomous before lifecycle, collect feedback, iterate within scope, then run audit/archive. The canonical hierarchy and definitions live in [the kickoff note](notes/2026-11-21-admin-ui-quality-continuation.md#canonical-admin-ui-catalog-vocabulary); the [full review procedure and evidence limits](notes/2026-11-21-admin-ui-quality-continuation.md) and [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md) carry forward.
+
 ## Requirements
 
-### Active
+### Validated — v1.74 Phase 273
 
-No active milestone requirements. The next milestone starts with fresh requirements.
+- [x] **CAND-01** — Exact shared 1.7.0 base, pinned candidate snapshot, complete package/repository change ledger, and completed-work provenance or explicit disposition. Verified in Phase 273.
+- [x] **CAND-02** — PR #58 and its prior CI results remain tied to tested SHA `48500df706abda8afbf760c49bf5fb0f18f00625`; they do not verify the pinned candidate. Verified in Phase 273.
+
+[Phase 273 verification](phases/273-candidate-lineage-and-source-reconciliation/273-VERIFICATION.md) · [Source inventory](phases/273-candidate-lineage-and-source-reconciliation/273-SOURCE-INVENTORY.md)
+
+### Active — v1.74 Release Readiness and Candidate Integration
+
+- [ ] Verify linked release metadata, package changelogs and compatibility contracts for all three packages.
+- [ ] Verify the host migration path and document that historical rows may retain prior timezone shifts.
+- [ ] Run the required release gates against the exact candidate revision and resolve confirmed blockers without weakening checks.
+- [ ] Deliver a ship/hold recommendation with candidate identity, release evidence, and remaining limits; keep public merge and publication as a separate decision.
+
+### Validated v1.73 — Admin UI Consistency
+
+All five requirements passed across shared pattern mapping, Webhook recovery, collection controls, record details and actions, and the seeded Storybook owner checkpoint. [Requirements and traceability](milestones/v1.73-REQUIREMENTS.md)
+
+### Validated v1.72 — Admin Invoice Investigation and Storybook Reliability
+
+- [x] **UIQ-14** — Reliable controls in the composed Event and Recent activity Storybook walkthroughs (Phase 266).
+- [x] **UIQ-15** — Source-backed remaining balance and collection explanation on invoice detail (Phase 267).
+- [x] **UIQ-16** — Scoped invoice investigation and filtered return through the retained controls (Phase 267).
+- [x] **UIQ-17** — Seeded Storybook feedback checkpoint and bounded follow-up (Phase 268).
+- [x] **UIQ-18** — Ranked next Admin job or documented diminishing-returns recommendation (Phase 268).
+
+See the [atomic requirements and traceability](milestones/v1.72-REQUIREMENTS.md).
+
+### Validated v1.71 — Systematic Admin UI Quality
+
+- **UIQ-07..UIQ-08** — make the Audit Events → billing record → same filtered list job coherent, scope-safe, and visibly reviewable through its retained Storybook path(s) (Phase 262; validated).
+- **UIQ-09..UIQ-10** — expose the actual Payment refund entry action and review/outcome branches in safe Storybook scenarios, with mounted action and authority evidence (Phase 263; passed after owner validated the seven retained plan flags as unresolved carry-forward).
+- **UIQ-11** — complete realistic invoice and Recent activity handoffs with clear identity, plain language, useful failure or missing-evidence branches, and return context (Phase 264; verification passed).
+- **UIQ-12..UIQ-13** — fix high-impact shared-source issues, verify adjacent consumers, disposition other findings, and complete the owner Storybook feedback iteration before final archive (Phase 265; validated).
+
+Full atomic criteria: [v1.71 requirements](milestones/v1.71-REQUIREMENTS.md). Milestone sequence and success criteria are in the [archived roadmap](milestones/v1.71-ROADMAP.md). Ongoing review contract and evidence limits: [kickoff note](notes/2026-11-21-admin-ui-quality-continuation.md).
+
+### Validated v1.70 — Admin UI Quality Continuation
+
+- **UIQ-01..UIQ-03** — complete questioned-payment investigation and eligible refund job, with source-backed facts/uncertainty, production-owned composition, and mounted action/authority evidence (Phase 259).
+- **UIQ-04** — repair only confirmed repeated Admin findings at shared owners and recheck all affected consumers (Phase 260).
+- **UIQ-05..UIQ-06** — make a cost/impact-based diminishing-returns decision and preserve the next prioritized roadmap and kickoff lessons (Phase 261).
+
+Full atomic criteria and traceability: [v1.70 requirements](milestones/v1.70-REQUIREMENTS.md). Completed phases: [v1.70 roadmap](milestones/v1.70-ROADMAP.md). Carry-forward roadmap: [kickoff note](notes/2026-11-21-admin-ui-quality-continuation.md) and [SEED-010](seeds/SEED-010-admin-ui-quality-continuation.md).
+
+Canonical completed requirements: [v1.69 requirements archive](milestones/v1.69-REQUIREMENTS.md). Previous completed requirements: [v1.68 archive](milestones/v1.68-REQUIREMENTS.md); Phases 252–254 are complete.
+
+### Validated v1.69 (18 phases; completed 2026-11-20)
+
+- ✓ **AUD-01** — Source-linked audience/job map with evidence, confidence, explicit unknowns, and hypotheses labeled — Phase 255.
+- ✓ **JRN-01** — Developer/evaluator first-hour path from install to supported billing/webhook proof and host responsibility boundary — Phase 258.
+- ✓ **JRN-02** — Scoped Admin customer/subscription investigation through supported action/result and return — Phase 257.
+- ✓ **JRN-03** — Personal and organization Portal journeys preserve host-owned policy/branding and actor/billable distinctions — Phase 255.
+- ✓ **IA-01** — Job-based Admin navigation preserves existing routes and scopes — Phase 256.
+- ✓ **BRD-01** — Opt-in brandbook-v2 Admin profile preserves font notices and packaged assets — Phase 256.
+- ✓ **BRD-02** — Legacy Admin branding and host overrides remain compatible; Portal remains host-branded — Phase 256.
+- ✓ **UI-01** — Priority Admin investigation preserves actions, authorization, data meaning, and return behavior — Phase 257.
+- ✓ **UI-02** — Priority screens support responsive layouts, themes, and keyboard access — Phase 257.
+- ✓ **SBK-01** — Production-shared Phoenix Storybook flows cover realistic states and distinguish static from mounted effects — Phase 257.
+- ✓ **SBK-02** — Comprehensive JTBD-led Storybook catalog covers Admin areas, states, flows, and audits — Phase 256.1.
+- ✓ **DES-01** — Source-bound whole-Admin scenario review includes evidence, six-dimension judgments, exclusions, and prioritized findings — Phase 257.1.
+- ✓ **DES-02** — Bounded cross-consumer remediation and explicit remaining dispositions/follow-ups — Phase 257.2.
+- ✓ **COPY-01** — Admin labels, statuses, actions, and outcomes preserve brand voice and evidence truth — Phase 257.
+- ✓ **COPY-02** — Accurate audience-specific developer/evaluator value and first steps — Phase 258.
+- ✓ **DEMO-01** — Cadence demo identity is consistent in the UI and documentation — Phase 258.
+
+Phase 257.13's 136 unassessed visual cases remain an accepted phase-level evidence gap; they do not change the owner-mapped requirement status and are not represented as visually passed.
+
+### Validated v1.68 (Phases 252–254 complete 2026-11-04)
+
+- ✓ **SBK-04..SBK-06, UXQ-01, UXQ-03** — production-shared collection and whole subscription detail, 19 compiled variations, guarded mounted job, responsive/theme evidence and source-owned copy. Phase 253 independently verified 56/56 with zero unverified behavior; the fresh aggregate passed all 12 recorded commands, including 151/151 browser cells and two related Phase 254 lanes; automated UAT passed 24/24. Exact monetary values are shown only when supplied by production; unavailable values remain explicit. Six unclassified assumptions and the source-only UI advisory remain recorded.
+
+- ✓ **CIQ-02..CIQ-04, UXQ-02, UXQ-04, CURATE-01..CURATE-02** — conservative recurring scenario selection, Linux visual and accessibility evidence, reviewed corrections, measured CI/browser costs and curated next-job guidance. Phase 254 completed 18/18 plans; independent verification passed 5/5 and automated UAT passed 70/70. Final required CI and Browser UAT owners passed on source `48500df7`; two non-owner CI reds were classified. Browser cache reuse reduced observed compile time from 165s to 101s and browser-test time from 932s to 635s in one comparison; concurrency remains at one worker until repeated samples support a change. Three accepted UI polish findings remain deferred: activity heading weight/accent, audit caption and disclosure affordance size.
+
+- ✓ **SBK-01..SBK-03, SCEN-01..SCEN-04, LAB-01..LAB-02, CIQ-01** — production-backed subscription areas, deterministic ordinary/held-out facts, isolated lab, package boundaries and required CI. Independent verification 73/73, fresh required lanes 21/21, executable UAT 124/124. Static and synthetic evidence limits stay explicit; mounted journeys and recurring curation remain Phases 253–254.
 
 ### Validated v1.66 (Phases245–248; archived2026-10-12)
 
@@ -1028,6 +1226,28 @@ Admin global search — 4/4 satisfied.
 
 ## Key Decisions
 
+Phase 273 decisions: use the shared v1.7.0 tag commit as the exact source base; keep the candidate snapshot pinned independently of planning commits; treat PR #58 outcomes as evidence for their tested SHA only; and require Phase 274 to identify the successor candidate after release metadata changes.
+
+Phase 263 decisions: keep static Storybook refund controls as navigation and mounted `ChargeLive` as the sole dispatch owner; share one processor-support predicate between entry visibility and its explanation; distinguish declined, pending, unconfirmed, and unavailable outcomes; use the approved payment typography roles. The owner validated carrying forward five plan prohibitions and two unclassified edge probes as unresolved. This satisfies the Phase 263 transition gate without resolving or re-testing those claims; retain their flags and evidence limits.
+
+Phase 264 decisions: preserve exact invoice identity, owner-scoped source context and local Storybook returns; keep the Event retry specimen inert and show its recovery guidance in the viewport; verify the ordinary and failure jobs with focused mounted and browser checks. Carry the UI review's narrow failure-heading clipping, narrow Event-title size mismatch, and duplicate mobile invoice links into Phase 265 for shared-source disposition. The invoice introduction must remain clear that its fixture shows balance facts, not the cause of a charge. All seven Phase 263 flags remain unresolved and untouched.
+
+v1.69 decisions and outcomes: retain host-owned Portal authorization and branding while applying the opt-in Accrue profile only to Admin; keep Phoenix Storybook as the production-sharing workbench; keep inventory evidence, rendered behavior, provider results, and operator comprehension as separate claims; replace the former manual comprehension gate with useful automated checks and independent expert review; accept only the specific 136/142 Phase 257.13 visual-evidence limit to proceed to Phase 258; use Cadence consistently for the project/task demo; and move the dependency-free Cadence/VERIFY-01 contract before Node and BEAM setup without changing coverage. The owner-approved visual limit remains visible as `gaps_found`; no aesthetic or operator-understanding pass is implied.
+
+The 2026-11-20 full-source status review confirmed the existing Core Value and stable-core posture remain correct. The Elixir/Phoenix/Ecto product boundaries did not change, and no new product dependency was introduced for v1.69. The existing out-of-scope decisions remain valid: no Portal redesign, no new billing capability, no package SemVer change from brandbook-v2, and no Fablebook migration.
+
+Phase 252 decisions: share story and routed rendering through production-owned components, keep the independent component kitchen, and separate DB-free story facts from guarded persisted and mounted proof. Phase 253 decisions: share production collection/page rendering while retaining routed authority and DataTable lifecycle; bind each browser cell to its exact compiled case and executed test; generate review guidance at its existing owner so CI regeneration preserves it. Numeric amount absence remains explicit rather than inferred from a price ID.
+
+Phase 254 decisions: reuse the identity-bound third-party build cache in Browser UAT and prune first-party outputs before compilation; keep browser concurrency at one worker because the observed timing improvement is a single comparison; retain the three owner-accepted UI polish items as follow-ups for a later scoped pass.
+
+Phase 255 decisions: keep owner direction, repository behavior, synthetic scenarios, inference, and adopter research distinct; claim no validated adopter research; preserve host ownership of Portal identity, account selection, authorization, and branding; and keep the phase limited to design inputs. All six UAT checks passed from the recorded source review and verification evidence; no recurring CI job was added for this one-time Markdown deliverable.
+
+Phase 257.3 decisions: keep filter state in navigable URLs while server-side owner scope remains the authorization boundary; replace history for transient single-field search and push deliberate criteria, presets, submit and Reset; derive history intent before removing `_target`, CSRF and `_unused_*` transport metadata. Keep Coupon and PromotionCode as global catalogs, and distinguish automated UI evidence from unmeasured operator comprehension and provider outcomes.
+
+Phase 257.5 decisions: use nullable `result_count` as the resolved-summary signal while retaining `visible_count` as the loaded-row value; keep filtered-empty, first-use empty, loading, retryable error, and denied-access states distinct; preserve collection ownership and authorization while changing summary and state copy. Source-bound review claims remain limited to exact assessed cases; operator comprehension and provider outcomes remain unmeasured.
+
+Phase 257.7 decisions: keep Recent activity and Audit Events distinct while preserving their existing routes and scopes; use the shared actor labels for typed billing events and reserve `Unknown actor` for missing or future types; preserve validated scoped returns; and limit visual claims to the two accepted canonical cases. Operator comprehension and provider outcomes remain unmeasured.
+
 Phase 244 decisions: use explicit producer-confirmed labels, keep unknown outcomes neutral, preserve exact evidence and native disclosure intent through patches, and associate bulk outcomes only with already-authorized delivery reads. Reuse existing test owners and bind each result to the revision tested.
 
 | Decision | Outcome |
@@ -1067,6 +1287,9 @@ Phase 244 decisions: use explicit producer-confirmed labels, keep unknown outcom
 | Preserve completed search groups when retrying failed groups, while rejecting stale query, generation and owner results. | ✓ Phase 242 — semantic retry controls passed; all 44 hook/focus/baseline controls now recur in the existing browser CI step. |
 | Preserve the incumbent global catalog model and prove exact relationships rather than inventing tenant ownership fields. | ✓ Phase 242 — exact parent/child IDs and route/session context are verified; schema and capability scope stay unchanged. |
 | Inspect fixture capture destinations before regression execution and keep generated output from overwriting historical evidence. | Phase 242 lesson — only this run’s generated historical captures were preserved in scratch and restored; no extra visual claim or correction loop. |
+| Improve existing UI through production-backed Storybook situations, starting with the subscription job; preserve real lifecycle/authority proof, token owners, retained kitchen and bounded design review. | ✓ Good — v1.68 completed and archived with all 22 requirements, 34 plans and three verified phases; presentation findings that the redesign will replace remain deferred. |
+
+The verification default now explicitly permits useful throwaway checks, uses recurring CI only for recurring value, and preserves completed owner reviews. Phase 256.1 acceptance is inventory/audit coverage with unmeasured comprehension disclosed; actual post-fix operator comprehension remains in Phase 257. See [the standing policy](notes/2026-11-04-shift-left-verification-and-ci-efficiency.md) and [reconciliation evidence](notes/2026-11-10-phase2561-automated-verification.md).
 
 ## Evolution
 
@@ -1086,4 +1309,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-10-26 after the v1.67 milestone (1.7.0 released).*
+*Last updated: 2026-12-05 after Phase 273.*

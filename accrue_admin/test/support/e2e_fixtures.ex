@@ -1,3 +1,5 @@
+Code.ensure_compiled!(AccrueAdmin.Storybook.SubscriptionScenarios)
+
 defmodule AccrueAdmin.E2E.Fixtures do
   @moduledoc false
 
@@ -47,10 +49,17 @@ defmodule AccrueAdmin.E2E.Fixtures do
 
   @e2e_entitlements [
     plans: [
-      pro: [features: [:reports], limits: [seats: 5], price_ids: ["price_pro"]]
+      pro: [features: [:reports], limits: [seats: 5], price_ids: ["price_pro"]],
+      cadence_basic: [
+        features: [:shared_workspace],
+        limits: [seats: 12],
+        price_ids: ["price_cadence_basic"]
+      ]
     ],
     unmapped_action: :deny
   ]
+
+  def entitlements_config, do: @e2e_entitlements
 
   def reset! do
     release_current_phase240_action!()
@@ -64,6 +73,12 @@ defmodule AccrueAdmin.E2E.Fixtures do
     :ok = Accrue.Actor.put_operation_id("e2e-" <> Ecto.UUID.generate())
     Application.put_env(:accrue, :entitlements, @e2e_entitlements)
     :ok
+  end
+
+  @doc false
+  def seed_admin_catalog_storybook! do
+    reset!()
+    AccrueAdmin.Storybook.AdminCatalogTestFixtures.seed!()
   end
 
   @doc false
@@ -264,6 +279,88 @@ defmodule AccrueAdmin.E2E.Fixtures do
     }
   end
 
+  @doc "Ordinary fictional business context shared with the existing Cadence stories."
+  def customer_investigation_context do
+    owner = CadenceSubscriptionFacts.fetch!(:launch).owner
+    %{id: owner.id, slug: owner.slug, name: owner.name}
+  end
+
+  @doc "A representative organization billing account, separate from route/overflow stress fixtures."
+  def seed_customer_investigation!(as_of \\ DateTime.utc_now()) do
+    facts = CadenceSubscriptionFacts.fetch!(:launch)
+    context = customer_investigation_context()
+    now = as_of |> DateTime.truncate(:second)
+    period_start = DateTime.add(now, -10 * 86_400, :second)
+    period_end = DateTime.add(now, 20 * 86_400, :second)
+
+    customer =
+      insert_customer(%{
+        owner_type: facts.customer.owner_type,
+        owner_id: context.id,
+        processor_id: "cus_N8rQ4tY6mK2pL9",
+        name: facts.customer.name,
+        email: facts.customer.email,
+        preferred_locale: "en-US",
+        preferred_timezone: "America/New_York",
+        metadata: %{"sample_scenario" => "research-team-billing"}
+      })
+
+    method =
+      TestRepo.insert!(
+        PaymentMethod.changeset(%PaymentMethod{}, %{
+          customer_id: customer.id,
+          processor: "fake",
+          processor_id: "pm_N8rQ4tY6mK2pL9",
+          type: "card",
+          card_brand: "visa",
+          card_last4: "4242",
+          exp_month: 11,
+          exp_year: 2029
+        })
+      )
+
+    customer =
+      customer
+      |> Customer.changeset(%{default_payment_method_id: method.id})
+      |> TestRepo.update!()
+
+    subscription =
+      insert_subscription(customer, %{
+        status: :active,
+        processor_id: "sub_N8rQ4tY6mK2pL9",
+        current_period_start: period_start,
+        current_period_end: period_end
+      })
+
+    insert_subscription_item(subscription, %{
+      processor_id: "si_N8rQ4tY6mK2pL9",
+      price_id: "price_cadence_basic",
+      quantity: 1,
+      current_period_start: period_start,
+      current_period_end: period_end
+    })
+
+    invoice =
+      insert_invoice(customer, subscription, %{
+        processor_id: "in_N8rQ4tY6mK2pL9",
+        number: "NSR-1042",
+        status: :open,
+        amount_due_minor: facts.billing.amount_minor,
+        amount_remaining_minor: facts.billing.amount_minor,
+        total_minor: facts.billing.amount_minor,
+        period_start: period_start,
+        period_end: period_end
+      })
+
+    %{
+      customer_id: customer.id,
+      subscription_id: subscription.id,
+      invoice_id: invoice.id,
+      organization: context,
+      sample_data: true
+    }
+  end
+
   def seed_dashboard! do
     customer =
       insert_customer(%{
@@ -315,6 +412,7 @@ defmodule AccrueAdmin.E2E.Fixtures do
     charge =
       insert_charge(customer, subscription, %{
         processor_id: "ch_e2e_refund",
+        processor: "stripe",
         status: "succeeded",
         amount_cents: 10_000,
         stripe_fee_amount_minor: 320,
@@ -468,11 +566,16 @@ defmodule AccrueAdmin.E2E.Fixtures do
     %{first_customer_id: List.first(customers).id}
   end
 
-  def seed_phase191_matrix! do
+  # The fixed instant the visual suite seeds the phase 191 matrix at (see `phase191-matrix-fixed`).
+  def phase191_fixed_instant, do: ~U[2026-11-30 12:00:00Z]
+
+  # `as_of` anchors every derived period/past-due instant. It defaults to the wall clock so existing callers
+  # are unchanged; the visual suite passes a fixed instant so rendered dates do not drift day to day.
+  def seed_phase191_matrix!(as_of \\ DateTime.utc_now()) do
     reset!()
 
     owner_id = "19100000-0000-4000-8000-00000000f001"
-    now = DateTime.utc_now() |> DateTime.truncate(:microsecond)
+    now = DateTime.truncate(as_of, :microsecond)
     five_days_ago = DateTime.add(now, -5 * 86_400, :second)
     next_period = DateTime.add(now, 30 * 86_400, :second)
 

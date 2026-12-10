@@ -92,7 +92,7 @@ defmodule AccrueAdmin.Live.Analytics.CampaignLive do
       active_organization_name={@active_organization_name}
     >
       <section class="ax-page" aria-label="Payment retry history">
-        <Breadcrumbs.breadcrumbs group="Recovery" items={[
+        <Breadcrumbs.breadcrumbs items={[
           %{label: Copy.recovery_index_heading(), href: @return_destination.path},
           %{label: "Subscription"}
         ]} />
@@ -102,8 +102,6 @@ defmodule AccrueAdmin.Live.Analytics.CampaignLive do
             <span>{@subscription_id}</span>
           </:facts>
         </Detail.summary_card>
-
-        <a class="ax-link" href={@return_destination.path}>{@return_destination.label}</a>
 
         <Detail.summary_list rows={summary_rows(@subscription_id, @arcs, @invoice_map, @admin_mount_path, @current_owner_scope)} />
 

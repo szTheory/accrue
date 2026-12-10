@@ -5,30 +5,48 @@ defmodule AccrueAdmin.Components.FlashGroup do
 
   use Phoenix.Component
 
+  alias AccrueAdmin.Components.Icon
+
   attr(:flashes, :list, required: true)
 
   def flash_group(assigns) do
     ~H"""
     <section :if={@flashes != []} class="ax-flash-group" aria-label="Notifications">
-      <article
+      <.notice
         :for={flash <- @flashes}
-        class={["ax-flash", flash_class(flash[:kind])]}
-        role="status"
+        kind={flash[:kind]}
+        title={flash[:title]}
+        message={flash[:message]}
         phx-mounted={Phoenix.LiveView.JS.show(transition: {"ax-flash-entering", "ax-flash-enter-from", "ax-flash-enter-to"}, time: 180)}
         phx-remove={Phoenix.LiveView.JS.hide(transition: {"ax-flash-leaving", "ax-flash-leave-from", "ax-flash-leave-to"}, time: 140)}
-      >
-        <p class="ax-label"><%= flash_title(flash) %></p>
-        <p class="ax-body"><%= flash[:message] %></p>
-      </article>
+      />
     </section>
     """
   end
 
-  defp flash_title(%{title: title}) when is_binary(title) and title != "", do: title
-  defp flash_title(%{kind: :info}), do: "Notice"
-  defp flash_title(%{kind: :error}), do: "Action required"
-  defp flash_title(%{kind: :warning}), do: "Warning"
-  defp flash_title(_flash), do: "Update"
+  attr(:kind, :atom, default: :info)
+  attr(:title, :string, default: nil)
+  attr(:message, :string, required: true)
+  attr(:role, :string, default: nil)
+  attr(:rest, :global)
+  slot(:actions)
+
+  def notice(assigns) do
+    ~H"""
+    <article class={["ax-flash", flash_class(@kind)]} role={@role || if(@kind == :error, do: "alert", else: "status")} {@rest}>
+      <Icon.icon name={notice_icon(@kind)} size="sm" class="ax-notice-icon" />
+      <div class="ax-notice-copy">
+        <p :if={@title not in [nil, ""]} class="ax-label ax-notice-title"><%= @title %></p>
+        <p class="ax-body-sm"><%= @message %></p>
+        <div :if={@actions != []} class="ax-notice-actions"><%= render_slot(@actions) %></div>
+      </div>
+    </article>
+    """
+  end
+
+  defp notice_icon(:success), do: :check_circle
+  defp notice_icon(kind) when kind in [:warning, :error], do: :exclamation_triangle
+  defp notice_icon(_kind), do: :information_circle
 
   defp flash_class(:info), do: "ax-flash-info"
   defp flash_class(:success), do: "ax-flash-success"

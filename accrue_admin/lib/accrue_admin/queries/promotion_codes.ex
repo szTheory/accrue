@@ -14,12 +14,15 @@ defmodule AccrueAdmin.Queries.PromotionCodes do
   @time_field :inserted_at
 
   @impl true
-  def list(opts \\ []) do
+  def list(opts \\ []), do: list_from(PromotionCode, opts)
+
+  @doc false
+  def list_from(source, opts) do
     filter = Keyword.get(opts, :filter, %{})
     limit = Behaviour.normalize_limit(opts)
     cursor = Behaviour.decode_cursor(opts)
 
-    PromotionCode
+    source
     |> join(:left, [promotion_code], coupon in Coupon, on: coupon.id == promotion_code.coupon_id)
     |> filter_query(filter)
     |> Behaviour.apply_cursor(@time_field, cursor)
@@ -31,6 +34,7 @@ defmodule AccrueAdmin.Queries.PromotionCodes do
     |> select([promotion_code, coupon], %{
       id: promotion_code.id,
       coupon_id: promotion_code.coupon_id,
+      joined_coupon_id: coupon.id,
       coupon_name: coupon.name,
       processor_id: promotion_code.processor_id,
       code: promotion_code.code,
@@ -45,11 +49,14 @@ defmodule AccrueAdmin.Queries.PromotionCodes do
   end
 
   @impl true
-  def count_newer_than(opts \\ []) do
+  def count_newer_than(opts \\ []), do: count_newer_than_from(PromotionCode, opts)
+
+  @doc false
+  def count_newer_than_from(source, opts) do
     filter = Keyword.get(opts, :filter, %{})
     cursor = Behaviour.decode_cursor(opts)
 
-    PromotionCode
+    source
     |> join(:left, [promotion_code], coupon in Coupon, on: coupon.id == promotion_code.coupon_id)
     |> filter_query(filter)
     |> Behaviour.count_newer(@time_field, cursor)

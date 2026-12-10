@@ -125,7 +125,7 @@ defmodule AccrueAdmin.InvoiceLiveTest do
     assert data_attr_count(html, "data-ax-summary-list") == 1
     assert data_attr_count(html, "data-ax-action-band") == 1
     assert data_attr_count(html, "data-ax-primary-action") <= 2
-    assert data_attr_count(html, "data-ax-action-overflow-menu") == 1
+    refute has_element?(view, "[data-ax-action-overflow-menu]")
     assert data_attr_count(html, "data-ax-related-resources") == 1
     assert data_attr_count(html, "data-ax-lazy-activity") == 1
     assert data_attr_count(html, "data-ax-lazy-json") == 1
@@ -134,21 +134,147 @@ defmodule AccrueAdmin.InvoiceLiveTest do
     refute has_element?(view, "form[phx-submit='add_manual_item']")
     refute has_element?(view, "[data-role='confirm-panel']")
 
-    assert html =~ "Status"
-    assert html =~ "Customer"
-    assert html =~ "Amount due"
+    assert has_element?(view, ".ax-summary-title-row .ax-status-badge", "Draft")
+    assert has_element?(view, ".ax-summary-facts a", "Invoice Detail")
+    assert html =~ "Original amount due"
     assert html =~ "Amount remaining"
     assert html =~ "Amount paid"
+
+    assert has_element?(
+             view,
+             "[data-role='tax-risk-panel'] h2",
+             "Invoice finalization needs tax-location recovery"
+           )
+
+    refute html =~ "This invoice does not show why a balance is still due."
     assert html =~ "Collection method"
-    assert html =~ "Automatic"
+    assert html =~ "Auto-charge"
+    assert html =~ "No due date"
+    refute html =~ "due Unavailable"
     refute html =~ "Charge Automatically"
     assert html =~ "Document state"
-    assert html =~ "Tax risk"
     assert html =~ "Line items"
-    assert html =~ "Collection and actions"
+    assert html =~ "Record details"
     assert html =~ "Tax and documents"
 
     refute html =~ ~s(class="ax-kpi-grid")
+  end
+
+  @tag :phase25713_invoice_facts
+  test "mounted invoice activity and payload remain available on demand", %{
+    conn: conn,
+    invoice: invoice
+  } do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    {:ok, view, _html} = live(conn, "/billing/invoices/#{invoice.id}")
+
+    assert has_element?(view, "[data-ax-lazy-activity][phx-click='load_activity']")
+    assert has_element?(view, "[data-ax-lazy-json][phx-click='load_raw_json']")
+
+    activity_html = render_click(view, "load_activity", %{})
+    assert activity_html =~ "invoice.created"
+
+    payload_html = render_click(view, "load_raw_json", %{})
+    assert payload_html =~ invoice.id
+    assert payload_html =~ "amount_due_minor"
+  end
+
+  test "invoice summary labels and copies the exact processor invoice ID", %{
+    conn: conn,
+    invoice: invoice
+  } do
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+
+    assert {:ok, view, html} = live(conn, "/billing/invoices/#{invoice.id}")
+
+    assert has_element?(view, "h1", "INV-2000")
+    assert html =~ "Processor invoice ID"
+
+    assert has_element?(
+             view,
+             "button.ax-id-badge-plain[aria-label='Copy Processor invoice ID'][data-clipboard-label='Processor invoice ID'][data-clipboard-text='#{invoice.processor_id}']"
+           )
+  end
+
+  test "Invoice events handoff filters to the mounted invoice", %{
+    conn: conn,
+    invoice: invoice,
+    source_event: source_event
+  } do
+    {:ok, other_event} =
+      Events.record(%{
+        type: "invoice.paid.other_invoice",
+        subject_type: "Invoice",
+        subject_id: Ecto.UUID.generate(),
+        actor_type: "system",
+        actor_id: invoice.id
+      })
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+
+    assert {:ok, _view, invoice_html} = live(conn, "/billing/invoices/#{invoice.id}")
+
+    [invoice_events_link] =
+      invoice_html
+      |> Floki.parse_document!()
+      |> Floki.find("a")
+      |> Enum.filter(&(String.trim(Floki.text(&1)) == "Invoice events"))
+
+    [href] = Floki.attribute(invoice_events_link, "href")
+
+    assert URI.decode_query(URI.parse(href).query) == %{
+             "subject_id" => invoice.id,
+             "subject_type" => "Invoice"
+           }
+
+    assert {:ok, _events_view, events_html} = live(conn, href)
+    assert events_html =~ source_event.subject_id
+
+    events_document = Floki.parse_document!(events_html)
+    assert Floki.find(events_document, "#events-row-#{source_event.id}") != []
+    assert Floki.find(events_document, "#events-row-#{other_event.id}") == []
+
+    [source_row] = Floki.find(events_document, "#events-row-#{source_event.id}")
+    [event_detail_href] = Floki.attribute(source_row, "a.ax-event-link", "href")
+
+    assert {:ok, _event_view, event_html} = live(conn, event_detail_href)
+
+    [return_link] =
+      event_html
+      |> Floki.parse_document!()
+      |> Floki.find("nav[aria-label='Breadcrumb'] a")
+
+    return_href = Floki.attribute(return_link, "href") |> List.first()
+
+    assert URI.decode_query(URI.parse(return_href).query) == %{
+             "subject_id" => invoice.id,
+             "subject_type" => "Invoice"
+           }
+  end
+
+  test "missing invoice and customer references use neutral headings with a labelled local ID", %{
+    conn: conn,
+    invoice: invoice
+  } do
+    customer = TestRepo.get!(Customer, invoice.customer_id)
+
+    TestRepo.update!(Invoice.changeset(invoice, %{number: nil, processor_id: nil}))
+    TestRepo.update!(Customer.changeset(customer, %{name: nil, email: nil, processor_id: nil}))
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+
+    assert {:ok, view, html} = live(conn, "/billing/invoices/#{invoice.id}")
+
+    assert has_element?(view, "h1", "Invoice")
+    assert html =~ "Customer record"
+
+    assert has_element?(
+             view,
+             "button.ax-id-badge-plain[aria-label='Copy Invoice record ID'][data-clipboard-label='Invoice record ID'][data-clipboard-text='#{invoice.id}']"
+           )
+
+    refute has_element?(view, "h1", invoice.id)
+    refute has_element?(view, "h1", customer.id)
   end
 
   test "invoice action fixture retains the scoped target and raw money contract", %{
@@ -233,7 +359,7 @@ defmodule AccrueAdmin.InvoiceLiveTest do
     assert review =~ "Customer ID"
     assert review =~ invoice.customer_id
     assert review =~ "Owner target"
-    assert review =~ "#{customer.owner_type} · #{customer.owner_id}"
+    assert review =~ "#{customer.owner_type} #{customer.owner_id}"
     assert review =~ "Owner scope"
     assert review =~ "global owner scope"
     assert review =~ invoice.id
@@ -284,7 +410,7 @@ defmodule AccrueAdmin.InvoiceLiveTest do
     assert {:ok, view, _html} =
              live(conn, "/billing/invoices/#{invoice.id}?org=reviewed-invoice-org")
 
-    render_click(element(view, "button[role='menuitem']", Copy.Invoice.invoice_action_void()))
+    render_click(element(view, "button.ax-button-danger", Copy.Invoice.invoice_action_void()))
 
     render_submit(
       element(view, "form[data-action-type='void']"),
@@ -588,7 +714,7 @@ defmodule AccrueAdmin.InvoiceLiveTest do
 
     back_href =
       view
-      |> element("a", "Back to invoices")
+      |> element(".ax-breadcrumbs a", "Invoices")
       |> render()
       |> Floki.parse_document!()
       |> Floki.find("a")
@@ -682,11 +808,12 @@ defmodule AccrueAdmin.InvoiceLiveTest do
              )
 
     assert html =~ customer.name
-    assert has_element?(view, "a", "Back to invoices")
+    assert has_element?(view, ".ax-breadcrumbs a", "Invoices")
+    refute has_element?(view, ".ax-detail-back-link")
 
     href =
       view
-      |> element("a", "Back to invoices")
+      |> element(".ax-breadcrumbs a", "Invoices")
       |> render()
       |> Floki.parse_document!()
       |> Floki.find("a")
@@ -707,7 +834,12 @@ defmodule AccrueAdmin.InvoiceLiveTest do
     assert destination_html =~ matching_invoice.number
     refute destination_html =~ excluded_invoice.number
     refute destination_html =~ invoice.number
-    assert has_element?(destination_view, ".ax-filter-chip[data-filter='status']", "Open")
+    assert has_element?(destination_view, "#invoices-filter-status-selection", "Open (")
+
+    assert has_element?(
+             destination_view,
+             "#invoices-filter-collection_method option[value='send_invoice'][selected]"
+           )
 
     assert {:ok, query_free_view, _query_free_html} =
              live(
@@ -715,7 +847,7 @@ defmodule AccrueAdmin.InvoiceLiveTest do
                "/billing/invoices/#{invoice.id}?org=invoice-return-org&return_to=#{URI.encode_www_form("/billing/invoices")}"
              )
 
-    assert query_free_view |> element("a", "Back to invoices") |> render() =~
+    assert query_free_view |> element(".ax-breadcrumbs a", "Invoices") |> render() =~
              "/billing/invoices?org=invoice-return-org"
 
     assert {:ok, malformed_view, _malformed_html} =
@@ -724,11 +856,11 @@ defmodule AccrueAdmin.InvoiceLiveTest do
                "/billing/invoices/#{invoice.id}?org=invoice-return-org&return_to=#{URI.encode_www_form("/billing/customers/#{Ecto.UUID.generate()}?tab=payments")}"
              )
 
-    assert malformed_view |> element("a", "Back to invoices") |> render() =~
+    assert malformed_view |> element(".ax-breadcrumbs a", "Invoices") |> render() =~
              "/billing/invoices?org=invoice-return-org"
   end
 
-  test "D-10 D-11 D-12 D-13 invoice danger actions stay overflow-owned and step-up gated",
+  test "visible invoice danger actions remain step-up gated",
        %{
          conn: conn,
          invoice: invoice
@@ -740,10 +872,14 @@ defmodule AccrueAdmin.InvoiceLiveTest do
 
     assert has_element?(view, "[data-ax-primary-action]", Copy.Invoice.invoice_action_finalize())
     assert data_attr_count(html, "data-ax-primary-action") <= 2
-    assert html =~ "Danger zone"
+    refute has_element?(view, "[data-ax-action-overflow-menu]")
+
+    assert has_element?(
+             view,
+             "[data-ax-action-band] .ax-button-danger[phx-value-action_type='void']"
+           )
 
     assert_text_order(html, [
-      "Danger zone",
       Copy.Invoice.invoice_action_void(),
       Copy.Invoice.invoice_action_mark_uncollectible()
     ])
@@ -752,7 +888,7 @@ defmodule AccrueAdmin.InvoiceLiveTest do
     refute has_element?(view, "[data-ax-action-band] [data-role='mark-uncollectible-form']")
 
     html =
-      render_click(element(view, "button[role='menuitem']", Copy.Invoice.invoice_action_void()))
+      render_click(element(view, "button.ax-button-danger", Copy.Invoice.invoice_action_void()))
 
     refute TestRepo.get!(Invoice, invoice.id).status == :void
     assert html =~ Copy.step_up_title()
@@ -767,7 +903,7 @@ defmodule AccrueAdmin.InvoiceLiveTest do
 
     assert {:ok, view, _html} = live(conn, "/billing/invoices/#{invoice.id}")
 
-    render_click(element(view, "button[role='menuitem']", Copy.Invoice.invoice_action_void()))
+    render_click(element(view, "button.ax-button-danger", Copy.Invoice.invoice_action_void()))
 
     render_submit(
       element(view, "form[data-action-type='void']"),
@@ -785,7 +921,7 @@ defmodule AccrueAdmin.InvoiceLiveTest do
     assert render_click(element(view, "[data-role='confirm-action']")) =~ Copy.step_up_title()
   end
 
-  test "D-13 collectible invoices prioritize pay and keep danger actions in overflow", %{
+  test "collectible invoices show pay and the two danger actions directly", %{
     conn: conn,
     invoice: invoice
   } do
@@ -809,16 +945,17 @@ defmodule AccrueAdmin.InvoiceLiveTest do
     assert data_attr_count(html, "data-ax-primary-action") <= 2
     assert html =~ "Pay invoice"
     refute html =~ Copy.Invoice.invoice_action_add_line_item()
-    assert data_attr_count(html, "data-ax-action-overflow-menu") == 1
+    refute html =~ "More actions"
+    assert data_attr_count(html, "data-ax-action-overflow-menu") == 0
+    assert html =~ "ax-button ax-button-danger"
 
     assert_text_order(html, [
-      "Danger zone",
       Copy.Invoice.invoice_action_void(),
       Copy.Invoice.invoice_action_mark_uncollectible()
     ])
   end
 
-  test "D-10 invoice overflow is absent when no valid overflow actions exist", %{
+  test "paid invoices without documents have no invoice actions", %{
     conn: conn,
     invoice: invoice
   } do
@@ -840,7 +977,7 @@ defmodule AccrueAdmin.InvoiceLiveTest do
     assert {:ok, _view, html} = live(conn, "/billing/invoices/#{paid_invoice.id}")
 
     assert data_attr_count(html, "data-ax-primary-action") == 0
-    assert data_attr_count(html, "data-ax-action-overflow-menu") == 0
+    assert data_attr_count(html, "data-ax-action-band") == 0
   end
 
   test "renders invoice line items and can open the shared PDF render path", %{
@@ -852,7 +989,7 @@ defmodule AccrueAdmin.InvoiceLiveTest do
     {:ok, view, html} = live(conn, "/billing/invoices/#{invoice.id}")
 
     # UX-02: single ax-page on invoice detail
-    assert Regex.scan(~r/class="ax-page"/, html) |> length() == 1
+    assert Regex.scan(~r/class="[^"]*\bax-page(?:\s|")/, html) |> length() == 1
 
     assert html =~ "Tax &amp; ownership"
     assert html =~ "Base plan"
@@ -886,7 +1023,7 @@ defmodule AccrueAdmin.InvoiceLiveTest do
 
     {:ok, view, _html} = live(conn, "/billing/invoices/#{invoice.id}")
 
-    render_click(element(view, "button[role='menuitem']", Copy.Invoice.invoice_action_void()))
+    render_click(element(view, "button.ax-button-danger", Copy.Invoice.invoice_action_void()))
 
     assert has_element?(
              view,
@@ -907,8 +1044,31 @@ defmodule AccrueAdmin.InvoiceLiveTest do
 
     assert html =~ AccrueAdmin.Copy.Invoice.invoice_confirm_panel_label()
 
+    review =
+      html
+      |> Floki.parse_document!()
+      |> Floki.find("[data-role='confirm-panel']")
+      |> Floki.text(sep: " ")
+
+    customer = TestRepo.get!(Customer, invoice.customer_id)
+
+    assert review =~ invoice.id
+    assert review =~ "Invoice Detail"
+    assert review =~ invoice.customer_id
+    assert review =~ "#{customer.owner_type} #{customer.owner_id}"
+    assert review =~ "global owner scope"
+    assert review =~ "Current status"
+    assert review =~ "Draft"
+    assert review =~ "Current Admin"
+    assert review =~ "Admin user admin_1"
+    assert review =~ "99.00"
+    assert review =~ "(usd)"
+    assert review =~ "Accrue invoice state to void without contacting the processor"
+
     html = render_click(element(view, "[data-role='confirm-action']"))
     assert html =~ Copy.step_up_title()
+    assert html =~ "Verify void invoice #{invoice.id}"
+    refute html =~ "Verify invoice action"
 
     html = render_submit(view, "step_up_submit", %{"code" => "123456"})
 
@@ -937,7 +1097,8 @@ defmodule AccrueAdmin.InvoiceLiveTest do
 
     {:ok, view, html} = live(conn, "/billing/invoices/#{invoice.id}")
 
-    assert html =~ Copy.invoice_empty_manual_items_heading()
+    assert has_element?(view, "[data-ax-drill-section='line-items']", "Base plan")
+    refute html =~ Copy.invoice_empty_manual_items_heading()
     refute has_element?(view, "form[phx-submit='add_manual_item']")
 
     render_click(element(view, "button", "Add line item"))
@@ -1061,18 +1222,23 @@ defmodule AccrueAdmin.InvoiceLiveTest do
     assert html =~ ~s(class="ax-body ax-measure")
   end
 
-  test "applies ax-measure to actions body paragraph", %{
+  test "groups eligible actions below the facts in the invoice summary", %{
     conn: conn,
     invoice: invoice
   } do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
 
-    {:ok, _view, html} = live(conn, "/billing/invoices/#{invoice.id}")
+    {:ok, view, _html} = live(conn, "/billing/invoices/#{invoice.id}")
 
-    # The actions-body paragraph in the actions header must use ax-body ax-measure
-    assert html =~ AccrueAdmin.Copy.Invoice.invoice_actions_body()
-    # It must be wrapped with ax-measure
-    assert html =~ ~s(class="ax-body ax-measure")
+    assert has_element?(view, ".ax-summary-card section[aria-label='Balance and collection']")
+
+    assert has_element?(
+             view,
+             ".ax-summary-card > .ax-summary-facts + [data-ax-action-band][aria-label='Invoice actions'] button",
+             "Finalize invoice"
+           )
+
+    refute has_element?(view, "[data-ax-action-band] > p")
   end
 
   test "does NOT apply ax-measure to field-lists or json_viewer", %{

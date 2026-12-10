@@ -15,6 +15,7 @@ defmodule AccrueAdmin.StepUp do
   import Phoenix.Component, only: [assign: 3]
 
   alias Accrue.{Auth, Events}
+  alias AccrueAdmin.Copy
 
   @default_grace_seconds 300
 
@@ -78,7 +79,7 @@ defmodule AccrueAdmin.StepUp do
 
         {:error, reason,
          socket
-         |> assign(:step_up_error, humanize_error(reason))
+         |> assign(:step_up_error, Copy.step_up_error(reason))
          |> assign(:step_up_pending, true)}
     end
   end
@@ -161,9 +162,6 @@ defmodule AccrueAdmin.StepUp do
   defp challenge_kind(%{kind: kind}) when is_atom(kind), do: Atom.to_string(kind)
   defp challenge_kind(%{"kind" => kind}) when is_binary(kind), do: kind
   defp challenge_kind(_), do: "unknown"
-
-  defp humanize_error(reason) when is_binary(reason), do: reason
-  defp humanize_error(reason), do: "Step-up verification failed: #{inspect(reason)}"
 
   defp grace_seconds do
     Application.get_env(:accrue_admin, :step_up_grace_seconds, @default_grace_seconds)

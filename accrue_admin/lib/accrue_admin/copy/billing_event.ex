@@ -5,11 +5,20 @@ defmodule AccrueAdmin.Copy.BillingEvent do
 
   def billing_event_label(value), do: AccrueAdmin.EventPresentation.for(value).label
 
-  def billing_events_page_title, do: "Events"
+  def billing_event_actor_label("system"), do: "App"
+  def billing_event_actor_label("oban"), do: "Background job"
+  def billing_event_actor_label("admin"), do: "Admin"
+  def billing_event_actor_label("webhook"), do: "Webhook"
+  def billing_event_actor_label("user"), do: "User"
+  def billing_event_actor_label(_actor_type), do: "Unknown actor"
 
-  def billing_events_breadcrumb_events, do: "Events"
+  def billing_events_dashboard_history_link_label, do: "View full history in Audit Events"
 
-  def events_list_heading, do: "Billing events"
+  def billing_events_page_title, do: "Audit Events"
+
+  def billing_events_breadcrumb_events, do: "Audit Events"
+
+  def events_list_heading, do: "Audit Events"
 
   def events_list_subtitle, do: "Find what changed, when it happened, and how it was recorded."
 
@@ -18,10 +27,10 @@ defmodule AccrueAdmin.Copy.BillingEvent do
   def events_list_first_run_empty_body,
     do: "Events appear when billing state changes are recorded."
 
-  def events_list_filtered_empty_title, do: "No events match these filters."
+  def events_list_filtered_empty_title, do: "No billing events found for these filters."
 
   def events_list_filtered_empty_body,
-    do: "Reset filters or adjust your search to see events."
+    do: "Change the actor or source filters, or reset filters to widen the list."
 
   def events_list_loading_label, do: "Loading billing events."
 

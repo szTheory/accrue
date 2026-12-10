@@ -72,9 +72,8 @@ defmodule AccrueAdmin.Dev.ComponentRegistryTest do
     assert {:ok, _view, html} = live(conn, "/billing/dev/components")
 
     for %{ax_class: ax_class} <- ComponentRegistry.entries() do
-      # Split "ax-button ax-button-primary" → ["ax-button", "ax-button-primary"]
-      # The second element is the variant-specific class that distinguishes this entry.
-      [_base, variant_class] = String.split(ax_class, " ", parts: 2)
+      # Entries with a variant class list it after the base. Some entries use a single class.
+      variant_class = ax_class |> String.split(" ", parts: 2) |> List.last()
 
       assert html =~ variant_class,
              "registry variant #{inspect(ax_class)} — variant class #{inspect(variant_class)} " <>

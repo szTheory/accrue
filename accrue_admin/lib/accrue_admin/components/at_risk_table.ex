@@ -30,6 +30,7 @@ defmodule AccrueAdmin.Components.AtRiskTable do
   use Phoenix.Component
 
   alias AccrueAdmin.Components.Timestamp
+  alias AccrueAdmin.Copy
   alias AccrueAdmin.ScopedPath
 
   attr(:rows, :list, required: true)
@@ -49,11 +50,12 @@ defmodule AccrueAdmin.Components.AtRiskTable do
       |> assign(:state, state(assigns))
       |> assign(
         :empty_copy,
-        normalize_state_copy(assigns[:empty_copy], %{
-          heading: "No subscriptions currently need payment retry",
-          body: "All subscriptions in this window recovered or exhausted their retry schedule."
-        })
+        normalize_state_copy(
+          assigns[:empty_copy],
+          Copy.resource_state_copy(:dunning, :queue_empty)
+        )
       )
+      |> assign(:loading_copy, Copy.resource_state_copy(:dunning, :loading))
 
     ~H"""
     <section
@@ -63,14 +65,18 @@ defmodule AccrueAdmin.Components.AtRiskTable do
     >
       <header class="ax-at-risk-header">
         <p class="ax-label">Subscriptions in retry</p>
-        <p :if={@state not in ["loading", "error"]} class="ax-body ax-muted">
-          {length(@rows)} subscriptions with active payment retries in this window
+        <p
+          :if={@state in ["no-pagination", "has-pagination"]}
+          class="ax-body ax-muted"
+          data-role="queue-summary"
+        >
+          {queue_summary(length(@rows))}
         </p>
       </header>
 
       <div :if={@state == "loading"} class="ax-at-risk-state" data-state="loading" role="status">
-        <p class="ax-heading">Loading at-risk subscriptions</p>
-            <p class="ax-body">Checking payment retry status for this recovery window.</p>
+        <p class="ax-heading">{@loading_copy.heading}</p>
+        <p class="ax-body">{@loading_copy.body}</p>
       </div>
 
       <div :if={@state == "error"} class="ax-at-risk-state ax-at-risk-state-error" data-state="error" role="alert">
@@ -198,6 +204,9 @@ defmodule AccrueAdmin.Components.AtRiskTable do
        do: %{heading: heading, body: body}
 
   defp normalize_state_copy(_copy, fallback), do: fallback
+
+  defp queue_summary(1), do: "1 subscription currently needs payment retry"
+  defp queue_summary(count), do: "#{count} subscriptions currently need payment retry"
 
   defp subscription_href(base_path, row, owner_scope, current_window) do
     return_to =

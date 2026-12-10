@@ -77,6 +77,41 @@ defmodule AccrueAdmin.E2EFixturesTest do
     :ok
   end
 
+  test "ordinary investigation uses coherent business data and billing ownership" do
+    result = Fixtures.seed_customer_investigation!(~U[2026-11-10 12:00:00Z])
+    customer = TestRepo.get!(Customer, result.customer_id)
+    subscription = TestRepo.get!(Subscription, result.subscription_id)
+    invoice = TestRepo.get!(Invoice, result.invoice_id)
+    method = TestRepo.get!(Accrue.Billing.PaymentMethod, customer.default_payment_method_id)
+
+    assert customer.name == "Northstar Research"
+    assert customer.email == "billing@northstar-research.example"
+    assert customer.owner_type == "Organization"
+    assert customer.owner_id == result.organization.id
+    assert subscription.customer_id == customer.id
+    assert invoice.customer_id == customer.id
+    assert invoice.subscription_id == subscription.id
+    assert invoice.number == "NSR-1042"
+
+    # The investigation invoice is billed from the shared Cadence launch facts (one seat),
+    # so the amount stays coherent with the Storybook/subscription stories.
+    launch_amount = CadenceSubscriptionFacts.fetch!(:launch).billing.amount_minor
+    assert launch_amount > 0
+    assert invoice.amount_due_minor == launch_amount
+    assert invoice.amount_remaining_minor == launch_amount
+    assert invoice.total_minor == launch_amount
+    assert method.customer_id == customer.id
+    assert method.card_last4 == "4242"
+    assert subscription.current_period_end == ~U[2026-11-30 12:00:00.000000Z]
+    diagnostic = Accrue.Entitlements.Admin.diagnostic_for_customer(customer)
+    assert {:ok, %{resolved: resolved, unmapped_price_ids: []}} = diagnostic.local
+    assert MapSet.member?(resolved.active_plans, :cadence_basic)
+    assert result.sample_data
+    assert customer.processor == "fake"
+    assert subscription.processor == "fake"
+    refute customer.name =~ "E2E"
+  end
+
   # ---------------------------------------------------------------------------
   # seed_edge_states!/0 — dunning/at-risk subscription
   # ---------------------------------------------------------------------------

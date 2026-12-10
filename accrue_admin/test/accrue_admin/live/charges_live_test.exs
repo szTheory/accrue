@@ -53,20 +53,24 @@ defmodule AccrueAdmin.ChargesLiveTest do
     {:ok, charge: charge}
   end
 
-  test "filters charge rows and renders fee summaries", %{conn: conn} do
+  test "filters charge rows by fee settlement", %{conn: conn} do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
 
     assert {:ok, _view, html} = live(conn, "/billing/payments?fees_settled=true")
 
     assert html =~ Copy.payments_list_heading()
-    assert html =~ Copy.payments_list_subtitle()
+    refute html =~ Copy.payments_list_subtitle()
     assert html =~ "Succeeded"
     assert html =~ "/billing/payments/"
     refute html =~ "Automatic tax off"
     refute html =~ "ax-text-12"
   end
 
-  test "payment identity exposes the full processor ID through a copy action", %{conn: conn} do
+  @tag :phase2574_payment_identity
+  test "customer and payment ID occupy distinct cells and link to their own records", %{
+    conn: conn,
+    charge: charge
+  } do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
     assert {:ok, _view, html} = live(conn, "/billing/payments?view=all")
     document = Floki.parse_document!(html)
@@ -75,37 +79,348 @@ defmodule AccrueAdmin.ChargesLiveTest do
     assert row
 
     assert length(
-             Floki.find(row, "[data-clipboard-text='ch_open'][aria-label='Copy payment ID']")
+             Floki.find(
+               row,
+               ".ax-id-badge-plain[data-clipboard-text='ch_open'][data-clipboard-label='Processor payment ID'][aria-label='Copy processor payment ID']"
+             )
            ) == 1
+
+    refute Floki.text(row) =~ "Processor payment ID"
+    assert Floki.text(row) =~ "charge-list@example.com"
+
+    [payment_link] = Floki.find(row, "a[data-role='payment-detail-link']")
+    assert String.trim(Floki.text(payment_link)) == "$50.00"
+
+    assert Floki.attribute(payment_link, "aria-label") == [
+             "View $50.00 payment for Charge Customer, ID ch_open"
+           ]
+
+    [payment_href] = Floki.attribute(payment_link, "href")
+    payment_uri = URI.parse(payment_href)
+    assert payment_uri.path == "/billing/payments/#{charge.id}"
+    assert URI.decode_query(payment_uri.query) == %{"return_to" => "/billing/payments?view=all"}
+
+    [customer_link] = Floki.find(row, "a[data-role='payment-customer-link']")
+    assert String.trim(Floki.text(customer_link)) == "Charge Customer"
+
+    assert Floki.attribute(customer_link, "aria-label") == [
+             "Customer details for Charge Customer"
+           ]
+
+    [customer_href] = Floki.attribute(customer_link, "href")
+    assert URI.parse(customer_href).path == "/billing/customers/#{charge.customer_id}"
+    assert {:ok, customer, _html} = live(conn, customer_href)
+
+    assert has_element?(
+             customer,
+             ".ax-detail-back-link a[href='/billing/payments?view=all']",
+             "Back to payments"
+           )
 
     card =
       Floki.find(document, ".ax-data-table-card") |> Enum.find(&(Floki.text(&1) =~ "ch_open"))
 
     assert card
 
+    assert Floki.attribute(Floki.find(card, "a[data-role='payment-detail-link']"), "href") == [
+             payment_href
+           ]
+
+    assert Floki.attribute(Floki.find(card, "a[data-role='payment-customer-link']"), "href") == [
+             customer_href
+           ]
+
     assert length(
-             Floki.find(card, "[data-clipboard-text='ch_open'][aria-label='Copy payment ID']")
+             Floki.find(
+               card,
+               ".ax-id-badge-plain[data-clipboard-text='ch_open'][data-clipboard-label='Processor payment ID'][aria-label='Copy processor payment ID']"
+             )
            ) == 1
 
-    assert length(Floki.find(card, "[data-clipboard-text]")) == 1
+    refute Floki.text(card) =~ "Processor payment ID"
+
+    assert length(Floki.find(card, ".ax-id-badge[data-clipboard-text]")) == 1
   end
 
-  test "payment search guidance and secondary exact customer criteria match query semantics", %{
+  @tag :phase2574_payment_identity
+  test "duplicate customer names keep distinct payments and local IDs stay explicitly labelled",
+       %{
+         conn: conn,
+         charge: processor_charge
+       } do
+    duplicate_customer =
+      insert_customer(%{name: "Charge Customer", email: "duplicate-charge@example.com"})
+
+    duplicate_subscription = insert_subscription(duplicate_customer)
+
+    local_charge =
+      insert_charge(duplicate_customer, duplicate_subscription, %{
+        processor_id: nil,
+        status: "succeeded",
+        amount_cents: 7_500,
+        stripe_fee_amount_minor: 225,
+        fees_settled_at: DateTime.utc_now()
+      })
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    assert {:ok, _view, html} = live(conn, "/billing/payments?view=all")
+    rows = Floki.parse_document!(html) |> Floki.find("tr[data-row-id]")
+
+    processor_row =
+      Enum.find(rows, &(Floki.attribute(&1, "data-row-id") == [processor_charge.id]))
+
+    local_row = Enum.find(rows, &(Floki.attribute(&1, "data-row-id") == [local_charge.id]))
+
+    assert processor_row
+    assert local_row
+    assert Floki.text(processor_row) =~ "Charge Customer"
+    assert Floki.text(processor_row) =~ "ch_open"
+    assert Floki.text(processor_row) =~ "$50.00"
+    assert Floki.text(local_row) =~ "Charge Customer"
+    assert Floki.text(local_row) =~ "Payment record ID"
+    assert Floki.text(local_row) =~ "$75.00"
+    refute processor_charge.id == local_charge.id
+
+    local_id = to_string(local_charge.id)
+
+    assert length(
+             Floki.find(
+               local_row,
+               "[data-clipboard-text='#{local_id}'][data-clipboard-label='Payment record ID'][aria-label='Copy payment record ID']"
+             )
+           ) == 1
+
+    [payment_link] = Floki.find(local_row, "a[data-role='payment-detail-link']")
+
+    assert Floki.attribute(payment_link, "aria-label") == [
+             "View $75.00 payment for Charge Customer, ID #{local_id}"
+           ]
+
+    [payment_href] = Floki.attribute(payment_link, "href")
+    assert URI.parse(payment_href).path == "/billing/payments/#{local_id}"
+
+    [customer_link] = Floki.find(local_row, "a[data-role='payment-customer-link']")
+
+    assert Floki.attribute(customer_link, "aria-label") == [
+             "Customer details for Charge Customer"
+           ]
+
+    [customer_href] = Floki.attribute(customer_link, "href")
+    assert URI.parse(customer_href).path == "/billing/customers/#{duplicate_customer.id}"
+  end
+
+  test "payment search guidance and status labels match available filters", %{
     conn: conn
   } do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
     assert {:ok, _view, html} = live(conn, "/billing/payments?view=all")
     parsed = Floki.parse_document!(html)
 
-    assert html =~ "Search payments"
+    [search_label] = Floki.find(parsed, "label[for='payments-filter-q']")
+    assert Floki.text(search_label) == "Search"
+    assert Floki.find(parsed, "[aria-label='Payment summary']") == []
 
-    exact_customer =
-      Floki.find(parsed, "details.ax-data-table-filter-disclosure #payments-filter-customer_id")
+    assert parsed
+           |> Floki.find("#payments-filter-status option")
+           |> Enum.map(&(Floki.text(&1) |> String.trim())) ==
+             ["All statuses (1)", "Succeeded (1)", "Failed", "Pending", "Refunded"]
 
-    assert length(exact_customer) == 1
-    assert html =~ "Customer ID"
+    assert Floki.find(parsed, "input[name='customer_id']") == []
+    assert html =~ "Customer name, email, customer ID, or payment ID"
     assert html =~ "Fee settlement"
     assert html =~ "All fee states"
+  end
+
+  test "mounted filter changes preserve Payment history, All view, criteria, and owner scope", %{
+    conn: conn
+  } do
+    organization_id = Ecto.UUID.generate()
+    foreign_organization_id = Ecto.UUID.generate()
+
+    owner_customer =
+      insert_customer(%{
+        name: "Payment Scope Customer",
+        email: "payment-scope-owner@example.com",
+        owner_type: "Organization",
+        owner_id: organization_id
+      })
+
+    owner_subscription = insert_subscription(owner_customer)
+
+    insert_charge(owner_customer, owner_subscription, %{
+      processor_id: "ch_payment_scope_owner",
+      status: "succeeded",
+      amount_cents: 5_000,
+      stripe_fee_amount_minor: 125,
+      fees_settled_at: DateTime.utc_now()
+    })
+
+    foreign_customer =
+      insert_customer(%{
+        name: "Payment Scope Customer",
+        email: "payment-scope-foreign@example.com",
+        owner_type: "Organization",
+        owner_id: foreign_organization_id
+      })
+
+    foreign_subscription = insert_subscription(foreign_customer)
+
+    insert_charge(foreign_customer, foreign_subscription, %{
+      processor_id: "ch_payment_scope_foreign",
+      status: "succeeded",
+      amount_cents: 5_000,
+      stripe_fee_amount_minor: 125,
+      fees_settled_at: DateTime.utc_now()
+    })
+
+    conn =
+      Phoenix.ConnTest.init_test_session(conn,
+        admin_token: "admin",
+        active_organization_id: organization_id,
+        active_organization_slug: "payment-owner",
+        admin_organization_ids: [organization_id]
+      )
+
+    assert {:ok, view, html} =
+             live(
+               conn,
+               "/billing/payments?org=payment-owner&view=all&status=succeeded&fees_settled=true"
+             )
+
+    assert html =~ "ch_payment_scope_owner"
+    refute html =~ "ch_payment_scope_foreign"
+
+    initial_document = Floki.parse_document!(html)
+
+    assert Floki.text(Floki.find(initial_document, "#payments-filter-status option[value='']")) ==
+             "All statuses (1)"
+
+    [clear_link] = Floki.find(initial_document, "a[data-ax-clear-all]")
+    assert Floki.attribute(clear_link, "href") == ["/billing/payments?org=payment-owner"]
+
+    [payment_path] =
+      initial_document
+      |> Floki.find("tr a[aria-label$='ID ch_payment_scope_owner']")
+      |> Floki.attribute("href")
+
+    assert {:ok, _detail, detail_html} = live(conn, payment_path)
+
+    [return_path] =
+      detail_html
+      |> Floki.parse_document!()
+      |> Floki.find(".ax-breadcrumbs a")
+      |> Floki.attribute("href")
+
+    assert URI.parse(return_path).path == "/billing/payments"
+
+    assert URI.decode_query(URI.parse(return_path).query) == %{
+             "org" => "payment-owner",
+             "view" => "all",
+             "status" => "succeeded",
+             "fees_settled" => "true"
+           }
+
+    payment_form = element(view, "[data-role='filter-form']")
+
+    html =
+      render_change(payment_form, %{
+        "_target" => ["q"],
+        "_csrf_token" => "transport-csrf",
+        "_unused_customer_id" => "stale-transport-value",
+        "status" => "succeeded",
+        "q" => "Payment Scope",
+        "customer_id" => owner_customer.id,
+        "fees_settled" => "true",
+        "view" => "all"
+      })
+
+    q_patch = assert_patch_kind(view, :replace)
+    q_params = q_patch |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+
+    assert q_params == %{
+             "org" => "payment-owner",
+             "view" => "all",
+             "status" => "succeeded",
+             "q" => "Payment Scope",
+             "customer_id" => owner_customer.id,
+             "fees_settled" => "true"
+           }
+
+    refute Map.has_key?(q_params, "_target")
+    refute Map.has_key?(q_params, "_csrf_token")
+    refute Map.has_key?(q_params, "_unused_customer_id")
+    assert html =~ "ch_payment_scope_owner"
+    refute html =~ "ch_payment_scope_foreign"
+
+    document = Floki.parse_document!(html)
+    [query] = Floki.find(document, "#payments-filter-q")
+    assert Floki.attribute(query, "value") == ["Payment Scope"]
+    [customer_id] = Floki.find(document, "input[type='hidden'][name='customer_id']")
+    assert Floki.attribute(customer_id, "value") == [owner_customer.id]
+    [status] = Floki.find(document, "#payments-filter-status option[selected]")
+    assert Floki.attribute(status, "value") == ["succeeded"]
+    [fees_settled] = Floki.find(document, "#payments-filter-fees_settled option[selected]")
+    assert Floki.attribute(fees_settled, "value") == ["true"]
+    [view_input] = Floki.find(document, "input[name='view']")
+    assert Floki.attribute(view_input, "value") == ["all"]
+
+    html =
+      render_change(payment_form, %{
+        "_target" => ["status"],
+        "_csrf_token" => "transport-csrf",
+        "_unused_customer_id" => "stale-transport-value",
+        "status" => "failed",
+        "q" => "Payment Scope",
+        "customer_id" => owner_customer.id,
+        "fees_settled" => "true",
+        "view" => "all"
+      })
+
+    status_patch = assert_patch_kind(view, :push)
+    status_params = status_patch |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+    assert status_params["status"] == "failed"
+    assert status_params["view"] == "all"
+    assert status_params["org"] == "payment-owner"
+    assert has_element?(view, "#payments-filter-status option[value='failed'][selected]")
+    refute html =~ "ch_payment_scope_owner"
+    refute html =~ "ch_payment_scope_foreign"
+
+    html =
+      render_change(payment_form, %{
+        "_target" => ["fees_settled"],
+        "_csrf_token" => "transport-csrf",
+        "_unused_customer_id" => "stale-transport-value",
+        "status" => "failed",
+        "q" => "Payment Scope",
+        "customer_id" => owner_customer.id,
+        "fees_settled" => "false",
+        "view" => "all"
+      })
+
+    fees_patch = assert_patch_kind(view, :push)
+    fees_params = fees_patch |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+    assert fees_params["fees_settled"] == "false"
+    assert fees_params["view"] == "all"
+    assert fees_params["org"] == "payment-owner"
+    refute html =~ "ch_payment_scope_owner"
+    refute html =~ "ch_payment_scope_foreign"
+
+    html =
+      render_submit(payment_form, %{
+        "status" => "succeeded",
+        "q" => "Payment Scope",
+        "customer_id" => owner_customer.id,
+        "fees_settled" => "true",
+        "view" => "all"
+      })
+
+    submit_patch = assert_patch_kind(view, :push)
+    submit_params = submit_patch |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+    assert submit_params["status"] == "succeeded"
+    assert submit_params["view"] == "all"
+    assert submit_params["org"] == "payment-owner"
+    assert html =~ "ch_payment_scope_owner"
+    refute html =~ "ch_payment_scope_foreign"
   end
 
   test "renders Copy-backed filtered empty index when search excludes all payments", %{conn: conn} do
@@ -118,15 +433,24 @@ defmodule AccrueAdmin.ChargesLiveTest do
     assert html =~ Copy.payments_list_filtered_empty_body()
   end
 
-  test "bare navigation push_patches to default queue status failed", %{conn: conn} do
+  test "the Status filter switches between the failed queue and all payments", %{conn: conn} do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    assert {:ok, view, _html} = live(conn, "/billing/payments?status=failed")
 
-    assert {:ok, _view, html} = live(conn, "/billing/payments?status=failed")
+    toolbar = element(view, "form[data-role='filter-form']")
+    assert has_element?(view, "#payments-filter-status option[value='failed'][selected]")
 
-    # FilterChipBar renders queue chip (cobalt) and All chip (slate)
-    assert html =~ "Failed payments"
-    assert html =~ "All payments"
-    assert html =~ "?view=all"
+    html = render_change(toolbar, %{"_target" => ["status"], "status" => ""})
+    assert_patch(view, "/billing/payments")
+    assert html =~ "ch_open"
+    assert has_element?(view, "#payments-filter-status option[value='']", "All statuses (1)")
+    refute has_element?(view, "#payments-filter-status option[selected]")
+
+    html =
+      render_change(toolbar, %{"_target" => ["status"], "status" => "failed", "view" => "all"})
+
+    assert has_element?(view, "#payments-filter-status option[value='failed'][selected]")
+    refute html =~ "ch_open"
   end
 
   test "renders Payments through PageHeader with exactly one h1", %{conn: conn} do
@@ -137,23 +461,23 @@ defmodule AccrueAdmin.ChargesLiveTest do
 
     assert_page_header_contract(html, contract)
     assert html =~ contract.page_header.title
-    assert html =~ "Review payments, investigate failures, and check recorded fees."
+    refute html =~ "Review payments, investigate failures, and check recorded fees."
     refute html =~ ">Charges<"
     assert_single_filter_form(html)
   end
 
-  test "bare payments route represents the Failed payments queue", %{conn: conn} do
+  test "bare payments route shows all statuses with no active filters", %{conn: conn} do
     contract = ListContracts.fetch!(:payments)
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
 
     assert {:ok, _view, html} = live(conn, contract.route)
 
-    assert html =~ ~s(data-ax-filter-chips)
-    assert html =~ contract.default_lens.label
-    assert html =~ "All payments"
-    assert html =~ ~s(data-ax-result-count)
-    assert html =~ "Showing"
-    assert html =~ "payments"
+    document = Floki.parse_document!(html)
+    assert Floki.find(document, "[data-ax-view-nav]") == []
+    assert Floki.find(document, "#payments-filter-status option[selected]") == []
+    assert Floki.find(document, "[data-ax-clear-all]") == []
+    assert Floki.text(Floki.find(document, "[data-ax-result-count]")) =~ "Showing 1 payment"
+    assert html =~ "ch_open"
     refute html =~ "total payments"
     refute html =~ "/billing/charges"
   end
@@ -190,7 +514,15 @@ defmodule AccrueAdmin.ChargesLiveTest do
     populated_conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
     assert {:ok, _view, populated_html} = live(populated_conn, contract.route <> "?view=all")
     assert_list_state(populated_html, contract, "populated")
-    assert populated_html =~ "ch_open"
+    populated_document = Floki.parse_document!(populated_html)
+    [payment_row] = Floki.find(populated_document, "tbody > tr[data-row-id]")
+    payment_row_text = Floki.text(payment_row)
+    assert payment_row_text =~ "ch_open"
+    assert payment_row_text =~ "Charge Customer"
+    assert payment_row_text =~ "Succeeded"
+    assert payment_row_text =~ "$50.00"
+    assert [result_count] = Floki.find(populated_document, "[data-ax-result-count]")
+    assert Floki.text(result_count) =~ "Showing 1 payment"
 
     empty_org = Ecto.UUID.generate()
 
@@ -204,11 +536,20 @@ defmodule AccrueAdmin.ChargesLiveTest do
       )
 
     assert {:ok, _view, first_run_html} =
-             live(first_run_conn, contract.route <> "?org=empty-payments&view=all")
+             live(first_run_conn, contract.route <> "?org=empty-payments")
 
     assert_list_state(first_run_html, contract, "first-run-empty")
     assert first_run_html =~ contract.states.first_run_empty
+
+    assert Floki.text(
+             Floki.find(
+               Floki.parse_document!(first_run_html),
+               "#payments-filter-status option[value='']"
+             )
+           ) == "All statuses"
+
     refute first_run_html =~ ~s(data-ax-clear-all)
+    assert Floki.find(Floki.parse_document!(first_run_html), "[data-ax-result-count]") == []
 
     filtered_conn =
       Phoenix.ConnTest.init_test_session(Phoenix.ConnTest.build_conn(), admin_token: "admin")
@@ -219,6 +560,7 @@ defmodule AccrueAdmin.ChargesLiveTest do
     assert_list_state(filtered_html, contract, "filtered-empty")
     assert filtered_html =~ contract.states.filtered_empty
     assert filtered_html =~ ~s(data-ax-clear-all)
+    assert Floki.find(Floki.parse_document!(filtered_html), "[data-ax-result-count]") == []
 
     queue_org = Ecto.UUID.generate()
     queue_customer = insert_customer(%{owner_type: "Organization", owner_id: queue_org})
@@ -244,7 +586,9 @@ defmodule AccrueAdmin.ChargesLiveTest do
     assert_list_state(queue_html, contract, "filtered-empty")
     assert queue_html =~ ~s(data-ax-empty-reason="queue")
     assert queue_html =~ contract.states.queue_empty
+    assert queue_html =~ ~s(data-ax-clear-all)
     refute queue_html =~ contract.states.first_run_empty
+    assert Floki.find(Floki.parse_document!(queue_html), "[data-ax-result-count]") == []
 
     loading_conn =
       Phoenix.ConnTest.init_test_session(Phoenix.ConnTest.build_conn(), admin_token: "admin")
@@ -255,42 +599,106 @@ defmodule AccrueAdmin.ChargesLiveTest do
     assert_list_state(loading_html, contract, "loading-skeleton")
     assert loading_html =~ ~s(aria-busy="true")
     assert loading_html =~ contract.states.loading
+    loading_document = Floki.parse_document!(loading_html)
+
+    assert Floki.find(loading_document, "[data-role='loading-skeleton'] [data-skeleton-row]") !=
+             []
+
+    assert Floki.find(loading_document, "[data-ax-result-count]") == []
   end
 
-  test "prioritizes payment identity, state, amount, time, and signals columns", %{conn: conn} do
+  test "keeps filtered payment results focused on payment and customer identity", %{conn: conn} do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
 
-    assert {:ok, _view, html} = live(conn, "/billing/payments?view=all")
+    assert {:ok, _view, html} = live(conn, "/billing/payments?q=Charge+Customer")
 
     assert_table_headings_in_order(html, [
-      "Payment",
+      "Customer",
+      "Payment recorded",
       "Status",
       "Amount",
-      "Stripe fee",
-      "Account type"
+      "Payment ID"
     ])
 
+    document = Floki.parse_document!(html)
+    customer_details = Floki.find(document, ".ax-payment-customer .ax-data-table-value-detail")
+    assert customer_details != []
+    assert Enum.all?(customer_details, &(Floki.text(&1) == "charge-list@example.com"))
+    assert Floki.find(document, "[data-ax-filter-chips] [data-filter='q']") == []
+    assert Floki.text(Floki.find(document, "[data-ax-result-count]")) =~ "Showing 1 payment"
+    assert Floki.attribute(document, "input[name='q']", "value") == ["Charge Customer"]
+
     refute html =~ "/billing/charges"
-    assert html =~ "Stripe fee"
-    assert html =~ "Fees settled"
-    assert html =~ "User"
+    refute html =~ "Stripe fee"
+    refute html =~ "Fees settled"
     refute html =~ "Automatic tax off"
   end
 
-  test "shows unavailable fee evidence without inferring pending or unsettled state", %{
+  test "searches customer names, emails and IDs within an inclusive UTC date range", %{
     conn: conn,
     charge: charge
   } do
     charge
-    |> Charge.changeset(%{stripe_fee_amount_minor: nil, fees_settled_at: nil})
+    |> Ecto.Changeset.change(inserted_at: ~U[2026-10-31 23:59:59.999999Z])
     |> TestRepo.update!()
 
-    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
-    assert {:ok, _view, html} = live(conn, "/billing/payments?view=all")
+    customer = TestRepo.get!(Customer, charge.customer_id)
 
-    assert html =~ "Not recorded"
-    refute html =~ "pending stripe fee"
-    refute html =~ "unsettled"
+    outside =
+      customer
+      |> insert_charge(TestRepo.get!(Subscription, charge.subscription_id), %{
+        processor_id: "ch_november",
+        status: "succeeded"
+      })
+      |> Ecto.Changeset.change(inserted_at: ~U[2026-11-01 00:00:00.000000Z])
+      |> TestRepo.update!()
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+
+    for query <- [
+          "Charge Customer",
+          "charge-list@example.com",
+          customer.id,
+          customer.processor_id
+        ] do
+      params = %{
+        "view" => "all",
+        "q" => query,
+        "recorded_from" => "2026-10-01",
+        "recorded_through" => "2026-10-31"
+      }
+
+      assert {:ok, _view, html} = live(conn, "/billing/payments?#{URI.encode_query(params)}")
+      document = Floki.parse_document!(html)
+
+      [recorded_at] = Floki.find(document, ~s(tr[data-row-id="#{charge.id}"] [data-time-display]))
+      assert Floki.attribute(recorded_at, "data-time-format") == ["datetime"]
+      assert Floki.attribute(recorded_at, "data-time-show-zone") == ["false"]
+      assert Floki.text(Floki.find(recorded_at, "time")) == "Oct 31, 2026 23:59:59"
+
+      assert Floki.find(document, ~s(tr[data-row-id="#{outside.id}"])) == []
+      assert Floki.find(document, "input[type='date'][value='2026-10-31']") != []
+
+      assert Floki.find(document, "#payments-filter-secondary summary") |> Floki.text() =~
+               "More filters"
+
+      assert [link] =
+               Floki.find(
+                 document,
+                 ~s(tr[data-row-id="#{charge.id}"] [data-role="payment-detail-link"])
+               )
+
+      [href] = Floki.attribute(link, "href")
+
+      origin =
+        href |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query() |> Map.fetch!("return_to")
+
+      assert origin |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query() == params
+
+      assert {:ok, detail, _html} = live(conn, href)
+      assert has_element?(detail, "nav[aria-label='Breadcrumb'] a[href='#{origin}']", "Payments")
+      refute has_element?(detail, ".ax-detail-back-link")
+    end
   end
 
   test "formats exact payment amounts and leaves unsupported currencies unavailable", %{
@@ -326,11 +734,15 @@ defmodule AccrueAdmin.ChargesLiveTest do
     conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
     assert {:ok, _view, html} = live(conn, "/billing/payments?view=all")
 
-    rows = Floki.parse_document!(html) |> Floki.find("tr[data-row-id]")
+    document = Floki.parse_document!(html)
+    rows = Floki.find(document, "tr[data-row-id]")
+
+    amount_column =
+      document |> Floki.find("table thead th") |> Enum.find_index(&(Floki.text(&1) == "Amount"))
 
     amount_text = fn processor_id ->
       row = Enum.find(rows, &(Floki.text(&1) =~ processor_id))
-      row |> Floki.find("td") |> Enum.at(2) |> Floki.text()
+      row |> Floki.find("td") |> Enum.at(amount_column) |> Floki.text() |> String.trim()
     end
 
     assert amount_text.("ch_open") == AccrueAdmin.Components.MoneyFormatter.format_money(0, "jpy")
@@ -400,6 +812,14 @@ defmodule AccrueAdmin.ChargesLiveTest do
     %Refund{}
     |> Refund.changeset(Map.merge(defaults, attrs))
     |> TestRepo.insert!()
+  end
+
+  defp assert_patch_kind(view, expected_kind) do
+    {ref, topic, _proxy_pid} = view.proxy
+
+    assert_receive {^ref, {:patch, ^topic, %{to: to, kind: ^expected_kind}}}
+
+    to
   end
 
   defp assert_page_header_contract(html, contract) do

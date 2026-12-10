@@ -1753,29 +1753,52 @@ defmodule Accrue.Webhook.DefaultHandler do
   defp calculate_mrr_cents(canonical) do
     items = get(canonical, :items) || %{}
     data_list = get(items, :data) || []
-    data_list = if is_list(data_list), do: data_list, else: []
 
-    Enum.reduce(data_list, 0, fn item, acc ->
-      quantity = get(item, :quantity) || 1
-      plan = get(item, :plan) || %{}
-      price = get(item, :price) || %{}
-
-      amount = get(plan, :amount) || get(price, :unit_amount) || 0
-
-      recurring = get(price, :recurring) || %{}
-      interval = get(plan, :interval) || get(recurring, :interval) || "month"
-      interval_count = get(plan, :interval_count) || get(recurring, :interval_count) || 1
-
-      mrr_cents =
-        case interval do
-          "month" -> div(amount * quantity, interval_count)
-          "year" -> div(amount * quantity, interval_count * 12)
-          "week" -> div(amount * quantity * 52, interval_count * 12)
-          "day" -> div(amount * quantity * 365, interval_count * 12)
-          _ -> 0
+    if is_list(data_list) and data_list != [] do
+      Enum.reduce_while(data_list, 0, fn item, acc ->
+        case item_mrr_cents(item) do
+          {:ok, mrr_cents} -> {:cont, acc + mrr_cents}
+          :unsupported -> {:halt, nil}
         end
-
-      acc + mrr_cents
-    end)
+      end)
+    else
+      nil
+    end
   end
+
+  defp item_mrr_cents(item) do
+    plan = get(item, :plan) || %{}
+    price = get(item, :price) || %{}
+    recurring = get(price, :recurring) || %{}
+
+    amount = first_present([get(plan, :amount), get(price, :unit_amount)])
+    interval = first_present([get(plan, :interval), get(recurring, :interval)])
+
+    interval_count =
+      case first_present([get(plan, :interval_count), get(recurring, :interval_count)]) do
+        nil -> 1
+        count -> count
+      end
+
+    quantity =
+      case get(item, :quantity) do
+        nil -> 1
+        value -> value
+      end
+
+    if is_integer(amount) and is_integer(quantity) and quantity >= 0 and
+         is_integer(interval_count) and interval_count > 0 do
+      case interval do
+        "month" -> {:ok, div(amount * quantity, interval_count)}
+        "year" -> {:ok, div(amount * quantity, interval_count * 12)}
+        "week" -> {:ok, div(amount * quantity * 52, interval_count * 12)}
+        "day" -> {:ok, div(amount * quantity * 365, interval_count * 12)}
+        _ -> :unsupported
+      end
+    else
+      :unsupported
+    end
+  end
+
+  defp first_present(values), do: Enum.find(values, &(not is_nil(&1)))
 end

@@ -218,7 +218,7 @@ test("Phase 244 customer update retains exact scoped event evidence @phase244-de
   await page.goto(`/admin?${orgQuery(fixture)}`, { waitUntil: "domcontentloaded" });
   await waitForLiveView(page);
 
-  const viewEvents = page.getByRole("link", { name: "View events" });
+  const viewEvents = page.getByRole("link", { name: "View full history in Audit Events" });
   await expect(viewEvents).toHaveAttribute("href", `/admin/events?${orgQuery(fixture)}`);
   await viewEvents.click();
   await waitForLiveView(page);
@@ -271,8 +271,8 @@ async function assertRelatedWebhookEvidence(page, fixture, sandboxId, testInfo, 
   await page.goto(webhookRoute, { waitUntil: "domcontentloaded" });
   await waitForLiveView(page);
 
-  await expect(page.locator('[data-role="webhook-page-header"]').getByText("invoice.payment_failed", { exact: true })).toBeVisible();
-  await expect(page.locator('[data-role="webhook-observed-status"]').filter({ hasText: /^Dead$/ })).toBeVisible();
+  await expect(page.locator('[data-role="webhook-page-header"] h1').getByText("Invoice payment failed", { exact: true })).toBeVisible();
+  await expect(page.locator('[data-role="webhook-observed-status"]')).toHaveText(/^\s*Retries exhausted\s*$/);
 
   const replayFactsBefore = readWebhookReplayFacts(fixture.webhook_id);
   await page.getByRole("button", { name: "Replay webhook" }).click();
@@ -285,32 +285,22 @@ async function assertRelatedWebhookEvidence(page, fixture, sandboxId, testInfo, 
   await stepUp.getByRole("button", { name: "Cancel" }).click();
   await expect(stepUp).toBeHidden();
 
-  const activity = page.locator("details[data-ax-lazy-activity]").first();
-  const summary = activity.locator("summary.ax-detail-section-head");
-  await expect(summary).toBeVisible();
-  if (activation === "keyboard") {
-    await summary.focus();
-    await expect(summary).toBeFocused();
-    await page.keyboard.press("Enter");
-    await expect(summary).toBeFocused();
-  } else {
-    await summary.tap();
-  }
-  await expect(activity).toHaveAttribute("open", "");
-  await expect(activity.locator("section[aria-label='Webhook attempt history']")).toBeVisible();
-  await expect(activity.locator("section[aria-label='Derived events']")).toBeVisible();
-
-  const attempts = activity.locator("section[aria-label='Webhook attempt history']");
-  const derived = activity.locator("section[aria-label='Derived events']");
-  const eventItem = derived.locator(".ax-timeline-item").filter({ hasText: `event #${eventId}` });
+  // Webhook activity is an always-rendered "Delivery history" timeline (attempts and the audit events
+  // this delivery caused); each audit event discloses its exact evidence behind "Audit event details".
+  const activity = page.locator('[data-role="webhook-activity"]');
+  await expect(activity).toBeVisible();
+  const history = activity.locator("section[aria-label='Delivery history']");
+  await expect(history).toBeVisible();
+  const attempts = history.locator(".ax-timeline-item").filter({ hasText: /Attempt \d+ of \d+/ });
+  await expect(attempts.first()).toContainText("Discarded");
+  const eventItem = history.locator(".ax-timeline-item").filter({ has: page.locator(`a[href^='/admin/events/${eventId}?']`) });
   await expect(eventItem).toBeVisible();
   await expect(eventItem.locator(".ax-label")).toHaveText("Customer updated");
-  await expect(attempts).toContainText("Discarded");
-  await expect(page.locator('[data-role="webhook-observed-status"]').filter({ hasText: /^Dead$/ })).toBeVisible();
+  await expect(page.locator('[data-role="webhook-observed-status"]')).toHaveText(/^\s*Retries exhausted\s*$/);
 
-  const evidence = eventItem.locator("details.ax-timeline-details");
-  const evidenceSummary = evidence.locator("summary");
-  await expect(evidenceSummary).toHaveText("Inspect event evidence");
+  const evidence = eventItem.locator("details.ax-timeline-details").first();
+  const evidenceSummary = evidence.locator("summary").first();
+  await expect(evidenceSummary).toHaveText("Audit event details");
   if (activation === "keyboard") {
     await evidenceSummary.focus();
     await expect(evidenceSummary).toBeFocused();
@@ -321,13 +311,20 @@ async function assertRelatedWebhookEvidence(page, fixture, sandboxId, testInfo, 
   }
   await expect(evidence).toHaveAttribute("open", "");
 
-  const evidenceText = evidence.locator("pre");
-  await expect(evidenceText).toContainText("Stored event key: customer.updated");
-  await expect(evidenceText).toContainText(`Event ID: ${eventId}`);
-  await expect(evidenceText).toContainText(`Actor ID: phase244-webhook-evidence`);
-  await expect(evidenceText).toContainText(`Subject: Customer ${fixture.admin_denial_customer_id}`);
-  await expect(evidenceText).toContainText(`Webhook delivery ID: ${fixture.webhook_id}`);
-  await expect(evidenceText).toContainText("Recorded: 2026-10-10T23:59:59.123456Z");
+  const evidenceText = evidence.locator(".ax-timeline-evidence");
+  await expect(evidenceText).toContainText("customer.updated");
+  await expect(evidenceText).toContainText(`Event ID ${eventId}`);
+  await expect(evidenceText).toContainText("phase244-webhook-evidence");
+  await expect(evidenceText).toContainText(fixture.admin_denial_customer_id);
+  await expect(evidenceText).toContainText('"subject_type": "Customer"');
+  await expect(evidenceText).toContainText(`"subject_id": "${fixture.admin_denial_customer_id}"`);
+  // The audit JSON carries the exact delivery link and recorded instant.
+  await expect(evidenceText).toContainText(`"caused_by_webhook_event_id": "${fixture.webhook_id}"`);
+  await expect(evidenceText).toContainText('"inserted_at": "2026-10-10T23:59:59.123456Z"');
+  // The exact JSON sits behind a nested "View JSON" disclosure; open it so the evidence is selectable.
+  const jsonDisclosure = evidence.locator("details").filter({ has: page.locator("summary", { hasText: "View JSON" }) }).first();
+  await jsonDisclosure.locator("summary").first().click();
+  await expect(jsonDisclosure).toHaveAttribute("open", "");
   await evidenceText.selectText();
   const selectedText = await page.evaluate(() => window.getSelection()?.toString() || "");
   expect(selectedText).toContain(fixture.webhook_id);
@@ -336,7 +333,7 @@ async function assertRelatedWebhookEvidence(page, fixture, sandboxId, testInfo, 
   const dimensions = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
     document: document.documentElement.scrollWidth,
-    evidence: document.querySelector("[aria-label='Derived events'] .ax-timeline-details pre")?.getBoundingClientRect().width
+    evidence: document.querySelector("[aria-label='Delivery history'] .ax-timeline-evidence")?.getBoundingClientRect().width
   }));
   expect(dimensions.document, `horizontal overflow at ${dimensions.viewport}px`).toBeLessThanOrEqual(dimensions.viewport);
   expect(dimensions.evidence).toBeGreaterThan(0);
@@ -352,30 +349,12 @@ async function assertRelatedWebhookEvidence(page, fixture, sandboxId, testInfo, 
     expect(computed.theme).toBe(theme);
     expect(computed.canvas).toBeTruthy();
     expect(computed.primary).toBeTruthy();
-    await expect(evidenceText).toContainText(`Webhook delivery ID: ${fixture.webhook_id}`);
+    await expect(evidenceText).toContainText(fixture.webhook_id);
     themeEvidence.push(computed);
   }
 
-  if (activation === "keyboard") {
-    await summary.focus();
-    await page.keyboard.press("Enter");
-    await expect(summary).toBeFocused();
-  } else {
-    await summary.tap();
-  }
-  await expect(activity).not.toHaveAttribute("open", "");
-  await page.locator("details[data-ax-lazy-json] summary").click();
-  await expect(page.locator("details[data-ax-lazy-json]")).toHaveAttribute("open", "");
-  await expect(activity).not.toHaveAttribute("open", "");
-  await expect(page.locator("details[data-ax-lazy-json] #webhook-payload")).toBeVisible();
-  await expect(activity).not.toHaveAttribute("open", "");
-  if (activation === "keyboard") {
-    await summary.focus();
-    await page.keyboard.press("Enter");
-  } else {
-    await summary.tap();
-  }
-  await expect(activity).toHaveAttribute("open", "");
+  // The payload viewer is rendered independently of the activity timeline.
+  await expect(page.locator("#webhook-payload")).toBeVisible();
 
   const assets = await captureAdminAssets(page);
   const eventLink = eventItem.getByRole("link", { name: "Open event" });
@@ -423,26 +402,27 @@ test("Phase 244 duplicate event rows retain their own scoped destinations @phase
   await waitForLiveView(page);
   await page.goto(`/admin/webhooks/${fixture.webhook_id}?${orgQuery(fixture)}`);
   await waitForLiveView(page);
-  const activity = page.locator("details[data-ax-lazy-activity]").first();
-  await activity.locator("summary").click();
-  const derived = activity.locator("section[aria-label='Derived events']");
+  // Delivery history is always rendered; each audit event row is identified by its own scoped event link.
+  const derived = page.locator('[data-role="webhook-activity"] section[aria-label="Delivery history"]');
+  await expect(derived).toBeVisible();
+  const eventRowFor = (id) => derived.locator(".ax-timeline-item").filter({ has: page.locator(`a[href^='/admin/events/${id}?']`) });
   const rows = [];
   for (const id of adversarial.ids.slice(0, 2)) {
-    const row = derived.locator(".ax-timeline-item").filter({ hasText: `event #${id}` });
+    const row = eventRowFor(id);
     await expect(row).toBeVisible();
     await expect(row.locator(".ax-label")).toHaveText("Billing event");
-    const evidenceDetails = row.locator("details.ax-timeline-details");
-    await evidenceDetails.locator("summary").click();
-    await expect(evidenceDetails.locator("pre")).toContainText(`Stored event key: ${adversarial.rawKey}`);
+    const evidenceDetails = row.locator("details.ax-timeline-details").first();
+    await evidenceDetails.locator("summary").first().click();
+    await expect(evidenceDetails.locator(".ax-timeline-evidence")).toContainText(adversarial.rawKey);
     const link = row.getByRole("link", { name: "Open event" });
     const href = await link.getAttribute("href");
     expect(new URL(href, page.url()).pathname).toBe(`/admin/events/${id}`);
     expect(new URL(href, page.url()).searchParams.get("org")).toBe(fixture.admin_org_alpha_slug);
     rows.push({ id, href });
   }
-  const timelineIds = await derived.locator(".ax-timeline-item").allTextContents();
-  const firstPosition = timelineIds.findIndex((value) => value.includes(`event #${adversarial.ids[0]}`));
-  const secondPosition = timelineIds.findIndex((value) => value.includes(`event #${adversarial.ids[1]}`));
+  const eventHrefs = await derived.locator("a[href^='/admin/events/']").evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+  const firstPosition = eventHrefs.findIndex((value) => value.startsWith(`/admin/events/${adversarial.ids[0]}?`));
+  const secondPosition = eventHrefs.findIndex((value) => value.startsWith(`/admin/events/${adversarial.ids[1]}?`));
   expect(firstPosition).toBeGreaterThanOrEqual(0);
   expect(secondPosition).toBeGreaterThan(firstPosition);
   await derived.locator(`a[href^='/admin/events/${adversarial.ids[1]}?']`).click();
@@ -536,26 +516,29 @@ test.describe("Phase 244 webhook activity on touch viewport", () => {
       await waitForLiveView(page);
       await page.goto(`/admin/webhooks/${fixture.webhook_id}?${orgQuery(fixture)}`);
       await waitForLiveView(page);
-      const deliveryKeyField = page.getByRole("heading", { level: 1 }).filter({ hasText: longDeliveryKey });
+      // The header title is the event label; the exact delivery key is a header fact (Event ID).
+      const deliveryKeyField = page.locator('[data-role="webhook-page-header"]').getByText(longDeliveryKey, { exact: true });
       await expect(deliveryKeyField).toBeVisible();
-      const activity = page.locator("details[data-ax-lazy-activity]").first();
-      await activity.locator("summary").tap();
-      const derived = activity.locator("section[aria-label='Derived events']");
-      const longEvidenceRow = derived.locator(".ax-timeline-item").filter({ hasText: `event #${adversarial.ids[2]}` });
-      const evidenceDetails = longEvidenceRow.locator("details.ax-timeline-details");
-      await evidenceDetails.locator("summary").tap();
-      const evidence = evidenceDetails.locator("pre");
+      const derived = page.locator('[data-role="webhook-activity"] section[aria-label=\'Delivery history\']');
+      await expect(derived).toBeVisible();
+      const eventRowFor = (id) => derived.locator(".ax-timeline-item").filter({ has: page.locator(`a[href^='/admin/events/${id}?']`) });
+      const longEvidenceRow = eventRowFor(adversarial.ids[2]);
+      const evidenceDetails = longEvidenceRow.locator("details.ax-timeline-details").first();
+      await evidenceDetails.locator("summary").first().tap();
+      const jsonDisclosure = evidenceDetails.locator("details").filter({ has: page.locator("summary", { hasText: "View JSON" }) }).first();
+      await jsonDisclosure.locator("summary").first().tap();
+      const evidence = evidenceDetails.locator(".ax-timeline-evidence");
       await expect(evidence).toContainText(adversarial.rawKey);
       await expect(evidence).toContainText(adversarial.longActor);
       await expect(evidence).toContainText(adversarial.longSubject);
       await evidence.selectText();
       const selected = await page.evaluate(() => window.getSelection()?.toString() || "");
       for (const value of [adversarial.rawKey, adversarial.longActor, adversarial.longSubject]) expect(selected).toContain(value);
-      const dimensions = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, document: document.documentElement.scrollWidth, evidence: document.querySelector("[aria-label='Derived events'] .ax-timeline-details pre")?.getBoundingClientRect().width }));
+      const dimensions = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, document: document.documentElement.scrollWidth, evidence: document.querySelector("[aria-label='Delivery history'] .ax-timeline-evidence")?.getBoundingClientRect().width }));
       expect(dimensions.viewport).toBe(320);
       expect(dimensions.document).toBeLessThanOrEqual(320);
       expect(dimensions.evidence).toBeGreaterThan(0);
-      const relatedRow = derived.locator(".ax-timeline-item").filter({ hasText: `event #${adversarial.ids[0]}` });
+      const relatedRow = eventRowFor(adversarial.ids[0]);
       const eventLink = relatedRow.getByRole("link", { name: "Open event" });
       const eventHref = await eventLink.getAttribute("href");
       expect(new URL(eventHref, page.url()).pathname).toBe(`/admin/events/${adversarial.ids[0]}`);
@@ -564,7 +547,10 @@ test.describe("Phase 244 webhook activity on touch viewport", () => {
       await waitForLiveView(page);
       await expect(page).toHaveURL(new RegExp(`/admin/events/${adversarial.ids[0]}\\?org=`));
       const relatedBilling = page.getByRole("region", { name: "Related billing" });
-      const relatedWebhook = relatedBilling.getByRole("link", { name: `Actor ${adversarial.longActor}`, exact: true });
+      // The webhook actor and the source webhook resolve to the same destination, so Related billing
+      // lists it once as the "Source webhook" link; the long actor id stays readable in the event facts.
+      await expect(page.getByText(adversarial.longActor, { exact: true }).first()).toBeVisible();
+      const relatedWebhook = relatedBilling.getByRole("link", { name: new RegExp(`^Source webhook ${fixture.webhook_id}`) });
       await expect(relatedWebhook).toBeVisible();
       const relatedHref = await relatedWebhook.getAttribute("href");
       expect(new URL(relatedHref, page.url()).pathname).toBe(`/admin/webhooks/${fixture.webhook_id}`);

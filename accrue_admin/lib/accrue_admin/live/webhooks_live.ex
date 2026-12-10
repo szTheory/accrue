@@ -14,16 +14,17 @@ defmodule AccrueAdmin.Live.WebhooksLive do
     FlashGroup,
     IdBadge,
     PageHeader,
-    StatStrip,
     StepUpAuthModal,
     Timestamp
   }
 
   alias AccrueAdmin.Copy
   alias AccrueAdmin.Queries.Webhooks
+  alias AccrueAdmin.ScopedPath
   alias AccrueAdmin.StepUp
 
-  @default_queue_status "failed,dead"
+  @replay_status_filter "failed,dead"
+  @default_mode "true"
 
   @impl true
   def mount(_params, session, socket) do
@@ -32,7 +33,7 @@ defmodule AccrueAdmin.Live.WebhooksLive do
     {:ok,
      socket
      |> assign_shell(admin)
-     |> assign(:params, %{})
+     |> assign(:params, collection_params(%{}))
      |> assign(
        :current_path,
        scoped_path(
@@ -49,7 +50,7 @@ defmodule AccrueAdmin.Live.WebhooksLive do
          socket.assigns.current_owner_scope
        )
      )
-     |> assign(:summary, webhook_summary(socket.assigns.current_owner_scope))
+     |> assign(:status_counts, %{})
      |> assign(:flashes, [])
      |> assign(:bulk_replay_result, nil)
      |> assign(:pending_bulk_replay, nil)
@@ -61,37 +62,24 @@ defmodule AccrueAdmin.Live.WebhooksLive do
   end
 
   @impl true
-  def handle_params(%{"view" => "all"} = params, _uri, socket) do
+  def handle_params(params, _uri, socket) do
+    params = collection_params(params)
+
     {:noreply,
      socket
      |> assign(:params, params)
-     |> assign(:summary, webhook_summary(socket.assigns.current_owner_scope))}
+     |> assign(
+       :status_counts,
+       Webhooks.status_counts(socket.assigns.current_owner_scope, Webhooks.decode_filter(params))
+     )}
   end
 
-  def handle_params(params, _uri, socket) do
-    summary = webhook_summary(socket.assigns.current_owner_scope)
-
-    if map_size(params) == 0 or map_only_scope?(params) do
-      default = build_default_params(socket.assigns[:current_owner_scope], @default_queue_status)
-      to = AccrueAdmin.DataTableNav.merge_query(socket.assigns.table_path, default)
-
-      if connected?(socket) do
-        {:noreply,
-         socket
-         |> assign(:summary, summary)
-         |> push_patch(to: to)}
-      else
-        {:noreply,
-         socket
-         |> assign(:params, default)
-         |> assign(:summary, summary)}
-      end
-    else
-      {:noreply,
-       socket
-       |> assign(:params, params)
-       |> assign(:summary, summary)}
-    end
+  @doc false
+  def collection_params(params) do
+    Map.update(params, "livemode", @default_mode, fn
+      "false" -> "false"
+      _ -> @default_mode
+    end)
   end
 
   @impl true
@@ -112,11 +100,21 @@ defmodule AccrueAdmin.Live.WebhooksLive do
 
   @impl true
   def handle_event("data_table_filter", params, socket) do
+    options = AccrueAdmin.DataTableNav.filter_patch_options(params)
+
+    filters =
+      params
+      |> Enum.reject(fn {key, _value} ->
+        key in ["_target", "_csrf_token"] or String.starts_with?(key, "_unused_")
+      end)
+      |> Map.new()
+
     {:noreply,
      AccrueAdmin.DataTableNav.patch_with_filters(
        socket,
        socket.assigns.table_path,
-       Map.drop(params, ["_target", "_csrf_token"])
+       filters,
+       options
      )}
   end
 
@@ -180,7 +178,13 @@ defmodule AccrueAdmin.Live.WebhooksLive do
 
     socket
     |> record_bulk_replay(result)
-    |> assign(:summary, webhook_summary(socket.assigns.current_owner_scope))
+    |> assign(
+      :status_counts,
+      Webhooks.status_counts(
+        socket.assigns.current_owner_scope,
+        Webhooks.decode_filter(socket.assigns.params)
+      )
+    )
     |> assign(:bulk_replay_result, bulk_replay_result_rows(result, socket))
     |> push_flash(:info, Copy.webhooks_retry_result(result))
   end
@@ -481,44 +485,7 @@ defmodule AccrueAdmin.Live.WebhooksLive do
       active_organization_name={@active_organization_name}
     >
       <section class="ax-page">
-        <PageHeader.page_header
-          breadcrumb_group="Developer"
-          breadcrumbs={[
-            %{label: Copy.webhooks_index_heading()}
-          ]}
-          title={Copy.webhooks_list_heading()}
-        >
-          <:description>
-            <p class="ax-body"><%= Copy.webhooks_list_subtitle() %></p>
-          </:description>
-
-          <:stat_strip>
-            <StatStrip.stat_strip label="Webhook summary">
-              <:stat label="Received" value={Integer.to_string(@summary.received_count)} />
-              <:stat
-                label="Blocked"
-                value={Integer.to_string(@summary.blocked_count)}
-                tone={if @summary.blocked_count > 0, do: "amber"}
-              />
-              <:stat
-                label="Replayed"
-                value={Integer.to_string(@summary.replayed_count)}
-              />
-            </StatStrip.stat_strip>
-          </:stat_strip>
-
-          <:filter_toolbar>
-            <DataTable.filter_toolbar
-              id="webhooks"
-              filter_fields={webhook_filter_fields(@current_owner_scope)}
-              filter_params={filter_params(@params)}
-              path={@table_path}
-              clear_href={reset_href(@table_path)}
-              clear_visible={!default_view?(@params, @current_owner_scope)}
-              clear_label="Reset filters"
-            />
-          </:filter_toolbar>
-        </PageHeader.page_header>
+        <.page_header {assigns} />
 
         <FlashGroup.flash_group flashes={@flashes} />
 
@@ -530,23 +497,27 @@ defmodule AccrueAdmin.Live.WebhooksLive do
           aria-label="Bulk replay results"
         >
           <h2 class="ax-heading">Delivery results</h2>
-          <ul class="ax-list">
+          <ul class="ax-bulk-replay-results" role="list">
             <li
               :for={item <- @bulk_replay_result}
-              class="ax-body"
+              class="ax-list-row"
               data-delivery-id={item.selected_id}
             >
-              <code><%= item.selected_id %></code>
-              <span><%= item.outcome %></span>
+              <div class="ax-bulk-replay-result-copy">
+                <p class="ax-detail-section-title"><%= item.outcome %></p>
+                <p :if={item.next_step} class="ax-body ax-muted"><%= item.next_step %></p>
+                <IdBadge.id_badge
+                  id={"bulk-replay-result-#{item.selected_id}"}
+                  id_value={item.selected_id}
+                  copy_label="delivery record ID"
+                  label="Copy delivery record ID"
+                  variant="plain"
+                />
+              </div>
               <a :if={item.href} href={item.href} class="ax-link">Open delivery</a>
-              <span :if={item.next_step}><%= item.next_step %></span>
             </li>
           </ul>
         </section>
-
-        <p class="ax-body ax-page-copy" data-role="webhooks-retry-helper">
-          <%= Copy.webhooks_retry_selected_helper() %>
-        </p>
 
         <section
           :if={@pending_bulk_replay}
@@ -562,14 +533,22 @@ defmodule AccrueAdmin.Live.WebhooksLive do
             <%= Copy.webhooks_retry_confirm_question(@pending_bulk_replay.count) %>
           </p>
           <p class="ax-body" data-role="bulk-replay-review-scope">
-            Reviewed for <%= @pending_bulk_replay.scope_label %> ·
+            Reviewed for <%= @pending_bulk_replay.scope_label %>.
             <%= @pending_bulk_replay.eligible_count %> of
-            <%= @pending_bulk_replay.count %> currently eligible
+            <%= @pending_bulk_replay.count %> currently eligible.
           </p>
           <ul class="ax-list" data-role="bulk-replay-reviewed-deliveries">
             <li :for={reviewed <- @pending_bulk_replay.rows} class="ax-body">
-              <code><%= reviewed.selected_id %></code> ·
-              <%= if reviewed.row, do: humanize(reviewed.status), else: "Unavailable in this scope" %>
+              <IdBadge.id_badge
+                id={"bulk-replay-review-#{reviewed.selected_id}"}
+                id_value={reviewed.selected_id}
+                copy_label="delivery record ID"
+                label="Copy delivery record ID"
+                variant="plain"
+              />
+              <span class="ax-body-sm">
+                <%= if reviewed.row, do: Copy.webhook_delivery_status_label(reviewed.status), else: "Unavailable in this scope" %>
+              </span>
             </li>
           </ul>
           <div class="ax-page-header">
@@ -609,51 +588,46 @@ defmodule AccrueAdmin.Live.WebhooksLive do
         <.live_component
           module={DataTable}
           id="webhooks"
-          query_module={Webhooks}
+          query_module={assigns[:storybook_query_module] || Webhooks}
           current_owner_scope={@current_owner_scope}
           path={@table_path}
           params={@params}
           list_id="webhooks"
-          list_state={list_state(@params)}
-          empty_reason={empty_reason(@params, @summary)}
+          list_state={list_state(@params, @status_counts)}
+          empty_reason={empty_reason(@params, @status_counts)}
           loading_fixture={phase197_loading_fixture?(@params)}
           loading_label={list_state_copy(:loading).heading}
           render_filter_toolbar={false}
           clear_href={reset_href(@table_path)}
-          empty_action_href={if queue_active?(@params), do: clear_all_href(@params, @table_path), else: reset_href(@table_path)}
-          empty_action_label={if queue_active?(@params), do: "View all deliveries", else: "Reset filters"}
+          empty_action_href={empty_action_href(@table_path, @params, @status_counts)}
+          empty_action_label={empty_action_label(@params, @status_counts)}
           selectable={true}
           row_label={{"delivery", "deliveries"}}
           bulk_action_label={Copy.webhooks_retry_selected_label()}
           bulk_action_event="retry_selected"
           columns={[
-            %{label: "Webhook", render: &webhook_link(&1, @admin_mount_path, @current_owner_scope, :table)},
-            %{id: :type, label: "Type"},
-            %{label: "Status", render: &status_summary/1},
-            %{label: "Endpoint", render: &endpoint_summary/1},
-            %{label: "Received", render: fn row -> received_summary(row, :table) end}
+            %{label: "Event", render: &webhook_link(&1, @admin_mount_path, @current_owner_scope, @params, :table)},
+            %{label: "Status", width: 20, render: &status_summary/1},
+            %{label: "Endpoint", width: 18, render: &endpoint_summary/1},
+            %{label: "Received", width: 24, render: fn row -> received_summary(row, :table) end}
           ]}
-          card_title={&webhook_link(&1, @admin_mount_path, @current_owner_scope, :card)}
+          card_title={&webhook_link(&1, @admin_mount_path, @current_owner_scope, @params, :card)}
           card_fields={[
             %{label: "Status", render: &status_summary/1},
             %{label: "Endpoint", render: &endpoint_summary/1},
             %{label: "Received", render: fn row -> received_summary(row, :card) end}
           ]}
-          filter_fields={webhook_filter_fields(@current_owner_scope)}
-          empty_title={empty_title(@params, @summary)}
-          empty_copy={empty_copy(@params, @summary)}
-          filtered_empty_title={empty_title(@params, @summary)}
-          filtered_empty_copy={empty_copy(@params, @summary)}
+          filter_fields={webhook_filter_fields(@current_owner_scope, @params, @status_counts, assigns[:storybook_event_types])}
+          empty_title={empty_title(@params, @status_counts)}
+          empty_copy={empty_copy(@params, @status_counts)}
+          filtered_empty_title={empty_title(@params, @status_counts)}
+          filtered_empty_copy={empty_copy(@params, @status_counts)}
           table_caption={Copy.webhooks_index_table_caption()}
         >
           <:list_status :let={status}>
-            <FilterChipBar.filter_chip_bar
-              items={work_queue_chips(@params, @table_path)}
-              label="Webhook view"
-              compact={true}
-              result_count={status.visible_count}
-              result_label={Copy.webhooks_list_result_label_pair()}
-              clear_all_label={Copy.data_table_clear_filters_label()}
+            <FilterChipBar.result_count
+              count={status.result_count}
+              labels={Copy.webhooks_list_result_label_pair()}
             />
           </:list_status>
         </.live_component>
@@ -677,117 +651,71 @@ defmodule AccrueAdmin.Live.WebhooksLive do
 
   # Status filter options carry their live count in the label and disable zero-count
   # statuses (the active value is never disabled — handled in DataTable.filter_input/1).
-  defp webhook_filter_fields(owner_scope) do
+  defp webhook_filter_fields(owner_scope, params, counts, event_types) do
     [
+      %{
+        id: :type,
+        label: "Event type",
+        type: :datalist,
+        grow: true,
+        placeholder: "e.g. invoice.payment_failed",
+        options:
+          event_types ||
+            Webhooks.distinct_types(
+              owner_scope,
+              Map.take(Webhooks.decode_filter(params), [:livemode])
+            )
+      },
       %{
         id: :status,
         label: "Status",
         type: :select,
-        all_label: "All statuses",
-        options: status_filter_options(owner_scope)
-      },
-      %{
-        id: :type,
-        label: "Type",
-        type: :datalist,
-        options: Webhooks.distinct_types(owner_scope)
+        all_label: counted_label("All statuses", Enum.sum(Map.values(counts))),
+        options: status_filter_options(counts)
       },
       %{
         id: :livemode,
-        label: "Live mode",
+        label: "Mode",
         type: :segmented,
-        options: [{"", "All"}, {"true", "Live"}, {"false", "Test"}]
+        secondary: true,
+        options: [{"true", "Live"}, {"false", "Test"}]
       }
     ]
   end
 
-  defp status_filter_options(owner_scope) do
-    counts = Webhooks.status_counts(owner_scope)
+  defp status_filter_options(counts) do
+    replay_count = Map.get(counts, :failed, 0) + Map.get(counts, :dead, 0)
 
-    Enum.map(WebhookEvent.statuses(), fn status ->
-      count = Map.get(counts, status, 0)
+    statuses =
+      Enum.map(WebhookEvent.statuses(), fn status ->
+        status_option(
+          Atom.to_string(status),
+          Copy.webhook_delivery_status_label(status),
+          Map.get(counts, status, 0)
+        )
+      end)
 
-      %{
-        value: Atom.to_string(status),
-        label: "#{humanize(status)} (#{count})",
-        disabled: count == 0
-      }
-    end)
+    statuses ++
+      [status_option(@replay_status_filter, "Failed or retries exhausted", replay_count)]
   end
 
-  defp webhook_summary(owner_scope) do
-    %{
-      received_count: Webhooks.count(owner_scope),
-      blocked_count: Webhooks.count(owner_scope, %{status: [:failed, :dead]}),
-      dead_count: Webhooks.count(owner_scope, %{status: :dead}),
-      replayed_count: Webhooks.count(owner_scope, %{status: :replayed}),
-      livemode_count: Webhooks.count(owner_scope, %{livemode: true})
-    }
-  end
+  defp status_option(value, label, count),
+    do: %{value: value, label: counted_label(label, count), disabled: count == 0}
+
+  defp counted_label(label, 0), do: label
+  defp counted_label(label, count), do: "#{label} (#{count})"
 
   defp filter_params(params) do
     params
+    |> collection_params()
     |> Webhooks.decode_filter()
     |> Webhooks.encode_filter()
     |> Map.new(fn {key, value} -> {to_string(key), to_string(value)} end)
   end
 
-  defp work_queue_chips(params, table_path) do
-    queue_active = Map.get(params, "status") == @default_queue_status
-    all_active = Map.get(params, "view") == "all"
-    clear_href = clear_all_href(params, table_path)
-
-    filter_chips =
-      params
-      |> filter_params()
-      |> Enum.reject(fn {key, _value} -> key == "status" and queue_active end)
-      |> Enum.map(fn {key, value} ->
-        %{
-          id: String.to_atom(key),
-          label: filter_chip_label(key),
-          value: filter_chip_value(key, value),
-          tone: :slate,
-          active: true,
-          remove_href: AccrueAdmin.DataTableNav.merge_query(table_path, %{key => nil})
-        }
-      end)
-
-    [
-      %{
-        id: :status_queue,
-        label: Copy.webhooks_list_default_lens_label(),
-        tone: :cobalt,
-        active: queue_active,
-        remove_href: if(queue_active, do: clear_href)
-      },
-      %{
-        id: :view_all,
-        label: Copy.webhooks_list_all_lens_label(),
-        tone: :slate,
-        active: queue_active or all_active,
-        href: if(queue_active, do: clear_href)
-      }
-    ] ++ filter_chips
-  end
-
-  defp filter_chip_label("status"), do: "Status"
-  defp filter_chip_label("type"), do: "Type"
-  defp filter_chip_label("livemode"), do: "Live mode"
-  defp filter_chip_label(key), do: humanize(key)
-
-  defp filter_chip_value("status", value) when is_binary(value) do
-    value
-    |> String.split(",", trim: true)
-    |> Enum.map_join(", ", &humanize/1)
-  end
-
-  defp filter_chip_value("livemode", "true"), do: "Live"
-  defp filter_chip_value("livemode", "false"), do: "Test"
-  defp filter_chip_value(_key, value), do: value
-
-  defp clear_all_href(_params, table_path) do
+  defp reset_href(table_path) do
     AccrueAdmin.DataTableNav.merge_query(table_path, %{
-      "view" => "all",
+      "view" => nil,
       "type" => nil,
       "status" => nil,
       "livemode" => nil,
@@ -796,15 +724,30 @@ defmodule AccrueAdmin.Live.WebhooksLive do
     })
   end
 
-  defp filter_active?(params), do: filter_params(params) != %{}
+  defp filter_active?(params), do: filter_params(params) != %{"livemode" => @default_mode}
 
-  defp reset_href(table_path), do: table_path
+  defp empty_action_href(path, params, counts) do
+    path = reset_href(path)
 
-  defp default_view?(params, scope),
-    do: params == build_default_params(scope, @default_queue_status)
+    if first_run_empty?(params, counts) and params["livemode"] == @default_mode,
+      do: AccrueAdmin.DataTableNav.merge_query(path, %{"livemode" => "false"}),
+      else: path
+  end
 
-  defp list_state(params) do
-    if phase197_loading_fixture?(params), do: "loading-skeleton", else: nil
+  defp empty_action_label(params, counts) do
+    cond do
+      not first_run_empty?(params, counts) -> "Reset filters"
+      params["livemode"] == @default_mode -> "View test deliveries"
+      true -> "View live deliveries"
+    end
+  end
+
+  defp list_state(params, counts) do
+    cond do
+      phase197_loading_fixture?(params) -> "loading-skeleton"
+      first_run_empty?(params, counts) -> "first-run-empty"
+      true -> nil
+    end
   end
 
   defp empty_reason(params, summary) do
@@ -817,15 +760,7 @@ defmodule AccrueAdmin.Live.WebhooksLive do
     end
   end
 
-  defp build_default_params(%{mode: :organization, organization_slug: slug}, status)
-       when is_binary(slug) do
-    %{"status" => status, "org" => slug}
-  end
-
-  defp build_default_params(_scope, status), do: %{"status" => status}
-
-  defp queue_active?(params),
-    do: Map.get(params, "status") == @default_queue_status and Map.get(params, "view") != "all"
+  defp queue_active?(params), do: Map.get(params, "status") == @replay_status_filter
 
   defp empty_title(params, summary) do
     params
@@ -852,9 +787,8 @@ defmodule AccrueAdmin.Live.WebhooksLive do
 
   defp list_state_copy(state), do: Copy.resource_state_copy(:webhooks, state)
 
-  defp first_run_empty?(params, summary),
-    do:
-      Map.get(params, "view") == "all" and summary.received_count == 0 and !filter_active?(params)
+  defp first_run_empty?(params, counts),
+    do: map_size(counts) == 0 and Map.drop(filter_params(params), ["livemode"]) == %{}
 
   defp phase197_loading_fixture?(params) do
     Application.get_env(:accrue_admin, :env) == :test and
@@ -918,41 +852,72 @@ defmodule AccrueAdmin.Live.WebhooksLive do
     assign(socket, :flashes, [%{kind: kind, message: message} | socket.assigns.flashes])
   end
 
-  defp webhook_link(row, mount_path, owner_scope, presentation) do
-    label = row.processor_event_id || row.id
+  defp webhook_link(row, mount_path, owner_scope, params, presentation) do
+    {id_value, id_kind} = webhook_identifier(row)
+
+    return_path =
+      ScopedPath.build(
+        mount_path,
+        "/webhooks",
+        owner_scope,
+        Map.take(params, ~w(view type status livemode))
+      )
 
     assigns = %{
-      href: scoped_path(mount_path, "/webhooks/#{row.id}", owner_scope),
-      label: humanize(row.type),
+      href:
+        ScopedPath.build(mount_path, "/webhooks/#{row.id}", owner_scope, %{
+          "return_to" => return_path
+        }),
+      label: row.type,
+      link_label: "View webhook delivery: #{row.type}",
       badge_id:
         "ax-id-badge-webhook-event-#{row.id}#{if presentation == :card, do: "-card", else: ""}",
-      id_value: to_string(label)
+      id_value: to_string(id_value),
+      id_kind: id_kind
     }
 
     ~H"""
     <DataTable.identity_cell label={@label}>
-      <:primary><.link href={@href} class="ax-link"><%= @label %></.link></:primary>
-      <:secondary><IdBadge.id_badge id={@badge_id} id_value={@id_value} label="Copy webhook event ID" copy_label="webhook event ID" /></:secondary>
+      <:primary><.link href={@href} class="ax-link" aria-label={@link_label}><%= @label %></.link></:primary>
+      <:secondary>
+        <span :if={@id_kind == "Webhook record ID"} class="ax-label">Delivery ID</span>
+        <IdBadge.id_badge
+          id={@badge_id}
+          id_value={@id_value}
+          label={"Copy " <> @id_kind}
+          copy_label={@id_kind}
+          variant="plain"
+        />
+      </:secondary>
     </DataTable.identity_cell>
     """
   end
 
-  defp status_summary(row) do
-    text = humanize(row.status) |> Phoenix.HTML.html_escape() |> Phoenix.HTML.safe_to_string()
-    Phoenix.HTML.raw(~s(<span class="ax-body">#{text}</span>))
+  defp webhook_identifier(%{processor_event_id: event_id, processor: processor})
+       when is_binary(event_id) and event_id != "" do
+    kind = if processor == "stripe", do: "Stripe event ID", else: "Processor event ID"
+    {event_id, kind}
   end
 
+  defp webhook_identifier(row), do: {row.id, "Webhook record ID"}
+
+  defp status_summary(row), do: Copy.webhook_delivery_status_label(row.status)
+
   defp endpoint_summary(row) do
-    text = "#{humanize(row.endpoint)} · #{mode_label(row.livemode)}"
-    escaped = text |> Phoenix.HTML.html_escape() |> Phoenix.HTML.safe_to_string()
-    Phoenix.HTML.raw(~s(<span class="ax-body">#{escaped}</span>))
+    assigns = %{webhook: row}
+
+    ~H"""
+    <AccrueAdmin.Components.WebhookEndpoint.endpoint webhook={@webhook} />
+    """
+    |> Phoenix.HTML.Safe.to_iodata()
+    |> Phoenix.HTML.raw()
   end
 
   defp received_summary(%{received_at: %DateTime{} = value} = row, surface) do
     assigns = %{value: value, id: "webhook-#{surface}-received-#{row.id}"}
 
     ~H"""
-    <Timestamp.timestamp value={@value} id={@id} />
+    <Timestamp.timestamp value={@value} id={@id} show_zone={false} />
     """
     |> Phoenix.HTML.Safe.to_iodata()
     |> IO.iodata_to_binary()
@@ -960,18 +925,6 @@ defmodule AccrueAdmin.Live.WebhooksLive do
   end
 
   defp received_summary(_row, _surface), do: "Unknown"
-
-  defp mode_label(true), do: "live"
-  defp mode_label(false), do: "test"
-
-  defp humanize(value) when is_atom(value), do: value |> Atom.to_string() |> humanize()
-
-  defp humanize(value) when is_binary(value) do
-    value
-    |> String.replace("_", " ")
-    |> String.split()
-    |> Enum.map_join(" ", &String.capitalize/1)
-  end
 
   defp admin_path(admin, suffix), do: (admin["mount_path"] || "/billing") <> suffix
 
@@ -982,11 +935,31 @@ defmodule AccrueAdmin.Live.WebhooksLive do
 
   defp scoped_path(mount_path, suffix, _owner_scope), do: mount_path <> suffix
 
-  defp map_only_scope?(params) do
-    params != %{} and Map.keys(params) -- ["org"] == []
-  end
-
   defp default_brand do
     %{app_name: "Billing", logo_url: nil, accent_hex: "#5D79F6", accent_contrast_hex: "#FAFBFC"}
+  end
+
+  @doc false
+  def page_header(assigns) do
+    ~H"""
+    <PageHeader.page_header
+      title={Copy.webhooks_list_heading()}
+    >
+
+      <:filter_toolbar>
+        <DataTable.filter_toolbar
+          static_preview?={assigns[:storybook_header_preview?] == true}
+          id="webhooks"
+          filter_fields={webhook_filter_fields(@current_owner_scope, @params, @status_counts, assigns[:storybook_event_types])}
+          filter_params={filter_params(@params)}
+          filters_open={@params["livemode"] == "false"}
+          path={@table_path}
+          clear_href={reset_href(@table_path)}
+          clear_visible={filter_active?(@params)}
+          clear_label="Reset filters"
+        />
+      </:filter_toolbar>
+    </PageHeader.page_header>
+    """
   end
 end

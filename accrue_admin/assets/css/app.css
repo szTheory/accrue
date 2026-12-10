@@ -18,6 +18,125 @@
   src: url("geist-mono-vf.woff2") format("woff2");
 }
 
+/* The selected Admin profile opts into this package-owned interface face. */
+@font-face {
+  font-family: "Public Sans";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("PublicSans-normal-400-700.woff2?v=45ac3f4b61c187a0e3d9e6ba1198df6a") format("woff2");
+}
+@font-face {
+  font-family: "Besley";
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url("Besley-normal-400-900.woff2?v=1bfcd48a3387bd13ad0ccc0ee1ef3407") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("IBMPlexMono-normal-400.woff2?v=814fe1615d4dbc7bbd92d26a6bda0905") format("woff2");
+}
+
+html.accrue-admin[data-admin-profile="accrue"] {
+  --ax-font-sans: "Public Sans", "Hiragino Kaku Gothic ProN", "Apple Color Emoji", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ax-font-display: "Besley", Georgia, "Times New Roman", serif;
+  --ax-font-mono: "IBM Plex Mono", "SFMono-Regular", "SF Mono", Consolas, "Liberation Mono", monospace;
+  --ax-type-label-font: 600 var(--ax-type-xs)/var(--ax-leading-normal) var(--ax-font-sans);
+  --ax-type-title-font: 600 var(--ax-type-lg)/var(--ax-leading-tight) var(--ax-font-display);
+  --ax-type-title-lg-font: 600 var(--ax-type-xl)/var(--ax-leading-tight) var(--ax-font-display);
+  --ax-type-heading-font: 600 var(--ax-type-2xl)/var(--ax-leading-tight) var(--ax-font-display);
+  --ax-type-display-font: 600 var(--ax-type-3xl)/var(--ax-leading-tight) var(--ax-font-display);
+  --ax-type-metric-font: 400 var(--ax-type-2xl)/var(--ax-leading-tight) var(--ax-font-mono);
+}
+
+/* Phoenix Storybook renders Admin screens and patterns inside a sandbox. */
+.psb-sandbox.accrue-admin :is(.ax-shell, .ax-storybook-preview-surface)[data-admin-profile="accrue"] {
+  --ax-font-sans: "Public Sans", "Hiragino Kaku Gothic ProN", "Apple Color Emoji", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ax-font-display: "Besley", Georgia, "Times New Roman", serif;
+  --ax-font-mono: "IBM Plex Mono", "SFMono-Regular", "SF Mono", Consolas, "Liberation Mono", monospace;
+  --ax-type-label-font: 600 var(--ax-type-xs)/var(--ax-leading-normal) var(--ax-font-sans);
+  --ax-type-title-font: 600 var(--ax-type-lg)/var(--ax-leading-tight) var(--ax-font-display);
+  --ax-type-title-lg-font: 600 var(--ax-type-xl)/var(--ax-leading-tight) var(--ax-font-display);
+  --ax-type-heading-font: 600 var(--ax-type-2xl)/var(--ax-leading-tight) var(--ax-font-display);
+  --ax-type-display-font: 600 var(--ax-type-3xl)/var(--ax-leading-tight) var(--ax-font-display);
+  --ax-type-metric-font: 400 var(--ax-type-2xl)/var(--ax-leading-tight) var(--ax-font-mono);
+  background-color: var(--ax-base);
+  color: var(--ax-primary);
+  font-family: var(--ax-font-sans);
+}
+
+.psb-sandbox.accrue-admin :is(.ax-shell, .ax-storybook-preview-surface)[data-admin-profile="accrue"] :is(.ax-display, .ax-heading) {
+  /* ax-type-exception: apply the selected brand display face to Storybook heading roles. */
+  font-family: var(--ax-font-display);
+}
+
+.psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"] .ax-money,
+.psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"] [data-ax-zone="kpi-cluster"] .ax-kpi-value,
+.psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"] [data-ax-currency-pair] .ax-kpi-value {
+  /* ax-type-exception: tabular figures align monetary and KPI values in Storybook. */
+  font-family: var(--ax-font-mono);
+  font-weight: 400;
+}
+
+/* ax-type-exception: bind the selected brand's display face to semantic heading roles. */
+html.accrue-admin[data-admin-profile="accrue"] .ax-display,
+html.accrue-admin[data-admin-profile="accrue"] .ax-heading {
+  font-family: var(--ax-font-display);
+}
+
+/* ax-type-exception: bind identifier and currency roles to the selected brand's mono face. */
+html.accrue-admin[data-admin-profile="accrue"] .ax-money,
+html.accrue-admin[data-admin-profile="accrue"] [data-ax-zone="kpi-cluster"] .ax-kpi-value,
+html.accrue-admin[data-admin-profile="accrue"] [data-ax-currency-pair] .ax-kpi-value {
+  font-family: var(--ax-font-mono);
+  font-weight: 400;
+}
+
+/* Brandbook v2's Admin roles apply equally to mounted pages and Accrue's
+   Storybook content. Host/unset-profile surfaces keep their existing tokens. */
+html.accrue-admin[data-admin-profile="accrue"],
+.psb-sandbox.accrue-admin {
+  --ax-type-xs: 0.6875rem;
+  --ax-type-md: 0.875rem;
+  --ax-type-lg: 0.9375rem;
+  --ax-leading-normal: 1.4285714286;
+  --ax-radius-sm: 6px;
+  --ax-radius-md: 6px;
+  --ax-radius-lg: 6px;
+  --ax-shadow-sm: none;
+}
+
+html.accrue-admin[data-admin-profile="accrue"] body.accrue-admin-shell,
+.psb-sandbox.accrue-admin {
+  font-size: var(--ax-type-md); /* ax-type-exception: selected profile's 14/20 Admin text role. */
+  line-height: var(--ax-leading-normal);
+}
+
+html.accrue-admin[data-admin-profile="accrue"] :is(.ax-summary-title, .ax-page-header h1),
+.psb-sandbox.accrue-admin :is(.ax-summary-title, .ax-page-header h1) {
+  font: 600 1.75rem/2.125rem var(--ax-font-display); /* ax-type-exception: brandbook's 28/34 Admin page-title role. */
+  letter-spacing: normal;
+  color: var(--ax-primary);
+  width: fit-content;
+  max-width: 100%;
+  padding-bottom: var(--ax-space-sm);
+  border-bottom: 3px double var(--ax-brand-closing-line);
+}
+
+html.accrue-admin[data-admin-profile="accrue"] .ax-detail-section-title,
+.psb-sandbox.accrue-admin .ax-detail-section-title {
+  font: 600 var(--ax-type-lg)/1.25rem var(--ax-font-sans); /* ax-type-exception: brandbook's 15/20 section-title role. */
+}
+
+html.accrue-admin[data-admin-profile="accrue"] .ax-display,
+.psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"] .ax-display {
+  font-size: var(--ax-type-2xl); /* ax-type-exception: keep the selected Event page title at the approved 28px role on narrow screens. */
+}
+
 /* === AX BREAKPOINT REGISTRY ===
    CSS @media cannot read var(), so values live here as documented constants.
    Every @media below carries an inline token comment so it is grep-able.
@@ -36,7 +155,8 @@ body {
   min-height: 100%;
 }
 
-html.accrue-admin {
+html.accrue-admin,
+.psb-sandbox.accrue-admin {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   /* Tabular figures everywhere — this is a data tool; numbers must align across
@@ -46,6 +166,18 @@ html.accrue-admin {
      gradient on top). Without this the page has no solid background-color, which
      breaks contrast tooling and risks a flash of the wrong base. */
   background-color: var(--ax-base);
+}
+
+/* PhoenixStorybook owns this sandbox class; give its preview the same root
+   typography and semantic surface that the admin layout gives the page body. */
+.psb-sandbox.accrue-admin {
+  /* Let Phoenix Storybook own the canvas; branded surfaces belong to the Admin
+     preview rendered inside this sandbox. */
+  background-color: transparent;
+  color: var(--ax-primary);
+  font-family: var(--ax-font-sans);
+  font-size: var(--ax-type-md); /* ax-type-exception: the Storybook sandbox root restates the admin layout body type so previews render with production sizing. */
+  line-height: var(--ax-leading-normal);
 }
 
 /* Inline icon primitive (AccrueAdmin.Components.Icon): inherits color via
@@ -138,6 +270,13 @@ body {
   transition: background var(--ax-theme-transition), color var(--ax-theme-transition);
 }
 
+/* Keep the legacy decorative body gradients out of the Accrue profile backdrop
+   so browser-measured text contrast uses the selected palette base in every theme. */
+html.accrue-admin[data-admin-profile="accrue"] body.accrue-admin-shell {
+  background-color: var(--ax-base);
+  background-image: none;
+}
+
 .hidden {
   display: none !important;
 }
@@ -151,12 +290,111 @@ button {
   font: inherit;
 }
 
+.ax-shell-host {
+  width: 100%;
+  min-width: 0;
+  container-name: ax-shell-host;
+  container-type: inline-size;
+}
+
 .ax-shell {
   display: grid;
   min-height: 100vh;
   grid-template-columns: 1fr;
   min-width: 0;
   width: 100%;
+}
+
+.ax-flow-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ax-flow-step {
+  min-width: 0;
+}
+
+.ax-flow-step-heading {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ax-space-sm);
+}
+
+.ax-flow-step-heading h2 {
+  margin: 0;
+}
+
+.ax-flow-step-number {
+  flex: none;
+  min-width: 1.25rem;
+  color: var(--ax-muted);
+  font: var(--ax-type-code-font);
+}
+
+#psb-story-live :is([data-flow-step], [data-flow-alternative]) {
+  scroll-margin-block-start: 5rem;
+}
+
+@media (max-width: 48rem) {
+  #psb-story-live :is([data-flow-step], [data-flow-alternative]) {
+    scroll-margin-block-start: 8rem;
+  }
+}
+
+.psb-sandbox.accrue-admin .ax-storybook-preview-surface {
+  min-inline-size: 0;
+  padding: clamp(var(--ax-space-sm), 4vw, var(--ax-space-lg));
+  background-color: var(--ax-base);
+}
+
+.psb-sandbox.accrue-admin:has(> .ax-storybook-preview-full),
+#psb-playground [id$="-playground-preview"]:has(.ax-storybook-preview-full),
+.psb-sandbox.accrue-admin .ax-storybook-preview-full {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.ax-storybook-preview {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--ax-border);
+  border-radius: var(--ax-radius-md);
+  background: var(--ax-base);
+}
+
+.ax-storybook-preview-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ax-space-xs) var(--ax-space-md);
+  margin: 0;
+  padding: var(--ax-space-sm) var(--ax-space-md);
+  border-bottom: 1px solid var(--ax-border);
+  background: var(--ax-elevated);
+  font: var(--ax-type-body-sm-font);
+}
+
+.ax-storybook-preview-caption strong {
+  color: var(--ax-primary);
+  /* ax-type-exception: semibold lead-in keeps preview captions readable at body size. */
+  font-weight: 600;
+}
+
+.ax-storybook-preview-caption span {
+  color: var(--ax-muted);
+}
+
+/* Phoenix Storybook's iframe autosizer uses an inline onload handler, which the Admin CSP blocks.
+   Give the isolated overlay preview a stable canvas height so its fixed backdrop and panel render. */
+.psb-variation-block iframe[data-overlay-preview="true"] {
+  height: 38rem !important;
+}
+
+.ax-storybook-preview [data-catalog-production-renderer] {
+  min-width: 0;
 }
 
 .ax-dev-toolbar,
@@ -627,11 +865,16 @@ button {
 }
 
 .ax-sidebar {
+  --ax-sidebar-label-inset: var(--ax-space-sm);
   display: none;
   padding: var(--ax-space-xl);
   border-right: 1px solid var(--ax-border);
-  background: color-mix(in srgb, var(--ax-elevated) 92%, var(--ax-sunken));
   color: var(--ax-primary);
+}
+
+.ax-sidebar,
+.psb-sandbox.accrue-admin .ax-storybook-preview-sidebar {
+  background-color: color-mix(in srgb, var(--ax-elevated) 92%, var(--ax-sunken));
 }
 
 .ax-sidebar-brand,
@@ -653,61 +896,118 @@ button {
   width: 100%;
 }
 
-.ax-active-org-banner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--ax-space-sm);
-  padding: var(--ax-space-sm) var(--ax-space-lg);
-  border-bottom: 1px solid var(--ax-border);
-  background: color-mix(in srgb, var(--ax-accent) 12%, var(--ax-elevated));
-  color: var(--ax-primary);
+.ax-active-organization {
+  display: grid;
+  gap: var(--ax-space-2xs);
+  margin-block-end: var(--ax-space-md);
+}
+
+.ax-active-org-label {
+  color: var(--ax-muted);
+  font: var(--ax-type-label-sm-font);
 }
 
 .ax-active-org-name {
-  /* ax-type-exception: component-local typography is documented until this selector is migrated to a composed role utility in markup. */
-  font-weight: 600;
+  color: var(--ax-primary);
+  font: var(--ax-type-label-font);
   min-inline-size: 0;
-  max-inline-size: 100%;
   overflow-wrap: anywhere;
-}
-
-.ax-connection-state {
-  display: flex;
-  align-items: center;
-  gap: var(--ax-space-sm);
-  margin: var(--ax-space-sm) var(--ax-space-lg) 0;
-  padding: var(--ax-space-sm) var(--ax-space-md);
-  border: 1px solid var(--ax-status-info-border);
-  border-radius: var(--ax-radius-sm);
-  background: var(--ax-status-info-bg);
-  color: var(--ax-status-info-text);
-  font: var(--ax-type-body-sm-font);
-}
-
-.ax-connection-state[hidden] {
-  display: none;
-}
-
-.ax-connection-state[data-connection-state="disconnected"] {
-  border-color: var(--ax-status-warning-border);
-  background: var(--ax-status-warning-bg);
-  color: var(--ax-status-warning-text);
-}
-
-.ax-connection-state[data-connection-state="restored"] {
-  border-color: var(--ax-status-info-border);
-  background: var(--ax-status-info-bg);
-  color: var(--ax-status-info-text);
-}
-
-.ax-connection-state .ax-status-dot {
-  flex: none;
 }
 
 .ax-sidebar-brand {
   align-items: center;
   margin-bottom: var(--ax-space-xl);
+}
+
+.ax-sidebar-preferences {
+  --ax-sidebar-preference-height: 1.5rem;
+  display: grid;
+  gap: var(--ax-space-2xs);
+  margin-block-end: var(--ax-space-lg);
+}
+
+.ax-sidebar-preferences :is(.ax-theme-picker, .ax-time-preference) {
+  display: grid;
+  min-block-size: 0;
+  gap: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ax-sidebar-preferences .ax-theme-picker {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.ax-sidebar-preferences .ax-time-preference {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ax-sidebar-preferences :is(.ax-theme-picker-option, .ax-segmented-option) {
+  display: flex;
+  justify-content: center;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  min-block-size: var(--ax-sidebar-preference-height);
+  gap: var(--ax-space-2xs);
+  padding: var(--ax-space-2xs);
+  border-radius: var(--ax-radius-sm);
+  font: var(--ax-type-label-sm-font);
+  /* ax-type-exception: Compact icon labels fit within the three-segment sidebar track. */
+  font-size: 0.625rem;
+  text-transform: uppercase;
+}
+
+.ax-sidebar-preferences :is(.ax-theme-picker-option, .ax-segmented-option) .ax-icon {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+}
+
+.ax-sidebar-preferences .ax-theme-picker-option-active,
+.ax-sidebar-preferences .ax-time-preference input:checked + .ax-segmented-option {
+  background: var(--ax-interactive-selected);
+  color: var(--ax-primary);
+  box-shadow: none;
+}
+
+.ax-sidebar-preferences .ax-theme-picker-option:not(.ax-theme-picker-option-active):hover,
+.ax-sidebar-preferences .ax-time-preference input:not(:checked) + .ax-segmented-option:hover {
+  background: transparent;
+  color: var(--ax-primary);
+}
+
+.ax-sidebar-specimen:has(> .ax-storybook-preview-sidebar) {
+  min-block-size: 0;
+}
+
+.psb-sandbox.accrue-admin .ax-sidebar-specimen > .ax-storybook-preview-sidebar {
+  padding: var(--ax-space-xl);
+}
+
+.ax-sidebar-specimen .ax-storybook-preview-sidebar .ax-sidebar-preferences {
+  margin-block-end: 0;
+}
+
+@media (pointer: coarse) {
+  .ax-sidebar-preferences {
+    --ax-sidebar-preference-height: 2.75rem;
+  }
+}
+
+.ax-sidebar-mobile-close {
+  display: none;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid var(--ax-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ax-primary);
+  font-size: 1.5rem; /* ax-type-exception: the close glyph uses an icon scale rather than a text role. */
+  cursor: pointer;
 }
 
 .ax-sidebar-mark {
@@ -747,6 +1047,98 @@ button {
   display: block;
 }
 
+/* Accrue's profile uses the compact symbol in the mobile navigation drawer. */
+.ax-sidebar-brand > picture {
+  display: contents;
+}
+
+.ax-sidebar-brand > picture > source {
+  /* Image source descriptors do not occupy a slot in the brand's flex row. */
+  display: none;
+}
+
+.ax-sidebar-brand:has(.ax-sidebar-logo-profile) {
+  padding-inline-start: var(--ax-sidebar-label-inset);
+}
+
+html.accrue-admin[data-admin-profile="accrue"] .ax-sidebar-logo-profile {
+  display: block;
+  width: 2rem;
+  height: 2rem;
+  object-fit: contain;
+}
+
+.psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"] .ax-sidebar-logo-profile {
+  display: block;
+  width: 2rem;
+  height: 2rem;
+  object-fit: contain;
+}
+
+html.accrue-admin[data-admin-profile="accrue"] .ax-sidebar-logo-profile-dark {
+  display: none;
+}
+
+.psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"] .ax-sidebar-logo-profile-dark {
+  display: none;
+}
+
+html.accrue-admin[data-admin-profile="accrue"][data-theme="light"] .ax-sidebar-logo-profile-light,
+html.accrue-admin[data-admin-profile="accrue"][data-theme="system"] .ax-sidebar-logo-profile-light {
+  display: block;
+}
+
+.psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"][data-theme="light"] .ax-sidebar-logo-profile-light,
+.psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"][data-theme="system"] .ax-sidebar-logo-profile-light {
+  display: block;
+}
+
+html.accrue-admin[data-admin-profile="accrue"][data-theme="light"] .ax-sidebar-logo-profile-dark {
+  display: none;
+}
+
+.psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"][data-theme="light"] .ax-sidebar-logo-profile-dark {
+  display: none;
+}
+
+html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] .ax-sidebar-logo-profile-light {
+  display: none;
+}
+
+.psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"][data-theme="dark"] .ax-sidebar-logo-profile-light,
+.psb-sandbox.accrue-admin.ax-theme-dark-shim .ax-shell[data-admin-profile="accrue"] .ax-sidebar-logo-profile-light,
+html.psb[class~="psb:dark"] .psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"] .ax-sidebar-logo-profile-light {
+  display: none;
+}
+
+html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] .ax-sidebar-logo-profile-dark {
+  display: block;
+}
+
+.psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"][data-theme="dark"] .ax-sidebar-logo-profile-dark,
+.psb-sandbox.accrue-admin.ax-theme-dark-shim .ax-shell[data-admin-profile="accrue"] .ax-sidebar-logo-profile-dark,
+html.psb[class~="psb:dark"] .psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"] .ax-sidebar-logo-profile-dark {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  html.accrue-admin[data-admin-profile="accrue"][data-theme="system"] .ax-sidebar-logo-profile-light {
+    display: none;
+  }
+
+  html.accrue-admin[data-admin-profile="accrue"][data-theme="system"] .ax-sidebar-logo-profile-dark {
+    display: block;
+  }
+
+  .psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"][data-theme="system"] .ax-sidebar-logo-profile-light {
+    display: none;
+  }
+
+  .psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"][data-theme="system"] .ax-sidebar-logo-profile-dark {
+    display: block;
+  }
+}
+
 .ax-sidebar-name,
 .ax-heading,
 .ax-display,
@@ -766,7 +1158,7 @@ button {
 .ax-display,
 .ax-kpi-value {
   /* ax-type-exception: component-local typography is documented until this selector is migrated to a composed role utility in markup. */
-  font-size: 1.5rem;
+  font-size: var(--ax-type-xl);
   line-height: var(--ax-leading-tight);
   min-width: 0;
   width: 100%;
@@ -789,16 +1181,23 @@ button {
 
 .ax-sidebar-group-label {
   /* ax-type-exception: component-local typography is documented until this selector is migrated to a composed role utility in markup. */
-  display: flex;
-  align-items: center;
-  gap: var(--ax-space-xs);
   margin: 0 0 var(--ax-space-xs);
-  padding: 0 var(--ax-space-sm);
+  padding: 0 var(--ax-sidebar-label-inset);
   color: var(--ax-muted);
   font-size: var(--ax-type-xs);
   font-weight: 700;
   letter-spacing: var(--ax-tracking-caps);
   text-transform: uppercase;
+}
+
+html.accrue-admin[data-admin-profile="accrue"] .ax-sidebar {
+  --ax-sidebar-label-inset: var(--ax-space-xs);
+}
+
+/* ax-type-exception: align profile group labels with the shared semibold interface-label tier. */
+html.accrue-admin[data-admin-profile="accrue"] .ax-sidebar-group-label {
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .ax-sidebar-link,
@@ -820,6 +1219,10 @@ button {
   text-decoration: none;
 }
 
+html.accrue-admin[data-admin-profile="accrue"] .ax-sidebar-link {
+  padding-inline: var(--ax-space-sm);
+}
+
 .ax-sidebar-link-icon {
   color: var(--ax-muted);
   transition: color var(--ax-theme-transition);
@@ -833,14 +1236,16 @@ button {
   color: var(--ax-primary);
 }
 
-.ax-sidebar-link:hover,
-.ax-sidebar-link:focus-visible,
 .ax-icon-button:hover,
 .ax-icon-button:focus-visible,
 .ax-link:hover,
 .ax-link:focus-visible {
   border-color: var(--ax-focus-ring);
   outline: none;
+}
+
+.ax-sidebar-link:not(.ax-sidebar-link-active):hover {
+  background: color-mix(in srgb, var(--ax-primary) 6%, transparent);
 }
 
 .ax-sidebar-link-active {
@@ -945,9 +1350,7 @@ html.accrue-admin[data-theme="dark"] .ax-sidebar-link.ax-sidebar-link-active {
   top: 0;
   z-index: var(--ax-z-sticky);
   align-items: center;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  padding: 0.25rem 0.625rem;
+  padding: var(--ax-space-xs) var(--ax-space-sm);
   min-height: 2.5rem;
   border-bottom: 1px solid var(--ax-border);
   background: var(--ax-base);
@@ -958,6 +1361,8 @@ html.accrue-admin[data-theme="dark"] .ax-sidebar-link.ax-sidebar-link-active {
 .ax-topbar-actions {
   align-items: center;
   gap: var(--ax-space-sm);
+  width: 100%;
+  min-width: 0;
 }
 
 .ax-icon-button {
@@ -969,10 +1374,7 @@ html.accrue-admin[data-theme="dark"] .ax-sidebar-link.ax-sidebar-link-active {
   padding: 0 0.875rem;
 }
 
-/* Color-theme picker — a unified segmented control (light / dark / system).
-   One recessed track; the active segment is a contained, raised "thumb" with a
-   subtle Cobalt accent ring. Icon + label per segment; labels collapse to
-   icon-only on narrow viewports (the accessible name survives via aria-label). */
+/* Color-theme picker with a recessed track and an accent ring on the selected segment. */
 .ax-theme-picker {
   box-sizing: border-box;
   min-block-size: 44px;
@@ -1011,21 +1413,6 @@ html.accrue-admin[data-theme="dark"] .ax-sidebar-link.ax-sidebar-link-active {
   background: var(--ax-elevated);
   color: var(--ax-primary);
   box-shadow: inset 0 0 0 1px var(--ax-accent-border);
-}
-
-@media (max-width: 767.98px) { /* --ax-bp-md ↓ */
-  /* Collapse to icon-only; aria-label/title keep the segment's accessible name. */
-  .ax-theme-picker-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px; /* ax-spacing-exception: visually-hidden clip pattern — standard -1px clip-rect technique */
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-    border: 0;
-  }
 }
 
 /* Dark + system@dark: keep the active theme-picker segment readable even when
@@ -1070,14 +1457,38 @@ html.accrue-admin[data-theme="dark"] .ax-theme-picker-option-active {
   color: var(--ax-primary);
 }
 
-.ax-segmented-option-active {
+.ax-segmented-option-active,
+.ax-time-preference input:checked + .ax-segmented-option {
   background: var(--ax-elevated);
   color: var(--ax-primary);
   box-shadow: inset 0 0 0 1px var(--ax-accent-border);
 }
 
+.ax-segmented-flat {
+  gap: 0;
+  padding: 0;
+  border: 0;
+  background: var(--ax-elevated);
+}
+
+.ax-segmented-flat .ax-segmented-option {
+  box-sizing: border-box;
+  min-block-size: 2.75rem;
+  border-radius: var(--ax-radius-sm);
+}
+
+.ax-segmented-flat .ax-segmented-option-active {
+  background: var(--ax-interactive-selected);
+  box-shadow: none;
+}
+
+.ax-segmented-flat .ax-segmented-option:not(.ax-segmented-option-active):hover {
+  background: transparent;
+}
+
 /* Keyboard focus ring travels to the visually-hidden radio; surface it on the label. */
-.ax-segmented-option:focus-within {
+.ax-segmented-option:focus-within,
+.ax-time-preference input:focus-visible + .ax-segmented-option {
   outline: 2px solid var(--ax-focus-ring);
   outline-offset: 1px;
 }
@@ -1098,8 +1509,7 @@ html.accrue-admin[data-theme="dark"] .ax-theme-picker-option-active {
   outline: none;
 }
 
-.ax-breadcrumbs-list,
-.ax-flash-group {
+.ax-breadcrumbs-list {
   display: flex;
   flex-wrap: wrap;
   gap: var(--ax-space-sm);
@@ -1138,7 +1548,6 @@ html.accrue-admin[data-theme="dark"] .ax-theme-picker-option-active {
 
 .ax-filter-chip-bar,
 .ax-json-viewer,
-.ax-detail-drawer,
 .ax-timeline-card,
 .ax-kpi-card {
   border: 1px solid var(--ax-border);
@@ -1226,23 +1635,20 @@ a.ax-kpi-card--linked:focus-visible {
 
 .ax-filter-chip-list {
   flex-wrap: wrap;
-}
-
-.ax-filter-chip-content,
-.ax-filter-chip-meta {
-  display: flex;
-  gap: var(--ax-space-md);
-  min-width: 0;
+  gap: var(--ax-space-xs);
+  min-inline-size: 0;
 }
 
 .ax-filter-chip-content {
-  flex-direction: column;
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: var(--ax-space-xs) var(--ax-space-sm);
+  min-inline-size: 0;
 }
 
-.ax-filter-chip-meta {
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
+.ax-filter-chip-list:empty {
+  display: none;
 }
 
 .ax-filter-chip-count {
@@ -1252,6 +1658,7 @@ a.ax-kpi-card--linked:focus-visible {
 }
 
 .ax-filter-chip-clear-all {
+  margin-inline-start: auto;
   color: var(--ax-accent-readable);
   font: var(--ax-type-label-font);
   text-decoration: underline;
@@ -1263,25 +1670,32 @@ a.ax-kpi-card--linked:focus-visible {
   outline-offset: 2px;
 }
 
-@media (min-width: 768px) { /* --ax-bp-md ↑ */
-  .ax-filter-chip-content {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-  }
-}
-
 .ax-filter-chip {
   /* ax-type-exception: component-local typography is documented until this selector is migrated to a composed role utility in markup. */
   display: inline-flex;
   align-items: center;
-  gap: var(--ax-space-sm);
-  padding: 0.5rem 0.875rem;
+  gap: var(--ax-space-xs);
+  padding: var(--ax-space-xs) var(--ax-space-sm);
   border-radius: 999px;
   border: 1px solid var(--ax-border);
-  font-size: 0.875rem;
-  font-weight: 600;
-  line-height: var(--ax-leading-normal);
+  font: var(--ax-type-label-font);
+}
+
+.ax-filter-chip {
+  /* A11Y-254-24: a long search term wraps inside the chip instead of widening the page at 200% text. */
+  max-width: 100%;
+  min-width: 0;
+}
+
+.ax-filter-chip-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ax-filter-chip-key {
+  color: var(--ax-muted);
+  font: var(--ax-type-body-sm-font);
+  margin-inline-end: var(--ax-space-2xs);
 }
 
 .ax-filter-chip-cobalt {
@@ -1304,7 +1718,6 @@ a.ax-kpi-card--linked:focus-visible {
   background: color-mix(in srgb, var(--accrue-ink) 10%, var(--ax-elevated));
 }
 
-.ax-filter-chip-value,
 .ax-filter-chip-action,
 .ax-timeline-status,
 .ax-kpi-trend,
@@ -1314,13 +1727,18 @@ a.ax-kpi-card--linked:focus-visible {
   color: var(--ax-muted);
 }
 
+.ax-filter-chip-value {
+  color: var(--ax-primary);
+}
+
 .ax-filter-chip-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-inline-size: 2.75rem;
   min-block-size: 2.75rem;
-  margin: -0.5rem -0.5rem -0.5rem 0;
+  margin: calc(-1 * var(--ax-space-xs)) calc(-1 * var(--ax-space-sm)) calc(-1 * var(--ax-space-xs)) 0;
+  flex: none;
   border-radius: 999px;
   text-decoration: none;
   text-underline-offset: 0.15em;
@@ -1331,14 +1749,25 @@ a.ax-kpi-card--linked:focus-visible {
   outline-offset: 2px;
 }
 
-.ax-data-table-filter-disclosure summary {
+.ax-data-table-filter-disclosure > summary {
   min-block-size: 2.75rem;
   display: flex;
+  inline-size: fit-content;
   align-items: center;
   color: var(--ax-accent-readable);
   font: var(--ax-type-label-font);
   cursor: pointer;
-  gap: var(--ax-space-sm);
+  gap: var(--ax-space-xs);
+  list-style: none;
+}
+
+.ax-data-table-filter-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.ax-data-table-filter-disclosure > summary:focus-visible {
+  outline: 2px solid var(--ax-focus-ring);
+  outline-offset: 2px;
 }
 
 .ax-data-table-filter-disclosure[open] .ax-filter-disclosure-chevron { transform: rotate(180deg); }
@@ -1348,16 +1777,16 @@ a.ax-kpi-card--linked:focus-visible {
   display: flex;
   flex-wrap: wrap;
   gap: var(--ax-space-md);
-  padding-block-start: var(--ax-space-sm);
+  padding-block-start: var(--ax-space-xs);
 }
 
-.ax-invoice-view-nav {
+.ax-list-view-nav:not(.ax-segmented) {
   display: flex;
   flex-wrap: wrap;
   gap: var(--ax-space-sm);
 }
 
-.ax-invoice-view-nav a {
+.ax-list-view-nav:not(.ax-segmented) :is(a, [data-view-item]) {
   min-block-size: 2.75rem;
   display: inline-flex;
   align-items: center;
@@ -1366,11 +1795,15 @@ a.ax-kpi-card--linked:focus-visible {
   color: var(--ax-text);
 }
 
-.ax-invoice-view-nav a[aria-current="page"] {
+.ax-list-view-nav:not(.ax-segmented) [aria-current="page"] {
   background: color-mix(in srgb, var(--ax-accent) 10%, var(--ax-elevated));
   color: var(--ax-accent-readable);
   /* ax-type-exception: component-local typography is documented until this selector is migrated to a composed role utility in markup. */
   font-weight: 600;
+}
+
+.ax-data-table-filter .ax-list-view-nav.ax-segmented-flat .ax-segmented-option {
+  font: var(--ax-type-body-sm-font);
 }
 
 .ax-kpi-card {
@@ -1446,93 +1879,6 @@ a.ax-kpi-card--linked:focus-visible {
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
-}
-
-/* Stat strip: compact inline metric <dl> for list/index pages. Quiet baseline
-   row, hairline-separated, wraps on narrow viewports. Tokens only. */
-.ax-stat-strip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--ax-space-2xs) var(--ax-space-sm);
-  padding: var(--ax-space-xs) 0;
-}
-
-.ax-stat {
-  display: flex;
-  align-items: baseline;
-  gap: var(--ax-space-xs);
-  min-width: 0;
-}
-
-.ax-stat + .ax-stat::before {
-  content: "";
-  align-self: stretch;
-  width: 1px;
-  margin-right: var(--ax-space-sm);
-  background: var(--ax-border);
-}
-
-.ax-stat-label {
-  margin: 0;
-  font: var(--ax-type-label-font);
-  color: var(--ax-muted);
-}
-
-.ax-stat-value {
-  /* ax-type-exception: component-local metric-value type, documented until migrated to a composed role utility in markup. */
-  margin: 0;
-  font: var(--ax-type-label-font);
-  font-weight: 600;
-  color: var(--ax-primary);
-  font-variant-numeric: tabular-nums;
-}
-
-.ax-stat-value--moss {
-  color: var(--ax-success-readable);
-}
-
-.ax-stat-value--cobalt {
-  color: var(--ax-accent-readable);
-}
-
-.ax-stat-value--amber {
-  color: var(--ax-warning-readable);
-}
-
-/* Linked stat: dt/dd stay direct children of the .ax-stat grouping div (keeps the
-   <dl> axe-clean); the link is a "stretched link" overlay covering the whole stat.
-   The overlay carries the accessible name (aria-label), so it needs no visible text. */
-.ax-stat--linked {
-  position: relative;
-}
-
-.ax-stat-link {
-  position: absolute;
-  inset: 0;
-  border-radius: var(--ax-radius-2xs);
-  text-decoration: none;
-  color: inherit;
-}
-
-.ax-stat--linked:hover .ax-stat-value {
-  text-decoration: underline;
-}
-
-.ax-stat-link:focus-visible {
-  outline: 2px solid var(--ax-focus-ring);
-  outline-offset: 2px;
-}
-
-@media (max-width: 30rem) {
-  .ax-stat-strip {
-    flex-direction: column;
-    gap: var(--ax-space-xs);
-  }
-
-  .ax-stat + .ax-stat::before {
-    display: none;
-  }
 }
 
 .ax-funnel-chart {
@@ -1632,11 +1978,6 @@ a.ax-kpi-card--linked:focus-visible {
   z-index: 0; /* ax-z-micro-stack: backdrop at 0 inside isolated drawer shell */
 }
 
-.ax-detail-drawer-backdrop {
-  background: color-mix(in srgb, var(--accrue-ink) 40%, transparent);
-  backdrop-filter: blur(6px);
-}
-
 .ax-overlay-panel {
   position: relative;
   isolation: isolate;
@@ -1648,15 +1989,21 @@ a.ax-kpi-card--linked:focus-visible {
   position: absolute;
   inset: auto 0 0 0;
   display: grid;
+  /* A11Y-254-26: the single column is pinned to the panel width so long unbroken text (increased
+     letter and word spacing, 1.4.12) wraps instead of widening the column past the clipped panel. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   box-sizing: border-box;
   width: 100%;
   max-height: min(42rem, calc(100dvh - var(--ax-space-lg)));
   padding: var(--ax-space-lg);
-  overflow: hidden;
-  background: var(--ax-base);
+  /* WCAG 1.4.12: the body scrolls on its own while header and footer fit; when increased text
+     spacing makes header plus footer taller than the panel, the panel itself scrolls so the
+     footer actions are never clipped. */
+  overflow: auto;
+  background: var(--ax-elevated);
+  border: 0;
   border-radius: var(--ax-radius-lg) var(--ax-radius-lg) 0 0;
-  box-shadow: -16px 0 60px color-mix(in srgb, var(--accrue-ink) 24%, transparent);
 }
 
 .ax-detail-drawer-header {
@@ -1665,6 +2012,48 @@ a.ax-kpi-card--linked:focus-visible {
 
 .ax-detail-drawer-header .ax-body {
   color: var(--ax-primary);
+}
+
+.ax-replay-drawer .ax-detail-drawer-header .ax-body {
+  margin-block-start: var(--ax-space-xs);
+  color: var(--ax-muted);
+}
+
+.ax-field-list.ax-replay-target {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: var(--ax-space-sm) var(--ax-space-md);
+  border-block-start: 1px solid var(--ax-border);
+  padding-block-start: var(--ax-space-md);
+}
+
+.ax-replay-context,
+.ax-replay-controls {
+  display: grid;
+  gap: var(--ax-space-xs);
+}
+
+.ax-replay-target code {
+  font: var(--ax-type-code-xs-font);
+}
+
+.ax-replay-context .ax-body-sm,
+.ax-replay-controls .ax-body-sm {
+  margin: 0;
+  color: var(--ax-muted);
+}
+
+.ax-bulk-replay-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ax-bulk-replay-results .ax-list-row {
+  align-items: flex-start;
+}
+
+.ax-bulk-replay-result-copy > p {
+  margin: 0;
 }
 
 .ax-detail-drawer-actions {
@@ -1678,6 +2067,7 @@ a.ax-kpi-card--linked:focus-visible {
 }
 
 .ax-detail-drawer-body {
+  overflow-wrap: anywhere;
   display: grid;
   gap: var(--ax-space-lg);
   align-content: start;
@@ -1687,6 +2077,7 @@ a.ax-kpi-card--linked:focus-visible {
 }
 
 .ax-detail-drawer-footer {
+  flex-wrap: wrap;
   margin-top: var(--ax-space-xl);
   padding-top: var(--ax-space-md);
   border-top: 1px solid var(--ax-border);
@@ -1738,6 +2129,11 @@ a.ax-kpi-card--linked:focus-visible {
 .ax-step-up-modal-form {
   display: grid;
   gap: var(--ax-space-md);
+}
+
+.ax-step-up-field-error {
+  margin: 0;
+  color: var(--ax-status-danger-text);
 }
 
 .ax-step-up-modal-actions {
@@ -1822,6 +2218,22 @@ a.ax-kpi-card--linked:focus-visible {
 
 .ax-drawer-backdrop-leave-to {
   opacity: 0;
+}
+
+/* Storybook page routes render the production drawer under the fixed PhoenixStorybook header
+   (psb header z-10, a sibling stacking context), which would cover the drawer's own header and its
+   close control. In the sandbox the side panel starts below that header: 7rem under the 1024px
+   header-plus-subnav step, 4rem from it (the psb:pt-28 / psb:lg:pt-16 content offset). */
+@media (min-width: 768px) { /* --ax-bp-md */
+  .psb-sandbox #ax-overlay-root .ax-detail-drawer {
+    inset-block-start: 7rem;
+  }
+}
+
+@media (min-width: 1024px) { /* --ax-bp-lg */
+  .psb-sandbox #ax-overlay-root .ax-detail-drawer {
+    inset-block-start: 4rem;
+  }
 }
 
 @media (max-width: 767.98px) { /* --ax-bp-md ↓ */
@@ -1930,6 +2342,10 @@ a.ax-kpi-card--linked:focus-visible {
   overflow-wrap: anywhere;
 }
 
+.ax-webhook-payload .ax-json-raw {
+  max-block-size: 24rem;
+}
+
 .ax-timeline-details {
   min-width: 0;
 }
@@ -1950,6 +2366,9 @@ a.ax-kpi-card--linked:focus-visible {
 
 .ax-timeline-link {
   /* ax-type-exception: timeline row links intentionally match compact row-action scale. */
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 1.5rem;
   color: var(--ax-accent-readable);
   font-size: var(--ax-type-sm);
   font-weight: 600;
@@ -2150,15 +2569,13 @@ a.ax-kpi-card--linked:focus-visible {
   .ax-display,
   .ax-kpi-value {
   /* ax-type-exception: component-local typography is documented until this selector is migrated to a composed role utility in markup. */
-    font-size: 1.75rem;
+    font-size: var(--ax-type-2xl);
   }
 
   .ax-detail-drawer {
     inset: 0 0 0 auto;
     width: min(34rem, 92vw);
-    min-height: 100vh;
-    max-height: 100vh;
-    border-left: 1px solid var(--ax-border);
+    max-height: none;
     border-radius: 0;
   }
 
@@ -2201,7 +2618,6 @@ a.ax-kpi-card--linked:focus-visible {
 }
 
 .ax-breadcrumbs-link,
-.ax-breadcrumbs-group,
 .ax-breadcrumbs-current,
 .ax-breadcrumbs-separator {
   /* ax-type-exception: component-local typography is documented until this selector is migrated to a composed role utility in markup. */
@@ -2212,9 +2628,14 @@ a.ax-kpi-card--linked:focus-visible {
 }
 
 .ax-breadcrumbs-link,
-.ax-breadcrumbs-group,
 .ax-breadcrumbs-separator {
   color: var(--ax-muted);
+}
+
+.ax-breadcrumbs-link {
+  text-decoration: underline;
+  text-decoration-color: var(--ax-muted);
+  text-underline-offset: var(--ax-space-2xs);
 }
 
 .ax-breadcrumbs-current {
@@ -2712,40 +3133,54 @@ a.ax-kpi-card--linked:focus-visible {
 
 .ax-flash-group {
   display: grid;
-  position: relative;
-  z-index: var(--ax-z-toast);
+  gap: var(--ax-space-sm);
 }
 
 .ax-flash {
   display: grid;
-  gap: var(--ax-space-2xs);
-  padding: var(--ax-space-md) var(--ax-space-lg);
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--ax-space-sm);
+  padding: var(--ax-space-sm) var(--ax-space-md);
   border: 1px solid var(--ax-border);
   border-radius: var(--ax-radius-md);
   background: var(--ax-elevated);
+  color: var(--ax-primary);
 }
 
-/* Keep notice copy at a readable measure so the callout reads as an intentional
-   block rather than a sparse full-width banner; the eyebrow hugs its body. */
-.ax-flash .ax-body {
-  max-width: var(--ax-measure);
+.ax-notice-icon {
+  color: var(--ax-notice-tone, var(--ax-muted));
+  margin-block-start: var(--ax-space-2xs);
 }
 
-.ax-flash-info {
-  border-color: color-mix(in srgb, var(--ax-accent) 40%, var(--ax-border));
+.ax-notice-copy {
+  display: grid;
+  gap: var(--ax-space-2xs);
+  min-width: 0;
+  max-inline-size: var(--ax-measure);
+  overflow-wrap: anywhere;
 }
 
-.ax-flash-success {
-  border-color: color-mix(in srgb, var(--ax-success) 45%, var(--ax-border));
+.ax-notice-copy > p {
+  margin: 0;
 }
 
-.ax-flash-warning {
-  border-color: color-mix(in srgb, var(--ax-warning) 55%, var(--ax-border));
+.ax-notice-title {
+  font: var(--ax-type-body-sm-font);
+  font-weight: 600; /* ax-type-exception: semibold heading within the body-small notice hierarchy. */
 }
 
-.ax-flash-error {
-  border-color: color-mix(in srgb, var(--ax-primary) 55%, var(--ax-border));
+.ax-notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ax-space-xs);
+  margin-block-start: var(--ax-space-xs);
 }
+
+.ax-flash-info { --ax-notice-tone: var(--ax-status-info-text); }
+.ax-flash-success { --ax-notice-tone: var(--ax-status-success-text); }
+.ax-flash-warning { --ax-notice-tone: var(--ax-status-warning-text); }
+.ax-flash-error { --ax-notice-tone: var(--ax-status-danger-text); }
 
 /* ============================================================================
    Phase 177 (v1.51 MOT-02) — Flash enter/exit transition classes
@@ -2828,7 +3263,7 @@ a.ax-kpi-card--linked:focus-visible {
    (text stays crisp); the focus ring is owned by the shared :focus-visible block. */
 .ax-button-primary {
   background: var(--ax-accent-strong);
-  color: var(--ax-accent-contrast);
+  color: var(--ax-accent-strong-contrast, var(--ax-accent-contrast));
   border-color: transparent;
 }
 
@@ -2847,13 +3282,29 @@ a.ax-kpi-card--linked:focus-visible {
    it's confident, not neon — lower saturation, calmer against the near-black chrome.
    White --ax-accent-contrast stays well above WCAG AA (~6.9:1). Light mode keeps
    --ax-accent-strong unchanged; hover/active still darken from there. */
-html.accrue-admin[data-theme="dark"] .ax-button-primary {
+html.accrue-admin[data-theme="dark"] .ax-button-primary,
+.psb-sandbox.accrue-admin.ax-theme-dark-shim .ax-button-primary {
   background: color-mix(in srgb, var(--ax-accent) 62%, var(--ax-elevated));
+  color: var(--ax-accent-contrast);
 }
 
 @media (prefers-color-scheme: dark) {
   html.accrue-admin[data-theme="system"] .ax-button-primary {
     background: color-mix(in srgb, var(--ax-accent) 62%, var(--ax-elevated));
+    color: var(--ax-accent-contrast);
+  }
+}
+
+/* The Accrue profile pairs its dark foreground with the full accent fill.
+   The legacy dimming above would reduce that pair below normal-text contrast. */
+html.accrue-admin[data-admin-profile="accrue"][data-theme="dark"] .ax-button-primary,
+.psb-sandbox.accrue-admin.ax-theme-dark-shim .ax-button-primary {
+  background: var(--ax-accent-strong);
+}
+
+@media (prefers-color-scheme: dark) {
+  html.accrue-admin[data-admin-profile="accrue"][data-theme="system"] .ax-button-primary {
+    background: var(--ax-accent-strong);
   }
 }
 
@@ -2973,23 +3424,6 @@ html.accrue-admin[data-theme="dark"] .ax-button-primary {
   gap: var(--ax-space-md);
 }
 
-.ax-subscription-detail-page {
-  gap: 0.0625rem;
-}
-
-.ax-subscription-detail-page .ax-breadcrumbs-list,
-.ax-subscription-detail-page .ax-breadcrumbs-item {
-  gap: 0.125rem;
-}
-
-.ax-subscription-detail-page .ax-breadcrumbs-link,
-.ax-subscription-detail-page .ax-breadcrumbs-current,
-.ax-subscription-detail-page .ax-breadcrumbs-separator {
-  /* ax-type-exception: component-scoped type from the 209/210 reign; convert to .ax-type-* primitives in the type-system pass (see .planning/CI-GREEN-REMEDIATION.md) */
-  font-size: var(--ax-type-xs);
-  line-height: 1;
-}
-
 .ax-work-queue-actions {
   display: flex;
   flex-wrap: wrap;
@@ -3035,23 +3469,16 @@ html.accrue-admin[data-theme="dark"] .ax-button-primary {
   min-width: 0;
 }
 
-.ax-subscription-detail-page .ax-stack-md {
-  gap: 0.1875rem;
-}
-
 .ax-stack-sm {
   display: grid;
   gap: var(--ax-space-md);
   min-width: 0;
 }
 
-.ax-subscription-detail-page .ax-stack-sm {
-  gap: 0.0625rem;
-}
-
 .ax-page-header {
+  --ax-page-header-gap: var(--ax-space-sm);
   display: grid;
-  gap: var(--ax-space-sm);
+  gap: var(--ax-page-header-gap);
   width: 100%;
   max-width: min(52rem, calc(100vw - 2.5rem));
   min-width: 0;
@@ -3059,7 +3486,7 @@ html.accrue-admin[data-theme="dark"] .ax-button-primary {
 }
 
 .ax-page-header-compact {
-  gap: var(--ax-space-xs);
+  --ax-page-header-gap: var(--ax-space-xs);
   max-width: min(64rem, calc(100vw - 2.5rem));
 }
 
@@ -3174,7 +3601,6 @@ html.accrue-admin[data-theme="dark"] .ax-button-primary {
 .ax-page-header-compact .ax-page-header-main,
 .ax-page-header-compact .ax-page-header-title-row,
 .ax-page-header-compact .ax-page-header-title-copy,
-.ax-page-header-compact .ax-page-header-stat-strip,
 .ax-page-header-compact .ax-page-header-filter-toolbar {
   gap: var(--ax-space-xs);
 }
@@ -3187,7 +3613,6 @@ html.accrue-admin[data-theme="dark"] .ax-button-primary {
 .ax-page-header-main,
 .ax-page-header-title-row,
 .ax-page-header-title-copy,
-.ax-page-header-stat-strip,
 .ax-page-header-filter-toolbar {
   min-width: 0;
 }
@@ -3228,21 +3653,11 @@ html.accrue-admin[data-theme="dark"] .ax-button-primary {
 .ax-page-header-filter-toolbar {
   display: grid;
   gap: var(--ax-space-sm);
+  padding-block-start: calc(var(--ax-space-lg) - var(--ax-page-header-gap));
 }
 
 .ax-page-header-filter-toolbar .ax-data-table-filters {
   max-width: 100%;
-}
-
-@media (min-width: 768px) { /* --ax-bp-md ↑ */
-  .ax-page-header-title-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .ax-page-header-actions {
-    justify-content: flex-end;
-  }
-
 }
 
 .ax-heading-row {
@@ -3333,24 +3748,6 @@ html.accrue-admin[data-theme="dark"] .ax-button-primary {
   font-weight: 700;
   line-height: var(--ax-leading-tight);
   transition: var(--ax-transition-colors);
-}
-
-/* ============================================================================
-   Phase 175 (v1.51 IA-02) — Status-toned badge modifiers + sidebar IA chrome
-   Token gap closures: ax-badge-warning, ax-badge-danger, ax-tab-more-menu.
-   All values from ax-* tokens.
-   ========================================================================== */
-
-/* Warning-toned badge (Recovery group — at-risk subscriptions) */
-.ax-badge-warning {
-  background: color-mix(in srgb, var(--ax-warning) 12%, var(--ax-elevated));
-  color: var(--ax-warning-readable);
-}
-
-/* Danger-toned badge (Developer group — dead-letter webhooks) */
-.ax-badge-danger {
-  background: color-mix(in srgb, var(--ax-danger) 12%, var(--ax-elevated));
-  color: var(--ax-danger-readable);
 }
 
 /* Phase 177 (v1.51 MOT-02) — Badge first-appear pop (nice-to-have; degrades to no-op
@@ -3486,6 +3883,28 @@ html.accrue-admin[data-theme="dark"] .ax-button-primary {
   box-sizing: border-box;
 }
 
+/* Collection filter controls use the semantic raised surface so they stay
+   distinct from the page canvas in both the default and host theme tokens. */
+.ax-data-table-filters .ax-input,
+.ax-data-table-filters .ax-select {
+  background-color: var(--ax-elevated);
+  color: var(--ax-primary);
+  font: var(--ax-type-body-sm-font);
+}
+
+.ax-data-table-filters .ax-select {
+  padding-inline-end: 2.5rem;
+}
+
+.ax-data-table-filters .ax-input:disabled,
+.ax-data-table-filters .ax-select:disabled {
+  background-color: var(--ax-disabled-bg);
+  border-color: var(--ax-disabled-border);
+  color: var(--ax-disabled-text);
+  cursor: var(--ax-disabled-cursor);
+  opacity: var(--ax-disabled-opacity);
+}
+
 /* Focus ring for .ax-input, .ax-select, .ax-checkbox, and .ax-radio is owned
    by the consolidated :focus-visible block below (line ~2941, which lists each
    of these selectors). Stale local rule removed. */
@@ -3506,6 +3925,26 @@ html.accrue-admin[data-theme="dark"] .ax-button-primary {
   inline-size: 1.25rem;
   block-size: 1.25rem;
   accent-color: var(--ax-accent);
+}
+
+.ax-checkbox-compact {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+.ax-data-table-row-selection {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .ax-data-table-row-selection {
+    min-inline-size: 2.75rem;
+    min-block-size: 2.75rem;
+  }
 }
 
 /* Radio mirrors checkbox sizing/accent so it consumes the Accrue accent
@@ -3558,6 +3997,33 @@ html.accrue-admin[data-theme="dark"] .ax-button-primary {
   min-width: 0;
 }
 
+.ax-data-table-selection {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  position: relative;
+  gap: var(--ax-space-xs) var(--ax-space-md);
+}
+
+.ax-data-table-card-selection {
+  min-block-size: 2.75rem;
+  cursor: pointer;
+}
+
+.ax-data-table-selection-count {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ax-space-md);
+}
+
+.ax-data-table-selection-count [data-role="selected-count"] {
+  white-space: nowrap;
+}
+
+.ax-data-table-selection [data-role="selected-count"] {
+  margin: 0;
+}
+
 .ax-data-table-footer {
   position: relative;
   display: flex;
@@ -3606,9 +4072,26 @@ html.accrue-admin[data-theme="dark"] .ax-button-primary {
    row at md+. Search grows; categorical controls stay intrinsic; Clear pushes
    to the row end. Spacing tokens only. */
 .ax-data-table-filters {
+  container: list-filters / inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--ax-space-xs);
+}
+
+.ax-data-table-filter-primary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ax-space-xs);
+  min-width: 0;
+}
+
+.ax-data-table-filter-disclosure {
+  width: 100%;
+  min-width: 0;
+}
+
+.ax-data-table-filter-clear-placeholder {
+  display: none;
 }
 
 .ax-data-table-filter {
@@ -3618,6 +4101,35 @@ html.accrue-admin[data-theme="dark"] .ax-button-primary {
 }
 
 .ax-data-table-filter > .ax-label { margin: 0; }
+
+.ax-filter-field-control {
+  position: relative;
+  min-inline-size: 0;
+}
+
+.ax-filter-field-control .ax-select {
+  background-image: none;
+  padding-inline-end: var(--ax-space-xl);
+}
+
+.ax-filter-field-control input[type="search"] {
+  padding-inline-start: var(--ax-space-xl);
+}
+
+.ax-filter-field-control > .ax-icon {
+  position: absolute;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--ax-muted);
+}
+
+.ax-filter-field-search-icon { inset-inline-start: var(--ax-space-sm); }
+.ax-filter-field-select-icon { inset-inline-end: var(--ax-space-sm); }
+
+.ax-data-table-filter-primary:has(.ax-segmented-flat) .ax-input {
+  padding-block: var(--ax-space-sm);
+}
 
 .ax-data-table-filter .ax-segmented {
   box-sizing: border-box;
@@ -3635,6 +4147,7 @@ html.accrue-admin[data-theme="dark"] .ax-button-primary {
    the container below the sm breakpoint. */
 @media (max-width: 599.98px) { /* --ax-bp-sm ↓ */
   .ax-data-table-filters,
+  .ax-data-table-filter-primary,
   .ax-data-table-filter,
   .ax-data-table-filter-grow {
     min-width: 0;
@@ -3659,11 +4172,79 @@ html.accrue-admin[data-theme="dark"] .ax-button-primary {
 }
 
 .ax-data-table-list-status {
+  display: grid;
+  gap: var(--ax-space-sm);
+}
+
+.ax-data-table-list-status-with-selection {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.ax-customer-page {
+  --ax-customer-id-target: 2.75rem;
   gap: var(--ax-space-md);
+}
+
+.ax-invoice-list-page {
+  row-gap: var(--ax-space-lg);
+}
+
+.ax-customer-page .ax-data-table {
+  gap: var(--ax-space-sm);
+}
+
+.ax-customer-filters :is(.ax-input, .ax-segmented-flat .ax-segmented-option) {
+  padding-block: var(--ax-space-sm);
+  font: var(--ax-type-body-sm-font);
+}
+
+.ax-customer-page .ax-data-table-identity-secondary {
+  display: grid;
+  justify-items: start;
+  gap: var(--ax-space-2xs);
+}
+
+.ax-customer-id {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ax-space-xs);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.ax-customer-id .ax-id-badge {
+  min-inline-size: 0;
+  min-block-size: var(--ax-customer-id-target);
+}
+
+@media (pointer: fine) {
+  .ax-customer-page {
+    --ax-customer-id-target: 1.5rem;
+  }
+}
+
+.ax-customer-loading-identity {
+  display: grid;
+  grid-template-rows: 1.25rem 1.25rem var(--ax-customer-id-target);
+  align-items: center;
+  gap: var(--ax-space-xs);
+}
+
+.ax-customer-page .ax-data-table-skeleton-card .ax-data-table-card-header > div {
+  flex: 1;
+}
+
+.ax-customer-loading-name { inline-size: min(12rem, 75%); }
+.ax-customer-loading-email { inline-size: min(16rem, 95%); }
+.ax-customer-loading-id { inline-size: min(11rem, 65%); }
+
+.ax-customer-page :is(.ax-data-table-skeleton-shell td:last-child .ax-data-table-skeleton-cell, .ax-data-table-skeleton-value) {
+  inline-size: min(5rem, 100%);
+  block-size: 1.875rem;
+  border-radius: var(--ax-radius-pill);
 }
 
 .ax-data-table-loading {
@@ -3730,6 +4311,10 @@ html.accrue-admin[data-theme="dark"] .ax-button-primary {
 
 @media (min-width: 768px) { /* --ax-bp-md ↑ */
   .ax-data-table-filters {
+    align-items: stretch;
+  }
+
+  .ax-data-table-filter-primary {
     flex-direction: row;
     flex-wrap: wrap;
     align-items: flex-end;
@@ -3742,6 +4327,111 @@ html.accrue-admin[data-theme="dark"] .ax-button-primary {
 
   .ax-data-table-filter-clear {
     margin-inline-start: auto;
+  }
+
+}
+
+@container list-filters (min-width: 60rem) {
+  .ax-data-table-filter-clear-placeholder {
+    display: inline-flex;
+    visibility: hidden;
+  }
+}
+
+.ax-event-list-page {
+  gap: var(--ax-space-sm);
+}
+
+.ax-event-list-page .ax-page-header {
+  max-width: none;
+}
+
+.ax-event-list-page .ax-data-table {
+  gap: var(--ax-space-sm);
+}
+
+.ax-data-table-filters-compact {
+  container: compact-filters / inline-size;
+}
+
+.ax-data-table-filters-compact .ax-data-table-filter-primary {
+  flex-flow: row wrap;
+  align-items: end;
+  gap: var(--ax-space-xs) var(--ax-space-sm);
+}
+
+.ax-data-table-filters-compact .ax-data-table-filter-grow {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+}
+
+.ax-data-table-filters-compact .ax-data-table-filter-clear-placeholder {
+  display: none;
+}
+
+@container compact-filters (min-width: 26rem) {
+  .ax-data-table-filters-compact .ax-data-table-filter-clear-placeholder {
+    display: inline-flex;
+    visibility: hidden;
+  }
+}
+
+.ax-data-table-filters-compact .ax-data-table-filter {
+  gap: var(--ax-space-2xs);
+}
+
+.ax-data-table-filters-compact :is(.ax-input, .ax-select) {
+  padding-block: var(--ax-space-xs);
+}
+
+.ax-data-table-filters-compact .ax-input::placeholder {
+  color: var(--ax-muted);
+  opacity: 1;
+}
+
+.ax-data-table-filters-compact .ax-data-table-filter-secondary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.75rem), 1fr));
+  align-items: end;
+  gap: var(--ax-space-sm);
+}
+
+.ax-filter-chip-bar-compact .ax-filter-chip {
+  gap: var(--ax-space-2xs);
+  padding: var(--ax-space-2xs) var(--ax-space-xs) var(--ax-space-2xs) var(--ax-space-sm);
+  border-radius: var(--ax-radius-sm);
+  font: var(--ax-type-label-font);
+}
+
+.ax-filter-chip-bar-compact .ax-filter-chip-key {
+  font: inherit;
+  font-weight: 400; /* ax-type-exception: keep key text regular inside compact filter chips. */
+  margin-inline-end: var(--ax-space-xs);
+}
+
+.ax-filter-chip-bar-compact .ax-filter-chip-action {
+  min-inline-size: 2rem;
+  min-block-size: 2rem;
+  margin: 0;
+  border-radius: var(--ax-radius-sm);
+  transition: var(--ax-transition-colors);
+}
+
+@media (hover: hover) {
+  .ax-data-table-filter-disclosure > summary:hover {
+    color: var(--ax-primary);
+  }
+
+  .ax-filter-chip-bar-compact .ax-filter-chip-action:hover {
+    background: var(--ax-interactive-hover);
+    color: var(--ax-primary);
+  }
+}
+
+@media (pointer: coarse) {
+  .ax-filter-chip-bar-compact .ax-filter-chip-action {
+    min-inline-size: 2.75rem;
+    min-block-size: 2.75rem;
   }
 }
 
@@ -3779,14 +4469,45 @@ html.accrue-admin[data-theme="dark"] .ax-button-primary {
   min-width: 0;
 }
 
+/* Subscription card identities must remain fully readable at phone widths. */
+.ax-data-table[data-ax-list="subscriptions"] .ax-data-table-identity-stacked .ax-data-table-identity-primary > a:not(.ax-event-link),
+.ax-data-table[data-ax-list="subscriptions"] .ax-data-table-identity-stacked .ax-data-table-identity-primary > span,
+.ax-data-table[data-ax-list="subscriptions"] .ax-data-table-identity-stacked .ax-data-table-identity-primary > .ax-event-link,
+.ax-data-table[data-ax-list="subscriptions"] .ax-data-table-identity-stacked .ax-data-table-identity-primary > .ax-event-link > span {
+  max-inline-size: 100%;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+/* Keep the Webhook event classification readable on narrow record cards. */
+.ax-data-table-cards .ax-data-table-identity-stacked .ax-data-table-identity-primary > a[aria-label^="View webhook delivery:"] {
+  max-inline-size: 100%;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+}
+
 .ax-data-table-identity-stacked .ax-data-table-identity-primary > .ax-event-link {
   display: flex;
 }
 
+.ax-data-table-identity-primary > .ax-event-link {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ax-space-xs);
+  max-inline-size: 100%;
+  width: auto;
+}
+
 .ax-data-table-identity-primary > .ax-event-link > span {
   min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
   min-width: 0;
 }
 
@@ -3803,7 +4524,9 @@ html.accrue-admin[data-theme="dark"] .ax-button-primary {
   align-items: baseline;
   color: var(--ax-muted);
   font: var(--ax-type-body-sm-font);
-  gap: 0 var(--ax-space-sm);
+  /* A11Y-254-28: when the secondary items wrap onto separate lines the row gap keeps each link's
+     24px target spacing clear of its neighbour (WCAG 2.5.8). It has no effect while they share a line. */
+  gap: var(--ax-space-xs) var(--ax-space-sm);
 }
 
 /* Record references have no display name: keep their type and exact ID together.
@@ -3823,6 +4546,38 @@ html.accrue-admin[data-theme="dark"] .ax-button-primary {
   overflow-wrap: anywhere;
   text-overflow: clip;
   white-space: normal;
+}
+
+.ax-payment-customer,
+.ax-record-reference {
+  display: grid;
+  min-inline-size: 0;
+  gap: var(--ax-space-2xs);
+  overflow-wrap: anywhere;
+}
+
+.ax-record-reference {
+  justify-items: start;
+}
+
+.ax-record-reference > .ax-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2rem;
+}
+
+@media (pointer: coarse) {
+  .ax-record-reference > .ax-link {
+    min-block-size: 44px;
+  }
+}
+
+.ax-data-table[data-ax-list="payments"] .ax-data-table-grid :is(th, td) {
+  padding-inline: var(--ax-space-sm);
+}
+
+.ax-data-table[data-ax-list="payments"] .ax-data-table-card-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .ax-data-table-card-header {
@@ -4054,10 +4809,6 @@ html.accrue-admin[data-theme="dark"] .ax-button-primary {
 
 .ax-data-table-grid tbody tr:last-child td { border-bottom: 0; }
 
-.ax-page-header-compact .ax-data-table-filters {
-  gap: var(--ax-space-sm);
-}
-
 .ax-page-header-compact .ax-input,
 .ax-page-header-compact .ax-select {
   min-height: 2.375rem;
@@ -4075,7 +4826,8 @@ html.accrue-admin[data-theme="dark"] .ax-button-primary {
     display: block;
   }
 
-  .ax-data-table-cards {
+  .ax-data-table-cards,
+  .ax-data-table-card-selection {
     display: none;
   }
 
@@ -4182,7 +4934,7 @@ html.accrue-admin[data-theme="dark"] .ax-button-primary {
 
 .ax-dropdown-panel {
   position: absolute;
-  top: calc(100% + 0.5rem);
+  top: calc(100% + var(--ax-dropdown-offset, 0.5rem));
   right: 0;
   min-width: 15rem;
   max-width: min(22rem, calc(100vw - 2rem));
@@ -4200,7 +4952,7 @@ html.accrue-admin[data-theme="dark"] .ax-button-primary {
 
 .ax-dropdown[data-floating-placement="top"] .ax-dropdown-panel {
   top: auto;
-  bottom: calc(100% + 0.5rem);
+  bottom: calc(100% + var(--ax-dropdown-offset, 0.5rem));
 }
 
 .ax-dropdown-item {
@@ -4233,8 +4985,15 @@ html.accrue-admin[data-theme="dark"] .ax-button-primary {
   background: var(--ax-status-danger-bg);
 }
 
+.ax-action-menu {
+  --ax-dropdown-offset: var(--ax-space-2xs);
+}
+
 .ax-action-menu-panel {
+  left: 0;
+  right: auto;
   transform-origin: var(--ax-dropdown-origin-x) var(--ax-dropdown-origin-y);
+  box-sizing: border-box;
 }
 
 .ax-action-menu-group {
@@ -4315,6 +5074,11 @@ details[open].ax-dropdown .ax-dropdown-panel {
     min-width: 0;
     width: 100%;
     box-sizing: border-box;
+  }
+
+  .ax-action-menu .ax-action-menu-panel {
+    width: max-content;
+    min-width: min(15rem, calc(100vw - 2rem));
   }
 }
 
@@ -4400,8 +5164,8 @@ details[open].ax-dropdown .ax-dropdown-panel {
   overflow-wrap: anywhere;
 }
 
-.ax-window-selector {
-  margin-block-start: var(--ax-space-sm);
+.ax-recovery-outcomes > .ax-window-selector {
+  margin-block: var(--ax-space-sm) var(--ax-space-md);
 }
 
 .ax-recovery-currency-pair {
@@ -4435,6 +5199,21 @@ details[open].ax-dropdown .ax-dropdown-panel {
   display: grid;
   gap: var(--ax-space-md);
   max-width: 48rem;
+}
+
+/* WCAG 2.5.8 (Target Size, Minimum): a standalone link is its own target and keeps a 24px
+   block size. :where() holds the display and size at zero specificity so the elided
+   .ax-record-label, table-identity and row-link rules keep their own layout. A link written
+   inside a sentence opts out with .ax-link-inline and stays on the inline exception. */
+:where(.ax-link:not(.ax-record-label, .ax-link-inline)) {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 1.5rem;
+}
+
+.ax-link-inline {
+  display: inline;
+  min-block-size: 0;
 }
 
 .ax-link {
@@ -4699,7 +5478,23 @@ details[open].ax-dropdown .ax-dropdown-panel {
   text-decoration: none;
 }
 
-.ax-data-table-identity-secondary a:not(.ax-button) {
+.ax-data-table-grid .ax-link.ax-billing-subject-action,
+.ax-data-table-card .ax-link.ax-billing-subject-action {
+  color: var(--ax-accent-readable);
+  font-weight: 600; /* ax-type-exception: emphasize the linked billing identity without changing table type size. */
+  text-decoration: underline;
+  text-decoration-color: var(--ax-accent);
+  text-underline-offset: 0.15em;
+}
+
+/* .ax-secondary-link names the same target explicitly: an identity cell whose primary slot holds block
+   content (the copy badge) is re-parented by the HTML parser, which takes the link out of
+   .ax-data-table-identity-secondary, so the descendant selector alone cannot be relied on. */
+.ax-data-table-identity-secondary a:not(.ax-button),
+.ax-secondary-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 1.5rem;
   color: var(--ax-muted);
   font: var(--ax-type-body-sm-font);
   text-decoration: none;
@@ -4727,7 +5522,8 @@ details[open].ax-dropdown .ax-dropdown-panel {
     min-block-size: 44px;
   }
 
-  .ax-data-table-shell .ax-link {
+  .ax-data-table-shell .ax-link,
+  .ax-data-table-card [data-role="payment-detail-link"] {
     display: inline-flex;
     align-items: center;
     min-block-size: 44px;
@@ -4751,11 +5547,16 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
 .ax-skip-link {
   position: absolute;
   left: -9999px;
+  grid-column: 1 / -1;
 }
 
 .ax-skip-link:focus-visible {
-  left: 1rem;
-  top: 1rem;
+  position: relative;
+  left: auto;
+  top: auto;
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin: var(--ax-space-xs) var(--ax-space-sm);
   z-index: var(--ax-z-sticky);
   padding: 0.5rem 0.75rem;
   border-radius: var(--ax-radius-sm);
@@ -4784,6 +5585,13 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
     display: block;
   }
 
+  html.accrue-admin[data-admin-profile="accrue"] .ax-sidebar-logo-profile,
+  .psb-sandbox.accrue-admin .ax-shell[data-admin-profile="accrue"] .ax-sidebar-logo-profile {
+    width: min(100%, 8.5rem);
+    height: 2rem;
+    object-position: left center;
+  }
+
   .ax-icon-button {
     display: none;
   }
@@ -4798,7 +5606,7 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
      Non-overlay fixed navigation shell. It is audited separately from modal
      fixed shells and must not gain transform/filter/backdrop-filter/contain/
      perspective while acting as viewport chrome. */
-  html.accrue-admin.ax-shell-nav-open .ax-sidebar {
+  html.accrue-admin.ax-shell-nav-open .ax-sidebar[data-sidebar-open] {
     display: flex;
     flex-direction: column;
     position: fixed;
@@ -4806,10 +5614,73 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
     width: min(18rem, 85vw);
     height: 100vh;
     max-height: 100dvh;
-    z-index: var(--ax-z-sticky);
+    z-index: var(--ax-z-drawer);
     overflow-y: auto;
     margin: 0;
     box-sizing: border-box;
+  }
+
+  html.accrue-admin.ax-shell-nav-open .ax-sidebar[data-sidebar-open] .ax-sidebar-mobile-close {
+    display: inline-flex;
+  }
+}
+
+/* Isolated Storybook sidebar uses the production rail width at both viewports. */
+.ax-sidebar-specimen.ax-shell {
+  display: block;
+  max-inline-size: 15rem;
+}
+
+.ax-sidebar-specimen .ax-sidebar {
+  display: block;
+}
+
+/* Use the available app host width as well as the viewport for shell navigation.
+   This keeps an embedded desktop preview from reserving a 15rem rail beside a
+   narrow record page. The open state keeps the existing focus-managed drawer. */
+@container ax-shell-host (max-width: 64rem) {
+  .ax-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ax-sidebar {
+    display: none;
+  }
+
+  .ax-sidebar > .ax-search-trigger {
+    display: none;
+  }
+
+  .ax-icon-button {
+    display: inline-flex;
+  }
+
+  .ax-shell-content {
+    padding: 1.25rem;
+  }
+
+  html.accrue-admin.ax-shell-nav-open .ax-sidebar[data-sidebar-open] {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: min(18rem, 85vw);
+    height: 100vh;
+    max-height: 100dvh;
+    z-index: var(--ax-z-drawer);
+    overflow-y: auto;
+    margin: 0;
+    box-sizing: border-box;
+  }
+
+  html.accrue-admin.ax-shell-nav-open .ax-sidebar[data-sidebar-open] .ax-sidebar-mobile-close {
+    display: inline-flex;
+  }
+}
+
+@container ax-shell-host (width > 64rem) {
+  .ax-topbar {
+    display: none;
   }
 }
 
@@ -5000,8 +5871,9 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
   align-items: center;
   justify-content: flex-start;
   gap: var(--ax-space-sm);
-  width: 15rem;
-  max-width: min(15rem, calc(100vw - 7rem));
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 22rem;
   min-width: 0;
   min-height: 44px;
   padding-inline: var(--ax-space-sm);
@@ -5024,13 +5896,13 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
 }
 
 .ax-search-trigger-text {
+  /* WCAG 1.4.12: the label wraps instead of eliding, so increased letter and word spacing cannot
+     clip it inside the 12.5rem narrow-viewport trigger. */
   display: block;
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
   text-align: left;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .ax-search-trigger-text strong,
@@ -5075,33 +5947,26 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
   font-weight: 500; /* ax-type-exception: shortcut hint recedes below the control label */
 }
 
+.ax-sidebar > .ax-search-trigger {
+  width: 100%;
+  max-width: none;
+  min-height: 2rem;
+  margin-block-end: var(--ax-space-sm);
+  font: var(--ax-type-label-sm-font);
+}
+
+.ax-topbar .ax-search-trigger {
+  flex: 0 1 auto;
+  width: auto;
+}
+
+@media (pointer: coarse) {
+  .ax-sidebar > .ax-search-trigger { min-height: 44px; }
+}
+
 @media (max-width: 599.98px) { /* --ax-bp-sm ↓ */
   .ax-topbar-actions {
-    width: 100%;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
     gap: var(--ax-space-xs);
-  }
-
-  .ax-topbar-actions > .ax-theme-picker {
-    grid-column: 1 / -1; /* WCAG 1.4.10 reflow: own row so the three segments never push past 320px at 200% root font */
-    justify-self: start;
-    max-width: 100%;
-  }
-
-  .ax-time-preference {
-    grid-column: 1 / -1;
-    justify-content: flex-start;
-    flex-wrap: wrap; /* WCAG 1.4.10 reflow: label and select wrap at 200% root font on 320px */
-    min-width: 0;
-  }
-
-  .ax-topbar-actions > .ax-search-trigger {
-    width: 100%;
-    max-width: none;
-    min-width: 0;
-    justify-content: center;
   }
 
   .ax-icon-label {
@@ -5267,6 +6132,11 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
   white-space: nowrap;
 }
 
+/* The Home activity footer link must reflow at 320px with 200% text and WCAG text-spacing (1.4.10/1.4.12). */
+.ax-activity-history .ax-link-quiet {
+  white-space: normal;
+}
+
 .ax-link-quiet:hover,
 .ax-link-quiet:focus-visible {
   text-decoration: underline;
@@ -5334,6 +6204,15 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
 .ax-empty-title { margin: 0; font: var(--ax-type-title-font); color: var(--ax-primary); }
 .ax-empty-copy { margin: 0; font: var(--ax-type-body-sm-font); color: var(--ax-muted); max-width: 28rem; }
 .ax-empty-actions { margin-top: var(--ax-space-sm); }
+
+.ax-empty.ax-data-table-read-error {
+  gap: var(--ax-space-sm);
+  padding-block: var(--ax-space-lg);
+}
+
+.ax-data-table-read-error .ax-empty-icon {
+  color: var(--ax-warning-readable);
+}
 
 /* SPEC-OVERVIEW (Phase 194): elevated healthy "all clear" hero — NON-INTERACTIVE.
    No cursor:pointer, no :hover rule on .ax-attention-rail--empty (D-06 guard).
@@ -5530,38 +6409,48 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
    ========================================================================== */
 .ax-related {
   display: grid;
-  gap: var(--ax-space-2xs);
+  gap: var(--ax-space-xs);
   min-width: 0;
 }
 
-.ax-subscription-detail-page .ax-related {
-  padding: 0.0625rem 0.25rem;
+.ax-related-resources {
+  padding: 0;
+  overflow: hidden;
+}
+
+.ax-related-head {
+  padding: var(--ax-space-md);
+  border-bottom: 1px solid var(--ax-border);
 }
 
 .ax-related-title {
   /* ax-type-exception: component-local typography is documented until this selector is migrated to a composed role utility in markup. */
   margin: 0;
-  font-size: var(--ax-type-lg);
-  font-weight: 900;
+  color: var(--ax-primary);
+  font-family: var(--ax-font-sans);
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
+  font-weight: 600;
 }
 
 .ax-related-list {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: var(--ax-space-xs) var(--ax-space-md) var(--ax-space-md);
   display: grid;
-  gap: var(--ax-space-2xs);
+  gap: var(--ax-space-xs);
   min-width: 0;
 }
 
 .ax-related-item {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--ax-space-sm);
+  min-height: 2.75rem;
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
-  padding: 0.0625rem 0.375rem;
+  padding: var(--ax-space-xs) var(--ax-space-sm);
   border: 1px solid transparent;
   border-radius: var(--ax-radius-sm);
   color: var(--ax-primary);
@@ -5569,11 +6458,18 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
   transition: var(--ax-transition-colors);
 }
 
-.ax-related-item:hover,
+.ax-related-item:hover {
+  background: var(--ax-interactive-hover);
+  border-color: var(--ax-border-strong);
+}
+
 .ax-related-item:focus-visible {
-  background: var(--ax-sunken);
-  border-color: var(--ax-border);
-  outline: none;
+  background: var(--ax-interactive-hover);
+  border-color: var(--ax-focus-ring);
+  outline: 2px solid var(--ax-focus-ring);
+  outline-offset: 2px;
+  box-shadow: var(--ax-focus-shadow);
+  transition: none;
 }
 
 .ax-related-item-primary {
@@ -5591,7 +6487,7 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
 .ax-related-item-warning .ax-related-label {
   color: var(--ax-warning-readable);
   /* ax-type-exception: component-scoped type from the 209/210 reign; convert to .ax-type-* primitives in the type-system pass (see .planning/CI-GREEN-REMEDIATION.md) */
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .ax-related-item-primary .ax-related-value,
@@ -5603,12 +6499,22 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 1.75rem;
+  height: 1.75rem;
   flex: none;
   border-radius: var(--ax-radius-2xs);
+  background: var(--ax-sunken);
+  color: var(--ax-primary);
+}
+
+.ax-related-item-primary .ax-related-icon {
   background: var(--ax-accent-subtle);
   color: var(--ax-accent-readable);
+}
+
+.ax-related-item-warning .ax-related-icon {
+  background: var(--ax-status-warning-bg);
+  color: var(--ax-warning-readable);
 }
 
 .ax-related-text {
@@ -5616,20 +6522,25 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
   flex-direction: column;
   min-width: 0;
   flex: 1;
+  gap: var(--ax-space-2xs);
 }
 
 .ax-related-label {
   /* ax-type-exception: component-local typography is documented until this selector is migrated to a composed role utility in markup. */
   font-weight: 600;
-  font-size: var(--ax-type-sm);
+  color: var(--ax-primary);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
 .ax-related-value {
   /* ax-type-exception: component-local typography is documented until this selector is migrated to a composed role utility in markup. */
-  font-size: var(--ax-type-xs);
-  color: var(--ax-primary);
+  font-size: 0.6875rem;
+  line-height: 0.75rem;
+  font-weight: 600;
+  color: var(--ax-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: normal;
@@ -5664,7 +6575,7 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
 }
 
 .ax-related-chevron {
-  color: var(--ax-muted);
+  color: var(--ax-primary);
   flex: none;
 }
 
@@ -5677,11 +6588,9 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
 
 /* Detail summary header */
 .ax-summary-card {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--ax-space-lg);
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ax-space-sm);
 }
 
 .ax-summary-main {
@@ -5722,6 +6631,123 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
   display: inline-flex;
   align-items: baseline;
   gap: var(--ax-space-2xs);
+}
+
+.ax-customer-context {
+  display: grid;
+  gap: var(--ax-space-lg);
+  width: 100%;
+  min-width: 0;
+}
+
+.ax-record-contact {
+  margin: 0;
+  color: var(--ax-muted);
+}
+
+.ax-record-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ax-space-lg) var(--ax-space-2xl);
+  margin: 0;
+}
+
+.ax-record-fields > div {
+  display: grid;
+  align-content: start;
+  gap: var(--ax-space-xs);
+  min-width: 0;
+}
+
+.ax-record-fields dt {
+  color: var(--ax-muted);
+  font: var(--ax-type-label-sm-font);
+  /* ax-type-exception: uppercase record labels use the shared caps tracking step. */
+  letter-spacing: var(--ax-tracking-caps);
+  text-transform: uppercase;
+}
+
+.ax-record-fields dd {
+  margin: 0;
+  color: var(--ax-primary);
+  overflow-wrap: anywhere;
+}
+
+.ax-record-note {
+  display: block;
+  color: var(--ax-muted);
+  font: var(--ax-type-body-sm-font);
+}
+
+.ax-record-identifier {
+  font: var(--ax-type-code-font);
+}
+
+.ax-record-details {
+  border-top: 1px solid var(--ax-border);
+}
+
+.ax-record-details > .ax-record-fields {
+  margin-block: var(--ax-space-md) var(--ax-space-xs);
+}
+
+@container (min-width: 36rem) {
+  .ax-customer-context .ax-record-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ax-record-disclosure-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--ax-space-xs) var(--ax-space-md);
+  min-height: 44px;
+  padding-block: var(--ax-space-sm);
+  align-content: center;
+  cursor: pointer;
+  list-style: none;
+}
+
+.ax-record-disclosure-summary::-webkit-details-marker {
+  display: none;
+}
+
+.ax-record-disclosure-hint {
+  grid-column: 1;
+  color: var(--ax-muted);
+  font: var(--ax-type-body-sm-font);
+}
+
+.ax-record-disclosure-chevron {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  color: var(--ax-muted);
+}
+
+details[open] > .ax-record-disclosure-summary .ax-record-disclosure-chevron {
+  transform: rotate(180deg);
+}
+
+.ax-customer-supporting-details {
+  display: grid;
+  gap: 0;
+  border-top: 1px solid var(--ax-border);
+}
+
+.ax-customer-supporting-details > details {
+  border-bottom: 1px solid var(--ax-border);
+}
+
+.ax-customer-supporting-details > details > :not(summary) {
+  margin-block: var(--ax-space-md);
+}
+
+.ax-customer-peer-state {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ax-space-sm);
 }
 
 .ax-summary-fact strong {
@@ -6355,10 +7381,21 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
   align-items: center;
   gap: var(--ax-space-xs);
   flex-wrap: wrap;
+  min-inline-size: 0;
+  padding-block-start: var(--ax-space-xs);
+}
+
+/* Touch targets: detail primary actions keep the 44px contract on coarse pointers (restored after the
+   detail-action-band rule was removed in the detail redesign). */
+@media (pointer: coarse) {
+  .ax-summary-actions .ax-button {
+    min-block-size: 2.75rem;
+  }
 }
 
 /* GOV.UK-style detail summary list */
 .ax-summary-list {
+  container: summary-list / inline-size;
   display: grid;
   width: 100%;
   margin: var(--ax-space-md) 0 0;
@@ -6377,6 +7414,143 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
 
 .ax-summary-list-compact .ax-summary-list-row {
   padding: var(--ax-space-sm) 0;
+}
+
+.ax-webhook-summary.ax-summary-card {
+  gap: var(--ax-space-xs);
+}
+
+.ax-webhook-summary .ax-summary-facts {
+  display: grid;
+  gap: var(--ax-space-md);
+}
+
+.ax-webhook-identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ax-space-xs);
+}
+
+.ax-webhook-identity .ax-id-badge {
+  min-block-size: 1.5rem;
+}
+
+.ax-webhook-endpoint {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ax-space-xs) var(--ax-space-sm);
+}
+
+.ax-webhook-delivery-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--ax-space-sm) var(--ax-space-lg);
+  margin: 0;
+}
+
+.ax-webhook-delivery-facts dd,
+.ax-webhook-delivery-error p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ax-webhook-delivery-error .ax-body {
+  color: var(--ax-primary);
+}
+
+.ax-webhook-delivery-facts .ax-timestamp-copy {
+  min-block-size: 1.5rem;
+}
+
+.ax-commercial-detail-page {
+  gap: var(--ax-space-lg);
+  overflow-wrap: anywhere;
+}
+
+.ax-commercial-summary.ax-summary-card {
+  gap: var(--ax-space-2xs);
+}
+
+.ax-commercial-summary .ax-summary-facts {
+  display: grid;
+  gap: var(--ax-space-xs);
+}
+
+.ax-commercial-record-id {
+  font: var(--ax-type-body-sm-font);
+  gap: var(--ax-space-xs);
+}
+
+.ax-coupon-offer,
+.ax-promotion-code-terms {
+  display: grid;
+  gap: var(--ax-space-xs);
+  padding-block-start: var(--ax-space-sm);
+  border-block-start: 1px solid var(--ax-border);
+}
+
+.ax-coupon-discount,
+.ax-coupon-offer-meta,
+.ax-coupon-code-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ax-space-2xs) var(--ax-space-sm);
+  margin: 0;
+}
+
+.ax-coupon-amount {
+  color: var(--ax-primary);
+  font: var(--ax-type-title-lg-font);
+}
+
+.ax-coupon-offer-meta,
+.ax-coupon-code-list {
+  list-style: none;
+  padding: 0;
+}
+
+.ax-coupon-offer-meta,
+.ax-coupon-code-meta {
+  column-gap: var(--ax-space-md);
+  font-variant-numeric: tabular-nums;
+}
+
+.ax-coupon-codes,
+.ax-coupon-codes-heading,
+.ax-promotion-code-coupon {
+  display: grid;
+  gap: var(--ax-space-xs);
+}
+
+.ax-coupon-codes-heading p,
+.ax-coupon-codes > p,
+.ax-promotion-code-coupon > p,
+.ax-promotion-code-coupon > h2 {
+  margin: 0;
+}
+
+.ax-coupon-code-list {
+  margin: var(--ax-space-xs) 0 0;
+  border-block: 1px solid var(--ax-border);
+}
+
+.ax-coupon-code-row {
+  display: grid;
+  grid-template-columns: minmax(0, 10rem) minmax(0, 1fr);
+  gap: var(--ax-space-xs) var(--ax-space-sm);
+  padding-block: var(--ax-space-sm);
+}
+
+.ax-coupon-code-row > div {
+  min-inline-size: 0;
+}
+
+.ax-coupon-code-link {
+  font: var(--ax-type-code-font);
 }
 
 .ax-summary-list-key,
@@ -6423,6 +7597,7 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
   color: var(--ax-accent-readable);
   font-size: var(--ax-type-sm);
   font-weight: 600;
+  min-block-size: 1.5rem;
   line-height: var(--ax-leading-normal);
   cursor: pointer;
   text-decoration: underline;
@@ -6434,10 +7609,613 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
   color: var(--ax-primary);
 }
 
+/* Payment page composition */
+.ax-payment-page > :is(.ax-payment-activity, .ax-payment-diagnostics),
+.ax-payment-details > .ax-payment-refunds {
+  padding-block-start: var(--ax-space-lg);
+  border-block-start: 1px solid var(--ax-border);
+}
+
+.ax-payment-details > .ax-refund-confirm-review {
+  padding: var(--ax-space-lg);
+  border: 1px solid var(--ax-border);
+  border-radius: var(--ax-radius-md);
+  background: var(--ax-elevated);
+}
+
+.ax-refund-confirm-review[id] {
+  scroll-margin-top: 5rem;
+}
+
+.ax-refund-modal-shell {
+  padding: var(--ax-space-md);
+}
+
+.ax-detail-drawer-backdrop,
+.ax-refund-modal-shell [data-ax-overlay-backdrop],
+.ax-storybook-dialog.ax-refund-modal-shell::backdrop,
+.ax-storybook-drawer::backdrop,
+.ax-shell:has(.ax-storybook-dialog[data-preview-staged]:not([open]))::before {
+  background: rgb(0 0 0 / 42%);
+  backdrop-filter: none;
+}
+
+.ax-refund-modal-shell .ax-overlay-panel {
+  inline-size: min(100%, 32rem);
+  gap: var(--ax-space-md);
+}
+
+.ax-refund-modal-shell .ax-overlay-panel {
+  grid-template-rows: auto minmax(0, 1fr);
+  max-block-size: min(42rem, calc(100dvh - 2 * var(--ax-space-md)));
+  overflow: hidden;
+}
+
+.ax-refund-modal-shell .ax-overlay-panel:has(> footer) {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.ax-refund-modal-shell .ax-step-up-modal-body {
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.ax-storybook-dialog.ax-refund-modal-shell {
+  inline-size: min(calc(100% - 2 * var(--ax-space-md)), 32rem);
+  max-block-size: none;
+  max-inline-size: none;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+
+.ax-storybook-preview-surface[data-storybook-dialog-viewport] {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  block-size: clamp(34rem, 80svh, 44rem);
+}
+
+[data-storybook-dialog-viewport] > .ax-storybook-dialog:is(.ax-refund-modal-shell, .ax-storybook-step-up)[open] {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  padding: var(--ax-space-md);
+  background: rgb(0 0 0 / 42%);
+}
+
+[data-storybook-dialog-viewport] > .ax-storybook-dialog .ax-overlay-panel {
+  max-block-size: 100%;
+}
+
+[data-storybook-dialog-viewport] > .ax-storybook-step-up .ax-overlay-panel {
+  inline-size: min(100%, 30rem);
+}
+
+[data-storybook-verification-outcome]:not(:target) {
+  display: none;
+}
+
+[data-storybook-dialog-viewport]:has(> [data-storybook-verification-outcome]:target) > [data-ax-primary-action] {
+  display: none;
+}
+
+/* Show shared panels as part of the scrollable walkthrough.
+   Opening the dialog by its step link moves it to the browser's top layer. */
+.ax-shell:has(.ax-storybook-dialog[data-preview-staged]) {
+  position: relative;
+  isolation: isolate;
+}
+
+.ax-shell:has(.ax-storybook-dialog[data-preview-staged]:not([open]))::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: var(--ax-z-modal);
+}
+
+.ax-storybook-dialog[data-preview-staged]:not([open]) {
+  display: block;
+  position: absolute;
+  inset: clamp(var(--ax-space-md), 4vw, var(--ax-space-2xl)) 0 auto;
+  margin-inline: auto;
+  z-index: calc(var(--ax-z-modal) + 1);
+}
+
+.ax-storybook-drawer {
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+
+.ax-storybook-drawer[data-preview-staged]:not([open]) {
+  inset: 0;
+}
+
+.ax-storybook-drawer[open] {
+  position: fixed;
+}
+
+html:has(.ax-storybook-dialog[open]) {
+  overflow: hidden;
+}
+
+.ax-refund-modal-shell .ax-page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ax-space-sm);
+}
+
+.ax-button.ax-overlay-close-icon {
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  padding: 0;
+}
+
+.ax-refund-request .ax-detail-actions-row {
+  justify-content: flex-end;
+}
+
+.ax-refund-field-hint,
+.ax-refund-field-error {
+  margin: var(--ax-space-2xs) 0 0;
+  font: var(--ax-type-body-sm-font);
+}
+
+.ax-refund-field-hint {
+  color: var(--ax-muted);
+}
+
+.ax-refund-field-error {
+  color: var(--ax-status-danger-text);
+}
+
+.ax-refund-field-error:empty {
+  position: absolute;
+}
+
+.ax-refund-fraud-note {
+  color: var(--ax-status-warning-text);
+}
+
+.ax-refund-request:not(:has(option[value="fraudulent"]:checked)) .ax-refund-fraud-note {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .ax-refund-request :is(.ax-input, .ax-select) {
+    font-size: max(1rem, var(--ax-type-md)); /* ax-type-exception: keep touch controls at least 16px to avoid mobile browser zoom. */
+  }
+}
+
+.ax-payment-page > .ax-payment-diagnostics {
+  padding-block-start: var(--ax-space-xs);
+}
+
+.ax-payment-activity {
+  scroll-margin-top: 5rem;
+}
+
 /* Detail section */
+.ax-payment-overview {
+  gap: var(--ax-space-md);
+  container-name: detail-summary ax-payment-detail;
+}
+
+.ax-payment-diagnostics {
+  container: ax-payment-detail / inline-size;
+}
+
+.ax-payment-heading {
+  margin: 0;
+  font: var(--ax-type-heading-font);
+}
+
+.ax-payment-overview .ax-summary-facts {
+  display: grid;
+  gap: var(--ax-space-sm);
+}
+
+:is(.ax-payment-overview-id, .ax-payment-refund-id) {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ax-space-xs);
+  min-block-size: 44px;
+  margin: 0;
+}
+
+:is(.ax-payment-overview-id, .ax-payment-refund-id) .ax-id-badge {
+  min-inline-size: 0;
+}
+
+@media (pointer: fine) {
+  .ax-payment-refund-id,
+  .ax-payment-refund-id .ax-id-badge {
+    min-block-size: 1.5rem;
+  }
+}
+
+.ax-payment-overview-id-missing {
+  color: var(--ax-muted);
+  font: var(--ax-type-body-sm-font);
+}
+
+.ax-payment-overview-facts,
+.ax-payment-totals,
+.ax-payment-context,
+.ax-payment-diagnostics .ax-field-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--ax-space-sm) var(--ax-space-lg);
+}
+
+.ax-payment-overview-facts {
+  gap: var(--ax-space-lg);
+}
+
+.ax-payment-context {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ax-payment-recorded-at {
+  grid-column: 1 / -1;
+}
+
+.ax-payment-fees .ax-field-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ax-space-xs) var(--ax-space-md);
+}
+
+.ax-payment-overview .ax-timestamp-copy {
+  max-inline-size: 100%;
+  text-align: start;
+  white-space: normal;
+}
+
+:is(.ax-payment-overview-id, .ax-payment-refund-id) .ax-id-badge,
+.ax-refund-confirm-panel .ax-id-badge-plain,
+.ax-payment-diagnostics .ax-id-badge-plain,
+.ax-payment-refund .ax-id-badge-plain {
+  align-items: flex-start;
+  vertical-align: top;
+}
+
+@container ax-payment-detail (min-width: 30rem) {
+  .ax-payment-diagnostics .ax-field-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container ax-payment-detail (min-width: 44rem) {
+  .ax-payment-overview-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ax-payment-diagnostics .ax-field-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.ax-payment-overview dl,
+.ax-payment-overview dt,
+.ax-payment-overview dd {
+  margin: 0;
+}
+
+.ax-payment-overview dt,
+:is(.ax-payment-overview-id, .ax-payment-refund-id) > span:first-child,
+:is(.ax-payment-diagnostics, .ax-payment-fees, .ax-payment-refund, .ax-refund-confirm-panel) .ax-field-list .ax-field-label {
+  font: var(--ax-type-label-sm-font);
+  color: var(--ax-muted);
+  text-transform: none;
+  letter-spacing: normal; /* ax-type-exception: avoid label tracking on sentence-case payment field names. */
+}
+
+.ax-payment-overview dd,
+.ax-payment-diagnostics .ax-field-value,
+.ax-payment-fees .ax-field-value,
+.ax-payment-refund .ax-field-value {
+  font: var(--ax-type-body-font);
+  overflow-wrap: anywhere;
+}
+
+.ax-payment-overview dd {
+  margin-top: var(--ax-space-2xs);
+  color: var(--ax-primary);
+}
+
+.ax-payment-overview .ax-payment-overview-amount {
+  /* ax-type-exception: the primary payment amount uses the larger tabular mono role. */
+  font: 400 var(--ax-type-xl)/var(--ax-leading-normal) var(--ax-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.ax-payment-overview-currency {
+  font: var(--ax-type-label-sm-font);
+  color: var(--ax-muted);
+  white-space: nowrap;
+}
+
+:is(.ax-payment-overview-id, .ax-payment-refund-id) .ax-id-badge-text,
+.ax-payment-diagnostics .ax-id-badge-text,
+.ax-payment-refund .ax-id-badge-text,
+.ax-refund-confirm-panel .ax-id-badge-text {
+  /* ax-type-exception: increase the readable size of IDs within the payment detail. */
+  font-size: var(--ax-type-sm);
+  overflow-wrap: anywhere;
+}
+
+.ax-payment-diagnostics-content {
+  padding-block: var(--ax-space-sm);
+}
+
+.ax-payment-activity-content {
+  scroll-margin-top: 5rem;
+}
+
+
+
+:is(.ax-payment-recorded-at, .ax-payment-diagnostics, .ax-webhook-delivery-facts, .ax-subscription-overview-facts) .ax-timestamp-copy {
+  display: inline-flex;
+  align-items: flex-start;
+  vertical-align: top;
+  max-inline-size: 100%;
+  font: inherit;
+}
+
+.ax-payment-refunds {
+  gap: var(--ax-space-xs);
+}
+
+:is(.ax-payment-refund, .ax-payment-refund-summary, .ax-payment-refund-details) {
+  display: grid;
+  align-content: start;
+  gap: var(--ax-space-xs);
+  min-inline-size: 0;
+}
+
+.ax-payment-refunds {
+  container-type: inline-size;
+}
+
+.ax-payment-refund + .ax-payment-refund {
+  border-block-start: 1px solid var(--ax-border);
+  padding-block-start: var(--ax-space-sm);
+}
+
+.ax-payment-refund[data-new-refund] {
+  padding: var(--ax-space-sm);
+  border-radius: var(--ax-radius-sm);
+  background: var(--ax-elevated);
+}
+
+.ax-payment-refund-new-label {
+  margin: 0;
+  color: var(--ax-primary);
+  font: var(--ax-type-label-font);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ax-payment-refund[data-new-refund] {
+    animation: ax-refund-row-appear var(--ax-dur-1) var(--ax-ease-out);
+  }
+
+  [data-flow-step]:not(:target) .ax-payment-refund[data-new-refund] {
+    animation: none;
+  }
+
+  @keyframes ax-refund-row-appear {
+    from { opacity: 0.65; }
+    to { opacity: 1; }
+  }
+}
+
+@container (min-width: 36rem) {
+  .ax-payment-refund {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--ax-space-md);
+  }
+}
+
+.ax-payment-refund-list {
+  display: grid;
+  gap: var(--ax-space-sm);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ax-payment-refund-amount {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ax-space-xs) var(--ax-space-sm);
+}
+
+.ax-payment-refund-amount .ax-money {
+  /* ax-type-exception: refund values use the four-size tabular mono role. */
+  font: 400 var(--ax-type-md)/var(--ax-leading-normal) var(--ax-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.ax-payment-refund p {
+  margin: 0;
+  color: var(--ax-muted);
+}
+
+.ax-payment-refund-reason {
+  font: var(--ax-type-body-sm-font);
+  overflow-wrap: anywhere;
+}
+
+.ax-payment-refund .ax-payment-refund-fees {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--ax-space-xs) var(--ax-space-md);
+  margin-block-start: var(--ax-space-xs);
+}
+
+.ax-payment-activity-content {
+  padding-block: var(--ax-space-xs);
+}
+
+.ax-timeline:not(.ax-timeline-compact) .ax-timeline-heading {
+  display: contents;
+}
+
+.ax-timeline-compact {
+  container: ax-timeline-compact / inline-size;
+}
+
+.ax-timeline-compact .ax-timeline-list,
+.ax-timeline-compact .ax-timeline-item {
+  gap: var(--ax-space-sm);
+}
+
+.ax-timeline-compact .ax-timeline-item:not(:last-child)::before {
+  top: calc(0.3125rem + 0.6875rem);
+  height: calc(100% - 0.6875rem + var(--ax-space-sm));
+}
+
+.ax-timeline-compact .ax-timeline-dot {
+  margin-block-start: 0.3125rem;
+  box-shadow: none;
+}
+
+.ax-timeline-compact .ax-timeline-card,
+.ax-timeline-compact .ax-timeline-card:hover {
+  gap: var(--ax-space-2xs);
+  padding: 0;
+  background: transparent;
+}
+
+.ax-timeline-compact .ax-timeline-header > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  flex: 1;
+  gap: var(--ax-space-2xs) var(--ax-space-md);
+}
+
+@container ax-timeline-compact (min-width: 28rem) {
+  .ax-timeline-compact .ax-timeline-header > div {
+    grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
+  }
+}
+
+.ax-timeline-compact .ax-timeline-header .ax-label {
+  min-block-size: 0;
+  font: var(--ax-type-body-sm-font);
+  font-weight: 500; /* ax-type-exception: medium compact timeline headers retain their body-small size. */
+}
+
+.ax-timeline-compact .ax-timeline-heading > .ax-body {
+  margin: var(--ax-space-2xs) 0 0;
+  color: var(--ax-muted);
+  font: var(--ax-type-body-sm-font);
+  font-variant-numeric: tabular-nums;
+}
+
+.ax-timeline-compact .ax-timestamp-copy {
+  display: inline-flex;
+  align-items: flex-start;
+  vertical-align: top;
+  min-block-size: 1.5rem;
+  max-inline-size: 100%;
+  text-align: start;
+  white-space: normal;
+  color: var(--ax-muted);
+}
+
+.ax-timeline-compact .ax-timeline-details > pre {
+  margin-block-start: var(--ax-space-2xs);
+  padding: 0;
+  background: transparent;
+  color: var(--ax-muted);
+}
+
+.ax-timeline-evidence {
+  display: grid;
+  gap: var(--ax-space-sm);
+  max-inline-size: 48rem;
+  margin-block-start: var(--ax-space-xs);
+}
+
+.ax-timeline-evidence > .ax-body {
+  margin: 0;
+}
+
+.ax-timeline-evidence .ax-timestamp-copy {
+  min-block-size: 1.75rem;
+  color: inherit;
+}
+
+.ax-json-viewer-inline {
+  gap: var(--ax-space-xs);
+}
+
+.ax-json-viewer-inline .ax-json-raw {
+  margin: 0;
+}
+
+.ax-timeline-compact .ax-timeline-empty {
+  padding: 0;
+  text-align: start;
+}
+
+.ax-payment-data {
+  border-top: 1px solid var(--ax-border);
+  padding-block-start: var(--ax-space-xs);
+}
+
+.ax-payment-data .ax-json-viewer {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  gap: var(--ax-space-sm);
+}
+
+.ax-payment-data .ax-json-tree,
+.ax-payment-data .ax-json-raw {
+  margin: 0;
+  padding: var(--ax-space-sm) var(--ax-space-md);
+  border: 1px solid var(--ax-border);
+  border-radius: var(--ax-radius-sm);
+  background: var(--ax-sunken);
+}
+
+.ax-payment-data .ax-json-tree-root > .ax-json-node > .ax-json-details {
+  padding-inline-start: 0;
+  border-inline-start: 0;
+}
+
 .ax-detail-section {
   display: grid;
   gap: var(--ax-space-2xs);
+}
+
+.ax-detail-section[id] {
+  scroll-margin-top: 9rem;
 }
 
 .ax-subscription-detail-page .ax-detail-section {
@@ -6460,24 +8238,36 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
 }
 
 .ax-disclosure-summary {
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--ax-space-xs);
   min-height: 44px;
   cursor: pointer;
   border-radius: var(--ax-radius-sm);
   list-style: none;
 }
 
-.ax-disclosure-summary::after {
-  content: "▾";
-  flex: none;
-  margin-inline-start: auto;
-  color: var(--ax-accent-readable);
-  /* ax-type-exception: component-local typography is documented until this selector is migrated to a composed role utility in markup. */
-  font-size: 1.25rem;
-  line-height: 1;
+.ax-disclosure-summary::-webkit-details-marker {
+  display: none;
 }
 
-.ax-detail-section[open] > .ax-disclosure-summary::after {
-  content: "▴";
+.ax-disclosure-summary > .ax-disclosure-icon {
+  flex: none;
+  color: var(--ax-muted);
+}
+
+.ax-disclosure-summary:hover > .ax-disclosure-icon,
+.ax-disclosure-summary:focus-visible > .ax-disclosure-icon {
+  color: var(--ax-accent-readable);
+}
+
+details[open] > .ax-disclosure-summary > .ax-disclosure-icon {
+  transform: rotate(90deg);
+}
+
+.ax-disclosure-label {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
 .ax-disclosure-summary:focus-visible {
@@ -6500,13 +8290,6 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
   font-weight: 600;
 }
 
-.ax-subscription-detail-page .ax-detail-section-title-audit {
-  color: var(--ax-accent-readable);
-  /* ax-type-exception: component-scoped type from the 209/210 reign; convert to .ax-type-* primitives in the type-system pass (see .planning/CI-GREEN-REMEDIATION.md) */
-  font-size: var(--ax-type-lg);
-  font-weight: 950;
-}
-
 .ax-detail-section-actions {
   display: flex;
   gap: var(--ax-space-sm);
@@ -6518,40 +8301,143 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
   gap: var(--ax-space-xs);
 }
 
+.ax-subscription-summary .ax-summary-facts {
+  gap: var(--ax-space-md);
+}
+
+.ax-subscription-overview-facts {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ax-space-sm) var(--ax-space-xl);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ax-subscription-overview-facts .ax-summary-list-row {
+  grid-template-columns: minmax(0, 1fr);
+  max-inline-size: 100%;
+  align-content: start;
+  gap: var(--ax-space-2xs);
+  padding: 0;
+  border: 0;
+}
+
+.ax-subscription-overview-facts .ax-summary-list-value {
+  color: var(--ax-primary);
+}
+
+.ax-subscription-overview-facts .ax-id-badge-plain {
+  align-items: flex-start;
+  vertical-align: top;
+}
+
+.ax-subscription-disclosures {
+  display: grid;
+  gap: 0;
+}
+
+.ax-subscription-technical {
+  border-block-start: 1px solid var(--ax-border);
+  padding-block: var(--ax-space-2xs);
+}
+
+.ax-subscription-technical[open] {
+  padding-block-end: var(--ax-space-md);
+}
+
+.ax-summary-actions .ax-action-menu {
+  width: auto;
+  max-inline-size: 100%;
+}
+
+.ax-subscription-reference {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--ax-space-xs);
+}
+
+.ax-subscription-reference .ax-id-badge {
+  min-inline-size: 0;
+}
+
 .ax-detail-critical-actions {
   gap: var(--ax-space-xs);
 }
 
-.ax-detail-action-band {
-  padding: 0;
-}
-
-.ax-detail-action-band .ax-page-header {
-  gap: var(--ax-space-xs);
-  max-width: 100%;
-}
-
-.ax-detail-action-band .ax-page-actions {
-  gap: var(--ax-space-xs);
-}
-
-.ax-detail-action-band .ax-button {
-  min-height: 2.75rem;
-  padding: 0 var(--ax-space-md);
-}
-
-.ax-activity-audit-strip {
+.ax-refund-confirm-panel {
   display: grid;
-  gap: var(--ax-space-2xs);
-  padding: 0.125rem 0.5rem;
+  gap: var(--ax-space-md);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
-.ax-audit-list {
+.ax-refund-confirm-panel__header,
+.ax-refund-confirm-panel__group {
   display: grid;
-  gap: var(--ax-space-2xs);
+  gap: var(--ax-space-xs);
+  min-inline-size: 0;
+}
+
+.ax-refund-confirm-panel__header p {
   margin: 0;
-  padding: 0;
-  list-style: none;
+  color: var(--ax-muted);
+}
+
+.ax-refund-confirm-panel__group-title {
+  margin: 0;
+  color: var(--ax-primary);
+  font: var(--ax-type-label-sm-font);
+}
+
+.ax-refund-confirm-panel__amount .ax-field-list,
+.ax-refund-confirm-panel__group .ax-field-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--ax-space-xs) var(--ax-space-md);
+  max-inline-size: 30rem;
+}
+
+.ax-refund-confirm-panel__amount .ax-field-list {
+  align-items: baseline;
+}
+
+.ax-refund-confirm-panel__group .ax-field-list {
+  align-items: start;
+}
+
+.ax-refund-confirm-panel .ax-field-value {
+  font: var(--ax-type-body-font);
+}
+
+.ax-refund-confirm-panel__amount .ax-field:first-child .ax-field-value {
+  /* ax-type-exception: the confirmed value keeps the tabular mono role. */
+  font: 400 var(--ax-type-md)/var(--ax-leading-normal) var(--ax-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.ax-refund-review-preview-footer {
+  margin-block-start: var(--ax-space-xs);
+  padding-block-start: 0;
+  border: 0;
+}
+
+.ax-refund-confirm-panel :where(section, div, p, dl, dt, dd, span, strong, a) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+#ax-overlay-root #charge-refund-drawer .ax-detail-drawer-footer {
+  flex-wrap: wrap;
+}
+
+#ax-overlay-root #charge-refund-drawer .ax-detail-drawer-footer .ax-button {
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .ax-audit-summary-row {
@@ -6563,12 +8449,6 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
   border-radius: var(--ax-radius-sm);
   background: var(--ax-elevated);
   color: var(--ax-primary);
-}
-
-.ax-activity-audit-title {
-  color: var(--ax-accent-readable);
-  /* ax-type-exception: component-scoped type from the 209/210 reign; convert to .ax-type-* primitives in the type-system pass (see .planning/CI-GREEN-REMEDIATION.md) */
-  font-weight: 950;
 }
 
 .ax-audit-summary-row span {
@@ -6634,54 +8514,18 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
   color: var(--ax-primary);
 }
 
-.ax-audit-row {
-  display: grid;
-  grid-template-columns: minmax(8rem, 0.9fr) minmax(8rem, 1fr) auto;
-  gap: 0.375rem;
-  align-items: baseline;
-  min-width: 0;
-  padding: 0.0625rem 0;
-  border-top: 1px solid var(--ax-border);
-  color: var(--ax-primary);
-}
-
-.ax-audit-row span,
-.ax-audit-row time {
-  color: var(--ax-muted);
-}
-
-.ax-audit-row-head {
-  color: var(--ax-muted);
-  font: var(--ax-type-label-sm-font);
-}
-
-@media (max-width: 700px) { /* --ax-bp-700 ↓ */
-  .ax-audit-row {
-    grid-template-columns: 1fr;
-    gap: var(--ax-space-2xs);
-  }
-}
-
-.ax-subscription-detail-page .ax-timeline-card {
-  padding: 0.25rem 0.375rem;
-  border-radius: var(--ax-radius-sm);
-}
-
 /* Label -> value field list */
 .ax-field-list {
   display: grid;
-  grid-template-columns: 1fr;
+  /* Columns follow the container and the text size, not the viewport: at 200% text the rem
+     minimum no longer fits twice, so the list drops to one column instead of overflowing. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
   gap: var(--ax-space-xs);
   margin: 0;
 }
 
 .ax-field-list-compact {
   gap: var(--ax-space-xs) var(--ax-space-md);
-}
-
-.ax-subscription-detail-page .ax-field-list,
-.ax-subscription-detail-page .ax-field-list-compact {
-  gap: 0;
 }
 
 .ax-field {
@@ -6693,7 +8537,19 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
 .ax-subscription-detail-page .ax-field {
   grid-template-columns: minmax(0, 8rem) minmax(0, 1fr);
   align-items: baseline;
-  gap: 0 0.25rem;
+  gap: var(--ax-space-xs);
+}
+
+/* DR-254-03: detail labels sit beside the summary keys, so they take the same 12px label role.
+   Scoped to the field list: the bare .ax-field-label is shared by six form controls. */
+.ax-field-list .ax-field-label {
+  font: var(--ax-type-label-sm-font);
+}
+
+.ax-field-label-with-icon {
+  display: flex;
+  align-items: center;
+  gap: var(--ax-space-2xs);
 }
 
 .ax-subscription-detail-page .ax-field-label,
@@ -6725,15 +8581,27 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
   max-width: var(--ax-measure);
 }
 
-@media (min-width: 640px) { /* --ax-bp-content ↑ */
-  .ax-field-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@container summary-list (max-width: 40rem) {
+  .ax-summary-list-row {
+    grid-template-columns: minmax(0, 1fr) fit-content(38%);
+    align-items: center;
+    row-gap: var(--ax-space-2xs);
+  }
+
+  .ax-summary-list-key,
+  .ax-summary-list-value:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .ax-summary-list-action {
+    min-block-size: 2.75rem;
+    overflow-wrap: anywhere;
   }
 }
 
-@media (max-width: 599.98px) { /* --ax-bp-sm ↓ */
+@container summary-list (max-width: 15rem) {
   .ax-summary-list-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .ax-summary-list-actions {
@@ -6770,27 +8638,73 @@ html.accrue-admin[data-theme="dark"] .ax-card.ax-data-table-shell {
 }
 
 /* Phase 188 foundation state-role consumers. */
-html.accrue-admin {
+html.accrue-admin,
+.psb-sandbox.accrue-admin {
   scrollbar-color: var(--ax-scrollbar-thumb) var(--ax-scrollbar-track);
 }
 
-html.accrue-admin::-webkit-scrollbar {
+html.accrue-admin::-webkit-scrollbar,
+.psb-sandbox.accrue-admin::-webkit-scrollbar {
   width: 0.75rem;
   height: 0.75rem;
 }
 
-html.accrue-admin::-webkit-scrollbar-track {
+html.accrue-admin::-webkit-scrollbar-track,
+.psb-sandbox.accrue-admin::-webkit-scrollbar-track {
   background: var(--ax-scrollbar-track);
 }
 
-html.accrue-admin::-webkit-scrollbar-thumb {
+html.accrue-admin::-webkit-scrollbar-thumb,
+.psb-sandbox.accrue-admin::-webkit-scrollbar-thumb {
   background: var(--ax-scrollbar-thumb);
   border: 2px solid var(--ax-scrollbar-track);
   border-radius: var(--ax-radius-pill);
 }
 
-html.accrue-admin::-webkit-scrollbar-thumb:hover {
+html.accrue-admin::-webkit-scrollbar-thumb:hover,
+.psb-sandbox.accrue-admin::-webkit-scrollbar-thumb:hover {
   background: var(--ax-scrollbar-thumb-hover);
+}
+
+/* Keep Storybook's title and wrapping scenario picker on separate rows.
+   Scope this to the shell header so headings inside previews keep their layout. */
+#psb-story-live > div:first-child > div:has(> h2) {
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--ax-space-sm);
+}
+
+#psb-story-live > div:first-child > div:has(> h2) > h2 {
+  flex: 0 0 100% !important;
+  width: 100%;
+  white-space: normal;
+}
+
+#psb-story-live > div:first-child > div:has(> h2) > div:last-child {
+  flex: 0 0 100% !important;
+  min-width: 0;
+  width: 100%;
+}
+
+#psb-story-live .psb-story-tabs {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: auto !important;
+  min-height: 2.5rem;
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+#psb-story-live .psb-story-tabs > a {
+  flex: 0 0 auto;
+}
+
+#psb-story-live .psb-story-tabs > a:nth-child(6) {
+  margin-inline-start: var(--ax-space-xs);
+  border-inline-start: 1px solid var(--ax-border);
+  padding-inline-start: var(--ax-space-xs);
 }
 
 .ax-button:focus-visible,
@@ -6814,6 +8728,13 @@ html.accrue-admin::-webkit-scrollbar-thumb:hover {
 .ax-layer:focus-visible,
 [data-ax-force~="focus"] {
   border-color: var(--ax-focus-ring);
+  outline: 2px solid var(--ax-focus-ring);
+  outline-offset: 2px;
+  box-shadow: var(--ax-focus-shadow);
+  transition: none;
+}
+
+:where(a[href], button, input:not([type="hidden"]), select, textarea, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--ax-focus-ring);
   outline-offset: 2px;
   box-shadow: var(--ax-focus-shadow);
@@ -6848,7 +8769,7 @@ html.accrue-admin::-webkit-scrollbar-thumb:hover {
 /* Readonly reads as a locked, copyable value — not an editable field. The caret
    cursor is the dominant "type here" signal, so we drop it (and the box border)
    and keep a muted surface. Distinct from disabled, which is dimmed and blocked. */
-.ax-input[readonly],
+.ax-input[readonly]:not([data-storybook-input]),
 .ax-select[readonly],
 .ax-field-control[readonly],
 .ax-readonly {
@@ -6859,7 +8780,7 @@ html.accrue-admin::-webkit-scrollbar-thumb:hover {
   user-select: text;
 }
 
-.ax-input[readonly]:focus-visible,
+.ax-input[readonly]:not([data-storybook-input]):focus-visible,
 .ax-select[readonly]:focus-visible,
 .ax-field-control[readonly]:focus-visible {
   outline: none;
@@ -6870,7 +8791,6 @@ html.accrue-admin::-webkit-scrollbar-thumb:hover {
 .ax-button:hover,
 .ax-button[data-ax-force~="hover"],
 .ax-dropdown-item:hover,
-.ax-sidebar-link:hover,
 .ax-icon-button:hover,
 .ax-tab-more-item:hover,
 .ax-search-trigger:hover,
@@ -6899,32 +8819,26 @@ html.accrue-admin::-webkit-scrollbar-thumb:hover {
 }
 
 .ax-status-badge-moss,
-.ax-badge-success,
-.ax-flash-success {
+.ax-badge-success {
   background: var(--ax-status-success-bg);
   border-color: var(--ax-status-success-border);
   color: var(--ax-status-success-text);
 }
 
-.ax-status-badge-amber,
-.ax-badge-warning,
-.ax-flash-warning {
+.ax-status-badge-amber {
   background: var(--ax-status-warning-bg);
   border-color: var(--ax-status-warning-border);
   color: var(--ax-status-warning-text);
 }
 
 .ax-status-badge-danger,
-.ax-badge-danger,
-.ax-flash-error,
 .ax-banner-danger {
   background: var(--ax-status-danger-bg);
   border-color: var(--ax-status-danger-border);
   color: var(--ax-status-danger-text);
 }
 
-.ax-status-badge-cobalt,
-.ax-flash-info {
+.ax-status-badge-cobalt {
   background: var(--ax-status-info-bg);
   border-color: var(--ax-status-info-border);
   color: var(--ax-status-info-text);
@@ -7129,55 +9043,6 @@ html.accrue-admin::-webkit-scrollbar-thumb:hover {
   text-underline-offset: 0.2em;
 }
 
-.ax-time-preference {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ax-space-sm);
-}
-
-.ax-time-preference label {
-  color: var(--ax-muted);
-  font: var(--ax-type-label-sm-font);
-}
-
-.ax-time-preference-control {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-}
-
-.ax-time-preference select {
-  appearance: none;
-  min-block-size: 44px;
-  min-inline-size: 5.5rem;
-  padding-inline: var(--ax-space-sm) var(--ax-space-xl);
-  border: 1px solid var(--ax-border);
-  border-radius: var(--ax-radius-sm);
-  background: var(--ax-elevated);
-  color: var(--ax-primary);
-  font: var(--ax-type-label-font);
-  font-weight: 500; /* ax-type-exception: matches adjacent utility control */
-  cursor: pointer;
-  transition: var(--ax-transition-colors);
-}
-
-.ax-time-preference select:hover {
-  background: var(--ax-interactive-hover);
-  border-color: var(--ax-border-strong);
-}
-
-.ax-time-preference select:focus-visible {
-  outline: 2px solid var(--ax-focus-ring);
-  outline-offset: 2px;
-}
-
-.ax-time-preference-control > .ax-icon {
-  position: absolute;
-  inset-inline-end: var(--ax-space-sm);
-  color: var(--ax-muted);
-  pointer-events: none;
-}
-
 /* Activity and evidence share compact rows, copy controls, and view tabs. */
 .ax-timeline-header .ax-label { margin: 0; min-height: 44px; display: flex; align-items: center; }
 .ax-timeline-header > div {
@@ -7211,7 +9076,127 @@ html.accrue-admin::-webkit-scrollbar-thumb:hover {
   text-underline-offset: var(--ax-space-2xs);
 }
 .ax-timeline-record .ax-timeline-header > div { width: 100%; justify-content: flex-start; column-gap: var(--ax-space-md); }
-.ax-home .ax-timeline { max-inline-size: 52rem; }
+.ax-home-section:has(.ax-dashboard-activity) {
+  max-inline-size: 52rem;
+}
+
+.ax-dashboard-activity {
+  container: recent-activity / inline-size;
+}
+
+.ax-dashboard-activity .ax-timeline-list {
+  gap: 0;
+  border-block: 1px solid var(--ax-border);
+}
+
+.ax-dashboard-activity .ax-timeline-item {
+  gap: var(--ax-space-sm);
+  padding-block: var(--ax-space-sm);
+}
+
+.ax-dashboard-activity .ax-timeline-item + .ax-timeline-item {
+  border-block-start: 1px solid var(--ax-border);
+}
+
+.ax-dashboard-activity .ax-timeline-item:not(:last-child)::before {
+  display: none;
+}
+
+.ax-dashboard-activity .ax-timeline-marker {
+  display: grid;
+  place-items: center;
+  block-size: 44px;
+  margin-block-start: 0;
+}
+
+.ax-dashboard-activity .ax-timeline-card,
+.ax-dashboard-activity .ax-timeline-card:hover {
+  gap: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.ax-dashboard-activity .ax-timeline-header > div {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--ax-space-md);
+  inline-size: 100%;
+}
+
+.ax-activity-event {
+  display: grid;
+  min-inline-size: 0;
+  justify-items: start;
+  margin: 0;
+  font: var(--ax-type-body-md-font);
+  font-weight: 600; /* ax-type-exception: event is the primary action in the row */
+}
+
+html.accrue-admin[data-admin-profile="accrue"] .ax-activity-event,
+.psb-sandbox.accrue-admin .ax-activity-event {
+  font: 600 var(--ax-type-lg)/1.25rem var(--ax-font-sans);
+}
+
+.ax-activity-subject {
+  color: var(--ax-muted);
+  font: var(--ax-type-body-sm-font);
+  margin-block-start: calc(-1 * var(--ax-space-2xs));
+}
+
+.ax-dashboard-activity .ax-timeline-title-link {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.ax-dashboard-activity .ax-timestamp,
+.ax-activity-record-details {
+  color: var(--ax-muted);
+}
+
+.ax-activity-record-details {
+  font: var(--ax-type-body-sm-font);
+}
+
+.ax-activity-record-details > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ax-space-xs);
+  min-block-size: 44px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.ax-activity-record-details > summary::-webkit-details-marker { display: none; }
+.ax-activity-record-details > summary:hover { color: var(--ax-primary); }
+.ax-activity-record-details[open] > summary > .ax-icon { rotate: 180deg; }
+
+.ax-activity-record-details .ax-timeline-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  padding-block-end: var(--ax-space-xs);
+}
+
+.ax-activity-record-details .ax-timeline-fact {
+  display: grid;
+  align-content: start;
+  gap: 0;
+}
+
+.ax-activity-history {
+  justify-content: flex-end;
+}
+
+@container recent-activity (max-width: 30rem) {
+  .ax-dashboard-activity .ax-timeline-header > div {
+    flex-direction: column;
+    gap: 0;
+  }
+}
+
 .ax-timeline-record .ax-timestamp { color: var(--ax-muted); font: var(--ax-type-body-sm-font); }
 .ax-timeline-record .ax-timestamp-copy { padding-inline: 0; }
 .ax-timeline-record .ax-timeline-subject {
@@ -7228,8 +9213,6 @@ html.accrue-admin::-webkit-scrollbar-thumb:hover {
   .ax-timeline-record .ax-timeline-header > div { flex-direction: column; align-items: flex-start; }
 }
 .ax-event-page { gap: var(--ax-space-md); }
-.ax-event-header { margin: 0; }
-.ax-event-header h1 { margin: 0; }
 .ax-event-page .ax-detail-section-head { display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
 .ax-event-page details[open] > summary .ax-event-payload-chevron { transform: rotate(180deg); }
 .ax-event-facts {
@@ -7299,6 +9282,22 @@ html.accrue-admin::-webkit-scrollbar-thumb:hover {
   z-index: var(--ax-z-toast);
 }
 .ax-toast[hidden] { display: none; }
+
+.ax-toast.ax-connection-state:not([hidden]) {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ax-space-sm);
+  inset-inline: auto var(--ax-space-md);
+  box-sizing: border-box;
+  border-color: var(--ax-status-warning-border);
+  background: var(--ax-status-warning-bg);
+  color: var(--ax-status-warning-text);
+  pointer-events: none;
+}
+
+.ax-connection-state .ax-status-dot {
+  flex: none;
+}
 
 .ax-timestamp-copy-fallback {
   display: block;
@@ -7422,6 +9421,63 @@ html.accrue-admin::-webkit-scrollbar-thumb:hover {
 .ax-id-badge-plain:focus-visible { outline: 2px solid var(--ax-focus-ring); outline-offset: 2px; }
 .ax-id-badge-plain .ax-id-badge-text { white-space: normal; overflow-wrap: anywhere; }
 
+/* Keep the identifier close to its name while the copy target extends below it. */
+.ax-data-table-identity-secondary > .ax-id-badge-plain:only-child {
+  align-items: flex-start;
+  padding-block-start: var(--ax-space-2xs);
+}
+
+@media (pointer: fine) {
+  .ax-data-table-identity-secondary > .ax-id-badge-plain:only-child {
+    min-block-size: 1.5rem;
+  }
+}
+
+.ax-id-badge.ax-id-badge-icon {
+  flex: none;
+  justify-content: center;
+  min-inline-size: 28px;
+  min-block-size: 28px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--ax-muted);
+}
+
+.ax-id-badge.ax-id-badge-icon:hover,
+.ax-id-badge.ax-id-badge-icon:focus-visible {
+  background: var(--ax-sunken);
+  color: var(--ax-primary);
+}
+
+.ax-id-badge.ax-id-badge-icon[data-copied="true"] { color: var(--ax-success-readable); }
+
+@media (pointer: coarse) {
+  .ax-id-badge.ax-id-badge-icon { min-inline-size: 44px; min-block-size: 44px; }
+}
+
+.ax-clipboard-recovery {
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  margin-block-start: var(--ax-space-xs);
+  padding: var(--ax-space-xs);
+  border: 1px solid var(--ax-border);
+  border-radius: var(--ax-radius-sm);
+  background: var(--ax-sunken);
+  color: var(--ax-primary);
+  font: var(--ax-type-code-xs-font);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.ax-clipboard-recovery:focus-visible {
+  outline: 2px solid var(--ax-focus-ring);
+  outline-offset: 2px;
+}
+
 /* Billing list hierarchy: a value and its quieter supporting fact. */
 .ax-data-table-value {
   display: grid;
@@ -7486,20 +9542,39 @@ html.accrue-admin::-webkit-scrollbar-thumb:hover {
   width: fit-content;
   max-inline-size: 100%;
   flex-wrap: wrap;
-  gap: var(--ax-space-2xs);
-  padding: var(--ax-space-2xs);
-  border: 1px solid var(--ax-border);
-  border-radius: var(--ax-radius-md);
+  gap: 0;
+  padding: 0;
+  overflow: visible;
+  border-radius: var(--ax-radius-sm);
   background: var(--ax-sunken);
 }
-.ax-window-selector .ax-tab {
-  min-block-size: 44px;
-  padding: var(--ax-space-xs) var(--ax-space-md);
+.ax-window-selector > .ax-tab {
+  justify-content: center;
+  min-block-size: 2rem;
+  padding: 0 var(--ax-space-sm);
   border: 0;
   border-radius: var(--ax-radius-sm);
-  font: var(--ax-type-label-font);
+  background: transparent;
+  color: var(--ax-muted);
+  font: var(--ax-type-label-sm-font);
+  white-space: nowrap;
 }
-.ax-window-selector .ax-tab-active { background: var(--ax-elevated); color: var(--ax-primary); }
+.ax-window-selector > .ax-tab-active {
+  background: var(--ax-interactive-selected);
+  color: var(--ax-primary);
+}
+.ax-window-selector > .ax-tab:not(.ax-tab-active):hover {
+  color: var(--ax-primary);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.ax-window-selector > .ax-tab:focus-visible {
+  outline: 2px solid var(--ax-focus-ring);
+  outline-offset: -2px;
+}
+@media (pointer: coarse) {
+  .ax-window-selector > .ax-tab { min-block-size: 44px; }
+}
 .ax-kpi-value.ax-kpi-value-unavailable { color: var(--ax-muted); font: var(--ax-type-body-sm-font); }
 .ax-recovery-definition { max-inline-size: 75ch; margin-block: var(--ax-space-md) var(--ax-space-xl); color: var(--ax-muted); }
 .ax-json-tree { font: var(--ax-type-code-font); }
@@ -7524,21 +9599,52 @@ html.accrue-admin::-webkit-scrollbar-thumb:hover {
 .ax-page:has(> .ax-detail-back-link) { gap: var(--ax-space-md); }
 .ax-detail-back-link { margin: 0; font: var(--ax-type-label-font); }
 /* ax-type-exception: component-local typography is documented until this selector is migrated to a composed role utility in markup. */
-.ax-summary-list-key { text-transform: none; letter-spacing: normal; font: var(--ax-type-label-font); }
+.ax-summary-list-key { text-transform: none; letter-spacing: normal; font: 600 var(--ax-type-xs)/var(--ax-leading-normal) var(--ax-font-sans); }
+
+/* A11Y-254-24/25 (1.4.4): at 200% text the page content column is a fraction of the viewport, so the
+   detail page must reflow inside it instead of overflowing. Nothing here applies while content fits:
+   long tokens may break anywhere, grid and flex items may shrink below their content, and a
+   label/value pair stacks when its own list is narrower than 12rem (which only happens when the text
+   is enlarged). */
+.ax-subscription-detail-page {
+  overflow-wrap: anywhere;
+}
+
+.ax-subscription-detail-page :where(div, section, details, summary, ol, li, header, p, h1, h2, h3, button, a, span) {
+  min-width: 0;
+}
+
+.ax-subscription-detail-page .ax-page-header {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ax-subscription-detail-page .ax-field-list {
+  container-type: inline-size;
+}
+
+@container (max-width: 12rem) {
+  .ax-subscription-detail-page .ax-field {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 
 .ax-command-palette-item small,
 .ax-command-palette-item code { display: block; }
 .ax-command-palette-item code { margin-block-start: var(--ax-space-xs); font: var(--ax-type-code-xs-font); color: var(--ax-muted); }
 
-.ax-window-selector .ax-tab { background: transparent; color: var(--ax-muted); }
-.ax-window-selector .ax-tab-active { background: var(--ax-elevated); color: var(--ax-primary); }
 .ax-at-risk-cards,
 .ax-at-risk-card { grid-template-columns: minmax(0, 1fr); max-inline-size: 100%; box-sizing: border-box; }
 .ax-at-risk-card-identity { flex: 1 1 0; max-inline-size: 100%; }
 .ax-at-risk-card-identity .ax-record-label { display: block; max-inline-size: 100%; }
 
 /* Column proportions use stylesheet rules to respect the host CSP. */
-.ax-data-table-select-column { width: var(--ax-space-xl); }
+.ax-data-table-select-column { width: 3rem; }
+
+.ax-data-table-grid .ax-data-table-select-cell {
+  width: 3rem;
+  padding-inline: 0;
+  text-align: center;
+}
 .ax-data-table-grid col[data-width="12"] { width: 12%; }
 .ax-data-table-grid col[data-width="13"] { width: 13%; }
 .ax-data-table-grid col[data-width="14"] { width: 14%; }
@@ -7549,3 +9655,388 @@ html.accrue-admin::-webkit-scrollbar-thumb:hover {
 .ax-data-table-grid col[data-width="27"] { width: 27%; }
 .ax-data-table-grid col[data-width="32"] { width: 32%; }
 .ax-data-table-grid col[data-width="34"] { width: 34%; }
+
+/* Customer, subscription and payment details can be embedded in a narrow host column even when
+   the viewport is wide. Use the rendered page width for the same stacking rule as a phone. */
+.ax-customer-detail-page,
+.ax-invoice-detail-page,
+.ax-subscription-detail-page,
+.ax-page:has(> section[aria-label="Charge details"]) {
+  container-name: billing-detail;
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+}
+
+.ax-customer-detail-page :where(div, section, details, summary, ol, li, header, p, h1, h2, h3, button, a, span, dt, dd, strong),
+.ax-invoice-detail-page :where(div, section, details, summary, ol, li, header, p, h1, h2, h3, button, a, span, dt, dd, strong),
+.ax-subscription-detail-page :where(div, section, details, summary, ol, li, header, p, h1, h2, h3, button, a, span, dt, dd, strong),
+.ax-page:has(> section[aria-label="Charge details"]) :where(div, section, details, summary, ol, li, header, p, h1, h2, h3, button, a, span, dt, dd, strong) {
+  min-inline-size: 0;
+}
+
+.ax-customer-detail-page .ax-summary-card,
+.ax-invoice-detail-page .ax-summary-card,
+.ax-subscription-detail-page .ax-summary-card,
+.ax-page:has(> section[aria-label="Charge details"]) .ax-summary-card,
+.ax-customer-detail-page .ax-summary-list,
+.ax-invoice-detail-page .ax-summary-list,
+.ax-subscription-detail-page .ax-summary-list,
+.ax-page:has(> section[aria-label="Charge details"]) .ax-summary-list,
+.ax-customer-detail-page .ax-field-list,
+.ax-invoice-detail-page .ax-field-list,
+.ax-subscription-detail-page .ax-field-list,
+.ax-page:has(> section[aria-label="Charge details"]) .ax-field-list,
+.ax-customer-detail-page .ax-list-row,
+.ax-invoice-detail-page .ax-list-row,
+.ax-subscription-detail-page .ax-list-row,
+.ax-page:has(> section[aria-label="Charge details"]) .ax-list-row {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.ax-invoice-detail-page .ax-summary-facts,
+.ax-invoice-detail-page .ax-invoice-id-fact {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Area story indexes put the actual screen examples before their source map. */
+.ax-area-catalog {
+  gap: var(--ax-space-lg);
+}
+
+.ax-area-story-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ax-space-sm);
+  min-width: 0;
+}
+
+.ax-area-story-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--ax-space-xs) var(--ax-space-md);
+  min-width: 0;
+  padding: var(--ax-space-md);
+  border: 1px solid var(--ax-border);
+  border-radius: var(--ax-radius-md);
+  background: var(--ax-elevated);
+  color: var(--ax-primary);
+  text-decoration: none;
+  transition: var(--ax-transition-colors);
+}
+
+.ax-area-story-link:hover {
+  border-color: var(--ax-border-strong);
+  background: var(--ax-interactive-hover);
+}
+
+.ax-area-story-link:focus-visible {
+  outline: 2px solid var(--ax-focus-ring);
+  outline-offset: 2px;
+}
+
+.ax-area-story-title {
+  min-width: 0;
+  font: var(--ax-type-body-md-font);
+  /* ax-type-exception: semibold story titles retain the body text scale. */
+  font-weight: 600;
+}
+
+.ax-area-story-action {
+  color: var(--ax-accent-readable);
+  font: var(--ax-type-label-sm-font);
+  white-space: nowrap;
+}
+
+.ax-area-story-description {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
+  color: var(--ax-muted);
+  font: var(--ax-type-body-sm-font);
+}
+
+.ax-area-flow-link {
+  max-width: 56rem;
+}
+
+.ax-area-map-details {
+  margin-top: calc(-1 * var(--ax-space-sm));
+}
+
+.ax-area-map-details > summary {
+  min-height: 44px;
+  width: fit-content;
+  color: var(--ax-muted);
+  cursor: pointer;
+  font: var(--ax-type-body-sm-font);
+}
+
+.ax-area-map-details[open] > div {
+  display: grid;
+  gap: var(--ax-space-sm);
+  padding-top: var(--ax-space-xs);
+}
+
+.ax-area-map-intro {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--ax-muted);
+  font: var(--ax-type-body-sm-font);
+}
+
+.ax-area-map-details[open] > div > section.ax-card {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ax-space-xs) var(--ax-space-lg);
+  min-width: 0;
+  padding: var(--ax-space-md);
+}
+
+.ax-area-map-details[open] > div > section.ax-card > h2,
+.ax-area-map-details[open] > div > section.ax-card > p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.ax-area-map-details section[id^="section.customer-billing."]:not(.ax-card) {
+  display: grid;
+  align-content: start;
+  gap: var(--ax-space-2xs);
+  min-width: 0;
+  padding-top: var(--ax-space-xs);
+  border-top: 1px solid var(--ax-border);
+}
+
+.ax-area-map-details section[id^="section.customer-billing."] h3 {
+  margin: 0;
+  font: var(--ax-type-label-md-font);
+}
+
+.ax-area-map-details section[id^="section.customer-billing."] p {
+  margin: 0;
+  color: var(--ax-muted);
+  font: var(--ax-type-body-sm-font);
+}
+
+.ax-area-map-details code {
+  overflow-wrap: anywhere;
+  color: var(--ax-muted);
+  font: var(--ax-type-label-sm-font);
+}
+
+@media (max-width: 767.98px) { /* --ax-bp-md ↓ */
+  .ax-area-map-details[open] > div > section.ax-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Timeline metadata stays secondary to the event and its recorded time. */
+.ax-timeline-record {
+  row-gap: var(--ax-space-sm);
+}
+
+.ax-timeline-record .ax-timeline-header > div {
+  justify-content: space-between;
+  column-gap: var(--ax-space-lg);
+}
+
+.ax-timeline-record .ax-timeline-header .ax-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  font: var(--ax-type-body-md-font);
+  font-weight: 600; /* ax-type-exception: keep legacy timeline record labels semibold at body size. */
+}
+html.accrue-admin[data-admin-profile="accrue"] .ax-timeline-record .ax-timeline-header .ax-label,
+.psb-sandbox.accrue-admin .ax-timeline-record .ax-timeline-header .ax-label {
+  font: 600 var(--ax-type-lg)/1.25rem var(--ax-font-sans);
+}
+
+.ax-timeline-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ax-space-xs) var(--ax-space-lg);
+  min-width: 0;
+  margin: 0;
+}
+
+.ax-timeline-fact {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ax-space-xs);
+  min-width: 0;
+}
+
+.ax-timeline-fact-label {
+  color: var(--ax-muted);
+  font: var(--ax-type-label-sm-font);
+}
+
+.ax-timeline-fact-value {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ax-space-xs);
+  min-width: 0;
+  margin: 0;
+  color: var(--ax-primary);
+  font: var(--ax-type-body-sm-font);
+  overflow-wrap: anywhere;
+}
+
+.ax-timeline-fact-value .ax-id-badge {
+  max-width: 100%;
+}
+
+@media (max-width: 767.98px) { /* --ax-bp-md ↓ */
+  .ax-area-story-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ax-timeline-record .ax-timeline-header > div {
+    align-items: flex-start;
+  }
+}
+
+/* Give invoice search the flexible space while preserving full status labels. */
+.ax-invoice-filters .ax-multi-select {
+  min-inline-size: 7rem;
+}
+
+.ax-invoice-filters .ax-multi-select .ax-data-table-checkbox-group {
+  min-inline-size: 12rem;
+}
+
+/* Invoice investigation keeps the balance and the collection decision together. */
+.ax-invoice-detail-page {
+  gap: var(--ax-space-md);
+}
+
+.ax-invoice-overview {
+  display: grid;
+  flex-basis: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--ax-space-lg);
+  color: var(--ax-primary);
+  margin-block-start: var(--ax-space-xs);
+}
+
+.ax-invoice-balance {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ax-space-md);
+  border-block-start: 0;
+}
+
+.ax-invoice-balance-primary {
+  grid-column: 1 / -1;
+}
+
+.ax-invoice-overview :is(dl, dt, dd, p) {
+  margin: 0;
+}
+
+.ax-invoice-overview dt {
+  color: var(--ax-muted);
+  font: var(--ax-type-label-sm-font);
+}
+
+.ax-invoice-overview dd {
+  margin-block-start: var(--ax-space-2xs);
+  font: var(--ax-type-body-font);
+  font-weight: 600; /* ax-type-exception: emphasize invoice summary values while preserving body sizing. */
+}
+
+.ax-invoice-balance dd {
+  font-variant-numeric: tabular-nums;
+}
+
+.ax-invoice-balance-primary dd {
+  font: var(--ax-type-display-font);
+}
+
+.ax-invoice-balance .ax-invoice-paid-date {
+  color: var(--ax-muted);
+  font: var(--ax-type-body-sm-font);
+}
+
+.ax-invoice-collection {
+  display: grid;
+  gap: var(--ax-space-sm);
+}
+
+.ax-invoice-collection dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ax-space-sm);
+}
+
+.ax-invoice-collection p {
+  color: var(--ax-muted);
+}
+
+@container billing-detail (min-width: 38rem) {
+  .ax-invoice-overview {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
+  }
+}
+
+.ax-invoice-detail-page .ax-button-danger[data-static-action]:disabled {
+  border-color: color-mix(in srgb, var(--ax-status-danger-solid) 55%, var(--ax-border));
+  color: color-mix(in srgb, var(--ax-status-danger-text) 65%, var(--ax-muted));
+}
+
+.ax-invoice-action-hint .ax-tooltip-content {
+  left: auto;
+  inset-inline-start: 0;
+  transform: none;
+  inline-size: max-content;
+  white-space: normal;
+}
+
+.ax-invoice-tax-notice {
+  border-inline-start: 3px solid var(--ax-warning);
+  padding: var(--ax-space-sm) var(--ax-space-md);
+  background: color-mix(in srgb, var(--ax-warning) 10%, var(--ax-elevated));
+}
+
+.ax-invoice-tax-notice h2 {
+  font: var(--ax-type-title-font);
+}
+
+.ax-invoice-lines {
+  gap: var(--ax-space-xs);
+}
+
+.ax-invoice-lines .ax-list-row {
+  padding: var(--ax-space-sm) 0;
+}
+
+.ax-invoice-line-meta {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--ax-space-xs);
+}
+
+.ax-invoice-support {
+  border-block-start: 1px solid var(--ax-border);
+}
+
+.ax-invoice-support > details {
+  border: 0;
+  border-block-end: 1px solid var(--ax-border);
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.ax-invoice-support > details > :not(summary) {
+  margin-block: 0 var(--ax-space-md);
+}

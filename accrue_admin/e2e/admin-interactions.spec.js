@@ -1,5 +1,7 @@
 const fs = require("fs");
 const path = require("path");
+const crypto = require("crypto");
+const { execFileSync } = require("child_process");
 
 const { test, expect } = require("@playwright/test");
 
@@ -39,8 +41,9 @@ async function seed(request, fixture) {
   return response.json();
 }
 
-async function login(page, target = "/billing") {
-  await page.goto(`/__e2e__/login?to=${encodeURIComponent(target)}`);
+async function login(page, target = "/billing", scenario = null) {
+  const scenarioParam = scenario ? `&scenario=${encodeURIComponent(scenario)}` : "";
+  await page.goto(`/__e2e__/login?to=${encodeURIComponent(target)}${scenarioParam}`);
 }
 
 async function loginMember(page, target = "/billing") {
@@ -336,32 +339,25 @@ async function openChargeStepUp(page, recorder, chargeId) {
     interaction_class: "step-up-auth-modal",
     surface: "charge refund",
     target_selector: "button:has-text('Refund charge')",
-    expected: "Refund action opens the current action drawer.",
+    expected: "Refund action opens the refund modal.",
     overlay_tags: ["actionability"],
   });
 
-  const drawer = page.locator("#ax-overlay-root [data-presentation='drawer']").first();
+  const drawer = page.locator("#charge-refund-drawer [data-ax-overlay-panel]");
   const refundForm = drawer.locator('[data-role="refund-form"]').first();
   await expect(drawer).toBeVisible();
   await expect(refundForm).toBeVisible();
-  await refundForm.locator('input[name="amount_minor"]').fill("4000");
-  await refundForm.locator('input[name="reason"]').fill("requested_by_customer");
+  await refundForm.locator('input[name="amount"]').fill("40.00");
+  await refundForm.locator('select[name="reason"]').selectOption("requested_by_customer");
   expect(await clickOrObserve(refundForm.locator('[data-role="prepare-refund"]'), recorder, {
     interaction_class: "step-up-auth-modal",
     surface: "charge refund",
     target_selector: '[data-role="refund-form"]',
-    expected: "Refund form stages a confirmation panel.",
+    expected: "Confirm refund opens StepUpAuthModal.",
     overlay_tags: ["actionability"],
   })).toBeTruthy();
 
-  await expect(drawer.locator('[data-role="confirm-panel"]')).toBeVisible();
-  await clickOrObserve(drawer.locator('[data-role="confirm-refund"]').first(), recorder, {
-    interaction_class: "step-up-auth-modal",
-    surface: "charge refund",
-    target_selector: '[data-role="confirm-panel"] [data-role="confirm-refund"]',
-    expected: "Confirm refund opens StepUpAuthModal.",
-    overlay_tags: ["actionability"],
-  });
+  await expect(page.locator("#accrue-admin-step-up-dialog")).toBeVisible();
 }
 
 async function probeStepUp(page, recorder, fixtureData) {
@@ -1254,3 +1250,1050 @@ test.describe("Admin live interaction baseline", () => {
     expect(parsedRows.length).toBeGreaterThan(20);
   });
 });
+
+// Phase 254 UXQ-02 (D-29): the mounted keyboard journey for the guarded subscription job.
+// Every focus wait is an expect.poll (never a fixed sleep) because the Overlay hook restores
+// focus after a LiveView patch, two animation frames later. The recorder rows the older probes
+// write for focus-escaped, escape-not-dismissed and keyboard-flow-incomplete are expectations
+// here, and the recorder report is still written for the journey.
+const { readRegister } = require("./phase254-a11y-probes.js");
+
+const JOURNEY_TRIGGER_TEXT = "Cancel immediately";
+const JOURNEY_MENU_BUTTON_TEXT = "More actions";
+const A11Y_REGISTER_PATH = path.join(__dirname, "a11y-dispositions.json");
+
+// A journey checkpoint that observes a real defect is routed to the 254-12 correction batch the
+// same way an axe finding is: an entry of a11y-dispositions.json names it by the cell id
+// journey::D-29::<checkpoint>. A routed checkpoint must still FAIL here (the entry matches a
+// real defect); once the defect is fixed the entry must be deleted, and the checkpoint is then
+// asserted for real. An absent or unparsable register fails closed.
+function routedJourneyEntry(checkpoint) {
+  const cellId = `journey::D-29::${checkpoint}`;
+  return readRegister(A11Y_REGISTER_PATH).entries.find((entry) => entry.cell_ids.includes(cellId)) || null;
+}
+const JOURNEY_DRAWER = "#ax-overlay-root [data-presentation='drawer']";
+
+async function activeLabel(page) {
+  return page.evaluate(() => {
+    const element = document.activeElement;
+    if (!element || element === document.body) return "body";
+    const name = element.getAttribute("aria-label") || (element.innerText || element.value || "").trim().replace(/\s+/g, " ").slice(0, 80);
+    return `${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ""}|${name}`;
+  });
+}
+
+// Presses Tab (or Shift+Tab) until the focused element matches the selector and, optionally,
+// contains the text. A target that cannot be reached by keyboard is keyboard-flow-incomplete.
+async function tabUntilFocused(page, { selector, text, reverse = false, limit = 80, label }) {
+  const matches = () => page.evaluate(({ selector: css, text: needle }) => {
+    const element = document.activeElement;
+    return Boolean(element && element !== document.body && element.matches(css) && (!needle || (element.innerText || element.value || "").includes(needle)));
+  }, { selector, text });
+  for (let step = 0; step < limit; step += 1) {
+    if (await matches()) return step;
+    await page.keyboard.press(reverse ? "Shift+Tab" : "Tab");
+  }
+  throw new Error(`keyboard-flow-incomplete: ${label} was not reached by keyboard in ${limit} steps; focus is on ${await activeLabel(page)}`);
+}
+
+async function assertFocusInside(page, containerSelector, label, timeout = 5_000) {
+  await expect.poll(
+    () => page.evaluate((css) => {
+      const container = document.querySelector(css);
+      const active = document.activeElement;
+      return Boolean(container && active && active !== document.body && container.contains(active));
+    }, containerSelector),
+    { message: `focus-escaped: ${label} must keep focus inside ${containerSelector}`, timeout }
+  ).toBe(true);
+}
+
+async function assertFocusNotBody(page, label) {
+  await expect.poll(() => activeLabel(page), { message: `${label}: focus must not rest on body` }).not.toBe("body");
+}
+
+async function drawerFocusables(page) {
+  return page.evaluate((css) => {
+    const drawer = document.querySelector(css);
+    const candidates = [...drawer.querySelectorAll("a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])")];
+    return candidates.filter((element) => {
+      const style = getComputedStyle(element);
+      const rect = element.getBoundingClientRect();
+      return style.display !== "none" && style.visibility !== "hidden" && rect.width > 0 && rect.height > 0 && !element.closest("[hidden], [aria-hidden=true]");
+    }).length;
+  }, JOURNEY_DRAWER);
+}
+
+// Focus must come back to the invoking control after the drawer closes: the Cancel immediately
+// item while the action menu stays open, or the "More actions" button that owns it when the menu
+// closed (the WAI-ARIA menu-button pattern). Anything else, page or body, is a lost position.
+// Returns after the checkpoint has been decided against the register; a routed defect is
+// recorded and recovered from so the rest of the journey still runs.
+async function checkpointFocusRestored(page, recorder, checkpoint) {
+  const isTrigger = (label) => label.includes(JOURNEY_TRIGGER_TEXT) || label.includes(JOURNEY_MENU_BUTTON_TEXT);
+  let restored = true;
+  try {
+    await expect.poll(async () => isTrigger(await activeLabel(page)), { timeout: 5_000 }).toBe(true);
+  } catch (_error) {
+    restored = false;
+  }
+  const routed = routedJourneyEntry(checkpoint);
+  const actual = await activeLabel(page);
+  recorder.observe({
+    interaction_class: "focus-trap-restore",
+    surface: "subscription cancel drawer",
+    target_selector: JOURNEY_DRAWER,
+    expected: `Focus returns to the ${JOURNEY_TRIGGER_TEXT} trigger or its ${JOURNEY_MENU_BUTTON_TEXT} button (${checkpoint}).`,
+    actual: `active=${actual}; restored=${restored}; routed=${routed ? routed.id : "none"}`,
+    assertions: ["focus-restore", "expect.poll"],
+    overlay_tags: ["focus-restore"],
+    coverage_status: restored ? "covered" : "gap",
+    failure_kind: restored ? null : "focus-not-restored",
+  });
+  if (routed) {
+    expect(restored, `${checkpoint} is routed as ${routed.id} (${routed.follow_up_assertion_id}) but focus is restored; delete the routed entry`).toBe(false);
+    // Recover to the state a working restore leaves, so the journey continues from the trigger.
+    await page.locator("[data-ax-action-overflow-menu] summary").focus();
+    return false;
+  }
+  expect(restored, `${checkpoint}: focus must return to the ${JOURNEY_TRIGGER_TEXT} trigger or its ${JOURNEY_MENU_BUTTON_TEXT} button, but is on ${actual}`).toBe(true);
+  return true;
+}
+
+// Re-activates the trigger from wherever focus was restored (or recovered) to.
+async function reopenFromTrigger(page) {
+  const label = await activeLabel(page);
+  if (!label.includes(JOURNEY_TRIGGER_TEXT)) {
+    const open = await page.locator("[data-ax-action-overflow-menu]").evaluate((menu) => menu.hasAttribute("open"));
+    if (!open) await page.keyboard.press("Enter");
+    await tabUntilFocused(page, { selector: "[role=menuitem], a, button", text: JOURNEY_TRIGGER_TEXT, label: `the ${JOURNEY_TRIGGER_TEXT} trigger`, limit: 30 });
+  }
+  await page.keyboard.press("Enter");
+  await expect(page.locator(JOURNEY_DRAWER).first()).toBeVisible();
+}
+
+async function openCancelNowFromKeyboard(page) {
+  await tabUntilFocused(page, { selector: "[data-ax-action-overflow-menu] summary", label: "the action menu" });
+  await page.keyboard.press("Enter");
+  await tabUntilFocused(page, { selector: "[role=menuitem], a, button", text: JOURNEY_TRIGGER_TEXT, label: `the ${JOURNEY_TRIGGER_TEXT} trigger`, limit: 30 });
+  const trigger = await activeLabel(page);
+  await page.keyboard.press("Enter");
+  await expect(page.locator(JOURNEY_DRAWER).first()).toBeVisible();
+  return trigger;
+}
+
+test.describe("D-29 mounted keyboard journey", () => {
+  test.beforeEach(async ({ request }) => {
+    await reset(request);
+  });
+
+  test("D-29 keyboard journey: list to drawer to step-up and back", async ({ page, request }, testInfo) => {
+    test.setTimeout(180_000);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const fixture = await seed(request, "phase191-matrix");
+    // The at-risk subscription is in the default work-queue lens and still allows Cancel immediately.
+    const subscriptionId = fixture.at_risk_sub_id;
+    const recorder = makeRecorder(testInfo.project.name);
+
+    // 1. List, filtered by keyboard: the filter must still be in force when the journey returns.
+    await login(page, "/billing/subscriptions");
+    await expect(page.locator("#main-content h1")).toBeVisible();
+    const rowLinkSelector = `a[href^="/billing/subscriptions/${subscriptionId}"]`;
+    const visibleRowLink = page.locator(`${rowLinkSelector}:visible`).first();
+    await expect(visibleRowLink).toBeVisible();
+    // The row link text is now "<customer> subscription"; the customer name is the searchable part.
+    const customerName = (await visibleRowLink.innerText()).trim().replace(/\s+subscription$/i, "");
+    expect(customerName.length).toBeGreaterThan(0);
+    // The global-search triggers (#search-trigger, #mobile-search-trigger) also carry a "Search" label, so
+    // the list filter is addressed as the searchbox role, which only the filter input has.
+    const search = page.getByRole("searchbox");
+    await expect(search).toHaveCount(1);
+    await search.focus();
+    await page.keyboard.type(customerName);
+    await page.keyboard.press("Enter");
+    await expect.poll(() => new URL(page.url()).searchParams.get("q"), { message: "the keyboard filter reaches the URL" }).toBe(customerName);
+    await expect(visibleRowLink).toBeVisible();
+    const filtered = new URL(page.url());
+
+    // 2. Row link by keyboard, then the detail heading.
+    await search.focus();
+    await tabUntilFocused(page, { selector: rowLinkSelector, label: "the row link" });
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(new RegExp(`/billing/subscriptions/${subscriptionId}`));
+    await expect(page.locator("#main-content h1")).toBeVisible();
+
+    // 3. Cancel now trigger and the drawer.
+    const trigger = await openCancelNowFromKeyboard(page);
+    expect(trigger).toContain(JOURNEY_TRIGGER_TEXT);
+    const drawer = page.locator(JOURNEY_DRAWER).first();
+    await assertFocusInside(page, JOURNEY_DRAWER, "drawer open");
+    await assertFocusNotBody(page, "drawer open");
+
+    // 4. Tab and Shift+Tab across N+1 stops, wrapping, never leaving the drawer.
+    const stops = await drawerFocusables(page);
+    expect(stops, "the drawer has keyboard stops").toBeGreaterThan(0);
+    const forward = [await activeLabel(page)];
+    for (let step = 0; step < stops + 1; step += 1) {
+      await page.keyboard.press("Tab");
+      await assertFocusInside(page, JOURNEY_DRAWER, `Tab ${step + 1} of ${stops + 1}`);
+      forward.push(await activeLabel(page));
+    }
+    expect(forward[stops], "Tab wraps from the last stop to the first").toBe(forward[0]);
+    const backward = [await activeLabel(page)];
+    for (let step = 0; step < stops + 1; step += 1) {
+      await page.keyboard.press("Shift+Tab");
+      await assertFocusInside(page, JOURNEY_DRAWER, `Shift+Tab ${step + 1} of ${stops + 1}`);
+      backward.push(await activeLabel(page));
+    }
+    expect(backward[stops], "Shift+Tab wraps from the first stop to the last").toBe(backward[0]);
+    recorder.observe({
+      interaction_class: "focus-trap-restore",
+      surface: "subscription cancel drawer",
+      target_selector: JOURNEY_DRAWER,
+      expected: "Tab and Shift+Tab wrap inside the drawer across N+1 stops.",
+      actual: `stops=${stops}; forward=${forward.join(" > ")}`,
+      assertions: ["focus-trap", "Tab", "Shift+Tab", "wrap"],
+      overlay_tags: ["focus-trap"],
+    });
+
+    // Positive control: with the trap's own focus listener held back, focus forced outside the
+    // drawer must make the same assertion fail, so a passing run above is not vacuous.
+    await page.evaluate(() => {
+      const outside = document.createElement("button");
+      outside.id = "phase254-outside-control";
+      outside.textContent = "outside the drawer";
+      document.body.appendChild(outside);
+      window.__phase254Hold = (event) => event.stopImmediatePropagation();
+      window.addEventListener("focusin", window.__phase254Hold, true);
+      outside.focus();
+    });
+    await expect(assertFocusInside(page, JOURNEY_DRAWER, "forced escape", 600)).rejects.toThrow(/focus-escaped/);
+    await page.evaluate(() => {
+      window.removeEventListener("focusin", window.__phase254Hold, true);
+      delete window.__phase254Hold;
+      document.getElementById("phase254-outside-control")?.remove();
+    });
+    await page.keyboard.press("Tab");
+    await assertFocusInside(page, JOURNEY_DRAWER, "trap recovers after the control");
+
+    // 5. Escape dismisses the drawer and restores focus to the trigger.
+    await page.keyboard.press("Escape");
+    await expect(drawer, "escape-not-dismissed").toBeHidden();
+    await checkpointFocusRestored(page, recorder, "escape-restores-focus");
+
+    // 6. Reopen from the restored trigger; Back to subscription dismisses and restores again.
+    await reopenFromTrigger(page);
+    await assertFocusInside(page, JOURNEY_DRAWER, "drawer reopened");
+    await tabUntilFocused(page, { selector: "button, a", text: "Back to subscription", label: "Back to subscription" });
+    await page.keyboard.press("Enter");
+    await expect(page.locator(JOURNEY_DRAWER).first()).toBeHidden();
+    await checkpointFocusRestored(page, recorder, "back-restores-focus");
+
+    // 7. Restage by keyboard and reach step-up with focus in the code field.
+    await reopenFromTrigger(page);
+    await tabUntilFocused(page, { selector: '[data-role="cancel-now-form"] button, [data-role="cancel-now-form"] [type=submit]', label: "the staging control" });
+    await page.keyboard.press("Enter");
+    await tabUntilFocused(page, { selector: '[data-role="confirm-action"]', label: "Confirm" });
+    await page.keyboard.press("Enter");
+    const stepUp = page.locator("#accrue-admin-step-up-dialog");
+    await expect(stepUp).toBeVisible();
+    await expect.poll(() => page.evaluate(() => document.activeElement?.id), { message: "focus lands in #step-up-code" }).toBe("step-up-code");
+    await assertFocusNotBody(page, "step-up open");
+
+    // 8. Enter submits; the result is announced in a role=status region.
+    await page.keyboard.type("123456");
+    await page.keyboard.press("Enter");
+    const result = page.locator('[data-role="subscription-action-result"]');
+    await expect(result).toBeVisible();
+    // The result notice announces itself in the live region its tone calls for: role=status for a
+    // confirmed/pending outcome, role=alert for a rejected or failed one (FlashGroup.notice). The
+    // phase191-matrix subscription is not registered in the Fake processor, so the provider-side
+    // cancel is rejected here; either tone satisfies "the keyboard submit result is announced".
+    await expect(result).toHaveAttribute("role", /^(status|alert)$/);
+    const resultTone = (await result.getAttribute("class")).includes("ax-flash-error") ? "alert" : "status";
+    await expect(result, "the announcement role matches the notice tone").toHaveAttribute("role", resultTone);
+    await assertFocusNotBody(page, "after the action result");
+
+    // 9. Back to the list by keyboard: the filter is preserved.
+    await tabUntilFocused(page, { selector: ".ax-subscription-detail-page .ax-breadcrumbs a", label: "the subscriptions breadcrumb" });
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/billing\/subscriptions(\?|$)/);
+    await expect.poll(() => new URL(page.url()).searchParams.get("q"), { message: "the list filter is preserved on return" }).toBe(filtered.searchParams.get("q"));
+
+    const outputPath = recorder.write();
+    expect(fs.existsSync(outputPath)).toBe(true);
+  });
+});
+
+test.describe("Phase 257.3 Subscription filter toolbar", () => {
+  test.describe.configure({ timeout: 180_000 });
+
+  test.beforeEach(async ({ request }) => {
+    await reset(request);
+  });
+
+  for (const width of [1280, 320, 321]) {
+    test(`257.3 filter Subscription: keeps primary anchors fixed at ${width}px through Filters and Customer ID patch`, async ({ page, request }, testInfo) => {
+      test.setTimeout(120_000);
+      const fixture = await seed(request, "phase191-matrix");
+      const themes = ["light", "dark"];
+      const observations = [];
+      const repoRoot = path.resolve(__dirname, "..");
+
+      const measurePrimary = async () => page.evaluate(() => {
+      const selectors = {
+        search: "#subscriptions-filter-q",
+        status: "#subscriptions-filter-status-picker > summary",
+      };
+      return Object.fromEntries(Object.entries(selectors).map(([name, selector]) => {
+        const element = document.querySelector(selector);
+        if (!element) return [name, null];
+        const rect = element.getBoundingClientRect();
+        return [name, { x: rect.x, y: rect.y, width: rect.width, height: rect.height }];
+      }));
+      });
+
+    const maxAnchorMovement = (baseline, current) => {
+      if (!baseline || !current) return Infinity;
+      return Math.max(...Object.keys(baseline).flatMap((name) =>
+        ["x", "y", "width", "height"].map((key) => Math.abs(baseline[name][key] - current[name][key]))
+      ));
+    };
+
+      await page.setViewportSize({ width, height: 900 });
+      await login(page, "/billing/subscriptions");
+      await page.waitForFunction(() => Boolean(window.liveSocket && window.liveSocket.isConnected()), null, { timeout: 15_000 });
+
+      for (const theme of themes) {
+        await page.emulateMedia({ colorScheme: theme });
+        await page.setViewportSize({ width, height: 900 });
+        const customerInput = page.locator("#subscriptions-filter-customer_id");
+        const disclosure = page.locator(".ax-data-table-filter-disclosure").first();
+        await expect(page.locator('[data-ax-list="subscriptions"]')).toBeVisible();
+        await expect(customerInput).toHaveCount(1);
+        if (await disclosure.evaluate((element) => element.open)) {
+          await disclosure.locator(":scope > summary").click();
+        }
+        await expect(disclosure).not.toHaveAttribute("open", "");
+        await page.evaluate(async () => {
+          if (document.fonts) await document.fonts.ready;
+          await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        });
+
+        const closed = await measurePrimary();
+        await disclosure.locator(":scope > summary").click();
+        await expect(disclosure).toHaveAttribute("open", "");
+        await expect(customerInput).toBeVisible();
+        const open = await measurePrimary();
+
+        await customerInput.focus();
+        await page.keyboard.type(String(fixture.customer_id));
+        await page.keyboard.press("Enter");
+        await expect.poll(() => new URL(page.url()).searchParams.get("customer_id")).toBe(String(fixture.customer_id));
+        await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        const afterPatch = await measurePrimary();
+        const patchState = await page.evaluate(() => ({
+          disclosure_open: document.querySelector(".ax-data-table-filter-disclosure")?.open ?? false,
+          active_element_id: document.activeElement?.id ?? null,
+          active_element_focus_visible: document.activeElement?.matches(":focus-visible") ?? false,
+          focus_ring: (() => {
+            const style = getComputedStyle(document.activeElement);
+            return { outline_width: style.outlineWidth, outline_offset: style.outlineOffset, box_shadow: style.boxShadow };
+          })(),
+        }));
+
+        observations.push({
+          theme,
+          viewport: { width, height: 900 },
+          route: new URL(page.url()).pathname + new URL(page.url()).search,
+          closed,
+          open,
+          after_patch: afterPatch,
+          movement_closed_to_open: maxAnchorMovement(closed, open),
+          movement_closed_to_patch: maxAnchorMovement(closed, afterPatch),
+          patch_state: patchState,
+        });
+
+        await page.getByRole("link", { name: "Reset filters" }).click();
+        await expect.poll(() => new URL(page.url()).searchParams.get("customer_id")).toBeNull();
+        await expect.poll(() => new URL(page.url()).searchParams.get("status")).toBe("past_due,canceling");
+
+      }
+
+      const failures = observations.flatMap((observation) => {
+      const failed = [];
+      if (observation.movement_closed_to_open > 1) failed.push(`${observation.theme}/${observation.viewport.width}: open moved primary anchors by ${observation.movement_closed_to_open}px`);
+      if (observation.movement_closed_to_patch > 1) failed.push(`${observation.theme}/${observation.viewport.width}: patch moved primary anchors by ${observation.movement_closed_to_patch}px`);
+      if (!observation.patch_state.disclosure_open) failed.push(`${observation.theme}/${observation.viewport.width}: outer Filters disclosure closed on patch`);
+      if (!observation.patch_state.active_element_focus_visible) failed.push(`${observation.theme}/${observation.viewport.width}: edited Customer ID field lost visible keyboard focus`);
+      const ring = observation.patch_state.focus_ring;
+      const hasRing = (parseFloat(ring.outline_width) >= 2 && parseFloat(ring.outline_offset) >= 2) || ring.box_shadow !== "none";
+      if (!hasRing) failed.push(`${observation.theme}/${observation.viewport.width}: edited Customer ID field lost its visible focus ring`);
+      return failed;
+      });
+      expect(observations).toHaveLength(themes.length);
+      const sourceFiles = [
+      "lib/accrue_admin/components/data_table.ex",
+      "assets/css/app.css",
+      "priv/static/accrue_admin.css",
+      "assets/css/theme.css",
+      "assets/js/hooks/preserve_disclosure.js",
+      "e2e/admin-interactions.spec.js",
+      ];
+      const sourceHashes = Object.fromEntries(sourceFiles.map((relativePath) => [
+      relativePath,
+      crypto.createHash("sha256").update(fs.readFileSync(path.join(repoRoot, relativePath))).digest("hex"),
+      ]));
+      const sourceRevision = execFileSync("git", ["rev-parse", "HEAD"], { cwd: repoRoot, encoding: "utf8" }).trim();
+      fs.writeFileSync(testInfo.outputPath("subscription-toolbar-geometry-manifest.json"), JSON.stringify({
+      source_revision: sourceRevision,
+      source_sha256: sourceHashes,
+      observations,
+      claim: `mounted primary-anchor, disclosure, and keyboard-focus measurements at ${width}px in both themes`,
+      }, null, 2) + "\n");
+      expect(failures, JSON.stringify(observations, null, 2)).toEqual([]);
+    });
+  }
+
+  test("257.3 filter Subscription: captures matched fixed-input after states", async ({ page, request }, testInfo) => {
+    await reset(request);
+    const fixture = await seed(request, "phase191-matrix");
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await login(page, "/billing/subscriptions");
+    const disclosure = page.locator(".ax-data-table-filter-disclosure").first();
+    const customerInput = page.locator("#subscriptions-filter-customer_id");
+    await expect(page.locator('[data-ax-list="subscriptions"]')).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-admin-profile", "accrue");
+
+    const repoRoot = path.resolve(__dirname, "..");
+    const sourceFiles = [
+      "lib/accrue_admin/components/data_table.ex",
+      "assets/css/app.css",
+      "priv/static/accrue_admin.css",
+      "assets/css/theme.css",
+      "assets/js/hooks/preserve_disclosure.js",
+      "e2e/admin-interactions.spec.js",
+    ];
+    const sourceHashes = Object.fromEntries(sourceFiles.map((relativePath) => [
+      relativePath,
+      crypto.createHash("sha256").update(fs.readFileSync(path.join(repoRoot, relativePath))).digest("hex"),
+    ]));
+    const sourceRevision = execFileSync("git", ["rev-parse", "HEAD"], { cwd: repoRoot, encoding: "utf8" }).trim();
+    const captures = [];
+    const capture = async (state) => {
+      const scrollState = await page.evaluate(async () => {
+        const documentScroller = document.scrollingElement;
+        const candidates = [...new Set([documentScroller, ...document.querySelectorAll("*")].filter(Boolean))];
+        const scrollable = candidates.filter((element) => {
+          const style = getComputedStyle(element);
+          return element.scrollHeight > element.clientHeight + 1 && ["auto", "scroll", "overlay", "hidden"].includes(style.overflowY);
+        });
+        const nonzeroScrollTops = () => candidates.filter((element) => element.scrollTop !== 0);
+        const describe = (element) => ({
+          tag: element.tagName.toLowerCase(),
+          id: element.id || null,
+          class_name: typeof element.className === "string" ? element.className : null,
+          data_role: element.getAttribute("data-role"),
+          scroll_top: element.scrollTop,
+          scroll_height: element.scrollHeight,
+          client_height: element.clientHeight,
+          overflow_y: getComputedStyle(element).overflowY,
+        });
+        const rect = (element) => {
+          if (!element) return null;
+          const box = element.getBoundingClientRect();
+          return { x: box.x, y: box.y, width: box.width, height: box.height };
+        };
+        const visualStyle = (element) => {
+          if (!element) return null;
+          const style = getComputedStyle(element);
+          return {
+            display: style.display,
+            visibility: style.visibility,
+            opacity: style.opacity,
+            transform: style.transform,
+            clip_path: style.clipPath,
+            content_visibility: style.contentVisibility,
+            position: style.position,
+          };
+        };
+        const animationSnapshot = () => document.getAnimations().map((animation) => {
+          const target = animation.effect?.target;
+          return {
+            target: target ? `${target.tagName.toLowerCase()}${target.id ? `#${target.id}` : ""}${typeof target.className === "string" && target.className ? `.${target.className.trim().split(/\s+/).join(".")}` : ""}` : null,
+            play_state: animation.playState,
+            current_time: animation.currentTime,
+            timing: animation.effect?.getComputedTiming?.() ?? null,
+          };
+        });
+        const layout = () => ({
+          viewport: {
+            inner_width: window.innerWidth,
+            inner_height: window.innerHeight,
+            visual_viewport_page_top: window.visualViewport?.pageTop ?? null,
+            visual_viewport_offset_top: window.visualViewport?.offsetTop ?? null,
+          },
+          document: {
+            document_height: document.documentElement.scrollHeight,
+            document_client_height: document.documentElement.clientHeight,
+            body_height: document.body.scrollHeight,
+            body_client_height: document.body.clientHeight,
+          },
+          shell: rect(document.querySelector("#accrue-admin-shell")),
+          sidebar: rect(document.querySelector(".ax-sidebar")),
+          topbar: rect(document.querySelector(".ax-topbar")),
+          main: rect(document.querySelector("#main-content")),
+          title: rect(document.querySelector("#main-content h1")),
+          toolbar: rect(document.querySelector(".ax-data-table-filters")),
+          disclosure: rect(document.querySelector(".ax-data-table-filter-disclosure")),
+          visual_styles: Object.fromEntries(Object.entries({
+            shell: "#accrue-admin-shell",
+            sidebar: ".ax-sidebar",
+            sidebar_navigation: "#admin-navigation",
+            shell_main: ".ax-shell-main",
+            topbar: ".ax-topbar",
+            main: "#main-content",
+            title: "#main-content h1",
+            toolbar: ".ax-data-table-filters",
+          }).map(([name, selector]) => [name, visualStyle(document.querySelector(selector))])),
+          animations: animationSnapshot(),
+        });
+        const before = scrollable.map(describe);
+        const before_nonzero_scroll_tops = nonzeroScrollTops().map(describe);
+        const before_layout = layout();
+        candidates.forEach((element) => { if (element.scrollTop !== 0) element.scrollTop = 0; });
+        scrollable.forEach((element) => { element.scrollTop = 0; });
+        window.scrollTo(0, 0);
+        if (documentScroller) documentScroller.scrollTop = 0;
+        if (document.fonts) await document.fonts.ready;
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        return {
+          window_scroll_y: window.scrollY,
+          document_scroll_top: documentScroller?.scrollTop ?? null,
+          containers_before: before,
+          containers_after: scrollable.map(describe),
+          before_nonzero_scroll_tops,
+          after_nonzero_scroll_tops: nonzeroScrollTops().map(describe),
+          before_layout,
+          after_layout: layout(),
+        };
+      });
+      expect(scrollState.window_scroll_y).toBe(0);
+      expect(scrollState.document_scroll_top).toBe(0);
+      expect(scrollState.containers_after.every((container) => container.scroll_top === 0)).toBe(true);
+      expect(scrollState.after_nonzero_scroll_tops).toEqual([]);
+      const shell = page.locator("#accrue-admin-shell");
+      const shellBox = await shell.boundingBox();
+      // The shell is min-height: 100vh and grows with the sidebar navigation, which is now a few px
+      // taller than the 900px viewport, so the height is a floor rather than an exact value. What
+      // makes the captures "matched" is the fixed origin and 1280px width at scroll origin, with the
+      // shell never shorter than the viewport (it fills it).
+      expect(shellBox).toMatchObject({ x: 0, y: 0, width: 1280 });
+      expect(shellBox.height).toBeGreaterThanOrEqual(900);
+      const imagePath = testInfo.outputPath(`subscription-toolbar-after-${state}-light-1280x900.png`);
+      await shell.screenshot({ path: imagePath, animations: "disabled" });
+      captures.push({
+        path: path.relative(repoRoot, imagePath),
+        sha256: crypto.createHash("sha256").update(fs.readFileSync(imagePath)).digest("hex"),
+        route: new URL(page.url()).pathname + new URL(page.url()).search,
+        scenario: "phase191-matrix / at-risk past-due Subscription and its Customer ID filter",
+        state,
+        fixture_subscription_id: String(fixture.at_risk_sub_id),
+        fixture_customer_id: String(fixture.customer_id),
+        viewport: { width: 1280, height: 900 },
+        theme: "light",
+        saved_theme: "system",
+        zoom: 1,
+        capture_mode: "element screenshot of #accrue-admin-shell",
+        shell_box: shellBox,
+        scroll_y: 0,
+        scroll_state: scrollState,
+      });
+    };
+
+    await capture("closed");
+    await disclosure.locator(":scope > summary").click();
+    await expect(disclosure).toHaveAttribute("open", "");
+    await expect(customerInput).toBeVisible();
+    await capture("open");
+    await customerInput.focus();
+    await page.keyboard.type(String(fixture.customer_id));
+    await page.keyboard.press("Enter");
+    await expect.poll(() => new URL(page.url()).searchParams.get("customer_id")).toBe(String(fixture.customer_id));
+    await expect.poll(() => page.evaluate(() => document.activeElement?.id)).toBe("subscriptions-filter-customer_id");
+    await capture("after-patch");
+    await expect(disclosure).toHaveAttribute("open", "");
+    await expect(page.locator("#subscriptions-filter-customer_id")).toBeFocused();
+
+    fs.writeFileSync(testInfo.outputPath("subscription-toolbar-after-manifest.json"), JSON.stringify({
+      source_revision: sourceRevision,
+      source_sha256: sourceHashes,
+      captures,
+      claim: "matched mounted after screenshots of the full Admin shell at scroll origin; images retain route, fixture, viewport, theme and zoom identity",
+    }, null, 2) + "\n");
+    expect(captures).toHaveLength(3);
+  });
+
+  test("257.3 filter Subscription: preserves nested status Escape and focus return", async ({ page, request }) => {
+    await reset(request);
+    await seed(request, "phase191-matrix");
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await login(page, "/billing/subscriptions");
+    const statusPicker = page.locator("#subscriptions-filter-status-picker");
+    const statusSummary = statusPicker.locator(":scope > summary");
+    await expect(statusPicker).toBeVisible();
+    expect(await statusPicker.getAttribute("data-preserve-focus")).toBeNull();
+    await statusSummary.focus();
+    await page.keyboard.press("Enter");
+    await expect(statusPicker).toHaveAttribute("open", "");
+    await page.keyboard.press("Escape");
+    await expect(statusPicker).not.toHaveAttribute("open", "");
+    await expect(statusSummary).toBeFocused();
+  });
+
+  test("257.3 filter Subscription: preserves semantic surfaces, disabled tokens and host overrides", async ({ page, request }) => {
+    test.setTimeout(120_000);
+    await seed(request, "phase191-matrix");
+    await page.setViewportSize({ width: 1280, height: 900 });
+
+    for (const theme of ["light", "dark"]) {
+      await page.emulateMedia({ colorScheme: theme });
+      await login(page, "/billing/subscriptions");
+      await page.waitForFunction(() => Boolean(window.liveSocket && window.liveSocket.isConnected()), null, { timeout: 15_000 });
+      await expect(page.locator("#subscriptions-filter-q")).toBeVisible();
+      const disclosure = page.locator(".ax-data-table-filter-disclosure").first();
+      await disclosure.locator(":scope > summary").click();
+      await expect(disclosure).toHaveAttribute("open", "");
+      await expect(page.locator("#subscriptions-filter-customer_id")).toBeVisible();
+      await page.evaluate(() => {
+        const select = document.createElement("select");
+        select.id = "phase2573-style-probe-select";
+        select.className = "ax-select";
+        select.innerHTML = "<option>Ready</option>";
+        document.querySelector(".ax-data-table-filter-secondary").appendChild(select);
+      });
+
+      const styles = await page.evaluate(() => {
+        const tokenColor = (name) => {
+          const probe = document.createElement("span");
+          probe.style.color = `var(${name})`;
+          document.body.appendChild(probe);
+          const color = getComputedStyle(probe).color;
+          probe.remove();
+          return color;
+        };
+        const snapshot = (selector) => {
+          const element = document.querySelector(selector);
+          const style = getComputedStyle(element);
+          return {
+            background: style.backgroundColor,
+            color: style.color,
+            border: style.borderColor,
+            font_family: style.fontFamily,
+            padding_right: parseFloat(style.paddingRight),
+            opacity: style.opacity,
+            accent_color: style.accentColor,
+          };
+        };
+        return {
+          search: snapshot("#subscriptions-filter-q"),
+          customer_id: snapshot("#subscriptions-filter-customer_id"),
+          status: snapshot("#subscriptions-filter-status-picker > summary"),
+          select: snapshot("#phase2573-style-probe-select"),
+          checked_status: document.querySelector("input[name='status[]'][value='past_due']").checked,
+          checked_status_accent_color: getComputedStyle(document.querySelector("input[name='status[]'][value='past_due']")).accentColor,
+          tokens: {
+            elevated: tokenColor("--ax-elevated"),
+            primary: tokenColor("--ax-primary"),
+            accent: tokenColor("--ax-accent"),
+          },
+        };
+      });
+      expect(styles.search.background).toBe(styles.tokens.elevated);
+      expect(styles.customer_id.background).toBe(styles.tokens.elevated);
+      expect(styles.status.background).toBe(styles.tokens.elevated);
+      expect(styles.select.background).toBe(styles.tokens.elevated);
+      expect(styles.search.color).toBe(styles.tokens.primary);
+      expect(styles.select.padding_right).toBeGreaterThanOrEqual(40);
+      expect(styles.search.font_family).toBe(styles.status.font_family);
+      expect(styles.checked_status).toBe(true);
+      expect(styles.checked_status_accent_color).toBe(styles.tokens.accent);
+
+      const overrideInstalled = await page.evaluate(() => {
+        const authorizedSheet = [...document.styleSheets].find((sheet) => sheet.ownerNode?.nonce);
+        if (!authorizedSheet) return false;
+        authorizedSheet.insertRule(`
+          html.accrue-admin[data-admin-profile="accrue"][data-theme="system"] {
+            --ax-elevated: rgb(230, 231, 232);
+            --ax-primary: rgb(19, 31, 43);
+            --ax-border: rgb(92, 83, 74);
+            --ax-disabled-bg: rgb(218, 219, 220);
+            --ax-disabled-border: rgb(101, 102, 103);
+            --ax-disabled-text: rgb(88, 89, 90);
+            --ax-disabled-opacity: 0.58;
+            --ax-disabled-cursor: not-allowed;
+          }
+        `, authorizedSheet.cssRules.length);
+        return true;
+      });
+      expect(overrideInstalled).toBe(true);
+      const customerInput = page.locator("#subscriptions-filter-customer_id");
+      const probeSelect = page.locator("#phase2573-style-probe-select");
+      await expect(customerInput).toBeAttached();
+      await expect(probeSelect).toBeAttached();
+      await customerInput.evaluate((element) => { element.disabled = true; });
+      await probeSelect.evaluate((element) => { element.disabled = true; });
+      const overridden = await page.evaluate(() => {
+        const snapshot = (selector) => {
+          const style = getComputedStyle(document.querySelector(selector));
+          return { background: style.backgroundColor, color: style.color, border: style.borderColor, opacity: style.opacity };
+        };
+        return {
+          input: snapshot("#subscriptions-filter-customer_id"),
+          select: snapshot("#phase2573-style-probe-select"),
+          status_background: getComputedStyle(document.querySelector("#subscriptions-filter-status-picker > summary")).backgroundColor,
+        };
+      });
+      expect(overridden.input).toEqual({
+        background: "rgb(218, 219, 220)",
+        color: "rgb(88, 89, 90)",
+        border: "rgb(101, 102, 103)",
+        opacity: "0.58",
+      });
+      expect(overridden.select).toEqual(overridden.input);
+      expect(overridden.status_background).toBe("rgb(230, 231, 232)");
+    }
+  });
+});
+
+test.describe("Phase 257.3 Customer filter history", () => {
+  test.describe.configure({ timeout: 120_000 });
+
+  test.beforeEach(async ({ request }) => {
+    await reset(request);
+  });
+
+  test("257.3 filter Customer: keeps All, On file, Reset and organization access aligned", async ({ page, request }) => {
+    const phase191 = await seed(request, "phase191-matrix");
+    const investigation = await seed(request, "customer-investigation");
+    const route = `/billing/customers?org=${encodeURIComponent(investigation.organization.slug)}`;
+
+    await login(page, "/billing", "customer-investigation");
+    await page.goto(route);
+    await expect(page.locator(".ax-active-org-name")).toHaveText("Northstar Research");
+    await expect(page.locator('[name="owner_type"]')).toHaveCount(0);
+
+    const visibleRows = page.locator('[data-ax-list="customers"] [data-row-id]:visible');
+    await expect(visibleRows).toHaveCount(1);
+    await expect(visibleRows.first()).toHaveAttribute("data-row-id", String(investigation.customer_id));
+    await expect(page.getByRole("radio", { name: /^All/ })).toBeChecked();
+
+    await page.getByText(/^On file \(1\)$/).click();
+    await expect.poll(() => new URL(page.url()).searchParams.get("has_default_payment_method")).toBe("true");
+    await expect(page.getByRole("radio", { name: /^On file/ })).toBeChecked();
+    await expect(visibleRows).toHaveCount(1);
+    await expect(visibleRows.first()).toHaveAttribute("data-row-id", String(investigation.customer_id));
+    const filteredParams = new URL(page.url()).searchParams;
+    expect(filteredParams.get("org")).toBe(investigation.organization.slug);
+    expect(filteredParams.has("_target")).toBe(false);
+    expect(filteredParams.has("_csrf_token")).toBe(false);
+
+    // The Customers directory has no separate "Reset filters" link (its toolbar renders
+    // show_clear?={false}): returning to the unfiltered list is choosing the segmented "All" option.
+    await expect(page.locator("[data-role='clear-filters']")).toHaveCount(0);
+    await page.getByRole("radiogroup", { name: "Default payment method" }).getByText("All", { exact: true }).click();
+    await expect(page).toHaveURL(route);
+    await expect(page.getByRole("radio", { name: /^All/ })).toBeChecked();
+    await expect(visibleRows).toHaveCount(1);
+    await expect(visibleRows.first()).toHaveAttribute("data-row-id", String(investigation.customer_id));
+
+    // Editing an untrusted org query cannot grant access to the seeded foreign-owner record.
+    await page.goto(`/billing/customers?org=phase191`);
+    await expect(page.locator(`[data-row-id="${phase191.customer_id}"]`)).toHaveCount(0);
+  });
+
+  test("257.3 filter Customer: replaces transient search history and restores deliberate states", async ({ page, request }) => {
+    const phase191 = await seed(request, "phase191-matrix");
+    const investigation = await seed(request, "customer-investigation");
+    const org = investigation.organization.slug;
+    const initialRoute = `/billing/customers?org=${encodeURIComponent(org)}`;
+    const query = page.locator("#customers-filter-q");
+
+    await login(page, "/billing", "customer-investigation");
+    await page.goto(initialRoute);
+    const visibleRows = page.locator('[data-ax-list="customers"] [data-row-id]:visible');
+    await expect(visibleRows).toHaveCount(1);
+    await expect(visibleRows.first()).toHaveAttribute("data-row-id", String(investigation.customer_id));
+
+    await query.focus();
+    await page.keyboard.type("Northstar");
+    await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("Northstar");
+    // Submitting the settled search is a deliberate history anchor (no _target).
+    await query.press("Enter");
+    await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("Northstar");
+    await query.press("End");
+    await page.keyboard.type(" Re");
+    await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("Northstar Re");
+    await query.fill("Northstar Research");
+    await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("Northstar Research");
+    await expect(query).toBeFocused();
+    expect(await page.evaluate(() => document.activeElement.matches(":focus-visible"))).toBe(true);
+
+    await page.getByText(/^On file \(1\)$/).click();
+    await expect.poll(() => new URL(page.url()).searchParams.get("has_default_payment_method")).toBe("true");
+    // No "Reset filters" link on the Customers directory; choosing the segmented "All" option is the
+    // deliberate state change. It clears only the payment-method filter, so the search text stays.
+    await page.getByRole("radiogroup", { name: "Default payment method" }).getByText("All", { exact: true }).click();
+    await expect.poll(() => new URL(page.url()).searchParams.get("has_default_payment_method")).toBe(null);
+    await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("Northstar Research");
+
+    const expectState = async ({ hasDefaultMethod, q }) => {
+      const current = new URL(page.url());
+      expect(current.searchParams.get("org")).toBe(org);
+      expect(current.searchParams.get("q")).toBe(q);
+      expect(current.searchParams.get("has_default_payment_method")).toBe(hasDefaultMethod ? "true" : null);
+      await expect(page.locator(".ax-active-org-name")).toHaveText("Northstar Research");
+      if (hasDefaultMethod) {
+        await expect(page.getByRole("radio", { name: /^On file/ })).toBeChecked();
+      } else {
+        await expect(page.getByRole("radio", { name: /^On file/ })).not.toBeChecked();
+      }
+      await expect(visibleRows).toHaveCount(1);
+      await expect(visibleRows.first()).toHaveAttribute("data-row-id", String(investigation.customer_id));
+      await expect(page.locator(`[data-row-id="${phase191.customer_id}"]`)).toHaveCount(0);
+    };
+
+    await page.evaluate(() => window.history.back());
+    await expect.poll(() => new URL(page.url()).searchParams.get("has_default_payment_method")).toBe("true");
+    await expectState({ hasDefaultMethod: true, q: "Northstar Research" });
+    await page.evaluate(() => window.history.back());
+    await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("Northstar Research");
+    await expectState({ hasDefaultMethod: false, q: "Northstar Research" });
+    await page.evaluate(() => window.history.back());
+    await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("Northstar");
+    await expectState({ hasDefaultMethod: false, q: "Northstar" });
+    await page.goForward({ waitUntil: "commit", timeout: 10_000 });
+    await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("Northstar Research");
+    await expectState({ hasDefaultMethod: false, q: "Northstar Research" });
+    await page.goForward({ waitUntil: "commit", timeout: 10_000 });
+    await expect.poll(() => new URL(page.url()).searchParams.get("has_default_payment_method")).toBe("true");
+    await expectState({ hasDefaultMethod: true, q: "Northstar Research" });
+    await page.goForward({ waitUntil: "commit", timeout: 10_000 });
+    await expect.poll(() => new URL(page.url()).searchParams.get("has_default_payment_method")).toBe(null);
+    await expectState({ hasDefaultMethod: false, q: "Northstar Research" });
+  });
+
+  test("257.3 filter Customer: returns from Customer detail to the scoped filtered list", async ({ page, request }) => {
+    const investigation = await seed(request, "customer-investigation");
+    const org = investigation.organization.slug;
+    const route = `/billing/customers?org=${encodeURIComponent(org)}&q=Northstar%20Research`;
+
+    await login(page, "/billing", "customer-investigation");
+    await page.goto(route);
+    await expect(page.locator("#customers-filter-q")).toHaveValue("Northstar Research");
+    await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("Northstar Research");
+    await page.getByText(/^On file \(1\)$/).click();
+    await expect.poll(() => new URL(page.url()).searchParams.get("has_default_payment_method")).toBe("true");
+    await page.getByRole("link", { name: "Northstar Research" }).click();
+    await expect(page).toHaveURL(new RegExp(`/billing/customers/${investigation.customer_id}`));
+    const returnLink = page.getByRole("navigation", { name: "Breadcrumb" })
+      .getByRole("link", { name: "Customers", exact: true });
+    await expect(returnLink).toHaveAttribute("href", new RegExp(`(?:\\?|&)org=${org}(?:&|$)`));
+    await expect(returnLink).toHaveAttribute("href", /q=Northstar\+Research(?:&|$)/);
+    await expect(returnLink).toHaveAttribute("href", /has_default_payment_method=true(?:&|$)/);
+    await returnLink.click();
+    await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("Northstar Research");
+    await expect.poll(() => new URL(page.url()).searchParams.get("has_default_payment_method")).toBe("true");
+    await expect(page.locator(".ax-active-org-name")).toHaveText("Northstar Research");
+    const rows = page.locator('[data-ax-list="customers"] [data-row-id]:visible');
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toHaveAttribute("data-row-id", String(investigation.customer_id));
+  });
+});
+
+test.describe("Phase 257.3 Connect filter history", () => {
+  test.describe.configure({ timeout: 120_000 });
+
+  test.beforeEach(async ({ request }) => {
+    await reset(request);
+  });
+
+  test("257.3 filter Connect: keeps presets, readiness, Reset and detail return aligned", async ({ page, request }) => {
+    const fixture = await seed(request, "phase191-matrix");
+    await login(page, "/billing/connect");
+    await page.waitForFunction(() => Boolean(window.liveSocket && window.liveSocket.isConnected()), null, { timeout: 15_000 });
+    await expect.poll(() => new URL(page.url()).searchParams.get("needs_attention")).toBe("true");
+
+    const rows = page.locator('[data-ax-list="connect-accounts"] [data-row-id]:visible');
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toHaveAttribute("data-row-id", String(fixture.phase191_connect_account_id));
+
+    const presets = page.getByRole("navigation", { name: "Connect presets" });
+    await expect(presets).toHaveCount(1);
+    await expect(presets.getByRole("link", { name: "Needs attention" })).toHaveAttribute("aria-current", "page");
+    await expect(presets.getByRole("link", { name: /^All accounts \(\d+\)$/ })).not.toHaveAttribute("aria-current", "page");
+
+    const search = page.locator("#connect-accounts-filter-q");
+    await search.fill("acct");
+    await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("acct");
+    await search.fill("acct_e2e_phase191");
+    await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("acct_e2e_phase191");
+    await expect(search).toBeFocused();
+    expect(await page.evaluate(() => document.activeElement.matches(":focus-visible"))).toBe(true);
+
+    await presets.getByRole("link", { name: /^All accounts \(\d+\)$/ }).click();
+    await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe("all");
+    await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe(null);
+    await expect(presets.getByRole("link", { name: /^All accounts \(\d+\)$/ })).toHaveAttribute("aria-current", "page");
+    await expect(presets.getByRole("link", { name: "Needs attention" })).not.toHaveAttribute("aria-current", "page");
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toHaveAttribute("data-row-id", String(fixture.phase191_connect_account_id));
+
+    const disclosure = page.locator("#connect-accounts-filter-secondary");
+    await disclosure.locator("summary").click();
+    await expect(disclosure).toHaveJSProperty("open", true);
+    const charges = page.locator("#connect-accounts-filter-charges_enabled");
+    await charges.focus();
+    await charges.selectOption("false");
+    await expect.poll(() => new URL(page.url()).searchParams.get("charges_enabled")).toBe("false");
+    await expect(charges).toHaveValue("false");
+    await expect(charges).toBeFocused();
+    expect(await page.evaluate(() => document.activeElement.matches(":focus-visible"))).toBe(true);
+    const authorization = page.locator("#connect-accounts-filter-deauthorized");
+    await authorization.focus();
+    await authorization.selectOption("false");
+    await expect.poll(() => new URL(page.url()).searchParams.get("deauthorized")).toBe("false");
+    await expect(authorization).toHaveValue("false");
+    await expect(authorization).toBeFocused();
+    expect(await page.evaluate(() => document.activeElement.matches(":focus-visible"))).toBe(true);
+    await expect(disclosure).toHaveJSProperty("open", true);
+    await expect(rows).toHaveCount(0);
+
+    await page.locator('[data-role="filter-form"] [data-role="clear-filters"]').click();
+    await expect.poll(() => new URL(page.url()).searchParams.get("needs_attention")).toBe("true");
+    await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe(null);
+    await expect.poll(() => new URL(page.url()).searchParams.get("charges_enabled")).toBe(null);
+    await expect.poll(() => new URL(page.url()).searchParams.get("deauthorized")).toBe(null);
+    await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe(null);
+    await expect(presets.getByRole("link", { name: "Needs attention" })).toHaveAttribute("aria-current", "page");
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toHaveAttribute("data-row-id", String(fixture.phase191_connect_account_id));
+
+    await page.evaluate(() => window.history.back());
+    await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe("all");
+    await expect.poll(() => new URL(page.url()).searchParams.get("charges_enabled")).toBe("false");
+    await expect.poll(() => new URL(page.url()).searchParams.get("deauthorized")).toBe("false");
+    await expect(presets.getByRole("link", { name: /^All accounts \(\d+\)$/ })).toHaveAttribute("aria-current", "page");
+    await expect(rows).toHaveCount(0);
+    await page.goForward({ waitUntil: "commit", timeout: 10_000 });
+    await expect.poll(() => new URL(page.url()).searchParams.get("needs_attention")).toBe("true");
+    await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe(null);
+    await expect(presets.getByRole("link", { name: "Needs attention" })).toHaveAttribute("aria-current", "page");
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toHaveAttribute("data-row-id", String(fixture.phase191_connect_account_id));
+
+    // The list renders both a table and a card layout; only one is displayed per viewport.
+    const account = page.locator('[data-ax-list="connect-accounts"] a[href*="/connect/"]:visible').first();
+    await account.click();
+    await expect(page).toHaveURL(new RegExp(`/billing/connect/${fixture.phase191_connect_account_id}`));
+    const returnLink = page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Connect" });
+    await expect(returnLink).toHaveAttribute("href", /needs_attention=true/);
+    await expect(returnLink).not.toHaveAttribute("href", /view=all|charges_enabled|deauthorized/);
+    await returnLink.click();
+    await expect.poll(() => new URL(page.url()).searchParams.get("needs_attention")).toBe("true");
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toHaveAttribute("data-row-id", String(fixture.phase191_connect_account_id));
+  });
+});
+
+test.describe("Phase 257.3 Webhooks filter history", () => {
+  test.describe.configure({ timeout: 120_000 });
+
+  test.beforeEach(async ({ request }) => {
+    await reset(request);
+  });
+
+  test("257.3 filter Webhooks: defaults to Live and keeps Test, reset and replay aligned", async ({ page, request }) => {
+    const fixture = await seed(request, "phase191-matrix");
+    await login(page, "/billing/webhooks");
+    await page.waitForFunction(() => Boolean(window.liveSocket && window.liveSocket.isConnected()), null, { timeout: 15_000 });
+    await expect.poll(() => new URL(page.url()).searchParams.get("status")).toBe(null);
+
+    const rows = page.locator('[data-ax-list="webhooks"] tr[data-row-id]:visible, [data-ax-list="webhooks"] article[data-row-id]:visible');
+    const row = rows.filter({ has: page.getByText("evt_e2e_phase191_dead", { exact: true }) });
+    const replayAction = page.getByRole("button", { name: "Replay selected deliveries" });
+    const liveMode = page.getByRole("radio", { name: "Live", exact: true });
+    const testMode = page.getByRole("radio", { name: "Test", exact: true });
+
+    await expect(page.getByRole("navigation", { name: "Webhook presets" })).toHaveCount(0);
+    await expect(row).toHaveCount(0);
+
+    const moreFilters = page.locator("#webhooks-filter-secondary");
+    await expect(moreFilters).not.toHaveAttribute("open", "");
+    await moreFilters.locator("summary").click();
+    await expect(liveMode).toBeChecked();
+    await expect(page.getByRole("radio", { name: "All", exact: true })).toHaveCount(0);
+    await page.locator('[data-phase191-focus="filter-livemode"]').getByText("Test", { exact: true }).click();
+    await expect.poll(() => new URL(page.url()).searchParams.get("livemode")).toBe("false");
+    await expect(testMode).toBeChecked();
+    await expect(testMode).toBeFocused();
+    await expect(row).toHaveAttribute("data-row-id", String(fixture.phase191_webhook_id));
+
+    const verifyReplayAvailabilityWithoutInvoking = async () => {
+      const checkbox = row.locator('[data-role="toggle-row"]');
+      await checkbox.check();
+      await expect(replayAction).toBeVisible();
+      await expect(page.getByRole("dialog", { name: "Confirm webhook replay" })).toHaveCount(0);
+      await checkbox.uncheck();
+      await expect(replayAction).toHaveCount(0);
+    };
+
+    await verifyReplayAvailabilityWithoutInvoking();
+
+    const status = page.locator("#webhooks-filter-status");
+    await status.focus();
+    await status.selectOption("dead");
+    await expect.poll(() => new URL(page.url()).searchParams.get("status")).toBe("dead");
+    await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe(null);
+    await expect(status).toHaveValue("dead");
+    await expect(status).toBeFocused();
+
+    const type = page.locator("#webhooks-filter-type");
+    await type.fill("invoice.payment_failed");
+    await expect.poll(() => new URL(page.url()).searchParams.get("type")).toBe("invoice.payment_failed");
+    await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe(null);
+    await expect(type).toHaveValue("invoice.payment_failed");
+    await expect(type).toBeFocused();
+
+    await expect.poll(() => new URL(page.url()).searchParams.get("livemode")).toBe("false");
+    await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe(null);
+    await expect(testMode).toBeChecked();
+    await expect(row).toHaveAttribute("data-row-id", String(fixture.phase191_webhook_id));
+    await verifyReplayAvailabilityWithoutInvoking();
+
+    await page.locator('[data-role="filter-form"] [data-role="clear-filters"]').click();
+    await expect.poll(() => new URL(page.url()).searchParams.get("status")).toBe(null);
+    await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe(null);
+    await expect.poll(() => new URL(page.url()).searchParams.get("type")).toBe(null);
+    await expect.poll(() => new URL(page.url()).searchParams.get("livemode")).toBe(null);
+    await expect(liveMode).toBeChecked();
+    await expect(row).toHaveCount(0);
+
+    await page.goBack({ waitUntil: "commit", timeout: 10_000 });
+    await expect.poll(() => new URL(page.url()).searchParams.get("status")).toBe("dead");
+    await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe(null);
+    await expect.poll(() => new URL(page.url()).searchParams.get("type")).toBe("invoice.payment_failed");
+    await expect.poll(() => new URL(page.url()).searchParams.get("livemode")).toBe("false");
+    await expect(row).toHaveAttribute("data-row-id", String(fixture.phase191_webhook_id));
+    await expect(status).toHaveValue("dead");
+    await expect(type).toHaveValue("invoice.payment_failed");
+    await expect(testMode).toBeChecked();
+
+    await page.goForward({ waitUntil: "commit", timeout: 10_000 });
+    await expect.poll(() => new URL(page.url()).searchParams.get("status")).toBe(null);
+    await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe(null);
+    await expect(liveMode).toBeChecked();
+    await expect(row).toHaveCount(0);
+  });
+});
+

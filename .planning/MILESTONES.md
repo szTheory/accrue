@@ -1,5 +1,159 @@
 # Milestones
 
+## v1.73 Admin UI Consistency (Completed locally: 2026-12-03)
+
+**Outcome:** Shared list controls, record summaries, and action feedback are consistent across Admin. The Webhooks replay and Payment refund walkthroughs show what happens next. Composed previews keep their controls within each step. The owner accepted the seeded Storybook baseline after the refund result was made visible on entry.
+
+**Verification:** All five requirements and four phases passed. The closeout checked the current renderer and seeded walkthroughs against the recorded mounted evidence.
+
+**Archive:** [Roadmap](milestones/v1.73-ROADMAP.md) · [Requirements](milestones/v1.73-REQUIREMENTS.md) · [Audit](milestones/v1.73-MILESTONE-AUDIT.md) · [Phase records](milestones/v1.73-phases/)
+
+---
+
+## v1.72 Admin Invoice Investigation and Storybook Reliability (Shipped: 2026-11-29)
+
+**Outcome:** Event and Recent activity walkthrough controls stay within their intended steps. Invoice detail groups the recorded balance and collection facts, puts line items and applicable tax recovery up front, and preserves the filtered return. The seeded owner review confirmed the revised hierarchy.
+
+**Verification:** All five requirements and three phases passed. Headless checks exercised the scoped return and rendered the ordinary invoice, partial payment, tax failure, missing evidence, and long-content examples. The two dormant ideas carry forward under their existing triggers.
+
+**Archive:** [Roadmap](milestones/v1.72-ROADMAP.md) · [Requirements](milestones/v1.72-REQUIREMENTS.md) · [Audit](milestones/v1.72-MILESTONE-AUDIT.md) · [Phase records](milestones/v1.72-phases/)
+
+**Delivery boundary:** Local archive and tag. Mounted checks used isolated data and the Fake processor.
+
+---
+
+## v1.71 Systematic Admin UI Quality (Completed locally 2026-11-25)
+
+**Outcome:** Audit Events preserves the filtered return through billing records. Payment Storybook exposes the inert refund entry and meaningful outcomes. Invoice and Recent activity retain investigation context across supported handoffs. Owner feedback led to the simplified invoice collection, and Audit and Webhook walkthrough headings and controls use native Storybook styling.
+
+**Verification:** All seven requirements, four phases and selected integration flows passed. The broader Phase 262 suite limits and the carried-forward refund flags are documented. The composed Event and Activity ID issue remains tracked for a future Admin review.
+
+**Archive:** [Roadmap](milestones/v1.71-ROADMAP.md) · [Requirements](milestones/v1.71-REQUIREMENTS.md) · [Audit](milestones/v1.71-MILESTONE-AUDIT.md) · [Phase records](milestones/v1.71-phases/)
+
+**Delivery boundary:** Local archive and tag. The owner reviewed the seeded invoice examples. Mounted checks used disposable fixtures and the Fake processor.
+
+---
+
+## v1.70 Admin UI Quality Continuation (Completed locally: 2026-11-21)
+
+**Phases completed:** 3 phases, 3 plans, 6 tasks
+
+**Closeout:** All six requirements and three phase verifications passed. The existing evidence acknowledgements carry forward. [Audit](milestones/v1.70-MILESTONE-AUDIT.md) · [Roadmap](milestones/v1.70-ROADMAP.md) · [Phase records](milestones/v1.70-phases/)
+
+**Key accomplishments:**
+- Elevated payment and refund facts, preserved filtered return, and surfaced the complete job in Storybook.
+- Restored filtered Invoices and Payments context through the related billing and customer details.
+- Ranked remaining Admin work and carried Audit Events subject-link return into the next kickoff.
+
+---
+
+## v1.69 Audience & Brand-Aligned Admin Experience (Completed locally: 2026-11-20)
+
+**Phases completed:** 18 phases, 101 plans, 179 tasks
+
+**Closeout audit:** `tech_debt` / `override_closeout`. All 16 requirements are satisfied; 17 of 18 phase verifications passed; all five integration seams and five expected flows are wired. Phase 257.13 remains `gaps_found`: the owner accepted that 136 of 142 visual cases are unassessed, with six exact current-region matches. Nyquist coverage is 7 compliant, 1 partial, and 10 not validated. Operator comprehension remains unmeasured. See the [full audit](milestones/v1.69-MILESTONE-AUDIT.md).
+
+**Acknowledgements:** 13 v1.69 open records were acknowledged at close; 12 earlier acknowledgements carry forward. Legacy `.planning/quick/` folders remain untouched by owner choice. No open audit records remain.
+
+**Delivery boundary:** Local source/archive commit and local `v1.69` tag only. No push, remote CI run, deployment, package publication, or measured CI timing claim. The dependency-free Cadence/VERIFY-01 contract now runs before Node and BEAM setup; coverage and gate strength are unchanged.
+
+**Key accomplishments:**
+- A claim-linked audience evidence ledger and four ordered journeys now guide the later Admin redesign while preserving host-owned Portal policy.
+- An explicit `:accrue` Admin profile now reaches the mounted Admin root while preserving host configuration and Portal branding.
+- Customer billing destinations now follow the approved investigation order, with route, scope, and active-state compatibility covered by mounted and unit tests.
+- The Admin shell now serves exact approved brand symbols and selects the sidebar and favicon marks across explicit and system theme modes.
+- The opted-in Admin profile now serves and uses the approved interface, title, and numeric typefaces while preserving host defaults and font licensing.
+- The opted-in Admin shell now uses a scoped, theme-aware brand palette with tested token contrast and a package-accurate compatibility guide.
+- Served Accrue Admin identity now has measured three-theme browser evidence and an exact built-package asset check.
+- The subscription investigation now traces from router and navigation sources through a stable catalog record to the existing production page renderer, with evidence limits and a six-dimension review.
+- Customer billing inventory now connects source-owned states, safe fixtures, and native production-backed Page, Area, and Flow stories.
+- Invoice and payment catalogs now show source-linked queue, detail, refund, and return paths through the existing Phoenix renderers.
+- Coupon and promotion-code catalog stories use source-linked metadata, deterministic edge-state fixtures, and the existing production LiveView renderers.
+- Connected-account collection, detail, and investigation stories now map source-owned states and evidence through the existing Phoenix renderers.
+- Source-linked event and delivery screens now render production-backed states, with static investigation and replay-recovery flows.
+- Recovery analytics now has source-linked production stories for its overview, campaign history, evidence limits, and return-preserving investigation flow.
+- Six activity and development screens now have source-linked catalog records, safe production renders, complete state classifications, and two review flows.
+- Exact runtime source reconciliation, five-tier Phoenix Storybook ordering, and zero-uncovered rendered-section/action-flow catalog export.
+- Every catalog state was measured through the existing Storybook browser lane and its source-bound receipt.
+- The six-dimension audit now covers every catalog item and rendered section, and the verifier checks its links back to the catalog and browser evidence.
+- Phase 256.1 is complete. The next phase has a ready gap-closure plan, and its UAT gap remains open.
+- Added source-bound Plan 13 evidence and retained a truthful limited result after the approved browser lane refused fixture seeding.
+- Added a guarded catalog capture lane and exact-source reconciliation; the bounded sample remains uncertified because verification resolves its saved image paths twice.
+- Recorder-shaped capture paths now resolve safely within their exact sample run; the fresh source-bound sample stays limited because required content is below the saved viewport.
+- The exact Plan 18 framing and locator fixes passed focused review; the one authorized sample stopped before capture because its required output directory was absent.
+- Measured Axe findings now remain visible as findings, while the seeded billing routes still fail to connect and leave SBK-02 open.
+- Billing Storybook routes now connect from a cold boot; the sole full matrix is retained, but a receipt nullability assertion blocked audit assembly.
+- CustomerLive now renders a shared customer-first investigation page with deterministic Storybook coverage and scoped peer navigation.
+- Invoice and payment investigation now has a complete 340-case evidence ledger, 270 independently reviewed content supplements, 15 explicit mounted-flow gaps, and a passing strict gate.
+- Recovery overview and campaign review with exact state evidence, independent findings, and explicit transition limits
+- Event and webhook investigation/recovery received a complete 280-case expert review with 284 source-bound image regions and explicit transition evidence limits.
+- Completed the full source-bound Activity Development review: 310 exact cases, seven transition gaps, and 25 prioritized findings with immutable supporting evidence.
+- All 440 shared-controls cases reconciled with immutable source-bound images, four independent review artifacts, and explicit state-identity limits.
+- 150 source-bound shared-evidence cases received independent, hash-bound review, with the absent component specimens and behavior routed to Phase 257.2.
+- Source-bound visual review for all 540 shared-pattern cases, with exact static-documentation limits and Phase 257.2 follow-up gaps.
+- A source-bound whole-Admin review with independent rendered evidence and ranked, inactive Phase 257.2 proposals.
+- Webhook identifiers now name their source, copy results wait for the real browser write, and delivery details return to the scoped filtered list.
+- Customer and subscription rows now show recognizable identities, source-labeled IDs, and distinct scoped detail destinations.
+- Invoice, payment, and Connect records now separate recognizable identity from exact, source-labelled copyable IDs.
+- A 32-case identity and copy ledger, independently reviewed evidence, and a source-bound closeout consumer with honest limits for unobserved states.
+- Subscriptions now show one truthful resolved result count, retain scoped recovery, and use queue-aware empty/error copy proven in an independently accepted mounted pilot.
+- Invoice navigation now says Invoices, drops the mismatched draft/open group count, and keeps the existing scoped queue and other attention badges.
+- A current owner-scoped retry queue now leads the page, with separate recorded outcomes and exact visible UTC bounds.
+- Global and organization recovery aggregates now report an amount only when every event in that outcome/currency group has supported integer evidence.
+- Terminal snapshots now keep unsupported canonical MRR evidence unavailable while preserving supported zero and interval conversions.
+- Recovery Storybook now distinguishes an empty retry queue from recorded outcomes and retains bounded source-linked evidence without closing unreviewed cases.
+- Scoped Recent activity event returns and source-backed actor facts, verified by a matched mounted Accrue pilot.
+- Recent Activity now uses distinct source-backed actor and event facts, while history failure tests preserve loaded event identity and make unavailable versus partial results explicit.
+- Webhook details now expose distinct processor and local delivery IDs, while a reviewed mounted pilot proves keyboard copy recovery, inert cancellation, and scoped return.
+- Phoenix Storybook now shows the ordered Webhook recovery job with source-bound evidence and explicit static, mounted, provider, and operator limits.
+- The mounted Connect investigation now distinguishes stored readiness from local authorization and preserves a source-bound collection-to-detail-to-return path.
+- Connect now uses view-specific collection language, wider identity/readiness columns, and consumer-specific read recovery; ordinary Storybook fixtures remain distinct from named stress cases.
+- The Connect closeout now binds three accepted rendered boundaries, both review reports, current-source test receipts, and every remaining visual or UI disposition to one verifiable evidence index.
+- Coupon detail now matches stored validity, isolates ANNUAL15, labels unknown terms, and preserves scoped retry and return behavior.
+- Promotion-code detail and collection now keep exact code identity, verified coupon links, unknown stored facts, and compact redemption labels aligned.
+- Coupon and promotion-code lists now recover from summary and row failures, preserve filters and cursor state, and show truthful resource-specific empty and unavailable messages.
+- Fresh isolated Storybook searches now prove the Riverside, hostile long-text, and no-match customer cases, with one shared ordinary customer/subscription fixture.
+- The Commercial coupon review now has source-bound route, theme, drawer, return, and honest static-control evidence, with older flow captions aligned to the shared renderer.
+- Connect account links now have a visible resting affordance in Phoenix Storybook and mounted Admin without changing shared table styles.
+- Scoped payment identity, a positive-balance refund guard, provider-specific Braintree evidence, and static Storybook payment review.
+
+**Archives:** [roadmap](milestones/v1.69-ROADMAP.md), [requirements](milestones/v1.69-REQUIREMENTS.md), [audit](milestones/v1.69-MILESTONE-AUDIT.md), and [phase records](milestones/v1.69-phases/).
+
+**Next:** Start `$gsd-new-milestone` when there is new evidence-backed scope; no owner action is needed to complete this closeout.
+
+---
+
+## v1.68 UI Storybook Stress Testing (Completed: 2026-11-04)
+
+**Delivered:** Production-backed subscription stories and a guarded operator journey, with a recurring source-bound quality and curation workflow.
+
+**Phases completed:** 252–254 (3 phases, 34 plans, 73 tasks)
+
+**Key accomplishments:**
+- Production collection and detail compositions are shared with Phoenix Storybook; stable variations cover real responsive and theme states.
+- The mounted list → detail → action → return journey proves fresh authority, exact targets, inert dismissal, and truthful results.
+- Deterministic launch/team situations and guarded database lanes establish realistic story inputs without weakening production package boundaries.
+- The recurring owner selects affected cases from the 151-cell browser universe and checks accessibility, deep probes, visual evidence, and measured cost.
+- Duplicate or unreachable stories were curated with evidence; reviewed accessibility defects were fixed at their owning layers.
+
+**Verification:** All three phase verifications passed; requirements 22/22 complete. Phase 252 UAT 124/124, Phase 253 UAT 24/24, Phase 254 UAT 70/70. Phase 252's current UI review scored 19/24 with four presentation-only findings deferred to the planned redesign; three Phase 254 polish findings also remain deferred.
+
+**Closeout type:** `override_closeout` — no separate v1.68 milestone audit was produced.
+
+**Known verification overrides:** 0 newly acknowledged, 12 carried forward from earlier closes (see `STATE.md` Deferred Items). No v1.68 milestone audit was produced; this closeout relies on the completed phase verifications and requirement trace, and does not claim a separate milestone audit.
+
+**Deferred warning:** Phase 252's guarded host integration still emits the existing ExMoney automatic exchange-rate service startup deprecation warning; it remains recorded in that phase's deferred items.
+
+**Stats:** 320 commits since `v1.67`; 366 committed files changed, +112,589/-858 before closeout. Timeline: 2026-10-26 → 2026-11-04. Git range: `v1.67` → `2fd410b` (pre-archive closeout).
+
+**Delivery boundary:** Local archive and tag only. No public tag push or package publication. The 65 quick-task folders remain in `.planning/quick/` because their milestone ownership is unclear.
+
+**Archives:** [roadmap](milestones/v1.68-ROADMAP.md), [requirements](milestones/v1.68-REQUIREMENTS.md), [phase records](milestones/v1.68-phases/).
+
+**Next:** Start `$gsd-new-milestone` from the owner direction in [the durable brand, language and UI note](notes/2026-11-04-brand-language-ui-direction.md).
+
+---
+
 ## v1.67 Integration & CI Green (Shipped: 2026-10-26)
 
 **Phases completed:** 3 phases (249–251), 32 plans

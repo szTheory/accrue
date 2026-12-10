@@ -1,13 +1,7 @@
 defmodule AccrueAdmin.Live.ChargesLive do
   @moduledoc false
 
-  import Ecto.Query
-
   use Phoenix.LiveView
-
-  alias Accrue.Billing.{Charge, Customer, Refund}
-  alias Accrue.Repo
-  alias AccrueAdmin.Components.BillingContext
 
   alias AccrueAdmin.Components.{
     AppShell,
@@ -17,13 +11,12 @@ defmodule AccrueAdmin.Live.ChargesLive do
     IdBadge,
     MoneyFormatter,
     PageHeader,
-    StatStrip
+    Timestamp
   }
 
   alias AccrueAdmin.Copy
   alias AccrueAdmin.Queries.Charges
-
-  @default_queue_status "failed"
+  alias AccrueAdmin.ScopedPath
 
   @impl true
   def mount(_params, session, socket) do
@@ -49,45 +42,59 @@ defmodule AccrueAdmin.Live.ChargesLive do
          socket.assigns.current_owner_scope
        )
      )
-     |> assign(:summary, charge_summary(socket.assigns.current_owner_scope))}
+     |> assign(:summary, Charges.status_summary(owner_scope: socket.assigns.current_owner_scope))}
   end
 
   @impl true
   def handle_event("data_table_filter", params, socket) do
+    patch_options = AccrueAdmin.DataTableNav.filter_patch_options(params)
+
+    filter_params =
+      params
+      |> Map.drop(["_target", "_csrf_token"])
+      |> Map.reject(fn {key, _value} ->
+        is_binary(key) and String.starts_with?(key, "_unused_")
+      end)
+
     {:noreply,
      AccrueAdmin.DataTableNav.patch_with_filters(
        socket,
        socket.assigns.table_path,
-       Map.drop(params, ["_target", "_csrf_token"])
+       filter_params,
+       patch_options
      )}
   end
 
   @impl true
-  def handle_params(%{"view" => "all"} = params, _uri, socket) do
-    {:noreply, assign(socket, :params, params)}
-  end
-
   def handle_params(params, _uri, socket) do
-    if map_size(params) == 0 or map_only_scope?(params) do
-      default = build_default_params(socket.assigns[:current_owner_scope], @default_queue_status)
-      to = AccrueAdmin.DataTableNav.merge_query(socket.assigns.table_path, default)
-
-      if connected?(socket) do
-        {:noreply, push_patch(socket, to: to)}
-      else
-        {:noreply, assign(socket, :params, default)}
-      end
-    else
-      {:noreply, assign(socket, :params, params)}
-    end
+    {:noreply, assign(socket, :params, params)}
   end
 
   @impl true
   def render(assigns) do
+    filters = filter_params(assigns.params)
+    payment_dom_suffix = assigns[:payment_dom_suffix] || ""
+
+    assigns =
+      assign(assigns,
+        payment_dom_suffix: payment_dom_suffix,
+        filters: filters,
+        collection_return:
+          ScopedPath.collection_return_params(
+            assigns.admin_mount_path,
+            "/payments",
+            assigns.current_owner_scope,
+            filters,
+            assigns.params["view"]
+          )
+      )
+
     ~H"""
     <AppShell.app_shell
       brand={@brand}
       current_path={@current_path}
+      dom_id_suffix={@payment_dom_suffix}
+      global_search_id={assigns[:storybook_global_search_id] || "global-search"}
       mount_path={@admin_mount_path}
       page_title={@page_title}
       theme={@theme}
@@ -95,47 +102,16 @@ defmodule AccrueAdmin.Live.ChargesLive do
       active_organization_name={@active_organization_name}
     >
       <section class="ax-page">
-        <PageHeader.page_header
-          breadcrumb_group="Billing"
-          breadcrumbs={[
-            %{label: Copy.charges_index_heading()}
-          ]}
-          title={Copy.payments_list_heading()}
-        >
-          <:description>
-            <p class="ax-body"><%= Copy.payments_list_subtitle() %></p>
-          </:description>
-
-          <:stat_strip>
-            <StatStrip.stat_strip label="Payment summary">
-              <:stat label="Succeeded" value={Integer.to_string(@summary.succeeded_count)} />
-              <:stat
-                label="Fees settled"
-                value={Integer.to_string(@summary.fees_settled_count)}
-              />
-              <:stat label="Refunded" value={Integer.to_string(@summary.refunded_count)} />
-            </StatStrip.stat_strip>
-          </:stat_strip>
-
-          <:filter_toolbar>
-            <DataTable.filter_toolbar
-              id="payments"
-              filter_fields={payment_filter_fields()}
-              filter_params={filter_params(@params)}
-              path={@table_path}
-              clear_href={@table_path}
-              clear_visible={reset_visible?(@params, @summary)}
-            />
-          </:filter_toolbar>
-        </PageHeader.page_header>
+        <.page_header {assigns} />
 
         <FlashGroup.flash_group flashes={flash_messages(@flash)} />
 
         <.live_component
           module={DataTable}
           row_label={Copy.payments_list_result_label_pair()}
-          id="payments"
-          query_module={Charges}
+          id={"payments#{@payment_dom_suffix}"}
+          query_module={assigns[:storybook_query_module] || Charges}
+          static_preview?={assigns[:storybook_static_preview?] == true}
           current_owner_scope={@current_owner_scope}
           path={@table_path}
           params={@params}
@@ -145,23 +121,24 @@ defmodule AccrueAdmin.Live.ChargesLive do
           loading_fixture={phase197_loading_fixture?(@params)}
           loading_label={list_state_copy(:loading).heading}
           render_filter_toolbar={false}
+          total_count={if assigns[:storybook_static_preview?] && @filters == %{}, do: @summary.total_count}
           clear_href={@table_path}
           columns={[
-            %{width: 32, label: "Payment", render: &payment_identity_cell(&1, @admin_mount_path, @current_owner_scope, :table)},
-            %{width: 12, label: "Status", render: &status_summary/1},
-            %{width: 12, label: "Amount", render: &amount_summary/1},
-            %{width: 24, label: "Stripe fee", render: &fee_summary/1},
-            %{width: 20, label: "Account type", render: &billing_signals_cell/1}
+            %{width: 34, label: "Customer", render: &payment_customer_cell(&1, @admin_mount_path, @current_owner_scope, @collection_return)},
+            %{width: 20, label: "Payment recorded", render: &recorded_at_cell(&1, @payment_dom_suffix, :table)},
+            %{width: 14, label: "Status", render: &status_summary/1},
+            %{width: 14, label: "Amount", render: &payment_amount_cell(&1, @admin_mount_path, @current_owner_scope, @collection_return)},
+            %{width: 18, label: "Payment ID", render: &payment_identity_cell(&1, :table, @payment_dom_suffix)}
           ]}
-          card_title={&payment_identity_cell(&1, @admin_mount_path, @current_owner_scope, :card)}
+          card_title={&payment_customer_cell(&1, @admin_mount_path, @current_owner_scope, @collection_return)}
           card_fields={[
+            %{label: "Payment recorded", render: &recorded_at_cell(&1, @payment_dom_suffix, :card)},
             %{label: "Status", render: &status_summary/1},
-            %{label: "Amount", render: &amount_summary/1},
-            %{label: "Stripe fee", render: &fee_summary/1},
-            %{label: "Account type", render: &billing_signals_cell/1}
+            %{label: "Amount", render: &payment_amount_cell(&1, @admin_mount_path, @current_owner_scope, @collection_return)},
+            %{label: "Payment ID", render: &payment_identity_cell(&1, :card, @payment_dom_suffix)}
           ]}
-          filter_fields={payment_filter_fields()}
-          empty_action_href={if empty_reason(@params, @summary) == "queue", do: clear_all_href(@params, @table_path), else: @table_path}
+          filter_fields={payment_filter_fields(@summary)}
+          empty_action_href={@table_path}
           empty_action_label={if empty_reason(@params, @summary) == "queue", do: "View all " <> elem(Copy.payments_list_result_label_pair(), 1), else: "Reset filters"}
           empty_title={empty_title(@params, @summary)}
           empty_copy={empty_copy(@params, @summary)}
@@ -169,17 +146,9 @@ defmodule AccrueAdmin.Live.ChargesLive do
           filtered_empty_copy={empty_copy(@params, @summary)}
         >
           <:list_status :let={status}>
-            <DataTable.view_nav label="Payment view" items={[
-              %{label: "Failed payments", current: @params["status"] == "failed", href: payment_view_href(@params, @table_path, "failed")},
-              %{label: "All payments", current: is_nil(@params["status"]), href: payment_view_href(@params, @table_path, nil)}
-            ]} />
-            <FilterChipBar.filter_chip_bar
-              compact={true}
-              items={work_queue_chips(@params, @table_path)}
-              label="Payment view"
-              result_count={status.visible_count}
-              result_label={Copy.payments_list_result_label_pair()}
-              clear_all_label={Copy.data_table_clear_filters_label()}
+            <FilterChipBar.result_count
+              count={status.result_count}
+              labels={Copy.payments_list_result_label_pair()}
             />
           </:list_status>
         </.live_component>
@@ -201,92 +170,91 @@ defmodule AccrueAdmin.Live.ChargesLive do
     |> assign(:current_path, admin_path(admin, "/payments"))
   end
 
-  defp charge_summary(owner_scope) do
-    charges = scoped_charges(owner_scope)
+  defp payment_identity_cell(row, presentation, id_suffix) do
+    processor_id = processor_payment_id(row)
 
-    %{
-      total_count: Repo.aggregate(charges, :count, :id),
-      succeeded_count: count_charges(charges, "succeeded"),
-      fees_settled_count: count_fees_settled(charges),
-      refunded_count: refunded_charge_count(owner_scope)
-    }
-  end
+    payment_id = processor_id || to_string(row.id)
+    payment_id_label = if processor_id, do: "Processor payment ID", else: "Payment record ID"
 
-  defp scoped_charges(%{mode: :organization, organization_id: organization_id}) do
-    Charge
-    |> join(:inner, [charge], customer in Customer, on: customer.id == charge.customer_id)
-    |> where(
-      [_charge, customer],
-      customer.owner_type == "Organization" and customer.owner_id == ^organization_id
-    )
-  end
-
-  defp scoped_charges(_owner_scope), do: Charge
-
-  defp count_charges(query, status),
-    do: query |> where([charge, ...], charge.status == ^status) |> Repo.aggregate(:count, :id)
-
-  defp count_fees_settled(query),
-    do:
-      query
-      |> where([charge, ...], not is_nil(charge.fees_settled_at))
-      |> Repo.aggregate(:count, :id)
-
-  defp refunded_charge_count(owner_scope) do
-    Refund
-    |> join(:inner, [refund], charge in Charge, on: charge.id == refund.charge_id)
-    |> join(:inner, [_refund, charge], customer in Customer,
-      on: customer.id == charge.customer_id
-    )
-    |> scope_refunds(owner_scope)
-    |> select([_refund, charge, _customer], charge.id)
-    |> distinct(true)
-    |> Repo.all()
-    |> length()
-  end
-
-  defp scope_refunds(query, %{mode: :organization, organization_id: organization_id}) do
-    where(
-      query,
-      [_refund, _charge, customer],
-      customer.owner_type == "Organization" and customer.owner_id == ^organization_id
-    )
-  end
-
-  defp scope_refunds(query, _owner_scope), do: query
-
-  defp billing_signals_cell(row) do
-    assigns = %{row: row}
-
-    ~H"""
-    <BillingContext.billing_context row={@row} />
-    """
-  end
-
-  defp payment_identity_cell(row, mount_path, owner_scope, presentation) do
-    payment_href = scoped_path(mount_path, "/payments/#{row.id}", owner_scope)
-    customer_href = scoped_path(mount_path, "/customers/#{row.customer_id}", owner_scope)
+    payment_id_copy_label =
+      if processor_id, do: "Copy processor payment ID", else: "Copy payment record ID"
 
     assigns = %{
-      payment_href: payment_href,
-      customer_href: customer_href,
-      customer_label: customer_label(row),
-      badge_id: "ax-id-badge-payment-#{row.id}#{if presentation == :card, do: "-card", else: ""}",
-      payment_id: row.processor_id || to_string(row.id)
+      payment_id_label: payment_id_label,
+      payment_id_copy_label: payment_id_copy_label,
+      local_id?: is_nil(processor_id),
+      badge_id:
+        "ax-id-badge-payment-#{row.id}#{id_suffix}#{if presentation == :card, do: "-card", else: ""}",
+      payment_id: payment_id
     }
 
     ~H"""
-    <DataTable.identity_cell label={@customer_label}>
-      <:primary><.link href={@payment_href} class="ax-link"><%= @customer_label %></.link></:primary>
-      <:secondary>
-        <IdBadge.id_badge id={@badge_id} id_value={@payment_id} label="Copy payment ID" copy_label="payment ID" variant="plain" />
-        <.link href={@customer_href} class="ax-label ax-muted">Customer details</.link>
-      </:secondary>
-    </DataTable.identity_cell>
+    <span class="ax-record-reference">
+      <span :if={@local_id?} class="ax-data-table-value-detail">Payment record ID</span>
+      <IdBadge.id_badge
+        id={@badge_id}
+        id_value={@payment_id}
+        label={@payment_id_copy_label}
+        copy_label={@payment_id_label}
+        variant="plain"
+      />
+    </span>
     """
   end
 
-  defp customer_label(row), do: row.customer_name || row.customer_email || row.customer_id
+  defp processor_payment_id(row) do
+    if is_binary(row.processor_id) and String.trim(row.processor_id) != "",
+      do: row.processor_id
+  end
+
+  defp payment_customer_cell(row, mount_path, owner_scope, collection_return) do
+    label = customer_label(row)
+
+    assigns = %{
+      label: label,
+      email: if(row.customer_email != label, do: row.customer_email),
+      href:
+        ScopedPath.build(
+          mount_path,
+          "/customers/#{row.customer_id}",
+          owner_scope,
+          collection_return
+        )
+    }
+
+    ~H"""
+    <span class="ax-payment-customer">
+      <.link href={@href} class="ax-link" data-role="payment-customer-link" aria-label={"Customer details for #{@label}"}>
+        <%= @label %>
+      </.link>
+      <span :if={@email} class="ax-data-table-value-detail"><%= @email %></span>
+    </span>
+    """
+  end
+
+  defp recorded_at_cell(row, id_suffix, presentation) do
+    assigns = %{
+      recorded_at: row.inserted_at,
+      id: "payment-recorded-#{row.id}#{id_suffix}-#{presentation}"
+    }
+
+    ~H"""
+    <Timestamp.timestamp id={@id} value={@recorded_at} show_zone={false} />
+    """
+  end
+
+  defp customer_label(row) do
+    cond do
+      is_binary(row.customer_name) and String.trim(row.customer_name) != "" ->
+        row.customer_name
+
+      is_binary(row.customer_email) and String.trim(row.customer_email) != "" ->
+        row.customer_email
+
+      true ->
+        "Customer record"
+    end
+  end
 
   defp status_summary(%{status: "failed"}) do
     assigns = %{}
@@ -298,31 +266,20 @@ defmodule AccrueAdmin.Live.ChargesLive do
 
   defp status_summary(row), do: humanize(row.status)
 
-  defp amount_summary(row) do
-    format_money(row.amount_cents, row.currency)
-  end
+  defp payment_amount_cell(row, mount_path, owner_scope, collection_return) do
+    amount = format_money(row.amount_cents, row.currency)
+    payment_id = processor_payment_id(row) || row.id
 
-  defp fee_summary(row) do
-    amount =
-      case row.stripe_fee_amount_minor do
-        amount when is_integer(amount) ->
-          format_money(amount, row.stripe_fee_currency || row.currency)
-
-        _ ->
-          "Not recorded"
-      end
-
-    detail =
-      cond do
-        row.fees_settled_at -> "Fees settled"
-        is_integer(row.stripe_fee_amount_minor) -> "Settlement not recorded"
-        true -> nil
-      end
-
-    assigns = %{value: amount, detail: detail}
+    assigns = %{
+      amount: amount,
+      href: ScopedPath.build(mount_path, "/payments/#{row.id}", owner_scope, collection_return),
+      label: "View #{amount} payment for #{customer_label(row)}, ID #{payment_id}"
+    }
 
     ~H"""
-    <DataTable.value_cell value={@value} detail={@detail} />
+    <.link href={@href} class="ax-link ax-billing-subject-action" data-role="payment-detail-link" aria-label={@label}>
+      <%= @amount %>
+    </.link>
     """
   end
 
@@ -341,32 +298,27 @@ defmodule AccrueAdmin.Live.ChargesLive do
     |> Enum.map_join(" ", &String.capitalize/1)
   end
 
-  defp payment_filter_fields do
+  defp payment_filter_fields(summary) do
     [
       %{
         id: :q,
-        label: "Search payments",
-        placeholder: "Customer name, email, or payment ID"
+        label: "Search",
+        placeholder: "Customer name, email, customer ID, or payment ID"
       },
+      %{id: :recorded_from, type: :date, label: "Recorded from (UTC)", secondary: true},
+      %{id: :recorded_through, type: :date, label: "Recorded through (UTC)", secondary: true},
       {
         :status,
         [
           label: "Status",
           type: :select,
-          all_label: "All statuses",
-          options: [
-            {"succeeded", "Succeeded"},
-            {"failed", "Failed"},
-            {"pending", "Pending"},
-            {"refunded", "Refunded"}
-          ]
+          all_label: status_count_label("All statuses", summary.total_count),
+          options:
+            Enum.map(~w(succeeded failed pending refunded), fn status ->
+              {status,
+               status_count_label(humanize(status), Map.get(summary.status_counts, status, 0))}
+            end)
         ]
-      },
-      %{
-        id: :customer_id,
-        label: "Customer ID",
-        placeholder: "Customer ID",
-        secondary: true
       },
       %{
         id: :fees_settled,
@@ -383,65 +335,14 @@ defmodule AccrueAdmin.Live.ChargesLive do
     end)
   end
 
+  defp status_count_label(label, 0), do: label
+  defp status_count_label(label, count), do: "#{label} (#{count})"
+
   defp filter_params(params) do
     params
     |> Charges.decode_filter()
     |> Charges.encode_filter()
     |> Map.new(fn {key, value} -> {to_string(key), to_string(value)} end)
-  end
-
-  defp work_queue_chips(params, table_path) do
-    params
-    |> filter_params()
-    |> Enum.reject(fn {key, value} -> key == "status" and value == @default_queue_status end)
-    |> Enum.map(fn {key, value} ->
-      %{
-        id: String.to_atom(key),
-        label: filter_chip_label(key),
-        value: filter_chip_value(key, value),
-        tone: :slate,
-        active: true,
-        remove_href: AccrueAdmin.DataTableNav.merge_query(table_path, %{key => nil})
-      }
-    end)
-  end
-
-  defp payment_view_href(params, path, status) do
-    params =
-      params
-      |> Map.drop(["cursor", "phase197_state"])
-      |> Map.put("status", status)
-      |> Map.put("view", if(is_nil(status), do: "all"))
-
-    AccrueAdmin.DataTableNav.merge_query(path, params)
-  end
-
-  defp filter_chip_label("q"), do: "Search"
-  defp filter_chip_label("status"), do: "Status"
-  defp filter_chip_label("customer_id"), do: "Customer id"
-  defp filter_chip_label("fees_settled"), do: "Fees settled"
-  defp filter_chip_label(key), do: humanize(key)
-
-  defp filter_chip_value("status", value), do: humanize(value)
-  defp filter_chip_value("fees_settled", "true"), do: "Settled"
-  defp filter_chip_value("fees_settled", "false"), do: "Pending"
-  defp filter_chip_value(_key, value), do: value
-
-  defp clear_all_href(_params, table_path) do
-    AccrueAdmin.DataTableNav.merge_query(table_path, %{
-      "view" => "all",
-      "q" => nil,
-      "status" => nil,
-      "customer_id" => nil,
-      "fees_settled" => nil,
-      "cursor" => nil,
-      "phase197_state" => nil
-    })
-  end
-
-  defp reset_visible?(params, summary) do
-    filter_params(params) != %{"status" => @default_queue_status} and
-      (filter_active?(params) or (params["view"] == "all" and summary.total_count > 0))
   end
 
   defp filter_active?(params), do: filter_params(params) != %{}
@@ -454,23 +355,15 @@ defmodule AccrueAdmin.Live.ChargesLive do
     cond do
       phase197_loading_fixture?(params) -> nil
       first_run_empty?(params, summary) -> "first-run"
-      queue_active?(params) -> "queue"
+      failed_only?(params) -> "queue"
       filter_active?(params) -> "filter"
       true -> nil
     end
   end
 
-  defp build_default_params(%{mode: :organization, organization_slug: slug}, status)
-       when is_binary(slug) do
-    %{"status" => status, "org" => slug}
-  end
-
-  defp build_default_params(_scope, status), do: %{"status" => status}
-
   defp admin_path(admin, suffix), do: (admin["mount_path"] || "/billing") <> suffix
 
-  defp queue_active?(params),
-    do: Map.get(params, "status") == @default_queue_status and Map.get(params, "view") != "all"
+  defp failed_only?(params), do: filter_params(params) == %{"status" => "failed"}
 
   defp empty_title(params, summary) do
     params
@@ -489,7 +382,7 @@ defmodule AccrueAdmin.Live.ChargesLive do
   defp empty_state(params, summary) do
     cond do
       first_run_empty?(params, summary) -> :first_run_empty
-      queue_active?(params) -> :queue_empty
+      failed_only?(params) -> :queue_empty
       filter_active?(params) -> :filtered_empty
       true -> :first_run_empty
     end
@@ -498,7 +391,7 @@ defmodule AccrueAdmin.Live.ChargesLive do
   defp list_state_copy(state), do: Copy.resource_state_copy(:payments, state)
 
   defp first_run_empty?(params, summary),
-    do: Map.get(params, "view") == "all" and summary.total_count == 0 and !filter_active?(params)
+    do: summary.total_count == 0 and !filter_active?(params)
 
   defp phase197_loading_fixture?(params) do
     Application.get_env(:accrue_admin, :env) == :test and
@@ -521,11 +414,32 @@ defmodule AccrueAdmin.Live.ChargesLive do
 
   defp scoped_path(mount_path, suffix, _owner_scope), do: mount_path <> suffix
 
-  defp map_only_scope?(params) do
-    params != %{} and Map.keys(params) -- ["org"] == []
-  end
-
   defp default_brand do
     %{app_name: "Billing", logo_url: nil, accent_hex: "#5D79F6", accent_contrast_hex: "#FAFBFC"}
+  end
+
+  @doc false
+  def page_header(assigns) do
+    assigns = assign_new(assigns, :filters, fn -> filter_params(assigns.params) end)
+
+    ~H"""
+    <PageHeader.page_header
+      title={Copy.payments_list_heading()}
+    >
+
+      <:filter_toolbar>
+        <DataTable.filter_toolbar
+          static_preview?={assigns[:storybook_header_preview?] == true}
+          id={"payments#{@payment_dom_suffix}"}
+          filter_fields={payment_filter_fields(@summary)}
+          filter_params={@filters}
+          path={@table_path}
+          preserve_params={Map.take(@params, ["view"])}
+          clear_href={@table_path}
+          clear_visible={@filters != %{}}
+        />
+      </:filter_toolbar>
+    </PageHeader.page_header>
+    """
   end
 end

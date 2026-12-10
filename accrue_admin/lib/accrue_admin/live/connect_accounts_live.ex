@@ -13,13 +13,12 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
     DataTable,
     FilterChipBar,
     IdBadge,
-    PageHeader,
-    StatStrip
+    PageHeader
   }
 
-  alias AccrueAdmin.Components.Timestamp
-
   alias AccrueAdmin.Copy
+  alias AccrueAdmin.Copy.Connect, as: ConnectCopy
+  alias AccrueAdmin.OwnerScope
   alias AccrueAdmin.Queries.ConnectAccounts
   alias AccrueAdmin.ScopedPath
 
@@ -29,36 +28,65 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
   def mount(_params, session, socket) do
     admin = Map.get(session, "accrue_admin", %{})
 
-    {:ok,
-     socket
-     |> assign_shell(admin)
-     |> assign(:params, %{})
-     |> assign(
-       :current_path,
-       ScopedPath.build(
-         admin["mount_path"] || "/billing",
-         "/connect",
-         socket.assigns.current_owner_scope
-       )
-     )
-     |> assign(
-       :table_path,
-       ScopedPath.build(
-         admin["mount_path"] || "/billing",
-         "/connect",
-         socket.assigns.current_owner_scope
-       )
-     )
-     |> assign(:summary, connect_summary(socket.assigns.current_owner_scope))}
+    socket =
+      socket
+      |> assign_shell(admin)
+      |> assign(:params, %{})
+      |> assign(
+        :current_path,
+        ScopedPath.build(
+          admin["mount_path"] || "/billing",
+          "/connect",
+          socket.assigns.current_owner_scope
+        )
+      )
+      |> assign(
+        :table_path,
+        ScopedPath.build(
+          admin["mount_path"] || "/billing",
+          "/connect",
+          socket.assigns.current_owner_scope
+        )
+      )
+
+    case load_connect_summary(socket.assigns.current_owner_scope) do
+      {:ok, summary} ->
+        {:ok, socket |> assign(:summary, summary) |> assign(:summary_error?, false)}
+
+      :unavailable ->
+        {:ok,
+         socket
+         |> assign(:summary, empty_connect_summary())
+         |> assign(:summary_error?, true)}
+    end
+  end
+
+  @impl true
+  def handle_event("retry-connect-summary", _params, socket) do
+    case load_connect_summary(socket.assigns.current_owner_scope) do
+      {:ok, summary} ->
+        {:noreply, socket |> assign(:summary, summary) |> assign(:summary_error?, false)}
+
+      :unavailable ->
+        {:noreply, socket}
+    end
   end
 
   @impl true
   def handle_event("data_table_filter", params, socket) do
+    patch_options = AccrueAdmin.DataTableNav.filter_patch_options(params)
+
+    filters =
+      params
+      |> Map.drop(["_target", "_csrf_token"])
+      |> Map.reject(fn {key, _value} -> String.starts_with?(key, "_unused_") end)
+
     {:noreply,
      AccrueAdmin.DataTableNav.patch_with_filters(
        socket,
        socket.assigns.table_path,
-       Map.drop(params, ["_target", "_csrf_token"])
+       filters,
+       patch_options
      )}
   end
 
@@ -73,7 +101,7 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
       to = AccrueAdmin.DataTableNav.merge_query(socket.assigns.table_path, default)
 
       if connected?(socket) do
-        {:noreply, push_patch(socket, to: to)}
+        {:noreply, push_patch(socket, to: to, replace: true)}
       else
         {:noreply, assign(socket, :params, default)}
       end
@@ -84,6 +112,9 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
 
   @impl true
   def render(assigns) do
+    assigns = Map.put_new(assigns, :summary_error?, false)
+    assigns = assign_new(assigns, :csp_nonce, fn -> nil end)
+
     ~H"""
     <AppShell.app_shell
       brand={@brand}
@@ -94,48 +125,41 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
       current_owner_scope={assigns[:current_owner_scope]}
       active_organization_name={@active_organization_name}
     >
+      <style :if={@csp_nonce} nonce={@csp_nonce} id="ax-connect-account-link-styles">
+        html.accrue-admin[data-admin-profile="accrue"] .ax-data-table-grid .ax-connect-account-link,
+        html.accrue-admin[data-admin-profile="accrue"] .ax-data-table-grid .ax-connect-account-link:hover,
+        html.accrue-admin[data-admin-profile="accrue"] .ax-data-table-grid .ax-connect-account-link:focus-visible,
+        html.accrue-admin[data-admin-profile="accrue"] .ax-data-table-card .ax-connect-account-link,
+        html.accrue-admin[data-admin-profile="accrue"] .ax-data-table-card .ax-connect-account-link:hover,
+        html.accrue-admin[data-admin-profile="accrue"] .ax-data-table-card .ax-connect-account-link:focus-visible {
+          text-decoration-line: underline;
+          text-decoration-color: currentColor;
+          text-underline-offset: 0.15em;
+        }
+      </style>
       <section class="ax-page">
-        <PageHeader.page_header
-          breadcrumb_group="Connect"
-          breadcrumbs={[
-            %{label: Copy.connect_accounts_breadcrumb_connect()}
-          ]}
-          title={Copy.connect_accounts_list_heading()}
+        <.page_header {assigns} />
+
+        <div
+          :if={@summary_error?}
+          class="ax-card ax-data-table-unavailable"
+          data-role="unavailable-state"
+          role="alert"
         >
-          <:description>
-            <p class="ax-body"><%= Copy.connect_accounts_list_subtitle() %></p>
-          </:description>
-
-          <:stat_strip>
-            <StatStrip.stat_strip label={Copy.connect_accounts_kpi_section_aria_label()}>
-              <:stat
-                label={Copy.connect_accounts_kpi_label_accounts()}
-                value={Integer.to_string(@summary.total_count)}
-              />
-              <:stat
-                label={Copy.connect_accounts_kpi_label_charges_enabled()}
-                value={Integer.to_string(@summary.charges_enabled_count)}
-              />
-              <:stat
-                label={Copy.connect_accounts_kpi_label_overrides()}
-                value={Integer.to_string(@summary.override_count)}
-              />
-            </StatStrip.stat_strip>
-          </:stat_strip>
-
-          <:filter_toolbar>
-            <DataTable.filter_toolbar
-              id="connect-accounts"
-              filter_fields={connect_filter_fields(@params)}
-              filter_params={filter_params(@params)}
-              path={@table_path}
-              clear_href={@table_path}
-              clear_visible={filter_active?(@params)}
-            />
-          </:filter_toolbar>
-        </PageHeader.page_header>
+          <p class="ax-empty-title"><%= ConnectCopy.connect_accounts_error_heading() %></p>
+          <p class="ax-body"><%= ConnectCopy.connect_accounts_error_view_failed() %></p>
+          <button
+            type="button"
+            phx-click="retry-connect-summary"
+            class="ax-button ax-button-secondary"
+            data-role="retry-summary-read"
+          >
+            Retry
+          </button>
+        </div>
 
         <.live_component
+          :if={!@summary_error?}
           module={DataTable}
           id="connect-accounts"
           query_module={ConnectAccounts}
@@ -147,43 +171,50 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
           empty_reason={empty_reason(@params, @summary)}
           loading_fixture={phase197_loading_fixture?(@params)}
           loading_label={list_state_copy(:loading).heading}
+          unavailable_title={ConnectCopy.connect_accounts_error_heading()}
+          unavailable_copy={ConnectCopy.connect_accounts_error_view_failed()}
           render_filter_toolbar={false}
-          clear_href={@table_path}
+          clear_href={attention_href(@table_path)}
           row_label={Copy.connect_accounts_list_result_label_pair()}
           filter_submit_label={Copy.connect_accounts_apply_filters()}
           columns={[
             %{
               label: Copy.connect_accounts_table_column_account(),
+              width: 18,
               render: &account_link(&1, @admin_mount_path, @current_owner_scope, @params, :table)
             },
-            %{label: Copy.connect_accounts_table_column_owner(), render: &owner_summary/1},
-            %{label: "Last stored Stripe snapshot readiness", render: &readiness_summary(&1, @current_owner_scope)},
-            %{label: "Local platform fee override", render: &override_summary(&1, @current_owner_scope)},
-            %{label: Copy.connect_accounts_table_column_status(), render: &status_summary/1}
+            %{label: Copy.connect_accounts_table_column_owner(), width: 18, render: &owner_summary(&1, @current_owner_scope)},
+            %{label: ConnectCopy.connect_accounts_table_column_contact(), width: 16, render: &contact_summary/1},
+            %{label: Copy.connect_accounts_table_column_readiness(), width: 24, render: &readiness_summary(&1, @current_owner_scope)},
+            %{label: Copy.connect_accounts_table_column_override(), width: 12, render: &override_summary(&1, @current_owner_scope)},
+            %{label: Copy.connect_accounts_table_column_status(), width: 12, render: &status_summary/1}
           ]}
           card_title={&account_link(&1, @admin_mount_path, @current_owner_scope, @params, :card)}
           card_fields={[
-            %{label: Copy.connect_accounts_table_column_owner(), render: &owner_summary/1},
-            %{label: "Last stored Stripe snapshot readiness", render: &readiness_summary(&1, @current_owner_scope)},
-            %{label: "Local platform fee override", render: &override_summary(&1, @current_owner_scope)},
+            %{label: Copy.connect_accounts_table_column_owner(), render: &owner_summary(&1, @current_owner_scope)},
+            %{label: ConnectCopy.connect_accounts_table_column_contact(), render: &contact_summary/1},
+            %{label: Copy.connect_accounts_table_column_readiness(), render: &readiness_summary(&1, @current_owner_scope)},
+            %{label: Copy.connect_accounts_table_column_override(), render: &override_summary(&1, @current_owner_scope)},
             %{label: Copy.connect_accounts_table_column_status(), render: &status_summary/1}
           ]}
-          filter_fields={connect_filter_fields(@params)}
-          empty_action_href={if empty_reason(@params, @summary) == "queue", do: clear_all_href(@params, @table_path), else: @table_path}
-          empty_action_label={if empty_reason(@params, @summary) == "queue", do: "View all " <> elem(Copy.connect_accounts_list_result_label_pair(), 1), else: "Reset filters"}
+          filter_fields={connect_filter_fields(@params, if(@summary_error?, do: %{}, else: @summary))}
+          empty_action_href={
+            if empty_reason(@params, @summary) == "queue",
+              do: clear_all_href(@params, @table_path)
+          }
+          empty_action_label={
+            if empty_reason(@params, @summary) == "queue",
+              do: "View all " <> elem(Copy.connect_accounts_list_result_label_pair(), 1)
+          }
           empty_title={empty_title(@params, @summary)}
           empty_copy={empty_copy(@params, @summary)}
           filtered_empty_title={empty_title(@params, @summary)}
           filtered_empty_copy={empty_copy(@params, @summary)}
         >
           <:list_status :let={status}>
-            <FilterChipBar.filter_chip_bar
-              compact={true}
-              items={connect_lens_chips(@params, @table_path)}
-              label="Connect account view"
-              result_count={status.visible_count}
-              result_label={Copy.connect_accounts_list_result_label_pair()}
-              clear_all_label={Copy.data_table_clear_filters_label()}
+            <FilterChipBar.result_count
+              count={status.result_count}
+              labels={Copy.connect_accounts_list_result_label_pair()}
             />
           </:list_status>
         </.live_component>
@@ -205,12 +236,12 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
     |> assign(:current_path, admin_path(admin, "/connect"))
   end
 
-  defp connect_filter_fields(params) do
+  defp connect_filter_fields(params, summary) do
     [
       %{
         id: :q,
-        label: "Search Connect by Stripe account ID, email, or owner ID",
-        placeholder: "Stripe account ID, email, or owner ID"
+        label: "Search",
+        placeholder: "Stripe account ID or email"
       },
       %{
         id: :type,
@@ -225,16 +256,22 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
       %{
         id: :charges_enabled,
         label: "Charges enabled",
+        secondary: true,
         type: :select,
         all_label: "All charge settings",
         options: [
-          {"true", Copy.connect_accounts_filter_option_charges_enabled()},
+          {"true",
+           Copy.counted_filter_label(
+             Copy.connect_accounts_filter_option_charges_enabled(),
+             summary[:charges_enabled_count]
+           )},
           {"false", Copy.connect_accounts_filter_option_charges_disabled()}
         ]
       },
       %{
         id: :payouts_enabled,
         label: "Payouts enabled",
+        secondary: true,
         type: :select,
         all_label: "All payout settings",
         options: [
@@ -245,6 +282,7 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
       %{
         id: :details_submitted,
         label: "Details submitted",
+        secondary: true,
         type: :select,
         all_label: "All verification states",
         options: [
@@ -255,6 +293,7 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
       %{
         id: :deauthorized,
         label: "Authorization",
+        secondary: true,
         type: :select,
         all_label: "All authorization states",
         options: [
@@ -286,84 +325,6 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
     |> Map.new(fn {key, value} -> {to_string(key), to_string(value)} end)
   end
 
-  defp connect_lens_chips(params, table_path) do
-    queue_active? = queue_active?(params)
-    all_active? = Map.get(params, "view") == "all"
-    clear_href = clear_all_href(params, table_path)
-
-    filter_chips =
-      params
-      |> filter_params()
-      |> Enum.reject(fn {key, value} -> key == "needs_attention" and value == "true" end)
-      |> Enum.map(fn {key, value} ->
-        %{
-          id: String.to_atom(key),
-          label: filter_chip_label(key),
-          value: filter_chip_value(key, value),
-          tone: :slate,
-          active: true,
-          remove_href:
-            AccrueAdmin.DataTableNav.merge_query(table_path, %{
-              key => nil,
-              "cursor" => nil,
-              "phase197_state" => nil
-            })
-        }
-      end)
-
-    [
-      %{
-        id: :needs_attention,
-        label: Copy.connect_accounts_list_default_lens_label(),
-        tone: if(queue_active?, do: :cobalt, else: :slate),
-        active: true,
-        remove_href: if(queue_active?, do: clear_href)
-      },
-      %{
-        id: :all_accounts,
-        label: Copy.connect_accounts_list_all_lens_label(),
-        tone: if(all_active? and !queue_active?, do: :cobalt, else: :slate),
-        active: true,
-        href: if(queue_active? or filter_active?(params), do: clear_href)
-      }
-    ] ++ filter_chips
-  end
-
-  defp filter_chip_label("q"), do: Copy.connect_accounts_filter_label_search()
-  defp filter_chip_label("type"), do: Copy.connect_accounts_filter_label_type()
-  defp filter_chip_label("charges_enabled"), do: Copy.connect_accounts_filter_label_charges()
-  defp filter_chip_label("payouts_enabled"), do: Copy.connect_accounts_filter_label_payouts()
-  defp filter_chip_label("details_submitted"), do: Copy.connect_accounts_filter_label_onboarding()
-  defp filter_chip_label("deauthorized"), do: Copy.connect_accounts_filter_label_authorization()
-  defp filter_chip_label("needs_attention"), do: Copy.connect_accounts_list_default_lens_label()
-  defp filter_chip_label(key), do: humanize(key)
-
-  defp filter_chip_value("charges_enabled", "true"),
-    do: Copy.connect_accounts_filter_option_charges_enabled()
-
-  defp filter_chip_value("charges_enabled", "false"),
-    do: Copy.connect_accounts_filter_option_charges_disabled()
-
-  defp filter_chip_value("payouts_enabled", "true"),
-    do: Copy.connect_accounts_filter_option_payouts_enabled()
-
-  defp filter_chip_value("payouts_enabled", "false"),
-    do: Copy.connect_accounts_filter_option_payouts_disabled()
-
-  defp filter_chip_value("details_submitted", "true"),
-    do: Copy.connect_accounts_filter_option_onboarding_submitted()
-
-  defp filter_chip_value("details_submitted", "false"),
-    do: Copy.connect_accounts_filter_option_onboarding_pending()
-
-  defp filter_chip_value("deauthorized", "true"),
-    do: Copy.connect_accounts_filter_option_authorization_deauthorized()
-
-  defp filter_chip_value("deauthorized", "false"),
-    do: Copy.connect_accounts_filter_option_authorization_active()
-
-  defp filter_chip_value(_key, value), do: value
-
   defp clear_all_href(_params, table_path) do
     AccrueAdmin.DataTableNav.merge_query(table_path, %{
       "view" => "all",
@@ -379,6 +340,21 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
     })
   end
 
+  defp attention_href(table_path) do
+    AccrueAdmin.DataTableNav.merge_query(table_path, %{
+      "view" => nil,
+      "needs_attention" => @default_attention,
+      "q" => nil,
+      "type" => nil,
+      "charges_enabled" => nil,
+      "payouts_enabled" => nil,
+      "details_submitted" => nil,
+      "deauthorized" => nil,
+      "cursor" => nil,
+      "phase197_state" => nil
+    })
+  end
+
   defp filter_active?(params), do: filter_params(params) != %{}
 
   defp list_state(params) do
@@ -389,7 +365,7 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
     cond do
       phase197_loading_fixture?(params) -> nil
       first_run_empty?(params, summary) -> "first-run"
-      queue_active?(params) -> "queue"
+      queue_active?(params) and not non_lens_filter_active?(params) -> "queue"
       filter_active?(params) -> "filter"
       true -> nil
     end
@@ -412,7 +388,7 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
   defp empty_state(params, summary) do
     cond do
       first_run_empty?(params, summary) -> :first_run_empty
-      queue_active?(params) -> :queue_empty
+      queue_active?(params) and not non_lens_filter_active?(params) -> :queue_empty
       filter_active?(params) -> :filtered_empty
       true -> :first_run_empty
     end
@@ -457,22 +433,20 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
       charges_enabled_count:
         accounts
         |> where([account], fragment("?->>'charges_enabled' = 'true'", account.data))
-        |> Repo.aggregate(:count, :id),
-      details_submitted_count:
-        accounts
-        |> where([account], fragment("?->>'details_submitted' = 'true'", account.data))
-        |> Repo.aggregate(:count, :id),
-      deauthorized_count:
-        accounts
-        |> where([account], not is_nil(account.deauthorized_at))
-        |> Repo.aggregate(:count, :id),
-      override_count:
-        accounts
-        |> where(
-          [account],
-          fragment("?->'platform_fee_override' IS NOT NULL", account.data)
-        )
         |> Repo.aggregate(:count, :id)
+    }
+  end
+
+  defp load_connect_summary(owner_scope) do
+    {:ok, connect_summary(owner_scope)}
+  rescue
+    _error in DBConnection.ConnectionError -> :unavailable
+  end
+
+  defp empty_connect_summary do
+    %{
+      total_count: 0,
+      charges_enabled_count: 0
     }
   end
 
@@ -506,7 +480,7 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
 
     ~H"""
     <DataTable.identity_cell label={@label}>
-      <:primary><.link href={@href} class="ax-link"><%= @label %></.link></:primary>
+      <:primary><.link href={@href} class="ax-link ax-connect-account-link"><%= @label %></.link></:primary>
       <:secondary><IdBadge.id_badge id={@badge_id} id_value={@id_value} label="Copy connected account ID" copy_label="connected account ID" variant="plain" /></:secondary>
     </DataTable.identity_cell>
     """
@@ -515,13 +489,32 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
   defp stringify_keys(map),
     do: Map.new(map, fn {key, value} -> {to_string(key), to_string(value)} end)
 
-  defp owner_summary(row),
-    do: "#{row.owner_type || Copy.connect_accounts_row_owner_fallback()} #{row.owner_id || "--"}"
+  defp owner_summary(row, owner_scope) do
+    case OwnerScope.billed_organization_name(row, owner_scope) do
+      nil ->
+        "#{row.owner_type || Copy.connect_accounts_row_owner_fallback()} #{row.owner_id || "--"}"
+
+      organization_name ->
+        organization_name
+    end
+  end
+
+  defp contact_summary(row) do
+    [
+      if(is_binary(row.country) and row.country != "", do: String.upcase(row.country)),
+      if(is_binary(row.email) and row.email != "", do: row.email)
+    ]
+    |> Enum.reject(&is_nil/1)
+    |> case do
+      [] -> ConnectCopy.connect_accounts_contact_unavailable()
+      values -> Enum.join(values, ", ")
+    end
+  end
 
   defp readiness_summary(row, owner_scope) do
     case load_scoped_account(row.id, owner_scope) do
       nil ->
-        "Last stored Stripe snapshot: unavailable"
+        ConnectCopy.connect_accounts_snapshot_unknown()
 
       account ->
         facts = [
@@ -536,7 +529,7 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
         ]
 
         if Enum.all?(facts, &(&1 == "Unknown")) do
-          "Last stored Stripe snapshot: unavailable"
+          ConnectCopy.connect_accounts_snapshot_unknown()
         else
           "Last stored Stripe snapshot: " <>
             Enum.join(facts, Copy.connect_accounts_readiness_joiner())
@@ -548,7 +541,7 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
     case Map.fetch(account.data || %{}, key) do
       {:ok, true} -> true_label
       {:ok, false} -> false_label
-      _ -> "Unknown"
+      _ -> Copy.connect_account_enabled_label_unknown()
     end
   end
 
@@ -576,21 +569,10 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
 
   defp load_scoped_account(id, _owner_scope), do: Repo.get(Account, id)
 
-  defp status_summary(%{deauthorized_at: %DateTime{} = value} = row) do
-    assigns = %{value: value, id: "connect-account-row-deauthorized-#{row.id}"}
+  defp status_summary(%{deauthorized_at: %DateTime{}}),
+    do: ConnectCopy.connect_accounts_status_local_deauthorization()
 
-    ~H"""
-    <span><%= Copy.connect_accounts_status_deauthorized_prefix() %> <Timestamp.timestamp value={@value} id={@id} /></span>
-    """
-  end
-
-  defp status_summary(row) do
-    if row.country do
-      "#{String.upcase(row.country)} · #{row.email || Copy.connect_accounts_status_no_email()}"
-    else
-      row.email || Copy.connect_accounts_status_no_email()
-    end
-  end
+  defp status_summary(_row), do: ConnectCopy.connect_accounts_status_no_deauthorization()
 
   defp has_override?(account) do
     account
@@ -615,14 +597,49 @@ defmodule AccrueAdmin.Live.ConnectAccountsLive do
     params != %{} and Map.keys(params) -- ["org"] == []
   end
 
-  defp humanize(value) when is_binary(value) do
-    value
-    |> String.replace("_", " ")
-    |> String.split()
-    |> Enum.map_join(" ", &String.capitalize/1)
-  end
-
   defp default_brand do
     %{app_name: "Billing", logo_url: nil, accent_hex: "#5D79F6", accent_contrast_hex: "#FAFBFC"}
+  end
+
+  @doc false
+  def page_header(assigns) do
+    ~H"""
+    <PageHeader.page_header
+      title={Copy.connect_accounts_list_heading()}
+    >
+
+      <:filter_toolbar>
+        <DataTable.filter_toolbar
+          static_preview?={assigns[:storybook_header_preview?] == true}
+          id="connect-accounts"
+          filter_fields={connect_filter_fields(@params, if(@summary_error?, do: %{}, else: @summary))}
+          filter_params={filter_params(@params)}
+          path={@table_path}
+          preserve_params={Map.take(@params, ["view"])}
+          clear_href={attention_href(@table_path)}
+          clear_visible={filter_active?(@params)}
+        >
+          <:primary_controls>
+            <DataTable.view_filter
+              static_preview?={assigns[:storybook_header_preview?] == true}
+              label="Connect presets"
+              items={[
+                %{
+                  label: "Needs attention",
+                  current: queue_active?(@params),
+                  href: attention_href(@table_path)
+                },
+                %{
+                  label: Copy.counted_filter_label("All accounts", if(!@summary_error?, do: @summary.total_count)),
+                  current: Map.get(@params, "view") == "all",
+                  href: clear_all_href(@params, @table_path)
+                }
+              ]}
+            />
+          </:primary_controls>
+        </DataTable.filter_toolbar>
+      </:filter_toolbar>
+    </PageHeader.page_header>
+    """
   end
 end

@@ -43,7 +43,7 @@ const PHASE199_ROUTE_FLOWS = Object.freeze([
     route: () => "/billing/customers",
     steps: [
       { link: /E2E Phase 199 Boundary Customer/i, expectedAfterClick: /\/billing\/customers\/19900000-/ },
-      { assertText: /status past_due/i },
+      { assertText: /past[ _]due/i },
       { link: /^Invoices 1$/i, expectedAfterClick: /tab=invoices/ },
       { link: /E2E-199-JPY-001/i, expectedAfterClick: /\/billing\/invoices\/19900000-/ },
       { assertText: /¥55,000|JPY/i },
@@ -63,11 +63,13 @@ const PHASE199_ROUTE_FLOWS = Object.freeze([
   },
   {
     name: "Webhook list to event drill to replay step-up and back",
-    route: () => "/billing/webhooks?view=all",
+    // Webhooks default to Live mode; the Phase 199 fixture deliveries are test-mode (livemode=false).
+    route: () => "/billing/webhooks?view=all&livemode=false",
     steps: [
-      { link: /Invoice\.payment Failed/i, expectedAfterClick: /\/billing\/webhooks\/19900000-/ },
-      { assertText: /Raw payload|Derived ledger rows/i },
-      { link: /Event charge\.succeeded/i, expectedAfterClick: /\/billing\/events\/\d+/ },
+      { link: /View webhook delivery: invoice\.payment_failed/i, expectedAfterClick: /\/billing\/webhooks\/19900000-/ },
+      { assertText: /Webhook payload|Webhook activity/i },
+      // The derived audit event is the "Open event" link on the Webhook activity timeline.
+      { linkSelector: "[data-role='webhook-activity'] a[href*='/events/']", expectedAfterClick: /\/billing\/events\/\d+/ },
       { assertText: /Source webhook|Charge 19900000-/i },
       { back: /\/billing\/webhooks\/19900000-/ },
       { drawerStepUp: /Replay webhook|Replay delivery/i },
@@ -112,13 +114,15 @@ const OVERLAY_FLOW_TARGETS = Object.freeze([
   {
     name: "Invoice",
     route: ({ edgeStates }) => `/billing/invoices/${edgeStates.jpy_invoice_id}`,
+    // Invoice actions render as direct buttons now (no overflow menu on this page).
     trigger: /void invoice|mark uncollectible/i,
-    preferMenu: true,
   },
   {
     name: "Charge",
     route: ({ operatorFlows }) => `/billing/payments/${operatorFlows.charge_id}`,
     trigger: /refund charge/i,
+    // Refund opens a centered modal (Overlay presentation :modal), not a drawer.
+    presentation: "modal",
   },
   {
     name: "Webhook",
@@ -166,7 +170,7 @@ const FLOATING_TARGETS = Object.freeze([
   {
     name: "Command palette",
     route: () => "/billing",
-    trigger: "[data-command-palette-trigger]",
+    trigger: "[data-command-palette-trigger]:visible",
     panel: ".ax-command-palette",
   },
 ]);
@@ -212,21 +216,25 @@ const COPY_TARGETS = Object.freeze([
     name: "Customers filtered empty",
     route: "/billing/customers?q=phase199-no-match",
     locator: "[data-role='empty-state'], .ax-empty-state",
-    fixtureKey: "data_table_clear_filters_label",
+    // The Customers directory has no empty-state reset action (its segmented "All" option is the way
+    // back), so its filtered-empty contract is the state-specific heading, not the generated
+    // "Clear filters" label.
+    expectedText: "No customers found.",
   },
   {
     name: "Invoices filtered empty",
     route: "/billing/invoices?view=all&q=phase199-no-match",
     locator: "[data-role='empty-state'], .ax-empty-state",
-    fixtureKey: "data_table_clear_filters_label",
+    // Invoices carries its own filtered-empty heading instead of the shared "Clear filters" action label.
+    expectedText: "No invoices match these filters.",
   },
 ]);
 
 const COPY_ACTION_CONTEXT_TARGETS = Object.freeze([
   {
-    name: "Invoice action menu",
+    // Invoice actions render as direct buttons in the action band (no overflow menu).
+    name: "Invoice action buttons",
     route: ({ edgeStates }) => `/billing/invoices/${edgeStates.jpy_invoice_id}`,
-    openMenu: true,
     actions: [
       {
         visible: /Void invoice|Mark uncollectible/i,
@@ -251,7 +259,8 @@ const COPY_ACTION_CONTEXT_TARGETS = Object.freeze([
       {
         visible: /Replay webhook|Replay delivery/i,
         context: /Replay webhook|Replay delivery/i,
-        pageHeading: /evt_e2e_phase199_dead/i,
+        // The h1 names the delivered event type; the evt_ id moved to the breadcrumb/detail fields.
+        pageHeading: /Invoice payment failed/i,
       },
     ],
   },
@@ -630,6 +639,9 @@ async function clickActionTrigger(page, target) {
 
   const menu = page.locator("[data-ax-action-overflow-menu]").first();
   await expect(menu, `${target.name}: overflow action menu`).toBeVisible();
+  // A click toggles the menu, so it must be known to be closed first (a menu a previous overlay is
+  // still closing would be toggled shut by this click and the item would never become visible).
+  await expect(menu, `${target.name}: overflow action menu is closed before it is opened`).toHaveJSProperty("open", false);
   await menu.click();
 
   const item = page.getByRole("menuitem", { name: target.trigger }).first();
@@ -639,8 +651,9 @@ async function clickActionTrigger(page, target) {
 
 async function openDrawerTarget(page, target) {
   await clickActionTrigger(page, target);
-  const drawer = page.locator("#ax-overlay-root [data-presentation='drawer']").first();
-  await expect(drawer, `${target.name}: drawer opens`).toBeVisible();
+  const presentation = target.presentation || "drawer";
+  const drawer = page.locator(`#ax-overlay-root [data-presentation='${presentation}']`).first();
+  await expect(drawer, `${target.name}: ${presentation} opens`).toBeVisible();
   return drawer;
 }
 
@@ -708,7 +721,7 @@ async function assertDrawerStepUp(page, flow, step) {
   }
 
   if (!modalOpened) {
-    await expect(drawer, `${flow.name}: staged confirmation`).toContainText(/Confirm action|Step-up required/i);
+    await expect(drawer, `${flow.name}: staged confirmation`).toContainText(/Review |Step-up required/i);
     confirm = await drawerPrimaryAction(drawer, { confirm: /Confirm|Replay|Void invoice|Save|Update/i });
     await expect(confirm, `${flow.name}: staged drawer confirm action`).toBeVisible();
     await confirm.click();
@@ -776,7 +789,7 @@ async function assertDismissalParity(page, target) {
 }
 
 async function openCommandPalette(page) {
-  await page.locator("[data-command-palette-trigger]").first().click();
+  await page.locator("[data-command-palette-trigger]:visible").click();
   const palette = page.locator(".ax-command-palette").first();
   await expect(palette, "command palette opens").toBeVisible();
   return palette;
@@ -818,7 +831,7 @@ test.describe("Phase 199 interaction and overlay contract", () => {
     test.skip(testInfo.project.name !== "chromium-desktop", "command palette overlay check runs once");
 
     await openPhase199Route(page, request, () => "/billing");
-    const trigger = page.locator("[data-command-palette-trigger]").first();
+    const trigger = page.locator("[data-command-palette-trigger]:visible");
     await trigger.focus();
     const palette = await openCommandPalette(page);
     await assertFloatingBounds(page, palette, "Command palette");
@@ -866,14 +879,10 @@ test.describe("Phase 199 interaction and overlay contract", () => {
     await setPhase191Theme(page, "light");
     await page.emulateMedia({ reducedMotion: "reduce" });
 
+    const voidButton = page.locator("[data-ax-action-band]").getByRole("button", { name: /Void invoice/i });
     const openInvoiceReview = async () => {
-      const menu = page.locator("[data-ax-action-overflow-menu]").first();
-      await expect(menu, "invoice action menu trigger").toBeVisible();
-      await menu.locator("summary").focus();
-      await page.keyboard.press("Enter");
-      const item = page.getByRole("menuitem", { name: /Void invoice/i }).first();
-      await expect(item, "Void invoice review option").toBeVisible();
-      await item.focus();
+      await expect(voidButton).toBeVisible();
+      await voidButton.focus();
       await page.keyboard.press("Enter");
       const drawer = page.locator("#ax-overlay-root [data-presentation='drawer']").first();
       await expect(drawer, "invoice review drawer").toBeVisible();
@@ -892,7 +901,7 @@ test.describe("Phase 199 interaction and overlay contract", () => {
 
     await page.keyboard.press("Escape");
     await assertNoStaleOverlayState(page, "rapid reduced-motion invoice review dismissal");
-    await expect(page.locator("#main-content"), "removed review opener uses logical page focus").toBeFocused();
+    await expect(voidButton, "focus returns to the invoice action").toBeFocused();
     await assertTopPointerTarget(page.locator("[data-theme-target='system']"), "theme control after drawer teardown");
 
     const reopened = await openInvoiceReview();
@@ -1072,7 +1081,11 @@ test.describe("Phase 199 interaction and overlay contract", () => {
     await login(page, `/billing/subscriptions/${subscriptionId}`);
     await setPhase191Theme(page, "dark");
 
-    const customerInvoices = page.getByRole("link", { name: "Open invoices for this customer" });
+    // The customer invoice/payment links live in the collapsed "Related billing" disclosure.
+    const relatedBilling = page.locator("details[data-ax-related-resources]");
+    await relatedBilling.locator("summary").click();
+    await expect(relatedBilling).toHaveJSProperty("open", true);
+    const customerInvoices = relatedBilling.getByRole("link", { name: "Open invoices for this customer" });
     await expect(customerInvoices).toBeVisible();
     const destination = new URL(await customerInvoices.getAttribute("href"), page.url());
     expect(destination.pathname).toBe("/billing/invoices");
@@ -1083,11 +1096,12 @@ test.describe("Phase 199 interaction and overlay contract", () => {
 
     await customerInvoices.click();
     await expect(page).toHaveURL(/\/billing\/invoices\?/);
-    await expect(page.locator("main")).toContainText("Showing 1 invoice");
+    await expect(page.locator("main")).toContainText("Showing 1 matching invoice");
     const invoiceLinks = page.locator("main a[href^='/billing/invoices/']");
-    // One invoice renders three links: the hidden table-row number, the card heading number,
-    // and the "View invoice" action (separated identity, 246-04); resultIds below dedupes to one.
-    await expect(invoiceLinks).toHaveCount(3);
+    // One invoice renders more than one link (the table-row number and the card heading number, one
+    // of the two layouts hidden per viewport); the exact link count is layout detail, so resultIds
+    // below dedupes to the distinct invoices, which is the contract.
+    await expect(invoiceLinks.locator("visible=true").first()).toBeVisible();
     const resultIds = await invoiceLinks.evaluateAll((links) =>
       [...new Set(links.map((link) => new URL(link.href).pathname.split("/").pop()))]
     );
@@ -1118,18 +1132,20 @@ test.describe("Phase 199 interaction and overlay contract", () => {
       {
         name: "invoice",
         route: `/billing/invoices/${fixtures.edgeStates.jpy_invoice_id}`,
-        selector: ".ax-detail-action-band .ax-page-actions",
+        selector: ".ax-summary-actions",
       },
       {
         name: "subscription action band",
         route: `/billing/subscriptions/${fixtures.dashboard.subscription_id}`,
-        selector: ".ax-detail-action-band .ax-page-actions",
+        selector: ".ax-summary-actions",
         checkHitTargets: true,
       },
       {
-        name: "subscription dunning action row",
+        // The dunning subscription's actions share the same "Subscription actions" band as every
+        // subscription (the separate .ax-detail-actions-row no longer renders on this page).
+        name: "subscription dunning action band",
         route: `/billing/subscriptions/${fixtures.edgeStates.recovery_subscription_id}`,
-        selector: ".ax-detail-actions-row",
+        selector: ".ax-summary-actions",
         checkHitTargets: false,
       },
     ];
@@ -1394,9 +1410,9 @@ test.describe("Phase 199 interaction and overlay contract", () => {
       await page.setViewportSize({ width: 768, height: 1024 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(769);
       if (surface === "Home and shell" && coarsePointer) {
-        // 3d7d949d removed the Home header shortcut buttons; the shell search trigger is the remaining entry.
+        // This viewport uses the narrow shell's search trigger.
         const shortcutHeights = await page
-          .locator("[data-command-palette-trigger]")
+          .locator("[data-command-palette-trigger]:visible")
           .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().height));
         expect(shortcutHeights, "shell search trigger is mounted").toHaveLength(1);
         for (const height of shortcutHeights) {
@@ -1425,6 +1441,10 @@ test.describe("Phase 199 interaction and overlay contract", () => {
       await expect(copySurface, `${target.name}: avoid generic no-results copy`).not.toContainText(
         /^No results(?: found)?/i
       );
+
+      if (target.expectedText) {
+        await expect(copySurface, `${target.name}: state-specific copy`).toContainText(target.expectedText);
+      }
 
       if (target.fixtureKey) {
         const expectedCopy = COPY_STRINGS[target.fixtureKey];
@@ -1471,28 +1491,28 @@ test.describe("Phase 199 interaction and overlay contract", () => {
 const RATCHET_AUTO_GUARDS = [
   {"finding_id":"f-0f90c9ba4473cf8e","kind":"focus-ring","selector":".ax-content"}, // @ratchet:f-0f90c9ba4473cf8e
   {"finding_id":"f-186adbbbf86b57ce","kind":"focus-ring","selector":".ax-content"}, // @ratchet:f-186adbbbf86b57ce
-  {"finding_id":"f-29171df0f331750c","kind":"focus-ring","selector":".ax-topbar"}, // @ratchet:f-29171df0f331750c
+  {"finding_id":"f-29171df0f331750c","kind":"focus-ring","selector":".ax-primary-nav:visible, [data-sidebar-toggle='true']:visible"}, // @ratchet:f-29171df0f331750c
   {"finding_id":"f-387aa6ba03f90988","kind":"focus-ring","selector":".ax-page-header"}, // @ratchet:f-387aa6ba03f90988
   {"finding_id":"f-45f7a0e8db0e3b03","kind":"focus-ring","selector":".ax-page-header"}, // @ratchet:f-45f7a0e8db0e3b03
-  {"finding_id":"f-4f474e99919ee505","kind":"focus-ring","selector":".ax-topbar"}, // @ratchet:f-4f474e99919ee505
+  {"finding_id":"f-4f474e99919ee505","kind":"focus-ring","selector":".ax-primary-nav:visible, [data-sidebar-toggle='true']:visible"}, // @ratchet:f-4f474e99919ee505
   {"finding_id":"f-5b4fde509c9846f7","kind":"focus-ring","selector":".ax-content"}, // @ratchet:f-5b4fde509c9846f7
   {"finding_id":"f-66ff3aa97d803c81","kind":"focus-ring","selector":".ax-toolbar"}, // @ratchet:f-66ff3aa97d803c81
-  {"finding_id":"f-68d2bf118467b34a","kind":"focus-ring","selector":"[data-command-palette-trigger]","route":"/billing"}, // @ratchet:f-68d2bf118467b34a
+  {"finding_id":"f-68d2bf118467b34a","kind":"focus-ring","selector":"[data-command-palette-trigger]:visible","route":"/billing"}, // @ratchet:f-68d2bf118467b34a
   {"finding_id":"f-8b82f34db2fd2d70","kind":"focus-ring","selector":".ax-content"}, // @ratchet:f-8b82f34db2fd2d70
   {"finding_id":"f-8d4e761ccec068a7","kind":"focus-ring","selector":".ax-primary-nav:visible, [data-sidebar-toggle='true']:visible"}, // @ratchet:f-8d4e761ccec068a7
   {"finding_id":"f-90ff4aae38ba2085","kind":"focus-ring","selector":".ax-toolbar"}, // @ratchet:f-90ff4aae38ba2085
   {"finding_id":"f-988d2a9808195b53","kind":"focus-ring","selector":".ax-detail"}, // @ratchet:f-988d2a9808195b53
-  {"finding_id":"f-9e6f3e53a835a6d5","kind":"focus-ring","selector":"[data-command-palette-trigger]","route":"/billing"}, // @ratchet:f-9e6f3e53a835a6d5
+  {"finding_id":"f-9e6f3e53a835a6d5","kind":"focus-ring","selector":"[data-command-palette-trigger]:visible","route":"/billing"}, // @ratchet:f-9e6f3e53a835a6d5
   {"finding_id":"f-9f433603cde72097","kind":"focus-ring","selector":".ax-kpi-card"}, // @ratchet:f-9f433603cde72097
   {"finding_id":"f-a276757f4dcd510c","kind":"focus-ring","selector":".ax-related-resources"}, // @ratchet:f-a276757f4dcd510c
   {"finding_id":"f-a3421a7901c75b6b","kind":"focus-ring","selector":".ax-layer"}, // @ratchet:f-a3421a7901c75b6b
   {"finding_id":"f-a5a8e0d926d2214c","kind":"focus-ring","selector":".ax-kpi-card"}, // @ratchet:f-a5a8e0d926d2214c
   {"finding_id":"f-b6c27cee85892dd2","kind":"focus-ring","selector":".ax-layer"}, // @ratchet:f-b6c27cee85892dd2
   {"finding_id":"f-ca8eabe5458b44f5","kind":"focus-ring","selector":".ax-page-header"}, // @ratchet:f-ca8eabe5458b44f5
-  {"finding_id":"f-d43539c599a42ac9","kind":"focus-ring","selector":".ax-topbar"}, // @ratchet:f-d43539c599a42ac9 (.ax-primary-nav sidebar is hidden on mobile by design — nav is reached via the topbar Menu toggle; retargeted to the both-viewport .ax-topbar chrome)
+  {"finding_id":"f-d43539c599a42ac9","kind":"focus-ring","selector":".ax-primary-nav:visible, [data-sidebar-toggle='true']:visible"}, // @ratchet:f-d43539c599a42ac9 (.ax-topbar is mobile-only now (display:none >= lg) and the .ax-primary-nav sidebar is hidden below lg; retargeted to whichever shell-nav chrome is visible at the viewport)
   {"finding_id":"f-e3deb40c0e41d060","kind":"focus-ring","selector":".ax-layer"}, // @ratchet:f-e3deb40c0e41d060
   {"finding_id":"f-f1be6ae0d866ce1b","kind":"focus-ring","selector":".ax-page-header"}, // @ratchet:f-f1be6ae0d866ce1b
-  {"finding_id":"f-f6641ba530cd6c0b","kind":"focus-ring","selector":".ax-topbar"}, // @ratchet:f-f6641ba530cd6c0b
+  {"finding_id":"f-f6641ba530cd6c0b","kind":"focus-ring","selector":".ax-primary-nav:visible, [data-sidebar-toggle='true']:visible"}, // @ratchet:f-f6641ba530cd6c0b
   {"finding_id":"f-f91517ae68a2adec","kind":"focus-ring","selector":".ax-data-table","route":"/billing/invoices"}, // @ratchet:f-f91517ae68a2adec
 ];
 // <<< @ratchet:auto-guards <<<

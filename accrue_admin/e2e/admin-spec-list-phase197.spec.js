@@ -31,6 +31,8 @@ const LIST_CONTRACTS = Object.freeze([
     route: "/billing/invoices",
     listId: "invoices",
     resourceLabel: "invoices",
+    // The invoice list labels its count as the matching set ("Showing 2 matching invoices").
+    resultLabelPattern: /Showing \d+ matching invoices?/,
     viewNav: ["Needs collection", "All invoices"],
     defaultParams: { status: "open,uncollectible" },
     resetOnDefault: false,
@@ -41,12 +43,7 @@ const LIST_CONTRACTS = Object.freeze([
     route: "/billing/payments",
     listId: "payments",
     resourceLabel: "payments",
-    viewNav: ["Failed payments", "All payments"],
-    defaultParams: { status: "failed" },
-    rowParams: { view: "all" },
-    mobileParams: { view: "all" },
-    allowQueueEmpty: true,
-    queueEmptyText: "No failed payments.",
+    defaultParams: {},
     resetOnDefault: false,
     loadingText: "Loading payments.",
   },
@@ -57,7 +54,10 @@ const LIST_CONTRACTS = Object.freeze([
     resourceLabel: "coupons",
     // The default validity is carried by the toolbar's segmented control, not a chip.
     defaultParams: { valid: "true" },
-    resetOnDefault: true,
+    // Reset filters is a no-op on the default Valid view, so it is hidden there and
+    // appears only once a non-default filter is applied.
+    resetOnDefault: false,
+    resetProbeParams: { valid: "false" },
     loadingText: "Loading coupons.",
   },
   {
@@ -67,7 +67,11 @@ const LIST_CONTRACTS = Object.freeze([
     resourceLabel: "promotion codes",
     chips: ["Active codes", "All promotion codes"],
     defaultParams: { active: "true" },
-    resetOnDefault: true,
+    // Hidden on the default Active view (no-op); shown once a non-default filter applies.
+    resetOnDefault: false,
+    resetProbeParams: { active: "false" },
+    // Promotion-code Reset widens to the All view rather than the bare route.
+    resetProbeHref: "/billing/promotion-codes?view=all",
     loadingText: "Loading promotion codes.",
   },
   {
@@ -75,9 +79,14 @@ const LIST_CONTRACTS = Object.freeze([
     route: "/billing/webhooks",
     listId: "webhooks",
     resourceLabel: "webhook deliveries",
-    chips: ["Needs replay", "All deliveries"],
-    defaultParams: { status: "failed,dead" },
-    resetOnDefault: false,
+    chips: [],
+    // Bare route patches to Live mode (asserted in the replay-queue test); the seeded
+    // deliveries are Test-mode, so the populated-chrome checks enter with livemode=false.
+    entryParams: { livemode: "false" },
+    defaultParams: { livemode: "false" },
+    mobileParams: { livemode: "false" },
+    // Test mode is a non-default filter, so the toolbar offers Reset back to Live.
+    resetOnDefault: true,
     loadingText: "Loading webhook deliveries.",
   },
   {
@@ -102,7 +111,10 @@ const LIST_CONTRACTS = Object.freeze([
     mobileParams: { view: "all" },
     allowQueueEmpty: true,
     queueEmptyText: "No connected accounts need attention.",
+    // Reset filters returns to the default Needs-attention queue, so it stays visible
+    // on that queue and targets the queue URL rather than the bare route.
     resetOnDefault: true,
+    resetHref: "/billing/connect?needs_attention=true",
     loadingText: "Loading connected accounts.",
   },
 ]);
@@ -181,8 +193,7 @@ async function assertListChrome(page, contract, label) {
     await expect(list, `${label}: queue empty copy`).toContainText(contract.queueEmptyText);
   }
 
-  // 66d5b3ce/b4a7eeac: list views are either a "view" nav (invoices, payments) or
-  // the shared chip row (applied filters plus an All escape hatch).
+  // Check extra view navigation on lists that provide it.
   if (contract.viewNav) {
     const viewNav = page.locator("[data-ax-view-nav]").first();
     await expect(viewNav, `${label}: view nav`).toBeVisible();
@@ -195,13 +206,7 @@ async function assertListChrome(page, contract, label) {
     }
   }
 
-  if (contract.chips) {
-    const chips = page.locator("[data-ax-filter-chips]").first();
-    await expect(chips, `${label}: filter chip row`).toBeVisible();
-    for (const chip of contract.chips) {
-      await expect(chips, `${label}: chip ${chip}`).toContainText(chip);
-    }
-  }
+  await expect(page.locator("[data-ax-filter-chips]"), `${label}: applied filter pills`).toHaveCount(0);
 
   const resultLabelPattern =
     contract.resultLabelPattern ||
@@ -215,7 +220,7 @@ async function assertListChrome(page, contract, label) {
     await expect(reset, `${label}: reset filters`).toBeVisible();
     await expect(reset, `${label}: reset returns to the page default`).toHaveAttribute(
       "href",
-      new RegExp(`${contract.route}$`)
+      contract.resetHref || new RegExp(`${contract.route}$`)
     );
   } else {
     await expect(reset, `${label}: no default reset`).toHaveCount(0);
@@ -249,7 +254,7 @@ test.describe("Phase 197 propagated LIST contract", () => {
       await reset(request);
       await seedListBaseline(request);
       for (const theme of ["light", "dark"]) {
-        await login(page, contract.route);
+        await login(page, targetWithQuery(contract.route, contract.entryParams || {}));
         await assertDefaultParams(page, contract, `${contract.name} default`);
         await setPhase191Theme(page, theme);
 
@@ -267,6 +272,19 @@ test.describe("Phase 197 propagated LIST contract", () => {
           await setPhase191Theme(page, theme);
           await assertPageHeaderContract(page, `${contract.name} ${theme} row route`);
           await assertDesktopListRendering(page, contract, `${contract.name} ${theme} row route`);
+        }
+
+        if (contract.resetProbeParams) {
+          // A non-default filter must surface the toolbar Reset, targeting the bare route.
+          await login(page, targetWithQuery(contract.route, contract.resetProbeParams));
+          await expect(
+            page.locator("[data-ax-clear-all]").first(),
+            `${contract.name} ${theme}: reset appears for a non-default filter`
+          ).toBeVisible();
+          await expect(
+            page.locator("[data-ax-clear-all]").first(),
+            `${contract.name} ${theme}: reset targets the page default`
+          ).toHaveAttribute("href", contract.resetProbeHref || new RegExp(`${contract.route}$`));
         }
       }
     });
@@ -307,8 +325,7 @@ test.describe("Phase 197 propagated LIST contract", () => {
     await seedScenario(request, "dashboard");
     await login(page, "/billing/customers");
 
-    await expect(page.locator("[data-ax-filter-chips]")).toContainText("All customers");
-    await expect(page.locator("[data-ax-filter-chips] a")).toContainText("Missing default method");
+    await expect(page.locator("[data-ax-filter-chips]")).toHaveCount(0);
     await expect(page.locator("[data-ax-clear-all]")).toHaveCount(0);
     await expect(listLocator(page, LIST_CONTRACTS[0])).toContainText("E2E Dashboard Customer");
   });
@@ -338,9 +355,14 @@ test.describe("Phase 197 propagated LIST contract", () => {
 
     await reset(request);
     await seedScenario(request, "operator-flows");
-    await login(page, targetWithQuery(webhooks.route, webhooks.defaultParams));
+    // The bare route defaults to Live mode; the seeded replay deliveries are Test-mode.
+    await login(page, webhooks.route);
+    // Live mode is applied without being written to the URL; the secondary Mode control reflects it.
+    await expect(page.locator('input[type="radio"][name="livemode"][value="true"]'), "Webhooks bare route: Live mode default").toBeChecked();
+    await expect(page.locator('input[type="radio"][name="livemode"][value="false"]'), "Webhooks bare route: Test mode off").not.toBeChecked();
+    await login(page, targetWithQuery(webhooks.route, { status: "failed,dead", livemode: "false" }));
 
-    await expect(page.locator("[data-ax-filter-chips]")).toContainText("Needs replay");
+    await expect(page.locator("#webhooks-filter-status")).toHaveValue("failed,dead");
     await expect(listLocator(page, webhooks)).toContainText("evt_e2e_bulk");
     await expect(listLocator(page, webhooks)).toContainText("evt_e2e_single");
     await page.locator('[data-role="toggle-all"]').click();
@@ -362,8 +384,9 @@ test.describe("Phase 197 propagated LIST contract", () => {
     await seedScenario(request, "dashboard");
     await login(page, events.route);
 
-    await expect(page.locator("[data-ax-filter-chips]")).toContainText("All events");
-    await expect(page.locator("[data-ax-filter-chips] a")).toContainText("Admin actions");
+    const views = page.getByRole("navigation", { name: "Event view" });
+    await expect(views.getByRole("link", { name: /^All events \(\d+\)$/ })).toHaveAttribute("aria-current", "page");
+    await expect(views.getByRole("link", { name: /^Admin actions \(\d+\)$/ })).toBeVisible();
     await expect(listLocator(page, events)).toContainText("Customer updated"); // 66d5b3ce: known event keys render as labels
   });
 
@@ -377,7 +400,7 @@ test.describe("Phase 197 propagated LIST contract", () => {
     await login(page, connect.route);
 
     await assertDefaultParams(page, connect, "Connect attention");
-    await expect(page.locator("[data-ax-filter-chips]")).toContainText("Needs attention");
+    await expect(page.locator("[data-ax-view-nav]")).toContainText("Needs attention");
     await expect(listLocator(page, connect)).toContainText("acct_e2e_phase191");
   });
 
@@ -394,7 +417,8 @@ test.describe("Phase 197 propagated LIST contract", () => {
       await expect(list, `${contract.name}: loading state`).toHaveAttribute("data-ax-state", "loading-skeleton");
       await expect(list, `${contract.name}: busy flag`).toHaveAttribute("aria-busy", "true");
       await expect(list.getByRole("status"), `${contract.name}: one loading status`).toHaveCount(1);
-      await expect(list.locator(".ax-skeleton[aria-hidden='true']:visible").first()).toBeVisible();
+      // Decorative skeletons live inside aria-hidden loading shells (hidden from AT).
+      await expect(list.locator("[aria-hidden='true'] .ax-skeleton:visible").first()).toBeVisible();
       await expect(list).toContainText(contract.loadingText);
     }
   });

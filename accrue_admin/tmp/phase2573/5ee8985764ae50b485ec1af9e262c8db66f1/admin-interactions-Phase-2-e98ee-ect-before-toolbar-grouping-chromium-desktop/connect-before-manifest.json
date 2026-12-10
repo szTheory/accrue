@@ -1,0 +1,463 @@
+{
+  "source_revision": "59b850c4d254254ef4caf4ea53122f98dfaed7e6",
+  "source_sha256": {
+    "lib/accrue_admin/live/connect_accounts_live.ex": "93759beff07b62b78137262cdf8b91dc4f2885879be2d162f26713f4d69b0e56",
+    "lib/accrue_admin/components/data_table.ex": "f00a6a4a24bbf4aaedb0a856d7d5a36e5045181c8b4f42cbffdf056a82189b11",
+    "assets/css/app.css": "4b2932d1e79e0f056c597b10b77f4d2f87915ce9ea1fa61a9a27bc17fc60ccca"
+  },
+  "observations": [
+    {
+      "theme": "light",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "zoom": 1,
+      "geometry": {
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "devicePixelRatio": 1
+        },
+        "document_scroll_width": 1280,
+        "search_label": "Search Connect by Stripe account ID, email, or owner ID",
+        "controls": {
+          "search": {
+            "x": 272,
+            "y": 278,
+            "width": 426,
+            "height": 46
+          },
+          "type": {
+            "x": 714,
+            "y": 278,
+            "width": 195,
+            "height": 46
+          },
+          "charges": {
+            "x": 925,
+            "y": 278,
+            "width": 179,
+            "height": 46
+          },
+          "payouts": {
+            "x": 272,
+            "y": 364,
+            "width": 178,
+            "height": 46
+          },
+          "submitted": {
+            "x": 466,
+            "y": 364,
+            "width": 194,
+            "height": 46
+          },
+          "authorization": {
+            "x": 676,
+            "y": 364,
+            "width": 207,
+            "height": 46
+          },
+          "reset": {
+            "x": 989.3125,
+            "y": 372,
+            "width": 114.6875,
+            "height": 38
+          }
+        }
+      }
+    },
+    {
+      "theme": "light",
+      "viewport": {
+        "width": 320,
+        "height": 900
+      },
+      "zoom": 1,
+      "geometry": {
+        "viewport": {
+          "width": 320,
+          "height": 900,
+          "devicePixelRatio": 1
+        },
+        "document_scroll_width": 320,
+        "search_label": "Search Connect by Stripe account ID, email, or owner ID",
+        "controls": {
+          "search": {
+            "x": 20,
+            "y": 484,
+            "width": 280,
+            "height": 46
+          },
+          "type": {
+            "x": 20,
+            "y": 558,
+            "width": 280,
+            "height": 46
+          },
+          "charges": {
+            "x": 20,
+            "y": 632,
+            "width": 280,
+            "height": 46
+          },
+          "payouts": {
+            "x": 20,
+            "y": 706,
+            "width": 280,
+            "height": 46
+          },
+          "submitted": {
+            "x": 20,
+            "y": 780,
+            "width": 280,
+            "height": 46
+          },
+          "authorization": {
+            "x": 20,
+            "y": 854,
+            "width": 280,
+            "height": 46
+          },
+          "reset": {
+            "x": 20,
+            "y": 904,
+            "width": 114.6875,
+            "height": 46
+          }
+        }
+      }
+    },
+    {
+      "theme": "light",
+      "viewport": {
+        "width": 321,
+        "height": 900
+      },
+      "zoom": 1,
+      "geometry": {
+        "viewport": {
+          "width": 321,
+          "height": 900,
+          "devicePixelRatio": 1
+        },
+        "document_scroll_width": 321,
+        "search_label": "Search Connect by Stripe account ID, email, or owner ID",
+        "controls": {
+          "search": {
+            "x": 20,
+            "y": 484,
+            "width": 281,
+            "height": 46
+          },
+          "type": {
+            "x": 20,
+            "y": 558,
+            "width": 281,
+            "height": 46
+          },
+          "charges": {
+            "x": 20,
+            "y": 632,
+            "width": 281,
+            "height": 46
+          },
+          "payouts": {
+            "x": 20,
+            "y": 706,
+            "width": 281,
+            "height": 46
+          },
+          "submitted": {
+            "x": 20,
+            "y": 780,
+            "width": 281,
+            "height": 46
+          },
+          "authorization": {
+            "x": 20,
+            "y": 854,
+            "width": 281,
+            "height": 46
+          },
+          "reset": {
+            "x": 20,
+            "y": 904,
+            "width": 114.6875,
+            "height": 46
+          }
+        }
+      }
+    },
+    {
+      "theme": "dark",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "zoom": 1,
+      "geometry": {
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "devicePixelRatio": 1
+        },
+        "document_scroll_width": 1280,
+        "search_label": "Search Connect by Stripe account ID, email, or owner ID",
+        "controls": {
+          "search": {
+            "x": 272,
+            "y": 278,
+            "width": 426,
+            "height": 46
+          },
+          "type": {
+            "x": 714,
+            "y": 278,
+            "width": 195,
+            "height": 46
+          },
+          "charges": {
+            "x": 925,
+            "y": 278,
+            "width": 179,
+            "height": 46
+          },
+          "payouts": {
+            "x": 272,
+            "y": 364,
+            "width": 178,
+            "height": 46
+          },
+          "submitted": {
+            "x": 466,
+            "y": 364,
+            "width": 194,
+            "height": 46
+          },
+          "authorization": {
+            "x": 676,
+            "y": 364,
+            "width": 207,
+            "height": 46
+          },
+          "reset": {
+            "x": 989.3125,
+            "y": 372,
+            "width": 114.6875,
+            "height": 38
+          }
+        }
+      }
+    },
+    {
+      "theme": "dark",
+      "viewport": {
+        "width": 320,
+        "height": 900
+      },
+      "zoom": 1,
+      "geometry": {
+        "viewport": {
+          "width": 320,
+          "height": 900,
+          "devicePixelRatio": 1
+        },
+        "document_scroll_width": 320,
+        "search_label": "Search Connect by Stripe account ID, email, or owner ID",
+        "controls": {
+          "search": {
+            "x": 20,
+            "y": 484,
+            "width": 280,
+            "height": 46
+          },
+          "type": {
+            "x": 20,
+            "y": 558,
+            "width": 280,
+            "height": 46
+          },
+          "charges": {
+            "x": 20,
+            "y": 632,
+            "width": 280,
+            "height": 46
+          },
+          "payouts": {
+            "x": 20,
+            "y": 706,
+            "width": 280,
+            "height": 46
+          },
+          "submitted": {
+            "x": 20,
+            "y": 780,
+            "width": 280,
+            "height": 46
+          },
+          "authorization": {
+            "x": 20,
+            "y": 854,
+            "width": 280,
+            "height": 46
+          },
+          "reset": {
+            "x": 20,
+            "y": 904,
+            "width": 114.6875,
+            "height": 46
+          }
+        }
+      }
+    },
+    {
+      "theme": "dark",
+      "viewport": {
+        "width": 321,
+        "height": 900
+      },
+      "zoom": 1,
+      "geometry": {
+        "viewport": {
+          "width": 321,
+          "height": 900,
+          "devicePixelRatio": 1
+        },
+        "document_scroll_width": 321,
+        "search_label": "Search Connect by Stripe account ID, email, or owner ID",
+        "controls": {
+          "search": {
+            "x": 20,
+            "y": 484,
+            "width": 281,
+            "height": 46
+          },
+          "type": {
+            "x": 20,
+            "y": 558,
+            "width": 281,
+            "height": 46
+          },
+          "charges": {
+            "x": 20,
+            "y": 632,
+            "width": 281,
+            "height": 46
+          },
+          "payouts": {
+            "x": 20,
+            "y": 706,
+            "width": 281,
+            "height": 46
+          },
+          "submitted": {
+            "x": 20,
+            "y": 780,
+            "width": 281,
+            "height": 46
+          },
+          "authorization": {
+            "x": 20,
+            "y": 854,
+            "width": 281,
+            "height": 46
+          },
+          "reset": {
+            "x": 20,
+            "y": 904,
+            "width": 114.6875,
+            "height": 46
+          }
+        }
+      }
+    }
+  ],
+  "captures": [
+    {
+      "path": "tmp/phase2573/5ee8985764ae50b485ec1af9e262c8db66f1/admin-interactions-Phase-2-e98ee-ect-before-toolbar-grouping-chromium-desktop/connect-before-light-1280x900.png",
+      "sha256": "507c0dcf6b05e69ca4d729b67e6d50149355bbf447662e394edb41c1bd73ec7b",
+      "route": "/billing/connect?needs_attention=true",
+      "scenario": "phase191-matrix / Connect Needs attention queue with one attention account",
+      "fixture_connect_account_id": "19100000-0000-4000-8000-000000000007",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "theme": "light",
+      "zoom": 1,
+      "capture_mode": "viewport screenshot"
+    },
+    {
+      "path": "tmp/phase2573/5ee8985764ae50b485ec1af9e262c8db66f1/admin-interactions-Phase-2-e98ee-ect-before-toolbar-grouping-chromium-desktop/connect-before-light-320x900.png",
+      "sha256": "6a2e84ffa12f514279517db14b494fb7e3bdb225fb4cfd2d5de16e76fe4aa10d",
+      "route": "/billing/connect?needs_attention=true",
+      "scenario": "phase191-matrix / Connect Needs attention queue with one attention account",
+      "fixture_connect_account_id": "19100000-0000-4000-8000-000000000007",
+      "viewport": {
+        "width": 320,
+        "height": 900
+      },
+      "theme": "light",
+      "zoom": 1,
+      "capture_mode": "viewport screenshot"
+    },
+    {
+      "path": "tmp/phase2573/5ee8985764ae50b485ec1af9e262c8db66f1/admin-interactions-Phase-2-e98ee-ect-before-toolbar-grouping-chromium-desktop/connect-before-light-321x900.png",
+      "sha256": "b2c0dd59090ae0a132fee4de01f5aebd3fa391f4972953b6df7f1be1631bd15a",
+      "route": "/billing/connect?needs_attention=true",
+      "scenario": "phase191-matrix / Connect Needs attention queue with one attention account",
+      "fixture_connect_account_id": "19100000-0000-4000-8000-000000000007",
+      "viewport": {
+        "width": 321,
+        "height": 900
+      },
+      "theme": "light",
+      "zoom": 1,
+      "capture_mode": "viewport screenshot"
+    },
+    {
+      "path": "tmp/phase2573/5ee8985764ae50b485ec1af9e262c8db66f1/admin-interactions-Phase-2-e98ee-ect-before-toolbar-grouping-chromium-desktop/connect-before-dark-1280x900.png",
+      "sha256": "eb61d58d2ee2b587abe3a515a01d26ea27eddcb63e2aacd9a31b85df7c788a8c",
+      "route": "/billing/connect?needs_attention=true",
+      "scenario": "phase191-matrix / Connect Needs attention queue with one attention account",
+      "fixture_connect_account_id": "19100000-0000-4000-8000-000000000007",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "theme": "dark",
+      "zoom": 1,
+      "capture_mode": "viewport screenshot"
+    },
+    {
+      "path": "tmp/phase2573/5ee8985764ae50b485ec1af9e262c8db66f1/admin-interactions-Phase-2-e98ee-ect-before-toolbar-grouping-chromium-desktop/connect-before-dark-320x900.png",
+      "sha256": "574d8365f637769d7e57dde774d58df740761899bc8acfbc842fa075e78b2c9f",
+      "route": "/billing/connect?needs_attention=true",
+      "scenario": "phase191-matrix / Connect Needs attention queue with one attention account",
+      "fixture_connect_account_id": "19100000-0000-4000-8000-000000000007",
+      "viewport": {
+        "width": 320,
+        "height": 900
+      },
+      "theme": "dark",
+      "zoom": 1,
+      "capture_mode": "viewport screenshot"
+    },
+    {
+      "path": "tmp/phase2573/5ee8985764ae50b485ec1af9e262c8db66f1/admin-interactions-Phase-2-e98ee-ect-before-toolbar-grouping-chromium-desktop/connect-before-dark-321x900.png",
+      "sha256": "10e01402c68f865bef3a8fba0c6010e0d2e172af367bc35e70e689d77f258018",
+      "route": "/billing/connect?needs_attention=true",
+      "scenario": "phase191-matrix / Connect Needs attention queue with one attention account",
+      "fixture_connect_account_id": "19100000-0000-4000-8000-000000000007",
+      "viewport": {
+        "width": 321,
+        "height": 900
+      },
+      "theme": "dark",
+      "zoom": 1,
+      "capture_mode": "viewport screenshot"
+    }
+  ],
+  "claim": "bounded before-edit Connect toolbar evidence; measured labels, controls, Reset, responsive geometry and visible result at matching viewport/theme/zoom identities"
+}

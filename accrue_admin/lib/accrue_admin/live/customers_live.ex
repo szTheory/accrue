@@ -15,7 +15,6 @@ defmodule AccrueAdmin.Live.CustomersLive do
     FlashGroup,
     IdBadge,
     PageHeader,
-    StatStrip,
     StatusBadge
   }
 
@@ -48,6 +47,11 @@ defmodule AccrueAdmin.Live.CustomersLive do
        )
      )
      |> assign(:summary, customer_summary(socket.assigns.current_owner_scope))
+     |> assign(:filter_counts, %{on_file: 0, missing: 0})
+     |> assign(
+       :available_providers,
+       Customers.distinct_providers(socket.assigns.current_owner_scope)
+     )
      |> assign_owner_type_filter(
        Customers.distinct_owner_types(socket.assigns.current_owner_scope)
      )}
@@ -72,17 +76,36 @@ defmodule AccrueAdmin.Live.CustomersLive do
 
   @impl true
   def handle_event("data_table_filter", params, socket) do
+    patch_options = AccrueAdmin.DataTableNav.filter_patch_options(params)
+
+    filter_params =
+      params
+      |> Map.drop(["_target", "_csrf_token"])
+      |> Map.reject(fn {key, _value} ->
+        is_binary(key) and String.starts_with?(key, "_unused_")
+      end)
+
     {:noreply,
      AccrueAdmin.DataTableNav.patch_with_filters(
        socket,
        socket.assigns.table_path,
-       Map.drop(params, ["_target", "_csrf_token"])
+       filter_params,
+       patch_options
      )}
   end
 
   @impl true
   def handle_params(params, _uri, socket) do
-    {:noreply, assign(socket, :params, params)}
+    filter_counts =
+      Customers.payment_method_filter_counts(
+        socket.assigns.current_owner_scope,
+        Customers.decode_filter(params)
+      )
+
+    {:noreply,
+     socket
+     |> assign(:params, params)
+     |> assign(:filter_counts, filter_counts)}
   end
 
   @impl true
@@ -97,39 +120,8 @@ defmodule AccrueAdmin.Live.CustomersLive do
       current_owner_scope={assigns[:current_owner_scope]}
       active_organization_name={@active_organization_name}
     >
-      <section class="ax-page">
-        <PageHeader.page_header
-          breadcrumb_group="Billing"
-          breadcrumbs={[
-            %{label: Copy.customers_index_heading()}
-          ]}
-          title={Copy.customers_list_heading()}
-        >
-          <:description>
-            <p class="ax-body"><%= Copy.customers_list_subtitle() %></p>
-          </:description>
-
-          <:stat_strip>
-            <StatStrip.stat_strip label="Customer summary">
-              <:stat label="Customers" value={Integer.to_string(@summary.customer_count)} />
-              <:stat
-                label="With default method"
-                value={Integer.to_string(@summary.with_default_payment_method_count)}
-              />
-            </StatStrip.stat_strip>
-          </:stat_strip>
-
-          <:filter_toolbar>
-            <DataTable.filter_toolbar
-              id="customers"
-              filter_fields={customer_filter_fields(@owner_type_type, @owner_type_options)}
-              filter_params={filter_params(@params)}
-              path={@table_path}
-              clear_href={@table_path}
-              clear_visible={filter_active?(@params)}
-            />
-          </:filter_toolbar>
-        </PageHeader.page_header>
+      <section class="ax-page ax-customer-page">
+        <.page_header {assigns} />
 
         <FlashGroup.flash_group flashes={flash_messages(@flash)} />
 
@@ -138,7 +130,9 @@ defmodule AccrueAdmin.Live.CustomersLive do
           row_label={Copy.customers_list_result_label_pair()}
           total_count={if !filter_active?(@params) && !@params["cursor"], do: @summary.customer_count}
           id="customers"
-          query_module={Customers}
+          query_module={assigns[:storybook_query_module] || Customers}
+          static_preview?={assigns[:storybook_query_module] != nil}
+          enable_polling={assigns[:storybook_query_module] == nil}
           current_owner_scope={@current_owner_scope}
           path={@table_path}
           params={@params}
@@ -147,33 +141,38 @@ defmodule AccrueAdmin.Live.CustomersLive do
           empty_reason={empty_reason(@params, @summary)}
           loading_fixture={phase197_loading_fixture?(@params)}
           loading_label={list_state_copy(:loading).heading}
+          unavailable_title="Couldn’t load customers"
+          unavailable_copy="The billing database didn’t respond. Try again in a moment."
           render_filter_toolbar={false}
+          show_pagination_summary={false}
+          show_empty_clear={false}
           clear_href={@table_path}
           columns={[
             %{label: "Customer", render: &customer_link(&1, @admin_mount_path, @current_owner_scope, customer_return_path(@admin_mount_path, @current_owner_scope, @params), :table)},
-            %{label: "Default payment method", render: &default_payment_method_label/1}
+            %{width: 27, label: "Default payment method", render: &default_payment_method_label/1}
           ]}
           card_title={&customer_link(&1, @admin_mount_path, @current_owner_scope, customer_return_path(@admin_mount_path, @current_owner_scope, @params), :card)}
           card_fields={[
             %{label: "Default payment method", render: &default_payment_method_label/1},
           ]}
-          filter_fields={customer_filter_fields(@owner_type_type, @owner_type_options)}
-          empty_action_href={@table_path}
-          empty_action_label="Reset filters"
+          filter_fields={customer_filter_fields(assigns)}
           empty_title={empty_title(@params, @summary)}
           empty_copy={empty_copy(@params, @summary)}
           filtered_empty_title={empty_title(@params, @summary)}
           filtered_empty_copy={empty_copy(@params, @summary)}
           table_caption={Copy.customers_index_table_caption()}
         >
+          <:loading_identity>
+            <div class="ax-customer-loading-identity">
+              <span class="ax-skeleton ax-customer-loading-name"></span>
+              <span class="ax-skeleton ax-customer-loading-email"></span>
+              <span class="ax-skeleton ax-customer-loading-id"></span>
+            </div>
+          </:loading_identity>
           <:list_status :let={status}>
-            <FilterChipBar.filter_chip_bar
-              compact={true}
-              items={customer_lens_chips(@params, @table_path)}
-              label="Customer view"
-              result_count={status.visible_count}
-              result_label={Copy.customers_list_result_label_pair()}
-              clear_all_label={Copy.data_table_clear_filters_label()}
+            <FilterChipBar.result_count
+              count={status.result_count}
+              labels={Copy.customers_list_result_label_pair()}
             />
           </:list_status>
         </.live_component>
@@ -199,11 +198,7 @@ defmodule AccrueAdmin.Live.CustomersLive do
     customers = scoped_customers(owner_scope)
 
     %{
-      customer_count: Repo.aggregate(customers, :count, :id),
-      with_default_payment_method_count:
-        customers
-        |> where([customer], not is_nil(customer.default_payment_method_id))
-        |> Repo.aggregate(:count, :id)
+      customer_count: Repo.aggregate(customers, :count, :id)
     }
   end
 
@@ -220,7 +215,8 @@ defmodule AccrueAdmin.Live.CustomersLive do
   # Customer cell: primary name/identifier as a link, with email stacked beneath it
   # so the column reads as a find-and-open target (name + contact at a glance).
   defp customer_link(row, mount_path, owner_scope, return_path, surface) do
-    label = row.name || row.email || row.processor_id || row.id
+    label = row.name || row.email || "Customer record"
+    id_label = customer_id_label(row)
 
     href =
       ScopedPath.build(mount_path, "/customers/#{row.id}", owner_scope, %{
@@ -232,7 +228,8 @@ defmodule AccrueAdmin.Live.CustomersLive do
       href: href,
       email: if(row.email && row.email != label, do: row.email),
       badge_id: "ax-id-badge-customer-#{surface}-#{row.id}",
-      id_value: row.processor_id || to_string(row.id)
+      id_value: row.processor_id || to_string(row.id),
+      id_label: id_label
     }
 
     ~H"""
@@ -240,15 +237,31 @@ defmodule AccrueAdmin.Live.CustomersLive do
       <:primary><.link href={@href} class="ax-link"><%= @label %></.link></:primary>
       <:secondary>
         <span :if={@email} class="ax-data-table-identity-email" title={@email}><%= @email %></span>
-        <IdBadge.id_badge id={@badge_id} id_value={@id_value} label="Copy customer ID" copy_label="customer ID" variant="plain" />
+        <span class="ax-customer-id">
+          <span class="ax-label" title={@id_label}>ID</span>
+          <IdBadge.id_badge id={@badge_id} id_value={@id_value} label={"Copy " <> @id_label} copy_label={@id_label} variant="plain" />
+        </span>
       </:secondary>
     </DataTable.identity_cell>
     """
   end
 
+  defp customer_id_label(%{processor_id: nil}), do: "Customer record ID"
+
+  defp customer_id_label(%{processor: processor}) do
+    case processor |> to_string() |> String.downcase() do
+      "stripe" -> "Stripe customer ID"
+      "braintree" -> "Braintree customer ID"
+      _ -> "Processor customer ID"
+    end
+  end
+
   defp customer_return_path(mount_path, owner_scope, params) do
     return_params =
-      Map.take(params, ~w(q owner_type has_default_payment_method sort direction cursor tab))
+      Map.take(
+        params,
+        ~w(q owner_type has_default_payment_method provider sort direction cursor tab)
+      )
 
     ScopedPath.build(mount_path, "/customers", owner_scope, return_params)
   end
@@ -265,27 +278,88 @@ defmodule AccrueAdmin.Live.CustomersLive do
 
   defp default_payment_method_label(%{default_payment_method_id: _id}), do: "On file"
 
-  defp customer_filter_fields(owner_type_type, owner_type_options) do
+  defp customer_filter_fields(assigns) do
+    %{
+      owner_type_type: owner_type_type,
+      owner_type_options: owner_type_options,
+      filter_counts: payment_method_counts,
+      params: params
+    } = assigns
+
     [
       %{
         id: :q,
-        label: "Search customers",
-        placeholder: "Email, name, owner ID, or processor ID"
-      },
-      %{
-        id: :owner_type,
-        label: "Owner type",
-        type: owner_type_type,
-        all_label: "All owner types",
-        options: owner_type_options
-      },
-      %{
-        id: :has_default_payment_method,
-        label: "Default payment method",
-        type: :segmented,
-        options: [{"", "All"}, {"true", "On file"}, {"false", "Missing"}]
+        label: "Search",
+        placeholder: "Customer name, email, or ID"
       }
-    ]
+    ] ++
+      owner_type_filter_fields(owner_type_type, owner_type_options, params) ++
+      [
+        %{
+          id: :has_default_payment_method,
+          label: "Default payment method",
+          type: :segmented,
+          options: [
+            {"", "All"},
+            {"true", "On file (#{payment_method_counts.on_file})"},
+            {"false", "Missing (#{payment_method_counts.missing})"}
+          ]
+        }
+      ] ++ provider_filter_fields(assigns[:available_providers] || [], params)
+  end
+
+  defp provider_filter_fields(providers, params) do
+    active = Customers.decode_filter(params)[:provider]
+
+    if length(providers) > 1 or not is_nil(active) do
+      options =
+        Enum.filter(
+          [{"stripe", "Stripe"}, {"braintree", "Braintree"}, {"other", "Other"}],
+          fn {provider, _label} -> provider in providers or provider == active end
+        )
+
+      [
+        %{
+          id: :provider,
+          label: "Payment provider",
+          type: :select,
+          secondary: true,
+          all_label: "All providers",
+          options: options
+        }
+      ]
+    else
+      []
+    end
+  end
+
+  defp owner_type_filter_fields(type, options, params) do
+    values =
+      Enum.map(options, fn
+        {value, _label} -> value
+        value -> value
+      end)
+
+    active_type = Customers.decode_filter(params) |> Map.get(:owner_type)
+
+    if Enum.count(values, &(&1 != "")) > 1 or not is_nil(active_type) do
+      options =
+        if active_type && active_type not in values,
+          do: options ++ [{active_type, active_type}],
+          else: options
+
+      [
+        %{
+          id: :owner_type,
+          label: "Owner type",
+          type: type,
+          all_label: "All owner types",
+          options: options
+        }
+      ]
+    else
+      []
+    end
   end
 
   defp filter_params(params) do
@@ -293,82 +367,6 @@ defmodule AccrueAdmin.Live.CustomersLive do
     |> Customers.decode_filter()
     |> Customers.encode_filter()
     |> Map.new(fn {key, value} -> {to_string(key), to_string(value)} end)
-  end
-
-  defp customer_lens_chips(params, table_path) do
-    missing_payment_active? = Map.get(params, "has_default_payment_method") == "false"
-    clear_href = clear_all_href(params, table_path)
-
-    filter_chips =
-      params
-      |> filter_params()
-      |> Enum.reject(fn {key, value} ->
-        key == "has_default_payment_method" and value == "false"
-      end)
-      |> Enum.map(fn {key, value} ->
-        %{
-          id: String.to_atom(key),
-          label: filter_chip_label(key),
-          value: filter_chip_value(key, value),
-          tone: :slate,
-          active: true,
-          remove_href: AccrueAdmin.DataTableNav.merge_query(table_path, %{key => nil})
-        }
-      end)
-
-    [
-      %{
-        id: :all_customers,
-        label: Copy.customers_list_all_lens_label(),
-        tone: if(missing_payment_active?, do: :slate, else: :cobalt),
-        active: true,
-        href: if(missing_payment_active?, do: clear_href, else: nil)
-      },
-      %{
-        id: :missing_payment_method,
-        label: Copy.customers_list_missing_payment_method_label(),
-        tone: :amber,
-        active: true,
-        href:
-          if missing_payment_active? do
-            nil
-          else
-            AccrueAdmin.DataTableNav.merge_query(table_path, %{
-              "has_default_payment_method" => "false",
-              "cursor" => nil,
-              "phase197_state" => nil
-            })
-          end,
-        remove_href:
-          if missing_payment_active? do
-            AccrueAdmin.DataTableNav.merge_query(table_path, %{
-              "has_default_payment_method" => nil,
-              "cursor" => nil,
-              "phase197_state" => nil
-            })
-          end
-      }
-    ] ++ filter_chips
-  end
-
-  defp filter_chip_label("q"), do: "Search"
-  defp filter_chip_label("owner_type"), do: "Owner type"
-  defp filter_chip_label("has_default_payment_method"), do: "Default payment method"
-  defp filter_chip_label(key), do: humanize(key)
-
-  defp filter_chip_value("has_default_payment_method", "true"), do: "On file"
-  defp filter_chip_value("has_default_payment_method", "false"), do: "Missing"
-  defp filter_chip_value(_key, value), do: value
-
-  defp clear_all_href(_params, table_path) do
-    AccrueAdmin.DataTableNav.merge_query(table_path, %{
-      "view" => nil,
-      "q" => nil,
-      "owner_type" => nil,
-      "has_default_payment_method" => nil,
-      "cursor" => nil,
-      "phase197_state" => nil
-    })
   end
 
   defp filter_active?(params), do: filter_params(params) != %{}
@@ -432,14 +430,30 @@ defmodule AccrueAdmin.Live.CustomersLive do
 
   defp scoped_path(mount_path, suffix, _owner_scope), do: mount_path <> suffix
 
-  defp humanize(value) when is_binary(value) do
-    value
-    |> String.replace("_", " ")
-    |> String.split()
-    |> Enum.map_join(" ", &String.capitalize/1)
-  end
-
   defp default_brand do
     %{app_name: "Billing", logo_url: nil, accent_hex: "#5D79F6", accent_contrast_hex: "#FAFBFC"}
+  end
+
+  @doc false
+  def page_header(assigns) do
+    ~H"""
+    <PageHeader.page_header
+      title={Copy.customers_list_heading()}
+    >
+
+      <:filter_toolbar>
+        <DataTable.filter_toolbar
+          static_preview?={assigns[:storybook_header_preview?] == true}
+          id="customers"
+          class="ax-customer-filters"
+          filter_fields={customer_filter_fields(assigns)}
+          filter_params={filter_params(@params)}
+          filters_open={Map.has_key?(filter_params(@params), "provider")}
+          path={@table_path}
+          show_clear?={false}
+        />
+      </:filter_toolbar>
+    </PageHeader.page_header>
+    """
   end
 end

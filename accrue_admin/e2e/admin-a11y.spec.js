@@ -73,10 +73,53 @@ test.describe("Admin accessibility (axe)", () => {
     ];
 
     const failures = [];
+    const detailCopyControls = {
+      "customer-detail": ["#customer-record-id", "#customer-processor-id"],
+      "subscription-detail": ["#subscription-summary-id"],
+      "charge-detail": ["#charge-record-id", "#charge-provider-id"],
+    };
+    // Identifiers that live in a collapsed "Record details" disclosure: the section
+    // is opened (as an operator would) before its copy controls are checked and scanned.
+    const detailDisclosures = {
+      "customer-detail": "[data-ax-drill-section='customer-record-details']",
+      "charge-detail": "#payment-diagnostics",
+    };
 
     for (const [name, path] of surfaces) {
       await login(page, path);
       await expect(page.locator("#main-content")).toBeVisible();
+
+      if (detailDisclosures[name]) {
+        const disclosure = page.locator(detailDisclosures[name]);
+        await disclosure.locator("> summary").click();
+        await expect(disclosure, `${name}: record details disclosure is open`).toHaveJSProperty("open", true);
+        // Park the pointer so the click position does not leave a later surface's button
+        // in :hover (axe would then scan the hover colour, not the resting colour).
+        await page.mouse.move(0, 0);
+      }
+
+      for (const selector of detailCopyControls[name] || []) {
+        const control = page.locator(selector);
+        await expect(control, `${name}: copy control ${selector} is visible`).toBeVisible();
+        await expect(control).toHaveAttribute("data-clipboard-text", /.+/);
+        await expect(control).toHaveAccessibleName(/copy/i);
+        const displayed = await control.locator(".ax-id-badge-text").innerText();
+        const copied = await control.getAttribute("data-clipboard-text");
+        expect(displayed, `${name}: the visible ID matches the copied value`).toBe(copied);
+      }
+
+      if (name === "customer-detail") {
+        await expect(page.locator("[data-ax-drill-section='access-entitlements'] > summary"))
+          .toHaveAccessibleName(/access|entitlement/i);
+      } else if (name === "subscription-detail") {
+        await expect(page.locator("[data-ax-lazy-json] > summary")).toHaveAccessibleName(/subscription payload/i);
+      } else if (name === "charge-detail") {
+        // Stored provider evidence no longer has its own summary: it renders (only when
+        // the charge carries a stored provider event) inside the "Payment diagnostics"
+        // disclosure, which is the named disclosure on this page. The seeded charge has no
+        // stored event, so the evidence copy controls are covered in charge_live_test.exs.
+        await expect(page.locator("#payment-diagnostics > summary")).toHaveAccessibleName(/diagnostics/i);
+      }
 
       for (const theme of ["light", "dark"]) {
         const violations = await scan(page, theme);

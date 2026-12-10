@@ -10,12 +10,13 @@ defmodule AccrueAdmin.Components.AppShell do
 
   attr(:brand, :map, required: true)
   attr(:current_path, :string, required: true)
+  attr(:dom_id_suffix, :string, default: "")
+  attr(:global_search_id, :string, default: "global-search")
   attr(:mount_path, :string, required: true)
   attr(:page_title, :string, required: true)
   attr(:theme, :string, default: "system")
   attr(:current_owner_scope, :any, default: nil)
   attr(:active_organization_name, :any, default: nil)
-  attr(:nav_attention_counts, :map, default: %{})
   slot(:inner_block, required: true)
 
   def app_shell(assigns) do
@@ -23,7 +24,7 @@ defmodule AccrueAdmin.Components.AppShell do
       assign(
         assigns,
         :nav_items,
-        Nav.items(assigns.mount_path, assigns.current_path, assigns.nav_attention_counts)
+        Nav.items(assigns.mount_path, assigns.current_path)
       )
       |> assign(
         :stale_disable_selector,
@@ -48,64 +49,68 @@ defmodule AccrueAdmin.Components.AppShell do
       )
 
     ~H"""
-    <div
-      id="accrue-admin-shell"
-      class="ax-shell"
-      data-mount-path={@mount_path}
-      data-connection-state="connected"
-      data-stale-disable-selector={@stale_disable_selector}
-      phx-hook="ConnectionState"
-    >
-      <Sidebar.sidebar brand={@brand} current_path={@current_path} items={@nav_items} />
-
-      <div class="ax-shell-main">
-        <div :if={@active_organization_name} class="ax-active-org-banner" role="status">
-          <span class="ax-label">Active organization</span>
-          <span class="ax-active-org-name"><%= @active_organization_name %></span>
-        </div>
-
-        <div
-          id="accrue-admin-connection-status"
-          class="ax-connection-state"
-          role="status"
-          aria-live="polite"
-          aria-atomic="true"
-          data-connection-status
-          data-connection-state="connected"
-          hidden
-        >
-          <span class="ax-status-dot" aria-hidden="true"></span>
-          <span
-            data-connection-state-message
-            data-disconnected-copy="Connection lost. Reconnecting before actions can run."
-            data-restored-copy="Connection restored. Review the current state before running an action."
-          >
-          </span>
-        </div>
-
-        <Topbar.topbar
+    <div class="ax-shell-host">
+      <div
+        id={"accrue-admin-shell#{@dom_id_suffix}"}
+        class="ax-shell"
+        data-admin-profile={@brand[:profile]}
+        data-theme={@theme}
+        data-mount-path={@mount_path}
+        data-connection-state="connected"
+        data-stale-disable-selector={@stale_disable_selector}
+        phx-hook="ConnectionState"
+      >
+        <a href={"#main-content#{@dom_id_suffix}"} class="ax-skip-link">Skip to content</a>
+        <Sidebar.sidebar
+          brand={@brand}
+          current_path={@current_path}
+          items={@nav_items}
+          active_organization_name={@active_organization_name}
           theme={@theme}
-          theme_forced={Map.get(@brand, :theme_forced?, false)}
+          dom_id_suffix={@dom_id_suffix}
         />
 
-        <main
-          class="ax-shell-content ax-content"
-          id="main-content"
-          tabindex="-1"
-          data-phase191-focus="main-content"
-        >
-          <%= render_slot(@inner_block) %>
-        </main>
+        <div class="ax-shell-main">
+          <div
+            id={"accrue-admin-connection-status#{@dom_id_suffix}"}
+            class="ax-toast ax-connection-state"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            data-connection-status
+            data-connection-state="connected"
+            hidden
+          >
+            <span class="ax-status-dot" aria-hidden="true"></span>
+            <span
+              data-connection-state-message
+              data-disconnected-copy="Reconnecting… Billing actions are paused."
+            >
+            </span>
+          </div>
+
+          <Topbar.topbar dom_id_suffix={@dom_id_suffix} />
+
+          <main
+            class="ax-shell-content ax-content"
+            id={"main-content#{@dom_id_suffix}"}
+            tabindex="-1"
+            data-phase191-focus="main-content"
+          >
+            <%= render_slot(@inner_block) %>
+          </main>
+        </div>
+
+        <.live_component
+          module={AccrueAdmin.Components.GlobalSearch}
+          id={@global_search_id}
+          focus_fallback={"#search-trigger#{@dom_id_suffix}"}
+          mount_path={@mount_path}
+          current_owner_scope={@current_owner_scope}
+        />
+
+        <.dev_toolbar current_path={@current_path} mount_path={@mount_path} />
       </div>
-
-      <.live_component
-        module={AccrueAdmin.Components.GlobalSearch}
-        id="global-search"
-        mount_path={@mount_path}
-        current_owner_scope={@current_owner_scope}
-      />
-
-      <.dev_toolbar current_path={@current_path} mount_path={@mount_path} />
     </div>
     """
   end

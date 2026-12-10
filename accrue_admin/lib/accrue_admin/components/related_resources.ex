@@ -41,7 +41,9 @@ defmodule AccrueAdmin.Components.RelatedResources do
             ]}
             href={item.href}
           >
-            <span class="ax-related-icon"><Icon.icon name={item.icon} size="sm" /></span>
+            <span class="ax-related-icon" aria-hidden="true">
+              <Icon.icon name={item.icon} size="sm" />
+            </span>
             <span class="ax-related-text">
               <span class="ax-related-label"><%= item.label %></span>
               <span :if={item[:value]} class="ax-related-value"><%= item.value %></span>
@@ -49,7 +51,9 @@ defmodule AccrueAdmin.Components.RelatedResources do
             <span :if={item[:action_label]} class="ax-related-action-label">
               <%= item.action_label %>
             </span>
-            <Icon.icon name={:chevron_right} size="sm" class="ax-related-chevron" />
+            <span class="ax-related-chevron" aria-hidden="true">
+              <Icon.icon name={:chevron_right} size="sm" />
+            </span>
           </a>
         </li>
       </ul>

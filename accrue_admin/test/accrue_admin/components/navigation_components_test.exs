@@ -9,10 +9,9 @@ defmodule AccrueAdmin.NavigationComponentsTest do
   alias AccrueAdmin.Components.{DropdownMenu, Input, Select, Sidebar, Tabs, WindowSelector}
 
   describe "Breadcrumbs" do
-    test "a navigation group is plain text while real list parents remain links" do
+    test "renders a scoped list link and the current record" do
       html =
         render_component(&Breadcrumbs.breadcrumbs/1, %{
-          group: "Billing",
           items: [
             %{label: "Customers", href: "/billing/customers?org=acme"},
             %{label: "Northwind"}
@@ -21,8 +20,7 @@ defmodule AccrueAdmin.NavigationComponentsTest do
 
       document = Floki.parse_fragment!(html)
 
-      assert document |> Floki.find(".ax-breadcrumbs-group") |> Floki.text() |> String.trim() ==
-               "Billing"
+      assert length(Floki.find(document, ".ax-breadcrumbs-item")) == 2
 
       assert document |> Floki.find("a") |> Floki.attribute("href") == [
                "/billing/customers?org=acme"
@@ -36,14 +34,14 @@ defmodule AccrueAdmin.NavigationComponentsTest do
       html =
         render_component(&Breadcrumbs.breadcrumbs/1, %{
           items: [
-            %{label: "Billing", href: "/billing"},
+            %{label: "Customers", href: "/billing/customers"},
             %{label: "Invoices", href: "/billing/invoices"},
             %{label: "INV-0001"}
           ]
         })
 
       assert html =~ ~s(aria-label="Breadcrumb")
-      assert html =~ ~s(href="/billing")
+      assert html =~ ~s(href="/billing/customers")
       assert html =~ "Invoices"
       assert html =~ ~s(aria-current="page")
       assert html =~ "INV-0001"
@@ -53,7 +51,7 @@ defmodule AccrueAdmin.NavigationComponentsTest do
       html =
         render_component(&Breadcrumbs.breadcrumbs/1, %{
           items: [
-            %{label: "Billing", href: "/billing"},
+            %{label: "Customers", href: "/billing/customers"},
             %{label: "Invoices", href: "/billing/invoices"},
             %{label: "INV-0001"}
           ]
@@ -97,25 +95,29 @@ defmodule AccrueAdmin.NavigationComponentsTest do
           ]
         })
 
-      assert html =~ "Notice"
+      assert html =~ "Invoice queued"
+      refute html =~ ">Notice<"
       assert html =~ "Refund blocked"
+      assert html =~ ~s(class="ax-flash ax-flash-info" role="status")
+      assert html =~ ~s(class="ax-flash ax-flash-error" role="alert")
       assert html =~ "&lt;script&gt;alert(1)&lt;/script&gt;"
       refute html =~ "<script>alert(1)</script>"
     end
 
-    test "uses toast layer and semantic status color tokens" do
+    test "uses in-flow layout and semantic status color tokens" do
       css = File.read!("assets/css/app.css")
 
       assert css =~ ".ax-flash-group"
-      assert css =~ "z-index: var(--ax-z-toast)"
+      [flash_group] = Regex.run(~r/\.ax-flash-group\s*\{[^}]+\}/, css)
+      refute flash_group =~ "z-index"
       assert css =~ ".ax-flash-success"
-      assert css =~ "var(--ax-status-success-bg)"
+      assert css =~ ".ax-flash-success { --ax-notice-tone: var(--ax-status-success-text); }"
       assert css =~ ".ax-flash-warning"
-      assert css =~ "var(--ax-status-warning-bg)"
+      assert css =~ ".ax-flash-warning { --ax-notice-tone: var(--ax-status-warning-text); }"
       assert css =~ ".ax-flash-error"
-      assert css =~ "var(--ax-status-danger-bg)"
+      assert css =~ ".ax-flash-error { --ax-notice-tone: var(--ax-status-danger-text); }"
       assert css =~ ".ax-flash-info"
-      assert css =~ "var(--ax-status-info-bg)"
+      assert css =~ ".ax-flash-info { --ax-notice-tone: var(--ax-status-info-text); }"
     end
   end
 
@@ -355,14 +357,10 @@ defmodule AccrueAdmin.NavigationComponentsTest do
 
   describe "Sidebar static groups" do
     defp make_items(mount_path \\ "/billing") do
-      AccrueAdmin.Nav.items(mount_path, mount_path <> "/", %{
-        invoices: 4,
-        recovery: 3,
-        developer: 2
-      })
+      AccrueAdmin.Nav.items(mount_path, mount_path <> "/")
     end
 
-    test "no group renders a collapse toggle (no aria-expanded, no toggle button)" do
+    test "groups stay static and the mobile drawer has its own close control" do
       html =
         render_component(&Sidebar.sidebar/1, %{
           brand: %{logo_url: nil, app_name: "Test"},
@@ -370,8 +368,15 @@ defmodule AccrueAdmin.NavigationComponentsTest do
           items: make_items()
         })
 
-      # Collapse removed: Recovery (and every group) renders a static label only.
-      refute html =~ "aria-expanded"
+      # Collapse removed: group headings stay static. The separate drawer close
+      # control is global navigation chrome, not a group toggle.
+      document = Floki.parse_document!(html)
+      [sidebar] = Floki.find(document, "aside[aria-label='Admin navigation']")
+      assert Floki.find(sidebar, ".ax-sidebar-nav-group [aria-expanded]") == []
+
+      assert Floki.find(sidebar, ".ax-sidebar-mobile-close[aria-controls='admin-navigation']") !=
+               []
+
       refute html =~ ~s(data-collapse-toggle)
       # Recovery still appears as a static group label.
       assert html =~ "Recovery"
@@ -389,45 +394,7 @@ defmodule AccrueAdmin.NavigationComponentsTest do
       assert html =~ ~s(<p :if class="ax-sidebar-group-label">) or
                html =~ ~s(<p class="ax-sidebar-group-label">)
 
-      assert html =~ "Billing"
-    end
-
-    test "badge renders only when group_meta.badge is a positive integer" do
-      html =
-        render_component(&Sidebar.sidebar/1, %{
-          brand: %{logo_url: nil, app_name: "Test"},
-          current_path: "/billing/",
-          items: make_items()
-        })
-
-      # Recovery has badge: 3 → should render a badge span
-      assert html =~ ~s(ax-badge)
-      # Catalog has badge: nil → no badge rendered for Catalog
-      # (We check the Developer badge aria-label to confirm count appears)
-      assert html =~ ~s(ax-badge-warning)
-      assert html =~ ~s(aria-label="4 open invoices")
-    end
-
-    test "badge has class ax-badge-warning for Recovery group" do
-      html =
-        render_component(&Sidebar.sidebar/1, %{
-          brand: %{logo_url: nil, app_name: "Test"},
-          current_path: "/billing/",
-          items: make_items()
-        })
-
-      assert html =~ "ax-badge ax-badge-warning"
-    end
-
-    test "badge has class ax-badge-danger for Developer group" do
-      html =
-        render_component(&Sidebar.sidebar/1, %{
-          brand: %{logo_url: nil, app_name: "Test"},
-          current_path: "/billing/",
-          items: make_items()
-        })
-
-      assert html =~ "ax-badge ax-badge-danger"
+      assert html =~ "Customer billing"
     end
 
     test "nav links use live navigation (data-phx-link redirect)" do
@@ -442,7 +409,7 @@ defmodule AccrueAdmin.NavigationComponentsTest do
     end
 
     test "Catalog link list is always rendered and never hidden" do
-      # Collapse removed: Catalog (badge: nil) links are always visible — no hidden attr.
+      # Collapse removed: Catalog links are always visible — no hidden attr.
       html =
         render_component(&Sidebar.sidebar/1, %{
           brand: %{logo_url: nil, app_name: "Test"},

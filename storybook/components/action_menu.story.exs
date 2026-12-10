@@ -4,6 +4,8 @@ defmodule AccrueAdmin.Storybook.Components.ActionMenu do
   """
 
   use PhoenixStorybook.Story, :component
+
+  alias AccrueAdmin.Storybook.PreviewSurface
   use Phoenix.Component
 
   alias AccrueAdmin.Components.DropdownMenu
@@ -11,6 +13,8 @@ defmodule AccrueAdmin.Storybook.Components.ActionMenu do
   alias PhoenixStorybook.Stories.Variation
 
   def function, do: &__MODULE__.action_menu_story/1
+
+  def template, do: PreviewSurface.variation_template()
 
   def variations do
     if Code.ensure_loaded?(AccrueAdmin.Components.DropdownMenu) do
@@ -29,15 +33,6 @@ defmodule AccrueAdmin.Storybook.Components.ActionMenu do
           id: :danger,
           description: "Danger zone separated last",
           attributes: %{story_id: "danger", state: :open, groups: danger_groups()}
-        },
-        %Variation{
-          id: :provider_pruned,
-          description: "Provider-pruned Braintree action set",
-          attributes: %{
-            story_id: "provider-pruned",
-            state: :open,
-            groups: provider_pruned_groups()
-          }
         },
         %Variation{
           id: :focus,
@@ -62,16 +57,12 @@ defmodule AccrueAdmin.Storybook.Components.ActionMenu do
       )
 
     ~H"""
-    <section class="ax-card ax-stack-md" phx-mounted={mounted_state(@state, @menu_id)}>
-      <div>
-        <p class="ax-eyebrow">Subscription actions</p>
-        <h3 class="ax-heading">Action menu</h3>
-        <p class="ax-body">
-          The menu is rendered by `DropdownMenu.action_menu/1`; Storybook only seeds synthetic
-          action groups and, for open/focus states, sets native disclosure state in the sandbox.
-        </p>
-      </div>
-
+    <section
+      class="ax-stack-sm"
+      data-role="action-menu-specimen"
+      aria-label="Subscription action menu"
+      phx-mounted={mounted_state(@state, @menu_id)}
+    >
       <DropdownMenu.action_menu id={@menu_id} label="More actions" groups={@groups} />
     </section>
     """
@@ -91,22 +82,22 @@ defmodule AccrueAdmin.Storybook.Components.ActionMenu do
       %{
         label: "Edit billing",
         items: [
-          action_item("Update quantity", "update_quantity", "Adjust seats"),
-          action_item("Add item", "add_item", "Attach another price"),
-          action_item("Remove item", "remove_item", "Remove a metered item")
+          action_item("Change seat count", "update_quantity", nil),
+          action_item("Add a billing item", "add_item", nil),
+          action_item("Remove a billing item", "remove_item", nil)
         ]
       },
       %{
         label: "Collection",
         items: [
-          action_item("Pause collection", "pause", "Pause invoice collection"),
-          action_item("Resume", "resume", "Resume normal billing")
+          action_item("Pause invoice collection", "pause", nil),
+          action_item("Resume billing", "resume", nil)
         ]
       },
       %{
         label: "Danger zone",
         items: [
-          action_item("Cancel immediately", "cancel_now", "Ends service now", danger?: true),
+          action_item("Cancel now", "cancel_now", "Ends service immediately", danger?: true),
           action_item("Comp this subscription", "comp_subscription", "Creates a replacement",
             danger?: true
           )
@@ -120,21 +111,8 @@ defmodule AccrueAdmin.Storybook.Components.ActionMenu do
       %{
         label: "Danger zone",
         items: [
-          action_item("Cancel immediately", "cancel_now", "Ends service now", danger?: true),
+          action_item("Cancel now", "cancel_now", "Ends service immediately", danger?: true),
           action_item("Comp this subscription", "comp_subscription", "Creates a replacement",
-            danger?: true
-          )
-        ]
-      }
-    ]
-  end
-
-  defp provider_pruned_groups do
-    [
-      %{
-        label: "Danger zone",
-        items: [
-          action_item("Cancel immediately", "cancel_now", "Stripe-only path hidden in this story",
             danger?: true
           )
         ]
@@ -148,7 +126,7 @@ defmodule AccrueAdmin.Storybook.Components.ActionMenu do
       event: "open_action_drawer",
       value: value,
       description: description,
-      hidden_context: "for subscription sub_storybook_phase195",
+      hidden_context: "for subscription sub_P4mV8kL2qR6nT9",
       danger?: Keyword.get(opts, :danger?, false)
     }
   end

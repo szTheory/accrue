@@ -12,8 +12,7 @@ defmodule AccrueAdmin.DisplayComponentsTest do
     DetailDrawer,
     FilterChipBar,
     JsonViewer,
-    KpiCard,
-    StatStrip
+    KpiCard
   }
 
   alias AccrueAdmin.Components.{MoneyFormatter, RelatedResources, Timeline}
@@ -162,7 +161,7 @@ defmodule AccrueAdmin.DisplayComponentsTest do
       assert html =~ ~s(aria-describedby="step-up-description")
       assert html =~ ~s(id="step-up-title")
       assert html =~ ~s(id="step-up-description")
-      assert html =~ ~s(<label class="ax-visually-hidden" for="step-up-code">)
+      assert html =~ ~s(<label class="ax-label" for="step-up-code">Password</label>)
       assert html =~ ~s(id="step-up-code")
       assert html =~ ~s(aria-invalid="false")
       assert html =~ ~s(aria-describedby="step-up-description")
@@ -188,8 +187,7 @@ defmodule AccrueAdmin.DisplayComponentsTest do
       assert html =~ "The verification code expired."
       assert html =~ ~s(aria-invalid="true")
       assert html =~ ~s(aria-describedby="step-up-description step-up-error")
-      assert html =~ ~s(<label class="ax-visually-hidden" for="step-up-code">)
-      assert html =~ "Verification code"
+      assert html =~ ~s(<label class="ax-label" for="step-up-code">Verification code</label>)
     end
 
     test "keeps Phase 191 dismissal and page-flow behavior out of this phase" do
@@ -260,47 +258,6 @@ defmodule AccrueAdmin.DisplayComponentsTest do
       assert html =~ "Recovered MRR"
       assert html =~ "Money saved"
       assert html =~ "<svg"
-    end
-  end
-
-  describe "StatStrip" do
-    test "renders an inline metric dl with values, tone class, and group locator" do
-      html =
-        render_component(fn assigns ->
-          assigns = assigns
-
-          ~H"""
-          <StatStrip.stat_strip label="Customer summary" component_group="kpi-chart-table">
-            <:stat label="Customers" value="1,284" />
-            <:stat label="With payment method" value="972" tone="moss" />
-          </StatStrip.stat_strip>
-          """
-        end)
-
-      assert html =~ "<dl"
-      assert html =~ "ax-stat-strip"
-      assert html =~ ~s(aria-label="Customer summary")
-      assert html =~ "Customers"
-      assert html =~ "1,284"
-      assert html =~ "ax-stat-value--moss"
-      assert html =~ ~s(data-component-group="kpi-chart-table")
-    end
-
-    test "wraps a stat in a link when href is provided" do
-      html =
-        render_component(fn assigns ->
-          assigns = assigns
-
-          ~H"""
-          <StatStrip.stat_strip label="Webhook summary">
-            <:stat label="Blocked" value="3" tone="amber" href="/billing/webhooks?status=blocked" />
-          </StatStrip.stat_strip>
-          """
-        end)
-
-      assert html =~ ~s(class="ax-stat-link")
-      assert html =~ ~s(href="/billing/webhooks?status=blocked")
-      assert html =~ "ax-stat-value--amber"
     end
   end
 
@@ -392,10 +349,11 @@ defmodule AccrueAdmin.DisplayComponentsTest do
 
       labels =
         document
-        |> Floki.find(".ax-timeline-subject-label")
+        |> Floki.find(".ax-timeline-fact-label")
+        |> Enum.filter(&(Floki.text(&1) |> String.trim() |> String.ends_with?("ID")))
         |> Enum.map(&(Floki.text(&1) |> String.trim()))
 
-      assert labels == ["ID", "Customer ID"]
+      assert labels == ["Subscription ID", "Customer ID"]
 
       assert document |> Floki.find(".ax-timeline-title-link") |> Floki.attribute("href") ==
                ["/billing/events/42?org=acme", "/billing/events/43?org=acme"]
@@ -405,6 +363,40 @@ defmodule AccrueAdmin.DisplayComponentsTest do
       assert html =~ ~s(data-clipboard-text="sub_42")
       assert html =~ ~s(data-clipboard-label="subscription ID")
       assert html =~ ~s(data-clipboard-label="customer ID")
+    end
+
+    test "event metadata has explicit record and actor labels, including an unknown actor" do
+      html =
+        render_component(&Timeline.timeline/1,
+          items: [
+            %{
+              id: "evt_1",
+              title: "Invoice payment failed",
+              event_type: "invoice.payment_failed",
+              subject_type: "Invoice",
+              subject_id: "in_1Rq8N4Km2Vp7Lx01",
+              actor: "unknown",
+              at: ~U[2025-03-08 12:00:00Z]
+            }
+          ]
+        )
+
+      document = Floki.parse_fragment!(html)
+
+      assert document
+             |> Floki.find(".ax-timeline-fact-label")
+             |> Enum.map(&(Floki.text(&1) |> String.trim())) == ["Invoice ID", "Actor"]
+
+      assert document
+             |> Floki.find(".ax-timeline-fact-value")
+             |> Enum.map(&(Floki.text(&1) |> String.trim())) == [
+               "in_1Rq8N4Km2Vp7Lx01",
+               "Unknown actor"
+             ]
+
+      assert Floki.find(document, ".ax-timestamp time") != []
+      assert html =~ "Mar 08, 2025 12:00:00 UTC"
+      refute html =~ "Recorded by unknown"
     end
 
     test "event-family icons replace dots while generic timelines keep their existing markers" do
@@ -439,6 +431,7 @@ defmodule AccrueAdmin.DisplayComponentsTest do
             %{
               id: 1,
               title: "Customer created",
+              event_type: "customer.created",
               subject_type: "Customer",
               subject_id: "customer-1",
               actor: "system"
@@ -455,7 +448,10 @@ defmodule AccrueAdmin.DisplayComponentsTest do
         )
 
       refute html =~ "Recorded automatically"
-      assert html =~ "Recorded by admin"
+      assert html =~ ~s(<dt class="ax-timeline-fact-label">Actor</dt>)
+      assert html =~ "App"
+      refute html =~ "Actor System"
+      assert html =~ "admin"
       assert html =~ ~s(data-clipboard-text="admin-1")
       assert html =~ ~s(data-clipboard-text="customer-1")
     end

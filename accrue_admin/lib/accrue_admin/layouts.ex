@@ -25,8 +25,13 @@ defmodule AccrueAdmin.Layouts do
   attr(:assets_js_path, :string, default: nil)
 
   def root(assigns) do
+    profile_marks? =
+      assigns.brand[:profile] == :accrue and is_binary(assigns.brand[:profile_mark_light_path]) and
+        is_binary(assigns.brand[:profile_mark_dark_path])
+
     assigns =
       assign(assigns,
+        profile_marks?: profile_marks?,
         anti_fouc_script:
           anti_fouc_script(
             if(Map.get(assigns.brand, :theme_forced?, false), do: assigns.theme, else: nil)
@@ -36,14 +41,39 @@ defmodule AccrueAdmin.Layouts do
 
     ~H"""
     <!DOCTYPE html>
-    <html lang="en" class="accrue-admin" data-theme={@theme}>
+    <html
+      lang="en"
+      class="accrue-admin"
+      data-theme={@theme}
+      data-admin-profile={@brand[:profile]}
+    >
       <head>
         <meta charset="utf-8" />
         <meta name="csrf-token" content={Plug.CSRFProtection.get_csrf_token()} />
+        <link
+          :if={@profile_marks?}
+          id="accrue-admin-profile-favicon-light"
+          rel="icon"
+          type="image/svg+xml"
+          href={@brand.profile_mark_light_path}
+          media={profile_favicon_media(:light, @theme)}
+          data-admin-profile-favicon="light"
+          data-system-media="(prefers-color-scheme: light)"
+        />
+        <link
+          :if={@profile_marks?}
+          id="accrue-admin-profile-favicon-dark"
+          rel="icon"
+          type="image/svg+xml"
+          href={@brand.profile_mark_dark_path}
+          media={profile_favicon_media(:dark, @theme)}
+          data-admin-profile-favicon="dark"
+          data-system-media="(prefers-color-scheme: dark)"
+        />
+        <link :if={!@profile_marks?} rel="icon" href={favicon_data_uri()} type="image/svg+xml" />
         <script nonce={@csp_nonce}><%= Phoenix.HTML.raw(@anti_fouc_script) %></script>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title><%= @page_title %></title>
-        <link rel="icon" href={favicon_data_uri()} type="image/svg+xml" />
         <link :if={@brand_css_path} rel="stylesheet" href={@brand_css_path} />
         <link :if={@assets_css_path} rel="stylesheet" href={@assets_css_path} />
       </head>
@@ -83,6 +113,23 @@ defmodule AccrueAdmin.Layouts do
       const theme = allowed.has(forcedTheme) ? forcedTheme : allowed.has(cookieValue) ? cookieValue : allowed.has(storedValue) ? storedValue : "system";
       document.documentElement.dataset.theme = theme;
       if (!allowed.has(forcedTheme)) window.localStorage.setItem(key, theme);
+      const profileFavicons = typeof document.querySelectorAll === "function"
+        ? document.querySelectorAll("link[data-admin-profile-favicon]")
+        : [];
+      const syncProfileFavicons = (activeTheme) => {
+        profileFavicons.forEach((favicon) => {
+          favicon.media = activeTheme === "system"
+            ? favicon.dataset.systemMedia
+            : favicon.dataset.adminProfileFavicon === activeTheme ? "all" : "not all";
+        });
+      };
+      syncProfileFavicons(theme);
+      if (profileFavicons.length > 0 && typeof MutationObserver === "function") {
+        const themeObserver = new MutationObserver(() => {
+          syncProfileFavicons(document.documentElement.dataset.theme);
+        });
+        themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+      }
     })();
     """
   end
@@ -97,12 +144,39 @@ defmodule AccrueAdmin.Layouts do
   @spec favicon_data_uri() :: String.t()
   def favicon_data_uri, do: @favicon_data_uri
 
+  defp profile_favicon_media(:light, "light"), do: "all"
+  defp profile_favicon_media(:light, "dark"), do: "not all"
+  defp profile_favicon_media(:dark, "light"), do: "not all"
+  defp profile_favicon_media(:dark, "dark"), do: "all"
+  defp profile_favicon_media(:light, _theme), do: "(prefers-color-scheme: light)"
+  defp profile_favicon_media(:dark, _theme), do: "(prefers-color-scheme: dark)"
+
   defp runtime_theme_style(brand) do
-    """
-    :root {
-      --ax-accent: #{brand[:accent_hex] || "#5D79F6"};
-      --ax-accent-contrast: #{brand[:accent_contrast_hex] || "#FFFFFF"};
-    }
-    """
+    profile_selected? = brand[:profile] == :accrue
+    accent_color_explicit? = brand[:accent_color_explicit?] == true
+
+    accent_strong_contrast_hex =
+      if profile_selected?,
+        do: brand[:accent_contrast_hex],
+        else: brand[:accent_strong_contrast_hex] || brand[:accent_contrast_hex] || "#FFFFFF"
+
+    if profile_selected? and not accent_color_explicit? do
+      ""
+    else
+      selector =
+        if profile_selected? do
+          ~s(html.accrue-admin[data-admin-profile="accrue"])
+        else
+          "html.accrue-admin"
+        end
+
+      """
+      #{selector} {
+        --ax-accent: #{brand[:accent_hex] || "#5D79F6"};
+        --ax-accent-contrast: #{brand[:accent_contrast_hex] || "#FFFFFF"};
+        --ax-accent-strong-contrast: #{accent_strong_contrast_hex};
+      }
+      """
+    end
   end
 end

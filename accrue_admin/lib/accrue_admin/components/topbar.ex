@@ -1,54 +1,31 @@
 defmodule AccrueAdmin.Components.Topbar do
   @moduledoc """
-  Topbar controls for mounted admin pages.
+  Search and navigation controls for narrow Admin layouts.
   """
 
   use Phoenix.Component
 
-  alias AccrueAdmin.Components.Icon
-  alias AccrueAdmin.Components.ThemePicker
-
-  attr(:theme, :string, default: "system")
-  attr(:theme_forced, :boolean, default: false)
+  alias AccrueAdmin.Components.{GlobalSearch, Icon}
+  attr(:dom_id_suffix, :string, default: "")
 
   def topbar(assigns) do
     ~H"""
     <header class="ax-topbar">
-      <a href="#main-content" class="ax-skip-link">Skip to content</a>
-
       <div class="ax-topbar-actions">
-        <div class="ax-time-preference">
-          <label for="admin-time-preference">Time display</label>
-          <div class="ax-time-preference-control">
-            <select id="admin-time-preference" data-time-preference aria-label="Timestamp display timezone">
-              <option value="local">Local</option>
-              <option value="utc">UTC</option>
-            </select>
-            <Icon.icon name={:chevron_down} size="sm" />
-          </div>
-        </div>
-
+        <GlobalSearch.search_trigger id={"mobile-search-trigger#{@dom_id_suffix}"} />
         <button
-          id="search-trigger"
+          id={"admin-navigation-toggle#{@dom_id_suffix}"}
           type="button"
-          class="ax-search-trigger"
-          aria-label="Search billing: customers, invoices, and subscriptions (Command or Control K)"
-          data-command-palette-trigger="true"
+          class="ax-icon-button"
+          data-sidebar-toggle="true"
+          aria-label="Open navigation menu"
+          aria-controls={"admin-navigation#{@dom_id_suffix}"}
+          aria-expanded="false"
         >
-          <Icon.icon name={:search} size="sm" class="ax-search-trigger-icon" />
-          <span class="ax-search-trigger-text">Search billing</span>
-          <kbd class="ax-kbd">⌘K</kbd>
-        </button>
-
-        <button type="button" class="ax-icon-button" data-sidebar-toggle="true">
           <Icon.icon name={:events} size="md" />
           <span class="ax-icon-label">Menu</span>
         </button>
 
-        <p :if={@theme_forced} class="ax-label" role="status" data-role="admin-theme-forced">
-          <%= String.capitalize(@theme) %> theme set by host
-        </p>
-        <ThemePicker.theme_picker :if={!@theme_forced} theme={@theme} />
       </div>
     </header>
     """

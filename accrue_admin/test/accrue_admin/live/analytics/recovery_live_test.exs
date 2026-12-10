@@ -78,8 +78,7 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLiveTest do
     assert {:ok, _view, html} = live_recovery(conn, "/billing/analytics/recovery")
 
     assert html =~ Copy.recovery_index_heading()
-    assert html =~ Copy.recovery_index_subtitle()
-    assert html =~ "automated retry outcomes"
+    refute html =~ Copy.recovery_index_subtitle()
     refute html =~ "dunning funnel"
     assert html =~ "Payment recovery"
     assert html =~ "Recovered MRR (USD)"
@@ -183,16 +182,10 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLiveTest do
     assert {:ok, _view, html} =
              live_recovery(conn, "/billing/analytics/recovery?window=7d")
 
-    assert html =~ "<h1 class=\"ax-display\">Payment recovery</h1>"
+    assert html |> Floki.parse_fragment!() |> Floki.find("h1[data-ax-page-title]") |> Floki.text() ==
+             "Payment recovery"
 
-    breadcrumb =
-      html
-      |> Floki.parse_fragment!()
-      |> Floki.find("nav[aria-label='Breadcrumb'] [aria-current='page']")
-      |> Floki.text()
-      |> String.trim()
-
-    assert breadcrumb == "Payment recovery"
+    assert Floki.find(Floki.parse_fragment!(html), "nav[aria-label='Breadcrumb']") == []
 
     [window_nav] =
       html
@@ -206,8 +199,10 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLiveTest do
       |> Floki.parse_fragment!()
       |> Floki.find(".ax-recovery-coverage")
 
-    assert Floki.text(coverage) =~ "Data since January 1, 2024. Reporting windows use UTC."
+    assert Floki.text(coverage) =~ "Historical event data is available from January 1, 2024."
     refute Floki.text(window_nav) =~ "Historical data coverage"
+    assert html =~ "Selected reporting interval (inclusive, UTC)"
+    assert html =~ ~s(data-ax-recovery-report-bounds)
 
     assert Floki.find(coverage, "a") == []
     assert html =~ "Unavailable amounts are not counted as zero."
@@ -223,17 +218,93 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLiveTest do
     assert active_window_label(html) =~ "30 days"
 
     assert data_attr_count(html, "data-ax-overview") == 1
-    assert data_attr_count(html, "data-ax-recovery-hero") == 1
     assert data_attr_count(html, "data-ax-recovery-work-queue") == 1
+    assert data_attr_count(html, "data-ax-recovery-recorded-outcomes") == 1
     assert data_attr_count(html, "data-ax-recovery-supporting-funnel") == 1
 
     assert recovery_band_order(html) == [
-             :hero,
              :work_queue,
+             :recorded_outcomes,
              :supporting_funnel
            ]
 
     refute html =~ ~s(data-ax-zone="kpi-cluster")
+  end
+
+  @tag :phase2576_red
+  test "uses inclusive selected bounds for outcomes while keeping old retry work in scope", %{
+    conn: conn
+  } do
+    fixture = recovery_navigation_fixture()
+    now = Accrue.Clock.utc_now()
+    since = DateTime.add(now, -7 * 86_400, :second)
+    inside = DateTime.add(since, 1, :second)
+    before = DateTime.add(since, -1, :second)
+    after_until = DateTime.add(now, 1, :second)
+
+    old_at_risk =
+      insert_subscription(fixture.allowed_customer, %{
+        status: :past_due,
+        dunning_campaign_started_at: DateTime.add(now, -120 * 86_400, :second)
+      })
+
+    record_dunning_event("dunning.campaign_started", old_at_risk, %{
+      campaign_anchor: DateTime.to_iso8601(old_at_risk.dunning_campaign_started_at)
+    })
+
+    insert_raw_recovery_event(fixture.allowed_recovered.id, before, "usd", 4_000)
+    insert_raw_recovery_event(fixture.allowed_recovered.id, since, "usd", 1_000)
+    insert_raw_recovery_event(fixture.allowed_recovered.id, inside, "usd", 2_000)
+    insert_raw_recovery_event(fixture.allowed_recovered.id, now, "usd", 3_000)
+    insert_raw_recovery_event(fixture.allowed_recovered.id, after_until, "usd", 5_000)
+
+    conn =
+      Phoenix.ConnTest.init_test_session(conn,
+        admin_token: "admin",
+        active_organization_id: fixture.owner_id,
+        active_organization_slug: "allowed-org",
+        admin_organization_ids: [fixture.owner_id]
+      )
+
+    {:ok, view, _html} =
+      live_recovery(conn, "/billing/analytics/recovery?org=allowed-org&window=7d")
+
+    html = render(view)
+    assert html =~ "$72.34"
+    assert html =~ old_at_risk.id
+    refute html =~ "denied-recovery@example.com"
+    assert html =~ ~s(datetime="#{DateTime.to_iso8601(since)}")
+    assert html =~ ~s(datetime="#{DateTime.to_iso8601(now)}")
+
+    for window <- ["30d", "90d"] do
+      _loading =
+        render_patch(view, "/billing/analytics/recovery?org=allowed-org&window=#{window}")
+
+      html = render_async(view)
+
+      assert active_window_label(html) =~ if(window == "30d", do: "30 days", else: "90 days")
+      assert html =~ old_at_risk.id
+      refute html =~ "denied-recovery@example.com"
+    end
+  end
+
+  test "does not draw a measured funnel when the selected interval has no campaigns", %{
+    conn: conn
+  } do
+    Application.put_env(:accrue_admin, :recovery_query_fun, fn _owner_scope, _since, _until ->
+      %{
+        stats: %{recovered: [], lost: []},
+        funnel: %{entered: 0, recovered: 0, exhausted: 0, active: 0},
+        at_risk: []
+      }
+    end)
+
+    conn = Phoenix.ConnTest.init_test_session(conn, admin_token: "admin")
+    assert {:ok, _view, html} = live_recovery(conn, "/billing/analytics/recovery?window=7d")
+
+    assert html =~ "No recorded campaigns in this reporting interval."
+    refute html =~ "Payment recovery funnel"
+    refute html =~ ~s(<svg class="ax-recovery-funnel")
   end
 
   describe "funnel rendering (DAN-09)" do
@@ -415,6 +486,41 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLiveTest do
       assert socket.assigns.at_risk == []
     end
 
+    test "failed recovery read offers a same-route refresh with owner and window intact", %{
+      conn: conn
+    } do
+      fixture = recovery_navigation_fixture()
+
+      Application.put_env(:accrue_admin, :recovery_query_fun, fn _owner_scope, _since, _until ->
+        raise "recovery query unavailable"
+      end)
+
+      conn =
+        Phoenix.ConnTest.init_test_session(conn,
+          admin_token: "admin",
+          active_organization_id: fixture.owner_id,
+          active_organization_slug: "allowed-org",
+          admin_organization_ids: [fixture.owner_id]
+        )
+
+      assert {:ok, view, _html} =
+               live_recovery(conn, "/billing/analytics/recovery?org=allowed-org&window=7d")
+
+      html = render_async(view)
+      assert html =~ ~s(data-state="error")
+      assert html =~ "Reload recovery data"
+
+      [reload_link] =
+        html
+        |> Floki.parse_fragment!()
+        |> Floki.find("a")
+        |> Enum.filter(&(String.trim(Floki.text(&1)) == "Reload recovery data"))
+
+      assert Floki.attribute(reload_link, "href") == [
+               "/billing/analytics/recovery?org=allowed-org&window=7d"
+             ]
+    end
+
     test "window change re-queries KPI values rather than only changing the active button", %{
       conn: conn
     } do
@@ -589,6 +695,19 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLiveTest do
   # Returns the trimmed text content of the link element carrying aria-current="page".
   # Returns nil if no active button is found, surfacing the bug immediately via
   # a clean assertion failure rather than a FunctionClauseError from List.first(nil).
+  # The campaign detail returns to Recovery through its breadcrumb trail (the
+  # first crumb links back to the Payment recovery index).
+  defp recovery_return_href(html) do
+    [href] =
+      html
+      |> Floki.parse_document!()
+      |> Floki.find("nav[aria-label='Breadcrumb'] a.ax-breadcrumbs-link")
+      |> Enum.filter(&(&1 |> Floki.text() |> String.trim() == "Payment recovery"))
+      |> Enum.flat_map(&Floki.attribute(&1, "href"))
+
+    href
+  end
+
   defp active_window_label(html) do
     case Regex.run(~r/aria-current="page"[^>]*>\s*([^<]+)\s*<\/a>/, html, capture: :all_but_first) do
       [label | _] -> String.trim(label)
@@ -614,8 +733,8 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLiveTest do
 
   defp recovery_band_order(html) do
     [
-      hero: "data-ax-recovery-hero",
       work_queue: "data-ax-recovery-work-queue",
+      recorded_outcomes: "data-ax-recovery-recorded-outcomes",
       supporting_funnel: "data-ax-recovery-supporting-funnel",
       dashboard_kpi_cluster: ~s(data-ax-zone="kpi-cluster")
     ]
@@ -742,12 +861,10 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLiveTest do
 
         {:ok, _campaign, campaign_html} = live(conn, campaign_path)
 
-        assert campaign_html =~ "Back to Recovery"
-
-        assert campaign_html =~
-                 ~r|href="/billing/analytics/recovery\?[^\"]*window=#{window}[^\"]*org=allowed-org| or
-                 campaign_html =~
-                   ~r|href="/billing/analytics/recovery\?[^\"]*org=allowed-org[^\"]*window=#{window}|
+        return_href = recovery_return_href(campaign_html)
+        assert return_href =~ ~r|^/billing/analytics/recovery\?|
+        assert return_href =~ "org=allowed-org"
+        assert return_href =~ "window=#{window}"
       end
     end
 
@@ -793,10 +910,10 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLiveTest do
                  "/billing/analytics/recovery/subscriptions/#{fixture.allowed_at_risk.id}?return_to=#{return_to}&org=allowed-org"
                )
 
-      assert html =~ "Back to Recovery"
-
-      assert html =~ ~r|href="/billing/analytics/recovery\?[^\"]*window=7d[^\"]*org=allowed-org| or
-               html =~ ~r|href="/billing/analytics/recovery\?[^\"]*org=allowed-org[^\"]*window=7d|
+      return_href = recovery_return_href(html)
+      assert return_href =~ ~r|^/billing/analytics/recovery\?|
+      assert return_href =~ "org=allowed-org"
+      assert return_href =~ "window=7d"
 
       refute html =~ "forged-org"
     end
@@ -818,13 +935,11 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLiveTest do
                  "/billing/analytics/recovery/subscriptions/#{fixture.allowed_at_risk.id}?return_to=https%3A%2F%2Fevil.example&org=allowed-org"
                )
 
-      [_, href] =
-        Regex.run(~r|<a class="ax-link" href="([^"]+)">Back to Recovery</a>|, html)
-
-      assert href == "/billing/analytics/recovery?org=allowed-org"
+      assert recovery_return_href(html) == "/billing/analytics/recovery?org=allowed-org"
       refute html =~ "evil.example"
     end
 
+    @tag :phase2576_copy_red
     test "an empty authorized owner scope does not invent a default-currency total", %{conn: conn} do
       owner_id = "org_empty_recovery"
 
@@ -841,6 +956,11 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLiveTest do
 
       assert active_window_label(html) =~ "7 days"
       assert html =~ "No subscriptions currently need payment retry"
+      assert html =~ "No subscriptions are currently in an active payment retry."
+
+      refute html =~
+               "All subscriptions in this window have recovered or exhausted their campaign."
+
       refute html =~ "Recovered MRR (USD)"
       refute html =~ "Unrecovered MRR (USD)"
     end
@@ -912,7 +1032,7 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLiveTest do
 
   defp live_recovery(conn, path) do
     case live(conn, path) do
-      {:ok, view, _html} -> {:ok, view, render_async(view)}
+      {:ok, view, _html} -> {:ok, view, render_async(view, 1_000)}
       result -> result
     end
   end
@@ -1027,6 +1147,7 @@ defmodule AccrueAdmin.Live.Analytics.RecoveryLiveTest do
 
     %{
       owner_id: "org_allowed",
+      allowed_customer: allowed_customer,
       allowed_recovered: allowed_recovered,
       allowed_at_risk: allowed_at_risk,
       denied_at_risk: denied_at_risk,

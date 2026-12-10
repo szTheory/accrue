@@ -67,7 +67,7 @@ async function assertThemeAndMotion(page, theme) {
   const tokens = await page.locator("html.accrue-admin").evaluate((element) => {
     const style = getComputedStyle(element);
     const background = style.backgroundColor;
-    const color = getComputedStyle(element.querySelector(".ax-heading")).color;
+    const color = getComputedStyle(element.querySelector(".ax-heading, h1")).color;
     const duration = getComputedStyle(element).getPropertyValue("--ax-motion-standard").trim();
     return { background, color, duration };
   });
@@ -230,8 +230,10 @@ test("Phase 237 served invoice and recovery journeys stay scoped and read-only",
   await expect(page.locator(`a[href^="/admin/invoices/${fixture.admin_beta_invoice_id}"]`)).toHaveCount(0);
   await expect(page.locator("body")).not.toContainText("HOST-BROWSER-FOREIGN01");
   const invoiceCard = page.locator(`.ax-data-table-card[data-row-id="${fixture.invoice_id}"]`);
-  await expect(invoiceCard).toContainText("Due date unavailable");
-  await expect(invoiceCard).toContainText("Automatic");
+  // Auto-charge invoices with no due date render the known-absent "No due date" (Copy.invoices_due_date_no_due/0);
+  // "Due date unavailable" is reserved for rows whose collection method does not explain the absence.
+  await expect(invoiceCard).toContainText("No due date");
+  await expect(invoiceCard).toContainText("Auto-charge");
   await expect(invoiceCard).not.toContainText("charge_automatically");
   await expect(invoiceCard).not.toContainText("False");
   const firstInvoiceRouteTaskReadyMs = Number(process.hrtime.bigint() - invoiceRouteStarted) / 1_000_000;
@@ -309,7 +311,7 @@ test("Phase 237 served invoice and recovery journeys stay scoped and read-only",
   expect(staleAssetEvidence.restoredToPackageSha256).toBe(true);
   await page.setViewportSize({ width: 320, height: 800 });
   await assertNoOverflow(page);
-  const mobileSearch = await page.locator("#search-trigger").boundingBox();
+  const mobileSearch = await page.locator("[data-command-palette-trigger]:visible").first().boundingBox();
   expect(mobileSearch).not.toBeNull();
   expect(mobileSearch.x).toBeGreaterThanOrEqual(0);
   await expect(invoiceCard.getByRole("link", { name: /view invoice/i })).toBeVisible();
@@ -416,7 +418,9 @@ test("Phase 237 served invoice and recovery journeys stay scoped and read-only",
   expect(recoveryReturn.pathname).toBe("/admin/analytics/recovery");
   expect(recoveryReturn.searchParams.get("org")).toBe(fixture.admin_org_alpha_slug);
   expect(recoveryReturn.searchParams.get("window")).toBe("7d");
-  const returnLink = page.getByRole("link", { name: "Back to Recovery" });
+  // The campaign page now exposes its validated return destination through the breadcrumb
+  // ("Payment recovery") instead of a separate "Back to Recovery" link.
+  const returnLink = page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Payment recovery", exact: true });
   await expect(returnLink).toBeVisible();
   await returnLink.click();
   await waitForLiveView(page);
@@ -454,16 +458,21 @@ test("Phase 237 served invoice and recovery journeys stay scoped and read-only",
   await expect(page.getByRole("heading", { name: "billing-history@example.test" })).toBeVisible();
   await expect(page.locator("body")).toContainText("billing-history@example.test");
   await expect(page.locator("body")).toContainText("price_basic");
-  await expect(page.locator("body")).toContainText("Current period unavailable");
+  await expect(page.locator(".ax-subscription-summary")).toContainText(/Current period ends\s*Unavailable/);
+  // An active subscription has no campaign, so the detail page no longer carries a recovery CTA
+  // (removed with the "Global dunning funnel" card); recovery analytics stays reachable, still
+  // scoped to the active organization, from the shell navigation.
   const recoveryCta = page.getByRole("link", { name: "Open dunning funnel and at-risk analytics", exact: true });
-  await expect(recoveryCta).toHaveCount(1);
-  await expect(recoveryCta).toHaveAttribute("class", "ax-link");
-  await expect(recoveryCta).toHaveAttribute("href", `/admin/analytics/recovery?org=${fixture.admin_org_alpha_slug}`);
+  await expect(recoveryCta).toHaveCount(0);
+  // The shell sidebar may be collapsed at the narrow viewport this journey ended on, so check the link
+  // target without requiring it to be visible.
+  const recoveryNav = page.locator("a.ax-sidebar-link", { hasText: "Payment recovery" }).first();
+  await expect(recoveryNav).toHaveAttribute("href", `/admin/analytics/recovery?org=${fixture.admin_org_alpha_slug}`);
   const subscriptionSummaryStyles = await page.evaluate(() => {
     const title = document.querySelector(".ax-summary-title");
     const main = document.querySelector(".ax-summary-main");
     const facts = document.querySelector(".ax-summary-facts");
-    const actionHeader = document.querySelector("[data-ax-action-band] .ax-page-header");
+    const actionHeader = document.querySelector("[data-ax-action-band]");
     return Object.fromEntries(Object.entries({ title, main, facts, actionHeader }).map(([name, element]) => {
       const style = getComputedStyle(element);
       return [name, {
@@ -477,10 +486,11 @@ test("Phase 237 served invoice and recovery journeys stay scoped and read-only",
       }];
     }));
   });
-  // Header scale after the 2026-10 subscription-detail redesign: 28px / 600 title, 8px stack gaps.
+  // Header scale after the 2026-12 detail-pattern series: 28px / 600 title, 8px copy stack, 16px fact rows,
+  // and a 4px action-band gap (the band replaced the nested .ax-page-header).
   expect(subscriptionSummaryStyles.title).toMatchObject({ fontSize: "28px", fontWeight: "600" });
   expect(subscriptionSummaryStyles.main.gap).toBe("8px");
-  expect(subscriptionSummaryStyles.facts.rowGap).toBe("8px");
+  expect(subscriptionSummaryStyles.facts.rowGap).toBe("16px");
   expect(subscriptionSummaryStyles.actionHeader.gap).toBe("4px");
   // The former lifecycle health block was folded into the summary card; keep its type-weight and
   // spacing-ladder guarantees on the card that replaced it.
@@ -493,7 +503,10 @@ test("Phase 237 served invoice and recovery journeys stay scoped and read-only",
   expect(summaryPresentation.mainGap, "summary copy uses the spacing ladder").not.toContain("0.5px");
   expect(summaryPresentation.mainPadding, "summary copy avoids half-pixel task spacing").not.toContain("0.5px");
   expect(summaryPresentation.weights.every((weight) => weight === 400 || weight === 600), "summary uses only approved type weights").toBe(true);
-  const scopedCustomerLink = page.getByRole("link", { name: "billing-history@example.test" }).first();
+  // The customer link lives in the collapsed "Billing and record details" disclosure.
+  const recordDetails = page.locator('details[data-ax-drill-section="provider-record-details"]');
+  await recordDetails.locator("summary").click();
+  const scopedCustomerLink = recordDetails.getByRole("link", { name: "View customer" });
   await expect(scopedCustomerLink).toHaveAttribute("href", new RegExp(`/admin/customers/.+\\?org=${fixture.admin_org_alpha_slug}`));
   const subscriptionOverflow = page.locator("[data-ax-action-overflow-menu]:visible");
   await expect(subscriptionOverflow).toHaveCount(1);
@@ -545,7 +558,9 @@ test("Phase 237 served invoice and recovery journeys stay scoped and read-only",
         coarsePointer: matchMedia("(pointer: coarse)").matches
       };
     });
-    expect(geometry.actionHeight).toBeGreaterThanOrEqual(44);
+    // 44px targets apply to phone-width layouts and coarse pointers; fine-pointer desktop/tablet
+    // widths use the 2.25rem (36px + border) control floor of the redesigned shell.
+    expect(geometry.actionHeight).toBeGreaterThanOrEqual(geometry.coarsePointer || width < 600 ? 44 : 36);
     expect(geometry.actionLeft).toBeGreaterThanOrEqual(0);
     expect(geometry.actionRight).toBeLessThanOrEqual(width);
     subscriptionResponsiveGeometry.push(geometry);
@@ -646,8 +661,8 @@ test("Phase 237 served invoice and recovery journeys stay scoped and read-only",
       missing_period: "Current period is not shown in admin; price_basic is confirmed",
       recovery_navigation: {
         exact_label_count: await recoveryCta.count(),
-        class: await recoveryCta.getAttribute("class"),
-        href: await recoveryCta.getAttribute("href")
+        class: await recoveryNav.getAttribute("class"),
+        href: await recoveryNav.getAttribute("href")
       },
       computed_summary_styles: subscriptionSummaryStyles,
       responsive_geometry: subscriptionResponsiveGeometry,

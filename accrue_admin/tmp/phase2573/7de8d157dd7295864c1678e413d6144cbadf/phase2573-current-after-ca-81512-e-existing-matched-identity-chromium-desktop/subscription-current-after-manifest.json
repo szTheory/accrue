@@ -1,0 +1,69 @@
+{
+  "phase": "257.3 current-source after capture",
+  "source_revision": "a9e35901c68b9045a5db37ecb3fa6dd5fb166a36",
+  "execution_head": "68a7845c688ac14c91e0264c88f00bf5868ce048",
+  "product_diff_from_source_revision": "",
+  "source_sha256": {
+    "lib/accrue_admin/live/subscriptions_live.ex": "5304781d9f6ddc7f0141da1bd081f5ebe3dc71007bd7a6b938c13de56033a4a9",
+    "lib/accrue_admin/components/data_table.ex": "f00a6a4a24bbf4aaedb0a856d7d5a36e5045181c8b4f42cbffdf056a82189b11",
+    "assets/css/app.css": "4b2932d1e79e0f056c597b10b77f4d2f87915ce9ea1fa61a9a27bc17fc60ccca",
+    "assets/css/theme.css": "a9d63bd6bf3ddf226bdab21a620c01c4a1eb98369812fb6e712bec3e75e6a4ce",
+    "assets/js/hooks/preserve_disclosure.js": "a5a0472ca58783ffcd2ab7fd2b5711bf66e6cdf6c15b73ecc4695bd31b87bfcb"
+  },
+  "capture": {
+    "path": "tmp/phase2573/7de8d157dd7295864c1678e413d6144cbadf/phase2573-current-after-ca-81512-e-existing-matched-identity-chromium-desktop/subscription-current-after-light-1280x900.png",
+    "sha256": "cf7162d74a54feabb6dfc0a144a810dfffb7806cd5a01bc86fe40f9fdffb261e",
+    "route": "/billing/subscriptions?status=past_due%2Ccanceling",
+    "scenario": "phase191-matrix / at-risk past-due Subscription and its Customer ID filter",
+    "viewport": {
+      "width": 1280,
+      "height": 900
+    },
+    "theme": "light",
+    "zoom": 1,
+    "capture_mode": "full viewport at scroll origin",
+    "container_css_px": 1280,
+    "measurements": {
+      "profile": "accrue",
+      "viewport": {
+        "width": 1280,
+        "height": 900,
+        "devicePixelRatio": 1
+      },
+      "document_scroll_width": 1280,
+      "shell": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 900
+      },
+      "main": {
+        "x": 240,
+        "y": 53,
+        "width": 1040,
+        "height": 754
+      },
+      "title": {
+        "x": 272,
+        "y": 113,
+        "width": 201.875,
+        "height": 45
+      },
+      "toolbar": {
+        "x": 272,
+        "y": 254,
+        "width": 832,
+        "height": 130
+      },
+      "row": {
+        "x": 297,
+        "y": 577.5,
+        "width": 926,
+        "height": 104.5
+      },
+      "row_visible_in_viewport": true,
+      "theme": "system"
+    },
+    "authority": "mounted-liveview"
+  }
+}
