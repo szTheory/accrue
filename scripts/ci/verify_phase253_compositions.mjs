@@ -175,7 +175,7 @@ const ASSERTION_BINDINGS = Object.freeze({
     action_effect_and_safe_return: ["drawer-hosted destructive action preserves step-up and records admin audit linkage", "untrusted return origins preserve only allowed filters inside current organization scope"],
   }),
   "phase253-presentation-contract": Object.freeze({
-    current_and_clean_source_identity: ["Phase253 current source and manifest identity is exact"],
+    current_and_clean_source_identity: ["Phase253 subject collection binds a fixture manifest to every enumerated source digest"],
     malformed_and_missing_subject_rejection: ["Phase253 subject and enumerated sources fail closed when malformed, missing, or empty"],
   }),
   "phase253-ci-contract": Object.freeze({
