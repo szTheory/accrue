@@ -46,7 +46,8 @@ report() {
   fi
 
   if ! command -v gdb >/dev/null 2>&1; then
-    sudo -n apt-get install -y -qq gdb >/dev/null 2>&1 || echo "native_crash_capture: gdb unavailable, listing cores only"
+    { sudo -n apt-get update -qq && sudo -n apt-get install -y -qq gdb; } >/tmp/accrue-gdb-install.log 2>&1 \
+      || { echo "native_crash_capture: gdb install failed, listing cores only:"; tail -n 5 /tmp/accrue-gdb-install.log; }
   fi
 
   local core
@@ -64,12 +65,13 @@ report() {
 self_test() {
   local tmp out
   tmp="$(mktemp -d)"
-  ACCRUE_CORE_DIR="$tmp/cores" arm
+  core_dir="$tmp/cores"
+  arm
   (
     ulimit -c unlimited
     sh -c 'kill -SEGV $$' 2>/dev/null
   )
-  out="$(ACCRUE_CORE_DIR="$tmp/cores" report)"
+  out="$(report)"
   printf '%s\n' "$out"
   rm -rf "$tmp"
   if ! grep -q "^==== core:" <<<"$out"; then
