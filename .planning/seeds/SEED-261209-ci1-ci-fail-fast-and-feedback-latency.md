@@ -109,3 +109,17 @@ Together with the earlier "Accrue portal test" failures on 2026-12-10 (the advis
 A fourth occurrence came on PR #64, a docs-only change that touched no code: the Primary dev target cell (Elixir 1.19.5, OTP 28.0, `sigra=off`) died in "Accrue portal test" with the same `Segmentation fault (core dumped) mix test --warnings-as-errors`, about 20 seconds into the Portal suite, while an `AddPaymentMethodLive` request was being served. The preceding 963-test admin run and the 2102-test core run in the same job passed, so the crash is specific to the Portal suite and is not tied to the Floor cell or to one Elixir version. Every cell pins OTP exactly `28.0`, the first release of the 28 line; that is a hypothesis worth testing, not a finding.
 
 Suggested first steps, none attempted yet: record the OTP patch level and any NIF in play (the Portal suite loads the PDF and email render paths) on each crash; look for a pattern in which cell and which test file was running; try `ERL_CRASH_DUMP` plus an `ulimit -c` core upload on failure so the next occurrence leaves evidence; and compare against OTP 28.0 versus a later 28.x on the Floor cell.
+
+### Addendum (2026-12-11): a motion-probe flake in the Phase 253 browser lane, and what an OTP experiment would cost
+
+**Motion probe.** The Phase 200 job's `phase253-compositions-browser` lane failed once on PR #64 (a seed-only change) with 160 of 161 cells passing. The failing cell was `review_cancel_now` at 1280px in dark mode: "1 undispositioned accessibility observation(s), first: violation probe-motion-no-preference at [data-ax-overlay-shell][data-presentation=drawer] (entering) (drawer has no enter transition under no-preference)". It passed on a plain re-run, and the same lane flaked on `main` on 2026-12-10. A probe that samples a drawer mid-transition can miss its window on a loaded runner, so the first thing to check is whether the probe waits for the transition to start before sampling, rather than reading a snapshot. It is not evidence of a broken drawer.
+
+**Sizing the OTP experiment for the Portal segfault.** The suggestion above (try a later OTP 28.x) is bigger than it looks, so it is recorded here instead of being done as a drive-by:
+
+- `otp-version: '28.0'` is pinned in about a dozen jobs in `.github/workflows/ci.yml`, plus `accrue_host_uat.yml` and `accrue_admin_assets.yml`.
+- The Primary cell's build cache (`release-gate-otp28.0-elixir1.19.5`) is shared by the browser, e2e and host jobs, and `scripts/ci/verify_ci_efficiency_contract.mjs` requires their OTP version to match that cell. Bumping only the Primary cells would break the cache sharing, so a real experiment moves every consumer together.
+- Job names embed the OTP version and are enumerated in `scripts/ci/verify_ci_baseline.mjs`; `verify_phase192_ci_contract.sh` also asserts the pin.
+- The Phase 200 job already runs OTP 28.1 (Hex 2.4.2 cannot run `mix hex.build` on 28.0), and the segfaults have all been in the Release gate matrix, so that job is not evidence either way.
+- Floor should stay on 28.0 because it is the minimum-supported cell.
+
+A cheaper first step is to make the next crash leave evidence before changing any version: on failure of the Portal test step, capture the kernel core or a native backtrace so the faulting native library is known. That is additive and does not touch the cache contract.
