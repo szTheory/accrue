@@ -123,3 +123,15 @@ Suggested first steps, none attempted yet: record the OTP patch level and any NI
 - Floor should stay on 28.0 because it is the minimum-supported cell.
 
 A cheaper first step is to make the next crash leave evidence before changing any version: on failure of the Portal test step, capture the kernel core or a native backtrace so the faulting native library is known. That is additive and does not touch the cache contract.
+
+### Addendum (2026-12-11): the first captured Portal crash
+
+The native crash capture (`scripts/ci/native_crash_capture.sh`) caught its first real crash on its own PR: the Floor Release gate (Elixir 1.19.0, OTP 28.0) segfaulted in "Accrue portal test", about 20 seconds into the Portal suite after the admin (963) and core (2102) suites in the same job had passed. The report step ran and printed:
+
+- The core came from `beam.smp` of `erts-16.0.3` (an OTP 28.0.x build), a 443 MB core. The faulting thread was a normal scheduler thread, `erts_sched_3`.
+- Frame #0 is an unsymbolized address inside the VM binary and frame #1 is a null return address, so the stack could not be walked. The mapping notes also mention `/memfd:vmem`, which is the BEAM's JIT code memory.
+- Native libraries loaded in the crashing VM: `crypto.so`, `crypto_callback.so`, `asn1rt_nif.so`, OpenSSL's `libcrypto` and `legacy.so`, and one non-OTP NIF, `lazy_html` (`liblazy_html.so`, the C++ HTML parser LiveView tests use).
+
+What this does and does not establish. The faulting instruction is inside the VM, not inside `liblazy_html.so`, so the evidence does not blame the NIF, although a NIF that corrupted memory earlier could still be the cause. Admin and Portal both pin `lazy_html` 0.1.11 and the Admin suite, which also uses it, passes in the same job, which argues against a `lazy_html`-only explanation. A null return address in a VM frame is more consistent with a VM or JIT defect than with an application bug. Nothing here is proven; it narrows the suspects to the VM build and the Portal suite's mix of LiveView, database and NIF use.
+
+Next steps, in order of cost: (1) get a symbolized backtrace by installing the OTP debug symbols or running the Portal suite on a build with them, so frame #0 names a function; (2) run the experiment sized above, a later OTP 28.x on every cell together, since the crash is on 28.0.x and every cell pins it; (3) only then suspect the NIFs.
