@@ -156,3 +156,27 @@ What this does and does not establish:
 - The cache restores third-party builds including `liblazy_html.so`. Whether the cached build, the restored beam files, or only the shorter time to first test matters is untested.
 
 Next steps, cheapest first: (1) repeat the warm probe about eight times, alongside a warm variant that deletes `_build/test/lib/lazy_html` after the restore so the NIF rebuilds, to see whether the NIF's cached build is the difference; (2) if so, exclude it from the cache path the way the first-party apps already are (`!accrue_portal/_build/test/lib/lazy_html`), a one-line change that keeps the cache contract's shape; (3) otherwise key the cache on the resolved ERTS version and treat the crash as a VM defect to report upstream, with the captured cores as evidence. Only after those, consider moving every cell to a later OTP 28.x.
+
+### Addendum (2026-12-11, later): the Portal segfault probes are exhausted; what is known and what to do next
+
+Three further throwaway probes (branches deleted) ran only the Portal suite on the Floor cell (Elixir 1.19.0) with crash capture armed. Combined with the earlier cold-build probe the tally on OTP 28.0.x (`erts-16.0.3`) is:
+
+| Variant | Crashed |
+|---|---|
+| Cold build, no cache | 0 of 12 |
+| Warm, Release-gate cache restored | 1 of 4, then 1 of 8, then 0 of 12 |
+| Warm, `lazy_html` forced to rebuild | 2 of 8 |
+| Warm, latest OTP 28.x (`erts-16.4.0.9`) | 0 of 12 |
+
+What is established:
+
+- **The crash is at one fixed place.** Every captured core, from the Release gate and from every probe (about eight), faults on a scheduler thread at an address with identical low 20 bits (`...25342`) inside `beam.smp` of `erts-16.0.3`, with a null return address. That is the same instruction each time, which points at one specific VM defect, not at corruption that varies with our code.
+- **The cached `lazy_html` build is not the cause.** Forcing it to rebuild did not avoid the crash (2 of 8 versus 1 of 8 for the control).
+- **No cause in our code is indicated.** Docs-only PRs crash too.
+
+What is not established, so do not claim it:
+
+- **That a later OTP fixes it.** The latest-28.x arm was clean, but so was the OTP 28.0 arm in that same probe (0 of 12 each), so the probe could not tell them apart. At roughly 12 percent per Portal run, twelve clean runs are not rare enough to count as evidence.
+- **Why the real Release gate crashes far more often than any probe.** The probes crash at about 12 percent; the real job has crashed on most Floor and Primary runs today. The real job runs the core and admin suites first on the same runner, so something about the runner's state, load or elapsed time before the Portal suite is a stronger suspect than the cache or the NIF.
+
+Next steps, in order: (1) report the fixed faulting offset, the OTP build and the captured backtrace to the Erlang/OTP project, since that is the one hard fact, noting the stripped binary means a symbolized frame needs a debug build; (2) the only experiment that can now discriminate is a whole-job one: run the real Release gate matrix on a branch with every cell on a later OTP 28.x for several consecutive CI runs and compare the crash rate with `main`'s, which is the multi-file OTP change sized earlier; (3) do not run more Portal-only probes, they cannot reproduce the real rate.
