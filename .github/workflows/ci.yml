@@ -920,8 +920,20 @@ jobs:
             !accrue_portal/_build/test/**/*.plt*
           key: ${{ steps.accrue_portal_build_cache.outputs.cache-primary-key }}
 
+      # The Portal suite has segfaulted the BEAM intermittently (exit 139, no
+      # assertion output). Arm core capture so the next crash names the faulting
+      # native library; see SEED-261209-ci1. `ulimit -c` is per-shell, so it is
+      # raised here, in the shell that runs the tests.
       - name: Accrue portal test
-        run: cd accrue_portal && mix test --warnings-as-errors
+        id: accrue_portal_test
+        run: |
+          bash scripts/ci/native_crash_capture.sh arm
+          ulimit -c unlimited
+          cd accrue_portal && mix test --warnings-as-errors
+
+      - name: Accrue portal native crash report
+        if: failure() && steps.accrue_portal_test.conclusion == 'failure'
+        run: bash scripts/ci/native_crash_capture.sh report
 
       - name: Accrue portal retired package audit
         run: cd accrue_portal && mix hex.audit
