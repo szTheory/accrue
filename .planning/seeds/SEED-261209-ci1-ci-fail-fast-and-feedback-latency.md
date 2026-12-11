@@ -135,3 +135,24 @@ The native crash capture (`scripts/ci/native_crash_capture.sh`) caught its first
 What this does and does not establish. The faulting instruction is inside the VM, not inside `liblazy_html.so`, so the evidence does not blame the NIF, although a NIF that corrupted memory earlier could still be the cause. Admin and Portal both pin `lazy_html` 0.1.11 and the Admin suite, which also uses it, passes in the same job, which argues against a `lazy_html`-only explanation. A null return address in a VM frame is more consistent with a VM or JIT defect than with an application bug. Nothing here is proven; it narrows the suspects to the VM build and the Portal suite's mix of LiveView, database and NIF use.
 
 Next steps, in order of cost: (1) get a symbolized backtrace by installing the OTP debug symbols or running the Portal suite on a build with them, so frame #0 names a function; (2) run the experiment sized above, a later OTP 28.x on every cell together, since the crash is on 28.0.x and every cell pins it; (3) only then suspect the NIFs.
+
+### Addendum (2026-12-11): probe results, and a corrected order of next steps
+
+Two throwaway probe workflows (branches deleted) ran only the Portal suite with crash capture armed, to find out what a segfault needs.
+
+| Probe | Cell | Result |
+|---|---|---|
+| Cold build, no caches | Elixir 1.19.5, OTP 28.0 | 4 of 4 passed |
+| Cold build, no caches | Elixir 1.19.5, OTP latest 28.x | 4 of 4 passed |
+| Cold build, no caches | Elixir 1.19.0, OTP 28.0 | 4 of 4 passed |
+| Warm, same cached `_build` and deps as the Release gate | Elixir 1.19.0, OTP 28.0 | 3 of 4 passed; 1 crashed |
+
+The one warm crash reproduced the Release gate signature exactly: `erts-16.0.3`, a scheduler thread, frame #0 at the same code offset as the two crashes captured in the Release gate (low bits `...525342` in all three), a null return address, and a `SubscriptionLive` request as the last thing served.
+
+What this does and does not establish:
+
+- OTP 28.0 alone is not sufficient to crash: twelve cold runs, four of them on 28.0, all passed. This corrects the earlier suggestion that a later OTP 28.x is the first experiment; it is no longer the cheapest or most likely lever.
+- The crash has so far appeared only when the job restores the cached `accrue_portal/_build/test` (and deps); no cold run has crashed. With one warm failure in four, this is consistent with a cache-related cause but not proof of it: a timing-dependent VM defect would look the same at this sample size.
+- The cache restores third-party builds including `liblazy_html.so`. Whether the cached build, the restored beam files, or only the shorter time to first test matters is untested.
+
+Next steps, cheapest first: (1) repeat the warm probe about eight times, alongside a warm variant that deletes `_build/test/lib/lazy_html` after the restore so the NIF rebuilds, to see whether the NIF's cached build is the difference; (2) if so, exclude it from the cache path the way the first-party apps already are (`!accrue_portal/_build/test/lib/lazy_html`), a one-line change that keeps the cache contract's shape; (3) otherwise key the cache on the resolved ERTS version and treat the crash as a VM defect to report upstream, with the captured cores as evidence. Only after those, consider moving every cell to a later OTP 28.x.
