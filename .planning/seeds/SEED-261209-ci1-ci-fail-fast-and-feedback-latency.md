@@ -93,3 +93,17 @@ The six tests that default hosted CI skips are tracked separately in `SEED-26121
 Closing v1.74 failed hosted CI because `scripts/ci/verify_phase253_compositions.mjs` hashed `.planning/REQUIREMENTS.md` as a required source, and `/gsd-complete-milestone` deletes that file. The Phase 200 job failed on both attempts, in the db-free `phase253-manifest-contract` lane, which is how a deterministic failure is told apart from the flakes above.
 
 `scripts/ci/verify_phase230_archive_invariants.mjs` only matches `.planning/phases/<slug>` literals. Root planning documents that a milestone close removes or rewrites, such as `.planning/REQUIREMENTS.md`, are outside what it checks. Three readers have each been fixed by hand so far: `verify_completion_evidence.mjs`, `verify_stable_core_posture.sh` and the Phase 253 aggregate. A durable fix adds a root-document class to the sweep, with a shared definition of an archive-aware read (content reads fall back to the newest `milestones/v*-REQUIREMENTS.md`; absence assertions must not) and a known-positive control. The sweep should enumerate every such site in one pass instead of leaving them to be found one red CI run at a time.
+
+### Addendum (2026-12-11): a BEAM segfault in the test steps, seen on `main` after the v1.74 merge
+
+CI on the `v1.74` archive merge (`81bf780ac`) was red for a reason unrelated to the change, then green on the third attempt without any edit.
+
+- Attempt 1: Floor Release gate (Elixir 1.19.0, OTP 28.0, `sigra=off`) sat in "Accrue test" for 45 minutes and was cancelled. A normal run takes about 10.
+- Attempt 2: the same cell failed in "Accrue portal test" with `Segmentation fault (core dumped) mix test --warnings-as-errors`, exit code 139, mid-way through a database query log. There was no Erlang crash dump and no assertion output, so the VM itself died.
+- Attempt 3: everything passed.
+
+The annotation sweep went red only because it correctly reports a failed release-facing job (exit code 139 annotation), so it is not a separate defect.
+
+Together with the earlier "Accrue portal test" failures on 2026-12-10 (the advisory `sigra=on` cell, and again on PR #63), the Portal test step has now failed intermittently on at least three runs in two days across different cells. Treat it as a real intermittent VM crash, not noise, and do not read a green re-run as proof it is gone (item 6).
+
+Suggested first steps, none attempted yet: record the OTP patch level and any NIF in play (the Portal suite loads the PDF and email render paths) on each crash; look for a pattern in which cell and which test file was running; try `ERL_CRASH_DUMP` plus an `ulimit -c` core upload on failure so the next occurrence leaves evidence; and compare against OTP 28.0 versus a later 28.x on the Floor cell.
